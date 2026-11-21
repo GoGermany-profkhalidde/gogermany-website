@@ -6,5 +6,8 @@ coverage/
 *.log
 .env*
 !.env.example
-data/
+/data/admin.json
+/data/activity.json
+/data/students/
+/data/.tmp-*.json
 
