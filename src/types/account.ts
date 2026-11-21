@@ -1,0 +1,83 @@
+import type { ExamLevel, ExerciseProgress } from './exam';
+
+export type AccountRole = 'student' | 'admin';
+export type AccountStatus = 'active' | 'paused';
+
+export interface WritingDraftEntry {
+  exerciseId: string;
+  text: string;
+  updatedAt: string;
+}
+
+export interface UserProfile {
+  id: string;
+  fullName: string;
+  email: string;
+  targetLevel: ExamLevel;
+  role: AccountRole;
+  status: AccountStatus;
+  createdAt: string;
+  updatedAt: string;
+  lastLoginAt?: string;
+  loginCount?: number;
+}
+
+export interface StudentRecord extends UserProfile {
+  role: 'student';
+  notes: string;
+  progressMap: Record<string, ExerciseProgress>;
+  writingDrafts: Record<string, WritingDraftEntry>;
+}
+
+export interface StudentSummary extends UserProfile {
+  role: 'student';
+  notes: string;
+  completedCount: number;
+  averagePercentage: number;
+  draftCount: number;
+}
+
+export interface PublicVisitorSummary {
+  totalVisits: number;
+  uniqueVisitors: number;
+  todayVisits: number;
+}
+
+export interface AdminVisitorSummary extends PublicVisitorSummary {
+  totalLogins: number;
+  registeredCount: number;
+}
+
+export type ActivityEventType = 'visit' | 'login' | 'register';
+
+export interface ActivityEntry {
+  id: string;
+  type: ActivityEventType;
+  visitorId: string;
+  page: string;
+  deviceLabel: string;
+  timestamp: string;
+  userId?: string;
+  userName?: string;
+  userEmail?: string;
+  userRole?: AccountRole;
+  targetLevel?: ExamLevel;
+}
+
+export interface AdminActivityResponse {
+  summary: AdminVisitorSummary;
+  events: ActivityEntry[];
+}
+
+export interface AuthStatusResponse {
+  adminConfigured: boolean;
+  adminEmail: string;
+  studentCount: number;
+}
+
+export interface AuthResponse {
+  token: string;
+  user: UserProfile;
+  progressMap?: Record<string, ExerciseProgress>;
+  writingDrafts?: Record<string, WritingDraftEntry>;
+}

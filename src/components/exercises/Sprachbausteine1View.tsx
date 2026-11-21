@@ -1,0 +1,189 @@
+import { Check, X } from 'lucide-react';
+import { Fragment, useState } from 'react';
+import type { Sprachbausteine1Exercise } from '../../types/exam';
+import { gradeAnswerMap, type GradingResult } from '../../utils/examLogic';
+import { ExerciseShell, GradingActions } from './ExerciseShell';
+
+interface Sprachbausteine1ViewProps {
+  exercise: Sprachbausteine1Exercise;
+  onComplete: (score: number, maxScore: number) => void;
+  onBackToCatalog: () => void;
+  onBackToHome: () => void;
+}
+
+export function Sprachbausteine1View({
+  exercise,
+  onComplete,
+  onBackToCatalog,
+  onBackToHome,
+}: Sprachbausteine1ViewProps) {
+  const [answers, setAnswers] = useState<Record<number, 'a' | 'b' | 'c'>>({});
+  const [result, setResult] = useState<GradingResult | null>(null);
+
+  const gapByNumber = new Map(exercise.gaps.map((g) => [g.number, g]));
+
+  const handleCheck = () => {
+    const correctMap: Record<number, 'a' | 'b' | 'c'> = {};
+    for (const g of exercise.gaps) {
+      correctMap[g.number] = g.correct;
+    }
+    const graded = gradeAnswerMap(answers, correctMap);
+    setResult(graded);
+    onComplete(graded.score, graded.maxScore);
+  };
+
+  const handleReset = () => {
+    setAnswers({});
+    setResult(null);
+  };
+
+  const renderParagraphWithGaps = (text: string) => {
+    const parts = text.split(/(\{\{\d+\}\})/g);
+    return parts.map((part, idx) => {
+      const match = part.match(/^\{\{(\d+)\}\}$/);
+      if (!match) return <Fragment key={idx}>{part}</Fragment>;
+
+      const num = Number(match[1]);
+      const gap = gapByNumber.get(num);
+      if (!gap) return <Fragment key={idx}>{part}</Fragment>;
+
+      const selectedKey = answers[num];
+      const selectedOption = gap.options.find((o) => o.key === selectedKey);
+      const isGraded = result !== null;
+      const isCorrect = result?.details[num] === true;
+
+      return (
+        <span
+          key={idx}
+          className={`mx-1 inline-flex items-center gap-1.5 rounded-lg border px-2 py-0.5 align-baseline font-mono text-xs font-semibold ${
+            isGraded
+              ? isCorrect
+                ? 'border-emerald-400 bg-emerald-50 text-emerald-900'
+                : 'border-rose-400 bg-rose-50 text-rose-900'
+              : selectedOption
+              ? 'border-[#162647]/60 bg-[#162647]/10 text-[#162647]'
+              : 'border-dashed border-slate-400 bg-slate-100 text-slate-600'
+          }`}
+        >
+          <span>{num}</span>
+          {selectedOption && <span>· {selectedOption.text}</span>}
+        </span>
+      );
+    });
+  };
+
+  return (
+    <ExerciseShell
+      level={exercise.level}
+      categoryTitle="Sprachbausteine Teil 1"
+      title={exercise.title}
+      subtitle="Lesen Sie den Text und entscheiden Sie, welches Wort (a, b oder c) jeweils in die Lücke passt."
+      onBackToCatalog={onBackToCatalog}
+      onBackToHome={onBackToHome}
+    >
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        {/* Letter / Email Text */}
+        <article className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 lg:col-span-7">
+          <p className="font-medium text-slate-900">{exercise.salutation}</p>
+          <div className="mt-4 space-y-4 text-[15px] leading-relaxed text-slate-800">
+            {exercise.paragraphs.map((p, idx) => (
+              <p key={idx}>{renderParagraphWithGaps(p)}</p>
+            ))}
+          </div>
+          <p className="mt-6 whitespace-pre-line font-medium text-slate-900">
+            {exercise.closing}
+          </p>
+        </article>
+
+        {/* Gap Choices */}
+        <section aria-label="Lückenauswahl" className="space-y-3 lg:col-span-5">
+          {exercise.gaps.map((gap) => {
+            const isGraded = result !== null;
+            const isCorrect = result?.details[gap.number] === true;
+            const correctOpt = gap.options.find((o) => o.key === gap.correct);
+
+            return (
+              <div
+                key={gap.number}
+                role="group"
+                aria-labelledby={`sb1-gap-${gap.number}`}
+                className={`rounded-xl border bg-white p-4 ${
+                  isGraded
+                    ? isCorrect
+                      ? 'border-emerald-300'
+                      : 'border-rose-300'
+                    : 'border-slate-200'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-4">
+                  <span
+                    id={`sb1-gap-${gap.number}`}
+                    className="font-mono text-xs font-bold text-[#162647]"
+                  >
+                    Lücke {gap.number}
+                  </span>
+                  <div className="flex flex-wrap gap-2">
+                    {gap.options.map((opt) => {
+                      const active = answers[gap.number] === opt.key;
+                      return (
+                        <button
+                          key={opt.key}
+                          type="button"
+                          onClick={() => {
+                            setAnswers((prev) => ({
+                              ...prev,
+                              [gap.number]: opt.key,
+                            }));
+                            if (result) setResult(null);
+                          }}
+                          className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                            active
+                              ? 'border-[#162647] bg-[#162647] text-white'
+                              : 'border-slate-200 bg-slate-50 text-slate-800 hover:border-[#162647]/50 hover:bg-amber-50/50'
+                          }`}
+                        >
+                          {opt.key}) {opt.text}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {isGraded && (
+                  <div
+                    className={`mt-3 flex items-start gap-2 rounded-lg p-2.5 text-xs ${
+                      isCorrect
+                        ? 'bg-emerald-50 text-emerald-900'
+                        : 'bg-rose-50 text-rose-900'
+                    }`}
+                  >
+                    {isCorrect ? (
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
+                    ) : (
+                      <X className="mt-0.5 h-4 w-4 shrink-0 text-rose-700" aria-hidden="true" />
+                    )}
+                    <span>
+                      <strong>
+                        {isCorrect
+                          ? 'Richtig'
+                          : `Falsch (Lösung: ${gap.correct}) ${correctOpt?.text})`}
+                      </strong>{' '}
+                      — {gap.explanation}
+                    </span>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </section>
+      </div>
+
+      <GradingActions
+        result={result}
+        onCheck={handleCheck}
+        onReset={handleReset}
+        onBackToCatalog={onBackToCatalog}
+      />
+    </ExerciseShell>
+  );
+}

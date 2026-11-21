@@ -1,0 +1,8 @@
+{
+  "name": "TELC Prüfungen — Deutsch B1, B2 & C1",
+  "description": "Interaktive Prüfungsvorbereitung für TELC Deutsch B1, B2 und C1: Lesen, Sprachbausteine, Hören, Schreiben und Sprechen mit automatischer Auswertung.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
