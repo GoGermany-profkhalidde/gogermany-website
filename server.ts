@@ -3,6 +3,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import cors from 'cors';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import {
   hashPassword,
@@ -53,11 +54,13 @@ const DIST_DIR = fs.existsSync(path.resolve(SERVER_DIR, 'dist'))
   ? path.resolve(SERVER_DIR, 'dist')
   : path.resolve(process.cwd(), 'dist');
 
-const PORT = Number(process.env.PORT) || 3000;
 const IS_DEV_SCRIPT = process.env.npm_lifecycle_event === 'dev';
-const SHOULD_SERVE_DIST =
-  process.env.NODE_ENV === 'production' ||
-  (!IS_DEV_SCRIPT && fs.existsSync(path.join(DIST_DIR, 'index.html')));
+if (!IS_DEV_SCRIPT && !process.env.NODE_ENV) {
+  process.env.NODE_ENV = 'production';
+}
+
+const PORT = Number(process.env.PORT) || (IS_DEV_SCRIPT ? 3000 : 8080);
+const IS_PRODUCTION_MODE = process.env.NODE_ENV === 'production' || !IS_DEV_SCRIPT;
 const ADMIN_EMAIL = normalizeEmail(
   process.env.ADMIN_EMAIL || 'prof.khalid.de@gmail.com'
 );
@@ -89,12 +92,26 @@ function loadOrCreateSessionSecret(dataDir: string): string {
 
 const SESSION_SECRET = loadOrCreateSessionSecret(DATA_DIR);
 
+const GITHUB_PAGES_ORIGIN_PATTERN =
+  /^https:\/\/[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?\.github\.io$/i;
+
 function buildAllowedCorsOrigins(): Set<string> {
   const origins = new Set<string>([
     'https://gogermany.eu',
     'https://www.gogermany.eu',
+    'https://gogermany-deutsch-lernen-mit-prof-khalid-559258379333.europe-west2.run.app',
   ]);
-  const rawList = [process.env.CORS_ORIGINS || '', process.env.APP_URL || '']
+  if (!IS_PRODUCTION_MODE) {
+    origins.add('http://localhost:3000');
+    origins.add('http://localhost:5173');
+    origins.add('http://127.0.0.1:3000');
+    origins.add('http://127.0.0.1:5173');
+  }
+  const rawList = [
+    process.env.CORS_ORIGINS || '',
+    process.env.GITHUB_PAGES_ORIGIN || '',
+    process.env.APP_URL || '',
+  ]
     .join(',')
     .split(',');
   for (const item of rawList) {
@@ -107,6 +124,13 @@ function buildAllowedCorsOrigins(): Set<string> {
 }
 
 const ALLOWED_CORS_ORIGINS = buildAllowedCorsOrigins();
+
+function isAllowedCorsOrigin(origin?: string): boolean {
+  if (!origin) return true;
+  if (ALLOWED_CORS_ORIGINS.has(origin)) return true;
+  if (GITHUB_PAGES_ORIGIN_PATTERN.test(origin)) return true;
+  return false;
+}
 
 const store = new FolderStorage(DATA_DIR);
 const assistantRateLimiter = createRateLimiter(25, 60_000);
@@ -291,33 +315,28 @@ async function createApp(): Promise<express.Express> {
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
 
-  app.use((req, res, next) => {
-    res.setHeader('X-Content-Type-Options', 'nosniff');
-    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-
-    const origin = req.headers.origin;
-    if (
-      typeof origin === 'string' &&
-      req.path.startsWith('/api/') &&
-      ALLOWED_CORS_ORIGINS.has(origin)
-    ) {
-      res.setHeader('Access-Control-Allow-Origin', origin);
-      res.setHeader('Vary', 'Origin');
-      res.setHeader(
-        'Access-Control-Allow-Methods',
-        'GET, POST, PUT, PATCH, DELETE, OPTIONS'
-      );
-      res.setHeader(
-        'Access-Control-Allow-Headers',
-        'Content-Type, Authorization'
-      );
-      if (req.method === 'OPTIONS') {
-        res.status(204).end();
+  const apiCorsMiddleware = cors({
+    origin: (origin, callback) => {
+      if (isAllowedCorsOrigin(origin)) {
+        callback(null, true);
         return;
       }
-    }
+      callback(null, false);
+    },
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
+    optionsSuccessStatus: 204,
+  });
+
+  app.use((_req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
     next();
   });
+
+  app.use('/api', apiCorsMiddleware);
+  app.options('/api/*', apiCorsMiddleware);
 
   // Apply larger JSON body parser specifically to audio upload & speaking voice turn routes
   app.use('/api/admin/audio', largeBodyJson);
@@ -1217,34 +1236,40 @@ async function createApp(): Promise<express.Express> {
     res.status(404).json({ error: 'API-Endpunkt nicht gefunden.' });
   });
 
-  if (SHOULD_SERVE_DIST) {
+  if (IS_PRODUCTION_MODE) {
     const indexFile = path.join(DIST_DIR, 'index.html');
-    app.use(
-      '/assets',
-      express.static(path.join(DIST_DIR, 'assets'), {
-        maxAge: '1y',
-        immutable: true,
-        fallthrough: true,
-      })
-    );
-    app.use(
-      express.static(DIST_DIR, {
-        index: 'index.html',
-        setHeaders: (res, filePath) => {
-          if (filePath.endsWith('index.html')) {
-            res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
-          }
-        },
-      })
-    );
-    app.get('*', (_req, res) => {
-      if (fs.existsSync(indexFile)) {
+    if (fs.existsSync(indexFile)) {
+      app.use(
+        '/assets',
+        express.static(path.join(DIST_DIR, 'assets'), {
+          maxAge: '1y',
+          immutable: true,
+          fallthrough: true,
+        })
+      );
+      app.use(
+        express.static(DIST_DIR, {
+          index: 'index.html',
+          setHeaders: (res, filePath) => {
+            if (filePath.endsWith('index.html')) {
+              res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+            }
+          },
+        })
+      );
+      app.get('*', (_req, res) => {
         res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
         res.sendFile(indexFile);
-      } else {
-        res.status(503).send('Build not found. Please run "npm run build" first.');
-      }
-    });
+      });
+    } else {
+      app.get('/', (_req, res) => {
+        res.json({
+          ok: true,
+          service: 'gogermany-prep-backend',
+          health: '/api/health',
+        });
+      });
+    }
   } else {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({

@@ -157,6 +157,7 @@ export async function sendAssistantMessage(
   try {
     response = await fetch(resolveApiUrl('/api/ai-assistant'), {
       method: 'POST',
+      credentials: 'include',
       headers,
       signal: controller.signal,
       body: JSON.stringify({

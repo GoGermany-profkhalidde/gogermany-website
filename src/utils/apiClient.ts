@@ -69,7 +69,10 @@ export const BACKEND_UNAVAILABLE_MESSAGE =
 
 async function apiFetch(path: string, init?: RequestInit): Promise<Response> {
   try {
-    return await fetch(resolveApiUrl(path), init);
+    return await fetch(resolveApiUrl(path), {
+      credentials: 'include',
+      ...init,
+    });
   } catch {
     throw new Error(
       'Keine Verbindung zum GoGermany-Server. Bitte prüfe deine Internetverbindung oder die Server-Konfiguration.'
