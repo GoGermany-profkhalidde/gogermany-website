@@ -733,6 +733,47 @@ async function createApp(): Promise<express.Express> {
     }
   });
 
+  const handleAdminLoginFlow = (req: Request, res: Response, password: string): void => {
+    const envPasscode = getConfiguredEnvPasscode();
+    let authorized = false;
+
+    if (envPasscode.length > 0) {
+      authorized = verifyEnvPasscode(password, envPasscode);
+    } else {
+      const adminConfig = store.readAdminConfig();
+      if (!adminConfig) {
+        res.status(409).json({
+          error: 'Bitte richten Sie im Tab „Dozent“ zuerst Ihr Dozenten-Passwort ein.',
+        });
+        return;
+      }
+      authorized = verifyPassword(password, adminConfig.passwordHash);
+    }
+
+    if (!authorized) {
+      res.status(401).json({ error: 'Falsches Dozenten-Passwort.' });
+      return;
+    }
+
+    const adminUser = makeAdminProfile();
+    store.recordAuthActivity({
+      type: 'login',
+      visitorId: sanitizeVisitorId(req.body?.visitorId),
+      page: 'Dozenten-Login',
+      deviceLabel: parseDeviceLabel(req.headers['user-agent']),
+      userId: adminUser.id,
+      userName: adminUser.fullName,
+      userEmail: adminUser.email,
+      userRole: 'admin',
+      targetLevel: adminUser.targetLevel,
+    });
+    const token = signToken(
+      { sub: adminUser.id, email: adminUser.email, role: 'admin' },
+      SESSION_SECRET
+    );
+    res.json({ token, user: adminUser });
+  };
+
   app.post('/api/auth/login', (req, res) => {
     const { email, password } = req.body ?? {};
     if (!isValidEmail(email) || typeof password !== 'string' || password.length === 0) {
@@ -741,6 +782,13 @@ async function createApp(): Promise<express.Express> {
       });
       return;
     }
+
+    // Allow Prof. Khalid (Admin) to sign in directly from the main Login tab too
+    if (normalizeEmail(email) === ADMIN_EMAIL) {
+      handleAdminLoginFlow(req, res, password);
+      return;
+    }
+
     const found = store.findStoredByEmail(email);
     if (!found || !verifyPassword(password, found.passwordHash)) {
       res.status(401).json({
@@ -842,45 +890,7 @@ async function createApp(): Promise<express.Express> {
       });
       return;
     }
-
-    const envPasscode = getConfiguredEnvPasscode();
-    let authorized = false;
-
-    if (envPasscode.length > 0) {
-      authorized = verifyEnvPasscode(password, envPasscode);
-    } else {
-      const adminConfig = store.readAdminConfig();
-      if (!adminConfig) {
-        res.status(409).json({
-          error: 'Bitte richten Sie zuerst das Dozenten-Passwort ein.',
-        });
-        return;
-      }
-      authorized = verifyPassword(password, adminConfig.passwordHash);
-    }
-
-    if (!authorized) {
-      res.status(401).json({ error: 'Falsches Dozenten-Passwort.' });
-      return;
-    }
-
-    const adminUser = makeAdminProfile();
-    store.recordAuthActivity({
-      type: 'login',
-      visitorId: sanitizeVisitorId(req.body?.visitorId),
-      page: 'Dozenten-Login',
-      deviceLabel: parseDeviceLabel(req.headers['user-agent']),
-      userId: adminUser.id,
-      userName: adminUser.fullName,
-      userEmail: adminUser.email,
-      userRole: 'admin',
-      targetLevel: adminUser.targetLevel,
-    });
-    const token = signToken(
-      { sub: adminUser.id, email: adminUser.email, role: 'admin' },
-      SESSION_SECRET
-    );
-    res.json({ token, user: adminUser });
+    handleAdminLoginFlow(req, res, password);
   });
 
   app.get('/api/auth/me', requireAuth, (req: AuthenticatedRequest, res) => {

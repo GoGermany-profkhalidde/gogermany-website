@@ -1,4 +1,4 @@
-import { Lock, LogIn, ShieldCheck, UserPlus, X } from 'lucide-react';
+import { Eye, EyeOff, Lock, LogIn, ShieldCheck, UserPlus, X } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import type { AuthResponse, AuthStatusResponse } from '../types/account';
 import type { ExamLevel, ExerciseProgress } from '../types/exam';
@@ -33,8 +33,10 @@ export function AuthModal({
 }: AuthModalProps) {
   const [tab, setTab] = useState<AuthTab>(initialTab);
   const [status, setStatus] = useState<AuthStatusResponse | null>(null);
+  const [backendError, setBackendError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [showPassword, setShowPassword] = useState(false);
 
   // Student login & register fields
   const [fullName, setFullName] = useState('');
@@ -51,17 +53,20 @@ export function AuthModal({
     if (!open) return;
     setTab(initialTab);
     setError(null);
+    setBackendError(null);
+    setShowPassword(false);
     let cancelled = false;
     fetchAuthStatus()
       .then((res) => {
         if (!cancelled) {
           setStatus(res);
           setAdminEmail(res.adminEmail);
+          setBackendError(null);
         }
       })
       .catch((err) => {
         if (!cancelled) {
-          setError(
+          setBackendError(
             err instanceof Error
               ? err.message
               : 'Der Anmelde-Server ist momentan nicht erreichbar.'
@@ -74,6 +79,9 @@ export function AuthModal({
   }, [open, initialTab]);
 
   if (!open) return null;
+
+  const isTypingAdminEmail =
+    email.trim().toLowerCase() === adminEmail.trim().toLowerCase();
 
   const handleStudentLogin = async (e: FormEvent) => {
     e.preventDefault();
@@ -261,12 +269,12 @@ export function AuthModal({
           </div>
         )}
 
-        {error && (
+        {(error || backendError) && (
           <div
             role="alert"
             className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-[#C81E1E]"
           >
-            {error}
+            {error || backendError}
           </div>
         )}
 
@@ -282,12 +290,18 @@ export function AuthModal({
               <input
                 id="login-email"
                 type="email"
+                autoComplete="email"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="name@beispiel.de"
                 className="mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 focus:border-[#162647] focus:bg-white focus:outline-none"
               />
+              {isTypingAdminEmail && (
+                <p className="mt-1 text-[11px] font-medium text-[#162647]">
+                  Dozenten-Konto erkannt — Anmeldung direkt hier oder im Tab „Dozent“ möglich.
+                </p>
+              )}
             </div>
 
             <div>
@@ -297,15 +311,30 @@ export function AuthModal({
               >
                 Passwort
               </label>
-              <input
-                id="login-password"
-                type="password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Mindestens 6 Zeichen"
-                className="mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 focus:border-[#162647] focus:bg-white focus:outline-none"
-              />
+              <div className="relative mt-1">
+                <input
+                  id="login-password"
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Mindestens 6 Zeichen"
+                  className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pl-3 pr-10 text-sm text-slate-900 focus:border-[#162647] focus:bg-white focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? 'Passwort verbergen' : 'Passwort anzeigen'}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-1 text-slate-400 hover:text-slate-700"
+                >
+                  {showPassword ? (
+                    <EyeOff className="h-4 w-4" aria-hidden="true" />
+                  ) : (
+                    <Eye className="h-4 w-4" aria-hidden="true" />
+                  )}
+                </button>
+              </div>
             </div>
 
             <button
@@ -463,16 +492,31 @@ export function AuthModal({
                   ? 'Neues Dozenten-Passwort wählen'
                   : 'Dozenten-Passwort'}
               </label>
-              <input
-                id="admin-password"
-                type="password"
-                required
-                minLength={6}
-                value={adminPassword}
-                onChange={(e) => setAdminPassword(e.target.value)}
-                placeholder="Mindestens 6 Zeichen"
-                className="mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 focus:border-[#162647] focus:bg-white focus:outline-none"
-              />
+              <div className="relative mt-1">
+                <input
+                  id="admin-password"
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
+                  required
+                  minLength={6}
+                  value={adminPassword}
+                  onChange={(e) => setAdminPassword(e.target.value)}
+                  placeholder="Mindestens 6 Zeichen"
+                  className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pl-3 pr-10 text-sm text-slate-900 focus:border-[#162647] focus:bg-white focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? 'Passwort verbergen' : 'Passwort anzeigen'}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-1 text-slate-400 hover:text-slate-700"
+                >
+                  {showPassword ? (
+                    <EyeOff className="h-4 w-4" aria-hidden="true" />
+                  ) : (
+                    <Eye className="h-4 w-4" aria-hidden="true" />
+                  )}
+                </button>
+              </div>
             </div>
 
             {status && !status.adminConfigured && (
