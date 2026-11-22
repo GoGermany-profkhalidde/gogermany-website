@@ -1,3 +1,5 @@
+import { resolveApiUrl } from './apiClient';
+
 export interface ChatMessageItem {
   id: string;
   role: 'user' | 'model';
@@ -148,23 +150,50 @@ export async function sendAssistantMessage(
     headers.Authorization = `Bearer ${authToken}`;
   }
 
-  const response = await fetch('/api/ai-assistant', {
-    method: 'POST',
-    headers,
-    body: JSON.stringify({
-      messages,
-      context,
-    }),
-  });
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 35_000);
 
-  const data = (await response.json().catch(() => null)) as
-    | { reply?: string; error?: string }
-    | null;
+  let response: Response;
+  try {
+    response = await fetch(resolveApiUrl('/api/ai-assistant'), {
+      method: 'POST',
+      headers,
+      signal: controller.signal,
+      body: JSON.stringify({
+        messages,
+        context,
+      }),
+    });
+  } catch (err) {
+    clearTimeout(timeoutId);
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      throw new Error(
+        'Der GoGermany-Assistent hat zu lange nicht geantwortet. Bitte versuche es noch einmal.'
+      );
+    }
+    throw new Error(
+      'Keine Verbindung zum GoGermany-Server. Bitte prüfe deine Internetverbindung oder versuche es gleich erneut.'
+    );
+  } finally {
+    clearTimeout(timeoutId);
+  }
+
+  const contentType = response.headers.get('content-type') || '';
+  const isJson = contentType.includes('application/json');
+  const data = (
+    isJson ? await response.json().catch(() => null) : null
+  ) as { reply?: string; error?: string } | null;
+
+  if (!isJson && (response.status === 404 || response.status === 405 || response.ok)) {
+    throw new Error(
+      'Der KI-Backend-Dienst (/api/ai-assistant) läuft auf diesem Hosting noch nicht. Bitte starte die App als Node.js-Web-App (server.ts) und hinterlege GEMINI_API_KEY.'
+    );
+  }
 
   if (!response.ok) {
     throw new Error(
       data?.error ||
-        'Der GoGermany-Assistent konnte gerade nicht antworten. Bitte versuche es erneut.'
+        `Der GoGermany-Assistent konnte gerade nicht antworten (Status ${response.status}). Bitte versuche es erneut.`
     );
   }
 

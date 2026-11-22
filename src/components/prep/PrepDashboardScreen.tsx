@@ -19,6 +19,7 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import { getExamProviderSpec, PROVIDER_LIST } from '../../data/examProviders';
+import { resolveApiUrl } from '../../utils/apiClient';
 import { computePrepDashboardAnalytics } from '../../utils/prepAnalytics';
 import { pickText, t } from '../../utils/i18n';
 import type {
@@ -191,7 +192,7 @@ export const PrepDashboardScreen: React.FC<PrepDashboardScreenProps> = ({
               </div>
               <audio
                 controls
-                src={`/api/audio/${activeCustomLesson.audioId}`}
+                src={resolveApiUrl(`/api/audio/${activeCustomLesson.audioId}`)}
                 className="w-full"
               />
             </div>

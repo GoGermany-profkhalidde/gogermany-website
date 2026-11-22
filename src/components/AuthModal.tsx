@@ -59,8 +59,14 @@ export function AuthModal({
           setAdminEmail(res.adminEmail);
         }
       })
-      .catch(() => {
-        // fallback handled cleanly on submit
+      .catch((err) => {
+        if (!cancelled) {
+          setError(
+            err instanceof Error
+              ? err.message
+              : 'Der Anmelde-Server ist momentan nicht erreichbar.'
+          );
+        }
       });
     return () => {
       cancelled = true;
@@ -74,7 +80,7 @@ export function AuthModal({
     setError(null);
     setLoading(true);
     try {
-      const res = await loginStudent({ email, password });
+      const res = await loginStudent({ email: email.trim(), password });
       onAuthenticated(res);
       setPassword('');
       onClose();
@@ -91,8 +97,8 @@ export function AuthModal({
     setLoading(true);
     try {
       const res = await registerStudent({
-        fullName,
-        email,
+        fullName: fullName.trim(),
+        email: email.trim(),
         password,
         targetLevel,
         initialProgress: localProgressMap,
@@ -123,7 +129,7 @@ export function AuthModal({
       setLoading(true);
       try {
         const res = await claimAdminPassword({
-          email: adminEmail,
+          email: adminEmail.trim(),
           password: adminPassword,
         });
         onAuthenticated(res);
@@ -141,7 +147,7 @@ export function AuthModal({
     setLoading(true);
     try {
       const res = await loginAdmin({
-        email: adminEmail,
+        email: adminEmail.trim(),
         password: adminPassword,
       });
       onAuthenticated(res);

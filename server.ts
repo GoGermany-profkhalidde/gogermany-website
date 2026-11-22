@@ -30,6 +30,7 @@ import {
   AssistantApiError,
   createRateLimiter,
   generateAssistantReply,
+  hasConfiguredGeminiKey,
   sanitizeChatHistory,
   type AssistantContext,
 } from './server/aiAssistant.ts';
@@ -60,11 +61,52 @@ const SHOULD_SERVE_DIST =
 const ADMIN_EMAIL = normalizeEmail(
   process.env.ADMIN_EMAIL || 'prof.khalid.de@gmail.com'
 );
-const SESSION_SECRET =
-  process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
 const DATA_DIR = process.env.DATA_DIR
   ? path.resolve(process.cwd(), process.env.DATA_DIR)
   : path.resolve(SERVER_DIR, 'data');
+
+function loadOrCreateSessionSecret(dataDir: string): string {
+  const fromEnv = (process.env.SESSION_SECRET || '').trim();
+  if (fromEnv.length >= 16) {
+    return fromEnv;
+  }
+  const secretPath = path.join(dataDir, 'session-secret.key');
+  try {
+    fs.mkdirSync(dataDir, { recursive: true });
+    if (fs.existsSync(secretPath)) {
+      const saved = fs.readFileSync(secretPath, 'utf8').trim();
+      if (saved.length >= 32) {
+        return saved;
+      }
+    }
+    const generated = crypto.randomBytes(32).toString('hex');
+    fs.writeFileSync(secretPath, `${generated}\n`, { mode: 0o600 });
+    return generated;
+  } catch {
+    return crypto.randomBytes(32).toString('hex');
+  }
+}
+
+const SESSION_SECRET = loadOrCreateSessionSecret(DATA_DIR);
+
+function buildAllowedCorsOrigins(): Set<string> {
+  const origins = new Set<string>([
+    'https://gogermany.eu',
+    'https://www.gogermany.eu',
+  ]);
+  const rawList = [process.env.CORS_ORIGINS || '', process.env.APP_URL || '']
+    .join(',')
+    .split(',');
+  for (const item of rawList) {
+    const cleaned = item.trim().replace(/\/+$/, '');
+    if (cleaned.startsWith('http://') || cleaned.startsWith('https://')) {
+      origins.add(cleaned);
+    }
+  }
+  return origins;
+}
+
+const ALLOWED_CORS_ORIGINS = buildAllowedCorsOrigins();
 
 const store = new FolderStorage(DATA_DIR);
 const assistantRateLimiter = createRateLimiter(25, 60_000);
@@ -249,9 +291,31 @@ async function createApp(): Promise<express.Express> {
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
 
-  app.use((_req, res, next) => {
+  app.use((req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+
+    const origin = req.headers.origin;
+    if (
+      typeof origin === 'string' &&
+      req.path.startsWith('/api/') &&
+      ALLOWED_CORS_ORIGINS.has(origin)
+    ) {
+      res.setHeader('Access-Control-Allow-Origin', origin);
+      res.setHeader('Vary', 'Origin');
+      res.setHeader(
+        'Access-Control-Allow-Methods',
+        'GET, POST, PUT, PATCH, DELETE, OPTIONS'
+      );
+      res.setHeader(
+        'Access-Control-Allow-Headers',
+        'Content-Type, Authorization'
+      );
+      if (req.method === 'OPTIONS') {
+        res.status(204).end();
+        return;
+      }
+    }
     next();
   });
 
@@ -261,7 +325,11 @@ async function createApp(): Promise<express.Express> {
   app.use(express.json({ limit: '1mb' }));
 
   app.get('/api/health', (_req, res) => {
-    res.json({ ok: true, service: 'gogermany-prep-backend' });
+    res.json({
+      ok: true,
+      service: 'gogermany-prep-backend',
+      aiConfigured: hasConfiguredGeminiKey(),
+    });
   });
 
   // Public aggregate visitor counter (zero personal data exposed)

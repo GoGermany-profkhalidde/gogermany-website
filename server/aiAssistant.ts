@@ -156,7 +156,14 @@ export function sanitizeChatHistory(raw: unknown): AssistantChatMessage[] {
     if (typeof candidate.text !== 'string') continue;
     const text = candidate.text.trim().slice(0, MAX_MESSAGE_LENGTH);
     if (!text) continue;
-    cleaned.push({ role, text });
+
+    // Merge consecutive messages from the same role so Gemini always receives alternating turns
+    const previous = cleaned[cleaned.length - 1];
+    if (previous && previous.role === role) {
+      previous.text = `${previous.text}\n\n${text}`.slice(0, MAX_MESSAGE_LENGTH);
+    } else {
+      cleaned.push({ role, text });
+    }
   }
 
   const sliced = cleaned.slice(-MAX_HISTORY_MESSAGES);
@@ -253,6 +260,35 @@ export class AssistantApiError extends Error {
   }
 }
 
+const PLACEHOLDER_API_KEYS = new Set([
+  'MY_GEMINI_API_KEY',
+  'YOUR_GEMINI_API_KEY',
+  'REPLACE_ME',
+]);
+
+export function resolveGeminiApiKey(
+  env: Record<string, string | undefined> = process.env
+): string {
+  const candidates = [
+    env.GEMINI_API_KEY,
+    env.GOOGLE_API_KEY,
+    env.GOOGLE_GEMINI_API_KEY,
+  ];
+  for (const raw of candidates) {
+    const cleaned = (raw || '').trim().replace(/^["']|["']$/g, '');
+    if (cleaned && !PLACEHOLDER_API_KEYS.has(cleaned.toUpperCase())) {
+      return cleaned;
+    }
+  }
+  return '';
+}
+
+export function hasConfiguredGeminiKey(
+  env: Record<string, string | undefined> = process.env
+): boolean {
+  return resolveGeminiApiKey(env).length > 0;
+}
+
 export function createGeminiClient(apiKey: string): GoogleGenAI {
   return new GoogleGenAI({
     apiKey,
@@ -272,15 +308,38 @@ function getErrorStatusCode(err: unknown): number | undefined {
   return undefined;
 }
 
+interface ModelAttemptSpec {
+  model: string;
+  thinkingLevel?: ThinkingLevel;
+}
+
+function getAssistantModelCandidates(): ModelAttemptSpec[] {
+  const specs: ModelAttemptSpec[] = [];
+  const customModel = (process.env.GEMINI_MODEL || '').trim();
+  if (customModel && /^[a-z0-9._-]+$/i.test(customModel)) {
+    specs.push({ model: customModel });
+  }
+  const defaults: ModelAttemptSpec[] = [
+    { model: 'gemini-3.1-flash-lite', thinkingLevel: ThinkingLevel.MINIMAL },
+    { model: 'gemini-4-hydrogen', thinkingLevel: ThinkingLevel.LOW },
+  ];
+  for (const spec of defaults) {
+    if (!specs.some((existing) => existing.model === spec.model)) {
+      specs.push(spec);
+    }
+  }
+  return specs;
+}
+
 export async function generateAssistantReply(
   messages: AssistantChatMessage[],
   context?: AssistantContext
 ): Promise<string> {
-  const apiKey = (process.env.GEMINI_API_KEY || '').trim();
-  if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') {
+  const apiKey = resolveGeminiApiKey();
+  if (!apiKey) {
     throw new AssistantApiError(
       503,
-      'Der KI-Assistent ist momentan noch nicht verbunden. Bitte prüfen Sie den API-Schlüssel in den Einstellungen (Settings > Secrets).'
+      'Der KI-Assistent ist auf diesem Server noch nicht konfiguriert (GEMINI_API_KEY fehlt in den Server-Umgebungsvariablen).'
     );
   }
 
@@ -292,53 +351,82 @@ export async function generateAssistantReply(
     parts: [{ text: msg.text }],
   }));
 
-  const maxAttempts = 2;
+  const modelCandidates = getAssistantModelCandidates();
   let lastError: unknown;
 
-  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
-    try {
-      const response = await ai.models.generateContent({
-        model: 'gemini-3.1-flash-lite',
-        contents,
-        config: {
+  for (const candidate of modelCandidates) {
+    const maxAttempts = 2;
+    for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+      try {
+        const config: {
+          systemInstruction: string;
+          abortSignal: AbortSignal;
+          thinkingConfig?: { thinkingLevel: ThinkingLevel };
+        } = {
           systemInstruction,
-          thinkingConfig: {
-            thinkingLevel: ThinkingLevel.MINIMAL,
-          },
-        },
-      });
+          abortSignal: AbortSignal.timeout(15_000),
+        };
 
-      const replyText = (response.text ?? '').trim();
-      if (!replyText) {
-        throw new AssistantApiError(
-          502,
-          'Der Assistent konnte gerade keine Antwort erstellen. Bitte versuchen Sie es noch einmal.'
-        );
-      }
-      return replyText;
-    } catch (err) {
-      if (err instanceof AssistantApiError) {
-        throw err;
-      }
-      lastError = err;
-      const status = getErrorStatusCode(err);
-      const messageText = err instanceof Error ? err.message : String(err);
+        if (candidate.thinkingLevel) {
+          config.thinkingConfig = { thinkingLevel: candidate.thinkingLevel };
+        }
 
-      if (status === 400 || status === 403 || /API_KEY_INVALID|PERMISSION_DENIED/i.test(messageText)) {
-        throw new AssistantApiError(
-          503,
-          'Der KI-Dienst konnte nicht authentifiziert werden. Bitte prüfen Sie den API-Schlüssel in Settings > Secrets.'
-        );
-      }
-      if (status === 429 || /RESOURCE_EXHAUSTED/i.test(messageText)) {
-        throw new AssistantApiError(
-          429,
-          'Gerade sind sehr viele Anfragen aktiv. Bitte warten Sie einen kurzen Moment und versuchen Sie es erneut.'
-        );
-      }
+        const response = await ai.models.generateContent({
+          model: candidate.model,
+          contents,
+          config,
+        });
 
-      if (attempt < maxAttempts) {
-        await new Promise((resolve) => setTimeout(resolve, 450 * attempt));
+        const replyText = (response.text ?? '').trim();
+        if (!replyText) {
+          throw new AssistantApiError(
+            502,
+            'Der Assistent konnte gerade keine Antwort erstellen. Bitte versuchen Sie es noch einmal.'
+          );
+        }
+        return replyText;
+      } catch (err) {
+        if (err instanceof AssistantApiError) {
+          throw err;
+        }
+        lastError = err;
+        const status = getErrorStatusCode(err);
+        const messageText = err instanceof Error ? err.message : String(err);
+
+        if (
+          status === 401 ||
+          status === 403 ||
+          /API_KEY_INVALID|API key not valid|PERMISSION_DENIED|UNAUTHENTICATED/i.test(messageText)
+        ) {
+          console.error('[GoGermany-Assistent] Gemini authentication error:', status, messageText);
+          throw new AssistantApiError(
+            503,
+            'Der KI-Dienst konnte nicht authentifiziert werden. Bitte prüfen Sie den GEMINI_API_KEY in den Server-Einstellungen.'
+          );
+        }
+
+        if (status === 429 || /RESOURCE_EXHAUSTED/i.test(messageText)) {
+          throw new AssistantApiError(
+            429,
+            'Gerade sind sehr viele Anfragen aktiv. Bitte warten Sie einen kurzen Moment und versuchen Sie es erneut.'
+          );
+        }
+
+        // If a specific model alias is not available for this API key/region, try the next candidate immediately
+        if (
+          status === 404 ||
+          (status === 400 && /model|thinking|not found|not supported/i.test(messageText))
+        ) {
+          console.warn(
+            `[GoGermany-Assistent] Model ${candidate.model} unavailable (${status}), trying fallback:`,
+            messageText.slice(0, 200)
+          );
+          break;
+        }
+
+        if (attempt < maxAttempts) {
+          await new Promise((resolve) => setTimeout(resolve, 450 * attempt));
+        }
       }
     }
   }

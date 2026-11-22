@@ -161,7 +161,10 @@ export function GoGermanyAssistant({ pageContext, authToken }: GoGermanyAssistan
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [open]);
 
-  const submitPrompt = async (rawText: string) => {
+  const submitPrompt = async (
+    rawText: string,
+    baseMessages?: ChatMessageItem[]
+  ) => {
     const trimmed = rawText.trim();
     if (!trimmed || sending) return;
 
@@ -172,7 +175,8 @@ export function GoGermanyAssistant({ pageContext, authToken }: GoGermanyAssistan
       timestamp: new Date().toISOString(),
     };
 
-    const nextMessages = [...messages, userMsg];
+    const sourceMessages = baseMessages ?? messages;
+    const nextMessages = [...sourceMessages, userMsg];
     setMessages(nextMessages);
     setInput('');
     setErrorMessage(null);
@@ -218,16 +222,14 @@ export function GoGermanyAssistant({ pageContext, authToken }: GoGermanyAssistan
 
   const handleRetry = () => {
     if (!lastFailedPrompt || sending) return;
-    setMessages((prev) => {
-      if (prev.length > 0 && prev[prev.length - 1].role === 'user') {
-        return prev.slice(0, -1);
-      }
-      return prev;
-    });
+    const trimmedMessages =
+      messages.length > 0 && messages[messages.length - 1].role === 'user'
+        ? messages.slice(0, -1)
+        : messages;
     const promptToRetry = lastFailedPrompt;
     setLastFailedPrompt(null);
     setErrorMessage(null);
-    void submitPrompt(promptToRetry);
+    void submitPrompt(promptToRetry, trimmedMessages);
   };
 
   const handleResetChat = () => {

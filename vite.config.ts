@@ -5,8 +5,14 @@ import path from 'path';
 import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
+  const rawApiBase = (process.env.VITE_API_BASE_URL || '').trim().replace(/\/+$/, '');
+  const safeApiBase = /^https?:\/\/[^/\s]+/i.test(rawApiBase) ? rawApiBase : '';
+
   return {
     base: '/',
+    define: {
+      'import.meta.env.VITE_API_BASE_URL': JSON.stringify(safeApiBase),
+    },
     build: {
       outDir: 'dist',
       emptyOutDir: true,

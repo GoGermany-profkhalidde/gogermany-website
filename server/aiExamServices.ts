@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { ThinkingLevel, Type } from '@google/genai';
-import { AssistantApiError, createGeminiClient } from './aiAssistant.ts';
+import { AssistantApiError, createGeminiClient, resolveGeminiApiKey } from './aiAssistant.ts';
 import type {
   ExamProvider,
   PrepLevel,
@@ -25,11 +25,11 @@ const SPEAKING_DISCLAIMER_AR =
   'تقدير تدريبي بالذكاء الاصطناعي للتدريب الشفوي – وليس نتيجة امتحان رسمية من غوته أو telc أو ÖSD.';
 
 function requireGeminiKey(): string {
-  const apiKey = (process.env.GEMINI_API_KEY || '').trim();
-  if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') {
+  const apiKey = resolveGeminiApiKey();
+  if (!apiKey) {
     throw new AssistantApiError(
       503,
-      'Der KI-Dienst ist momentan nicht verbunden. Bitte prüfen Sie den API-Schlüssel in den Einstellungen.'
+      'Der KI-Dienst ist momentan nicht verbunden. Bitte prüfen Sie den GEMINI_API_KEY in den Server-Einstellungen.'
     );
   }
   return apiKey;
