@@ -13,5 +13,6 @@ coverage/
 /data/tts-cache/
 /data/custom-lessons.json
 /data/audio-index.json
+/data/session-secret.key
 /data/.tmp-*
-
+/server.js
