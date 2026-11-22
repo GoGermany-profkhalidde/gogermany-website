@@ -12,6 +12,7 @@ import {
   Play,
   RotateCcw,
   Send,
+  Shuffle,
   Square,
   XCircle,
 } from 'lucide-react';
@@ -43,11 +44,16 @@ import {
   type GradingResult,
   type ModelltestSubtestScore,
 } from '../../utils/examLogic';
+import {
+  pickDynamicModelltestParts,
+  type DynamicModelltestParts,
+} from '../../utils/exerciseVariants';
 import { BrandLogo } from '../BrandLogo';
 
 interface ModelltestViewProps {
   exercise: ModelltestExercise;
   allExercises: Exercise[];
+  previouslyCompleted?: boolean;
   serverDraftText?: string;
   onSaveDraft?: (exerciseId: string, text: string) => void;
   onComplete: (score: number, maxScore: number) => void;
@@ -81,6 +87,7 @@ const TABS: { id: ExamTabId; shortLabel: string; fullLabel: string }[] = [
 export function ModelltestView({
   exercise,
   allExercises,
+  previouslyCompleted = false,
   serverDraftText,
   onSaveDraft,
   onComplete,
@@ -92,11 +99,18 @@ export function ModelltestView({
     [allExercises]
   );
 
-  const lesen1 = byId.get(exercise.lesen1Id) as Lesen1Exercise | undefined;
-  const lesen2 = byId.get(exercise.lesen2Id) as Lesen2Exercise | undefined;
-  const lesen3 = byId.get(exercise.lesen3Id) as Lesen3Exercise | undefined;
-  const sb1 = byId.get(exercise.sb1Id) as Sprachbausteine1Exercise | undefined;
-  const sb2 = byId.get(exercise.sb2Id) as Sprachbausteine2Exercise | undefined;
+  const [dynamicParts, setDynamicParts] = useState<DynamicModelltestParts>(() =>
+    pickDynamicModelltestParts(exercise, allExercises, {
+      rotateTexts: previouslyCompleted,
+    })
+  );
+  const [variantRun, setVariantRun] = useState<number>(previouslyCompleted ? 2 : 1);
+
+  const lesen1 = dynamicParts.lesen1;
+  const lesen2 = dynamicParts.lesen2;
+  const lesen3 = dynamicParts.lesen3;
+  const sb1 = dynamicParts.sb1;
+  const sb2 = dynamicParts.sb2;
   const hoeren1 = byId.get(exercise.hoeren1Id) as HoerenExercise | undefined;
   const hoeren2 = byId.get(exercise.hoeren2Id) as HoerenExercise | undefined;
   const hoeren3 = byId.get(exercise.hoeren3Id) as HoerenExercise | undefined;
@@ -419,6 +433,19 @@ export function ModelltestView({
 
   const handleResetExam = () => {
     stopAudio();
+    setDynamicParts((prev) =>
+      pickDynamicModelltestParts(exercise, allExercises, {
+        rotateTexts: true,
+        previousIds: {
+          lesen1Id: prev.lesen1?.id,
+          lesen2Id: prev.lesen2?.id,
+          lesen3Id: prev.lesen3?.id,
+          sb1Id: prev.sb1?.id,
+          sb2Id: prev.sb2?.id,
+        },
+      })
+    );
+    setVariantRun((n) => n + 1);
     setLesen1Ans({});
     setLesen2Ans({});
     setLesen3Ans({});
@@ -526,6 +553,12 @@ export function ModelltestView({
               <p className="mt-1 text-xs text-slate-300 sm:text-sm">
                 {exercise.subtitle}
               </p>
+              <p className="mt-2 inline-flex items-center gap-1.5 rounded-md border border-[#FBBF24]/30 bg-[#FBBF24]/10 px-2.5 py-1 text-xs font-medium text-[#FDE68A]">
+                <Shuffle className="h-3 w-3 shrink-0" aria-hidden="true" />
+                <span>
+                  Variante #{variantRun} · Texte &amp; Sprachbausteine wechseln bei jedem neuen Durchlauf automatisch
+                </span>
+              </p>
             </div>
 
             <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -541,16 +574,18 @@ export function ModelltestView({
                     : 'Prüfung komplett abgeben & auswerten'}
                 </span>
               </button>
-              {submitted && (
-                <button
-                  type="button"
-                  onClick={handleResetExam}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-white/25 bg-white/10 px-3.5 py-2.5 text-xs font-semibold text-white hover:bg-white/20 whitespace-nowrap"
-                >
+              <button
+                type="button"
+                onClick={handleResetExam}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-white/25 bg-white/10 px-3.5 py-2.5 text-xs font-semibold text-white hover:bg-white/20 whitespace-nowrap"
+              >
+                {submitted ? (
                   <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Neu starten</span>
-                </button>
-              )}
+                ) : (
+                  <Shuffle className="h-3.5 w-3.5 text-[#FBBF24]" aria-hidden="true" />
+                )}
+                <span>{submitted ? 'Neu starten (neue Texte)' : 'Neue Texte laden'}</span>
+              </button>
             </div>
           </div>
         </section>

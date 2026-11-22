@@ -1,4 +1,5 @@
 import {
+  ArrowLeft,
   BookOpen,
   Check,
   ClipboardCheck,
@@ -11,6 +12,7 @@ import {
   Lock,
   MessageSquare,
   Search,
+  Shuffle,
   User,
 } from 'lucide-react';
 import { CATEGORY_META } from '../data/categories';
@@ -26,6 +28,10 @@ import {
   filterExercises,
   type CategoryFilter,
 } from '../utils/examLogic';
+import {
+  isDynamicTextCategory,
+  type DynamicTextCategory,
+} from '../utils/exerciseVariants';
 import { BrandLogo } from './BrandLogo';
 import { FooterVisitorBar } from './FooterVisitorBar';
 
@@ -43,10 +49,14 @@ interface CatalogScreenProps {
   onChangeSearch: (query: string) => void;
   onToggleOnlyExtra: (next: boolean) => void;
   onSelectExercise: (exercise: Exercise) => void;
+  onStartRandomCategory: (level: ExamLevel, category: DynamicTextCategory) => void;
   onOpenAuth: () => void;
   onOpenAdminFolder: () => void;
   onOpenVisitorDetails: () => void;
+  onBackToProviders?: () => void;
   onGoHome: () => void;
+  lockedLevelNotice?: string | null;
+  onDismissLockedNotice?: () => void;
 }
 
 const LEVELS: ExamLevel[] = ['A1', 'A2', 'B1', 'B2', 'C1'];
@@ -65,10 +75,14 @@ export function CatalogScreen({
   onChangeSearch,
   onToggleOnlyExtra,
   onSelectExercise,
+  onStartRandomCategory,
   onOpenAuth,
   onOpenAdminFolder,
   onOpenVisitorDetails,
+  onBackToProviders,
   onGoHome,
+  lockedLevelNotice,
+  onDismissLockedNotice,
 }: CatalogScreenProps) {
   const stats = computeLevelStats(exercises, progressMap, level);
   const filtered = filterExercises(exercises, {
@@ -185,6 +199,17 @@ export function CatalogScreen({
                 {currentUser.fullName}
               </span>
             )}
+            {onBackToProviders && (
+              <button
+                type="button"
+                data-testid="catalog-back-to-providers"
+                onClick={onBackToProviders}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition-colors hover:border-[#FBBF24]/60 hover:text-[#FBBF24] whitespace-nowrap shrink-0"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                <span className="hidden sm:inline">Anbieter wechseln</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={onGoHome}
@@ -202,10 +227,10 @@ export function CatalogScreen({
           <div className="flex flex-col gap-5 bg-gradient-to-r from-[#111F38] via-[#162647] to-[#1F3560] px-6 py-6 text-white lg:flex-row lg:items-center lg:justify-between">
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#FBBF24]">
-                GOGERMANY · Prüfungskatalog Niveau {level}
+                GOGERMANY · Getrennte Prüfungsvorbereitung · telc {level}
               </p>
               <h1 className="mt-1 font-display text-2xl font-bold tracking-tight text-white sm:text-3xl">
-                TELC Deutsch {level} — Übungsthemen
+                telc Deutsch {level} — Prüfungsvorbereitung
               </h1>
             </div>
 
@@ -253,7 +278,11 @@ export function CatalogScreen({
                   className="inline-flex w-fit items-center gap-1 rounded-lg bg-slate-100 p-1"
                 >
                   {LEVELS.map((lvl) => {
-                    const locked = !canAccessLevel(lvl, Boolean(currentUser));
+                    const locked = !canAccessLevel(
+                      lvl,
+                      Boolean(currentUser),
+                      currentUser?.role
+                    );
                     return (
                       <button
                         key={lvl}
@@ -261,13 +290,15 @@ export function CatalogScreen({
                         onClick={() => onChangeLevel(lvl)}
                         title={
                           locked
-                            ? `TELC ${lvl} — Anmeldung erforderlich`
+                            ? `${lvl} — Noch nicht freigeschaltet`
                             : `TELC ${lvl}`
                         }
                         className={`inline-flex items-center gap-1 rounded-md px-3.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
                           level === lvl
                             ? 'bg-[#162647] text-white'
-                            : 'text-slate-600 hover:text-slate-900'
+                            : locked
+                              ? 'text-slate-400 hover:text-slate-600'
+                              : 'text-slate-600 hover:text-slate-900'
                         }`}
                       >
                         {locked && (
@@ -278,6 +309,24 @@ export function CatalogScreen({
                     );
                   })}
                 </div>
+                {lockedLevelNotice && (
+                  <div
+                    role="status"
+                    className="flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-900"
+                  >
+                    <Lock className="h-3.5 w-3.5 shrink-0 text-amber-700" aria-hidden="true" />
+                    <span>{lockedLevelNotice}</span>
+                    {onDismissLockedNotice && (
+                      <button
+                        type="button"
+                        onClick={onDismissLockedNotice}
+                        className="ml-1 font-bold text-amber-800 hover:underline"
+                      >
+                        ×
+                      </button>
+                    )}
+                  </div>
+                )}
 
                 <button
                   type="button"
@@ -487,7 +536,7 @@ export function CatalogScreen({
                 aria-labelledby={`section-${meta.id}`}
                 className="rounded-xl border border-slate-200 bg-white p-6"
               >
-                <div className="flex flex-col gap-1 border-b border-slate-100 pb-4 sm:flex-row sm:items-baseline sm:justify-between">
+                <div className="flex flex-col gap-2 border-b border-slate-100 pb-4 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <h2
                       id={`section-${meta.id}`}
@@ -497,9 +546,28 @@ export function CatalogScreen({
                     </h2>
                     <p className="text-xs text-slate-500">{meta.subtitle}</p>
                   </div>
-                  <span className="font-mono text-xs text-slate-500 tabular-nums shrink-0">
-                    {items.length} {items.length === 1 ? 'Modul' : 'Module'}
-                  </span>
+                  <div className="flex items-center gap-3 shrink-0">
+                    {isDynamicTextCategory(meta.id) && items.length > 1 && (() => {
+                      const dynamicCategory = meta.id;
+                      return (
+                        <button
+                          type="button"
+                          onClick={() => onStartRandomCategory(level, dynamicCategory)}
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-[#C81E1E]/30 bg-red-50/70 px-3 py-1.5 text-xs font-semibold text-[#C81E1E] transition-colors hover:bg-[#C81E1E] hover:text-white whitespace-nowrap shrink-0"
+                        >
+                          <Shuffle className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>
+                            {dynamicCategory.startsWith('lesen-')
+                              ? 'Neuer Zufallstext'
+                              : 'Neue Zufallsaufgabe'}
+                          </span>
+                        </button>
+                      );
+                    })()}
+                    <span className="font-mono text-xs text-slate-500 tabular-nums shrink-0">
+                      {items.length} {items.length === 1 ? 'Modul' : 'Module'}
+                    </span>
+                  </div>
                 </div>
 
                 <div className="mt-5">

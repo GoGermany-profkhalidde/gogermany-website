@@ -9,6 +9,8 @@ import {
   filterExercises,
   formatTimerSeconds,
   gradeAnswerMap,
+  isLevelReleased,
+  RELEASED_LEVELS,
 } from './examLogic';
 import type { Exercise, ExerciseProgress } from '../types/exam';
 
@@ -351,14 +353,99 @@ test('All exercises have valid answer keys, gap placeholders, and word bank entr
   }
 });
 
-test('canAccessLevel allows A1 publicly and requires authentication for A2–C1', () => {
+test('RELEASED_LEVELS & canAccessLevel keep A1 open and A2–C1 locked for guests and students', () => {
+  assert.equal(RELEASED_LEVELS.A1, true);
+  assert.equal(isLevelReleased('A1'), true);
   assert.equal(canAccessLevel('A1', false), true);
-  assert.equal(canAccessLevel('A2', false), false);
-  assert.equal(canAccessLevel('B1', false), false);
-  assert.equal(canAccessLevel('B2', false), false);
-  assert.equal(canAccessLevel('C1', false), false);
+  assert.equal(canAccessLevel('A1', true, 'student'), true);
 
-  for (const lvl of ['A1', 'A2', 'B1', 'B2', 'C1'] as const) {
-    assert.equal(canAccessLevel(lvl, true), true);
+  for (const lvl of ['A2', 'B1', 'B2', 'C1'] as const) {
+    assert.equal(RELEASED_LEVELS[lvl], false);
+    assert.equal(isLevelReleased(lvl), false);
+    assert.equal(canAccessLevel(lvl, false), false);
+    assert.equal(canAccessLevel(lvl, true), false);
+    assert.equal(canAccessLevel(lvl, true, 'student'), false);
+    assert.equal(canAccessLevel(lvl, true, 'admin'), true);
   }
 });
+
+import {
+  EXAM_PROVIDERS_LIST,
+  getExamProviderSpec,
+} from '../data/examProviders';
+import {
+  A1_PROVIDER_TRACKS,
+  getA1ProviderExerciseIds,
+} from '../data/a1ProviderTracks';
+
+test('All 15 (provider, level) specs exist with accurate official Sprachbausteine flags', () => {
+  const levels = ['A1', 'A2', 'B1', 'B2', 'C1'] as const;
+  const providers = ['telc', 'goethe', 'oesd'] as const;
+
+  assert.deepEqual(
+    EXAM_PROVIDERS_LIST.map((p) => p.id),
+    ['telc', 'goethe', 'oesd']
+  );
+
+  for (const provider of providers) {
+    for (const level of levels) {
+      const spec = getExamProviderSpec(provider, level);
+      assert.equal(spec.provider, provider);
+      assert.equal(spec.level, level);
+      assert.ok(spec.modules.length >= 4, `${provider} ${level} must define >= 4 modules`);
+      assert.ok(spec.totalDurationMinutes > 40, `${provider} ${level} duration must be positive`);
+    }
+  }
+
+  // Official Sprachbausteine matrix:
+  // Goethe never has Sprachbausteine; telc A1 & ÖSD A1–B1 do not; telc A2–C1 & ÖSD B2–C1 do
+  for (const level of levels) {
+    assert.equal(getExamProviderSpec('goethe', level).includesSprachbausteine, false);
+  }
+  assert.equal(getExamProviderSpec('telc', 'A1').includesSprachbausteine, false);
+  for (const level of ['A2', 'B1', 'B2', 'C1'] as const) {
+    assert.equal(getExamProviderSpec('telc', level).includesSprachbausteine, true);
+  }
+  for (const level of ['A1', 'A2', 'B1'] as const) {
+    assert.equal(getExamProviderSpec('oesd', level).includesSprachbausteine, false);
+  }
+  for (const level of ['B2', 'C1'] as const) {
+    assert.equal(getExamProviderSpec('oesd', level).includesSprachbausteine, true);
+  }
+});
+
+test('telc A1, Goethe A1, and ÖSD A1 have completely separate, non-overlapping exercise IDs and full skill coverage', () => {
+  const telcA1Ids = new Set(ALL_EXERCISES.filter((e) => e.level === 'A1').map((e) => e.id));
+  const goetheA1Ids = getA1ProviderExerciseIds('goethe');
+  const oesdA1Ids = getA1ProviderExerciseIds('oesd');
+
+  assert.ok(telcA1Ids.size >= 45, 'telc A1 must preserve all existing A1 exercises');
+  assert.ok(goetheA1Ids.length >= 7, 'Goethe A1 must provide complete Lesen/Hören/Schreiben/Sprechen/Simulation');
+  assert.ok(oesdA1Ids.length >= 7, 'ÖSD A1 must provide complete Lesen/Hören/Schreiben/Sprechen/Simulation');
+
+  const goetheSet = new Set(goetheA1Ids);
+  const oesdSet = new Set(oesdA1Ids);
+  assert.equal(goetheSet.size, goetheA1Ids.length, 'Goethe A1 IDs must be unique');
+  assert.equal(oesdSet.size, oesdA1Ids.length, 'ÖSD A1 IDs must be unique');
+
+  for (const id of goetheA1Ids) {
+    assert.ok(id.startsWith('goethe-a1-'), `Goethe A1 id ${id} must use goethe-a1- prefix`);
+    assert.ok(!telcA1Ids.has(id), `Goethe A1 id ${id} overlaps with telc A1`);
+    assert.ok(!oesdSet.has(id), `Goethe A1 id ${id} overlaps with ÖSD A1`);
+  }
+  for (const id of oesdA1Ids) {
+    assert.ok(id.startsWith('oesd-a1-'), `ÖSD A1 id ${id} must use oesd-a1- prefix`);
+    assert.ok(!telcA1Ids.has(id), `ÖSD A1 id ${id} overlaps with telc A1`);
+  }
+
+  // Verify Goethe and ÖSD datasets have distinct content
+  assert.notEqual(
+    A1_PROVIDER_TRACKS.goethe.readingUnits[0].title,
+    A1_PROVIDER_TRACKS.oesd.readingUnits[0].title
+  );
+  assert.notEqual(
+    A1_PROVIDER_TRACKS.goethe.writingUnits[0].formTitle,
+    A1_PROVIDER_TRACKS.oesd.writingUnits[0].formTitle
+  );
+});
+

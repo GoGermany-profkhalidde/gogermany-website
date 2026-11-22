@@ -9,5 +9,9 @@ coverage/
 /data/admin.json
 /data/activity.json
 /data/students/
-/data/.tmp-*.json
+/data/audio/
+/data/tts-cache/
+/data/custom-lessons.json
+/data/audio-index.json
+/data/.tmp-*
 

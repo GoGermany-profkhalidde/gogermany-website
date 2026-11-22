@@ -2,6 +2,7 @@ import 'dotenv/config';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import {
   hashPassword,
@@ -20,23 +21,57 @@ import {
   verifyToken,
   type AuthTokenPayload,
 } from './server/auth.ts';
-import { FolderStorage, sanitizeProgressMap } from './server/storage.ts';
-import type { UserProfile } from './src/types/account.ts';
+import {
+  FolderStorage,
+  sanitizeProgressMap,
+  sanitizeVocabMasteryMap,
+} from './server/storage.ts';
+import {
+  AssistantApiError,
+  createRateLimiter,
+  generateAssistantReply,
+  sanitizeChatHistory,
+  type AssistantContext,
+} from './server/aiAssistant.ts';
+import {
+  evaluateSpeakingSessionWithAi,
+  evaluateWritingWithAi,
+  runSpeakingExaminerTurn,
+  synthesizeLessonAudio,
+} from './server/aiExamServices.ts';
+import type { StudentRecord, UserProfile } from './src/types/account.ts';
+import type { ExamLevel, ExamProvider, PrepLevel } from './src/types/exam.ts';
+import { isLevelReleased } from './src/utils/examLogic.ts';
 
 interface AuthenticatedRequest extends Request {
   auth?: AuthTokenPayload;
 }
 
+const SERVER_DIR = path.dirname(fileURLToPath(import.meta.url));
+const DIST_DIR = fs.existsSync(path.resolve(SERVER_DIR, 'dist'))
+  ? path.resolve(SERVER_DIR, 'dist')
+  : path.resolve(process.cwd(), 'dist');
+
 const PORT = Number(process.env.PORT) || 3000;
-const IS_PRODUCTION = process.env.NODE_ENV === 'production';
+const IS_DEV_SCRIPT = process.env.npm_lifecycle_event === 'dev';
+const SHOULD_SERVE_DIST =
+  process.env.NODE_ENV === 'production' ||
+  (!IS_DEV_SCRIPT && fs.existsSync(path.join(DIST_DIR, 'index.html')));
 const ADMIN_EMAIL = normalizeEmail(
   process.env.ADMIN_EMAIL || 'prof.khalid.de@gmail.com'
 );
 const SESSION_SECRET =
   process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
-const DATA_DIR = path.resolve(process.cwd(), process.env.DATA_DIR || 'data');
+const DATA_DIR = process.env.DATA_DIR
+  ? path.resolve(process.cwd(), process.env.DATA_DIR)
+  : path.resolve(SERVER_DIR, 'data');
 
 const store = new FolderStorage(DATA_DIR);
+const assistantRateLimiter = createRateLimiter(25, 60_000);
+const aiExamRateLimiter = createRateLimiter(20, 60_000);
+const ttsRateLimiter = createRateLimiter(30, 60_000);
+
+const largeBodyJson = express.json({ limit: '12mb' });
 
 function getConfiguredEnvPasscode(): string {
   return (process.env.ADMIN_PASSCODE || '').trim();
@@ -54,6 +89,8 @@ function makeAdminProfile(): UserProfile {
     fullName: 'Prof. Khalid (Admin)',
     email: ADMIN_EMAIL,
     targetLevel: 'C1',
+    preferredProvider: 'telc',
+    uiLanguage: 'de',
     role: 'admin',
     status: 'active',
     createdAt: timestamp,
@@ -71,6 +108,14 @@ function extractBearerToken(req: Request): string | null {
     return null;
   }
   return token.trim();
+}
+
+function resolveOptionalAuthStudent(req: Request): StudentRecord | null {
+  const token = extractBearerToken(req);
+  if (!token) return null;
+  const payload = verifyToken(token, SESSION_SECRET);
+  if (!payload || payload.role !== 'student') return null;
+  return store.getStudentById(payload.sub);
 }
 
 function resolveOptionalAuthUser(req: Request): {
@@ -140,13 +185,83 @@ function requireAdmin(
   });
 }
 
+function isPrepLevel(val: unknown): val is PrepLevel {
+  return val === 'B1' || val === 'B2';
+}
+
+function isProvider(val: unknown): val is ExamProvider {
+  return val === 'goethe' || val === 'telc' || val === 'oesd';
+}
+
+function studentAuthPayload(token: string, student: StudentRecord) {
+  return {
+    token,
+    user: student,
+    progressMap: student.progressMap,
+    writingDrafts: student.writingDrafts,
+    vocabMastery: student.vocabMastery ?? {},
+    writingEvaluations: student.writingEvaluations ?? [],
+    speakingEvaluations: student.speakingEvaluations ?? [],
+    simulationHistory: student.simulationHistory ?? [],
+    assignments: student.assignments ?? [],
+  };
+}
+
+function buildServerStudentContextSummary(student: StudentRecord): string {
+  const completedEntries = Object.values(student.progressMap).filter((p) => p.completed);
+  const scored = completedEntries.filter((p) => p.maxScore > 0);
+  const avg =
+    scored.length > 0
+      ? Math.round(
+          scored.reduce((sum, p) => sum + Math.round((p.score / p.maxScore) * 100), 0) /
+            scored.length
+        )
+      : 0;
+  const masteredVocab = Object.values(student.vocabMastery ?? {}).filter(
+    (v) => v.status === 'mastered'
+  ).length;
+  const openAssignments = (student.assignments ?? []).filter((a) => a.status !== 'completed');
+  const lastWriting = student.writingEvaluations?.[0];
+  const lastSim = student.simulationHistory?.[0];
+
+  return [
+    `Teilnehmer: ${student.fullName}`,
+    `Zielniveau: ${student.targetLevel}`,
+    `Prüfungsformat: ${(student.preferredProvider || 'telc').toUpperCase()}`,
+    `Abgeschlossene Übungen: ${completedEntries.length}${avg > 0 ? ` (Schnitt ${avg}%)` : ''}`,
+    masteredVocab > 0 ? `Gelernte Vokabeln: ${masteredVocab}` : '',
+    lastWriting
+      ? `Letzte Schreib-Einschätzung (${lastWriting.level}): ${lastWriting.estimatedPercentage}%`
+      : '',
+    lastSim
+      ? `Letzte Simulation (${lastSim.provider.toUpperCase()} ${lastSim.level}): ${lastSim.totalPercentage}%`
+      : '',
+    openAssignments.length > 0
+      ? `Offene Aufgaben von Prof. Khalid: ${openAssignments.slice(0, 2).map((a) => a.title).join(', ')}`
+      : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
 async function createApp(): Promise<express.Express> {
   const app = express();
+  app.disable('x-powered-by');
   app.set('trust proxy', 1);
-  app.use(express.json({ limit: '512kb' }));
+
+  app.use((_req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    next();
+  });
+
+  // Apply larger JSON body parser specifically to audio upload & speaking voice turn routes
+  app.use('/api/admin/audio', largeBodyJson);
+  app.use('/api/ai/speaking-turn', largeBodyJson);
+  app.use(express.json({ limit: '1mb' }));
 
   app.get('/api/health', (_req, res) => {
-    res.json({ ok: true, service: 'gogermany-telc-backend' });
+    res.json({ ok: true, service: 'gogermany-prep-backend' });
   });
 
   // Public aggregate visitor counter (zero personal data exposed)
@@ -166,6 +281,315 @@ async function createApp(): Promise<express.Express> {
       user: authUser,
     });
     res.json({ ...summary, visitorId });
+  });
+
+  // Published custom lessons (strictly filtered to released levels for non-admin requests)
+  app.get('/api/content/lessons', (req, res) => {
+    const authUser = resolveOptionalAuthUser(req);
+    const allPublished = store.listCustomLessons(true);
+    const lessons =
+      authUser?.role === 'admin'
+        ? allPublished
+        : allPublished.filter((l) => isLevelReleased(l.level));
+    res.json({ lessons });
+  });
+
+  // Safe audio streaming for Prof. Khalid's uploaded listening audio files
+  app.get('/api/audio/:id', (req, res) => {
+    const id = typeof req.params.id === 'string' ? req.params.id : '';
+    const found = store.getUploadedAudioFile(id);
+    if (!found) {
+      res.status(404).json({ error: 'Audiodatei nicht gefunden.' });
+      return;
+    }
+    res.setHeader('Content-Type', found.meta.mimeType);
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    res.sendFile(found.filePath);
+  });
+
+  // Natural German TTS audio generation with server-side disk cache
+  app.post('/api/audio/tts', async (req, res) => {
+    const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+    const limit = ttsRateLimiter.check(clientIp);
+    if (!limit.allowed) {
+      res.setHeader('Retry-After', String(limit.retryAfterSeconds));
+      res.status(429).json({
+        error: `Zu viele Audio-Anfragen. Bitte warten Sie ${limit.retryAfterSeconds} Sekunden.`,
+      });
+      return;
+    }
+
+    const { transcript, speakers } = req.body ?? {};
+    if (!Array.isArray(transcript) || transcript.length === 0) {
+      res.status(400).json({ error: 'Kein Hörtext angegeben.' });
+      return;
+    }
+
+    try {
+      const { wavBuffer, cached } = await synthesizeLessonAudio({
+        cacheDir: store.ttsCacheDir,
+        transcript,
+        speakers: Array.isArray(speakers) ? speakers : undefined,
+      });
+      res.json({
+        audioBase64: wavBuffer.toString('base64'),
+        mimeType: 'audio/wav',
+        cached,
+      });
+    } catch (err) {
+      if (err instanceof AssistantApiError) {
+        res.status(err.status).json({ error: err.message });
+        return;
+      }
+      res.status(502).json({
+        error: 'Audio konnte nicht erzeugt werden. Bitte nutzen Sie die Browser-Stimme.',
+      });
+    }
+  });
+
+  // Server-side GoGermany-Assistent powered by Gemini (auto-enriched with student learning state)
+  app.post('/api/ai-assistant', async (req, res) => {
+    const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+    const limit = assistantRateLimiter.check(clientIp);
+    if (!limit.allowed) {
+      res.setHeader('Retry-After', String(limit.retryAfterSeconds));
+      res.status(429).json({
+        error: `Zu viele Anfragen in kurzer Zeit. Bitte warte ${limit.retryAfterSeconds} Sekunden und versuche es erneut.`,
+      });
+      return;
+    }
+
+    const sanitizedMessages = sanitizeChatHistory(req.body?.messages);
+    if (sanitizedMessages.length === 0) {
+      res.status(400).json({
+        error: 'Bitte gib eine Nachricht ein.',
+      });
+      return;
+    }
+
+    const incomingCtx =
+      req.body?.context && typeof req.body.context === 'object'
+        ? (req.body.context as AssistantContext)
+        : {};
+    const authStudent = resolveOptionalAuthStudent(req);
+    const mergedContext: AssistantContext = {
+      ...incomingCtx,
+      level: incomingCtx.level || authStudent?.targetLevel,
+      provider: incomingCtx.provider || authStudent?.preferredProvider,
+      studentSummary:
+        incomingCtx.studentSummary ||
+        (authStudent ? buildServerStudentContextSummary(authStudent) : undefined),
+    };
+
+    try {
+      const reply = await generateAssistantReply(sanitizedMessages, mergedContext);
+      res.json({ reply });
+    } catch (err) {
+      if (err instanceof AssistantApiError) {
+        res.status(err.status).json({ error: err.message });
+        return;
+      }
+      res.status(500).json({
+        error: 'Der GoGermany-Assistent konnte deine Anfrage gerade nicht verarbeiten.',
+      });
+    }
+  });
+
+  // AI 8-Criteria Writing Correction (B1 & B2, Goethe/telc/ÖSD)
+  app.post('/api/ai/evaluate-writing', async (req, res) => {
+    const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+    const limit = aiExamRateLimiter.check(clientIp);
+    if (!limit.allowed) {
+      res.setHeader('Retry-After', String(limit.retryAfterSeconds));
+      res.status(429).json({
+        error: `Zu viele Korrekturanfragen. Bitte warten Sie ${limit.retryAfterSeconds} Sekunden.`,
+      });
+      return;
+    }
+
+    const body = req.body ?? {};
+    const studentText = typeof body.studentText === 'string' ? body.studentText.trim() : '';
+    if (studentText.length < 20) {
+      res.status(400).json({
+        error: 'Bitte schreiben Sie mindestens ein paar Sätze (mind. 20 Zeichen) für die KI-Korrektur.',
+      });
+      return;
+    }
+    if (studentText.length > 8000) {
+      res.status(400).json({
+        error: 'Der Text ist zu lang (maximal 8.000 Zeichen).',
+      });
+      return;
+    }
+
+    const level: PrepLevel = isPrepLevel(body.level) ? body.level : 'B1';
+    const provider: ExamProvider = isProvider(body.provider) ? body.provider : 'telc';
+    const authUser = resolveOptionalAuthUser(req);
+    if (authUser?.role !== 'admin' && !isLevelReleased(level)) {
+      res.status(403).json({
+        error: `Niveau ${level} ist noch nicht freigeschaltet.`,
+      });
+      return;
+    }
+
+    try {
+      const evaluation = await evaluateWritingWithAi({
+        taskId: String(body.taskId || 'custom-writing').slice(0, 100),
+        level,
+        provider,
+        taskTitle: String(body.taskTitle || `Schreiben ${level}`).slice(0, 160),
+        situation: String(body.situation || '').slice(0, 800),
+        topic: String(body.topic || '').slice(0, 200),
+        instructions: String(body.instructions || '').slice(0, 800),
+        contentPoints: Array.isArray(body.contentPoints)
+          ? body.contentPoints.slice(0, 8).map((p: unknown) => String(p).slice(0, 200))
+          : [],
+        register: String(body.register || 'formell').slice(0, 40),
+        minWords: Math.max(40, Math.min(500, Number(body.minWords) || 100)),
+        studentText,
+      });
+
+      const authStudent = resolveOptionalAuthStudent(req);
+      if (authStudent) {
+        store.updateOwnProgress(authStudent.id, {
+          writingEvaluation: evaluation,
+          writingDraft: { exerciseId: evaluation.taskId, text: studentText },
+          progressMap: {
+            [evaluation.taskId]: {
+              exerciseId: evaluation.taskId,
+              completed: true,
+              score: evaluation.estimatedPercentage,
+              maxScore: 100,
+              lastUpdated: evaluation.submittedAt,
+            },
+          },
+        });
+      }
+
+      res.json({ evaluation });
+    } catch (err) {
+      if (err instanceof AssistantApiError) {
+        res.status(err.status).json({ error: err.message });
+        return;
+      }
+      res.status(502).json({
+        error: 'Die KI-Textkorrektur ist kurzzeitig nicht erreichbar.',
+      });
+    }
+  });
+
+  // AI Oral Examiner Turn (optional voice transcription + natural German examiner response)
+  app.post('/api/ai/speaking-turn', async (req, res) => {
+    const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+    const limit = aiExamRateLimiter.check(clientIp);
+    if (!limit.allowed) {
+      res.setHeader('Retry-After', String(limit.retryAfterSeconds));
+      res.status(429).json({
+        error: `Zu viele Anfragen. Bitte warten Sie ${limit.retryAfterSeconds} Sekunden.`,
+      });
+      return;
+    }
+
+    const body = req.body ?? {};
+    const level: PrepLevel = isPrepLevel(body.level) ? body.level : 'B1';
+    const provider: ExamProvider = isProvider(body.provider) ? body.provider : 'telc';
+    const authUser = resolveOptionalAuthUser(req);
+    if (authUser?.role !== 'admin' && !isLevelReleased(level)) {
+      res.status(403).json({
+        error: `Niveau ${level} ist noch nicht freigeschaltet.`,
+      });
+      return;
+    }
+
+    try {
+      const result = await runSpeakingExaminerTurn({
+        level,
+        provider,
+        taskTitle: String(body.taskTitle || `Sprechen ${level}`).slice(0, 160),
+        topic: String(body.topic || '').slice(0, 200),
+        phaseNumber: Math.max(1, Math.min(4, Number(body.phaseNumber) || 1)),
+        phaseTitle: String(body.phaseTitle || 'Prüfungsgespräch').slice(0, 140),
+        phaseDescription: String(body.phaseDescription || '').slice(0, 400),
+        history: Array.isArray(body.history) ? body.history.slice(-14) : [],
+        studentText: typeof body.studentText === 'string' ? body.studentText.slice(0, 2500) : undefined,
+        audioBase64: typeof body.audioBase64 === 'string' ? body.audioBase64 : undefined,
+        audioMimeType: typeof body.audioMimeType === 'string' ? body.audioMimeType : undefined,
+        withVoiceReply: Boolean(body.withVoiceReply),
+      });
+
+      res.json(result);
+    } catch (err) {
+      if (err instanceof AssistantApiError) {
+        res.status(err.status).json({ error: err.message });
+        return;
+      }
+      res.status(502).json({
+        error: 'Der KI-Prüfer konnte gerade nicht antworten.',
+      });
+    }
+  });
+
+  // AI Oral Exam Full Session Feedback
+  app.post('/api/ai/evaluate-speaking', async (req, res) => {
+    const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+    const limit = aiExamRateLimiter.check(clientIp);
+    if (!limit.allowed) {
+      res.setHeader('Retry-After', String(limit.retryAfterSeconds));
+      res.status(429).json({
+        error: `Zu viele Bewertungsanfragen. Bitte warten Sie ${limit.retryAfterSeconds} Sekunden.`,
+      });
+      return;
+    }
+
+    const body = req.body ?? {};
+    const level: PrepLevel = isPrepLevel(body.level) ? body.level : 'B1';
+    const provider: ExamProvider = isProvider(body.provider) ? body.provider : 'telc';
+    const authUser = resolveOptionalAuthUser(req);
+    if (authUser?.role !== 'admin' && !isLevelReleased(level)) {
+      res.status(403).json({
+        error: `Niveau ${level} ist noch nicht freigeschaltet.`,
+      });
+      return;
+    }
+    const dialogue = Array.isArray(body.dialogue) ? body.dialogue.slice(-30) : [];
+
+    try {
+      const feedback = await evaluateSpeakingSessionWithAi({
+        taskId: String(body.taskId || 'custom-speaking').slice(0, 100),
+        level,
+        provider,
+        taskTitle: String(body.taskTitle || `Sprechen ${level}`).slice(0, 160),
+        topic: String(body.topic || '').slice(0, 200),
+        dialogue,
+      });
+
+      const authStudent = resolveOptionalAuthStudent(req);
+      if (authStudent) {
+        store.updateOwnProgress(authStudent.id, {
+          speakingEvaluation: feedback,
+          progressMap: {
+            [feedback.taskId]: {
+              exerciseId: feedback.taskId,
+              completed: true,
+              score: feedback.estimatedPercentage,
+              maxScore: 100,
+              lastUpdated: feedback.submittedAt,
+            },
+          },
+        });
+      }
+
+      res.json({ feedback });
+    } catch (err) {
+      if (err instanceof AssistantApiError) {
+        res.status(err.status).json({ error: err.message });
+        return;
+      }
+      res.status(502).json({
+        error: 'Das mündliche KI-Feedback konnte gerade nicht erstellt werden.',
+      });
+    }
   });
 
   app.get('/api/auth/status', (_req, res) => {
@@ -229,12 +653,7 @@ async function createApp(): Promise<express.Express> {
         { sub: created.id, email: created.email, role: 'student' },
         SESSION_SECRET
       );
-      res.status(201).json({
-        token,
-        user: created,
-        progressMap: created.progressMap,
-        writingDrafts: created.writingDrafts,
-      });
+      res.status(201).json(studentAuthPayload(token, created));
     } catch (err) {
       if ((err as Error).message === 'EMAIL_EXISTS') {
         res.status(409).json({
@@ -288,15 +707,9 @@ async function createApp(): Promise<express.Express> {
       { sub: updated.id, email: updated.email, role: 'student' },
       SESSION_SECRET
     );
-    res.json({
-      token,
-      user: updated,
-      progressMap: updated.progressMap,
-      writingDrafts: updated.writingDrafts,
-    });
+    res.json(studentAuthPayload(token, updated));
   });
 
-  // First-run admin setup/claim form when ADMIN_PASSCODE env is unset and no admin hash exists yet
   app.post('/api/auth/claim-admin', (req, res) => {
     if (getConfiguredEnvPasscode().length > 0 || store.readAdminConfig() !== null) {
       res.status(409).json({
@@ -366,7 +779,6 @@ async function createApp(): Promise<express.Express> {
     let authorized = false;
 
     if (envPasscode.length > 0) {
-      // Configured process.env passcode always overrides any claimed fallback hash
       authorized = verifyEnvPasscode(password, envPasscode);
     } else {
       const adminConfig = store.readAdminConfig();
@@ -417,6 +829,11 @@ async function createApp(): Promise<express.Express> {
       user: student,
       progressMap: student.progressMap,
       writingDrafts: student.writingDrafts,
+      vocabMastery: student.vocabMastery ?? {},
+      writingEvaluations: student.writingEvaluations ?? [],
+      speakingEvaluations: student.speakingEvaluations ?? [],
+      simulationHistory: student.simulationHistory ?? [],
+      assignments: student.assignments ?? [],
     });
   });
 
@@ -425,7 +842,24 @@ async function createApp(): Promise<express.Express> {
       res.json({ ok: true });
       return;
     }
-    const { progressMap, writingDraft } = req.body ?? {};
+    const {
+      progressMap,
+      writingDraft,
+      preferredProvider,
+      uiLanguage,
+      vocabMastery,
+      writingEvaluation,
+      speakingEvaluation,
+      simulationRecord,
+      assignmentStatus,
+    } = req.body ?? {};
+
+    const isAllowedRecordLevel = (rec: unknown): boolean => {
+      if (!rec || typeof rec !== 'object') return false;
+      const lvl = (rec as { level?: unknown }).level;
+      return typeof lvl === 'string' && isValidLevel(lvl) && isLevelReleased(lvl as ExamLevel);
+    };
+
     const updated = store.updateOwnProgress(req.auth.sub, {
       progressMap: progressMap ? sanitizeProgressMap(progressMap) : undefined,
       writingDraft:
@@ -437,6 +871,18 @@ async function createApp(): Promise<express.Express> {
               text: writingDraft.text,
             }
           : undefined,
+      preferredProvider: isProvider(preferredProvider) ? preferredProvider : undefined,
+      uiLanguage: uiLanguage === 'de' || uiLanguage === 'ar' ? uiLanguage : undefined,
+      vocabMastery: vocabMastery ? sanitizeVocabMasteryMap(vocabMastery) : undefined,
+      writingEvaluation: isAllowedRecordLevel(writingEvaluation) ? writingEvaluation : undefined,
+      speakingEvaluation: isAllowedRecordLevel(speakingEvaluation) ? speakingEvaluation : undefined,
+      simulationRecord: isAllowedRecordLevel(simulationRecord) ? simulationRecord : undefined,
+      assignmentStatus:
+        assignmentStatus &&
+        typeof assignmentStatus.id === 'string' &&
+        typeof assignmentStatus.status === 'string'
+          ? assignmentStatus
+          : undefined,
     });
     if (!updated) {
       res.status(404).json({ error: 'Konto nicht gefunden.' });
@@ -446,10 +892,15 @@ async function createApp(): Promise<express.Express> {
       user: updated,
       progressMap: updated.progressMap,
       writingDrafts: updated.writingDrafts,
+      vocabMastery: updated.vocabMastery ?? {},
+      writingEvaluations: updated.writingEvaluations ?? [],
+      speakingEvaluations: updated.speakingEvaluations ?? [],
+      simulationHistory: updated.simulationHistory ?? [],
+      assignments: updated.assignments ?? [],
     });
   });
 
-  // Admin-only folder routes (Prof. Khalid)
+  // Admin-only routes (Prof. Khalid)
   app.get('/api/admin/students', requireAdmin, (_req, res) => {
     res.json({
       folderPath: 'data/students/',
@@ -503,6 +954,40 @@ async function createApp(): Promise<express.Express> {
     res.json({ student: updated });
   });
 
+  app.post('/api/admin/students/:id/assignments', requireAdmin, (req, res) => {
+    const id = typeof req.params.id === 'string' ? req.params.id : '';
+    const { title, level, provider, module, targetId, instructions, dueDate } = req.body ?? {};
+    if (typeof title !== 'string' || title.trim().length < 2) {
+      res.status(400).json({ error: 'Bitte geben Sie einen Aufgabentitel ein.' });
+      return;
+    }
+    const updated = store.assignTaskToStudent(id, {
+      title,
+      level: isPrepLevel(level) ? level : 'B1',
+      provider: isProvider(provider) ? provider : 'telc',
+      module: module || 'lesen',
+      targetId: typeof targetId === 'string' ? targetId : undefined,
+      instructions: typeof instructions === 'string' ? instructions : '',
+      dueDate: typeof dueDate === 'string' ? dueDate : undefined,
+    });
+    if (!updated) {
+      res.status(404).json({ error: 'Teilnehmerakte nicht gefunden.' });
+      return;
+    }
+    res.status(201).json({ student: updated });
+  });
+
+  app.delete('/api/admin/students/:id/assignments/:assignmentId', requireAdmin, (req, res) => {
+    const id = typeof req.params.id === 'string' ? req.params.id : '';
+    const assignmentId = typeof req.params.assignmentId === 'string' ? req.params.assignmentId : '';
+    const updated = store.deleteStudentAssignment(id, assignmentId);
+    if (!updated) {
+      res.status(404).json({ error: 'Teilnehmerakte nicht gefunden.' });
+      return;
+    }
+    res.json({ student: updated });
+  });
+
   app.delete('/api/admin/students/:id', requireAdmin, (req, res) => {
     const id = typeof req.params.id === 'string' ? req.params.id : '';
     try {
@@ -515,6 +1000,115 @@ async function createApp(): Promise<express.Express> {
     } catch {
       res.status(400).json({ error: 'Ungültige Akten-ID.' });
     }
+  });
+
+  // Admin CMS: Custom B1/B2 Lessons
+  app.get('/api/admin/lessons', requireAdmin, (_req, res) => {
+    res.json({ lessons: store.listCustomLessons(false) });
+  });
+
+  app.post('/api/admin/lessons', requireAdmin, (req, res) => {
+    const body = req.body ?? {};
+    if (typeof body.title !== 'string' || body.title.trim().length < 2) {
+      res.status(400).json({ error: 'Bitte geben Sie einen Lektionstitel ein.' });
+      return;
+    }
+    const lesson = store.upsertCustomLesson({
+      level: isPrepLevel(body.level) ? body.level : 'B1',
+      providers: Array.isArray(body.providers) ? body.providers : ['goethe', 'telc', 'oesd'],
+      module: body.module || 'lesen',
+      title: body.title,
+      subtitle: typeof body.subtitle === 'string' ? body.subtitle : '',
+      bodyText: typeof body.bodyText === 'string' ? body.bodyText : '',
+      arabicSupport: typeof body.arabicSupport === 'string' ? body.arabicSupport : undefined,
+      audioId: typeof body.audioId === 'string' ? body.audioId : undefined,
+      durationMinutes: Number(body.durationMinutes) || 20,
+      published: Boolean(body.published),
+      questions: Array.isArray(body.questions) ? body.questions : [],
+    });
+    res.status(201).json({ lesson });
+  });
+
+  app.put('/api/admin/lessons/:id', requireAdmin, (req, res) => {
+    const id = typeof req.params.id === 'string' ? req.params.id : '';
+    const body = req.body ?? {};
+    if (typeof body.title !== 'string' || body.title.trim().length < 2) {
+      res.status(400).json({ error: 'Bitte geben Sie einen Lektionstitel ein.' });
+      return;
+    }
+    const lesson = store.upsertCustomLesson({
+      id,
+      level: isPrepLevel(body.level) ? body.level : 'B1',
+      providers: Array.isArray(body.providers) ? body.providers : ['goethe', 'telc', 'oesd'],
+      module: body.module || 'lesen',
+      title: body.title,
+      subtitle: typeof body.subtitle === 'string' ? body.subtitle : '',
+      bodyText: typeof body.bodyText === 'string' ? body.bodyText : '',
+      arabicSupport: typeof body.arabicSupport === 'string' ? body.arabicSupport : undefined,
+      audioId: typeof body.audioId === 'string' ? body.audioId : undefined,
+      durationMinutes: Number(body.durationMinutes) || 20,
+      published: Boolean(body.published),
+      questions: Array.isArray(body.questions) ? body.questions : [],
+    });
+    res.json({ lesson });
+  });
+
+  app.delete('/api/admin/lessons/:id', requireAdmin, (req, res) => {
+    const id = typeof req.params.id === 'string' ? req.params.id : '';
+    const ok = store.deleteCustomLesson(id);
+    if (!ok) {
+      res.status(404).json({ error: 'Lektion nicht gefunden.' });
+      return;
+    }
+    res.json({ deleted: true, id });
+  });
+
+  // Admin Audio Upload & Management
+  app.get('/api/admin/audio', requireAdmin, (_req, res) => {
+    res.json({ audioFiles: store.listUploadedAudio() });
+  });
+
+  app.post('/api/admin/audio', requireAdmin, (req, res) => {
+    const { title, originalName, level, mimeType, dataBase64 } = req.body ?? {};
+    if (typeof mimeType !== 'string' || typeof dataBase64 !== 'string' || !dataBase64) {
+      res.status(400).json({ error: 'Bitte wählen Sie eine gültige Audiodatei aus.' });
+      return;
+    }
+    try {
+      const audio = store.saveUploadedAudio({
+        title: typeof title === 'string' ? title : 'Hördatei',
+        originalName: typeof originalName === 'string' ? originalName : 'audio.mp3',
+        level: isPrepLevel(level) ? level : 'B1',
+        mimeType,
+        dataBase64,
+      });
+      res.status(201).json({ audio });
+    } catch (err) {
+      const code = (err as Error).message;
+      if (code === 'UNSUPPORTED_AUDIO_MIME') {
+        res.status(400).json({
+          error: 'Nur MP3, WAV, OGG, M4A oder WebM Audiodateien sind zulässig.',
+        });
+        return;
+      }
+      if (code === 'AUDIO_TOO_LARGE') {
+        res.status(413).json({
+          error: 'Die Audiodatei ist zu groß (maximal 8 MB).',
+        });
+        return;
+      }
+      res.status(400).json({ error: 'Audiodatei konnte nicht gespeichert werden.' });
+    }
+  });
+
+  app.delete('/api/admin/audio/:id', requireAdmin, (req, res) => {
+    const id = typeof req.params.id === 'string' ? req.params.id : '';
+    const ok = store.deleteUploadedAudio(id);
+    if (!ok) {
+      res.status(404).json({ error: 'Audiodatei nicht gefunden.' });
+      return;
+    }
+    res.json({ deleted: true, id });
   });
 
   app.get('/api/admin/activity', requireAdmin, (_req, res) => {
@@ -530,6 +1124,8 @@ async function createApp(): Promise<express.Express> {
       exportedAt: new Date().toISOString(),
       adminEmail: ADMIN_EMAIL,
       students: store.exportAllStudents(),
+      customLessons: store.listCustomLessons(false),
+      audioFiles: store.listUploadedAudio(),
       activity: store.getAdminActivity(),
     };
     res.setHeader(
@@ -543,15 +1139,32 @@ async function createApp(): Promise<express.Express> {
     res.status(404).json({ error: 'API-Endpunkt nicht gefunden.' });
   });
 
-  if (IS_PRODUCTION) {
-    const distDir = path.resolve(process.cwd(), 'dist');
-    app.use(express.static(distDir));
+  if (SHOULD_SERVE_DIST) {
+    const indexFile = path.join(DIST_DIR, 'index.html');
+    app.use(
+      '/assets',
+      express.static(path.join(DIST_DIR, 'assets'), {
+        maxAge: '1y',
+        immutable: true,
+        fallthrough: true,
+      })
+    );
+    app.use(
+      express.static(DIST_DIR, {
+        index: 'index.html',
+        setHeaders: (res, filePath) => {
+          if (filePath.endsWith('index.html')) {
+            res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+          }
+        },
+      })
+    );
     app.get('*', (_req, res) => {
-      const indexFile = path.join(distDir, 'index.html');
       if (fs.existsSync(indexFile)) {
+        res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
         res.sendFile(indexFile);
       } else {
-        res.status(404).send('Build not found.');
+        res.status(503).send('Build not found. Please run "npm run build" first.');
       }
     });
   } else {

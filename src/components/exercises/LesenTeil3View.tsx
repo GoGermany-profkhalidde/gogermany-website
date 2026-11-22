@@ -1,22 +1,33 @@
 import { Check, X } from 'lucide-react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { Lesen3Exercise } from '../../types/exam';
 import { gradeAnswerMap, type GradingResult } from '../../utils/examLogic';
+import { randomizeLesen3 } from '../../utils/exerciseVariants';
 import { ExerciseShell, GradingActions } from './ExerciseShell';
 
 interface LesenTeil3ViewProps {
   exercise: Lesen3Exercise;
+  variantNotice?: string | null;
+  onNextVariant?: () => void;
   onComplete: (score: number, maxScore: number) => void;
   onBackToCatalog: () => void;
   onBackToHome: () => void;
 }
 
 export function LesenTeil3View({
-  exercise,
+  exercise: rawExercise,
+  variantNotice,
+  onNextVariant,
   onComplete,
   onBackToCatalog,
   onBackToHome,
 }: LesenTeil3ViewProps) {
+  const [shuffleVersion, setShuffleVersion] = useState(0);
+  const exercise = useMemo(
+    () => randomizeLesen3(rawExercise),
+    [rawExercise, shuffleVersion]
+  );
+
   const [answers, setAnswers] = useState<Record<number, string>>({});
   const [result, setResult] = useState<GradingResult | null>(null);
 
@@ -33,6 +44,7 @@ export function LesenTeil3View({
   const handleReset = () => {
     setAnswers({});
     setResult(null);
+    setShuffleVersion((v) => v + 1);
   };
 
   return (
@@ -41,6 +53,9 @@ export function LesenTeil3View({
       categoryTitle="Lesen Teil 3"
       title={exercise.title}
       subtitle={exercise.instructions}
+      variantNotice={variantNotice}
+      onNextVariant={onNextVariant}
+      nextVariantLabel="Neuer Text"
       onBackToCatalog={onBackToCatalog}
       onBackToHome={onBackToHome}
     >
@@ -166,6 +181,8 @@ export function LesenTeil3View({
         result={result}
         onCheck={handleCheck}
         onReset={handleReset}
+        onNextVariant={onNextVariant}
+        nextVariantLabel="Neuer Text üben"
         onBackToCatalog={onBackToCatalog}
       />
     </ExerciseShell>

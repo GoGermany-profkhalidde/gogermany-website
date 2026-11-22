@@ -1,22 +1,33 @@
 import { Check, Eraser, X } from 'lucide-react';
-import { Fragment, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import type { Sprachbausteine2Exercise } from '../../types/exam';
 import { gradeAnswerMap, type GradingResult } from '../../utils/examLogic';
+import { randomizeSprachbausteine2 } from '../../utils/exerciseVariants';
 import { ExerciseShell, GradingActions } from './ExerciseShell';
 
 interface Sprachbausteine2ViewProps {
   exercise: Sprachbausteine2Exercise;
+  variantNotice?: string | null;
+  onNextVariant?: () => void;
   onComplete: (score: number, maxScore: number) => void;
   onBackToCatalog: () => void;
   onBackToHome: () => void;
 }
 
 export function Sprachbausteine2View({
-  exercise,
+  exercise: rawExercise,
+  variantNotice,
+  onNextVariant,
   onComplete,
   onBackToCatalog,
   onBackToHome,
 }: Sprachbausteine2ViewProps) {
+  const [shuffleVersion, setShuffleVersion] = useState(0);
+  const exercise = useMemo(
+    () => randomizeSprachbausteine2(rawExercise),
+    [rawExercise, shuffleVersion]
+  );
+
   const gapNumbers = Object.keys(exercise.solutions)
     .map(Number)
     .sort((a, b) => a - b);
@@ -65,6 +76,7 @@ export function Sprachbausteine2View({
     setAnswers({});
     setActiveGap(gapNumbers[0] ?? 1);
     setResult(null);
+    setShuffleVersion((v) => v + 1);
   };
 
   const renderParagraph = (text: string) => {
@@ -128,6 +140,9 @@ export function Sprachbausteine2View({
       categoryTitle="Sprachbausteine Teil 2"
       title={exercise.title}
       subtitle="Klicken Sie auf eine Lücke im Text (oder ziehen Sie ein Wort) und wählen Sie den passenden Ausdruck aus der Wortliste."
+      variantNotice={variantNotice}
+      onNextVariant={onNextVariant}
+      nextVariantLabel="Neue Sprachbausteine"
       onBackToCatalog={onBackToCatalog}
       onBackToHome={onBackToHome}
     >
@@ -247,6 +262,8 @@ export function Sprachbausteine2View({
         result={result}
         onCheck={handleCheck}
         onReset={handleReset}
+        onNextVariant={onNextVariant}
+        nextVariantLabel="Neue Sprachbausteine"
         onBackToCatalog={onBackToCatalog}
       />
     </ExerciseShell>

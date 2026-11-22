@@ -230,11 +230,32 @@ export function filterExercises(
   });
 }
 
+/**
+ * Zentrale Freigaberegel für GoGermany-Lernniveaus.
+ * Standard: Ausschließlich A1 ist für Schüler geöffnet.
+ * A2, B1, B2 und C1 bleiben gesperrt, bis der Administrator ihre Freischaltung ausdrücklich bestätigt.
+ */
+export const RELEASED_LEVELS: Readonly<Record<ExamLevel, boolean>> = {
+  A1: true,
+  A2: false,
+  B1: false,
+  B2: false,
+  C1: false,
+};
+
+export function isLevelReleased(level: ExamLevel): boolean {
+  return RELEASED_LEVELS[level] === true;
+}
+
 export function canAccessLevel(
   level: ExamLevel,
-  isAuthenticated: boolean
+  isAuthenticated: boolean,
+  role?: 'student' | 'admin'
 ): boolean {
-  return level === 'A1' || isAuthenticated;
+  if (isAuthenticated && role === 'admin') {
+    return true;
+  }
+  return isLevelReleased(level);
 }
 
 export function computeLevelStats(

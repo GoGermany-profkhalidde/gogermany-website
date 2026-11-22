@@ -1,4 +1,14 @@
-import type { ExamLevel, ExerciseProgress } from './exam';
+import type {
+  ExamLevel,
+  ExamProvider,
+  ExamSimulationRecord,
+  ExerciseProgress,
+  SpeakingAiFeedback,
+  StudentAssignment,
+  UiLanguage,
+  VocabMasteryRecord,
+  WritingAiEvaluation,
+} from './exam';
 
 export type AccountRole = 'student' | 'admin';
 export type AccountStatus = 'active' | 'paused';
@@ -14,6 +24,8 @@ export interface UserProfile {
   fullName: string;
   email: string;
   targetLevel: ExamLevel;
+  preferredProvider?: ExamProvider;
+  uiLanguage?: UiLanguage;
   role: AccountRole;
   status: AccountStatus;
   createdAt: string;
@@ -27,6 +39,11 @@ export interface StudentRecord extends UserProfile {
   notes: string;
   progressMap: Record<string, ExerciseProgress>;
   writingDrafts: Record<string, WritingDraftEntry>;
+  vocabMastery?: Record<string, VocabMasteryRecord>;
+  writingEvaluations?: WritingAiEvaluation[];
+  speakingEvaluations?: SpeakingAiFeedback[];
+  simulationHistory?: ExamSimulationRecord[];
+  assignments?: StudentAssignment[];
 }
 
 export interface StudentSummary extends UserProfile {
@@ -35,6 +52,8 @@ export interface StudentSummary extends UserProfile {
   completedCount: number;
   averagePercentage: number;
   draftCount: number;
+  simulationCount?: number;
+  openAssignmentsCount?: number;
 }
 
 export interface PublicVisitorSummary {
@@ -80,4 +99,9 @@ export interface AuthResponse {
   user: UserProfile;
   progressMap?: Record<string, ExerciseProgress>;
   writingDrafts?: Record<string, WritingDraftEntry>;
+  vocabMastery?: Record<string, VocabMasteryRecord>;
+  writingEvaluations?: WritingAiEvaluation[];
+  speakingEvaluations?: SpeakingAiFeedback[];
+  simulationHistory?: ExamSimulationRecord[];
+  assignments?: StudentAssignment[];
 }

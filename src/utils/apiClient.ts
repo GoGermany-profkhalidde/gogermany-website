@@ -7,7 +7,22 @@ import type {
   StudentRecord,
   StudentSummary,
 } from '../types/account';
-import type { ExamLevel, ExerciseProgress } from '../types/exam';
+import type {
+  CustomLessonRecord,
+  ExamLevel,
+  ExamProvider,
+  ExamSimulationRecord,
+  ExerciseProgress,
+  PrepLevel,
+  SkillDomain,
+  SpeakingAiFeedback,
+  SpeakingDialogueMessage,
+  StudentAssignment,
+  UiLanguage,
+  UploadedAudioMeta,
+  VocabMasteryRecord,
+  WritingAiEvaluation,
+} from '../types/exam';
 
 const VISITOR_ID_STORAGE_KEY = 'gogermany-visitor-id-v1';
 
@@ -32,18 +47,26 @@ export function getOrCreateVisitorId(): string {
 }
 
 async function parseJson<T>(res: Response): Promise<T> {
-  const data = (await res.json().catch(() => ({}))) as { error?: string } & T;
+  const contentType = res.headers.get('content-type') || '';
+  const isJson = contentType.includes('application/json');
+  const data = (isJson ? await res.json().catch(() => ({})) : {}) as {
+    error?: string;
+  } & T;
   if (!res.ok) {
     throw new Error(data.error || `Anfrage fehlgeschlagen (${res.status})`);
+  }
+  if (!isJson) {
+    throw new Error('Backend-API ist unter dieser Adresse nicht erreichbar.');
   }
   return data;
 }
 
-function authHeaders(token: string): Record<string, string> {
-  return {
-    'Content-Type': 'application/json',
-    Authorization: `Bearer ${token}`,
-  };
+function authHeaders(token?: string | null): Record<string, string> {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+  return headers;
 }
 
 export async function fetchPublicVisitorSummary(): Promise<PublicVisitorSummary> {
@@ -55,19 +78,106 @@ export async function recordWebsiteVisit(
   page: string,
   token?: string | null
 ): Promise<PublicVisitorSummary & { visitorId: string }> {
-  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-  if (token) {
-    headers.Authorization = `Bearer ${token}`;
-  }
   const res = await fetch('/api/visits', {
     method: 'POST',
-    headers,
+    headers: authHeaders(token),
     body: JSON.stringify({
       visitorId: getOrCreateVisitorId(),
       page,
     }),
   });
   return parseJson<PublicVisitorSummary & { visitorId: string }>(res);
+}
+
+export async function fetchPublishedLessons(): Promise<{ lessons: CustomLessonRecord[] }> {
+  const res = await fetch('/api/content/lessons');
+  return parseJson(res);
+}
+
+export async function synthesizeTtsAudio(input: {
+  transcript: { speaker: string; line: string }[];
+  speakers?: { name: string; voice: string; style?: string }[];
+}): Promise<{ audioBase64: string; mimeType: string; cached: boolean }> {
+  const res = await fetch('/api/audio/tts', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+  return parseJson(res);
+}
+
+export async function requestWritingAiEvaluation(
+  input: {
+    taskId: string;
+    level: PrepLevel;
+    provider: ExamProvider;
+    taskTitle: string;
+    situation: string;
+    topic: string;
+    instructions: string;
+    contentPoints: string[];
+    register: string;
+    minWords: number;
+    studentText: string;
+  },
+  token?: string | null
+): Promise<{ evaluation: WritingAiEvaluation }> {
+  const res = await fetch('/api/ai/evaluate-writing', {
+    method: 'POST',
+    headers: authHeaders(token),
+    body: JSON.stringify(input),
+  });
+  return parseJson(res);
+}
+
+export async function requestSpeakingExaminerTurn(
+  input: {
+    level: PrepLevel;
+    provider: ExamProvider;
+    taskTitle: string;
+    topic: string;
+    phaseNumber: number;
+    phaseTitle: string;
+    phaseDescription: string;
+    history: SpeakingDialogueMessage[];
+    studentText?: string;
+    audioBase64?: string;
+    audioMimeType?: string;
+    withVoiceReply?: boolean;
+  },
+  token?: string | null
+): Promise<{
+  transcript: string;
+  examinerReply: string;
+  quickCorrection?: string;
+  audioBase64?: string;
+  audioMimeType?: string;
+}> {
+  const res = await fetch('/api/ai/speaking-turn', {
+    method: 'POST',
+    headers: authHeaders(token),
+    body: JSON.stringify(input),
+  });
+  return parseJson(res);
+}
+
+export async function requestSpeakingSessionEvaluation(
+  input: {
+    taskId: string;
+    level: PrepLevel;
+    provider: ExamProvider;
+    taskTitle: string;
+    topic: string;
+    dialogue: SpeakingDialogueMessage[];
+  },
+  token?: string | null
+): Promise<{ feedback: SpeakingAiFeedback }> {
+  const res = await fetch('/api/ai/evaluate-speaking', {
+    method: 'POST',
+    headers: authHeaders(token),
+    body: JSON.stringify(input),
+  });
+  return parseJson(res);
 }
 
 export async function fetchAuthStatus(): Promise<AuthStatusResponse> {
@@ -131,9 +241,21 @@ export async function syncOwnProgress(
   payload: {
     progressMap?: Record<string, ExerciseProgress>;
     writingDraft?: { exerciseId: string; text: string };
+    preferredProvider?: ExamProvider;
+    uiLanguage?: UiLanguage;
+    vocabMastery?: Record<string, VocabMasteryRecord>;
+    writingEvaluation?: WritingAiEvaluation;
+    speakingEvaluation?: SpeakingAiFeedback;
+    simulationRecord?: ExamSimulationRecord;
+    assignmentStatus?: { id: string; status: StudentAssignment['status'] };
   }
 ): Promise<{
   progressMap: Record<string, ExerciseProgress>;
+  vocabMastery?: Record<string, VocabMasteryRecord>;
+  writingEvaluations?: WritingAiEvaluation[];
+  speakingEvaluations?: SpeakingAiFeedback[];
+  simulationHistory?: ExamSimulationRecord[];
+  assignments?: StudentAssignment[];
 }> {
   const res = await fetch('/api/me/progress', {
     method: 'PUT',
@@ -201,11 +323,124 @@ export async function updateAdminStudent(
   return parseJson(res);
 }
 
+export async function assignTaskToStudentApi(
+  token: string,
+  studentId: string,
+  payload: {
+    title: string;
+    level: PrepLevel;
+    provider: ExamProvider;
+    module: SkillDomain | 'simulation';
+    targetId?: string;
+    instructions: string;
+    dueDate?: string;
+  }
+): Promise<{ student: StudentRecord }> {
+  const res = await fetch(
+    `/api/admin/students/${encodeURIComponent(studentId)}/assignments`,
+    {
+      method: 'POST',
+      headers: authHeaders(token),
+      body: JSON.stringify(payload),
+    }
+  );
+  return parseJson(res);
+}
+
+export async function deleteStudentAssignmentApi(
+  token: string,
+  studentId: string,
+  assignmentId: string
+): Promise<{ student: StudentRecord }> {
+  const res = await fetch(
+    `/api/admin/students/${encodeURIComponent(studentId)}/assignments/${encodeURIComponent(assignmentId)}`,
+    {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${token}` },
+    }
+  );
+  return parseJson(res);
+}
+
 export async function deleteAdminStudent(
   token: string,
   id: string
 ): Promise<{ deleted: boolean; id: string }> {
   const res = await fetch(`/api/admin/students/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  return parseJson(res);
+}
+
+export async function fetchAdminLessons(
+  token: string
+): Promise<{ lessons: CustomLessonRecord[] }> {
+  const res = await fetch('/api/admin/lessons', {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  return parseJson(res);
+}
+
+export async function saveAdminLesson(
+  token: string,
+  lesson: Omit<CustomLessonRecord, 'id' | 'createdAt' | 'updatedAt'> & { id?: string }
+): Promise<{ lesson: CustomLessonRecord }> {
+  const isEdit = Boolean(lesson.id);
+  const url = isEdit
+    ? `/api/admin/lessons/${encodeURIComponent(lesson.id!)}`
+    : '/api/admin/lessons';
+  const res = await fetch(url, {
+    method: isEdit ? 'PUT' : 'POST',
+    headers: authHeaders(token),
+    body: JSON.stringify(lesson),
+  });
+  return parseJson(res);
+}
+
+export async function deleteAdminLesson(
+  token: string,
+  id: string
+): Promise<{ deleted: boolean; id: string }> {
+  const res = await fetch(`/api/admin/lessons/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  return parseJson(res);
+}
+
+export async function fetchAdminAudioFiles(
+  token: string
+): Promise<{ audioFiles: UploadedAudioMeta[] }> {
+  const res = await fetch('/api/admin/audio', {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  return parseJson(res);
+}
+
+export async function uploadAdminAudio(
+  token: string,
+  payload: {
+    title: string;
+    originalName: string;
+    level: PrepLevel;
+    mimeType: string;
+    dataBase64: string;
+  }
+): Promise<{ audio: UploadedAudioMeta }> {
+  const res = await fetch('/api/admin/audio', {
+    method: 'POST',
+    headers: authHeaders(token),
+    body: JSON.stringify(payload),
+  });
+  return parseJson(res);
+}
+
+export async function deleteAdminAudio(
+  token: string,
+  id: string
+): Promise<{ deleted: boolean; id: string }> {
+  const res = await fetch(`/api/admin/audio/${encodeURIComponent(id)}`, {
     method: 'DELETE',
     headers: { Authorization: `Bearer ${token}` },
   });

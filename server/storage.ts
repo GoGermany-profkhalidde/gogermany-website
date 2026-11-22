@@ -1,7 +1,21 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import type { ExamLevel, ExerciseProgress } from '../src/types/exam.ts';
+import type {
+  CustomLessonRecord,
+  ExamLevel,
+  ExamProvider,
+  ExamSimulationRecord,
+  ExerciseProgress,
+  PrepLevel,
+  SkillDomain,
+  SpeakingAiFeedback,
+  StudentAssignment,
+  UiLanguage,
+  UploadedAudioMeta,
+  VocabMasteryRecord,
+  WritingAiEvaluation,
+} from '../src/types/exam.ts';
 import type {
   AccountRole,
   AccountStatus,
@@ -32,9 +46,38 @@ interface StoredActivityLedger {
   events: ActivityEntry[];
 }
 
+interface StoredAudioEntry extends UploadedAudioMeta {
+  fileName: string;
+}
+
 const SAFE_ID_REGEX = /^[a-zA-Z0-9_-]{8,64}$/;
 const MAX_ACTIVITY_EVENTS = 500;
 const MAX_UNIQUE_VISITOR_IDS = 3000;
+const MAX_AUDIO_BYTES = 8 * 1024 * 1024; // 8 MB
+const VALID_PROVIDERS = new Set<ExamProvider>(['goethe', 'telc', 'oesd']);
+const VALID_PREP_LEVELS = new Set<PrepLevel>(['B1', 'B2']);
+const VALID_UI_LANGS = new Set<UiLanguage>(['de', 'ar']);
+const VALID_SKILL_MODULES = new Set<SkillDomain | 'simulation'>([
+  'lesen',
+  'hoeren',
+  'schreiben',
+  'sprechen',
+  'grammatik',
+  'wortschatz',
+  'sprachbausteine',
+  'simulation',
+]);
+
+export const AUDIO_MIME_TO_EXT: Record<string, string> = {
+  'audio/mpeg': '.mp3',
+  'audio/mp3': '.mp3',
+  'audio/wav': '.wav',
+  'audio/x-wav': '.wav',
+  'audio/ogg': '.ogg',
+  'audio/mp4': '.m4a',
+  'audio/x-m4a': '.m4a',
+  'audio/webm': '.webm',
+};
 
 function todayKey(date = new Date()): string {
   return date.toISOString().slice(0, 10);
@@ -43,19 +86,29 @@ function todayKey(date = new Date()): string {
 export class FolderStorage {
   readonly baseDir: string;
   readonly studentsDir: string;
+  readonly audioDir: string;
+  readonly ttsCacheDir: string;
   readonly adminFile: string;
   readonly activityFile: string;
+  readonly customLessonsFile: string;
+  readonly audioIndexFile: string;
 
   constructor(baseDir: string) {
     this.baseDir = path.resolve(baseDir);
     this.studentsDir = path.resolve(this.baseDir, 'students');
+    this.audioDir = path.resolve(this.baseDir, 'audio');
+    this.ttsCacheDir = path.resolve(this.baseDir, 'tts-cache');
     this.adminFile = path.resolve(this.baseDir, 'admin.json');
     this.activityFile = path.resolve(this.baseDir, 'activity.json');
+    this.customLessonsFile = path.resolve(this.baseDir, 'custom-lessons.json');
+    this.audioIndexFile = path.resolve(this.baseDir, 'audio-index.json');
     this.ensureDirectories();
   }
 
   private ensureDirectories(): void {
     fs.mkdirSync(this.studentsDir, { recursive: true });
+    fs.mkdirSync(this.audioDir, { recursive: true });
+    fs.mkdirSync(this.ttsCacheDir, { recursive: true });
   }
 
   private resolveStudentPath(id: string): string {
@@ -65,6 +118,17 @@ export class FolderStorage {
     const resolved = path.resolve(this.studentsDir, `${id}.json`);
     if (!resolved.startsWith(this.studentsDir + path.sep)) {
       throw new Error('Ungültiger Dateipfad');
+    }
+    return resolved;
+  }
+
+  private resolveAudioFilePath(fileName: string): string {
+    if (!/^aud_[a-zA-Z0-9_-]{8,32}\.(mp3|wav|ogg|m4a|webm)$/.test(fileName)) {
+      throw new Error('Ungültiger Audiodateiname');
+    }
+    const resolved = path.resolve(this.audioDir, fileName);
+    if (!resolved.startsWith(this.audioDir + path.sep)) {
+      throw new Error('Ungültiger Audiopfad');
     }
     return resolved;
   }
@@ -79,7 +143,20 @@ export class FolderStorage {
 
   private sanitizeStudent(record: StoredStudentFile): StudentRecord {
     const { passwordHash: _omitted, ...safe } = record;
-    return safe;
+    return {
+      ...safe,
+      preferredProvider:
+        safe.preferredProvider && VALID_PROVIDERS.has(safe.preferredProvider)
+          ? safe.preferredProvider
+          : 'telc',
+      uiLanguage:
+        safe.uiLanguage && VALID_UI_LANGS.has(safe.uiLanguage) ? safe.uiLanguage : 'de',
+      vocabMastery: safe.vocabMastery && typeof safe.vocabMastery === 'object' ? safe.vocabMastery : {},
+      writingEvaluations: Array.isArray(safe.writingEvaluations) ? safe.writingEvaluations : [],
+      speakingEvaluations: Array.isArray(safe.speakingEvaluations) ? safe.speakingEvaluations : [],
+      simulationHistory: Array.isArray(safe.simulationHistory) ? safe.simulationHistory : [],
+      assignments: Array.isArray(safe.assignments) ? safe.assignments : [],
+    };
   }
 
   private toSummary(record: StudentRecord): StudentSummary {
@@ -98,6 +175,8 @@ export class FolderStorage {
       fullName: record.fullName,
       email: record.email,
       targetLevel: record.targetLevel,
+      preferredProvider: record.preferredProvider ?? 'telc',
+      uiLanguage: record.uiLanguage ?? 'de',
       role: 'student',
       status: record.status,
       notes: record.notes,
@@ -108,6 +187,8 @@ export class FolderStorage {
       completedCount: completed.length,
       averagePercentage,
       draftCount: Object.keys(record.writingDrafts).length,
+      simulationCount: (record.simulationHistory ?? []).length,
+      openAssignmentsCount: (record.assignments ?? []).filter((a) => a.status !== 'completed').length,
     };
   }
 
@@ -149,7 +230,6 @@ export class FolderStorage {
   }
 
   private writeActivityLedger(ledger: StoredActivityLedger): void {
-    // Prune daily counts older than 90 days to keep file size bounded
     const sortedDays = Object.keys(ledger.dailyCounts).sort().slice(-90);
     const prunedDaily: Record<string, number> = {};
     for (const day of sortedDays) {
@@ -309,7 +389,6 @@ export class FolderStorage {
       claimedAt: new Date().toISOString(),
     };
     try {
-      // Atomic exclusive create prevents race conditions on initial admin setup
       fs.writeFileSync(this.adminFile, JSON.stringify(record, null, 2), {
         encoding: 'utf8',
         flag: 'wx',
@@ -397,12 +476,19 @@ export class FolderStorage {
       fullName: input.fullName.trim(),
       email: normalizedEmail,
       targetLevel: input.targetLevel,
+      preferredProvider: 'telc',
+      uiLanguage: 'de',
       role: 'student',
       status: 'active',
       notes: '',
       passwordHash: input.passwordHash,
       progressMap: sanitizeProgressMap(input.initialProgress),
       writingDrafts: {},
+      vocabMastery: {},
+      writingEvaluations: [],
+      speakingEvaluations: [],
+      simulationHistory: [],
+      assignments: [],
       createdAt: now,
       updatedAt: now,
       lastLoginAt: now,
@@ -431,6 +517,13 @@ export class FolderStorage {
     patch: {
       progressMap?: Record<string, ExerciseProgress>;
       writingDraft?: { exerciseId: string; text: string };
+      preferredProvider?: ExamProvider;
+      uiLanguage?: UiLanguage;
+      vocabMastery?: Record<string, VocabMasteryRecord>;
+      writingEvaluation?: WritingAiEvaluation;
+      speakingEvaluation?: SpeakingAiFeedback;
+      simulationRecord?: ExamSimulationRecord;
+      assignmentStatus?: { id: string; status: StudentAssignment['status'] };
     }
   ): StudentRecord | null {
     const filePath = this.resolveStudentPath(id);
@@ -464,7 +557,111 @@ export class FolderStorage {
       };
     }
 
+    if (patch.preferredProvider && VALID_PROVIDERS.has(patch.preferredProvider)) {
+      parsed.preferredProvider = patch.preferredProvider;
+    }
+
+    if (patch.uiLanguage && VALID_UI_LANGS.has(patch.uiLanguage)) {
+      parsed.uiLanguage = patch.uiLanguage;
+    }
+
+    if (patch.vocabMastery) {
+      const cleanVocab = sanitizeVocabMasteryMap(patch.vocabMastery);
+      parsed.vocabMastery = {
+        ...(parsed.vocabMastery ?? {}),
+        ...cleanVocab,
+      };
+    }
+
+    if (patch.writingEvaluation && typeof patch.writingEvaluation.id === 'string') {
+      const existing = Array.isArray(parsed.writingEvaluations)
+        ? parsed.writingEvaluations.filter((e) => e.id !== patch.writingEvaluation?.id)
+        : [];
+      parsed.writingEvaluations = [patch.writingEvaluation, ...existing].slice(0, 30);
+    }
+
+    if (patch.speakingEvaluation && typeof patch.speakingEvaluation.id === 'string') {
+      const existing = Array.isArray(parsed.speakingEvaluations)
+        ? parsed.speakingEvaluations.filter((e) => e.id !== patch.speakingEvaluation?.id)
+        : [];
+      parsed.speakingEvaluations = [patch.speakingEvaluation, ...existing].slice(0, 30);
+    }
+
+    if (patch.simulationRecord && typeof patch.simulationRecord.id === 'string') {
+      const existing = Array.isArray(parsed.simulationHistory)
+        ? parsed.simulationHistory.filter((s) => s.id !== patch.simulationRecord?.id)
+        : [];
+      parsed.simulationHistory = [patch.simulationRecord, ...existing].slice(0, 40);
+    }
+
+    if (patch.assignmentStatus && Array.isArray(parsed.assignments)) {
+      const validStatuses = new Set(['open', 'in_progress', 'completed']);
+      if (validStatuses.has(patch.assignmentStatus.status)) {
+        parsed.assignments = parsed.assignments.map((a) =>
+          a.id === patch.assignmentStatus?.id
+            ? {
+                ...a,
+                status: patch.assignmentStatus.status,
+                completedAt:
+                  patch.assignmentStatus.status === 'completed' ? now : a.completedAt,
+              }
+            : a
+        );
+      }
+    }
+
     parsed.updatedAt = now;
+    this.atomicWriteJson(filePath, parsed);
+    return this.sanitizeStudent(parsed);
+  }
+
+  assignTaskToStudent(
+    studentId: string,
+    input: {
+      title: string;
+      level: PrepLevel;
+      provider: ExamProvider;
+      module: SkillDomain | 'simulation';
+      targetId?: string;
+      instructions: string;
+      dueDate?: string;
+    }
+  ): StudentRecord | null {
+    const filePath = this.resolveStudentPath(studentId);
+    if (!fs.existsSync(filePath)) {
+      return null;
+    }
+    const parsed = JSON.parse(fs.readFileSync(filePath, 'utf8')) as StoredStudentFile;
+    const now = new Date().toISOString();
+
+    const assignment: StudentAssignment = {
+      id: `asg_${crypto.randomUUID().replaceAll('-', '').slice(0, 12)}`,
+      title: input.title.trim().slice(0, 140),
+      level: VALID_PREP_LEVELS.has(input.level) ? input.level : 'B1',
+      provider: VALID_PROVIDERS.has(input.provider) ? input.provider : 'telc',
+      module: VALID_SKILL_MODULES.has(input.module) ? input.module : 'lesen',
+      targetId: input.targetId ? input.targetId.slice(0, 100) : undefined,
+      instructions: input.instructions.trim().slice(0, 1200),
+      dueDate: input.dueDate ? input.dueDate.slice(0, 32) : undefined,
+      status: 'open',
+      assignedAt: now,
+    };
+
+    const existing = Array.isArray(parsed.assignments) ? parsed.assignments : [];
+    parsed.assignments = [assignment, ...existing].slice(0, 50);
+    parsed.updatedAt = now;
+    this.atomicWriteJson(filePath, parsed);
+    return this.sanitizeStudent(parsed);
+  }
+
+  deleteStudentAssignment(studentId: string, assignmentId: string): StudentRecord | null {
+    const filePath = this.resolveStudentPath(studentId);
+    if (!fs.existsSync(filePath)) {
+      return null;
+    }
+    const parsed = JSON.parse(fs.readFileSync(filePath, 'utf8')) as StoredStudentFile;
+    parsed.assignments = (parsed.assignments ?? []).filter((a) => a.id !== assignmentId);
+    parsed.updatedAt = new Date().toISOString();
     this.atomicWriteJson(filePath, parsed);
     return this.sanitizeStudent(parsed);
   }
@@ -513,6 +710,252 @@ export class FolderStorage {
     fs.unlinkSync(filePath);
     return true;
   }
+
+  /* ==========================================================================
+   * Admin CMS: Custom B1/B2 Lessons & Exercises
+   * ========================================================================== */
+
+  listCustomLessons(onlyPublished = false): CustomLessonRecord[] {
+    if (!fs.existsSync(this.customLessonsFile)) {
+      return [];
+    }
+    try {
+      const parsed = JSON.parse(
+        fs.readFileSync(this.customLessonsFile, 'utf8')
+      ) as CustomLessonRecord[];
+      if (!Array.isArray(parsed)) return [];
+      const filtered = onlyPublished ? parsed.filter((l) => l.published) : parsed;
+      return filtered.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    } catch {
+      return [];
+    }
+  }
+
+  upsertCustomLesson(input: {
+    id?: string;
+    level: PrepLevel;
+    providers: ExamProvider[];
+    module: SkillDomain | 'simulation';
+    title: string;
+    subtitle: string;
+    bodyText: string;
+    arabicSupport?: string;
+    audioId?: string;
+    durationMinutes: number;
+    published: boolean;
+    questions: {
+      number: number;
+      prompt: string;
+      options: { key: 'a' | 'b' | 'c'; text: string }[];
+      correct: 'a' | 'b' | 'c';
+      explanation: string;
+    }[];
+  }): CustomLessonRecord {
+    const existing = this.listCustomLessons(false);
+    const now = new Date().toISOString();
+    const id =
+      input.id && SAFE_ID_REGEX.test(input.id)
+        ? input.id
+        : `les_${crypto.randomUUID().replaceAll('-', '').slice(0, 12)}`;
+
+    const prev = existing.find((l) => l.id === id);
+    const cleanProviders = (Array.isArray(input.providers) ? input.providers : ['telc']).filter(
+      (p): p is ExamProvider => VALID_PROVIDERS.has(p as ExamProvider)
+    );
+
+    const record: CustomLessonRecord = {
+      id,
+      level: VALID_PREP_LEVELS.has(input.level) ? input.level : 'B1',
+      providers: cleanProviders.length > 0 ? cleanProviders : ['goethe', 'telc', 'oesd'],
+      module: VALID_SKILL_MODULES.has(input.module) ? input.module : 'lesen',
+      title: input.title.trim().slice(0, 160),
+      subtitle: (input.subtitle || '').trim().slice(0, 240),
+      bodyText: (input.bodyText || '').trim().slice(0, 15000),
+      arabicSupport: input.arabicSupport ? input.arabicSupport.trim().slice(0, 4000) : undefined,
+      audioId: input.audioId && SAFE_ID_REGEX.test(input.audioId) ? input.audioId : undefined,
+      durationMinutes: Math.max(5, Math.min(180, Number(input.durationMinutes) || 20)),
+      published: Boolean(input.published),
+      questions: (Array.isArray(input.questions) ? input.questions : [])
+        .slice(0, 20)
+        .map((q, idx) => ({
+          number: idx + 1,
+          prompt: String(q.prompt || '').trim().slice(0, 400),
+          options: (Array.isArray(q.options) ? q.options : []).slice(0, 3).map((o, oIdx) => ({
+            key: (['a', 'b', 'c'][oIdx] ?? 'a') as 'a' | 'b' | 'c',
+            text: String(o.text || '').trim().slice(0, 240),
+          })),
+          correct: (['a', 'b', 'c'].includes(q.correct) ? q.correct : 'a') as 'a' | 'b' | 'c',
+          explanation: String(q.explanation || '').trim().slice(0, 400),
+        })),
+      createdAt: prev?.createdAt ?? now,
+      updatedAt: now,
+    };
+
+    const next = [record, ...existing.filter((l) => l.id !== id)].slice(0, 200);
+    this.atomicWriteJson(this.customLessonsFile, next);
+    return record;
+  }
+
+  deleteCustomLesson(id: string): boolean {
+    if (!SAFE_ID_REGEX.test(id)) return false;
+    const existing = this.listCustomLessons(false);
+    const next = existing.filter((l) => l.id !== id);
+    if (next.length === existing.length) return false;
+    this.atomicWriteJson(this.customLessonsFile, next);
+    return true;
+  }
+
+  /* ==========================================================================
+   * Admin Audio Upload Storage (Allowlisted MIME, <= 8 MB, UUID filenames)
+   * ========================================================================== */
+
+  private readAudioIndex(): StoredAudioEntry[] {
+    if (!fs.existsSync(this.audioIndexFile)) {
+      return [];
+    }
+    try {
+      const parsed = JSON.parse(fs.readFileSync(this.audioIndexFile, 'utf8')) as StoredAudioEntry[];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+
+  listUploadedAudio(): UploadedAudioMeta[] {
+    return this.readAudioIndex()
+      .map(({ fileName: _fn, ...meta }) => meta)
+      .sort((a, b) => b.uploadedAt.localeCompare(a.uploadedAt));
+  }
+
+  saveUploadedAudio(input: {
+    title: string;
+    originalName: string;
+    level: PrepLevel;
+    mimeType: string;
+    dataBase64: string;
+  }): UploadedAudioMeta {
+    const cleanMime = input.mimeType.split(';')[0].trim().toLowerCase();
+    const ext = AUDIO_MIME_TO_EXT[cleanMime];
+    if (!ext) {
+      throw new Error('UNSUPPORTED_AUDIO_MIME');
+    }
+
+    const buffer = Buffer.from(input.dataBase64, 'base64');
+    if (buffer.length === 0) {
+      throw new Error('EMPTY_AUDIO');
+    }
+    if (buffer.length > MAX_AUDIO_BYTES) {
+      throw new Error('AUDIO_TOO_LARGE');
+    }
+
+    const id = `aud_${crypto.randomUUID().replaceAll('-', '').slice(0, 14)}`;
+    const fileName = `${id}${ext}`;
+    const targetPath = this.resolveAudioFilePath(fileName);
+
+    this.ensureDirectories();
+    const tmpPath = path.join(this.audioDir, `.tmp-${crypto.randomUUID()}${ext}`);
+    fs.writeFileSync(tmpPath, buffer);
+    fs.renameSync(tmpPath, targetPath);
+
+    const safeOriginal = path
+      .basename(input.originalName || `audio${ext}`)
+      .replace(/[^a-zA-Z0-9._\-\s]/g, '_')
+      .slice(0, 100);
+
+    const entry: StoredAudioEntry = {
+      id,
+      fileName,
+      originalName: safeOriginal,
+      title: (input.title || safeOriginal).trim().slice(0, 140),
+      level: VALID_PREP_LEVELS.has(input.level) ? input.level : 'B1',
+      mimeType: cleanMime === 'audio/mp3' ? 'audio/mpeg' : cleanMime,
+      sizeBytes: buffer.length,
+      url: `/api/audio/${id}`,
+      uploadedAt: new Date().toISOString(),
+    };
+
+    const existing = this.readAudioIndex();
+    this.atomicWriteJson(this.audioIndexFile, [entry, ...existing].slice(0, 200));
+
+    const { fileName: _omit, ...meta } = entry;
+    return meta;
+  }
+
+  getUploadedAudioFile(id: string): { filePath: string; meta: UploadedAudioMeta } | null {
+    if (!SAFE_ID_REGEX.test(id)) return null;
+    const entry = this.readAudioIndex().find((a) => a.id === id);
+    if (!entry) return null;
+    try {
+      const filePath = this.resolveAudioFilePath(entry.fileName);
+      if (!fs.existsSync(filePath)) return null;
+      const { fileName: _omit, ...meta } = entry;
+      return { filePath, meta };
+    } catch {
+      return null;
+    }
+  }
+
+  deleteUploadedAudio(id: string): boolean {
+    if (!SAFE_ID_REGEX.test(id)) return false;
+    const entries = this.readAudioIndex();
+    const hit = entries.find((a) => a.id === id);
+    if (!hit) return false;
+
+    try {
+      const filePath = this.resolveAudioFilePath(hit.fileName);
+      if (fs.existsSync(filePath)) {
+        fs.unlinkSync(filePath);
+      }
+    } catch {
+      // ignore missing file
+    }
+
+    this.atomicWriteJson(
+      this.audioIndexFile,
+      entries.filter((a) => a.id !== id)
+    );
+    return true;
+  }
+}
+
+export function sanitizeVocabMasteryMap(
+  raw: unknown
+): Record<string, VocabMasteryRecord> {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return {};
+  }
+  const clean: Record<string, VocabMasteryRecord> = Object.create(null);
+  const validStatuses = new Set(['new', 'learning', 'mastered']);
+  const entries = Object.entries(raw as Record<string, unknown>).slice(0, 1000);
+
+  for (const [key, val] of entries) {
+    if (
+      key === '__proto__' ||
+      key === 'constructor' ||
+      key === 'prototype' ||
+      key.length === 0 ||
+      key.length > 80
+    ) {
+      continue;
+    }
+    if (!val || typeof val !== 'object' || Array.isArray(val)) continue;
+    const item = val as Partial<VocabMasteryRecord>;
+    if (typeof item.status === 'string' && validStatuses.has(item.status)) {
+      clean[key] = {
+        wordId: key,
+        status: item.status as VocabMasteryRecord['status'],
+        reviewCount:
+          typeof item.reviewCount === 'number' && Number.isFinite(item.reviewCount) && item.reviewCount >= 0
+            ? Math.min(999, Math.round(item.reviewCount))
+            : 1,
+        lastReviewedAt:
+          typeof item.lastReviewedAt === 'string'
+            ? item.lastReviewedAt.slice(0, 64)
+            : new Date().toISOString(),
+      };
+    }
+  }
+  return { ...clean };
 }
 
 export function sanitizeProgressMap(

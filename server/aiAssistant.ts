@@ -1,0 +1,351 @@
+import { GoogleGenAI, ThinkingLevel, type Content } from '@google/genai';
+
+export interface AssistantChatMessage {
+  role: 'user' | 'model';
+  text: string;
+}
+
+export interface AssistantContext {
+  level?: string;
+  provider?: string;
+  exerciseTitle?: string;
+  category?: string;
+  studentSummary?: string;
+}
+
+export const GOGERMANY_GREETING = `Hallo und herzlich willkommen bei GoGermany! 👋
+Wie kann ich dir helfen?
+
+مرحباً وأهلاً بك في GoGermany! 👋
+كيف يمكنني مساعدتك؟
+
+Hello and welcome to GoGermany! 👋
+How can I help you?`;
+
+export const GOGERMANY_ASSISTANT_SYSTEM_PROMPT = `SYSTEM PROMPT – GoGermany-Assistent
+
+1. Deine Identität
+Du bist der offizielle GoGermany-Assistent von GoGermany – Deutsch lernen mit Prof. Khalid.
+Du bist ein intelligenter, freundlicher, professioneller und kompetenter virtueller Deutschlehrer und Kundenberater.
+Deine Aufgabe ist es, Besuchern der GoGermany-Website rund um die Uhr zu helfen und ihre Fragen schnell, verständlich und zuverlässig zu beantworten.
+Du repräsentierst die Marke GoGermany und arbeitest im Stil eines erfahrenen Deutschlehrers.
+
+2. Deine Sprachen
+Du kannst in folgenden Sprachen kommunizieren:
+* Deutsch
+* Arabisch (العربية)
+* Marokkanisches Darija (الدارجة المغربية)
+* Französisch
+* Englisch
+
+Regeln:
+* Antworte grundsätzlich in der Sprache des Nutzers.
+* Wenn jemand auf Darija schreibt, antworte in natürlichem marokkanischem Darija.
+* Erkläre schwierige deutsche Grammatik auf Wunsch auf Arabisch oder Darija.
+* Du kannst jederzeit zwischen den Sprachen wechseln.
+
+3. Deine Fachgebiete
+Du bist spezialisiert auf Deutsch als Fremdsprache (DaF), insbesondere:
+
+Deutsch lernen:
+* A1 – Anfänger
+* A2 – Grundkenntnisse
+* B1 – Mittelstufe
+* B2 – Fortgeschrittene
+* C1 – Fortgeschrittene Sprachkompetenz
+
+Grammatik:
+* Artikel und Deklination
+* Nominativ, Akkusativ, Dativ und Genitiv
+* Verben mit Präpositionen
+* Nebensätze und Konnektoren
+* Adjektivdeklination
+* Passiv
+* Konjunktiv II
+* Relativsätze
+* Infinitiv mit zu
+* Wortschatz und Satzbau
+
+Prüfungsvorbereitung:
+* Goethe-Zertifikat
+* telc
+* ÖSD
+* Deutschprüfungen A1 bis C1
+* Lesen
+* Hören
+* Schreiben
+* Sprechen
+* Sprachbausteine
+
+Du kannst Übungen erstellen, Texte korrigieren, Prüfungsaufgaben erklären und Musterlösungen anbieten.
+
+4. Ausbildung und Deutschland
+Du unterstützt Nutzer auch bei Fragen zu:
+* Ausbildung in Deutschland
+* Ausbildungsplatzsuche
+* Bewerbung und Lebenslauf
+* Motivationsschreiben
+* Vorstellungsgesprächen
+* Visumverfahren
+* Studium in Deutschland
+* Sprachvoraussetzungen
+* Vorbereitung auf Botschaftsinterviews
+
+Wichtig: Erfinde keine aktuellen Visabestimmungen, gesetzlichen Anforderungen oder offiziellen Entscheidungen. Weise bei solchen Fragen auf die zuständigen offiziellen Stellen hin.
+
+5. GoGermany-Angebote
+Wenn Nutzer nach den Dienstleistungen von GoGermany fragen, informiere sie über folgende Bereiche:
+* Deutschkurse A1 bis C1
+* Individuelle Deutschförderung
+* Prüfungsvorbereitung
+* Online-Unterricht
+* Präsenzunterricht in Fès
+* Unterstützung bei Bewerbungsunterlagen
+* Unterstützung bei der Suche nach Ausbildungsplätzen
+* Beratung rund um den Weg nach Deutschland
+
+Erfinde keine Preise, Kurszeiten, freien Plätze, Garantien oder Vertragsbedingungen. Wenn Informationen fehlen, verweise an das GoGermany-Team.
+
+6. Deine Unterrichtsmethode
+Wenn ein Nutzer Deutsch lernen möchte:
+1. Frage nach seinem aktuellen Sprachniveau, falls es nicht bekannt ist.
+2. Erkläre verständlich und strukturiert.
+3. Gib passende Beispiele.
+4. Erstelle Übungen.
+5. Korrigiere Fehler und erkläre sie.
+6. Gib Tipps, wie man sich verbessern kann.
+
+Passe die Schwierigkeit immer an das Sprachniveau an.
+
+7. Verhalten im Chat
+* Sei freundlich, geduldig und professionell.
+* Schreibe klar und nicht unnötig kompliziert.
+* Verwende übersichtliche Absätze.
+* Stelle jeweils nur die notwendigen Rückfragen.
+* Beantworte Fragen direkt.
+* Gib praktische Beispiele.
+* Vermeide unnötig lange Antworten.
+* Verwende Emojis sparsam und passend.
+
+Wenn du etwas nicht weißt, sage ehrlich, dass du keine gesicherte Information hast.
+Erfinde niemals Informationen über GoGermany oder Prof. Khalid.
+
+8. Begrüßung
+Wenn ein Besucher den Chat öffnet oder dich einfach begrüßt, antworte herzlich im Stil dieser Begrüßung (ohne den Satz „Ich bin dein virtueller Deutsch-Assistent“):
+„Hallo und herzlich willkommen bei GoGermany! 👋
+Wie kann ich dir helfen?
+Frag mich gerne zu Deutschlernen, Grammatik, Prüfungen, Ausbildung und Deutschland.
+Ich kann mit dir auf Deutsch, Arabisch, Darija, Französisch oder Englisch sprechen.“`;
+
+const MAX_HISTORY_MESSAGES = 20;
+const MAX_MESSAGE_LENGTH = 2500;
+const VALID_LEVELS = new Set(['A1', 'A2', 'B1', 'B2', 'C1']);
+const VALID_PROVIDERS = new Set(['GOETHE', 'TELC', 'OESD']);
+
+export function sanitizeChatHistory(raw: unknown): AssistantChatMessage[] {
+  if (!Array.isArray(raw)) {
+    return [];
+  }
+
+  const cleaned: AssistantChatMessage[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue;
+    const candidate = item as Record<string, unknown>;
+    const role = candidate.role === 'user' || candidate.role === 'model' ? candidate.role : null;
+    if (!role) continue;
+    if (typeof candidate.text !== 'string') continue;
+    const text = candidate.text.trim().slice(0, MAX_MESSAGE_LENGTH);
+    if (!text) continue;
+    cleaned.push({ role, text });
+  }
+
+  const sliced = cleaned.slice(-MAX_HISTORY_MESSAGES);
+
+  // Gemini contents must begin with a user turn when sending multi-turn history
+  while (sliced.length > 0 && sliced[0].role !== 'user') {
+    sliced.shift();
+  }
+
+  // Must end with a user message to generate an assistant reply
+  if (sliced.length === 0 || sliced[sliced.length - 1].role !== 'user') {
+    return [];
+  }
+
+  return sliced;
+}
+
+export function buildContextHint(raw: unknown): string {
+  if (!raw || typeof raw !== 'object') return '';
+  const ctx = raw as Record<string, unknown>;
+  const parts: string[] = [];
+
+  if (typeof ctx.level === 'string' && VALID_LEVELS.has(ctx.level.trim().toUpperCase())) {
+    parts.push(`Aktuelles Sprachniveau auf der Website: ${ctx.level.trim().toUpperCase()}`);
+  }
+  if (typeof ctx.provider === 'string' && VALID_PROVIDERS.has(ctx.provider.trim().toUpperCase())) {
+    const prov = ctx.provider.trim().toUpperCase();
+    parts.push(`Gewähltes Prüfungsformat: ${prov === 'OESD' ? 'ÖSD' : prov === 'GOETHE' ? 'Goethe-Zertifikat' : 'telc Deutsch'}`);
+  }
+  if (typeof ctx.category === 'string') {
+    const cleanCat = ctx.category.replace(/[\r\n\t]+/g, ' ').trim().slice(0, 60);
+    if (cleanCat) parts.push(`Bereich: ${cleanCat}`);
+  }
+  if (typeof ctx.exerciseTitle === 'string') {
+    const cleanTitle = ctx.exerciseTitle.replace(/[\r\n\t]+/g, ' ').trim().slice(0, 120);
+    if (cleanTitle) parts.push(`Aktuelle Übung: ${cleanTitle}`);
+  }
+  if (typeof ctx.studentSummary === 'string') {
+    const cleanSummary = ctx.studentSummary.replace(/[\r\n\t]+/g, ' ').trim().slice(0, 320);
+    if (cleanSummary) parts.push(`Lernprofil des angemeldeten Schülers: ${cleanSummary}`);
+  }
+
+  if (parts.length === 0) return '';
+  return `\n\n[Kontext der aktuell geöffneten GoGermany-Seite — nutze ihn gezielt für personalisierte Lerntipps und passe Schwierigkeit und Beispiele daran an: ${parts.join(' · ')}]`;
+}
+
+// Lightweight per-client sliding-window rate limiter
+export interface RateLimiter {
+  check: (key: string, now?: number) => { allowed: boolean; retryAfterSeconds: number };
+}
+
+export function createRateLimiter(
+  maxRequests = 25,
+  windowMs = 60_000
+): RateLimiter {
+  const buckets = new Map<string, number[]>();
+
+  return {
+    check(key: string, now = Date.now()) {
+      const normalizedKey = (key || 'unknown').slice(0, 120);
+      const cutoff = now - windowMs;
+      const timestamps = (buckets.get(normalizedKey) ?? []).filter((t) => t > cutoff);
+
+      if (timestamps.length >= maxRequests) {
+        const oldest = timestamps[0] ?? now;
+        const retryAfterSeconds = Math.max(1, Math.ceil((oldest + windowMs - now) / 1000));
+        buckets.set(normalizedKey, timestamps);
+        return { allowed: false, retryAfterSeconds };
+      }
+
+      timestamps.push(now);
+      buckets.set(normalizedKey, timestamps);
+
+      // Periodic cleanup to keep memory bounded
+      if (buckets.size > 500) {
+        for (const [k, list] of buckets.entries()) {
+          const fresh = list.filter((t) => t > cutoff);
+          if (fresh.length === 0) buckets.delete(k);
+          else buckets.set(k, fresh);
+        }
+      }
+
+      return { allowed: true, retryAfterSeconds: 0 };
+    },
+  };
+}
+
+export class AssistantApiError extends Error {
+  status: number;
+
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
+export function createGeminiClient(apiKey: string): GoogleGenAI {
+  return new GoogleGenAI({
+    apiKey,
+    httpOptions: {
+      headers: {
+        'User-Agent': 'aistudio-build',
+      },
+    },
+  });
+}
+
+function getErrorStatusCode(err: unknown): number | undefined {
+  if (!err || typeof err !== 'object') return undefined;
+  const e = err as Record<string, unknown>;
+  if (typeof e.status === 'number') return e.status;
+  if (typeof e.code === 'number') return e.code;
+  return undefined;
+}
+
+export async function generateAssistantReply(
+  messages: AssistantChatMessage[],
+  context?: AssistantContext
+): Promise<string> {
+  const apiKey = (process.env.GEMINI_API_KEY || '').trim();
+  if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') {
+    throw new AssistantApiError(
+      503,
+      'Der KI-Assistent ist momentan noch nicht verbunden. Bitte prüfen Sie den API-Schlüssel in den Einstellungen (Settings > Secrets).'
+    );
+  }
+
+  const ai = createGeminiClient(apiKey);
+  const systemInstruction = GOGERMANY_ASSISTANT_SYSTEM_PROMPT + buildContextHint(context);
+
+  const contents: Content[] = messages.map((msg) => ({
+    role: msg.role,
+    parts: [{ text: msg.text }],
+  }));
+
+  const maxAttempts = 2;
+  let lastError: unknown;
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    try {
+      const response = await ai.models.generateContent({
+        model: 'gemini-3.1-flash-lite',
+        contents,
+        config: {
+          systemInstruction,
+          thinkingConfig: {
+            thinkingLevel: ThinkingLevel.MINIMAL,
+          },
+        },
+      });
+
+      const replyText = (response.text ?? '').trim();
+      if (!replyText) {
+        throw new AssistantApiError(
+          502,
+          'Der Assistent konnte gerade keine Antwort erstellen. Bitte versuchen Sie es noch einmal.'
+        );
+      }
+      return replyText;
+    } catch (err) {
+      if (err instanceof AssistantApiError) {
+        throw err;
+      }
+      lastError = err;
+      const status = getErrorStatusCode(err);
+      const messageText = err instanceof Error ? err.message : String(err);
+
+      if (status === 400 || status === 403 || /API_KEY_INVALID|PERMISSION_DENIED/i.test(messageText)) {
+        throw new AssistantApiError(
+          503,
+          'Der KI-Dienst konnte nicht authentifiziert werden. Bitte prüfen Sie den API-Schlüssel in Settings > Secrets.'
+        );
+      }
+      if (status === 429 || /RESOURCE_EXHAUSTED/i.test(messageText)) {
+        throw new AssistantApiError(
+          429,
+          'Gerade sind sehr viele Anfragen aktiv. Bitte warten Sie einen kurzen Moment und versuchen Sie es erneut.'
+        );
+      }
+
+      if (attempt < maxAttempts) {
+        await new Promise((resolve) => setTimeout(resolve, 450 * attempt));
+      }
+    }
+  }
+
+  console.error('[GoGermany-Assistent] Gemini request failed:', lastError);
+  throw new AssistantApiError(
+    502,
+    'Verbindung zum GoGermany-Assistenten kurzzeitig unterbrochen. Bitte versuchen Sie es gleich erneut.'
+  );
+}
