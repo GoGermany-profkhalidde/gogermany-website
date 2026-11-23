@@ -109,12 +109,66 @@
         }
       },
       "required": ["uid", "name", "email", "photoURL", "role", "createdAt", "updatedAt"]
+    },
+    "ContactSettings": {
+      "title": "ContactSettings",
+      "description": "Public official GoGermany contact details editable exclusively by allowlisted administrators.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Official contact display name (e.g. Prof. Khalid)."
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 32,
+          "description": "Official phone number with international prefix."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 254,
+          "description": "Official contact email address."
+        },
+        "whatsapp": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 32,
+          "description": "Official WhatsApp phone number."
+        },
+        "telegram": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Official Telegram display name, @handle, or https://t.me/ link."
+        },
+        "instagram": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Official Instagram username or profile URL."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest admin contact update."
+        }
+      },
+      "required": ["name", "phone", "email", "whatsapp", "telegram", "instagram", "updatedAt"]
     }
   },
   "firestore": {
     "/users/{uid}": {
       "schema": { "$ref": "#/entities/User" },
       "description": "Authenticated user profile, role ('teilnehmer' or 'dozent'), and synced learning progress."
+    },
+    "/site_settings/{docId}": {
+      "schema": { "$ref": "#/entities/ContactSettings" },
+      "description": "Public GoGermany site settings (docId 'contact') readable by all visitors and writable only by verified allowlisted administrators."
     }
   }
 }

@@ -5,7 +5,10 @@ import { NotificationPopover } from './components/NotificationPopover';
 import { ProviderSelectionScreen } from './components/ProviderSelectionScreen';
 import { ProviderWorkspaceScreen } from './components/ProviderWorkspaceScreen';
 import { WelcomeScreen } from './components/WelcomeScreen';
+import { ContactAdminModal } from './components/contact/ContactAdminModal';
+import { FloatingWhatsAppButton } from './components/contact/FloatingWhatsAppButton';
 import { LearningCenterScreen } from './components/learningCenter/LearningCenterScreen';
+import { ContactProvider } from './context/ContactContext';
 import { GrammatikView } from './components/exercises/GrammatikView';
 import { HoerenView } from './components/exercises/HoerenView';
 import { LesenTeil1View } from './components/exercises/LesenTeil1View';
@@ -636,7 +639,7 @@ export default function App() {
   };
 
   return (
-    <>
+    <ContactProvider>
       <NotificationPopover
         open={notifOpen}
         notifications={notifications}
@@ -1066,6 +1069,9 @@ export default function App() {
             />
           </>
         )}
-    </>
+
+      <FloatingWhatsAppButton />
+      <ContactAdminModal />
+    </ContactProvider>
   );
 }

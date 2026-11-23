@@ -224,5 +224,76 @@ service cloud.firestore {
       // Only allowlisted lecturers may delete a student account (cannot accidentally delete self)
       allow delete: if isDozent() && isValidId(uid) && !isOwner(uid);
     }
+
+    // Standalone Validation Blueprint for /site_settings/contact
+    function isValidContactSettings(data) {
+      return data.keys().hasAll([
+          'name',
+          'phone',
+          'email',
+          'whatsapp',
+          'telegram',
+          'instagram',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'name',
+          'phone',
+          'email',
+          'whatsapp',
+          'telegram',
+          'instagram',
+          'updatedAt'
+        ])
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 100
+        && data.phone is string
+        && data.phone.size() >= 6
+        && data.phone.size() <= 32
+        && data.email is string
+        && data.email.size() >= 3
+        && data.email.size() <= 254
+        && data.whatsapp is string
+        && data.whatsapp.size() >= 6
+        && data.whatsapp.size() <= 32
+        && data.telegram is string
+        && data.telegram.size() >= 1
+        && data.telegram.size() <= 120
+        && !data.telegram.lower().matches('^(javascript|data|vbscript):.*')
+        && data.instagram is string
+        && data.instagram.size() >= 1
+        && data.instagram.size() <= 120
+        && !data.instagram.lower().matches('^(javascript|data|vbscript):.*')
+        && data.updatedAt is timestamp;
+    }
+
+    match /site_settings/{docId} {
+      // Public official GoGermany contact info (single known document 'contact', no collection listing)
+      allow get: if docId == 'contact';
+      allow list: if false;
+
+      // Only verified allowlisted administrators (Prof. Khalid) may create or update official contact settings
+      allow create: if isDozent()
+        && docId == 'contact'
+        && isValidContactSettings(incoming())
+        && incoming().updatedAt == request.time;
+
+      allow update: if isDozent()
+        && docId == 'contact'
+        && isValidContactSettings(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name',
+          'phone',
+          'email',
+          'whatsapp',
+          'telegram',
+          'instagram',
+          'updatedAt'
+        ]);
+
+      allow delete: if false;
+    }
   }
 }

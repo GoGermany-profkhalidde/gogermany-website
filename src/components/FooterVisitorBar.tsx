@@ -1,5 +1,16 @@
-import { Eye, FolderLock, Users } from 'lucide-react';
+import { Check, Copy, Eye, FolderLock, Mail, Phone, Settings2, Users } from 'lucide-react';
+import { useState } from 'react';
+import { useContact } from '../context/ContactContext';
 import type { PublicVisitorSummary } from '../types/account';
+import {
+  buildInstagramHref,
+  buildMailtoHref,
+  buildTelHref,
+  buildWhatsAppHref,
+  formatInstagramDisplay,
+  resolveTelegramHref,
+} from '../utils/contactConfig';
+import { InstagramIcon, TelegramIcon, WhatsAppIcon } from './contact/SocialIcons';
 
 interface FooterVisitorBarProps {
   variant?: 'dark' | 'light';
@@ -15,108 +26,249 @@ export function FooterVisitorBar({
   onOpenVisitorDetails,
 }: FooterVisitorBarProps) {
   const isDark = variant === 'dark';
+  const { contact, openAdminModal } = useContact();
+  const [copiedTg, setCopiedTg] = useState(false);
+
+  const telHref = buildTelHref(contact.phone);
+  const mailtoHref = buildMailtoHref(contact.email);
+  const whatsappHref = buildWhatsAppHref(contact.whatsapp);
+  const telegramHref = resolveTelegramHref(contact.telegram);
+  const instagramHref = buildInstagramHref(contact.instagram);
+  const instagramLabel = formatInstagramDisplay(contact.instagram);
+
+  const handleCopyTelegram = async () => {
+    try {
+      await navigator.clipboard.writeText(contact.telegram);
+      setCopiedTg(true);
+      window.setTimeout(() => setCopiedTg(false), 2000);
+    } catch {
+      setCopiedTg(true);
+      window.setTimeout(() => setCopiedTg(false), 2000);
+    }
+  };
+
+  const linkClass = isDark
+    ? 'inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1.5 text-xs font-medium text-slate-200 transition-colors hover:border-[#FBBF24]/50 hover:bg-white/[0.09] hover:text-white'
+    : 'inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:border-[#162647]/40 hover:bg-slate-100 hover:text-[#162647]';
 
   return (
     <footer
-      aria-label="Website-Fußzeile und Besucherzähler"
+      aria-label="Website-Fußzeile, Kontaktdaten und Besucherzähler"
+      data-testid="site-footer"
       className={
         isDark
-          ? 'mt-8 border-t border-white/10 bg-[#0B1426]/80 text-slate-300'
+          ? 'mt-8 border-t border-white/10 bg-[#0B1426]/90 text-slate-300'
           : 'mt-12 border-t border-slate-200 bg-white text-slate-600'
       }
     >
-      <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-4 px-4 py-6 sm:flex-row sm:items-center sm:px-6">
-        <div className="text-xs leading-relaxed">
-          <p className={isDark ? 'font-semibold text-white' : 'font-semibold text-[#162647]'}>
-            GOGERMANY · Deutsch lernen mit Prof. Khalid
-          </p>
-          <p className={isDark ? 'text-slate-400' : 'text-slate-500'}>
-            TELC Prüfungsvorbereitung A1, A2, B1, B2 &amp; C1
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2.5">
-          {/* Besucherzähler mit Eye + Users Icons */}
-          <div
-            data-testid="visitor-counter-widget"
-            aria-label="Besucherzähler"
-            className={
-              isDark
-                ? 'inline-flex items-center gap-3 rounded-xl border border-white/15 bg-white/[0.07] px-3.5 py-2 text-xs'
-                : 'inline-flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs'
-            }
-          >
-            <span className="inline-flex items-center gap-1.5 font-semibold">
-              <span
-                className={
-                  isDark
-                    ? 'inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[#C81E1E]/20 text-[#F87171]'
-                    : 'inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[#C81E1E]/10 text-[#C81E1E]'
-                }
-              >
-                <Eye className="h-4 w-4" aria-hidden="true" />
-              </span>
-              <span className={isDark ? 'text-slate-300' : 'text-slate-600'}>
-                Besucher:
-              </span>
-              <strong
-                data-testid="visitor-total-count"
-                className={
-                  isDark
-                    ? 'font-mono text-sm font-bold text-[#FBBF24] tabular-nums'
-                    : 'font-mono text-sm font-bold text-[#162647] tabular-nums'
-                }
-              >
-                {visitorSummary.totalVisits.toLocaleString('de-DE')}
-              </strong>
-            </span>
-
-            <span
-              aria-hidden="true"
-              className={isDark ? 'h-4 w-px bg-white/15' : 'h-4 w-px bg-slate-200'}
-            />
-
-            <span className="inline-flex items-center gap-1.5 tabular-nums">
-              <Users
-                className={
-                  isDark ? 'h-3.5 w-3.5 text-[#FBBF24]' : 'h-3.5 w-3.5 text-[#162647]'
-                }
-                aria-hidden="true"
-              />
-              <span className={isDark ? 'text-slate-300' : 'text-slate-600'}>
-                Heute:{' '}
-                <strong className={isDark ? 'font-mono text-white' : 'font-mono text-slate-900'}>
-                  {visitorSummary.todayVisits}
-                </strong>
-              </span>
-              <span className={isDark ? 'text-slate-500' : 'text-slate-300'} aria-hidden="true">
-                ·
-              </span>
-              <span className={isDark ? 'text-slate-300' : 'text-slate-600'}>
-                Eindeutig:{' '}
-                <strong className={isDark ? 'font-mono text-white' : 'font-mono text-slate-900'}>
-                  {visitorSummary.uniqueVisitors}
-                </strong>
-              </span>
-            </span>
+      <div className="mx-auto max-w-6xl space-y-5 px-4 pb-16 pt-7 sm:px-6 sm:pb-8">
+        {/* Official Contact Details Strip (present on every page) */}
+        <div
+          data-testid="footer-contact-bar"
+          className={
+            isDark
+              ? 'flex flex-col gap-3 border-b border-white/10 pb-5 lg:flex-row lg:items-center lg:justify-between'
+              : 'flex flex-col gap-3 border-b border-slate-200 pb-5 lg:flex-row lg:items-center lg:justify-between'
+          }
+        >
+          <div className="text-xs leading-relaxed">
+            <p className={isDark ? 'font-bold text-white' : 'font-bold text-[#162647]'}>
+              Kontakt · {contact.name}
+            </p>
+            <p className={isDark ? 'text-slate-400' : 'text-slate-500'}>
+              GoGermany – Deutsch lernen mit {contact.name}
+            </p>
           </div>
 
-          {/* Dozenten-Button ausschließlich für angemeldete Dozenten sichtbar */}
-          {isAdmin && (
-            <button
-              type="button"
-              onClick={onOpenVisitorDetails}
-              title="Teilnehmer- und Dozentenbereich öffnen"
+          <div className="flex flex-wrap items-center gap-2">
+            {telHref && (
+              <a href={telHref} data-testid="footer-phone-link" className={linkClass}>
+                <Phone
+                  className={isDark ? 'h-3.5 w-3.5 text-[#FBBF24]' : 'h-3.5 w-3.5 text-[#162647]'}
+                  aria-hidden="true"
+                />
+                <span dir="ltr" className="font-mono tabular-nums">
+                  {contact.phone}
+                </span>
+              </a>
+            )}
+
+            {mailtoHref && (
+              <a href={mailtoHref} data-testid="footer-email-link" className={linkClass}>
+                <Mail
+                  className={isDark ? 'h-3.5 w-3.5 text-[#F87171]' : 'h-3.5 w-3.5 text-[#C81E1E]'}
+                  aria-hidden="true"
+                />
+                <span dir="ltr">{contact.email}</span>
+              </a>
+            )}
+
+            {whatsappHref && (
+              <a
+                href={whatsappHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-testid="footer-whatsapp-link"
+                className={linkClass}
+              >
+                <WhatsAppIcon className="h-3.5 w-3.5 text-[#25D366]" />
+                <span>WhatsApp</span>
+              </a>
+            )}
+
+            {telegramHref ? (
+              <a
+                href={telegramHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-testid="footer-telegram-link"
+                className={linkClass}
+              >
+                <TelegramIcon className="h-3.5 w-3.5 text-[#229ED9]" />
+                <span dir="ltr">{contact.telegram}</span>
+              </a>
+            ) : (
+              <button
+                type="button"
+                onClick={() => void handleCopyTelegram()}
+                data-testid="footer-telegram-copy"
+                title="Telegram-Namen kopieren"
+                className={linkClass}
+              >
+                <TelegramIcon className="h-3.5 w-3.5 text-[#229ED9]" />
+                <span dir="ltr">Telegram: {contact.telegram}</span>
+                {copiedTg ? (
+                  <Check className="h-3 w-3 text-[#25D366]" aria-hidden="true" />
+                ) : (
+                  <Copy className="h-3 w-3 opacity-60" aria-hidden="true" />
+                )}
+              </button>
+            )}
+
+            {instagramHref && (
+              <a
+                href={instagramHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-testid="footer-instagram-link"
+                className={linkClass}
+              >
+                <InstagramIcon className="h-3.5 w-3.5 text-[#E1306C]" />
+                <span dir="ltr">{instagramLabel}</span>
+              </a>
+            )}
+          </div>
+        </div>
+
+        {/* Bottom Brand + Visitor Counter + Discreet Admin Contact Edit */}
+        <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+          <div className="text-xs leading-relaxed">
+            <p className={isDark ? 'font-semibold text-white' : 'font-semibold text-[#162647]'}>
+              GOGERMANY · Deutsch lernen mit {contact.name}
+            </p>
+            <p className={isDark ? 'text-slate-400' : 'text-slate-500'}>
+              TELC, Goethe &amp; ÖSD Prüfungsvorbereitung A1, A2, B1, B2 &amp; C1
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            {/* Besucherzähler mit Eye + Users Icons */}
+            <div
+              data-testid="visitor-counter-widget"
+              aria-label="Besucherzähler"
               className={
                 isDark
-                  ? 'inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition-colors hover:border-[#FBBF24] hover:bg-white/15'
-                  : 'inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-[#162647] px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#1F3560]'
+                  ? 'inline-flex items-center gap-3 rounded-xl border border-white/15 bg-white/[0.07] px-3.5 py-2 text-xs'
+                  : 'inline-flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs'
               }
             >
-              <FolderLock className="h-3.5 w-3.5 text-[#FBBF24]" aria-hidden="true" />
-              <span>Dozentenbereich</span>
+              <span className="inline-flex items-center gap-1.5 font-semibold">
+                <span
+                  className={
+                    isDark
+                      ? 'inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[#C81E1E]/20 text-[#F87171]'
+                      : 'inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[#C81E1E]/10 text-[#C81E1E]'
+                  }
+                >
+                  <Eye className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <span className={isDark ? 'text-slate-300' : 'text-slate-600'}>
+                  Besucher:
+                </span>
+                <strong
+                  data-testid="visitor-total-count"
+                  className={
+                    isDark
+                      ? 'font-mono text-sm font-bold text-[#FBBF24] tabular-nums'
+                      : 'font-mono text-sm font-bold text-[#162647] tabular-nums'
+                  }
+                >
+                  {visitorSummary.totalVisits.toLocaleString('de-DE')}
+                </strong>
+              </span>
+
+              <span
+                aria-hidden="true"
+                className={isDark ? 'h-4 w-px bg-white/15' : 'h-4 w-px bg-slate-200'}
+              />
+
+              <span className="inline-flex items-center gap-1.5 tabular-nums">
+                <Users
+                  className={
+                    isDark ? 'h-3.5 w-3.5 text-[#FBBF24]' : 'h-3.5 w-3.5 text-[#162647]'
+                  }
+                  aria-hidden="true"
+                />
+                <span className={isDark ? 'text-slate-300' : 'text-slate-600'}>
+                  Heute:{' '}
+                  <strong className={isDark ? 'font-mono text-white' : 'font-mono text-slate-900'}>
+                    {visitorSummary.todayVisits}
+                  </strong>
+                </span>
+                <span className={isDark ? 'text-slate-500' : 'text-slate-300'} aria-hidden="true">
+                  ·
+                </span>
+                <span className={isDark ? 'text-slate-300' : 'text-slate-600'}>
+                  Eindeutig:{' '}
+                  <strong className={isDark ? 'font-mono text-white' : 'font-mono text-slate-900'}>
+                    {visitorSummary.uniqueVisitors}
+                  </strong>
+                </span>
+              </span>
+            </div>
+
+            <button
+              type="button"
+              onClick={openAdminModal}
+              data-testid="open-contact-admin-btn"
+              title="Kontaktdaten als Administrator bearbeiten"
+              className={
+                isDark
+                  ? 'inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.06] px-3 py-2 text-xs font-semibold text-slate-200 transition-colors hover:border-[#FBBF24]/60 hover:text-[#FBBF24]'
+                  : 'inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 transition-colors hover:border-[#162647]/40 hover:text-[#162647]'
+              }
+            >
+              <Settings2 className="h-3.5 w-3.5 text-[#FBBF24]" aria-hidden="true" />
+              <span>Kontakt-Admin</span>
             </button>
-          )}
+
+            {/* Dozenten-Button ausschließlich für angemeldete Dozenten sichtbar */}
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={onOpenVisitorDetails}
+                title="Teilnehmer- und Dozentenbereich öffnen"
+                className={
+                  isDark
+                    ? 'inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition-colors hover:border-[#FBBF24] hover:bg-white/15'
+                    : 'inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-[#162647] px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#1F3560]'
+                }
+              >
+                <FolderLock className="h-3.5 w-3.5 text-[#FBBF24]" aria-hidden="true" />
+                <span>Dozentenbereich</span>
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </footer>

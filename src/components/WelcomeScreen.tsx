@@ -5,6 +5,7 @@ import {
   BookOpen,
   Globe,
   Lock,
+  Phone,
 } from 'lucide-react';
 import type { PublicVisitorSummary } from '../types/account';
 import type {
@@ -17,6 +18,7 @@ import { canAccessLevel, computeLevelStats } from '../utils/examLogic';
 import { t } from '../utils/i18n';
 import { BrandLogo, LOGO_SRC } from './BrandLogo';
 import { FooterVisitorBar } from './FooterVisitorBar';
+import { ContactSection } from './contact/ContactSection';
 
 interface WelcomeScreenProps {
   exercises: Exercise[];
@@ -141,6 +143,24 @@ export function WelcomeScreen({
                   </button>
                 );
               })}
+
+              <span aria-hidden="true" className="h-4 w-px bg-white/15" />
+
+              <a
+                href="#kontakt"
+                data-testid="nav-contact-link"
+                onClick={(e) => {
+                  const target = document.getElementById('kontakt');
+                  if (target) {
+                    e.preventDefault();
+                    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                  }
+                }}
+                className="inline-flex items-center gap-1.5 text-slate-100 transition-colors hover:text-[#FBBF24] whitespace-nowrap shrink-0"
+              >
+                <Phone className="h-3.5 w-3.5 text-[#FBBF24]" aria-hidden="true" />
+                <span>{lang === 'ar' ? 'تواصل معنا' : 'Kontakt'}</span>
+              </a>
             </nav>
 
             <div className="flex items-center gap-1 sm:gap-2 shrink-0">
@@ -234,6 +254,25 @@ export function WelcomeScreen({
                 ? 'منصتك التفاعلية للتحضير لامتحانات A1 و A2 و B1 و B2 و C1 (Goethe و telc و ÖSD) — تدريب منهجي مع تصحيح ذكي فوري وشرح واضح.'
                 : 'Ihr interaktives Prüfungstraining für A1, A2, B1, B2 und C1 (Goethe, telc & ÖSD) — gezielt üben mit sofortiger Auswertung, KI-Korrektur und klaren Erklärungen.'}
             </p>
+
+            {/* Quick Mobile/Tablet Anchor to Kontakt Section without crowding the 390px top bar */}
+            <div className="pt-1 lg:hidden">
+              <a
+                href="#kontakt"
+                data-testid="mobile-contact-jump-link"
+                onClick={(e) => {
+                  const target = document.getElementById('kontakt');
+                  if (target) {
+                    e.preventDefault();
+                    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                  }
+                }}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.06] px-3.5 py-2 text-xs font-semibold text-slate-100 transition-colors hover:border-[#FBBF24]/60 hover:text-[#FBBF24]"
+              >
+                <Phone className="h-3.5 w-3.5 text-[#FBBF24]" aria-hidden="true" />
+                <span>{lang === 'ar' ? 'تواصل معنا · Prof. Khalid' : 'Kontakt · Prof. Khalid'}</span>
+              </a>
+            </div>
           </section>
 
           {/* 5-Card Sprachniveau wählen Grid */}
@@ -428,6 +467,9 @@ export function WelcomeScreen({
               </div>
             </div>
           </section>
+
+          {/* Offizieller Kontaktbereich GoGermany – Prof. Khalid */}
+          <ContactSection lang={lang} />
         </main>
       </div>
 

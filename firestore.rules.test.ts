@@ -42,3 +42,42 @@ test('firebase-blueprint.json declares User entity matching /users/{uid} constra
   assert.equal(blueprint.entities.User.properties.photoURL.maxLength, 1024);
   assert.equal(blueprint.firestore['/users/{uid}'].schema.$ref, '#/entities/User');
 });
+
+test('firestore.rules and firebase-blueprint.json enforce admin-only ContactSettings on /site_settings/contact', () => {
+  const rules = fs.readFileSync(RULES_PATH, 'utf8');
+  assert.match(rules, /function isValidContactSettings\(data\)/);
+  assert.match(rules, /match \/site_settings\/\{docId\}/);
+  assert.match(rules, /allow get: if docId == 'contact';/);
+  assert.match(rules, /allow list: if false;/);
+  assert.match(rules, /allow create: if isDozent\(\)/);
+  assert.match(rules, /allow update: if isDozent\(\)/);
+  assert.match(rules, /allow delete: if false;/);
+
+  const blueprint = JSON.parse(fs.readFileSync(BLUEPRINT_PATH, 'utf8')) as {
+    entities: {
+      ContactSettings?: {
+        required: string[];
+        properties: Record<string, { maxLength?: number }>;
+      };
+    };
+    firestore: Record<string, { schema: { $ref: string } }>;
+  };
+
+  assert.ok(blueprint.entities.ContactSettings);
+  assert.deepEqual(blueprint.entities.ContactSettings.required, [
+    'name',
+    'phone',
+    'email',
+    'whatsapp',
+    'telegram',
+    'instagram',
+    'updatedAt',
+  ]);
+  assert.equal(blueprint.entities.ContactSettings.properties.name.maxLength, 100);
+  assert.equal(blueprint.entities.ContactSettings.properties.phone.maxLength, 32);
+  assert.equal(blueprint.entities.ContactSettings.properties.telegram.maxLength, 120);
+  assert.equal(
+    blueprint.firestore['/site_settings/{docId}'].schema.$ref,
+    '#/entities/ContactSettings'
+  );
+});
