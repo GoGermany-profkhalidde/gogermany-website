@@ -353,15 +353,44 @@ test('All exercises have valid answer keys, gap placeholders, and word bank entr
   }
 });
 
-test('RELEASED_LEVELS & canAccessLevel keep all levels A1–C1 freely accessible for every learner', () => {
-  for (const lvl of ['A1', 'A2', 'B1', 'B2', 'C1'] as const) {
-    assert.equal(RELEASED_LEVELS[lvl], true);
-    assert.equal(isLevelReleased(lvl), true);
-    assert.equal(canAccessLevel(lvl, false), true);
-    assert.equal(canAccessLevel(lvl, true), true);
-    assert.equal(canAccessLevel(lvl, true, 'student'), true);
+test('RELEASED_LEVELS & canAccessLevel lock A1–C2 by default and unlock only after Admin approval', () => {
+  for (const lvl of ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'] as const) {
+    assert.equal(RELEASED_LEVELS[lvl], false);
+    assert.equal(isLevelReleased(lvl), false);
+    // Unauthenticated visitors are locked out of all A1–C2 levels
+    assert.equal(canAccessLevel(lvl, false), false);
+    // Pending / rejected / paused / deleted learners are locked out
+    assert.equal(canAccessLevel(lvl, true, 'student', { status: 'pending', allowedLevels: [] }), false);
+    assert.equal(canAccessLevel(lvl, true, 'student', { status: 'deleted', allowedLevels: [] }), false);
+    assert.equal(canAccessLevel(lvl, true, 'student', { status: 'active', allowedLevels: [] }), false);
+    // Admin always has full access
     assert.equal(canAccessLevel(lvl, true, 'admin'), true);
   }
+
+  // Selective per-level unlock by Admin
+  assert.equal(
+    canAccessLevel('A1', true, 'student', { status: 'active', allowedLevels: ['A1', 'B1'] }),
+    true
+  );
+  assert.equal(
+    canAccessLevel('B1', true, 'student', { status: 'active', allowedLevels: ['A1', 'B1'] }),
+    true
+  );
+  assert.equal(
+    canAccessLevel('B2', true, 'student', { status: 'active', allowedLevels: ['A1', 'B1'] }),
+    false
+  );
+  assert.equal(
+    canAccessLevel('C2', true, 'student', { status: 'active', allowedLevels: ['A1', 'B1'] }),
+    false
+  );
+  assert.equal(
+    canAccessLevel('C2', true, 'student', {
+      status: 'active',
+      allowedLevels: ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'],
+    }),
+    true
+  );
 });
 
 import {

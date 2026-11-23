@@ -12,7 +12,8 @@ import type {
 
 export type AccountRole = 'student' | 'admin';
 export type FirestoreUserRole = 'teilnehmer' | 'dozent';
-export type AccountStatus = 'pending' | 'active' | 'paused' | 'rejected';
+export type AccountStatus = 'pending' | 'active' | 'paused' | 'rejected' | 'deleted';
+export type LanguageLevelCode = 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2';
 
 export interface WritingDraftEntry {
   exerciseId: string;
@@ -32,6 +33,7 @@ export interface UserProfile {
   firestoreRole?: FirestoreUserRole;
   firebaseRole?: FirestoreUserRole;
   status: AccountStatus;
+  allowedLevels?: LanguageLevelCode[];
   createdAt: string;
   updatedAt: string;
   lastLoginAt?: string;

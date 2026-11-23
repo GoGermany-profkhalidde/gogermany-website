@@ -331,7 +331,7 @@ export function AuthModal({
             className={`mt-4 rounded-xl border p-4 text-xs leading-relaxed ${
               statusNotice.reason === 'pending_new'
                 ? 'border-emerald-200 bg-emerald-50 text-emerald-950'
-                : statusNotice.reason === 'rejected'
+                : statusNotice.reason === 'rejected' || statusNotice.reason === 'deleted'
                   ? 'border-red-200 bg-red-50 text-red-950'
                   : 'border-amber-200 bg-amber-50 text-amber-950'
             }`}
@@ -388,7 +388,9 @@ export function AuthModal({
                     className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-current/20 bg-white/80 px-3 py-1.5 text-[11px] font-bold transition hover:bg-white"
                   >
                     <span>
-                      {isAr ? 'مواصلة التعلم مجاناً الآن' : 'Weiter frei lernen'}
+                      {isAr
+                        ? 'فتح مركز تعلم الألمانية مجاناً'
+                        : 'Weiter im freien Deutsch-Lernzentrum'}
                     </span>
                   </button>
                 )}
@@ -522,8 +524,8 @@ export function AuthModal({
                 <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" aria-hidden="true" />
                 <span>
                   {isAr
-                    ? 'جميع المستويات A1–C2 مجانية ومفتوحة بالكامل أثناء الانتظار'
-                    : 'Alle Lerninhalte A1–C2 bleiben auch während der Freigabe frei zugänglich'}
+                    ? 'مركز تعلم اللغة الألمانية مفتوح مجاناً دائماً — أما المستويات A1–C2 فتُفتح بعد موافقة المشرف.'
+                    : 'Das Deutsch-Lernzentrum bleibt frei zugänglich — Sprachniveaus A1–C2 werden nach Admin-Freigabe geöffnet.'}
                 </span>
               </p>
             </div>

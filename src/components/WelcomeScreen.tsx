@@ -39,6 +39,7 @@ interface WelcomeScreenProps {
   onToggleNotifications: () => void;
   onOpenVisitorDetails: () => void;
   onOpenLevelProviders: (level: ExamLevel) => void;
+  onOpenC2Level?: () => void;
   onSelectExtraLevel: (level: ExamLevel) => void;
   onOpenLearningCenter: (level?: LearningCenterLevel) => void;
   onOpenRegister: () => void;
@@ -125,6 +126,7 @@ export function WelcomeScreen({
   onToggleNotifications,
   onOpenVisitorDetails,
   onOpenLevelProviders,
+  onOpenC2Level,
   onSelectExtraLevel,
   onOpenLearningCenter,
   onOpenRegister,
@@ -140,9 +142,19 @@ export function WelcomeScreen({
     currentUser && (currentUser.firebaseRole === 'dozent' || currentUser.role === 'admin')
   );
 
+  const isLevelUnlocked = (level: LearningCenterLevel): boolean =>
+    canAccessLevel(level, Boolean(currentUser), currentUser?.role, {
+      status: currentUser?.status,
+      allowedLevels: currentUser?.allowedLevels,
+    });
+
+  const unlockedCount = LEVEL_META.filter((item) => isLevelUnlocked(item.level)).length;
+
   const handleOpenLevel = (item: (typeof LEVEL_META)[number]) => {
     if (item.examLevel) {
       onOpenLevelProviders(item.examLevel);
+    } else if (onOpenC2Level) {
+      onOpenC2Level();
     } else {
       onOpenLearningCenter(item.level);
     }
@@ -162,18 +174,32 @@ export function WelcomeScreen({
               aria-label="Niveaus A1 bis C2"
               className="hidden items-center gap-4 text-xs font-semibold tracking-wide text-slate-200 lg:flex"
             >
-              {LEVEL_META.map((item) => (
-                <button
-                  key={item.level}
-                  type="button"
-                  data-testid={`nav-level-${item.level}`}
-                  onClick={() => handleOpenLevel(item)}
-                  title={`${item.level} — ${t(lang, 'levelOpenNow')}`}
-                  className="inline-flex items-center gap-1 text-slate-100 transition-colors hover:text-[#FBBF24] whitespace-nowrap shrink-0"
-                >
-                  <span>{item.level}</span>
-                </button>
-              ))}
+              {LEVEL_META.map((item) => {
+                const locked = !isLevelUnlocked(item.level);
+                return (
+                  <button
+                    key={item.level}
+                    type="button"
+                    data-testid={`nav-level-${item.level}`}
+                    onClick={() => handleOpenLevel(item)}
+                    title={
+                      locked
+                        ? `${item.level} — ${t(lang, 'levelLockedNotReleased')}`
+                        : `${item.level} — ${t(lang, 'levelOpenNow')}`
+                    }
+                    className={`inline-flex items-center gap-1 transition-colors whitespace-nowrap shrink-0 ${
+                      locked
+                        ? 'text-slate-400 hover:text-amber-300'
+                        : 'text-slate-100 hover:text-[#FBBF24]'
+                    }`}
+                  >
+                    {locked && (
+                      <Lock className="h-3 w-3 text-[#FBBF24]/80" aria-hidden="true" />
+                    )}
+                    <span>{item.level}</span>
+                  </button>
+                );
+              })}
 
               <span aria-hidden="true" className="h-4 w-px bg-white/15" />
 
@@ -262,8 +288,8 @@ export function WelcomeScreen({
 
             <p className="text-xs font-bold uppercase tracking-[0.22em] text-[#FBBF24]">
               {lang === 'ar'
-                ? 'تعلم الألمانية مع الأستاذ خالد · A1–C2 مفتوح بالكامل'
-                : 'DEUTSCH LERNEN MIT PROF. KHALID · ALLE NIVEAUS A1–C2 FREI ZUGÄNGLICH'}
+                ? 'تعلم الألمانية مع الأستاذ خالد · مركز التعلم مفتوح للجميع'
+                : 'DEUTSCH LERNEN MIT PROF. KHALID · DEUTSCH-LERNZENTRUM FREI ZUGÄNGLICH'}
             </p>
 
             <h1 className="font-display text-3xl sm:text-5xl font-extrabold tracking-tight text-white leading-tight break-words">
@@ -290,8 +316,8 @@ export function WelcomeScreen({
 
             <p className="mx-auto max-w-2xl text-sm sm:text-base leading-relaxed text-slate-300">
               {lang === 'ar'
-                ? 'منصتك التفاعلية الشاملة لتعلم اللغة الألمانية من A1 إلى C2 — قواعد، مفردات، أفعال، محادثة، حياة يومية في ألمانيا، تدريب مهني، جامعة وامتحانات Goethe و telc و ÖSD بدون أي قيود.'
-                : 'Das vollständige Deutsch-Lernzentrum für alle Niveaus von A1 bis C2: Grammatik, Wortschatz, Verben, Beruf & Studium, Alltag in Deutschland sowie telc-, Goethe- & ÖSD-Prüfungsvorbereitung — komplett frei zugänglich.'}
+                ? 'مركز تعلم اللغة الألمانية (30 قسماً) مفتوح مجاناً للجميع. أما المستويات اللغوية والامتحانات من A1 إلى C2 فيتم فتحها بعد التسجيل وموافقة الأستاذ خالد.'
+                : 'Das Deutsch-Lernzentrum (30 Bereiche) ist für alle frei zugänglich. Die Sprachniveaus A1 bis C2 (telc, Goethe & ÖSD) werden nach Registrierung und Freigabe durch Prof. Khalid geöffnet.'}
             </p>
 
             <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
@@ -328,16 +354,38 @@ export function WelcomeScreen({
             </div>
           </section>
 
-          {/* 6-Card Sprachniveau wählen Grid (A1–C2 alle frei zugänglich) */}
+          {/* 6-Card Sprachniveau wählen Grid (A1–C2 gesperrt bis Admin-Freigabe) */}
           <section aria-label="Prüfungsniveaus A1 bis C2" className="space-y-4">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h2 className="font-display text-lg sm:text-xl font-bold text-white">
                 {lang === 'ar' ? 'اختر مستواك اللغوي (A1–C2)' : 'Sprachniveau wählen (A1–C2)'}
               </h2>
-              <span className="text-xs font-medium text-emerald-300 tabular-nums">
-                {lang === 'ar'
-                  ? `جميع المستويات A1–C2 مفتوحة بالكامل · ${exercises.length} وحدة تدريبية + 30 قسم تعلم`
-                  : `Alle Niveaus A1–C2 frei zugänglich · ${exercises.length} Prüfungsmodule + 30 Lernbereiche`}
+              <span
+                data-testid="levels-access-summary"
+                className={`inline-flex items-center gap-1.5 text-xs font-semibold tabular-nums ${
+                  unlockedCount === LEVEL_META.length
+                    ? 'text-emerald-300'
+                    : unlockedCount > 0
+                      ? 'text-[#FBBF24]'
+                      : 'text-amber-300'
+                }`}
+              >
+                {unlockedCount < LEVEL_META.length && (
+                  <Lock className="h-3.5 w-3.5 shrink-0 text-[#FBBF24]" aria-hidden="true" />
+                )}
+                <span>
+                  {unlockedCount === LEVEL_META.length
+                    ? lang === 'ar'
+                      ? `جميع المستويات A1–C2 مفتوحة لحسابك · ${exercises.length} وحدة تدريبية`
+                      : `Alle Niveaus A1–C2 für dich freigeschaltet · ${exercises.length} Prüfungsmodule`
+                    : unlockedCount > 0
+                      ? lang === 'ar'
+                        ? `${unlockedCount} من 6 مستويات مفتوحة لك (بقية المستويات بعد موافقة المشرف)`
+                        : `${unlockedCount} von 6 Sprachniveaus freigeschaltet (weitere nach Admin-Freigabe)`
+                      : lang === 'ar'
+                        ? 'المستويات A1–C2 مغلقة · تُفتح فقط بعد موافقة المشرف (مركز التعلم مفتوح مجاناً)'
+                        : 'Sprachniveaus A1–C2 gesperrt · Freigabe nur durch den Admin (Deutsch-Lernzentrum frei)'}
+                </span>
               </span>
             </div>
 
@@ -345,22 +393,40 @@ export function WelcomeScreen({
               <div
                 role="status"
                 data-testid="locked-level-notice"
-                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#FBBF24]/40 bg-[#FBBF24]/10 px-4 py-3 text-xs sm:text-sm text-amber-100"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#FBBF24]/45 bg-[#FBBF24]/10 px-4 py-3.5 text-xs sm:text-sm text-amber-100"
               >
-                <div className="flex items-center gap-2.5">
-                  <Lock className="h-4 w-4 shrink-0 text-[#FBBF24]" aria-hidden="true" />
+                <div className="flex items-start gap-2.5 max-w-2xl">
+                  <Lock className="mt-0.5 h-4 w-4 shrink-0 text-[#FBBF24]" aria-hidden="true" />
                   <span>{lockedLevelNotice}</span>
                 </div>
-                {onDismissLockedNotice && (
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  {!currentUser && (
+                    <button
+                      type="button"
+                      onClick={onOpenRegister}
+                      className="rounded-lg bg-[#FBBF24] px-3 py-1.5 text-xs font-bold text-[#0B1426] hover:bg-[#FDE047]"
+                    >
+                      {lang === 'ar' ? 'تسجيل الآن' : 'Registrieren'}
+                    </button>
+                  )}
                   <button
                     type="button"
-                    onClick={onDismissLockedNotice}
-                    aria-label="Hinweis schließen"
-                    className="rounded-lg border border-white/15 px-2 py-1 text-xs font-semibold text-slate-200 hover:bg-white/10"
+                    onClick={() => onOpenLearningCenter()}
+                    className="rounded-lg bg-[#C81E1E] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#DC2626]"
                   >
-                    ×
+                    {lang === 'ar' ? 'فتح مركز التعلم مجاناً' : 'Deutsch-Lernzentrum öffnen'}
                   </button>
-                )}
+                  {onDismissLockedNotice && (
+                    <button
+                      type="button"
+                      onClick={onDismissLockedNotice}
+                      aria-label="Hinweis schließen"
+                      className="rounded-lg border border-white/15 px-2 py-1 text-xs font-semibold text-slate-200 hover:bg-white/10"
+                    >
+                      ×
+                    </button>
+                  )}
+                </div>
               </div>
             )}
 
@@ -369,7 +435,7 @@ export function WelcomeScreen({
                 const stats = item.examLevel
                   ? computeLevelStats(exercises, progressMap, item.examLevel)
                   : { totalExercises: 30, extraCount: 12, completedCount: 0, completionRate: 0 };
-                const locked = item.examLevel ? !canAccessLevel(item.examLevel, false) : false;
+                const locked = !isLevelUnlocked(item.level);
                 const progressWidth = Math.max(
                   stats.completedCount > 0 ? 4 : 0,
                   stats.completionRate
@@ -379,23 +445,39 @@ export function WelcomeScreen({
                     key={item.level}
                     type="button"
                     data-testid={`level-card-${item.level}`}
+                    data-locked={locked ? 'true' : 'false'}
                     onClick={() => handleOpenLevel(item)}
-                    className="group flex flex-col justify-between rounded-2xl border border-[#FBBF24]/45 bg-white/[0.07] p-5 text-start backdrop-blur-xs shadow-[0_10px_28px_rgba(0,0,0,0.22)] transition-all hover:-translate-y-0.5 hover:border-[#FBBF24] hover:bg-white/[0.11] hover:shadow-[0_14px_34px_rgba(0,0,0,0.3)]"
+                    className={`group flex flex-col justify-between rounded-2xl border p-5 text-start backdrop-blur-xs transition-all ${
+                      locked
+                        ? 'border-white/15 bg-white/[0.04] opacity-90 hover:border-[#FBBF24]/50 hover:bg-white/[0.07]'
+                        : 'border-[#FBBF24]/55 bg-white/[0.08] shadow-[0_10px_28px_rgba(0,0,0,0.22)] hover:-translate-y-0.5 hover:border-[#FBBF24] hover:bg-white/[0.12] hover:shadow-[0_14px_34px_rgba(0,0,0,0.3)]'
+                    }`}
                   >
                     <div>
-                      <div className="flex items-baseline justify-between gap-2">
+                      <div className="flex items-center justify-between gap-2">
                         <span
-                          className={`font-display text-3xl font-extrabold tracking-tight ${item.accentClass}`}
+                          className={`font-display text-3xl font-extrabold tracking-tight ${
+                            locked ? 'text-slate-300' : item.accentClass
+                          }`}
                         >
                           {item.level}
                         </span>
-                        <span className="font-mono text-[11px] text-slate-300/80 tabular-nums">
-                          {item.examLevel
-                            ? `${stats.totalExercises} ${lang === 'ar' ? 'وحدة' : 'Module'}`
-                            : lang === 'ar'
-                              ? '30 قسماً'
-                              : '30 Bereiche'}
-                        </span>
+                        {locked ? (
+                          <span
+                            title={lang === 'ar' ? 'مغلق حتى موافقة المشرف' : 'Gesperrt bis Admin-Freigabe'}
+                            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-amber-400/35 bg-amber-400/10 text-[#FBBF24]"
+                          >
+                            <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                          </span>
+                        ) : (
+                          <span className="font-mono text-[11px] text-slate-300/80 tabular-nums">
+                            {item.examLevel
+                              ? `${stats.totalExercises} ${lang === 'ar' ? 'وحدة' : 'Module'}`
+                              : lang === 'ar'
+                                ? '30 قسماً'
+                                : '30 Bereiche'}
+                          </span>
+                        )}
                       </div>
 
                       <p className="mt-2.5 font-display text-sm font-bold text-white">
@@ -415,28 +497,42 @@ export function WelcomeScreen({
                           {item.examLevel
                             ? `${stats.extraCount} ${lang === 'ar' ? 'إضافية' : 'Extras'}`
                             : lang === 'ar'
-                              ? 'مركز التعلم'
-                              : 'Lernzentrum'}
+                              ? 'مستوى متقدم'
+                              : 'Oberstufe'}
                         </span>
                         <span>
-                          {item.examLevel
-                            ? `${stats.completedCount} ${lang === 'ar' ? 'مكتمل' : 'erledigt'}`
-                            : 'GDS · C2'}
+                          {locked
+                            ? lang === 'ar'
+                              ? 'بعد الموافقة'
+                              : 'Admin-Freigabe'
+                            : item.examLevel
+                              ? `${stats.completedCount} ${lang === 'ar' ? 'مكتمل' : 'erledigt'}`
+                              : 'GDS · C2'}
                         </span>
                       </div>
 
                       <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/15">
                         <div
-                          className="h-full rounded-full bg-[#FBBF24] transition-all duration-300"
-                          style={{ width: `${progressWidth}%` }}
+                          className={`h-full rounded-full transition-all duration-300 ${
+                            locked ? 'bg-slate-500/40' : 'bg-[#FBBF24]'
+                          }`}
+                          style={{ width: `${locked ? 0 : progressWidth}%` }}
                         />
                       </div>
 
-                      <span className="mt-3 inline-flex items-center gap-1.5 text-xs font-bold text-[#FBBF24] group-hover:text-amber-200">
+                      <span
+                        className={`mt-3 inline-flex items-center gap-1.5 text-xs font-bold ${
+                          locked
+                            ? 'text-amber-300/95'
+                            : 'text-[#FBBF24] group-hover:text-amber-200'
+                        }`}
+                      >
                         {locked ? (
                           <>
-                            <Lock className="h-3.5 w-3.5 shrink-0 text-[#FBBF24]/80" aria-hidden="true" />
-                            <span>{t(lang, 'levelLockedNotReleased')}</span>
+                            <Lock className="h-3.5 w-3.5 shrink-0 text-[#FBBF24]" aria-hidden="true" />
+                            <span>
+                              {lang === 'ar' ? 'مغلق · بموافقة المشرف' : 'Gesperrt · Admin-Freigabe'}
+                            </span>
                           </>
                         ) : (
                           <>
@@ -461,7 +557,7 @@ export function WelcomeScreen({
             </div>
           </section>
 
-          {/* Bottom Extraübungen für alle Niveaus Bar (A1–C2 frei zugänglich) */}
+          {/* Bottom Extraübungen für alle Niveaus Bar (A1–C2 nach Admin-Freigabe) */}
           <section
             aria-label="Extraübungen für alle Niveaus"
             className="rounded-2xl border border-white/15 bg-white/[0.04] p-6"
@@ -478,8 +574,8 @@ export function WelcomeScreen({
                 </h2>
                 <p className="text-xs sm:text-sm leading-relaxed text-slate-300">
                   {lang === 'ar'
-                    ? 'وصول مباشر إلى نماذج الاختبارات، اختبارات القواعد، النصائح وتمارين القراءة والـ Sprachbausteine لجميع المستويات.'
-                    : 'Direktzugriff auf komplette Modelltests, Grammatiktests, Tipps sowie Zusatzübungen zu Lesen, Sprachbausteinen, Hören, Schreiben und Sprechen für alle Niveaus.'}
+                    ? 'وصول مباشر إلى نماذج الاختبارات واختبارات القواعد والنصائح بعد تفعيل المستوى من قِبل الأستاذ خالد.'
+                    : 'Komplette Modelltests, Grammatiktests, Tipps sowie Zusatzübungen zu Lesen, Sprachbausteinen, Hören, Schreiben und Sprechen — freigeschaltet nach Admin-Freigabe.'}
                 </p>
               </div>
 
@@ -488,20 +584,35 @@ export function WelcomeScreen({
                   const stats = item.examLevel
                     ? computeLevelStats(exercises, progressMap, item.examLevel)
                     : null;
+                  const locked = !isLevelUnlocked(item.level);
                   return (
                     <button
                       key={item.level}
                       type="button"
+                      data-testid={`extra-level-${item.level}`}
                       onClick={() =>
                         item.examLevel
                           ? onSelectExtraLevel(item.examLevel)
-                          : onOpenLearningCenter('C2')
+                          : onOpenC2Level
+                            ? onOpenC2Level()
+                            : onOpenLearningCenter('C2')
                       }
-                      title={`${item.level} Extra — ${t(lang, 'levelOpenNow')}`}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#FBBF24]/50 bg-white/[0.08] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:border-[#FBBF24] hover:bg-[#C81E1E] hover:text-white whitespace-nowrap shrink-0 tabular-nums"
+                      title={
+                        locked
+                          ? `${item.level} Extra — ${t(lang, 'levelLockedNotReleased')}`
+                          : `${item.level} Extra — ${t(lang, 'levelOpenNow')}`
+                      }
+                      className={`inline-flex items-center gap-1.5 rounded-lg border px-3.5 py-2 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 tabular-nums ${
+                        locked
+                          ? 'border-white/15 bg-white/[0.04] text-slate-300 hover:border-[#FBBF24]/50 hover:text-amber-200'
+                          : 'border-[#FBBF24]/50 bg-white/[0.08] text-white hover:border-[#FBBF24] hover:bg-[#C81E1E] hover:text-white'
+                      }`}
                     >
-                      <span>{item.level} {item.examLevel ? 'Extra' : 'Lernzentrum'}</span>
-                      {stats && <span className="text-slate-200">({stats.extraCount})</span>}
+                      {locked && (
+                        <Lock className="h-3 w-3 text-[#FBBF24]" aria-hidden="true" />
+                      )}
+                      <span>{item.level} Extra</span>
+                      {stats && <span className="text-slate-300">({stats.extraCount})</span>}
                     </button>
                   );
                 })}
@@ -525,13 +636,13 @@ export function WelcomeScreen({
                   </p>
                   <h2 className="font-display text-lg sm:text-xl font-bold text-white">
                     {lang === 'ar'
-                      ? 'سجّل حسابك المجاني واحفظ تقدمك في جميع المستويات'
+                      ? 'سجّل حسابك المجاني لفتح المستويات A1–C2'
                       : 'Jetzt kostenlos bei GoGermany registrieren'}
                   </h2>
                   <p className="text-xs sm:text-sm leading-relaxed text-slate-300">
                     {lang === 'ar'
-                      ? 'التعلم مفتوح للجميع دون قيود، وبعد التسجيل يراجع الأستاذ خالد حسابك ويؤكده لتفعيل تسجيل الدخول وحفظ تقدمك تلقائياً على جميع أجهزتك.'
-                      : 'Alle Lerninhalte A1–C2 bleiben frei zugänglich. Nach deiner Registrierung bestätigt Prof. Khalid dein Konto – danach kannst du dich jederzeit anmelden und deinen Fortschritt geräteübergreifend speichern.'}
+                      ? 'مركز تعلم الألمانية مفتوح للجميع مجاناً. أما المستويات A1–C2 فتُفتح بعد التسجيل وموافقة الأستاذ خالد على حسابك.'
+                      : 'Das Deutsch-Lernzentrum bleibt für alle frei zugänglich. Nach deiner Registrierung bestätigt Prof. Khalid dein Konto und schaltet die gewünschten Sprachniveaus (A1–C2) für dich frei.'}
                   </p>
                   <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 pt-1 text-xs text-slate-200">
                     <span className="inline-flex items-center gap-1.5">
@@ -540,7 +651,7 @@ export function WelcomeScreen({
                     </span>
                     <span className="inline-flex items-center gap-1.5">
                       <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400 shrink-0" aria-hidden="true" />
-                      <span>{lang === 'ar' ? '2. تأكيد المشرف (الأستاذ خالد)' : '2. Bestätigung durch den Admin'}</span>
+                      <span>{lang === 'ar' ? '2. تأكيد المشرف وفتح المستويات' : '2. Freigabe durch den Admin (A1–C2)'}</span>
                     </span>
                     <span className="inline-flex items-center gap-1.5">
                       <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400 shrink-0" aria-hidden="true" />

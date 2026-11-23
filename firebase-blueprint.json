@@ -71,8 +71,12 @@
         },
         "status": {
           "type": "string",
-          "enum": ["pending", "active", "paused", "rejected"],
-          "description": "Account approval status: new teilnehmer accounts start as 'pending' and require lecturer approval ('active') before login is allowed."
+          "enum": ["pending", "active", "paused", "rejected", "deleted"],
+          "description": "Account approval & lifecycle status: new or restored teilnehmer accounts start as 'pending' and require lecturer approval ('active'). Soft-deleted accounts use 'deleted' so they can be restored to 'pending'."
+        },
+        "allowedLevels": {
+          "type": "array",
+          "description": "CEFR levels (A1–C2) explicitly unlocked by the Admin for this learner (max 6 entries)."
         },
         "notes": {
           "type": "string",

@@ -9,7 +9,9 @@ import {
   mapFirebaseAuthError,
   normalizeAccountStatus,
   normalizeRegistrationPreferences,
+  parseRestorableStudentsFromJson,
   resolveFirebaseUserRole,
+  sanitizeAllowedLevels,
   sanitizePhotoUrl,
   sanitizeUserName,
   toStudentSummary,
@@ -180,9 +182,54 @@ test('normalizeAccountStatus fails closed for learners and returns bilingual mes
   assert.match(notRegDe.body, /Registrieren/i);
   const pendingAr = getAccountAccessMessage('pending_existing', 'ar');
   assert.ok(pendingAr.title.length > 0 && pendingAr.body.length > 0);
+  const deletedDe = getAccountAccessMessage('deleted', 'de');
+  assert.match(deletedDe.body, /wiederherstellen/i);
 });
 
-test('toUserProfile and toStudentSummary map Firestore roles, approval status, and progress accurately', () => {
+test('sanitizeAllowedLevels and parseRestorableStudentsFromJson validate CEFR levels and restore payloads', () => {
+  assert.deepEqual(sanitizeAllowedLevels(['C2', 'A1', 'INVALID', 'A1', 'B2']), ['A1', 'B2', 'C2']);
+  assert.deepEqual(sanitizeAllowedLevels(null), []);
+
+  assert.equal(
+    evaluateAccountLoginAccess({ exists: true, status: 'deleted', isDozent: false, mode: 'login' }),
+    'deleted'
+  );
+
+  const restored = parseRestorableStudentsFromJson(
+    JSON.stringify({
+      students: [
+        {
+          id: 'uid_old_1',
+          fullName: 'Youssef Amrani',
+          email: 'youssef@gmail.com',
+          targetLevel: 'B2',
+          notes: 'Alter Kurs',
+        },
+        {
+          uid: 'uid_dozent_skip',
+          name: 'Prof. Khalid',
+          email: 'prof.khalid.de@gmail.com',
+          targetLevel: 'C1',
+        },
+        {
+          uid: 'invalid uid with spaces',
+          name: 'Bad',
+          email: 'bad@gmail.com',
+        },
+      ],
+    })
+  );
+  assert.equal(restored.length, 1);
+  assert.deepEqual(restored[0], {
+    uid: 'uid_old_1',
+    fullName: 'Youssef Amrani',
+    email: 'youssef@gmail.com',
+    targetLevel: 'B2',
+    notes: 'Alter Kurs',
+  });
+});
+
+test('toUserProfile and toStudentSummary map Firestore roles, approval status, allowedLevels, and progress accurately', () => {
   const dozent = toUserProfile({
     uid: 'uid_dozent_1',
     name: 'Prof. Khalid',
@@ -193,6 +240,7 @@ test('toUserProfile and toStudentSummary map Firestore roles, approval status, a
   assert.equal(dozent.role, 'admin');
   assert.equal(dozent.firebaseRole, 'dozent');
   assert.equal(dozent.status, 'active');
+  assert.deepEqual(dozent.allowedLevels, ['A1', 'A2', 'B1', 'B2', 'C1', 'C2']);
   assert.equal(dozent.photoURL, 'https://lh3.googleusercontent.com/avatar.jpg');
 
   const studentSummary = toStudentSummary({
@@ -202,6 +250,7 @@ test('toUserProfile and toStudentSummary map Firestore roles, approval status, a
     photoURL: '',
     role: 'teilnehmer',
     status: 'pending',
+    allowedLevels: ['A1', 'B1'],
     targetLevel: 'B1',
     progressMap: {
       'a1-lesen-1': {
@@ -217,4 +266,5 @@ test('toUserProfile and toStudentSummary map Firestore roles, approval status, a
   assert.equal(studentSummary.averagePercentage, 80);
   assert.equal(studentSummary.firebaseRole, 'teilnehmer');
   assert.equal(studentSummary.status, 'pending');
+  assert.deepEqual(studentSummary.allowedLevels, ['A1', 'B1']);
 });

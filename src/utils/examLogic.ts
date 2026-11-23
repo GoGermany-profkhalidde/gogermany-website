@@ -1,3 +1,4 @@
+import type { AccountStatus, LanguageLevelCode } from '../types/account';
 import type {
   ExamLevel,
   Exercise,
@@ -230,32 +231,57 @@ export function filterExercises(
   });
 }
 
+export const ALL_LANGUAGE_LEVELS: readonly LanguageLevelCode[] = [
+  'A1',
+  'A2',
+  'B1',
+  'B2',
+  'C1',
+  'C2',
+];
+
 /**
- * Zentrale Freigaberegel für GoGermany-Lernniveaus.
- * Alle Sprachniveaus (A1–C1 im Prüfungsbereich sowie A1–C2 im Deutsch-Lernzentrum)
- * sind für alle Schüler frei und ohne Zugangsbeschränkungen zugänglich.
+ * Zentrale Freigaberegel für GoGermany-Sprachniveaus (A1–C2).
+ * Alle Sprachniveaus A1 bis C2 sind standardmäßig gesperrt und werden
+ * ausschließlich nach Bestätigung und Freigabe durch den Admin (Prof. Khalid) geöffnet.
+ * Ausnahme: Das Deutsch-Lernzentrum bleibt für alle Besucher frei zugänglich.
  */
-export const RELEASED_LEVELS: Readonly<Record<ExamLevel, boolean>> = {
-  A1: true,
-  A2: true,
-  B1: true,
-  B2: true,
-  C1: true,
+export const RELEASED_LEVELS: Readonly<Record<LanguageLevelCode, boolean>> = {
+  A1: false,
+  A2: false,
+  B1: false,
+  B2: false,
+  C1: false,
+  C2: false,
 };
 
-export function isLevelReleased(level: ExamLevel): boolean {
+export function isLevelReleased(level: LanguageLevelCode): boolean {
   return RELEASED_LEVELS[level] === true;
 }
 
 export function canAccessLevel(
-  level: ExamLevel,
+  level: LanguageLevelCode,
   isAuthenticated: boolean,
-  role?: 'student' | 'admin'
+  role?: 'student' | 'admin',
+  options?: {
+    status?: AccountStatus;
+    allowedLevels?: LanguageLevelCode[];
+  }
 ): boolean {
-  if (isAuthenticated && role === 'admin') {
+  if (!isAuthenticated) {
+    return isLevelReleased(level);
+  }
+  if (role === 'admin') {
     return true;
   }
-  return isLevelReleased(level);
+  if (options?.status !== 'active') {
+    return false;
+  }
+  if (Array.isArray(options.allowedLevels)) {
+    return options.allowedLevels.includes(level);
+  }
+  // Legacy active accounts without explicit per-level list keep access until restricted by Admin
+  return true;
 }
 
 export function computeLevelStats(

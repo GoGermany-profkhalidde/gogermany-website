@@ -12,6 +12,7 @@ import {
 import { db, handleFirestoreError, OperationType } from '../firebase';
 import type {
   AccountStatus,
+  LanguageLevelCode,
   StudentRecord,
   StudentSummary,
   UserProfile,
@@ -29,11 +30,13 @@ import type {
   WritingAiEvaluation,
 } from '../types/exam';
 import {
+  ALL_CEFR_LEVELS,
   evaluateAccountLoginAccess,
   isDozentEmail,
   normalizeAuthEmail,
   normalizeRegistrationPreferences,
   resolveFirebaseUserRole,
+  sanitizeAllowedLevels,
   sanitizePhotoUrl,
   sanitizeUserName,
   toStudentRecord,
@@ -42,6 +45,7 @@ import {
   type AuthFlowMode,
   type FirestoreUserDocumentData,
   type RegistrationPreferences,
+  type RestorableStudentCandidate,
 } from './firebaseAuthHelpers';
 
 export interface HydratedFirebaseSession {
@@ -62,7 +66,8 @@ export type AuthApprovalResult =
   | { outcome: 'pending_existing'; email: string; displayName: string }
   | { outcome: 'not_registered'; email: string }
   | { outcome: 'paused'; email: string }
-  | { outcome: 'rejected'; email: string };
+  | { outcome: 'rejected'; email: string }
+  | { outcome: 'deleted'; email: string };
 
 function capRecordEntries<T>(
   input: Record<string, T> | undefined,
@@ -141,6 +146,10 @@ export async function authenticateFirestoreUserWithApproval(
     return { outcome: 'rejected', email };
   }
 
+  if (decision === 'deleted') {
+    return { outcome: 'deleted', email };
+  }
+
   if (decision === 'create_pending') {
     const initialProgress = capRecordEntries(localProgressMap, 600);
     const initialLevel: ExamLevel = normalizedPrefs?.targetLevel ?? 'A1';
@@ -154,6 +163,7 @@ export async function authenticateFirestoreUserWithApproval(
       photoURL,
       role: 'teilnehmer' as const,
       status: 'pending' as AccountStatus,
+      allowedLevels: [] as LanguageLevelCode[],
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
       loginCount: 0,
@@ -428,6 +438,7 @@ export async function fetchFirestoreStudentsForDozent(): Promise<StudentSummary[
       active: 1,
       paused: 2,
       rejected: 3,
+      deleted: 4,
     };
     summaries.sort((a, b) => {
       const rankDiff = (statusRank[a.status] ?? 9) - (statusRank[b.status] ?? 9);
@@ -458,6 +469,7 @@ export async function updateFirestoreStudentByDozent(
     fullName?: string;
     targetLevel?: ExamLevel;
     status?: AccountStatus;
+    allowedLevels?: LanguageLevelCode[];
     notes?: string;
     progressMap?: Record<string, ExerciseProgress>;
     assignments?: StudentAssignment[];
@@ -479,6 +491,9 @@ export async function updateFirestoreStudentByDozent(
   if (patch.status) {
     updatePayload.status = patch.status;
   }
+  if (Array.isArray(patch.allowedLevels)) {
+    updatePayload.allowedLevels = sanitizeAllowedLevels(patch.allowedLevels);
+  }
   if (typeof patch.notes === 'string') {
     updatePayload.notes = patch.notes.slice(0, 4000);
   }
@@ -498,6 +513,95 @@ export async function updateFirestoreStudentByDozent(
   return fetchFirestoreStudentDetail(uid);
 }
 
+/**
+ * Soft-deletes a student account into status `'deleted'` and locks all levels,
+ * so the Admin can always restore the account back to `'pending'` (Wartend).
+ */
+export async function softDeleteFirestoreStudentByDozent(uid: string): Promise<StudentRecord | null> {
+  return updateFirestoreStudentByDozent(uid, {
+    status: 'deleted',
+    allowedLevels: [],
+  });
+}
+
+/**
+ * Restores an archived/deleted/rejected/paused student account back to `'pending'` (Wartend)
+ * with all levels locked until explicitly approved by the Admin.
+ */
+export async function restoreFirestoreStudentToPendingByDozent(
+  uid: string
+): Promise<StudentRecord | null> {
+  return updateFirestoreStudentByDozent(uid, {
+    status: 'pending',
+    allowedLevels: [],
+  });
+}
+
+/**
+ * Restores a previously hard-deleted user document (from JSON backup or Firebase Auth UID)
+ * into Firestore with `status: 'pending'` (Wartend) and `allowedLevels: []`.
+ * If the document already exists, transitions it to `'pending'` with locked levels.
+ */
+export async function restoreHardDeletedStudentToPendingByDozent(
+  candidate: RestorableStudentCandidate
+): Promise<'created' | 'updated_to_pending'> {
+  const uid = candidate.uid.trim();
+  const userPath = `users/${uid}`;
+  const userRef = doc(db, 'users', uid);
+
+  let existingSnap;
+  try {
+    existingSnap = await getDoc(userRef);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, userPath);
+  }
+
+  if (existingSnap.exists()) {
+    try {
+      await updateDoc(userRef, {
+        status: 'pending',
+        allowedLevels: [],
+        updatedAt: serverTimestamp(),
+      });
+    } catch (error) {
+      handleFirestoreError(error, OperationType.UPDATE, userPath);
+    }
+    return 'updated_to_pending';
+  }
+
+  const restoredDoc = {
+    uid,
+    name: sanitizeUserName(candidate.fullName, candidate.email),
+    email: normalizeAuthEmail(candidate.email).slice(0, 254),
+    photoURL: '',
+    role: 'teilnehmer' as const,
+    status: 'pending' as AccountStatus,
+    allowedLevels: [] as LanguageLevelCode[],
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+    loginCount: 0,
+    targetLevel: candidate.targetLevel || 'A1',
+    preferredProvider: 'telc' as ExamProvider,
+    uiLanguage: 'de' as UiLanguage,
+    notes: (candidate.notes || '').slice(0, 4000),
+    progressMap: {},
+    writingDrafts: {},
+    vocabMastery: {},
+    writingEvaluations: [],
+    speakingEvaluations: [],
+    simulationHistory: [],
+    assignments: [],
+  };
+
+  try {
+    await setDoc(userRef, restoredDoc);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, userPath);
+  }
+
+  return 'created';
+}
+
 export async function deleteFirestoreStudentByDozent(uid: string): Promise<void> {
   const userPath = `users/${uid}`;
   try {
@@ -506,6 +610,8 @@ export async function deleteFirestoreStudentByDozent(uid: string): Promise<void>
     handleFirestoreError(error, OperationType.DELETE, userPath);
   }
 }
+
+export { ALL_CEFR_LEVELS };
 
 export async function exportFirestoreStudentsForDozent(): Promise<StudentRecord[]> {
   const usersPath = 'users';

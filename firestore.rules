@@ -65,6 +65,15 @@ service cloud.firestore {
         );
     }
 
+    function isValidAllowedLevels(data) {
+      return !('allowedLevels' in data)
+        || (
+          data.allowedLevels is list
+          && data.allowedLevels.size() <= 6
+          && data.allowedLevels.hasOnly(['A1', 'A2', 'B1', 'B2', 'C1', 'C2'])
+        );
+    }
+
     function isValidLastLoginUpdate() {
       return !('lastLoginAt' in incoming())
         || incoming().lastLoginAt == request.time
@@ -97,6 +106,7 @@ service cloud.firestore {
           'preferredProvider',
           'uiLanguage',
           'status',
+          'allowedLevels',
           'notes',
           'progressMap',
           'writingDrafts',
@@ -118,7 +128,8 @@ service cloud.firestore {
         && data.photoURL.size() <= 1024
         && (data.photoURL == '' || data.photoURL.matches('^https://.*'))
         && data.role in ['teilnehmer', 'dozent']
-        && data.status in ['pending', 'active', 'paused', 'rejected']
+        && data.status in ['pending', 'active', 'paused', 'rejected', 'deleted']
+        && isValidAllowedLevels(data)
         && data.createdAt is timestamp
         && data.updatedAt is timestamp
         && (!('lastLoginAt' in data) || data.lastLoginAt is timestamp)
@@ -143,21 +154,41 @@ service cloud.firestore {
       // Secure List Query: Only allowlisted lecturers may list all user documents
       allow list: if isDozent();
 
-      // Registration account creation:
-      // - Normal learners ('teilnehmer') MUST start with status == 'pending' until approved by a lecturer.
+      // Registration & Admin Restore creation:
+      // - Normal learners ('teilnehmer') MUST start with status == 'pending' and empty allowedLevels until approved.
       // - Allowlisted lecturers ('dozent') start directly with status == 'active'.
+      // - Allowlisted lecturers may also restore deleted learner records into status == 'pending'.
       allow create: if isVerifiedEmail()
         && isValidId(uid)
         && isValidUser(incoming(), uid)
-        && isOwner(uid)
-        && incoming().email.lower() == request.auth.token.email.lower()
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time
         && (!('lastLoginAt' in incoming()) || incoming().lastLoginAt == request.time)
-        && (!('notes' in incoming()) || incoming().notes == '')
         && (
-          (incoming().role == 'teilnehmer' && incoming().status == 'pending')
-          || (incoming().role == 'dozent' && isDozent() && incoming().status == 'active')
+          (
+            isOwner(uid)
+            && incoming().email.lower() == request.auth.token.email.lower()
+            && (!('notes' in incoming()) || incoming().notes == '')
+            && (
+              (
+                incoming().role == 'teilnehmer'
+                && incoming().status == 'pending'
+                && (!('allowedLevels' in incoming()) || incoming().allowedLevels.size() == 0)
+              )
+              || (
+                incoming().role == 'dozent'
+                && isDozent()
+                && incoming().status == 'active'
+              )
+            )
+          )
+          || (
+            isDozent()
+            && !isOwner(uid)
+            && incoming().role == 'teilnehmer'
+            && incoming().status == 'pending'
+            && (!('allowedLevels' in incoming()) || incoming().allowedLevels.size() == 0)
+          )
         );
 
       // Action-Based Updates: begins with validation helper, enforces immutable fields, approval status & strict affectedKeys
@@ -169,7 +200,7 @@ service cloud.firestore {
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && (
-          // Action 1: Approved active owner updates own profile metadata or learning progress (cannot change role, status, or lecturer notes)
+          // Action 1: Approved active owner updates own profile metadata or learning progress (cannot change role, status, allowedLevels, or lecturer notes)
           (
             isOwner(uid)
             && existing().status == 'active'
@@ -211,7 +242,7 @@ service cloud.firestore {
               'loginCount'
             ])
           )
-          // Action 3: Lecturer approves/rejects/pauses student accounts and updates metadata, notes, progress, or assignments
+          // Action 3: Lecturer approves/restores/pauses/rejects/soft-deletes student accounts, toggles allowedLevels, and updates notes/progress/assignments
           || (
             isDozent()
             && incoming().role == existing().role
@@ -219,6 +250,7 @@ service cloud.firestore {
               'name',
               'targetLevel',
               'status',
+              'allowedLevels',
               'notes',
               'progressMap',
               'assignments',
@@ -227,7 +259,7 @@ service cloud.firestore {
           )
         );
 
-      // Only allowlisted lecturers may delete a student account (cannot accidentally delete self)
+      // Only allowlisted lecturers may permanently delete a student account (cannot accidentally delete self)
       allow delete: if isDozent() && isValidId(uid) && !isOwner(uid);
     }
 

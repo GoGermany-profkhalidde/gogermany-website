@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { getA1ProviderExerciseIds } from '../data/a1ProviderTracks';
 import { EXAM_PROVIDERS_LIST, getExamProviderSpec } from '../data/examProviders';
-import type { PublicVisitorSummary } from '../types/account';
+import type { PublicVisitorSummary, UserProfile } from '../types/account';
 import type {
   ExamLevel,
   ExamProvider,
@@ -30,12 +30,15 @@ interface ProviderSelectionScreenProps {
   exercises: Exercise[];
   progressMap: Record<string, ExerciseProgress>;
   visitorSummary: PublicVisitorSummary;
+  currentUser?: UserProfile | null;
   lang: UiLanguage;
   lockedNotice: string | null;
   onDismissLockedNotice: () => void;
   onChangeLang: (lang: UiLanguage) => void;
   onSelectProvider: (level: ExamLevel, provider: ExamProvider) => void;
   onJumpToOpenA1: () => void;
+  onOpenRegister?: () => void;
+  onOpenLogin?: () => void;
   onBackToLevels: () => void;
   onOpenVisitorDetails: () => void;
   onOpenLearningCenter: () => void;
@@ -112,20 +115,27 @@ export function ProviderSelectionScreen({
   exercises,
   progressMap,
   visitorSummary,
+  currentUser = null,
   lang,
   lockedNotice,
   onDismissLockedNotice,
   onChangeLang,
   onSelectProvider,
-  onJumpToOpenA1,
+  onOpenRegister,
+  onOpenLogin,
   onBackToLevels,
   onOpenVisitorDetails,
   onOpenLearningCenter,
 }: ProviderSelectionScreenProps) {
   const ArrowIcon = lang === 'ar' ? ArrowLeft : ArrowRight;
   const BackIcon = lang === 'ar' ? ArrowRight : ArrowLeft;
-  const locked = !canAccessLevel(level, false);
-  const isAdminPreview = false;
+  const locked = !canAccessLevel(level, Boolean(currentUser), currentUser?.role, {
+    status: currentUser?.status,
+    allowedLevels: currentUser?.allowedLevels,
+  });
+  const isAdminPreview = Boolean(
+    currentUser && (currentUser.role === 'admin' || currentUser.firebaseRole === 'dozent')
+  );
 
   return (
     <div className="flex min-h-screen flex-col justify-between bg-gradient-to-b from-[#0E1B33] via-[#132240] to-[#0E1A30] text-white">
@@ -235,8 +245,8 @@ export function ProviderSelectionScreen({
               <p className="max-w-3xl text-sm sm:text-base leading-relaxed text-slate-300">
                 {locked
                   ? lang === 'ar'
-                    ? `المستوى ${level} غير مفتوح بعد للطلاب. يمكنك الاطلاع هنا على جهات الامتحان الثلاث المعدّة لهذا المستوى، بينما المستوى A1 مفتوح بالكامل الآن.`
-                    : `Das Niveau ${level} ist aktuell noch nicht freigeschaltet. Hier siehst du die drei vorbereiteten Prüfungswege (telc, Goethe-Zertifikat & ÖSD) — freigeschaltet wird ${level} erst durch Prof. Khalid. Aktuell steht dir A1 vollständig offen.`
+                    ? `المستوى ${level} مغلق حالياً ولا يُفتح إلا بعد التسجيل وموافقة الأستاذ خالد. يمكنك دائماً استخدام مركز تعلم اللغة الألمانية مجاناً بدون قيود.`
+                    : `Das Sprachniveau ${level} ist gesperrt und wird erst nach Registrierung und Freigabe durch den Admin (Prof. Khalid) geöffnet. Das Deutsch-Lernzentrum steht dir jederzeit frei offen.`
                   : lang === 'ar'
                     ? `اختر جهة الامتحان المناسبة لمستوى ${level}. لكل جهة مسار تحضير مستقل تماماً بهيكله الرسمي الخاص دون خلط بين المحتويات.`
                     : `Wähle deinen Prüfungsanbieter für ${level}. Jeder Anbieter besitzt einen eigenen, strikt getrennten Vorbereitungsbereich mit passender Prüfungsstruktur, eigenen Übungen, Modelltests und eigenem Fortschritt.`}
@@ -244,7 +254,7 @@ export function ProviderSelectionScreen({
             </div>
           </section>
 
-          {/* Locked Level Banner for A2–C1 */}
+          {/* Locked Level Banner for A1–C1 */}
           {(locked || lockedNotice) && (
             <div
               role="status"
@@ -257,24 +267,46 @@ export function ProviderSelectionScreen({
                   <p className="font-bold text-white">
                     {lockedNotice ||
                       (lang === 'ar'
-                        ? `المستوى ${level} غير مفتوح بعد.`
-                        : `Niveau ${level} ist noch nicht freigeschaltet.`)}
+                        ? `المستوى ${level} مغلق حتى موافقة المشرف.`
+                        : `Sprachniveau ${level} ist gesperrt (Freigabe durch Admin erforderlich).`)}
                   </p>
                   <p className="mt-0.5 text-xs text-amber-100/90">
                     {lang === 'ar'
-                      ? 'لا يمكن فتح الدروس أو التمارين إلا بعد التفعيل اليدوي من الأستاذ خالد. يمكنك البدء فوراً في المستوى A1.'
-                      : 'Die Lerninhalte für telc, Goethe-Zertifikat und ÖSD auf diesem Niveau werden erst nach persönlicher Freischaltung durch Prof. Khalid geöffnet.'}
+                      ? 'لا يمكن فتح دروس وتمارين المستويات A1–C2 إلا بعد التسجيل وتفعيل المشرف (الأستاذ خالد). مركز تعلم اللغة الألمانية مفتوح لك مجاناً.'
+                      : 'Die Sprachniveaus A1–C2 (telc, Goethe-Zertifikat & ÖSD) werden erst nach Bestätigung und Freigabe durch Prof. Khalid geöffnet. Das Deutsch-Lernzentrum ist jederzeit frei zugänglich.'}
                   </p>
                 </div>
               </div>
 
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                {!currentUser && onOpenRegister && (
+                  <button
+                    type="button"
+                    data-testid="provider-locked-register-btn"
+                    onClick={onOpenRegister}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#FBBF24] px-3.5 py-2 text-xs font-bold text-[#0B1426] transition-colors hover:bg-[#FDE047]"
+                  >
+                    <span>{lang === 'ar' ? 'تسجيل حساب جديد' : 'Registrieren'}</span>
+                  </button>
+                )}
+                {!currentUser && onOpenLogin && (
+                  <button
+                    type="button"
+                    data-testid="provider-locked-login-btn"
+                    onClick={onOpenLogin}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-white/25 bg-white/10 px-3.5 py-2 text-xs font-bold text-white transition-colors hover:bg-white/20"
+                  >
+                    <span>{lang === 'ar' ? 'تسجيل الدخول' : 'Anmelden'}</span>
+                  </button>
+                )}
                 <button
                   type="button"
-                  onClick={onJumpToOpenA1}
+                  data-testid="provider-locked-open-lc-btn"
+                  onClick={onOpenLearningCenter}
                   className="inline-flex items-center gap-1.5 rounded-lg bg-[#C81E1E] px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-[#A81818]"
                 >
-                  <span>{lang === 'ar' ? 'الذهاب إلى A1 المفتوح' : 'Zu A1 – Prüfungsvorbereitung'}</span>
+                  <BookOpen className="h-3.5 w-3.5 text-[#FBBF24]" aria-hidden="true" />
+                  <span>{lang === 'ar' ? 'فتح مركز التعلم مجاناً' : 'Deutsch-Lernzentrum öffnen'}</span>
                   <ArrowIcon className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
                 {lockedNotice && !locked && (

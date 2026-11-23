@@ -48,6 +48,7 @@ import { WritingTrainerView } from './components/prep/WritingTrainerView';
 import { INITIAL_NOTIFICATIONS } from './data/categories';
 import { ALL_EXERCISES } from './data/exercises';
 import type {
+  LanguageLevelCode,
   PublicVisitorSummary,
   UserProfile,
   WritingDraftEntry,
@@ -212,7 +213,7 @@ export default function App() {
   const [lockedLevelNotice, setLockedLevelNotice] = useState<string | null>(() => {
     const requested = getInitialRequestedLevel();
     return requested && !isLevelReleased(requested)
-      ? `Niveau ${requested} ist noch nicht freigeschaltet. Aktuell ist der Lernbereich A1 vollständig für dich geöffnet.`
+      ? `Sprachniveau ${requested} ist gesperrt und wird erst nach Bestätigung und Freigabe durch den Admin (Prof. Khalid) geöffnet. Das Deutsch-Lernzentrum bleibt frei zugänglich.`
       : null;
   });
   const [visitorSummary, setVisitorSummary] = useState<PublicVisitorSummary>({
@@ -561,11 +562,25 @@ export default function App() {
     }
   };
 
-  const showLockedLevelFeedback = (level: ExamLevel) => {
+  const hasLevelAccess = (level: LanguageLevelCode): boolean =>
+    canAccessLevel(level, Boolean(currentUser), currentUser?.role, {
+      status: currentUser?.status,
+      allowedLevels: currentUser?.allowedLevels,
+    });
+
+  const showLockedLevelFeedback = (level: LanguageLevelCode) => {
+    if (!currentUser) {
+      setLockedLevelNotice(
+        uiLang === 'ar'
+          ? `المستوى ${level} مغلق حالياً. يُرجى التسجيل أولاً وانتظار تفعيل المشرف (الأستاذ خالد) لفتح المستويات A1–C2. مركز تعلم الألمانية مفتوح مجاناً دائماً.`
+          : `Sprachniveau ${level} ist gesperrt. Bitte registriere dich zuerst — nach Bestätigung und Freigabe durch den Admin (Prof. Khalid) wird ${level} für dich geöffnet. Das Deutsch-Lernzentrum bleibt frei zugänglich.`
+      );
+      return;
+    }
     setLockedLevelNotice(
       uiLang === 'ar'
-        ? `المستوى ${level} غير مفتوح بعد. حالياً المستوى A1 مفتوح بالكامل للتعلم.`
-        : `Niveau ${level} ist noch nicht freigeschaltet. Aktuell ist der Lernbereich A1 vollständig für dich geöffnet.`
+        ? `المستوى ${level} غير مُفعّل لحسابك بعد. يمكن للأستاذ خالد فتحه لك من لوحة المشرف. مركز تعلم الألمانية متاح لك دائماً.`
+        : `Sprachniveau ${level} ist für dein Konto noch nicht freigegeben. Prof. Khalid kann ${level} im Dozentenbereich für dich freischalten. Das Deutsch-Lernzentrum steht dir frei offen.`
     );
   };
 
@@ -574,8 +589,17 @@ export default function App() {
     setRoute({ view: 'provider-select', level });
   };
 
+  const handleOpenC2Level = () => {
+    if (!hasLevelAccess('C2')) {
+      showLockedLevelFeedback('C2');
+      return;
+    }
+    setLockedLevelNotice(null);
+    handleOpenLearningCenter('C2');
+  };
+
   const handleSelectProviderFromStep2 = (level: ExamLevel, provider: ExamProvider) => {
-    if (!canAccessLevel(level, false)) {
+    if (!hasLevelAccess(level)) {
       showLockedLevelFeedback(level);
       return;
     }
@@ -596,7 +620,7 @@ export default function App() {
   };
 
   const handleSelectLevel = (level: ExamLevel, extraOnly = false) => {
-    if (!canAccessLevel(level, false)) {
+    if (!hasLevelAccess(level)) {
       showLockedLevelFeedback(level);
       return;
     }
@@ -635,7 +659,7 @@ export default function App() {
   };
 
   const handleSelectExercise = (exercise: Exercise) => {
-    if (!canAccessLevel(exercise.level, false)) {
+    if (!hasLevelAccess(exercise.level)) {
       showLockedLevelFeedback(exercise.level);
       return;
     }
@@ -707,7 +731,7 @@ export default function App() {
     level: ExamLevel,
     category: DynamicTextCategory
   ) => {
-    if (!canAccessLevel(level, false)) {
+    if (!hasLevelAccess(level)) {
       showLockedLevelFeedback(level);
       return;
     }
@@ -843,7 +867,7 @@ export default function App() {
       : undefined;
 
   const openClassicCategory = (level: PrepLevel, category?: string) => {
-    if (!canAccessLevel(level, false)) {
+    if (!hasLevelAccess(level)) {
       showLockedLevelFeedback(level);
       return;
     }
@@ -978,12 +1002,15 @@ export default function App() {
           exercises={ALL_EXERCISES}
           progressMap={progressMap}
           visitorSummary={visitorSummary}
+          currentUser={currentUser}
           lang={uiLang}
           lockedNotice={lockedLevelNotice}
           onDismissLockedNotice={() => setLockedLevelNotice(null)}
           onChangeLang={handleChangeLang}
           onSelectProvider={handleSelectProviderFromStep2}
-          onJumpToOpenA1={() => handleOpenLevelProviders('A1')}
+          onJumpToOpenA1={() => handleOpenLearningCenter()}
+          onOpenRegister={() => openAuthModal('register')}
+          onOpenLogin={() => openAuthModal('login')}
           onBackToLevels={() => {
             setLockedLevelNotice(null);
             setRoute({ view: 'welcome' });
@@ -995,7 +1022,7 @@ export default function App() {
 
       {/* Step 3: Dedicated Goethe-Zertifikat / ÖSD Workspace */}
       {route.view === 'provider-workspace' &&
-        canAccessLevel(route.level, false) && (
+        hasLevelAccess(route.level) && (
           <ProviderWorkspaceScreen
             level={route.level}
             provider={route.provider}
@@ -1013,7 +1040,7 @@ export default function App() {
 
       {/* B1 & B2 Comprehensive Prüfungsvorbereitung Workspace (Strictly Separate B1 / B2) */}
       {route.view === 'prep' &&
-        canAccessLevel(route.level, false) && (
+        hasLevelAccess(route.level) && (
           <div className="min-h-screen flex flex-col justify-between bg-[#F8FAFC] text-slate-900">
             <div>
               <PrepShellHeader
@@ -1184,7 +1211,7 @@ export default function App() {
           route.view === 'catalog' ||
           route.view === 'exercise' ||
           route.view === 'provider-workspace') &&
-          !canAccessLevel(route.level, false))) && (
+          !hasLevelAccess(route.level))) && (
         <WelcomeScreen
           exercises={ALL_EXERCISES}
           progressMap={progressMap}
@@ -1196,6 +1223,7 @@ export default function App() {
           onToggleNotifications={() => setNotifOpen((o) => !o)}
           onOpenVisitorDetails={handleOpenVisitorDetails}
           onOpenLevelProviders={handleOpenLevelProviders}
+          onOpenC2Level={handleOpenC2Level}
           onSelectExtraLevel={(lvl) => handleSelectLevel(lvl, true)}
           onOpenLearningCenter={(lvl) => handleOpenLearningCenter(lvl)}
           onOpenRegister={() => openAuthModal('register')}
@@ -1209,7 +1237,7 @@ export default function App() {
       )}
 
       {route.view === 'catalog' &&
-        canAccessLevel(route.level, false) && (
+        hasLevelAccess(route.level) && (
           <CatalogScreen
             level={route.level}
             exercises={ALL_EXERCISES}
@@ -1218,6 +1246,7 @@ export default function App() {
             searchQuery={searchQuery}
             onlyExtra={onlyExtra}
             visitorSummary={visitorSummary}
+            currentUser={currentUser}
             onChangeLevel={(lvl) => handleSelectLevel(lvl, onlyExtra)}
             onChangeCategory={setSelectedCategory}
             onChangeSearch={setSearchQuery}
@@ -1239,7 +1268,7 @@ export default function App() {
 
       {route.view === 'exercise' &&
         activeExercise &&
-        canAccessLevel(activeExercise.level, false) && (
+        hasLevelAccess(activeExercise.level) && (
           <>
             {activeExercise.category === 'lesen-1' && (
               <LesenTeil1View

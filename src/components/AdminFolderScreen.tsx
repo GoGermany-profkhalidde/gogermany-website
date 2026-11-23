@@ -9,22 +9,28 @@ import {
   FileText,
   FolderLock,
   Headphones,
+  Lock,
   LogIn,
   LogOut,
   RefreshCw,
+  RotateCcw,
   Save,
   Search,
   Trash2,
+  Unlock,
+  Upload,
   UserCheck,
+  UserPlus,
   Users,
   XCircle,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ALL_EXERCISES } from '../data/exercises';
 import type {
   AccountStatus,
   ActivityEventType,
   AdminActivityResponse,
+  LanguageLevelCode,
   PublicVisitorSummary,
   StudentRecord,
   StudentSummary,
@@ -35,12 +41,19 @@ import {
   fetchAdminActivity,
   fetchPublicVisitorSummary,
 } from '../utils/apiClient';
-import { getUserInitials } from '../utils/firebaseAuthHelpers';
 import {
+  getUserInitials,
+  parseRestorableStudentsFromJson,
+} from '../utils/firebaseAuthHelpers';
+import {
+  ALL_CEFR_LEVELS,
   deleteFirestoreStudentByDozent,
   exportFirestoreStudentsForDozent,
   fetchFirestoreStudentDetail,
   fetchFirestoreStudentsForDozent,
+  restoreFirestoreStudentToPendingByDozent,
+  restoreHardDeletedStudentToPendingByDozent,
+  softDeleteFirestoreStudentByDozent,
   updateFirestoreStudentByDozent,
 } from '../utils/firebaseUserService';
 import { BrandLogo } from './BrandLogo';
@@ -109,8 +122,18 @@ export function AdminFolderScreen({
   const [editName, setEditName] = useState('');
   const [editLevel, setEditLevel] = useState<ExamLevel>('A1');
   const [editStatus, setEditStatus] = useState<AccountStatus>('active');
+  const [editAllowedLevels, setEditAllowedLevels] = useState<LanguageLevelCode[]>([]);
   const [editNotes, setEditNotes] = useState('');
   const [editProgress, setEditProgress] = useState<Record<string, ExerciseProgress>>({});
+
+  // Restore deleted users panel state
+  const [restorePanelOpen, setRestorePanelOpen] = useState(false);
+  const [restoreUid, setRestoreUid] = useState('');
+  const [restoreName, setRestoreName] = useState('');
+  const [restoreEmail, setRestoreEmail] = useState('');
+  const [restoreLevel, setRestoreLevel] = useState<ExamLevel>('A1');
+  const [restoring, setRestoring] = useState(false);
+  const restoreFileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (!hasServerCmsToken && (initialTab === 'lessons' || initialTab === 'audio')) {
@@ -181,6 +204,7 @@ export function AdminFolderScreen({
           setEditName(student.fullName);
           setEditLevel(student.targetLevel);
           setEditStatus(student.status);
+          setEditAllowedLevels(student.allowedLevels ?? []);
           setEditNotes(student.notes);
           setEditProgress(student.progressMap);
         }
@@ -216,6 +240,14 @@ export function AdminFolderScreen({
     );
   });
 
+  const handleToggleAllowedLevel = (lvl: LanguageLevelCode) => {
+    setEditAllowedLevels((prev) =>
+      prev.includes(lvl)
+        ? prev.filter((item) => item !== lvl)
+        : ALL_CEFR_LEVELS.filter((item) => item === lvl || prev.includes(item))
+    );
+  };
+
   const handleSave = async () => {
     if (!detail) return;
     setSaving(true);
@@ -226,14 +258,16 @@ export function AdminFolderScreen({
         fullName: editName,
         targetLevel: editLevel,
         status: editStatus,
+        allowedLevels: editStatus === 'active' ? editAllowedLevels : [],
         notes: editNotes,
         progressMap: editProgress,
       });
       if (updated) {
         setDetail(updated);
         setEditStatus(updated.status);
+        setEditAllowedLevels(updated.allowedLevels ?? []);
       }
-      setFeedback('Teilnehmerakte in Firestore gespeichert.');
+      setFeedback('Teilnehmerakte & Sprachniveau-Freigaben in Firestore gespeichert.');
       await loadList();
     } catch (err) {
       setError(
@@ -247,25 +281,33 @@ export function AdminFolderScreen({
   const handleQuickStatusChange = async (
     studentId: string,
     nextStatus: AccountStatus,
-    studentName: string
+    studentName: string,
+    nextAllowedLevels?: LanguageLevelCode[]
   ) => {
     setSaving(true);
     setError(null);
     setFeedback(null);
     try {
+      const resolvedLevels =
+        nextAllowedLevels ??
+        (nextStatus === 'active' ? [...ALL_CEFR_LEVELS] : []);
       const updated = await updateFirestoreStudentByDozent(studentId, {
         status: nextStatus,
+        allowedLevels: resolvedLevels,
       });
       if (updated && detail?.id === studentId) {
         setDetail(updated);
         setEditStatus(updated.status);
+        setEditAllowedLevels(updated.allowedLevels ?? []);
       }
       setFeedback(
         nextStatus === 'active'
-          ? `Registrierung von ${studentName} wurde bestätigt und für den Login freigeschaltet.`
-          : nextStatus === 'rejected'
-            ? `Registrierung von ${studentName} wurde abgelehnt.`
-            : `Kontostatus von ${studentName} wurde aktualisiert.`
+          ? `Registrierung von ${studentName} wurde bestätigt (${resolvedLevels.length > 0 ? resolvedLevels.join(', ') : 'keine Niveaus'} freigegeben).`
+          : nextStatus === 'pending'
+            ? `${studentName} wurde wiederhergestellt und auf „Wartend“ gesetzt (alle Sprachniveaus gesperrt).`
+            : nextStatus === 'rejected'
+              ? `Registrierung von ${studentName} wurde abgelehnt.`
+              : `Kontostatus von ${studentName} wurde aktualisiert.`
       );
       await loadList();
     } catch (err) {
@@ -277,7 +319,32 @@ export function AdminFolderScreen({
     }
   };
 
-  const handleDelete = async () => {
+  const handleSoftDelete = async () => {
+    if (!detail) return;
+    setSaving(true);
+    setError(null);
+    try {
+      const updated = await softDeleteFirestoreStudentByDozent(detail.id);
+      if (updated) {
+        setDetail(updated);
+        setEditStatus(updated.status);
+        setEditAllowedLevels([]);
+      }
+      setConfirmDelete(false);
+      setFeedback(
+        `${detail.fullName} wurde in „Gelöscht / Papierkorb“ verschoben (alle Niveaus gesperrt) und kann jederzeit wieder auf „Wartend“ gesetzt werden.`
+      );
+      await loadList();
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : 'Archivieren fehlgeschlagen.'
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handlePermanentDelete = async () => {
     if (!detail) return;
     setSaving(true);
     setError(null);
@@ -288,13 +355,125 @@ export function AdminFolderScreen({
       setSelectedId(remaining[0]?.id ?? null);
       setDetail(null);
       setConfirmDelete(false);
-      setFeedback('Teilnehmerakte aus Firestore entfernt.');
+      setFeedback('Teilnehmerakte endgültig aus Firestore entfernt.');
     } catch (err) {
       setError(
         err instanceof Error ? err.message : 'Löschen fehlgeschlagen.'
       );
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleRestoreAllDeletedToPending = async () => {
+    const deletedUsers = students.filter((s) => s.status === 'deleted');
+    if (deletedUsers.length === 0) return;
+    setRestoring(true);
+    setError(null);
+    setFeedback(null);
+    try {
+      for (const s of deletedUsers) {
+        await restoreFirestoreStudentToPendingByDozent(s.id);
+      }
+      setFeedback(
+        `${deletedUsers.length} gelöschte Benutzer wurden wiederhergestellt und auf „Wartend“ gesetzt (alle Sprachniveaus A1–C2 gesperrt).`
+      );
+      setStatusFilter('pending');
+      await loadList();
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Wiederherstellen der gelöschten Benutzer fehlgeschlagen.'
+      );
+    } finally {
+      setRestoring(false);
+    }
+  };
+
+  const handleRestoreFromBackupFile = async (
+    event: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    setRestoring(true);
+    setError(null);
+    setFeedback(null);
+    try {
+      const rawText = await file.text();
+      const candidates = parseRestorableStudentsFromJson(rawText);
+      if (candidates.length === 0) {
+        setError(
+          'In der gewählten JSON-Datei wurden keine wiederherstellbaren Teilnehmerkonten gefunden.'
+        );
+        return;
+      }
+      let createdCount = 0;
+      let updatedCount = 0;
+      for (const candidate of candidates) {
+        const res = await restoreHardDeletedStudentToPendingByDozent(candidate);
+        if (res === 'created') createdCount += 1;
+        else updatedCount += 1;
+      }
+      setFeedback(
+        `Wiederherstellung abgeschlossen: ${createdCount} gelöschte Benutzer neu angelegt, ${updatedCount} bestehende Konten auf „Wartend“ gesetzt (alle Niveaus A1–C2 gesperrt).`
+      );
+      setStatusFilter('pending');
+      await loadList();
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Backup-Datei konnte nicht verarbeitet werden.'
+      );
+    } finally {
+      setRestoring(false);
+    }
+  };
+
+  const handleManualRestoreUser = async (event: React.FormEvent) => {
+    event.preventDefault();
+    const uid = restoreUid.trim();
+    const email = restoreEmail.trim().toLowerCase();
+    if (!/^[A-Za-z0-9_-]{6,128}$/.test(uid)) {
+      setError(
+        'Bitte gib eine gültige Firebase Auth UID ein (zu finden in der Firebase Console → Authentication → Users).'
+      );
+      return;
+    }
+    if (!email.includes('@')) {
+      setError('Bitte gib eine gültige Gmail-/E-Mail-Adresse des Benutzers ein.');
+      return;
+    }
+    setRestoring(true);
+    setError(null);
+    setFeedback(null);
+    try {
+      const res = await restoreHardDeletedStudentToPendingByDozent({
+        uid,
+        fullName: restoreName.trim() || email.split('@')[0],
+        email,
+        targetLevel: restoreLevel,
+        notes: 'Vom Admin wiederhergestellt (Status: Wartend)',
+      });
+      setRestoreUid('');
+      setRestoreName('');
+      setRestoreEmail('');
+      setFeedback(
+        res === 'created'
+          ? `Benutzer ${email} wurde wiederhergestellt und auf „Wartend“ gesetzt (Niveaus A1–C2 gesperrt).`
+          : `Bestehendes Konto ${email} wurde auf „Wartend“ gesetzt (Niveaus A1–C2 gesperrt).`
+      );
+      setStatusFilter('pending');
+      await loadList();
+      setSelectedId(uid);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : 'Manuelle Wiederherstellung fehlgeschlagen.'
+      );
+    } finally {
+      setRestoring(false);
     }
   };
 
@@ -398,6 +577,7 @@ export function AdminFolderScreen({
   const activeCount = students.filter((s) => s.status === 'active').length;
   const pausedCount = students.filter((s) => s.status === 'paused').length;
   const rejectedCount = students.filter((s) => s.status === 'rejected').length;
+  const deletedCount = students.filter((s) => s.status === 'deleted').length;
   const totalStudentLogins = students.reduce((acc, s) => acc + (s.loginCount ?? 0), 0);
 
   const getStatusLabel = (status: AccountStatus) => {
@@ -410,6 +590,8 @@ export function AdminFolderScreen({
         return 'Pausiert';
       case 'rejected':
         return 'Abgelehnt';
+      case 'deleted':
+        return 'Gelöscht';
     }
   };
 
@@ -423,6 +605,8 @@ export function AdminFolderScreen({
         return 'bg-slate-100 text-slate-700 border border-slate-200';
       case 'rejected':
         return 'bg-red-100 text-[#C81E1E] border border-red-200';
+      case 'deleted':
+        return 'bg-rose-100 text-rose-900 border border-rose-300';
     }
   };
 
@@ -544,7 +728,7 @@ export function AdminFolderScreen({
               <div>
                 <p className="text-xs text-slate-300">Teilnehmer</p>
                 <p className="font-mono text-base font-semibold text-white tabular-nums">
-                  {students.length} ({pendingCount} wartend · {activeCount} aktiv · {pausedCount + rejectedCount} gesperrt)
+                  {students.length} ({pendingCount} wartend · {activeCount} aktiv · {deletedCount} gelöscht)
                 </p>
               </div>
             </div>
@@ -632,71 +816,252 @@ export function AdminFolderScreen({
           </div>
 
           {activeTab === 'students' ? (
-            <div className="flex flex-col gap-3 p-6 pt-4 lg:flex-row lg:items-center lg:justify-between">
-              <div className="flex flex-wrap items-center gap-2">
-                <select
-                  aria-label="Nach Niveau filtern"
-                  value={levelFilter}
-                  onChange={(e) => setLevelFilter(e.target.value as ExamLevel | 'alle')}
-                  className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 focus:border-[#162647] focus:outline-none"
-                >
-                  <option value="alle">Alle Niveaus</option>
-                  {LEVELS.map((lvl) => (
-                    <option key={lvl} value={lvl}>
-                      Niveau {lvl}
-                    </option>
-                  ))}
-                </select>
+            <div className="space-y-4 p-6 pt-4">
+              <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                <div className="flex flex-wrap items-center gap-2">
+                  <select
+                    aria-label="Nach Niveau filtern"
+                    value={levelFilter}
+                    onChange={(e) => setLevelFilter(e.target.value as ExamLevel | 'alle')}
+                    className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 focus:border-[#162647] focus:outline-none"
+                  >
+                    <option value="alle">Alle Niveaus</option>
+                    {LEVELS.map((lvl) => (
+                      <option key={lvl} value={lvl}>
+                        Niveau {lvl}
+                      </option>
+                    ))}
+                  </select>
 
-                <select
-                  aria-label="Nach Status filtern"
-                  value={statusFilter}
-                  onChange={(e) => setStatusFilter(e.target.value as AccountStatus | 'alle')}
-                  className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 focus:border-[#162647] focus:outline-none"
-                >
-                  <option value="alle">Alle Status ({students.length})</option>
-                  <option value="pending">Wartend auf Freigabe ({pendingCount})</option>
-                  <option value="active">Freigeschaltet / Aktiv ({activeCount})</option>
-                  <option value="paused">Pausiert ({pausedCount})</option>
-                  <option value="rejected">Abgelehnt ({rejectedCount})</option>
-                </select>
+                  <select
+                    aria-label="Nach Status filtern"
+                    value={statusFilter}
+                    onChange={(e) => setStatusFilter(e.target.value as AccountStatus | 'alle')}
+                    className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 focus:border-[#162647] focus:outline-none"
+                  >
+                    <option value="alle">Alle Status ({students.length})</option>
+                    <option value="pending">Wartend auf Freigabe ({pendingCount})</option>
+                    <option value="active">Freigeschaltet / Aktiv ({activeCount})</option>
+                    <option value="paused">Pausiert ({pausedCount})</option>
+                    <option value="rejected">Abgelehnt ({rejectedCount})</option>
+                    <option value="deleted">Gelöscht / Papierkorb ({deletedCount})</option>
+                  </select>
 
-                {pendingCount > 0 && (
+                  {pendingCount > 0 && (
+                    <button
+                      type="button"
+                      data-testid="filter-pending-btn"
+                      onClick={() =>
+                        setStatusFilter((prev) => (prev === 'pending' ? 'alle' : 'pending'))
+                      }
+                      className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-bold transition-colors ${
+                        statusFilter === 'pending'
+                          ? 'border-amber-600 bg-amber-500 text-white'
+                          : 'border-amber-300 bg-amber-50 text-amber-950 hover:bg-amber-100'
+                      }`}
+                    >
+                      <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>{pendingCount} warten auf Bestätigung</span>
+                    </button>
+                  )}
+
+                  {deletedCount > 0 && (
+                    <button
+                      type="button"
+                      data-testid="filter-deleted-btn"
+                      onClick={() =>
+                        setStatusFilter((prev) => (prev === 'deleted' ? 'alle' : 'deleted'))
+                      }
+                      className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-bold transition-colors ${
+                        statusFilter === 'deleted'
+                          ? 'border-rose-700 bg-rose-600 text-white'
+                          : 'border-rose-300 bg-rose-50 text-rose-900 hover:bg-rose-100'
+                      }`}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>{deletedCount} gelöscht</span>
+                    </button>
+                  )}
+
                   <button
                     type="button"
-                    data-testid="filter-pending-btn"
-                    onClick={() =>
-                      setStatusFilter((prev) => (prev === 'pending' ? 'alle' : 'pending'))
-                    }
+                    data-testid="toggle-restore-users-panel-btn"
+                    onClick={() => setRestorePanelOpen((prev) => !prev)}
                     className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-bold transition-colors ${
-                      statusFilter === 'pending'
-                        ? 'border-amber-600 bg-amber-500 text-white'
-                        : 'border-amber-300 bg-amber-50 text-amber-950 hover:bg-amber-100'
+                      restorePanelOpen
+                        ? 'border-[#162647] bg-[#162647] text-white'
+                        : 'border-slate-300 bg-white text-[#162647] hover:bg-slate-50'
                     }`}
                   >
-                    <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>{pendingCount} warten auf Bestätigung</span>
+                    <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Gelöschte Benutzer wiederherstellen</span>
                   </button>
-                )}
+                </div>
+
+                <div className="relative w-full lg:max-w-xs">
+                  <label htmlFor="admin-student-search" className="sr-only">
+                    Teilnehmer suchen
+                  </label>
+                  <Search
+                    className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+                    aria-hidden="true"
+                  />
+                  <input
+                    id="admin-student-search"
+                    type="search"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder="Name, E-Mail oder Notiz suchen..."
+                    className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#162647] focus:bg-white focus:outline-none"
+                  />
+                </div>
               </div>
 
-              <div className="relative w-full lg:max-w-xs">
-                <label htmlFor="admin-student-search" className="sr-only">
-                  Teilnehmer suchen
-                </label>
-                <Search
-                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
-                  aria-hidden="true"
-                />
-                <input
-                  id="admin-student-search"
-                  type="search"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Name, E-Mail oder Notiz suchen..."
-                  className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#162647] focus:bg-white focus:outline-none"
-                />
-              </div>
+              {/* Restore Deleted Users Panel (Soft-Deleted + JSON Backup + Manual UID) */}
+              {restorePanelOpen && (
+                <div
+                  data-testid="admin-restore-users-panel"
+                  className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-4"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-3">
+                    <div>
+                      <h3 className="text-sm font-bold text-[#162647]">
+                        Alte / gelöschte Benutzer wiederherstellen &amp; auf „Wartend“ setzen
+                      </h3>
+                      <p className="mt-0.5 text-xs text-slate-600">
+                        Alle wiederhergestellten Benutzer erhalten automatisch den Status{' '}
+                        <strong>Wartend</strong> und alle Sprachniveaus A1–C2 bleiben bis zu deiner
+                        Freigabe gesperrt.
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {deletedCount > 0 && (
+                        <button
+                          type="button"
+                          disabled={restoring}
+                          data-testid="restore-all-deleted-btn"
+                          onClick={() => void handleRestoreAllDeletedToPending()}
+                          className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500 px-3 py-2 text-xs font-bold text-white hover:bg-amber-600 disabled:opacity-60"
+                        >
+                          <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>
+                            Alle {deletedCount} gelöschten → Wartend
+                          </span>
+                        </button>
+                      )}
+                      <input
+                        ref={restoreFileInputRef}
+                        type="file"
+                        accept="application/json,.json"
+                        onChange={(e) => void handleRestoreFromBackupFile(e)}
+                        className="hidden"
+                      />
+                      <button
+                        type="button"
+                        disabled={restoring}
+                        data-testid="restore-from-json-btn"
+                        onClick={() => restoreFileInputRef.current?.click()}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-[#162647] bg-white px-3 py-2 text-xs font-bold text-[#162647] hover:bg-slate-100 disabled:opacity-60"
+                      >
+                        <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Aus Export-Backup (.json) wiederherstellen</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Manual Restore by Firebase Auth UID (for previously hard-deleted Firestore docs) */}
+                  <form
+                    onSubmit={(e) => void handleManualRestoreUser(e)}
+                    className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5 items-end"
+                  >
+                    <div>
+                      <label
+                        htmlFor="restore-uid-input"
+                        className="block text-[11px] font-semibold text-slate-700"
+                      >
+                        Firebase Auth UID *
+                      </label>
+                      <input
+                        id="restore-uid-input"
+                        type="text"
+                        required
+                        value={restoreUid}
+                        onChange={(e) => setRestoreUid(e.target.value)}
+                        placeholder="z. B. xYz987..."
+                        className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-mono text-xs text-slate-900 focus:border-[#162647] focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="restore-email-input"
+                        className="block text-[11px] font-semibold text-slate-700"
+                      >
+                        Gmail / E-Mail *
+                      </label>
+                      <input
+                        id="restore-email-input"
+                        type="email"
+                        required
+                        value={restoreEmail}
+                        onChange={(e) => setRestoreEmail(e.target.value)}
+                        placeholder="schueler@gmail.com"
+                        className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[#162647] focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="restore-name-input"
+                        className="block text-[11px] font-semibold text-slate-700"
+                      >
+                        Name
+                      </label>
+                      <input
+                        id="restore-name-input"
+                        type="text"
+                        value={restoreName}
+                        onChange={(e) => setRestoreName(e.target.value)}
+                        placeholder="Vor- und Nachname"
+                        className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[#162647] focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="restore-level-select"
+                        className="block text-[11px] font-semibold text-slate-700"
+                      >
+                        Zielniveau
+                      </label>
+                      <select
+                        id="restore-level-select"
+                        value={restoreLevel}
+                        onChange={(e) => setRestoreLevel(e.target.value as ExamLevel)}
+                        className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[#162647] focus:outline-none"
+                      >
+                        {LEVELS.map((lvl) => (
+                          <option key={lvl} value={lvl}>
+                            {lvl}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <button
+                      type="submit"
+                      disabled={restoring}
+                      data-testid="manual-restore-submit-btn"
+                      className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#162647] px-3 py-2 text-xs font-bold text-white hover:bg-[#1F3560] disabled:opacity-60"
+                    >
+                      <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>{restoring ? 'Läuft...' : 'Auf Wartend anlegen'}</span>
+                    </button>
+                  </form>
+                  <p className="text-[11px] text-slate-500">
+                    Tipp für früher endgültig gelöschte Konten: Die UID findest du in der{' '}
+                    <strong>Firebase Console → Authentication → Users</strong>. Alternativ landet jeder
+                    früher gelöschte Teilnehmer automatisch wieder auf <strong>Wartend</strong>, sobald
+                    er sich mit Google erneut registriert.
+                  </p>
+                </div>
+              )}
             </div>
           ) : activeTab === 'activity' ? (
             <div className="flex flex-col gap-3 p-6 pt-4 lg:flex-row lg:items-center lg:justify-between">
@@ -978,7 +1343,9 @@ export function AdminFolderScreen({
 
                         <div className="mt-2 flex items-center justify-between gap-2 text-xs text-slate-500 tabular-nums">
                           <span>
-                            {s.completedCount} erledigt · {s.draftCount} Texte · {s.loginCount ?? 0}× Login
+                            {s.status === 'active' && s.allowedLevels && s.allowedLevels.length > 0
+                              ? `Freigegeben: ${s.allowedLevels.join(', ')}`
+                              : 'A1–C2 gesperrt'}
                           </span>
                           <span
                             className={`inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-bold ${getStatusBadgeClasses(
@@ -1057,14 +1424,16 @@ export function AdminFolderScreen({
                     </div>
                   </div>
 
-                  {/* Admin Approval Action Bar for Pending / Unapproved Registrations */}
+                  {/* Admin Approval & Restore Action Bar for Non-Active Accounts */}
                   {detail.status !== 'active' && (
                     <div
                       data-testid="admin-approval-box"
                       className={`flex flex-col gap-3 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between ${
                         detail.status === 'pending'
                           ? 'border-amber-300 bg-amber-50 text-amber-950'
-                          : 'border-slate-200 bg-slate-50 text-slate-900'
+                          : detail.status === 'deleted'
+                            ? 'border-rose-300 bg-rose-50 text-rose-950'
+                            : 'border-slate-200 bg-slate-50 text-slate-900'
                       }`}
                     >
                       <div className="space-y-0.5">
@@ -1073,35 +1442,58 @@ export function AdminFolderScreen({
                           <span>
                             {detail.status === 'pending'
                               ? 'Neue Registrierung wartet auf deine Bestätigung'
-                              : detail.status === 'rejected'
-                                ? 'Registrierung aktuell abgelehnt'
-                                : 'Konto aktuell pausiert'}
+                              : detail.status === 'deleted'
+                                ? 'Konto im Papierkorb (Gelöscht)'
+                                : detail.status === 'rejected'
+                                  ? 'Registrierung aktuell abgelehnt'
+                                  : 'Konto aktuell pausiert'}
                           </span>
                         </p>
                         <p className="text-xs opacity-85">
-                          Erst nach deiner Bestätigung kann sich dieser Benutzer in sein GoGermany-Konto einloggen.
+                          {detail.status === 'deleted'
+                            ? 'Du kannst diesen Benutzer mit einem Klick wiederherstellen und auf „Wartend“ setzen.'
+                            : 'Erst nach deiner Bestätigung & Sprachniveau-Freigabe kann sich dieser Benutzer einloggen und A1–C2 nutzen.'}
                         </p>
                       </div>
                       <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        {detail.status !== 'pending' && (
+                          <button
+                            type="button"
+                            data-testid="admin-restore-pending-btn"
+                            disabled={saving}
+                            onClick={() =>
+                              void handleQuickStatusChange(detail.id, 'pending', detail.fullName, [])
+                            }
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500 px-3.5 py-2 text-xs font-bold text-white shadow-xs transition-colors hover:bg-amber-600 disabled:opacity-60"
+                          >
+                            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>Auf Wartend setzen</span>
+                          </button>
+                        )}
                         <button
                           type="button"
                           data-testid="admin-approve-student-btn"
                           disabled={saving}
                           onClick={() =>
-                            void handleQuickStatusChange(detail.id, 'active', detail.fullName)
+                            void handleQuickStatusChange(
+                              detail.id,
+                              'active',
+                              detail.fullName,
+                              editAllowedLevels.length > 0 ? editAllowedLevels : [...ALL_CEFR_LEVELS]
+                            )
                           }
                           className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white shadow-xs transition-colors hover:bg-emerald-700 disabled:opacity-60"
                         >
                           <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>Bestätigen &amp; freischalten</span>
+                          <span>Bestätigen &amp; A1–C2 freigeben</span>
                         </button>
-                        {detail.status !== 'rejected' && (
+                        {detail.status !== 'rejected' && detail.status !== 'deleted' && (
                           <button
                             type="button"
                             data-testid="admin-reject-student-btn"
                             disabled={saving}
                             onClick={() =>
-                              void handleQuickStatusChange(detail.id, 'rejected', detail.fullName)
+                              void handleQuickStatusChange(detail.id, 'rejected', detail.fullName, [])
                             }
                             className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 py-2 text-xs font-semibold text-[#C81E1E] transition-colors hover:bg-red-50 disabled:opacity-60"
                           >
@@ -1112,6 +1504,68 @@ export function AdminFolderScreen({
                       </div>
                     </div>
                   )}
+
+                  {/* Per-Level Unlock Control (A1–C2) */}
+                  <div
+                    data-testid="admin-allowed-levels-box"
+                    className="rounded-xl border border-slate-200 bg-slate-50/80 p-4 space-y-3"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <p className="text-xs font-bold text-[#162647]">
+                          Freigegebene Sprachniveaus (A1–C2)
+                        </p>
+                        <p className="text-[11px] text-slate-500">
+                          Nur aktivierte Niveaus sind für diesen Teilnehmer geöffnet (Deutsch-Lernzentrum bleibt immer frei).
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setEditAllowedLevels([...ALL_CEFR_LEVELS])}
+                          className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-800 hover:bg-emerald-100"
+                        >
+                          <Unlock className="h-3 w-3" aria-hidden="true" />
+                          <span>Alle A1–C2 freigeben</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setEditAllowedLevels([])}
+                          className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-100"
+                        >
+                          <Lock className="h-3 w-3" aria-hidden="true" />
+                          <span>Alle sperren</span>
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+                      {ALL_CEFR_LEVELS.map((lvl) => {
+                        const enabled = editAllowedLevels.includes(lvl);
+                        return (
+                          <button
+                            key={lvl}
+                            type="button"
+                            data-testid={`admin-toggle-level-${lvl}`}
+                            aria-pressed={enabled}
+                            onClick={() => handleToggleAllowedLevel(lvl)}
+                            className={`flex items-center justify-center gap-1.5 rounded-lg border px-2.5 py-2 text-xs font-bold transition-colors ${
+                              enabled
+                                ? 'border-emerald-600 bg-emerald-600 text-white shadow-xs'
+                                : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
+                            }`}
+                          >
+                            {enabled ? (
+                              <Unlock className="h-3.5 w-3.5" aria-hidden="true" />
+                            ) : (
+                              <Lock className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+                            )}
+                            <span>{lvl}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
 
                   {/* Editable Profile Fields */}
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -1169,6 +1623,7 @@ export function AdminFolderScreen({
                         <option value="active">Freigeschaltet (Aktiv)</option>
                         <option value="paused">Pausiert</option>
                         <option value="rejected">Abgelehnt</option>
+                        <option value="deleted">Gelöscht (Papierkorb)</option>
                       </select>
                     </div>
                   </div>
@@ -1304,28 +1759,60 @@ export function AdminFolderScreen({
                     }}
                   />
 
-                  {/* Inline two-step Delete */}
+                  {/* Safe Soft-Delete / Permanent Delete */}
                   <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
                     <p className="text-xs text-slate-500">
                       Änderungen werden direkt in Cloud Firestore gespeichert.
                     </p>
-                    {!confirmDelete ? (
+                    {detail.status !== 'deleted' ? (
+                      !confirmDelete ? (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDelete(true)}
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#C81E1E] hover:bg-red-50"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>In Papierkorb verschieben</span>
+                        </button>
+                      ) : (
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs font-semibold text-[#C81E1E]">
+                            Konto sperren &amp; in Papierkorb verschieben?
+                          </span>
+                          <button
+                            type="button"
+                            onClick={handleSoftDelete}
+                            disabled={saving}
+                            className="rounded-lg bg-[#C81E1E] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#A61717]"
+                          >
+                            Ja, verschieben
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDelete(false)}
+                            className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                          >
+                            Abbrechen
+                          </button>
+                        </div>
+                      )
+                    ) : !confirmDelete ? (
                       <button
                         type="button"
                         onClick={() => setConfirmDelete(true)}
                         className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#C81E1E] hover:bg-red-50"
                       >
                         <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Akte löschen</span>
+                        <span>Endgültig aus Firestore entfernen</span>
                       </button>
                     ) : (
                       <div className="flex items-center gap-2">
                         <span className="text-xs font-semibold text-[#C81E1E]">
-                          Wirklich löschen?
+                          Unwiderruflich löschen?
                         </span>
                         <button
                           type="button"
-                          onClick={handleDelete}
+                          onClick={handlePermanentDelete}
                           disabled={saving}
                           className="rounded-lg bg-[#C81E1E] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#A61717]"
                         >

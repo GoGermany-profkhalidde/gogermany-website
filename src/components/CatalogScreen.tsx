@@ -14,7 +14,7 @@ import {
   Shuffle,
 } from 'lucide-react';
 import { CATEGORY_META } from '../data/categories';
-import type { PublicVisitorSummary } from '../types/account';
+import type { PublicVisitorSummary, UserProfile } from '../types/account';
 import type {
   ExamLevel,
   Exercise,
@@ -41,6 +41,7 @@ interface CatalogScreenProps {
   searchQuery: string;
   onlyExtra: boolean;
   visitorSummary: PublicVisitorSummary;
+  currentUser?: UserProfile | null;
   onChangeLevel: (level: ExamLevel) => void;
   onChangeCategory: (category: CategoryFilter) => void;
   onChangeSearch: (query: string) => void;
@@ -65,6 +66,7 @@ export function CatalogScreen({
   searchQuery,
   onlyExtra,
   visitorSummary,
+  currentUser = null,
   onChangeLevel,
   onChangeCategory,
   onChangeSearch,
@@ -260,7 +262,10 @@ export function CatalogScreen({
                   className="inline-flex w-fit items-center gap-1 rounded-lg bg-slate-100 p-1"
                 >
                   {LEVELS.map((lvl) => {
-                    const locked = !canAccessLevel(lvl, false);
+                    const locked = !canAccessLevel(lvl, Boolean(currentUser), currentUser?.role, {
+                      status: currentUser?.status,
+                      allowedLevels: currentUser?.allowedLevels,
+                    });
                     return (
                       <button
                         key={lvl}

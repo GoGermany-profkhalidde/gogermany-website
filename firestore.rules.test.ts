@@ -19,17 +19,19 @@ test('firestore.rules enforces default-deny, verified email, role RBAC, admin ap
   assert.match(rules, /incoming\(\)\.updatedAt == request\.time/);
   assert.match(rules, /incoming\(\)\.role == existing\(\)\.role/);
   assert.match(rules, /data\.photoURL == '' \|\| data\.photoURL\.matches\('\^https:\/\/\.\*'\)/);
-  // Admin approval gate invariants
-  assert.match(rules, /data\.status in \['pending', 'active', 'paused', 'rejected'\]/);
-  assert.match(rules, /\(incoming\(\)\.role == 'teilnehmer' && incoming\(\)\.status == 'pending'\)/);
-  assert.match(rules, /\(incoming\(\)\.role == 'dozent' && isDozent\(\) && incoming\(\)\.status == 'active'\)/);
+  // Admin approval, per-level unlock, and soft-delete/restore gate invariants
+  assert.match(rules, /data\.status in \['pending', 'active', 'paused', 'rejected', 'deleted'\]/);
+  assert.match(rules, /function isValidAllowedLevels\(data\)/);
+  assert.match(rules, /data\.allowedLevels\.hasOnly\(\['A1', 'A2', 'B1', 'B2', 'C1', 'C2'\]\)/);
+  assert.match(rules, /incoming\(\)\.role == 'teilnehmer'[\s\S]*incoming\(\)\.status == 'pending'/);
+  assert.match(rules, /incoming\(\)\.role == 'dozent'[\s\S]*isDozent\(\)[\s\S]*incoming\(\)\.status == 'active'/);
   assert.match(rules, /existing\(\)\.status == 'active'/);
   assert.match(rules, /incoming\(\)\.status == 'active'/);
 });
 
 test('firebase-blueprint.json declares User entity matching /users/{uid} constraints', () => {
   const blueprint = JSON.parse(fs.readFileSync(BLUEPRINT_PATH, 'utf8')) as {
-    entities: { User: { required: string[]; properties: Record<string, { maxLength?: number; enum?: string[] }> } };
+    entities: { User: { required: string[]; properties: Record<string, { maxLength?: number; enum?: string[]; type?: string }> } };
     firestore: Record<string, { schema: { $ref: string } }>;
   };
 
@@ -50,7 +52,9 @@ test('firebase-blueprint.json declares User entity matching /users/{uid} constra
     'active',
     'paused',
     'rejected',
+    'deleted',
   ]);
+  assert.equal(blueprint.entities.User.properties.allowedLevels.type, 'array');
   assert.equal(blueprint.entities.User.properties.name.maxLength, 120);
   assert.equal(blueprint.entities.User.properties.photoURL.maxLength, 1024);
   assert.equal(blueprint.firestore['/users/{uid}'].schema.$ref, '#/entities/User');

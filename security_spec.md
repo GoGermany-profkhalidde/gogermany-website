@@ -2,12 +2,12 @@
 
 ## 1. Data Invariants
 
-1. **Identity Binding**: A document at `/users/{uid}` can only be created by the authenticated, email-verified user whose `request.auth.uid == uid` and whose `incoming().uid == uid` and `incoming().email.lower() == request.auth.token.email.lower()`.
+1. **Identity Binding**: A document at `/users/{uid}` can only be created by the authenticated, email-verified user whose `request.auth.uid == uid` and whose `incoming().uid == uid` and `incoming().email.lower() == request.auth.token.email.lower()`, OR restored as a pending learner (`role == 'teilnehmer'`, `status == 'pending'`, `allowedLevels == []`) by an allowlisted lecturer (`isDozent()`).
 2. **No Self-Escalation**: Only users whose verified `request.auth.token.email` is explicitly in the Dozent allowlist (`prof.khalid.de@gmail.com`, `khalid@example.com`) may hold `role == 'dozent'`. All other users may only create documents with `role == 'teilnehmer'`, and `role` is strictly immutable on updates.
-3. **Admin Approval Gate (`status` Enforcement)**:
-   - Every non-lecturer account (`role == 'teilnehmer'`) MUST be created with `status == 'pending'`. Students cannot self-approve to `'active'` on creation or update.
-   - Only an allowlisted lecturer (`isDozent()`) may transition a student's `status` between `'pending'`, `'active'`, `'paused'`, and `'rejected'`.
-   - Non-lecturer owners may ONLY update their profile or learning progress when `existing().status == 'active'` (blocking unapproved, paused, or rejected accounts from writing data).
+3. **Admin Approval & Per-Level Unlock Gate (`status` + `allowedLevels`)**:
+   - Every non-lecturer account (`role == 'teilnehmer'`) MUST be created with `status == 'pending'` and empty `allowedLevels` (`size() == 0`). Students cannot self-approve to `'active'` or self-unlock CEFR levels A1–C2.
+   - Only an allowlisted lecturer (`isDozent()`) may transition a student's `status` between `'pending'`, `'active'`, `'paused'`, `'rejected'`, and `'deleted'`, or modify `allowedLevels` (`['A1','A2','B1','B2','C1','C2']`).
+   - Non-lecturer owners may ONLY update their profile or learning progress when `existing().status == 'active'` (blocking pending, paused, rejected, or soft-deleted accounts from writing data).
 4. **PII Isolation**: User documents contain PII (`email`, `name`, `photoURL`). Single-document `get` is strictly restricted to the document owner (`isOwner(uid)`) or an allowlisted lecturer (`isDozent()`). Collection `list` is strictly restricted to `isDozent()`.
 5. **Immutable Audit Fields**: `uid`, `email`, `role`, and `createdAt` cannot be modified after creation. `createdAt == request.time` on creation and `updatedAt == request.time` on creation and every update.
 6. **Bounded Sizes & Strict Keys**: Every string field enforces explicit `.size()` limits, every array enforces `.size() <= MAX`, document IDs enforce `^[a-zA-Z0-9_\-]+$` (<= 128 chars), and unknown ("shadow") keys are rejected via `hasOnly()`.
@@ -21,12 +21,13 @@
 4. **Self-Assigned Dozent Role**: `CREATE /users/uid_attacker` with `role: 'dozent'` by non-allowlisted email `attacker@example.com`.
 5. **Role Privilege Escalation on Update**: `UPDATE /users/uid_student_1` setting `role: 'dozent'` by owner `uid_student_1`.
 6. **Self-Approval on Registration**: `CREATE /users/uid_student_new` with `role: 'teilnehmer'` and `status: 'active'` (or omitting `status`).
-7. **Self-Approval on Update**: `UPDATE /users/uid_student_pending` by owner attempting to change `status` from `'pending'` to `'active'`.
-8. **Unapproved Account Write**: `UPDATE /users/uid_student_pending` by owner with `existing().status == 'pending'` (or `'rejected'` / `'paused'`) attempting to update `progressMap` or `name`.
-9. **Unverified Email Spoofing**: `CREATE /users/uid_spoof` with `email: 'prof.khalid.de@gmail.com'`, `role: 'dozent'`, `email_verified: false`.
-10. **Shadow Field Injection**: `CREATE /users/uid_student_1` with extra ghost field `isSuperAdmin: true`.
-11. **Forged UID / Identity Spoofing**: `CREATE /users/uid_student_1` with `incoming().uid = 'uid_other'`.
-12. **Client-Forged Timestamp**: `CREATE /users/uid_student_1` with `createdAt: Timestamp(2020-01-01)` instead of `request.time`.
-13. **Immutable Field Tampering**: `UPDATE /users/uid_student_1` altering `createdAt` or `email`.
-14. **Value Poisoning / Resource Exhaustion**: `UPDATE /users/uid_student_1` setting `name` to a 500-character string (exceeds `maxLength: 120`) or `writingEvaluations` to 35 items (exceeds max 30).
-15. **Student Modifying Lecturer-Only Fields**: `UPDATE /users/uid_student_1` by active owner trying to modify `status` or `notes: 'A+'` (only lecturers may modify `status` and `notes`).
+7. **Self-Unlocking Levels on Create or Update**: `CREATE` or `UPDATE /users/uid_student_1` by student setting `allowedLevels: ['A1', 'B2']`.
+8. **Self-Approval on Update**: `UPDATE /users/uid_student_pending` by owner attempting to change `status` from `'pending'` or `'deleted'` to `'active'`.
+9. **Unapproved Account Write**: `UPDATE /users/uid_student_pending` by owner with `existing().status != 'active'` attempting to update `progressMap` or `name`.
+10. **Unverified Email Spoofing**: `CREATE /users/uid_spoof` with `email: 'prof.khalid.de@gmail.com'`, `role: 'dozent'`, `email_verified: false`.
+11. **Shadow Field Injection**: `CREATE /users/uid_student_1` with extra ghost field `isSuperAdmin: true`.
+12. **Forged UID / Identity Spoofing**: `CREATE /users/uid_student_1` with `incoming().uid = 'uid_other'`.
+13. **Client-Forged Timestamp**: `CREATE /users/uid_student_1` with `createdAt: Timestamp(2020-01-01)` instead of `request.time`.
+14. **Immutable Field Tampering**: `UPDATE /users/uid_student_1` altering `createdAt` or `email`.
+15. **Value Poisoning / Resource Exhaustion**: `UPDATE /users/uid_student_1` setting `name` to a 500-character string or `allowedLevels` to `['HACK']` / > 6 items.
+16. **Student Modifying Lecturer-Only Fields**: `UPDATE /users/uid_student_1` by active owner trying to modify `status`, `allowedLevels`, or `notes`.

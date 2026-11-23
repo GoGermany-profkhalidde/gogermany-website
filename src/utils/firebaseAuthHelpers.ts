@@ -1,4 +1,10 @@
-import type { StudentRecord, StudentSummary, UserProfile } from '../types/account';
+import type {
+  AccountStatus,
+  LanguageLevelCode,
+  StudentRecord,
+  StudentSummary,
+  UserProfile,
+} from '../types/account';
 import type {
   ExamLevel,
   ExamProvider,
@@ -204,14 +210,109 @@ export type AccountAccessDecision =
   | 'pending_approval'
   | 'not_registered'
   | 'paused'
-  | 'rejected';
+  | 'rejected'
+  | 'deleted';
 
 export type BlockedAuthReason =
   | 'pending_new'
   | 'pending_existing'
   | 'not_registered'
   | 'paused'
-  | 'rejected';
+  | 'rejected'
+  | 'deleted';
+
+export const ALL_CEFR_LEVELS: readonly LanguageLevelCode[] = [
+  'A1',
+  'A2',
+  'B1',
+  'B2',
+  'C1',
+  'C2',
+];
+
+export function sanitizeAllowedLevels(levels: unknown): LanguageLevelCode[] {
+  if (!Array.isArray(levels)) return [];
+  const validSet = new Set<LanguageLevelCode>();
+  for (const item of levels) {
+    if (
+      typeof item === 'string' &&
+      (ALL_CEFR_LEVELS as readonly string[]).includes(item)
+    ) {
+      validSet.add(item as LanguageLevelCode);
+    }
+  }
+  return ALL_CEFR_LEVELS.filter((lvl) => validSet.has(lvl));
+}
+
+export interface RestorableStudentCandidate {
+  uid: string;
+  fullName: string;
+  email: string;
+  targetLevel: ExamLevel;
+  notes: string;
+}
+
+const VALID_UID_REGEX = /^[a-zA-Z0-9_-]{1,128}$/;
+
+/**
+ * Parses an exported GoGermany student backup JSON (either `{ students: [...] }`
+ * or a plain JSON array) into validated candidates ready to restore with `status: 'pending'`.
+ */
+export function parseRestorableStudentsFromJson(rawJson: string): RestorableStudentCandidate[] {
+  const parsed: unknown = JSON.parse(rawJson);
+  const items: unknown[] = Array.isArray(parsed)
+    ? parsed
+    : typeof parsed === 'object' &&
+        parsed !== null &&
+        'students' in parsed &&
+        Array.isArray((parsed as { students?: unknown }).students)
+      ? ((parsed as { students: unknown[] }).students)
+      : [];
+
+  const seenUids = new Set<string>();
+  const results: RestorableStudentCandidate[] = [];
+
+  for (const item of items) {
+    if (!item || typeof item !== 'object') continue;
+    const obj = item as Record<string, unknown>;
+    const rawUid =
+      typeof obj.uid === 'string'
+        ? obj.uid.trim()
+        : typeof obj.id === 'string'
+          ? obj.id.trim()
+          : '';
+    const email = normalizeAuthEmail(typeof obj.email === 'string' ? obj.email : '');
+    if (!rawUid || !VALID_UID_REGEX.test(rawUid) || !email || !email.includes('@')) {
+      continue;
+    }
+    if (isDozentEmail(email) || seenUids.has(rawUid)) {
+      continue;
+    }
+    seenUids.add(rawUid);
+
+    const rawName =
+      typeof obj.fullName === 'string'
+        ? obj.fullName
+        : typeof obj.name === 'string'
+          ? obj.name
+          : '';
+    const rawLevel = typeof obj.targetLevel === 'string' ? obj.targetLevel : 'A1';
+    const targetLevel: ExamLevel = VALID_TARGET_LEVELS.includes(rawLevel as ExamLevel)
+      ? (rawLevel as ExamLevel)
+      : 'A1';
+    const notes = typeof obj.notes === 'string' ? obj.notes.slice(0, 4000) : '';
+
+    results.push({
+      uid: rawUid,
+      fullName: sanitizeUserName(rawName, email),
+      email: email.slice(0, 254),
+      targetLevel,
+      notes,
+    });
+  }
+
+  return results;
+}
 
 export interface FirestoreUserDocumentData {
   uid: string;
@@ -226,7 +327,8 @@ export interface FirestoreUserDocumentData {
   targetLevel?: ExamLevel;
   preferredProvider?: ExamProvider;
   uiLanguage?: UiLanguage;
-  status?: 'pending' | 'active' | 'paused' | 'rejected';
+  status?: AccountStatus;
+  allowedLevels?: LanguageLevelCode[];
   notes?: string;
   progressMap?: Record<string, ExerciseProgress>;
   writingDrafts?: Record<string, { exerciseId: string; text: string; updatedAt: string }>;
@@ -240,9 +342,15 @@ export interface FirestoreUserDocumentData {
 export function normalizeAccountStatus(
   status: unknown,
   isDozent: boolean
-): 'pending' | 'active' | 'paused' | 'rejected' {
+): AccountStatus {
   if (isDozent) return 'active';
-  if (status === 'active' || status === 'paused' || status === 'rejected' || status === 'pending') {
+  if (
+    status === 'active' ||
+    status === 'paused' ||
+    status === 'rejected' ||
+    status === 'pending' ||
+    status === 'deleted'
+  ) {
     return status;
   }
   return 'pending';
@@ -256,7 +364,7 @@ export function normalizeAccountStatus(
  */
 export function evaluateAccountLoginAccess(params: {
   exists: boolean;
-  status?: 'pending' | 'active' | 'paused' | 'rejected' | null;
+  status?: AccountStatus | null;
   isDozent: boolean;
   mode: AuthFlowMode;
 }): AccountAccessDecision {
@@ -278,6 +386,8 @@ export function evaluateAccountLoginAccess(params: {
       return 'paused';
     case 'rejected':
       return 'rejected';
+    case 'deleted':
+      return 'deleted';
     case 'pending':
     default:
       return 'pending_approval';
@@ -294,7 +404,7 @@ export function getAccountAccessMessage(
       return isAr
         ? {
             title: 'تم إرسال طلب التسجيل بنجاح!',
-            body: 'تم حفظ تسجيلك بنجاح، وهو الآن بانتظار تأكيد وموافقة المشرف (الأستاذ خالد). بمجرد تفعيل حسابك يمكنك تسجيل الدخول هنا من تبويب «تسجيل الدخول».',
+            body: 'تم حفظ تسجيلك بنجاح، وهو الآن بانتظار تأكيد وموافقة المشرف (الأستاذ خالد). بمجرد تفعيل حسابك وفتح المستويات يمكنك تسجيل الدخول هنا من تبويب «تسجيل الدخول».',
           }
         : {
             title: 'Registrierung erfolgreich übermittelt!',
@@ -304,7 +414,7 @@ export function getAccountAccessMessage(
       return isAr
         ? {
             title: 'حسابك بانتظار تأكيد المشرف',
-            body: 'طلب تسجيلك مسجّل بالفعل، ولكنه لا يزال بانتظار موافقة المشرف (الأستاذ خالد). سيُفتح تسجيل الدخول فور تأكيد الحساب.',
+            body: 'طلب تسجيلك مسجّل بالفعل، ولكنه لا يزال بانتظار موافقة المشرف (الأستاذ خالد). سيُفتح تسجيل الدخول والمستويات فور تأكيد الحساب.',
           }
         : {
             title: 'Wartet noch auf Admin-Bestätigung',
@@ -314,11 +424,11 @@ export function getAccountAccessMessage(
       return isAr
         ? {
             title: 'لم يتم التسجيل بعد',
-            body: 'لا يوجد تسجيل مسبق لهذا الحساب في Google. يُرجى التسجيل أولاً في تبويب «حساب جديد» ثم انتظار تأكيد المشرف قبل تسجيل الدخول.',
+            body: 'لا يوجد تسجيل مسبق لهذا الحساب في Google (أو تم حذفه سابقاً). يُرجى التسجيل أولاً في تبويب «حساب جديد» ليتم وضع حسابك في قائمة الانتظار لموافقة المشرف.',
           }
         : {
             title: 'Noch keine Registrierung vorhanden',
-            body: 'Für dieses Google-Konto liegt noch keine Registrierung vor. Bitte registriere dich zuerst im Tab „Registrieren“ und warte auf die Bestätigung des Admins.',
+            body: 'Für dieses Google-Konto liegt aktuell keine aktive Registrierung vor. Bitte registriere dich zuerst im Tab „Registrieren“ – dein Konto wird dann auf „Wartend“ gesetzt und vom Admin bestätigt.',
           };
     case 'rejected':
       return isAr
@@ -339,6 +449,16 @@ export function getAccountAccessMessage(
         : {
             title: 'Konto vorübergehend pausiert',
             body: 'Dein Benutzerkonto ist derzeit pausiert. Bitte wende dich an Prof. Khalid für eine erneute Freischaltung.',
+          };
+    case 'deleted':
+      return isAr
+        ? {
+            title: 'الحساب في الأرشيف',
+            body: 'تم حذف هذا الحساب سابقاً. يمكن للأستاذ خالد استعادته ووضعه في قائمة الانتظار ثم إعادة تفعيله.',
+          }
+        : {
+            title: 'Konto archiviert / gelöscht',
+            body: 'Dieses Benutzerkonto wurde archiviert. Prof. Khalid kann es im Admin-Bereich wiederherstellen und auf „Wartend“ setzen.',
           };
   }
 }
@@ -367,6 +487,14 @@ export function toUserProfile(docData: FirestoreUserDocumentData): UserProfile {
     docData.role === 'dozent' || isDozentEmail(docData.email) ? 'dozent' : 'teilnehmer';
   const nowIso = new Date().toISOString();
   const isDozent = firebaseRole === 'dozent';
+  const normalizedStatus = normalizeAccountStatus(docData.status, isDozent);
+  const allowedLevels: LanguageLevelCode[] | undefined = isDozent
+    ? [...ALL_CEFR_LEVELS]
+    : Array.isArray(docData.allowedLevels)
+      ? sanitizeAllowedLevels(docData.allowedLevels)
+      : normalizedStatus === 'active'
+        ? undefined
+        : [];
   return {
     id: docData.uid,
     fullName: sanitizeUserName(docData.name, docData.email),
@@ -377,7 +505,8 @@ export function toUserProfile(docData: FirestoreUserDocumentData): UserProfile {
     targetLevel: docData.targetLevel || (isDozent ? 'C1' : 'A1'),
     preferredProvider: docData.preferredProvider || 'telc',
     uiLanguage: docData.uiLanguage || 'de',
-    status: normalizeAccountStatus(docData.status, isDozent),
+    status: normalizedStatus,
+    allowedLevels,
     createdAt: timestampToIso(docData.createdAt, nowIso),
     updatedAt: timestampToIso(docData.updatedAt, nowIso),
     lastLoginAt: docData.lastLoginAt
@@ -441,6 +570,7 @@ export function toStudentSummary(docData: FirestoreUserDocumentData): StudentSum
     uiLanguage: record.uiLanguage ?? 'de',
     role: 'student',
     status: record.status,
+    allowedLevels: record.allowedLevels,
     notes: record.notes,
     createdAt: record.createdAt,
     updatedAt: record.updatedAt,
