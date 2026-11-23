@@ -38,6 +38,18 @@ test('mapFirebaseAuthError returns German messages and triggers redirect fallbac
   assert.match(network.message, /Netzwerkfehler/i);
   assert.equal(network.shouldFallbackToRedirect, false);
 
+  const unauthorizedWithHost = mapFirebaseAuthError(
+    { code: 'auth/unauthorized-domain' },
+    'gogermany.eu'
+  );
+  assert.match(unauthorizedWithHost.message, /gogermany\.eu/i);
+  assert.equal(unauthorizedWithHost.unauthorizedDomain, 'gogermany.eu');
+  assert.equal(unauthorizedWithHost.shouldFallbackToRedirect, false);
+
+  const unauthorizedNoHost = mapFirebaseAuthError({ code: 'auth/unauthorized-domain' }, '');
+  assert.match(unauthorizedNoHost.message, /autorisierte Domain/i);
+  assert.equal(unauthorizedNoHost.unauthorizedDomain, undefined);
+
   const unknown = mapFirebaseAuthError(new Error('unexpected'));
   assert.match(unknown.message, /Google/i);
   assert.equal(unknown.shouldFallbackToRedirect, false);

@@ -69,9 +69,13 @@ export interface MappedAuthError {
   code: string;
   message: string;
   shouldFallbackToRedirect: boolean;
+  unauthorizedDomain?: string;
 }
 
-export function mapFirebaseAuthError(error: unknown): MappedAuthError {
+export function mapFirebaseAuthError(
+  error: unknown,
+  currentHostname?: string
+): MappedAuthError {
   const code =
     typeof error === 'object' &&
     error !== null &&
@@ -102,13 +106,20 @@ export function mapFirebaseAuthError(error: unknown): MappedAuthError {
           'Netzwerkfehler bei der Google-Anmeldung. Bitte prüfe deine Internetverbindung.',
         shouldFallbackToRedirect: false,
       };
-    case 'auth/unauthorized-domain':
+    case 'auth/unauthorized-domain': {
+      const resolvedHostname = (
+        currentHostname ??
+        (typeof window !== 'undefined' ? window.location.hostname : '')
+      ).trim();
       return {
         code,
-        message:
-          'Diese Domain ist in Firebase Authentication noch nicht als autorisierte Domain freigegeben.',
+        message: resolvedHostname
+          ? `Die Domain „${resolvedHostname}“ ist in Firebase Authentication noch nicht als autorisierte Domain freigegeben.`
+          : 'Diese Domain ist in Firebase Authentication noch nicht als autorisierte Domain freigegeben.',
         shouldFallbackToRedirect: false,
+        unauthorizedDomain: resolvedHostname || undefined,
       };
+    }
     case 'auth/operation-not-allowed':
       return {
         code,

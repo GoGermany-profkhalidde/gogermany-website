@@ -24,6 +24,7 @@ import type {
   ExamProvider,
   PrepLevel,
   SkillDomain,
+  StudentAssignment,
   UploadedAudioMeta,
 } from '../../types/exam';
 
@@ -734,16 +735,16 @@ export const AdminStudentAssignmentsCard: React.FC<{
     if (title.trim().length < 2) return;
     setSaving(true);
     try {
-      const nextAssignment = {
-        id: `asg_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`,
-        title: title.trim().slice(0, 140),
+      const nextAssignment: StudentAssignment = {
+        id: `asgn_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+        title: title.trim(),
         level,
         provider,
         module,
-        instructions: instructions.trim().slice(0, 600),
+        instructions: instructions.trim(),
         dueDate: dueDate || undefined,
+        status: 'open',
         assignedAt: new Date().toISOString(),
-        status: 'open' as const,
       };
       const nextAssignments = [nextAssignment, ...(student.assignments ?? [])].slice(0, 50);
       const updated = await updateFirestoreStudentByDozent(student.id, {
@@ -761,9 +762,7 @@ export const AdminStudentAssignmentsCard: React.FC<{
   };
 
   const handleRemove = async (assignmentId: string) => {
-    const nextAssignments = (student.assignments ?? []).filter(
-      (a) => a.id !== assignmentId
-    );
+    const nextAssignments = (student.assignments ?? []).filter((a) => a.id !== assignmentId);
     const updated = await updateFirestoreStudentByDozent(student.id, {
       assignments: nextAssignments,
     });

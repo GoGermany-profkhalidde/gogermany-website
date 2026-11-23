@@ -1,5 +1,5 @@
 import { signInWithPopup, signInWithRedirect } from 'firebase/auth';
-import { Lock, X } from 'lucide-react';
+import { Check, Copy, ExternalLink, Lock, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { auth, googleProvider } from '../firebase';
 import type { ExerciseProgress } from '../types/exam';
@@ -55,10 +55,19 @@ export function AuthModal({
 }: AuthModalProps) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [unauthorizedDomain, setUnauthorizedDomain] = useState<string | null>(null);
+  const [copiedDomain, setCopiedDomain] = useState(false);
+
+  const firebaseProjectId = auth.app.options.projectId;
+  const firebaseAuthSettingsUrl = firebaseProjectId
+    ? `https://console.firebase.google.com/project/${firebaseProjectId}/authentication/settings`
+    : 'https://console.firebase.google.com/';
 
   useEffect(() => {
     if (!open) return;
     setError(initialError || null);
+    setUnauthorizedDomain(null);
+    setCopiedDomain(false);
     setLoading(false);
   }, [open, initialError]);
 
@@ -75,8 +84,21 @@ export function AuthModal({
 
   if (!open) return null;
 
+  const handleCopyDomain = async () => {
+    if (!unauthorizedDomain || !navigator.clipboard?.writeText) return;
+    try {
+      await navigator.clipboard.writeText(unauthorizedDomain);
+      setCopiedDomain(true);
+      window.setTimeout(() => setCopiedDomain(false), 2500);
+    } catch {
+      // Clipboard API may be unavailable in restricted frames
+    }
+  };
+
   const handleGoogleSignIn = async () => {
     setError(null);
+    setUnauthorizedDomain(null);
+    setCopiedDomain(false);
     setLoading(true);
     try {
       const credential = await signInWithPopup(auth, googleProvider);
@@ -89,6 +111,9 @@ export function AuthModal({
     } catch (err) {
       const mapped = mapFirebaseAuthError(err);
       setError(mapped.message);
+      if (mapped.unauthorizedDomain) {
+        setUnauthorizedDomain(mapped.unauthorizedDomain);
+      }
 
       if (mapped.shouldFallbackToRedirect) {
         try {
@@ -97,6 +122,9 @@ export function AuthModal({
         } catch (redirectErr) {
           const mappedRedirect = mapFirebaseAuthError(redirectErr);
           setError(mappedRedirect.message);
+          if (mappedRedirect.unauthorizedDomain) {
+            setUnauthorizedDomain(mappedRedirect.unauthorizedDomain);
+          }
         }
       }
     } finally {
@@ -159,7 +187,49 @@ export function AuthModal({
             role="alert"
             className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-[#C81E1E]"
           >
-            {error}
+            <p>{error}</p>
+            {unauthorizedDomain && (
+              <div className="mt-2.5 space-y-2 border-t border-red-200/80 pt-2.5 font-normal text-slate-700">
+                <p className="leading-relaxed">
+                  Trage diese Domain in der Firebase Console unter{' '}
+                  <strong className="font-semibold text-[#162647]">
+                    Authentication → Settings → Authorized domains
+                  </strong>{' '}
+                  ein:
+                </p>
+                <div className="flex items-center gap-2 rounded-md border border-red-200 bg-white px-2.5 py-1.5">
+                  <code className="min-w-0 flex-1 truncate font-mono text-[11px] text-[#162647]">
+                    {unauthorizedDomain}
+                  </code>
+                  <button
+                    type="button"
+                    onClick={handleCopyDomain}
+                    className="inline-flex shrink-0 items-center gap-1 rounded border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-semibold text-[#162647] transition-colors hover:bg-slate-100"
+                  >
+                    {copiedDomain ? (
+                      <>
+                        <Check className="h-3 w-3 text-emerald-600" aria-hidden="true" />
+                        <span>Kopiert</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-3 w-3" aria-hidden="true" />
+                        <span>Kopieren</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+                <a
+                  href={firebaseAuthSettingsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 font-semibold text-[#162647] underline underline-offset-2 hover:text-[#C81E1E]"
+                >
+                  <span>Firebase Authorized Domains öffnen</span>
+                  <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                </a>
+              </div>
+            )}
           </div>
         )}
 

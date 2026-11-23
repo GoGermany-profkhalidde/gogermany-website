@@ -149,8 +149,7 @@ export default function App() {
     }
   });
 
-  // Firebase Auth session (persists across reloads via onAuthStateChanged)
-  const [authToken, setAuthToken] = useState<string | null>(null);
+  // Firebase Auth + Firestore user session (persisted via onAuthStateChanged)
   const [currentUser, setCurrentUser] = useState<UserProfile | null>(null);
   const [serverDrafts, setServerDrafts] = useState<Record<string, WritingDraftEntry>>({});
   const [vocabMastery, setVocabMastery] = useState<Record<string, VocabMasteryRecord>>(() => {
@@ -168,13 +167,14 @@ export default function App() {
   const [customLessons, setCustomLessons] = useState<CustomLessonRecord[]>([]);
 
   const [authModalOpen, setAuthModalOpen] = useState<boolean>(false);
-  const [authModalError, setAuthModalError] = useState<string | null>(null);
+  const [authInitError, setAuthInitError] = useState<string | null>(null);
   const [pendingLevelNav, setPendingLevelNav] = useState<{
     level: ExamLevel;
     extraOnly: boolean;
     preferPrep?: boolean;
   } | null>(null);
   const [authPromptMessage, setAuthPromptMessage] = useState<string | null>(null);
+  const hydratedUidRef = useRef<string | null>(null);
   const [lockedLevelNotice, setLockedLevelNotice] = useState<string | null>(() => {
     const requested = getInitialRequestedLevel();
     return requested && !isLevelReleased(requested)
@@ -247,11 +247,10 @@ export default function App() {
     }
   }, [vocabMastery]);
 
-  const latestProgressMapRef = useRef(progressMap);
-  const hydratedUidRef = useRef<string | null>(null);
+  const progressMapRef = useRef(progressMap);
 
   useEffect(() => {
-    latestProgressMapRef.current = progressMap;
+    progressMapRef.current = progressMap;
     try {
       localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(progressMap));
     } catch {
@@ -307,7 +306,7 @@ export default function App() {
               : route.view === 'exercise'
                 ? `Übung ${route.level}`
                 : 'Startseite';
-    void recordWebsiteVisit(initialLabel, authToken)
+    void recordWebsiteVisit(initialLabel, null)
       .then((summary) => {
         setVisitorSummary({
           totalVisits: summary.totalVisits,
@@ -318,80 +317,90 @@ export default function App() {
       .catch(() => {});
   }, []);
 
-  // Keep Firebase Google login state across page reloads & handle redirect sign-in fallback
+  const applyHydratedSession = (
+    session: HydratedFirebaseSession,
+    options?: { navigateAfterSignIn?: boolean }
+  ) => {
+    hydratedUidRef.current = session.user.id;
+    setCurrentUser(session.user);
+    setProgressMap((prev) => ({ ...prev, ...(session.progressMap ?? {}) }));
+    setServerDrafts(session.writingDrafts ?? {});
+    setVocabMastery((prev) => ({ ...prev, ...(session.vocabMastery ?? {}) }));
+    setWritingEvaluations(session.writingEvaluations ?? []);
+    setSpeakingEvaluations(session.speakingEvaluations ?? []);
+    setSimulationHistory(session.simulationHistory ?? []);
+    setAssignments(session.assignments ?? []);
+    if (session.user.preferredProvider) {
+      setPreferredProvider(session.user.preferredProvider);
+    }
+    if (session.user.uiLanguage) {
+      setUiLang(session.user.uiLanguage);
+    }
+
+    if (!options?.navigateAfterSignIn) {
+      return;
+    }
+
+    const pending = pendingLevelNav;
+    setPendingLevelNav(null);
+    setAuthPromptMessage(null);
+    setAuthInitError(null);
+
+    if (pending && canAccessLevel(pending.level, true, session.user.role)) {
+      if (pending.preferPrep && (pending.level === 'B1' || pending.level === 'B2')) {
+        setRoute({ view: 'prep', level: pending.level, tab: 'dashboard' });
+      } else {
+        setSelectedCategory('alle');
+        setSearchQuery('');
+        setOnlyExtra(pending.extraOnly);
+        setRoute({ view: 'catalog', level: pending.level });
+      }
+    } else if (
+      session.user.role === 'student' &&
+      (session.user.targetLevel === 'B1' || session.user.targetLevel === 'B2') &&
+      canAccessLevel(session.user.targetLevel, true, session.user.role)
+    ) {
+      setRoute({ view: 'prep', level: session.user.targetLevel, tab: 'dashboard' });
+    }
+  };
+
+  // Persist Firebase Google Auth session across page reloads & handle redirect fallback
   useEffect(() => {
     let active = true;
 
     void getRedirectResult(auth).catch((err) => {
       if (!active) return;
       const mapped = mapFirebaseAuthError(err);
-      setAuthModalError(mapped.message);
+      setAuthInitError(mapped.message);
       setAuthModalOpen(true);
     });
 
     const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
       if (!active) return;
-
       if (!firebaseUser) {
         hydratedUidRef.current = null;
-        setAuthToken(null);
         setCurrentUser(null);
         setServerDrafts({});
         setWritingEvaluations([]);
         setSpeakingEvaluations([]);
         setSimulationHistory([]);
         setAssignments([]);
-        setRoute((prev) => {
-          if (
-            prev.view === 'admin' ||
-            prev.view === 'prep' ||
-            ((prev.view === 'catalog' ||
-              prev.view === 'exercise' ||
-              prev.view === 'provider-workspace') &&
-              !canAccessLevel(prev.level, false))
-          ) {
-            return { view: 'welcome' };
-          }
-          return prev;
-        });
         return;
       }
 
-      // Refresh Firebase ID token in background
-      void firebaseUser
-        .getIdToken()
-        .then((idToken) => {
-          if (active) setAuthToken(idToken);
-        })
-        .catch(() => {});
-
-      // Skip redundant Firestore hydration if AuthModal just hydrated this uid
       if (hydratedUidRef.current === firebaseUser.uid) {
         return;
       }
 
-      hydratedUidRef.current = firebaseUser.uid;
-      void ensureFirestoreUserDocument(firebaseUser, latestProgressMapRef.current)
+      void ensureFirestoreUserDocument(firebaseUser, progressMapRef.current)
         .then((session) => {
           if (!active) return;
-          setCurrentUser(session.user);
-          setProgressMap((prev) => ({ ...prev, ...session.progressMap }));
-          setServerDrafts(session.writingDrafts);
-          setVocabMastery((prev) => ({ ...prev, ...session.vocabMastery }));
-          setWritingEvaluations(session.writingEvaluations);
-          setSpeakingEvaluations(session.speakingEvaluations);
-          setSimulationHistory(session.simulationHistory);
-          setAssignments(session.assignments);
-          if (session.user.preferredProvider) {
-            setPreferredProvider(session.user.preferredProvider);
-          }
-          if (session.user.uiLanguage) {
-            setUiLang(session.user.uiLanguage);
-          }
+          applyHydratedSession(session, { navigateAfterSignIn: false });
         })
         .catch((err) => {
-          console.error('Failed to restore Firebase user profile:', err);
-          hydratedUidRef.current = null;
+          if (!active) return;
+          const mapped = mapFirebaseAuthError(err);
+          setAuthInitError(mapped.message);
         });
     });
 
@@ -404,18 +413,16 @@ export default function App() {
   const handleChangeLang = (nextLang: UiLanguage) => {
     setUiLang(nextLang);
     if (currentUser) {
-      void syncFirestoreUserProgress(currentUser.id, { uiLanguage: nextLang }).catch(
-        () => {}
-      );
+      void syncFirestoreUserProgress(currentUser.id, { uiLanguage: nextLang }).catch(() => {});
     }
   };
 
   const handleChangeProvider = (nextProvider: ExamProvider) => {
     setPreferredProvider(nextProvider);
     if (currentUser) {
-      void syncFirestoreUserProgress(currentUser.id, {
-        preferredProvider: nextProvider,
-      }).catch(() => {});
+      void syncFirestoreUserProgress(currentUser.id, { preferredProvider: nextProvider }).catch(
+        () => {}
+      );
     }
   };
 
@@ -431,67 +438,12 @@ export default function App() {
   };
 
   const handleAuthenticated = (session: HydratedFirebaseSession) => {
-    hydratedUidRef.current = session.user.id;
-    setCurrentUser(session.user);
-    setAuthModalError(null);
-    const pending = pendingLevelNav;
-    setPendingLevelNav(null);
-    setAuthPromptMessage(null);
-
-    if (auth.currentUser) {
-      void auth.currentUser
-        .getIdToken()
-        .then((idToken) => setAuthToken(idToken))
-        .catch(() => {});
-    }
-
-    const merged = { ...progressMap, ...session.progressMap };
-    setProgressMap(merged);
-    setServerDrafts(session.writingDrafts);
-    setVocabMastery((prev) => ({ ...prev, ...session.vocabMastery }));
-    setWritingEvaluations(session.writingEvaluations);
-    setSpeakingEvaluations(session.speakingEvaluations);
-    setSimulationHistory(session.simulationHistory);
-    setAssignments(session.assignments);
-    if (session.user.preferredProvider) {
-      setPreferredProvider(session.user.preferredProvider);
-    }
-    if (session.user.uiLanguage) {
-      setUiLang(session.user.uiLanguage);
-    }
-
-    if (session.user.role === 'admin') {
-      if (pending) {
-        if (pending.preferPrep && (pending.level === 'B1' || pending.level === 'B2')) {
-          setRoute({ view: 'prep', level: pending.level, tab: 'dashboard' });
-        } else {
-          setSelectedCategory('alle');
-          setSearchQuery('');
-          setOnlyExtra(pending.extraOnly);
-          setRoute({ view: 'catalog', level: pending.level });
-        }
-      } else {
-        setAdminInitialTab('students');
-        setRoute({ view: 'admin' });
-      }
-      return;
-    }
-
-    if (pending && canAccessLevel(pending.level, true, session.user.role)) {
-      if (pending.preferPrep && (pending.level === 'B1' || pending.level === 'B2')) {
-        setRoute({ view: 'prep', level: pending.level, tab: 'dashboard' });
-      } else {
-        setSelectedCategory('alle');
-        setSearchQuery('');
-        setOnlyExtra(pending.extraOnly);
-        setRoute({ view: 'catalog', level: pending.level });
-      }
-    }
+    applyHydratedSession(session, { navigateAfterSignIn: true });
   };
 
   const handleLogout = () => {
     hydratedUidRef.current = null;
-    setAuthToken(null);
+    void signOut(auth).catch(() => {});
     setCurrentUser(null);
     setServerDrafts({});
     setWritingEvaluations([]);
@@ -500,8 +452,7 @@ export default function App() {
     setAssignments([]);
     setPendingLevelNav(null);
     setAuthPromptMessage(null);
-    setAuthModalError(null);
-    void signOut(auth).catch(() => {});
+    setAuthInitError(null);
     if (
       route.view === 'admin' ||
       route.view === 'prep' ||
@@ -698,21 +649,21 @@ export default function App() {
       maxScore,
       lastUpdated: new Date().toISOString(),
     };
-    const nextProgressMap = {
-      ...progressMap,
+    const nextMap = {
+      ...progressMapRef.current,
       [exerciseId]: entry,
     };
-    setProgressMap(nextProgressMap);
+    setProgressMap(nextMap);
 
     if (currentUser) {
       void syncFirestoreUserProgress(currentUser.id, {
-        progressMap: nextProgressMap,
+        progressMap: nextMap,
       }).catch(() => {});
     }
   };
 
   const handleSaveWritingDraft = (exerciseId: string, text: string) => {
-    const nextDrafts = {
+    const nextDrafts: Record<string, WritingDraftEntry> = {
       ...serverDrafts,
       [exerciseId]: { exerciseId, text, updatedAt: new Date().toISOString() },
     };
@@ -735,43 +686,43 @@ export default function App() {
       reviewCount: (prev?.reviewCount ?? 0) + 1,
       lastReviewedAt: new Date().toISOString(),
     };
-    const nextVocab = { ...vocabMastery, [wordId]: nextEntry };
-    setVocabMastery(nextVocab);
+    const nextMastery = { ...vocabMastery, [wordId]: nextEntry };
+    setVocabMastery(nextMastery);
     if (currentUser) {
       void syncFirestoreUserProgress(currentUser.id, {
-        vocabMastery: nextVocab,
+        vocabMastery: nextMastery,
       }).catch(() => {});
     }
   };
 
   const handleWritingEvaluationComplete = (ev: WritingAiEvaluation) => {
-    const nextList = [ev, ...writingEvaluations.filter((x) => x.id !== ev.id)].slice(0, 30);
-    setWritingEvaluations(nextList);
+    const nextEvaluations = [ev, ...writingEvaluations.filter((x) => x.id !== ev.id)].slice(0, 30);
+    setWritingEvaluations(nextEvaluations);
     handleSaveProgress(ev.taskId, ev.estimatedPercentage, 100);
     if (currentUser) {
       void syncFirestoreUserProgress(currentUser.id, {
-        writingEvaluations: nextList,
+        writingEvaluations: nextEvaluations,
       }).catch(() => {});
     }
   };
 
   const handleSpeakingFeedbackComplete = (fb: SpeakingAiFeedback) => {
-    const nextList = [fb, ...speakingEvaluations.filter((x) => x.id !== fb.id)].slice(0, 30);
-    setSpeakingEvaluations(nextList);
+    const nextFeedback = [fb, ...speakingEvaluations.filter((x) => x.id !== fb.id)].slice(0, 30);
+    setSpeakingEvaluations(nextFeedback);
     handleSaveProgress(fb.taskId, fb.estimatedPercentage, 100);
     if (currentUser) {
       void syncFirestoreUserProgress(currentUser.id, {
-        speakingEvaluations: nextList,
+        speakingEvaluations: nextFeedback,
       }).catch(() => {});
     }
   };
 
   const handleSaveSimulation = (record: ExamSimulationRecord) => {
-    const nextHistory = [record, ...simulationHistory].slice(0, 40);
-    setSimulationHistory(nextHistory);
+    const nextSims = [record, ...simulationHistory].slice(0, 40);
+    setSimulationHistory(nextSims);
     if (currentUser) {
       void syncFirestoreUserProgress(currentUser.id, {
-        simulationHistory: nextHistory,
+        simulationHistory: nextSims,
       }).catch(() => {});
     }
   };
@@ -785,8 +736,7 @@ export default function App() {
         ? {
             ...a,
             status,
-            completedAt:
-              status === 'completed' ? new Date().toISOString() : a.completedAt,
+            completedAt: status === 'completed' ? new Date().toISOString() : a.completedAt,
           }
         : a
     );
@@ -887,20 +837,19 @@ export default function App() {
       <AuthModal
         open={authModalOpen}
         accessPrompt={authPromptMessage}
-        initialError={authModalError}
+        initialError={authInitError}
         localProgressMap={progressMap}
         onClose={() => {
           setAuthModalOpen(false);
           setPendingLevelNav(null);
           setAuthPromptMessage(null);
-          setAuthModalError(null);
+          setAuthInitError(null);
         }}
         onAuthenticated={handleAuthenticated}
       />
 
       {route.view === 'admin' && currentUser?.role === 'admin' && (
         <AdminFolderScreen
-          token={null}
           adminEmail={currentUser.email}
           adminName={currentUser.fullName}
           adminPhotoURL={currentUser.photoURL}
@@ -931,7 +880,7 @@ export default function App() {
           onOpenAuth={() => {
             setPendingLevelNav(null);
             setAuthPromptMessage(null);
-            setAuthModalError(null);
+            setAuthInitError(null);
             setAuthModalOpen(true);
           }}
           onOpenAdminFolder={() => {
@@ -960,7 +909,7 @@ export default function App() {
             onOpenAuth={() => {
               setPendingLevelNav(null);
               setAuthPromptMessage(null);
-              setAuthModalError(null);
+              setAuthInitError(null);
               setAuthModalOpen(true);
             }}
             onOpenAdminFolder={() => {
@@ -990,7 +939,7 @@ export default function App() {
                 onOpenAuth={() => {
                   setPendingLevelNav(null);
                   setAuthPromptMessage(null);
-                  setAuthModalError(null);
+                  setAuthInitError(null);
                   setAuthModalOpen(true);
                 }}
                 onOpenAdmin={() => {
@@ -1168,7 +1117,7 @@ export default function App() {
           onOpenAuth={() => {
             setPendingLevelNav(null);
             setAuthPromptMessage(null);
-            setAuthModalError(null);
+            setAuthInitError(null);
             setAuthModalOpen(true);
           }}
           onOpenAdminFolder={() => {
@@ -1204,7 +1153,7 @@ export default function App() {
             onOpenAuth={() => {
               setPendingLevelNav(null);
               setAuthPromptMessage(null);
-              setAuthModalError(null);
+              setAuthInitError(null);
               setAuthModalOpen(true);
             }}
             onOpenAdminFolder={() => {
