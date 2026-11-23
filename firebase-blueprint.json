@@ -71,8 +71,8 @@
         },
         "status": {
           "type": "string",
-          "enum": ["active", "paused"],
-          "description": "Account status managed by lecturers."
+          "enum": ["pending", "active", "paused", "rejected"],
+          "description": "Account approval status: new teilnehmer accounts start as 'pending' and require lecturer approval ('active') before login is allowed."
         },
         "notes": {
           "type": "string",
@@ -108,7 +108,7 @@
           "description": "Tasks assigned by lecturers (bounded to max 50 entries)."
         }
       },
-      "required": ["uid", "name", "email", "photoURL", "role", "createdAt", "updatedAt"]
+      "required": ["uid", "name", "email", "photoURL", "role", "status", "createdAt", "updatedAt"]
     },
     "ContactSettings": {
       "title": "ContactSettings",

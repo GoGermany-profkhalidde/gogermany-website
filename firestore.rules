@@ -79,6 +79,7 @@ service cloud.firestore {
           'email',
           'photoURL',
           'role',
+          'status',
           'createdAt',
           'updatedAt'
         ])
@@ -117,14 +118,14 @@ service cloud.firestore {
         && data.photoURL.size() <= 1024
         && (data.photoURL == '' || data.photoURL.matches('^https://.*'))
         && data.role in ['teilnehmer', 'dozent']
+        && data.status in ['pending', 'active', 'paused', 'rejected']
         && data.createdAt is timestamp
         && data.updatedAt is timestamp
         && (!('lastLoginAt' in data) || data.lastLoginAt is timestamp)
-        && (!('loginCount' in data) || (data.loginCount is int && data.loginCount >= 1 && data.loginCount <= 1000000))
+        && (!('loginCount' in data) || (data.loginCount is int && data.loginCount >= 0 && data.loginCount <= 1000000))
         && (!('targetLevel' in data) || data.targetLevel in ['A1', 'A2', 'B1', 'B2', 'C1'])
         && (!('preferredProvider' in data) || data.preferredProvider in ['telc', 'goethe', 'oesd'])
         && (!('uiLanguage' in data) || data.uiLanguage in ['de', 'ar'])
-        && (!('status' in data) || data.status in ['active', 'paused'])
         && isOptionalString(data, 'notes', 4000)
         && isOptionalMap(data, 'progressMap', 600)
         && isOptionalMap(data, 'writingDrafts', 200)
@@ -142,7 +143,9 @@ service cloud.firestore {
       // Secure List Query: Only allowlisted lecturers may list all user documents
       allow list: if isDozent();
 
-      // First-login account creation: owner creates their own verified profile with enforced role & server timestamps
+      // Registration account creation:
+      // - Normal learners ('teilnehmer') MUST start with status == 'pending' until approved by a lecturer.
+      // - Allowlisted lecturers ('dozent') start directly with status == 'active'.
       allow create: if isVerifiedEmail()
         && isValidId(uid)
         && isValidUser(incoming(), uid)
@@ -151,14 +154,13 @@ service cloud.firestore {
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time
         && (!('lastLoginAt' in incoming()) || incoming().lastLoginAt == request.time)
-        && (!('status' in incoming()) || incoming().status == 'active')
         && (!('notes' in incoming()) || incoming().notes == '')
         && (
-          incoming().role == 'teilnehmer'
-          || (incoming().role == 'dozent' && isDozent())
+          (incoming().role == 'teilnehmer' && incoming().status == 'pending')
+          || (incoming().role == 'dozent' && isDozent() && incoming().status == 'active')
         );
 
-      // Action-Based Updates: begins with validation helper, enforces immutable fields & strict affectedKeys
+      // Action-Based Updates: begins with validation helper, enforces immutable fields, approval status & strict affectedKeys
       allow update: if isVerifiedEmail()
         && isValidId(uid)
         && isValidUser(incoming(), uid)
@@ -167,9 +169,11 @@ service cloud.firestore {
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && (
-          // Action 1: Owner updates own profile metadata or learning progress (cannot change role, status, or lecturer notes)
+          // Action 1: Approved active owner updates own profile metadata or learning progress (cannot change role, status, or lecturer notes)
           (
             isOwner(uid)
+            && existing().status == 'active'
+            && incoming().status == 'active'
             && incoming().role == existing().role
             && isValidLastLoginUpdate()
             && incoming().diff(existing()).affectedKeys().hasOnly([
@@ -190,14 +194,16 @@ service cloud.firestore {
               'assignments'
             ])
           )
-          // Action 2: Owner promoted to 'dozent' if their verified email is in the Dozent allowlist
+          // Action 2: Owner promoted to 'dozent' & activated if their verified email is in the Dozent allowlist
           || (
             isOwner(uid)
             && isDozent()
             && incoming().role == 'dozent'
+            && incoming().status == 'active'
             && isValidLastLoginUpdate()
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'role',
+              'status',
               'name',
               'photoURL',
               'updatedAt',
@@ -205,7 +211,7 @@ service cloud.firestore {
               'loginCount'
             ])
           )
-          // Action 3: Lecturer updates student metadata, notes, status, progress, or assignments
+          // Action 3: Lecturer approves/rejects/pauses student accounts and updates metadata, notes, progress, or assignments
           || (
             isDozent()
             && incoming().role == existing().role

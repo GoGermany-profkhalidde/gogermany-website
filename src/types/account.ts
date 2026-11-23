@@ -12,7 +12,7 @@ import type {
 
 export type AccountRole = 'student' | 'admin';
 export type FirestoreUserRole = 'teilnehmer' | 'dozent';
-export type AccountStatus = 'active' | 'paused';
+export type AccountStatus = 'pending' | 'active' | 'paused' | 'rejected';
 
 export interface WritingDraftEntry {
   exerciseId: string;

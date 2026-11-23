@@ -2,6 +2,8 @@ import {
   Activity,
   ArrowLeft,
   BookOpen,
+  CheckCircle2,
+  Clock,
   Download,
   Eye,
   FileText,
@@ -15,6 +17,7 @@ import {
   Trash2,
   UserCheck,
   Users,
+  XCircle,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { ALL_EXERCISES } from '../data/exercises';
@@ -228,12 +231,46 @@ export function AdminFolderScreen({
       });
       if (updated) {
         setDetail(updated);
+        setEditStatus(updated.status);
       }
       setFeedback('Teilnehmerakte in Firestore gespeichert.');
       await loadList();
     } catch (err) {
       setError(
         err instanceof Error ? err.message : 'Speichern fehlgeschlagen.'
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleQuickStatusChange = async (
+    studentId: string,
+    nextStatus: AccountStatus,
+    studentName: string
+  ) => {
+    setSaving(true);
+    setError(null);
+    setFeedback(null);
+    try {
+      const updated = await updateFirestoreStudentByDozent(studentId, {
+        status: nextStatus,
+      });
+      if (updated && detail?.id === studentId) {
+        setDetail(updated);
+        setEditStatus(updated.status);
+      }
+      setFeedback(
+        nextStatus === 'active'
+          ? `Registrierung von ${studentName} wurde bestätigt und für den Login freigeschaltet.`
+          : nextStatus === 'rejected'
+            ? `Registrierung von ${studentName} wurde abgelehnt.`
+            : `Kontostatus von ${studentName} wurde aktualisiert.`
+      );
+      await loadList();
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : 'Status konnte nicht aktualisiert werden.'
       );
     } finally {
       setSaving(false);
@@ -357,9 +394,37 @@ export function AdminFolderScreen({
     );
   });
 
+  const pendingCount = students.filter((s) => s.status === 'pending').length;
   const activeCount = students.filter((s) => s.status === 'active').length;
   const pausedCount = students.filter((s) => s.status === 'paused').length;
-  const totalStudentLogins = students.reduce((acc, s) => acc + (s.loginCount ?? 1), 0);
+  const rejectedCount = students.filter((s) => s.status === 'rejected').length;
+  const totalStudentLogins = students.reduce((acc, s) => acc + (s.loginCount ?? 0), 0);
+
+  const getStatusLabel = (status: AccountStatus) => {
+    switch (status) {
+      case 'pending':
+        return 'Wartend';
+      case 'active':
+        return 'Freigeschaltet';
+      case 'paused':
+        return 'Pausiert';
+      case 'rejected':
+        return 'Abgelehnt';
+    }
+  };
+
+  const getStatusBadgeClasses = (status: AccountStatus) => {
+    switch (status) {
+      case 'pending':
+        return 'bg-amber-100 text-amber-900 border border-amber-300';
+      case 'active':
+        return 'bg-emerald-100 text-emerald-800 border border-emerald-200';
+      case 'paused':
+        return 'bg-slate-100 text-slate-700 border border-slate-200';
+      case 'rejected':
+        return 'bg-red-100 text-[#C81E1E] border border-red-200';
+    }
+  };
 
   const summaryVisits = activity?.summary.totalVisits ?? publicSummary.totalVisits;
   const summaryUnique = activity?.summary.uniqueVisitors ?? publicSummary.uniqueVisitors;
@@ -479,7 +544,7 @@ export function AdminFolderScreen({
               <div>
                 <p className="text-xs text-slate-300">Teilnehmer</p>
                 <p className="font-mono text-base font-semibold text-white tabular-nums">
-                  {students.length} ({activeCount} aktiv · {pausedCount} pausiert)
+                  {students.length} ({pendingCount} wartend · {activeCount} aktiv · {pausedCount + rejectedCount} gesperrt)
                 </p>
               </div>
             </div>
@@ -589,10 +654,30 @@ export function AdminFolderScreen({
                   onChange={(e) => setStatusFilter(e.target.value as AccountStatus | 'alle')}
                   className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 focus:border-[#162647] focus:outline-none"
                 >
-                  <option value="alle">Alle Status</option>
-                  <option value="active">Aktiv</option>
-                  <option value="paused">Pausiert</option>
+                  <option value="alle">Alle Status ({students.length})</option>
+                  <option value="pending">Wartend auf Freigabe ({pendingCount})</option>
+                  <option value="active">Freigeschaltet / Aktiv ({activeCount})</option>
+                  <option value="paused">Pausiert ({pausedCount})</option>
+                  <option value="rejected">Abgelehnt ({rejectedCount})</option>
                 </select>
+
+                {pendingCount > 0 && (
+                  <button
+                    type="button"
+                    data-testid="filter-pending-btn"
+                    onClick={() =>
+                      setStatusFilter((prev) => (prev === 'pending' ? 'alle' : 'pending'))
+                    }
+                    className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-bold transition-colors ${
+                      statusFilter === 'pending'
+                        ? 'border-amber-600 bg-amber-500 text-white'
+                        : 'border-amber-300 bg-amber-50 text-amber-950 hover:bg-amber-100'
+                    }`}
+                  >
+                    <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{pendingCount} warten auf Bestätigung</span>
+                  </button>
+                )}
               </div>
 
               <div className="relative w-full lg:max-w-xs">
@@ -891,18 +976,16 @@ export function AdminFolderScreen({
                           </span>
                         </div>
 
-                        <div className="mt-2 flex items-center justify-between text-xs text-slate-500 tabular-nums">
+                        <div className="mt-2 flex items-center justify-between gap-2 text-xs text-slate-500 tabular-nums">
                           <span>
-                            {s.completedCount} erledigt · {s.draftCount} Texte · {s.loginCount ?? 1}× Login
+                            {s.completedCount} erledigt · {s.draftCount} Texte · {s.loginCount ?? 0}× Login
                           </span>
                           <span
-                            className={
-                              s.status === 'active'
-                                ? 'font-semibold text-emerald-700'
-                                : 'font-semibold text-[#C81E1E]'
-                            }
+                            className={`inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-bold ${getStatusBadgeClasses(
+                              s.status
+                            )}`}
                           >
-                            {s.status === 'active' ? 'Aktiv' : 'Pausiert'}
+                            {getStatusLabel(s.status)}
                           </span>
                         </div>
                       </button>
@@ -974,6 +1057,62 @@ export function AdminFolderScreen({
                     </div>
                   </div>
 
+                  {/* Admin Approval Action Bar for Pending / Unapproved Registrations */}
+                  {detail.status !== 'active' && (
+                    <div
+                      data-testid="admin-approval-box"
+                      className={`flex flex-col gap-3 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between ${
+                        detail.status === 'pending'
+                          ? 'border-amber-300 bg-amber-50 text-amber-950'
+                          : 'border-slate-200 bg-slate-50 text-slate-900'
+                      }`}
+                    >
+                      <div className="space-y-0.5">
+                        <p className="flex items-center gap-1.5 text-xs font-bold">
+                          <Clock className="h-4 w-4 text-amber-700 shrink-0" aria-hidden="true" />
+                          <span>
+                            {detail.status === 'pending'
+                              ? 'Neue Registrierung wartet auf deine Bestätigung'
+                              : detail.status === 'rejected'
+                                ? 'Registrierung aktuell abgelehnt'
+                                : 'Konto aktuell pausiert'}
+                          </span>
+                        </p>
+                        <p className="text-xs opacity-85">
+                          Erst nach deiner Bestätigung kann sich dieser Benutzer in sein GoGermany-Konto einloggen.
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          data-testid="admin-approve-student-btn"
+                          disabled={saving}
+                          onClick={() =>
+                            void handleQuickStatusChange(detail.id, 'active', detail.fullName)
+                          }
+                          className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white shadow-xs transition-colors hover:bg-emerald-700 disabled:opacity-60"
+                        >
+                          <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Bestätigen &amp; freischalten</span>
+                        </button>
+                        {detail.status !== 'rejected' && (
+                          <button
+                            type="button"
+                            data-testid="admin-reject-student-btn"
+                            disabled={saving}
+                            onClick={() =>
+                              void handleQuickStatusChange(detail.id, 'rejected', detail.fullName)
+                            }
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 py-2 text-xs font-semibold text-[#C81E1E] transition-colors hover:bg-red-50 disabled:opacity-60"
+                          >
+                            <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>Ablehnen</span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
                   {/* Editable Profile Fields */}
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                     <div>
@@ -1026,8 +1165,10 @@ export function AdminFolderScreen({
                         onChange={(e) => setEditStatus(e.target.value as AccountStatus)}
                         className="mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 focus:border-[#162647] focus:bg-white focus:outline-none"
                       >
-                        <option value="active">Aktiv</option>
+                        <option value="pending">Wartend auf Freigabe</option>
+                        <option value="active">Freigeschaltet (Aktiv)</option>
                         <option value="paused">Pausiert</option>
+                        <option value="rejected">Abgelehnt</option>
                       </select>
                     </div>
                   </div>

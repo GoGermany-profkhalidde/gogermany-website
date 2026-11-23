@@ -1,11 +1,14 @@
-import { signInWithPopup, signInWithRedirect } from 'firebase/auth';
+import { signInWithPopup, signInWithRedirect, signOut } from 'firebase/auth';
 import {
+  AlertCircle,
   Check,
   CheckCircle2,
+  Clock,
   Copy,
   ExternalLink,
   Lock,
   LogIn,
+  ShieldCheck,
   UserPlus,
   X,
 } from 'lucide-react';
@@ -18,18 +21,26 @@ import type {
   UiLanguage,
 } from '../types/exam';
 import {
+  getAccountAccessMessage,
   mapFirebaseAuthError,
   normalizeRegistrationPreferences,
+  type BlockedAuthReason,
   type RegistrationPreferences,
 } from '../utils/firebaseAuthHelpers';
 import {
-  ensureFirestoreUserDocument,
+  authenticateFirestoreUserWithApproval,
   type HydratedFirebaseSession,
 } from '../utils/firebaseUserService';
 
 export type AuthModalMode = 'register' | 'login';
 
 export const PENDING_REG_PREFS_STORAGE_KEY = 'gogermany-pending-reg-prefs-v1';
+export const PENDING_AUTH_MODE_STORAGE_KEY = 'gogermany-pending-auth-mode-v1';
+
+export interface AuthStatusNotice {
+  reason: BlockedAuthReason;
+  email?: string;
+}
 
 interface AuthModalProps {
   open: boolean;
@@ -38,7 +49,10 @@ interface AuthModalProps {
   defaultProvider?: ExamProvider;
   accessPrompt?: string | null;
   initialError?: string | null;
+  initialStatusNotice?: AuthStatusNotice | null;
   localProgressMap: Record<string, ExerciseProgress>;
+  onAuthFlowStart?: () => void;
+  onAuthFlowEnd?: () => void;
   onClose: () => void;
   onAuthenticated: (session: HydratedFirebaseSession) => void;
 }
@@ -80,7 +94,10 @@ export function AuthModal({
   defaultProvider = 'telc',
   accessPrompt,
   initialError,
+  initialStatusNotice = null,
   localProgressMap,
+  onAuthFlowStart,
+  onAuthFlowEnd,
   onClose,
   onAuthenticated,
 }: AuthModalProps) {
@@ -91,6 +108,7 @@ export function AuthModal({
   const [preferredLang, setPreferredLang] = useState<UiLanguage>(lang);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [statusNotice, setStatusNotice] = useState<AuthStatusNotice | null>(initialStatusNotice);
   const [unauthorizedDomain, setUnauthorizedDomain] = useState<string | null>(null);
   const [copiedDomain, setCopiedDomain] = useState(false);
 
@@ -106,10 +124,11 @@ export function AuthModal({
     setPreferredProvider(defaultProvider);
     setPreferredLang(lang);
     setError(initialError || null);
+    setStatusNotice(initialStatusNotice || null);
     setUnauthorizedDomain(null);
     setCopiedDomain(false);
     setLoading(false);
-  }, [open, initialMode, initialError, defaultProvider, lang]);
+  }, [open, initialMode, initialError, initialStatusNotice, defaultProvider, lang]);
 
   useEffect(() => {
     if (!open) return;
@@ -147,20 +166,33 @@ export function AuthModal({
 
   const handleGoogleContinue = async () => {
     setError(null);
+    setStatusNotice(null);
     setUnauthorizedDomain(null);
     setCopiedDomain(false);
     setLoading(true);
     const prefs = buildRegistrationPrefs();
+    onAuthFlowStart?.();
 
     try {
       const credential = await signInWithPopup(auth, googleProvider);
-      const session = await ensureFirestoreUserDocument(
-        credential.user,
+      const result = await authenticateFirestoreUserWithApproval(credential.user, {
+        mode,
         localProgressMap,
-        prefs
-      );
-      onAuthenticated(session);
-      onClose();
+        registrationPrefs: prefs,
+      });
+
+      if (result.outcome === 'approved') {
+        onAuthenticated(result.session);
+        onClose();
+        return;
+      }
+
+      // Account is not yet approved or not registered -> sign out immediately so no unapproved session remains
+      await signOut(auth).catch(() => {});
+      setStatusNotice({
+        reason: result.outcome,
+        email: result.email,
+      });
     } catch (err) {
       const mapped = mapFirebaseAuthError(err);
       setError(mapped.message);
@@ -170,15 +202,18 @@ export function AuthModal({
 
       if (mapped.shouldFallbackToRedirect) {
         try {
-          if (prefs) {
-            try {
+          try {
+            sessionStorage.setItem(PENDING_AUTH_MODE_STORAGE_KEY, mode);
+            if (prefs) {
               sessionStorage.setItem(
                 PENDING_REG_PREFS_STORAGE_KEY,
                 JSON.stringify(prefs)
               );
-            } catch {
-              // ignore storage failures
+            } else {
+              sessionStorage.removeItem(PENDING_REG_PREFS_STORAGE_KEY);
             }
+          } catch {
+            // ignore storage failures
           }
           await signInWithRedirect(auth, googleProvider);
           return;
@@ -191,9 +226,14 @@ export function AuthModal({
         }
       }
     } finally {
+      onAuthFlowEnd?.();
       setLoading(false);
     }
   };
+
+  const resolvedNoticeContent = statusNotice
+    ? getAccountAccessMessage(statusNotice.reason, lang)
+    : null;
 
   return (
     <div
@@ -251,6 +291,7 @@ export function AuthModal({
             onClick={() => {
               setMode('register');
               setError(null);
+              setStatusNotice(null);
             }}
             className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-bold transition ${
               mode === 'register'
@@ -269,6 +310,7 @@ export function AuthModal({
             onClick={() => {
               setMode('login');
               setError(null);
+              setStatusNotice(null);
             }}
             className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-bold transition ${
               mode === 'login'
@@ -281,13 +323,87 @@ export function AuthModal({
           </button>
         </div>
 
+        {/* Approval / Pending / Not-Registered Status Banner */}
+        {statusNotice && resolvedNoticeContent && (
+          <div
+            role="status"
+            data-testid="auth-approval-status-banner"
+            className={`mt-4 rounded-xl border p-4 text-xs leading-relaxed ${
+              statusNotice.reason === 'pending_new'
+                ? 'border-emerald-200 bg-emerald-50 text-emerald-950'
+                : statusNotice.reason === 'rejected'
+                  ? 'border-red-200 bg-red-50 text-red-950'
+                  : 'border-amber-200 bg-amber-50 text-amber-950'
+            }`}
+          >
+            <div className="flex items-start gap-2.5">
+              {statusNotice.reason === 'pending_new' ? (
+                <CheckCircle2
+                  className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600"
+                  aria-hidden="true"
+                />
+              ) : statusNotice.reason === 'pending_existing' ? (
+                <Clock
+                  className="mt-0.5 h-4 w-4 shrink-0 text-amber-600"
+                  aria-hidden="true"
+                />
+              ) : (
+                <AlertCircle
+                  className="mt-0.5 h-4 w-4 shrink-0 text-[#C81E1E]"
+                  aria-hidden="true"
+                />
+              )}
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <p className="font-bold">{resolvedNoticeContent.title}</p>
+                <p>{resolvedNoticeContent.body}</p>
+                {statusNotice.email && (
+                  <p className="font-mono text-[11px] opacity-80">
+                    {statusNotice.email}
+                  </p>
+                )}
+
+                {statusNotice.reason === 'not_registered' && (
+                  <button
+                    type="button"
+                    data-testid="switch-to-register-btn"
+                    onClick={() => {
+                      setMode('register');
+                      setStatusNotice(null);
+                      setError(null);
+                    }}
+                    className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-[#0B1426] px-3 py-1.5 text-[11px] font-bold text-white transition hover:bg-[#132240]"
+                  >
+                    <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>
+                      {isAr ? 'الانتقال إلى إنشاء حساب' : 'Jetzt zuerst registrieren'}
+                    </span>
+                  </button>
+                )}
+
+                {(statusNotice.reason === 'pending_new' ||
+                  statusNotice.reason === 'pending_existing') && (
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-current/20 bg-white/80 px-3 py-1.5 text-[11px] font-bold transition hover:bg-white"
+                  >
+                    <span>
+                      {isAr ? 'مواصلة التعلم مجاناً الآن' : 'Weiter frei lernen'}
+                    </span>
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Registration Preferences (only in Register tab) */}
         {mode === 'register' ? (
           <div className="mt-4 space-y-3.5" data-testid="registration-form-fields">
             <p className="text-xs leading-relaxed text-slate-600">
               {isAr
-                ? 'سجّل مجاناً بحساب Google لحفظ تقدمك في جميع المستويات (A1–C2) ومزامنة تمارينك عبر جميع أجهزتك.'
-                : 'Erstelle dein kostenloses GoGermany-Konto mit Google (Gmail), um deinen Lernfortschritt für alle Niveaus dauerhaft geräteübergreifend zu speichern.'}
+                ? 'سجّل مجاناً بحساب Google لحفظ تقدمك في جميع المستويات (A1–C2). بعد التسجيل يراجع الأستاذ خالد حسابك ويؤكده لتفعيل تسجيل الدخول.'
+                : 'Erstelle dein kostenloses GoGermany-Konto mit Google (Gmail). Nach deiner Registrierung bestätigt Prof. Khalid dein Konto – anschließend ist der Login für dich freigeschaltet.'}
             </p>
 
             {/* Optional Display Name */}
@@ -390,31 +506,47 @@ export function AuthModal({
               </div>
             </div>
 
-            <div className="rounded-lg bg-slate-50 border border-slate-200 px-3 py-2 text-[11px] text-slate-600 space-y-1">
-              <p className="flex items-center gap-1.5 font-medium text-slate-800">
-                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" aria-hidden="true" />
+            <div
+              data-testid="register-approval-steps"
+              className="rounded-lg bg-slate-50 border border-slate-200 px-3 py-2.5 text-[11px] text-slate-700 space-y-1.5"
+            >
+              <p className="flex items-start gap-1.5 font-semibold text-[#0B1426]">
+                <ShieldCheck className="mt-0.5 h-3.5 w-3.5 text-[#C81E1E] shrink-0" aria-hidden="true" />
                 <span>
                   {isAr
-                    ? 'جميع المستويات A1–C2 مجانية ومفتوحة بالكامل'
-                    : 'Alle Inhalte A1–C2 bleiben 100 % kostenlos & offen'}
+                    ? 'خطوات التفعيل: 1. التسجيل عبر Google ← 2. تأكيد المشرف (الأستاذ خالد) ← 3. تسجيل الدخول متاح.'
+                    : 'Ablauf: 1. Mit Google registrieren → 2. Bestätigung durch den Admin (Prof. Khalid) → 3. Login freigeschaltet.'}
                 </span>
               </p>
-              <p className="flex items-center gap-1.5">
+              <p className="flex items-center gap-1.5 text-slate-600">
                 <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" aria-hidden="true" />
                 <span>
                   {isAr
-                    ? 'يُحفظ تقدمك تلقائياً في حسابك السحابي'
-                    : 'Dein aktueller Lernstand wird direkt ins Konto übernommen'}
+                    ? 'جميع المستويات A1–C2 مجانية ومفتوحة بالكامل أثناء الانتظار'
+                    : 'Alle Lerninhalte A1–C2 bleiben auch während der Freigabe frei zugänglich'}
                 </span>
               </p>
             </div>
           </div>
         ) : (
-          <p className="mt-4 text-sm leading-relaxed text-slate-600">
-            {isAr
-              ? 'سجّل الدخول بحساب Google (Gmail) الخاص بك لاستعادة تقدمك ومواصلة التعلم على أي جهاز.'
-              : 'Melde dich einfach und sicher mit deinem Google-Konto (Gmail) an, um deinen gespeicherten Lernfortschritt sofort zu laden.'}
-          </p>
+          <div className="mt-4 space-y-3" data-testid="login-approval-info">
+            <p className="text-sm leading-relaxed text-slate-600">
+              {isAr
+                ? 'سجّل الدخول بحساب Google (Gmail) الخاص بك لاستعادة تقدمك ومزامنة ملفك الشخصي.'
+                : 'Melde dich mit deinem Google-Konto (Gmail) an, um deinen gespeicherten Lernfortschritt und dein Profil zu laden.'}
+            </p>
+            <div className="rounded-lg border border-amber-200 bg-amber-50/80 px-3 py-2.5 text-xs leading-relaxed text-amber-950 flex items-start gap-2">
+              <ShieldCheck
+                className="mt-0.5 h-4 w-4 shrink-0 text-amber-700"
+                aria-hidden="true"
+              />
+              <span>
+                {isAr
+                  ? 'ملاحظة: تسجيل الدخول يعمل فقط بعد إتمام التسجيل وموافقة المشرف (الأستاذ خالد).'
+                  : 'Hinweis: Der Login ist erst nach erfolgreicher Registrierung und Bestätigung durch den Admin (Prof. Khalid) möglich.'}
+              </span>
+            </div>
+          </div>
         )}
 
         {accessPrompt && (
@@ -498,8 +630,8 @@ export function AuthModal({
                   : 'Verbindung mit Google läuft...'
                 : mode === 'register'
                   ? isAr
-                    ? 'إنشاء الحساب مجاناً عبر Google'
-                    : 'Kostenlos mit Google registrieren'
+                    ? 'إرسال التسجيل عبر Google'
+                    : 'Mit Google registrieren'
                   : isAr
                     ? 'تسجيل الدخول عبر Google'
                     : 'Mit Google anmelden'}
@@ -507,10 +639,27 @@ export function AuthModal({
           </button>
         </div>
 
+        {mode === 'login' && (
+          <p className="mt-3 text-center text-xs text-slate-600">
+            {isAr ? 'ليس لديك حساب بعد؟ ' : 'Noch nicht registriert? '}
+            <button
+              type="button"
+              onClick={() => {
+                setMode('register');
+                setError(null);
+                setStatusNotice(null);
+              }}
+              className="font-bold text-[#C81E1E] underline underline-offset-2 hover:text-[#0B1426]"
+            >
+              {isAr ? 'سجّل أولاً هنا' : 'Zuerst hier registrieren'}
+            </button>
+          </p>
+        )}
+
         <p className="mt-4 text-center text-[11px] leading-relaxed text-slate-500">
           {isAr
-            ? 'محمي عبر Firebase Authentication · لا حاجة لكلمة مرور منفصلة.'
-            : 'Geschützt durch Firebase Authentication · Kein separates Passwort erforderlich.'}
+            ? 'محمي عبر Firebase Authentication · تفعيل الحساب بعد موافقة المشرف.'
+            : 'Geschützt durch Firebase Authentication · Freischaltung nach Admin-Bestätigung.'}
         </p>
       </div>
     </div>

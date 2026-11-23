@@ -29,6 +29,7 @@ import type {
   WritingAiEvaluation,
 } from '../types/exam';
 import {
+  evaluateAccountLoginAccess,
   isDozentEmail,
   normalizeAuthEmail,
   normalizeRegistrationPreferences,
@@ -38,6 +39,7 @@ import {
   toStudentRecord,
   toStudentSummary,
   toUserProfile,
+  type AuthFlowMode,
   type FirestoreUserDocumentData,
   type RegistrationPreferences,
 } from './firebaseAuthHelpers';
@@ -54,6 +56,14 @@ export interface HydratedFirebaseSession {
   assignments: StudentAssignment[];
 }
 
+export type AuthApprovalResult =
+  | { outcome: 'approved'; session: HydratedFirebaseSession }
+  | { outcome: 'pending_new'; email: string; displayName: string }
+  | { outcome: 'pending_existing'; email: string; displayName: string }
+  | { outcome: 'not_registered'; email: string }
+  | { outcome: 'paused'; email: string }
+  | { outcome: 'rejected'; email: string };
+
 function capRecordEntries<T>(
   input: Record<string, T> | undefined,
   maxEntries: number
@@ -64,16 +74,20 @@ function capRecordEntries<T>(
 }
 
 /**
- * Ensures `users/{uid}` exists in Firestore upon Google Sign-In.
- * - First login: creates the document with `uid`, `name`, `email`, `photoURL`,
- *   `role` (`"dozent"` for allowlisted emails, otherwise `"teilnehmer"`), and `createdAt`.
- * - Subsequent logins: refreshes profile photo/name & `lastLoginAt` and loads saved progress.
+ * Enforces the two-step GoGermany registration & admin confirmation workflow:
+ * - `mode: 'register'`: creates a new learner document with `status: 'pending'` (requires Admin approval before login).
+ * - `mode: 'login'` / `'session-restore'`: rejects unregistered users (`not_registered`) and unapproved users
+ *   (`pending_existing`, `paused`, `rejected`). Only `status: 'active'` (or allowlisted Dozent) may sign in.
  */
-export async function ensureFirestoreUserDocument(
+export async function authenticateFirestoreUserWithApproval(
   firebaseUser: FirebaseUser,
-  localProgressMap?: Record<string, ExerciseProgress>,
-  registrationPrefs?: RegistrationPreferences | null
-): Promise<HydratedFirebaseSession> {
+  options: {
+    mode: AuthFlowMode;
+    localProgressMap?: Record<string, ExerciseProgress>;
+    registrationPrefs?: RegistrationPreferences | null;
+  }
+): Promise<AuthApprovalResult> {
+  const { mode, localProgressMap, registrationPrefs } = options;
   const uid = firebaseUser.uid;
   const userPath = `users/${uid}`;
   const userRef = doc(db, 'users', uid);
@@ -89,6 +103,7 @@ export async function ensureFirestoreUserDocument(
       ? normalizedPrefs.displayName
       : googleName;
   const photoURL = sanitizePhotoUrl(firebaseUser.photoURL);
+  const isDozent = isDozentEmail(email);
   const computedRole = resolveFirebaseUserRole(email);
 
   let snap;
@@ -98,27 +113,53 @@ export async function ensureFirestoreUserDocument(
     handleFirestoreError(error, OperationType.GET, userPath);
   }
 
-  if (!snap.exists()) {
+  const existing = snap.exists() ? (snap.data() as FirestoreUserDocumentData) : null;
+  const decision = evaluateAccountLoginAccess({
+    exists: snap.exists(),
+    status: existing?.status,
+    isDozent,
+    mode,
+  });
+
+  if (decision === 'not_registered') {
+    return { outcome: 'not_registered', email };
+  }
+
+  if (decision === 'pending_approval') {
+    return {
+      outcome: 'pending_existing',
+      email,
+      displayName: existing?.name ? sanitizeUserName(existing.name, email) : chosenName,
+    };
+  }
+
+  if (decision === 'paused') {
+    return { outcome: 'paused', email };
+  }
+
+  if (decision === 'rejected') {
+    return { outcome: 'rejected', email };
+  }
+
+  if (decision === 'create_pending') {
     const initialProgress = capRecordEntries(localProgressMap, 600);
-    const initialLevel: ExamLevel =
-      normalizedPrefs?.targetLevel ?? (computedRole === 'dozent' ? 'C1' : 'A1');
+    const initialLevel: ExamLevel = normalizedPrefs?.targetLevel ?? 'A1';
     const initialProvider: ExamProvider = normalizedPrefs?.preferredProvider ?? 'telc';
     const initialLang: UiLanguage = normalizedPrefs?.uiLanguage ?? 'de';
 
-    const newDoc = {
+    const pendingDoc = {
       uid,
       name: chosenName,
       email,
       photoURL,
-      role: computedRole,
+      role: 'teilnehmer' as const,
+      status: 'pending' as AccountStatus,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
-      lastLoginAt: serverTimestamp(),
-      loginCount: 1,
+      loginCount: 0,
       targetLevel: initialLevel,
       preferredProvider: initialProvider,
       uiLanguage: initialLang,
-      status: 'active' as AccountStatus,
       notes: '',
       progressMap: initialProgress,
       writingDrafts: {},
@@ -130,22 +171,35 @@ export async function ensureFirestoreUserDocument(
     };
 
     try {
-      await setDoc(userRef, newDoc);
+      await setDoc(userRef, pendingDoc);
     } catch (error) {
       handleFirestoreError(error, OperationType.CREATE, userPath);
     }
 
-    const nowIso = new Date().toISOString();
-    const hydratedData: FirestoreUserDocumentData = {
-      ...newDoc,
-      createdAt: nowIso,
-      updatedAt: nowIso,
-      lastLoginAt: nowIso,
-    };
-
     return {
-      user: toUserProfile(hydratedData),
-      isNewAccount: true,
+      outcome: 'pending_new',
+      email,
+      displayName: chosenName,
+    };
+  }
+
+  if (decision === 'create_dozent_active') {
+    const initialProgress = capRecordEntries(localProgressMap, 600);
+    const newDozentDoc = {
+      uid,
+      name: chosenName,
+      email,
+      photoURL,
+      role: computedRole,
+      status: 'active' as AccountStatus,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+      lastLoginAt: serverTimestamp(),
+      loginCount: 1,
+      targetLevel: (normalizedPrefs?.targetLevel ?? 'C1') as ExamLevel,
+      preferredProvider: (normalizedPrefs?.preferredProvider ?? 'telc') as ExamProvider,
+      uiLanguage: (normalizedPrefs?.uiLanguage ?? 'de') as UiLanguage,
+      notes: '',
       progressMap: initialProgress,
       writingDrafts: {},
       vocabMastery: {},
@@ -154,31 +208,62 @@ export async function ensureFirestoreUserDocument(
       simulationHistory: [],
       assignments: [],
     };
+
+    try {
+      await setDoc(userRef, newDozentDoc);
+    } catch (error) {
+      handleFirestoreError(error, OperationType.CREATE, userPath);
+    }
+
+    const nowIso = new Date().toISOString();
+    const hydratedData: FirestoreUserDocumentData = {
+      ...newDozentDoc,
+      createdAt: nowIso,
+      updatedAt: nowIso,
+      lastLoginAt: nowIso,
+    };
+
+    return {
+      outcome: 'approved',
+      session: {
+        user: toUserProfile(hydratedData),
+        isNewAccount: true,
+        progressMap: initialProgress,
+        writingDrafts: {},
+        vocabMastery: {},
+        writingEvaluations: [],
+        speakingEvaluations: [],
+        simulationHistory: [],
+        assignments: [],
+      },
+    };
   }
 
-  const existing = snap.data() as FirestoreUserDocumentData;
+  // decision === 'allow' (existing approved active learner OR existing allowlisted Dozent)
+  const existingData = existing as FirestoreUserDocumentData;
   const nextLoginCount =
-    typeof existing.loginCount === 'number' && existing.loginCount >= 1
-      ? Math.min(existing.loginCount + 1, 1000000)
+    typeof existingData.loginCount === 'number' && existingData.loginCount >= 0
+      ? Math.min(existingData.loginCount + 1, 1000000)
       : 1;
 
-  // Keep user's saved custom name unless they explicitly entered a new name during registration
   const resolvedName =
     normalizedPrefs && normalizedPrefs.displayName.length > 0
       ? normalizedPrefs.displayName
-      : existing.name && existing.name.trim().length > 0
-        ? sanitizeUserName(existing.name, email)
+      : existingData.name && existingData.name.trim().length > 0
+        ? sanitizeUserName(existingData.name, email)
         : googleName;
 
-  const shouldPromoteToDozent = isDozentEmail(email) && existing.role !== 'dozent';
+  const shouldPromoteToDozent =
+    isDozent && (existingData.role !== 'dozent' || existingData.status !== 'active');
   const mergedProgress =
     localProgressMap && Object.keys(localProgressMap).length > 0 && !shouldPromoteToDozent
-      ? capRecordEntries({ ...(existing.progressMap ?? {}), ...localProgressMap }, 600)
-      : existing.progressMap ?? {};
+      ? capRecordEntries({ ...(existingData.progressMap ?? {}), ...localProgressMap }, 600)
+      : existingData.progressMap ?? {};
 
   const updatePayload: Record<string, unknown> = shouldPromoteToDozent
     ? {
         role: 'dozent',
+        status: 'active',
         name: resolvedName,
         photoURL,
         updatedAt: serverTimestamp(),
@@ -203,32 +288,36 @@ export async function ensureFirestoreUserDocument(
   }
 
   const hydrated: FirestoreUserDocumentData = {
-    ...existing,
+    ...existingData,
     uid,
     name: resolvedName,
-    email: existing.email || email,
+    email: existingData.email || email,
     photoURL,
-    role: shouldPromoteToDozent ? 'dozent' : existing.role,
+    role: shouldPromoteToDozent ? 'dozent' : existingData.role,
+    status: shouldPromoteToDozent ? 'active' : existingData.status,
     loginCount: nextLoginCount,
     progressMap: mergedProgress,
   };
 
   return {
-    user: toUserProfile(hydrated),
-    isNewAccount: false,
-    progressMap: hydrated.progressMap ?? {},
-    writingDrafts: hydrated.writingDrafts ?? {},
-    vocabMastery: hydrated.vocabMastery ?? {},
-    writingEvaluations: Array.isArray(hydrated.writingEvaluations)
-      ? hydrated.writingEvaluations
-      : [],
-    speakingEvaluations: Array.isArray(hydrated.speakingEvaluations)
-      ? hydrated.speakingEvaluations
-      : [],
-    simulationHistory: Array.isArray(hydrated.simulationHistory)
-      ? hydrated.simulationHistory
-      : [],
-    assignments: Array.isArray(hydrated.assignments) ? hydrated.assignments : [],
+    outcome: 'approved',
+    session: {
+      user: toUserProfile(hydrated),
+      isNewAccount: false,
+      progressMap: hydrated.progressMap ?? {},
+      writingDrafts: hydrated.writingDrafts ?? {},
+      vocabMastery: hydrated.vocabMastery ?? {},
+      writingEvaluations: Array.isArray(hydrated.writingEvaluations)
+        ? hydrated.writingEvaluations
+        : [],
+      speakingEvaluations: Array.isArray(hydrated.speakingEvaluations)
+        ? hydrated.speakingEvaluations
+        : [],
+      simulationHistory: Array.isArray(hydrated.simulationHistory)
+        ? hydrated.simulationHistory
+        : [],
+      assignments: Array.isArray(hydrated.assignments) ? hydrated.assignments : [],
+    },
   };
 }
 
@@ -334,7 +423,17 @@ export async function fetchFirestoreStudentsForDozent(): Promise<StudentSummary[
         summaries.push(toStudentSummary({ ...data, uid: data.uid || docSnap.id }));
       }
     });
-    summaries.sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
+    const statusRank: Record<AccountStatus, number> = {
+      pending: 0,
+      active: 1,
+      paused: 2,
+      rejected: 3,
+    };
+    summaries.sort((a, b) => {
+      const rankDiff = (statusRank[a.status] ?? 9) - (statusRank[b.status] ?? 9);
+      if (rankDiff !== 0) return rankDiff;
+      return (b.updatedAt || b.createdAt || '').localeCompare(a.updatedAt || a.createdAt || '');
+    });
     return summaries;
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, usersPath);

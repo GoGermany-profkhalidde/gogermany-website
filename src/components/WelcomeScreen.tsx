@@ -530,21 +530,21 @@ export function WelcomeScreen({
                   </h2>
                   <p className="text-xs sm:text-sm leading-relaxed text-slate-300">
                     {lang === 'ar'
-                      ? 'التعلم مفتوح للجميع دون قيود، ومع حسابك الشخصي يُحفظ تقدمك وتمارينك وهدفك الامتحاني تلقائياً على جميع أجهزتك.'
-                      : 'Alle Lerninhalte A1–C2 bleiben frei zugänglich. Mit deinem kostenlosen Benutzerkonto werden dein Lernfortschritt, dein Zielniveau und deine gespeicherten Entwürfe dauerhaft auf allen Geräten synchronisiert.'}
+                      ? 'التعلم مفتوح للجميع دون قيود، وبعد التسجيل يراجع الأستاذ خالد حسابك ويؤكده لتفعيل تسجيل الدخول وحفظ تقدمك تلقائياً على جميع أجهزتك.'
+                      : 'Alle Lerninhalte A1–C2 bleiben frei zugänglich. Nach deiner Registrierung bestätigt Prof. Khalid dein Konto – danach kannst du dich jederzeit anmelden und deinen Fortschritt geräteübergreifend speichern.'}
                   </p>
                   <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 pt-1 text-xs text-slate-200">
                     <span className="inline-flex items-center gap-1.5">
                       <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400 shrink-0" aria-hidden="true" />
-                      <span>{lang === 'ar' ? 'حفظ التقدم سحابياً' : 'Fortschritt dauerhaft speichern'}</span>
+                      <span>{lang === 'ar' ? '1. تسجيل مجاني عبر Google' : '1. Kostenlos registrieren'}</span>
                     </span>
                     <span className="inline-flex items-center gap-1.5">
                       <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400 shrink-0" aria-hidden="true" />
-                      <span>{lang === 'ar' ? 'ملف شخصي ومستوى مستهدف' : 'Persönliches Zielniveau & Profil'}</span>
+                      <span>{lang === 'ar' ? '2. تأكيد المشرف (الأستاذ خالد)' : '2. Bestätigung durch den Admin'}</span>
                     </span>
                     <span className="inline-flex items-center gap-1.5">
                       <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400 shrink-0" aria-hidden="true" />
-                      <span>{lang === 'ar' ? 'تسجيل آمن بنقرة واحدة عبر Google' : 'Sicher mit Google (ohne extra Passwort)'}</span>
+                      <span>{lang === 'ar' ? '3. تسجيل الدخول وحفظ التقدم' : '3. Einloggen & Fortschritt speichern'}</span>
                     </span>
                   </div>
                 </div>

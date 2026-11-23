@@ -2,9 +2,12 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   ALLOWED_DOZENT_EMAILS,
+  evaluateAccountLoginAccess,
+  getAccountAccessMessage,
   getUserInitials,
   isDozentEmail,
   mapFirebaseAuthError,
+  normalizeAccountStatus,
   normalizeRegistrationPreferences,
   resolveFirebaseUserRole,
   sanitizePhotoUrl,
@@ -97,7 +100,89 @@ test('normalizeRegistrationPreferences enforces blueprint limits and enum fallba
   assert.equal(fallback.uiLanguage, 'de');
 });
 
-test('toUserProfile and toStudentSummary map Firestore roles and progress accurately', () => {
+test('evaluateAccountLoginAccess enforces registration + admin approval before login', () => {
+  // Unregistered learner cannot log in directly or restore session
+  assert.equal(
+    evaluateAccountLoginAccess({ exists: false, isDozent: false, mode: 'login' }),
+    'not_registered'
+  );
+  assert.equal(
+    evaluateAccountLoginAccess({ exists: false, isDozent: false, mode: 'session-restore' }),
+    'not_registered'
+  );
+
+  // Unregistered learner in register tab creates a pending account (NOT active)
+  assert.equal(
+    evaluateAccountLoginAccess({ exists: false, isDozent: false, mode: 'register' }),
+    'create_pending'
+  );
+
+  // Registered learner with pending status is blocked in ALL modes until Admin approves
+  assert.equal(
+    evaluateAccountLoginAccess({ exists: true, status: 'pending', isDozent: false, mode: 'login' }),
+    'pending_approval'
+  );
+  assert.equal(
+    evaluateAccountLoginAccess({ exists: true, status: 'pending', isDozent: false, mode: 'register' }),
+    'pending_approval'
+  );
+  assert.equal(
+    evaluateAccountLoginAccess({ exists: true, status: 'pending', isDozent: false, mode: 'session-restore' }),
+    'pending_approval'
+  );
+  // Missing status fails closed to pending_approval
+  assert.equal(
+    evaluateAccountLoginAccess({ exists: true, status: undefined, isDozent: false, mode: 'login' }),
+    'pending_approval'
+  );
+
+  // Rejected and paused learners are blocked
+  assert.equal(
+    evaluateAccountLoginAccess({ exists: true, status: 'rejected', isDozent: false, mode: 'login' }),
+    'rejected'
+  );
+  assert.equal(
+    evaluateAccountLoginAccess({ exists: true, status: 'paused', isDozent: false, mode: 'login' }),
+    'paused'
+  );
+
+  // Approved active learner can log in and restore session
+  assert.equal(
+    evaluateAccountLoginAccess({ exists: true, status: 'active', isDozent: false, mode: 'login' }),
+    'allow'
+  );
+  assert.equal(
+    evaluateAccountLoginAccess({ exists: true, status: 'active', isDozent: false, mode: 'session-restore' }),
+    'allow'
+  );
+
+  // Allowlisted Dozent (Admin) always bypasses pending gate so they can approve learners
+  assert.equal(
+    evaluateAccountLoginAccess({ exists: false, isDozent: true, mode: 'login' }),
+    'create_dozent_active'
+  );
+  assert.equal(
+    evaluateAccountLoginAccess({ exists: true, status: 'pending', isDozent: true, mode: 'login' }),
+    'allow'
+  );
+});
+
+test('normalizeAccountStatus fails closed for learners and returns bilingual messages', () => {
+  assert.equal(normalizeAccountStatus(undefined, false), 'pending');
+  assert.equal(normalizeAccountStatus('unknown', false), 'pending');
+  assert.equal(normalizeAccountStatus('active', false), 'active');
+  assert.equal(normalizeAccountStatus('rejected', false), 'rejected');
+  assert.equal(normalizeAccountStatus('pending', true), 'active');
+
+  const pendingDe = getAccountAccessMessage('pending_new', 'de');
+  assert.match(pendingDe.body, /Bestätigung durch den Admin/i);
+  const notRegDe = getAccountAccessMessage('not_registered', 'de');
+  assert.match(notRegDe.body, /Registrieren/i);
+  const pendingAr = getAccountAccessMessage('pending_existing', 'ar');
+  assert.ok(pendingAr.title.length > 0 && pendingAr.body.length > 0);
+});
+
+test('toUserProfile and toStudentSummary map Firestore roles, approval status, and progress accurately', () => {
   const dozent = toUserProfile({
     uid: 'uid_dozent_1',
     name: 'Prof. Khalid',
@@ -107,6 +192,7 @@ test('toUserProfile and toStudentSummary map Firestore roles and progress accura
   });
   assert.equal(dozent.role, 'admin');
   assert.equal(dozent.firebaseRole, 'dozent');
+  assert.equal(dozent.status, 'active');
   assert.equal(dozent.photoURL, 'https://lh3.googleusercontent.com/avatar.jpg');
 
   const studentSummary = toStudentSummary({
@@ -115,6 +201,7 @@ test('toUserProfile and toStudentSummary map Firestore roles and progress accura
     email: 'amira@gmail.com',
     photoURL: '',
     role: 'teilnehmer',
+    status: 'pending',
     targetLevel: 'B1',
     progressMap: {
       'a1-lesen-1': {
@@ -129,4 +216,5 @@ test('toUserProfile and toStudentSummary map Firestore roles and progress accura
   assert.equal(studentSummary.completedCount, 1);
   assert.equal(studentSummary.averagePercentage, 80);
   assert.equal(studentSummary.firebaseRole, 'teilnehmer');
+  assert.equal(studentSummary.status, 'pending');
 });

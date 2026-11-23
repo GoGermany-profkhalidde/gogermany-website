@@ -6,7 +6,7 @@ import test from 'node:test';
 const RULES_PATH = path.resolve(process.cwd(), 'firestore.rules');
 const BLUEPRINT_PATH = path.resolve(process.cwd(), 'firebase-blueprint.json');
 
-test('firestore.rules enforces default-deny, verified email, role RBAC, and validation blueprint', () => {
+test('firestore.rules enforces default-deny, verified email, role RBAC, admin approval gate, and validation blueprint', () => {
   const rules = fs.readFileSync(RULES_PATH, 'utf8');
   assert.match(rules, /rules_version\s*=\s*'2'/);
   assert.match(rules, /match \/\{document=\*\*\}\s*\{\s*allow read, write: if false;/);
@@ -19,6 +19,12 @@ test('firestore.rules enforces default-deny, verified email, role RBAC, and vali
   assert.match(rules, /incoming\(\)\.updatedAt == request\.time/);
   assert.match(rules, /incoming\(\)\.role == existing\(\)\.role/);
   assert.match(rules, /data\.photoURL == '' \|\| data\.photoURL\.matches\('\^https:\/\/\.\*'\)/);
+  // Admin approval gate invariants
+  assert.match(rules, /data\.status in \['pending', 'active', 'paused', 'rejected'\]/);
+  assert.match(rules, /\(incoming\(\)\.role == 'teilnehmer' && incoming\(\)\.status == 'pending'\)/);
+  assert.match(rules, /\(incoming\(\)\.role == 'dozent' && isDozent\(\) && incoming\(\)\.status == 'active'\)/);
+  assert.match(rules, /existing\(\)\.status == 'active'/);
+  assert.match(rules, /incoming\(\)\.status == 'active'/);
 });
 
 test('firebase-blueprint.json declares User entity matching /users/{uid} constraints', () => {
@@ -34,10 +40,17 @@ test('firebase-blueprint.json declares User entity matching /users/{uid} constra
     'email',
     'photoURL',
     'role',
+    'status',
     'createdAt',
     'updatedAt',
   ]);
   assert.deepEqual(blueprint.entities.User.properties.role.enum, ['teilnehmer', 'dozent']);
+  assert.deepEqual(blueprint.entities.User.properties.status.enum, [
+    'pending',
+    'active',
+    'paused',
+    'rejected',
+  ]);
   assert.equal(blueprint.entities.User.properties.name.maxLength, 120);
   assert.equal(blueprint.entities.User.properties.photoURL.maxLength, 1024);
   assert.equal(blueprint.firestore['/users/{uid}'].schema.$ref, '#/entities/User');

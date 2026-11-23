@@ -4,8 +4,10 @@ import { useEffect, useRef, useState } from 'react';
 import { AdminFolderScreen } from './components/AdminFolderScreen';
 import {
   AuthModal,
+  PENDING_AUTH_MODE_STORAGE_KEY,
   PENDING_REG_PREFS_STORAGE_KEY,
   type AuthModalMode,
+  type AuthStatusNotice,
 } from './components/AuthModal';
 import { CatalogScreen } from './components/CatalogScreen';
 import { FooterVisitorBar } from './components/FooterVisitorBar';
@@ -105,7 +107,7 @@ import {
   type RegistrationPreferences,
 } from './utils/firebaseAuthHelpers';
 import {
-  ensureFirestoreUserDocument,
+  authenticateFirestoreUserWithApproval,
   syncFirestoreUserProgress,
   updateFirestoreOwnProfile,
   type HydratedFirebaseSession,
@@ -168,9 +170,11 @@ export default function App() {
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authModalMode, setAuthModalMode] = useState<AuthModalMode>('register');
   const [authInitialError, setAuthInitialError] = useState<string | null>(null);
+  const [authStatusNotice, setAuthStatusNotice] = useState<AuthStatusNotice | null>(null);
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [accountToast, setAccountToast] = useState<string | null>(null);
   const hydratedUidRef = useRef<string | null>(null);
+  const authActionInFlightRef = useRef(false);
 
   // Bilingual DE / AR UI Language + Preferred Exam Provider
   const [uiLang, setUiLang] = useState<UiLanguage>(() => {
@@ -379,7 +383,7 @@ export default function App() {
     }
   };
 
-  // Persist Firebase Auth session across reloads & complete redirect registrations
+  // Persist approved Firebase Auth sessions across reloads & complete redirect registrations
   useEffect(() => {
     let active = true;
 
@@ -394,17 +398,44 @@ export default function App() {
       }
     };
 
+    const readPendingAuthMode = (): AuthModalMode | null => {
+      try {
+        const raw = sessionStorage.getItem(PENDING_AUTH_MODE_STORAGE_KEY);
+        if (!raw) return null;
+        sessionStorage.removeItem(PENDING_AUTH_MODE_STORAGE_KEY);
+        return raw === 'register' || raw === 'login' ? raw : null;
+      } catch {
+        return null;
+      }
+    };
+
     void getRedirectResult(auth)
       .then(async (result) => {
         if (!active || !result?.user) return;
-        const pendingPrefs = readPendingRegPrefs();
-        const session = await ensureFirestoreUserDocument(
-          result.user,
-          progressMapRef.current,
-          pendingPrefs
-        );
-        if (active) {
-          applyAuthenticatedSession(session);
+        authActionInFlightRef.current = true;
+        try {
+          const pendingPrefs = readPendingRegPrefs();
+          const savedMode = readPendingAuthMode() ?? (pendingPrefs ? 'register' : 'login');
+          const authResult = await authenticateFirestoreUserWithApproval(result.user, {
+            mode: savedMode,
+            localProgressMap: progressMapRef.current,
+            registrationPrefs: pendingPrefs,
+          });
+          if (!active) return;
+          if (authResult.outcome === 'approved') {
+            applyAuthenticatedSession(authResult.session);
+          } else {
+            await signOut(auth).catch(() => {});
+            setCurrentUser(null);
+            setAuthStatusNotice({
+              reason: authResult.outcome,
+              email: authResult.email,
+            });
+            setAuthModalMode(savedMode);
+            setAuthModalOpen(true);
+          }
+        } finally {
+          authActionInFlightRef.current = false;
         }
       })
       .catch((err) => {
@@ -421,18 +452,26 @@ export default function App() {
         setCurrentUser(null);
         return;
       }
+      // Do not race with an active popup/redirect approval check
+      if (authActionInFlightRef.current) {
+        return;
+      }
       if (hydratedUidRef.current === firebaseUser.uid) {
         return;
       }
-      const pendingPrefs = readPendingRegPrefs();
-      void ensureFirestoreUserDocument(
-        firebaseUser,
-        progressMapRef.current,
-        pendingPrefs
-      )
-        .then((session) => {
-          if (active) {
-            applyAuthenticatedSession(session);
+      void authenticateFirestoreUserWithApproval(firebaseUser, {
+        mode: 'session-restore',
+        localProgressMap: progressMapRef.current,
+      })
+        .then(async (authResult) => {
+          if (!active) return;
+          if (authResult.outcome === 'approved') {
+            applyAuthenticatedSession(authResult.session);
+          } else {
+            // Unregistered, pending, paused, or rejected accounts may never hold an active session
+            hydratedUidRef.current = null;
+            setCurrentUser(null);
+            await signOut(auth).catch(() => {});
           }
         })
         .catch(() => {
@@ -448,6 +487,7 @@ export default function App() {
 
   const openAuthModal = (mode: AuthModalMode) => {
     setAuthInitialError(null);
+    setAuthStatusNotice(null);
     setAuthModalMode(mode);
     setAuthModalOpen(true);
   };
@@ -1350,8 +1390,18 @@ export default function App() {
         lang={uiLang}
         defaultProvider={preferredProvider}
         initialError={authInitialError}
+        initialStatusNotice={authStatusNotice}
         localProgressMap={progressMap}
-        onClose={() => setAuthModalOpen(false)}
+        onAuthFlowStart={() => {
+          authActionInFlightRef.current = true;
+        }}
+        onAuthFlowEnd={() => {
+          authActionInFlightRef.current = false;
+        }}
+        onClose={() => {
+          setAuthModalOpen(false);
+          setAuthStatusNotice(null);
+        }}
         onAuthenticated={applyAuthenticatedSession}
       />
 
