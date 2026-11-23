@@ -19,6 +19,7 @@ import { canAccessLevel, computeLevelStats } from '../utils/examLogic';
 import { t } from '../utils/i18n';
 import { BrandLogo, LOGO_SRC } from './BrandLogo';
 import { FooterVisitorBar } from './FooterVisitorBar';
+import { UserProfileBar } from './UserProfileBar';
 
 interface WelcomeScreenProps {
   exercises: Exercise[];
@@ -183,52 +184,13 @@ export function WelcomeScreen({
                 )}
               </button>
 
-              {currentUser?.role === 'admin' ? (
-                <>
-                  <button
-                    type="button"
-                    onClick={onOpenAdminFolder}
-                    className="inline-flex h-8 sm:h-9 items-center gap-1.5 rounded-lg bg-[#C81E1E] px-2.5 sm:px-3.5 text-xs font-semibold text-white transition-colors hover:bg-[#A81818] whitespace-nowrap shrink-0"
-                  >
-                    <FolderLock className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span className="hidden sm:inline">{t(lang, 'adminPanel')}</span>
-                    <span className="sm:hidden">Admin</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={onLogout}
-                    aria-label={t(lang, 'logout')}
-                    className="inline-flex h-8 sm:h-9 items-center justify-center rounded-lg border border-white/15 bg-white/[0.06] px-2.5 text-slate-200 transition-colors hover:border-rose-400/60 hover:text-rose-300 shrink-0"
-                  >
-                    <LogOut className="h-4 w-4" aria-hidden="true" />
-                  </button>
-                </>
-              ) : currentUser ? (
-                <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                  <span className="hidden max-w-[140px] truncate rounded-lg border border-[#FBBF24]/30 bg-white/[0.08] px-3 py-2 text-xs font-semibold text-[#FBBF24] sm:inline-block">
-                    {currentUser.fullName}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={onLogout}
-                    aria-label={t(lang, 'logout')}
-                    className="inline-flex h-8 sm:h-9 items-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.06] px-2.5 sm:px-3 text-xs font-semibold text-slate-100 transition-colors hover:border-rose-400/60 hover:text-rose-300 whitespace-nowrap shrink-0"
-                  >
-                    <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span className="hidden sm:inline">{t(lang, 'logout')}</span>
-                  </button>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={onOpenAuth}
-                  className="inline-flex h-8 sm:h-9 items-center gap-1.5 rounded-lg bg-[#C81E1E] px-2.5 sm:px-4 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#A81818] whitespace-nowrap shrink-0"
-                >
-                  <User className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span className="hidden sm:inline">{t(lang, 'loginOrAccount')}</span>
-                  <span className="sm:hidden">{t(lang, 'loginShort')}</span>
-                </button>
-              )}
+              <UserProfileBar
+                currentUser={currentUser}
+                lang={lang}
+                onOpenAuth={onOpenAuth}
+                onOpenAdminFolder={onOpenAdminFolder}
+                onLogout={onLogout}
+              />
             </div>
           </div>
         </header>

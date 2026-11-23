@@ -9,6 +9,7 @@ import {
   User,
 } from 'lucide-react';
 import { BrandLogo } from '../BrandLogo';
+import { UserProfileBar } from '../UserProfileBar';
 import { t } from '../../utils/i18n';
 import type { UserProfile } from '../../types/account';
 import type { ExamProvider, PrepLevel, UiLanguage } from '../../types/exam';
@@ -120,34 +121,14 @@ export const PrepShellHeader: React.FC<PrepShellHeaderProps> = ({
             <span className="hidden sm:inline">{t(lang, 'home')}</span>
           </button>
 
-          {currentUser?.role === 'admin' ? (
-            <button
-              type="button"
-              onClick={onOpenAdmin}
-              className="inline-flex items-center gap-1.5 h-8 sm:h-9 px-3 rounded-lg bg-[#C81E1E] text-white text-xs font-semibold hover:bg-[#A81818] transition whitespace-nowrap shrink-0"
-            >
-              <FolderLock className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">{t(lang, 'adminPanel')}</span>
-            </button>
-          ) : currentUser ? (
-            <button
-              type="button"
-              onClick={onLogout}
-              className="inline-flex items-center gap-1.5 h-8 sm:h-9 px-2.5 sm:px-3 rounded-lg border border-white/15 bg-white/[0.06] text-xs font-semibold text-slate-100 hover:border-rose-400/60 hover:text-rose-300 transition whitespace-nowrap shrink-0"
-            >
-              <LogOut className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">{t(lang, 'logout')}</span>
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={onOpenAuth}
-              className="inline-flex items-center gap-1.5 h-8 sm:h-9 px-3.5 rounded-lg bg-[#C81E1E] text-white text-xs font-semibold hover:bg-[#A81818] transition whitespace-nowrap shrink-0"
-            >
-              <User className="w-3.5 h-3.5" />
-              <span>{t(lang, 'loginShort')}</span>
-            </button>
-          )}
+          <UserProfileBar
+            currentUser={currentUser}
+            lang={lang}
+            onOpenAuth={onOpenAuth}
+            onOpenAdminFolder={onOpenAdmin}
+            onLogout={onLogout}
+            compact
+          />
         </div>
       </div>
 

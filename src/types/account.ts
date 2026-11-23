@@ -11,6 +11,7 @@ import type {
 } from './exam';
 
 export type AccountRole = 'student' | 'admin';
+export type FirestoreUserRole = 'teilnehmer' | 'dozent';
 export type AccountStatus = 'active' | 'paused';
 
 export interface WritingDraftEntry {
@@ -23,10 +24,13 @@ export interface UserProfile {
   id: string;
   fullName: string;
   email: string;
+  photoURL?: string;
   targetLevel: ExamLevel;
   preferredProvider?: ExamProvider;
   uiLanguage?: UiLanguage;
   role: AccountRole;
+  firestoreRole?: FirestoreUserRole;
+  firebaseRole?: FirestoreUserRole;
   status: AccountStatus;
   createdAt: string;
   updatedAt: string;

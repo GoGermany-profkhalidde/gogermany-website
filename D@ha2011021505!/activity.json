@@ -1,0 +1,29 @@
+{
+  "totalVisits": 2,
+  "totalLogins": 0,
+  "uniqueVisitorIds": [
+    "vis_6427c579186f40a8",
+    "vis_8a4ece260410419c"
+  ],
+  "dailyCounts": {
+    "2026-11-23": 2
+  },
+  "events": [
+    {
+      "id": "act_e5d0c1c36791",
+      "type": "visit",
+      "visitorId": "vis_8a4ece260410419c",
+      "page": "Startseite",
+      "deviceLabel": "Desktop · Chrome",
+      "timestamp": "2026-11-23T09:41:40.181Z"
+    },
+    {
+      "id": "act_b0a5d85efc81",
+      "type": "visit",
+      "visitorId": "vis_6427c579186f40a8",
+      "page": "Startseite",
+      "deviceLabel": "Desktop · Chrome",
+      "timestamp": "2026-11-23T09:39:24.192Z"
+    }
+  ]
+}

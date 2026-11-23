@@ -22,19 +22,24 @@ import type {
   AccountStatus,
   ActivityEventType,
   AdminActivityResponse,
+  PublicVisitorSummary,
   StudentRecord,
   StudentSummary,
 } from '../types/account';
 import type { ExamLevel, ExerciseProgress } from '../types/exam';
 import {
   clearAdminActivityLog,
-  deleteAdminStudent,
-  downloadAdminExport,
   fetchAdminActivity,
-  fetchAdminStudentDetail,
-  fetchAdminStudents,
-  updateAdminStudent,
+  fetchPublicVisitorSummary,
 } from '../utils/apiClient';
+import { getUserInitials } from '../utils/firebaseAuthHelpers';
+import {
+  deleteFirestoreStudentByDozent,
+  exportFirestoreStudentsForDozent,
+  fetchFirestoreStudentDetail,
+  fetchFirestoreStudentsForDozent,
+  updateFirestoreStudentByDozent,
+} from '../utils/firebaseUserService';
 import { BrandLogo } from './BrandLogo';
 import {
   AdminAudioTab,
@@ -45,8 +50,10 @@ import {
 export type AdminFolderTab = 'students' | 'lessons' | 'audio' | 'activity';
 
 interface AdminFolderScreenProps {
-  token: string;
+  token?: string | null;
   adminEmail: string;
+  adminName?: string;
+  adminPhotoURL?: string;
   initialTab?: AdminFolderTab;
   onBackHome: () => void;
   onLogout: () => void;
@@ -55,20 +62,32 @@ interface AdminFolderScreenProps {
 const LEVELS: ExamLevel[] = ['A1', 'A2', 'B1', 'B2', 'C1'];
 
 export function AdminFolderScreen({
-  token,
+  token = null,
   adminEmail,
+  adminName,
+  adminPhotoURL,
   initialTab = 'students',
   onBackHome,
   onLogout,
 }: AdminFolderScreenProps) {
-  const [activeTab, setActiveTab] = useState<AdminFolderTab>(initialTab);
-  const [folderPath, setFolderPath] = useState('data/students/');
+  const hasServerCmsToken = Boolean(token);
+  const [activeTab, setActiveTab] = useState<AdminFolderTab>(
+    !hasServerCmsToken && (initialTab === 'lessons' || initialTab === 'audio')
+      ? 'students'
+      : initialTab
+  );
+  const folderPath = 'Firestore · users/';
   const [students, setStudents] = useState<StudentSummary[]>([]);
   const [activity, setActivity] = useState<AdminActivityResponse | null>(null);
+  const [publicSummary, setPublicSummary] = useState<PublicVisitorSummary>({
+    totalVisits: 0,
+    uniqueVisitors: 0,
+    todayVisits: 0,
+  });
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [detail, setDetail] = useState<StudentRecord | null>(null);
   const [loadingList, setLoadingList] = useState(true);
-  const [loadingActivity, setLoadingActivity] = useState(true);
+  const [loadingActivity, setLoadingActivity] = useState(false);
   const [loadingDetail, setLoadingDetail] = useState(false);
   const [confirmClearLog, setConfirmClearLog] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -85,27 +104,34 @@ export function AdminFolderScreen({
 
   // Editable form state
   const [editName, setEditName] = useState('');
-  const [editLevel, setEditLevel] = useState<ExamLevel>('B1');
+  const [editLevel, setEditLevel] = useState<ExamLevel>('A1');
   const [editStatus, setEditStatus] = useState<AccountStatus>('active');
   const [editNotes, setEditNotes] = useState('');
   const [editProgress, setEditProgress] = useState<Record<string, ExerciseProgress>>({});
 
   useEffect(() => {
-    setActiveTab(initialTab);
-  }, [initialTab]);
+    if (!hasServerCmsToken && (initialTab === 'lessons' || initialTab === 'audio')) {
+      setActiveTab('students');
+    } else {
+      setActiveTab(initialTab);
+    }
+  }, [initialTab, hasServerCmsToken]);
 
   const loadList = async () => {
     setLoadingList(true);
     setError(null);
     try {
-      const res = await fetchAdminStudents(token);
-      setFolderPath(res.folderPath);
-      setStudents(res.students);
-      if (res.students.length > 0 && !selectedId) {
-        setSelectedId(res.students[0].id);
+      const list = await fetchFirestoreStudentsForDozent();
+      setStudents(list);
+      if (list.length > 0 && (!selectedId || !list.some((s) => s.id === selectedId))) {
+        setSelectedId(list[0].id);
       }
     } catch (err) {
-      setError((err as Error).message);
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Teilnehmerliste konnte nicht aus Firestore geladen werden.'
+      );
     } finally {
       setLoadingList(false);
     }
@@ -114,10 +140,17 @@ export function AdminFolderScreen({
   const loadActivity = async () => {
     setLoadingActivity(true);
     try {
-      const res = await fetchAdminActivity(token);
-      setActivity(res);
-    } catch (err) {
-      setError((err as Error).message);
+      if (token) {
+        const res = await fetchAdminActivity(token);
+        setActivity(res);
+      } else {
+        const summary = await fetchPublicVisitorSummary().catch(() => null);
+        if (summary) {
+          setPublicSummary(summary);
+        }
+      }
+    } catch {
+      // Optional visitor metrics are non-blocking
     } finally {
       setLoadingActivity(false);
     }
@@ -137,19 +170,25 @@ export function AdminFolderScreen({
     setLoadingDetail(true);
     setConfirmDelete(false);
     setFeedback(null);
-    fetchAdminStudentDetail(token, selectedId)
-      .then((res) => {
+    fetchFirestoreStudentDetail(selectedId)
+      .then((student) => {
         if (cancelled) return;
-        setDetail(res.student);
-        setEditName(res.student.fullName);
-        setEditLevel(res.student.targetLevel);
-        setEditStatus(res.student.status);
-        setEditNotes(res.student.notes);
-        setEditProgress(res.student.progressMap);
+        setDetail(student);
+        if (student) {
+          setEditName(student.fullName);
+          setEditLevel(student.targetLevel);
+          setEditStatus(student.status);
+          setEditNotes(student.notes);
+          setEditProgress(student.progressMap);
+        }
       })
       .catch((err) => {
         if (!cancelled) {
-          setError((err as Error).message);
+          setError(
+            err instanceof Error
+              ? err.message
+              : 'Teilnehmerakte konnte nicht geladen werden.'
+          );
         }
       })
       .finally(() => {
@@ -160,7 +199,7 @@ export function AdminFolderScreen({
     return () => {
       cancelled = true;
     };
-  }, [selectedId, token]);
+  }, [selectedId]);
 
   const filteredStudents = students.filter((s) => {
     if (levelFilter !== 'alle' && s.targetLevel !== levelFilter) return false;
@@ -180,18 +219,22 @@ export function AdminFolderScreen({
     setError(null);
     setFeedback(null);
     try {
-      const res = await updateAdminStudent(token, detail.id, {
+      const updated = await updateFirestoreStudentByDozent(detail.id, {
         fullName: editName,
         targetLevel: editLevel,
         status: editStatus,
         notes: editNotes,
         progressMap: editProgress,
       });
-      setDetail(res.student);
-      setFeedback('Teilnehmerakte gespeichert.');
+      if (updated) {
+        setDetail(updated);
+      }
+      setFeedback('Teilnehmerakte in Firestore gespeichert.');
       await loadList();
     } catch (err) {
-      setError((err as Error).message);
+      setError(
+        err instanceof Error ? err.message : 'Speichern fehlgeschlagen.'
+      );
     } finally {
       setSaving(false);
     }
@@ -202,15 +245,17 @@ export function AdminFolderScreen({
     setSaving(true);
     setError(null);
     try {
-      await deleteAdminStudent(token, detail.id);
+      await deleteFirestoreStudentByDozent(detail.id);
       const remaining = students.filter((s) => s.id !== detail.id);
       setStudents(remaining);
       setSelectedId(remaining[0]?.id ?? null);
       setDetail(null);
       setConfirmDelete(false);
-      setFeedback('Teilnehmerakte entfernt.');
+      setFeedback('Teilnehmerakte aus Firestore entfernt.');
     } catch (err) {
-      setError((err as Error).message);
+      setError(
+        err instanceof Error ? err.message : 'Löschen fehlgeschlagen.'
+      );
     } finally {
       setSaving(false);
     }
@@ -218,7 +263,16 @@ export function AdminFolderScreen({
 
   const handleExport = async () => {
     try {
-      const blob = await downloadAdminExport(token);
+      const records = await exportFirestoreStudentsForDozent();
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        source: 'Firebase Cloud Firestore (users)',
+        totalStudents: records.length,
+        students: records,
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], {
+        type: 'application/json',
+      });
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
@@ -228,7 +282,7 @@ export function AdminFolderScreen({
       link.remove();
       URL.revokeObjectURL(url);
     } catch (err) {
-      setError((err as Error).message);
+      setError(err instanceof Error ? err.message : 'Export fehlgeschlagen.');
     }
   };
 
@@ -256,6 +310,7 @@ export function AdminFolderScreen({
   };
 
   const handleClearActivity = async () => {
+    if (!token) return;
     setSaving(true);
     setError(null);
     try {
@@ -270,7 +325,25 @@ export function AdminFolderScreen({
     }
   };
 
-  const filteredEvents = (activity?.events ?? []).filter((ev) => {
+  // Fallback login activity derived directly from Firestore student documents
+  const firestoreLoginEvents = students
+    .map((s) => ({
+      id: `fs_${s.id}`,
+      type: 'login' as ActivityEventType,
+      timestamp: s.lastLoginAt || s.updatedAt || s.createdAt,
+      visitorId: s.id,
+      userId: s.id,
+      userName: s.fullName,
+      userEmail: s.email,
+      targetLevel: s.targetLevel,
+      page: `Google-Login (${s.loginCount ?? 1}×)`,
+      deviceLabel: 'Firebase Auth · Google',
+    }))
+    .sort((a, b) => b.timestamp.localeCompare(a.timestamp));
+
+  const effectiveEvents = activity?.events ?? firestoreLoginEvents;
+
+  const filteredEvents = effectiveEvents.filter((ev) => {
     if (activityFilter === 'auth' && ev.type === 'visit') return false;
     if (activityFilter === 'visit' && ev.type !== 'visit') return false;
     const q = activitySearch.trim().toLowerCase();
@@ -286,6 +359,12 @@ export function AdminFolderScreen({
 
   const activeCount = students.filter((s) => s.status === 'active').length;
   const pausedCount = students.filter((s) => s.status === 'paused').length;
+  const totalStudentLogins = students.reduce((acc, s) => acc + (s.loginCount ?? 1), 0);
+
+  const summaryVisits = activity?.summary.totalVisits ?? publicSummary.totalVisits;
+  const summaryUnique = activity?.summary.uniqueVisitors ?? publicSummary.uniqueVisitors;
+  const summaryToday = activity?.summary.todayVisits ?? publicSummary.todayVisits;
+  const summaryLogins = activity?.summary.totalLogins ?? totalStudentLogins;
 
   const formatEventBadge = (type: ActivityEventType) => {
     if (type === 'register') {
@@ -299,7 +378,7 @@ export function AdminFolderScreen({
 
   const formatEventLabel = (type: ActivityEventType) => {
     if (type === 'register') return 'Registrierung';
-    if (type === 'login') return 'Login';
+    if (type === 'login') return 'Google-Login';
     return 'Web-Besuch';
   };
 
@@ -315,9 +394,20 @@ export function AdminFolderScreen({
             <BrandLogo variant="dark" showSubtitle size="sm" />
           </button>
 
-          <div className="hidden items-center gap-2 text-xs font-semibold text-slate-200 md:flex">
-            <FolderLock className="h-4 w-4 text-[#FBBF24]" aria-hidden="true" />
-            <span>Dozenten-Ordner · {adminEmail}</span>
+          <div className="hidden items-center gap-2.5 text-xs font-semibold text-slate-200 md:flex">
+            {adminPhotoURL ? (
+              <img
+                src={adminPhotoURL}
+                alt={adminName || adminEmail}
+                referrerPolicy="no-referrer"
+                className="h-6 w-6 rounded-full border border-white/25 object-cover"
+              />
+            ) : (
+              <FolderLock className="h-4 w-4 text-[#FBBF24]" aria-hidden="true" />
+            )}
+            <span>
+              Dozentenbereich · {adminName ? `${adminName} (${adminEmail})` : adminEmail}
+            </span>
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
@@ -357,7 +447,7 @@ export function AdminFolderScreen({
           <div className="flex flex-col gap-5 bg-gradient-to-r from-[#111F38] via-[#162647] to-[#1F3560] px-6 py-6 text-white lg:flex-row lg:items-center lg:justify-between">
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#FBBF24]">
-                Nur für Prof. Khalid sichtbar & bearbeitbar
+                Nur für Dozenten sichtbar &amp; bearbeitbar (Firebase Auth)
               </p>
               <h1 className="mt-1 font-display text-2xl font-bold tracking-tight text-white">
                 Teilnehmer-Ordner ({folderPath})
@@ -368,26 +458,26 @@ export function AdminFolderScreen({
               <div>
                 <p className="text-xs text-slate-300">Besuche gesamt</p>
                 <p className="font-mono text-base font-semibold text-[#FBBF24] tabular-nums">
-                  {activity?.summary.totalVisits ?? 0}
+                  {summaryVisits}
                 </p>
               </div>
               <div className="hidden h-7 w-px bg-white/15 sm:block" aria-hidden="true" />
               <div>
                 <p className="text-xs text-slate-300">Heute</p>
                 <p className="font-mono text-base font-semibold text-white tabular-nums">
-                  {activity?.summary.todayVisits ?? 0}
+                  {summaryToday}
                 </p>
               </div>
               <div className="hidden h-7 w-px bg-white/15 sm:block" aria-hidden="true" />
               <div>
                 <p className="text-xs text-slate-300">Logins</p>
                 <p className="font-mono text-base font-semibold text-emerald-300 tabular-nums">
-                  {activity?.summary.totalLogins ?? 0}
+                  {summaryLogins}
                 </p>
               </div>
               <div className="hidden h-7 w-px bg-white/15 sm:block" aria-hidden="true" />
               <div>
-                <p className="text-xs text-slate-300">Registriert</p>
+                <p className="text-xs text-slate-300">Teilnehmer</p>
                 <p className="font-mono text-base font-semibold text-white tabular-nums">
                   {students.length} ({activeCount} aktiv · {pausedCount} pausiert)
                 </p>
@@ -412,34 +502,38 @@ export function AdminFolderScreen({
                 <Users className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Teilnehmer ({students.length})</span>
               </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeTab === 'lessons'}
-                onClick={() => setActiveTab('lessons')}
-                className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-bold transition-colors whitespace-nowrap ${
-                  activeTab === 'lessons'
-                    ? 'bg-emerald-600 text-white shadow-sm'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>B1/B2 Lektionen</span>
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeTab === 'audio'}
-                onClick={() => setActiveTab('audio')}
-                className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-bold transition-colors whitespace-nowrap ${
-                  activeTab === 'audio'
-                    ? 'bg-emerald-600 text-white shadow-sm'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                <Headphones className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Hördateien</span>
-              </button>
+              {hasServerCmsToken && (
+                <>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={activeTab === 'lessons'}
+                    onClick={() => setActiveTab('lessons')}
+                    className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-bold transition-colors whitespace-nowrap ${
+                      activeTab === 'lessons'
+                        ? 'bg-emerald-600 text-white shadow-sm'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>B1/B2 Lektionen</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={activeTab === 'audio'}
+                    onClick={() => setActiveTab('audio')}
+                    className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-bold transition-colors whitespace-nowrap ${
+                      activeTab === 'audio'
+                        ? 'bg-emerald-600 text-white shadow-sm'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    <Headphones className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Hördateien</span>
+                  </button>
+                </>
+              )}
               <button
                 type="button"
                 role="tab"
@@ -455,7 +549,7 @@ export function AdminFolderScreen({
                 }`}
               >
                 <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Besucher &amp; Logins ({activity?.events.length ?? 0})</span>
+                <span>Besucher &amp; Logins ({effectiveEvents.length})</span>
               </button>
             </div>
 
@@ -524,7 +618,7 @@ export function AdminFolderScreen({
               <div className="flex flex-wrap items-center gap-2">
                 {[
                   { id: 'alle' as const, label: 'Alle Aktivitäten' },
-                  { id: 'auth' as const, label: 'Logins & Registrierungen' },
+                  { id: 'auth' as const, label: 'Google-Logins' },
                   { id: 'visit' as const, label: 'Nur Web-Besuche' },
                 ].map((opt) => (
                   <button
@@ -581,9 +675,9 @@ export function AdminFolderScreen({
           </div>
         )}
 
-        {activeTab === 'lessons' ? (
+        {activeTab === 'lessons' && token ? (
           <AdminLessonsTab token={token} />
-        ) : activeTab === 'audio' ? (
+        ) : activeTab === 'audio' && token ? (
           <AdminAudioTab token={token} />
         ) : activeTab === 'activity' ? (
           <section aria-label="Besucher und Login-Protokoll" className="mt-6 space-y-6">
@@ -594,7 +688,7 @@ export function AdminFolderScreen({
                   <Eye className="h-4 w-4 text-[#C81E1E]" aria-hidden="true" />
                 </div>
                 <p className="mt-2 font-mono text-2xl font-extrabold text-[#162647] tabular-nums">
-                  {activity?.summary.totalVisits ?? 0}
+                  {summaryVisits}
                 </p>
               </div>
               <div className="rounded-xl border border-slate-200 bg-white p-4">
@@ -603,7 +697,7 @@ export function AdminFolderScreen({
                   <Users className="h-4 w-4 text-[#162647]" aria-hidden="true" />
                 </div>
                 <p className="mt-2 font-mono text-2xl font-extrabold text-[#162647] tabular-nums">
-                  {activity?.summary.uniqueVisitors ?? 0}
+                  {summaryUnique}
                 </p>
               </div>
               <div className="rounded-xl border border-slate-200 bg-white p-4">
@@ -612,16 +706,16 @@ export function AdminFolderScreen({
                   <Activity className="h-4 w-4 text-[#D97706]" aria-hidden="true" />
                 </div>
                 <p className="mt-2 font-mono text-2xl font-extrabold text-[#162647] tabular-nums">
-                  {activity?.summary.todayVisits ?? 0}
+                  {summaryToday}
                 </p>
               </div>
               <div className="rounded-xl border border-slate-200 bg-white p-4">
                 <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
-                  <span>Logins &amp; Neukonten</span>
+                  <span>Google-Logins gesamt</span>
                   <LogIn className="h-4 w-4 text-emerald-600" aria-hidden="true" />
                 </div>
                 <p className="mt-2 font-mono text-2xl font-extrabold text-emerald-700 tabular-nums">
-                  {activity?.summary.totalLogins ?? 0}
+                  {summaryLogins}
                 </p>
               </div>
             </div>
@@ -630,54 +724,55 @@ export function AdminFolderScreen({
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
                 <div>
                   <h2 className="font-display text-lg font-bold text-[#162647]">
-                    Wer hat Ihre Website besucht &amp; sich eingeloggt
+                    Angemeldete Teilnehmer &amp; letzte Aktivitäten
                   </h2>
                   <p className="text-xs text-slate-500">
-                    Gespeichert in data/activity.json · Angemeldete Teilnehmer werden mit Name und E-Mail angezeigt.
+                    Daten aus Cloud Firestore (users/) · Google-Anmeldungen mit Name, E-Mail und Zeitpunkt.
                   </p>
                 </div>
 
-                {!confirmClearLog ? (
-                  <button
-                    type="button"
-                    onClick={() => setConfirmClearLog(true)}
-                    disabled={!activity?.events.length}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#C81E1E] hover:bg-red-50 disabled:opacity-40"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Verlauf leeren</span>
-                  </button>
-                ) : (
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-semibold text-[#C81E1E]">
-                      Verlauf wirklich leeren?
-                    </span>
+                {token &&
+                  (!confirmClearLog ? (
                     <button
                       type="button"
-                      onClick={handleClearActivity}
-                      disabled={saving}
-                      className="rounded-lg bg-[#C81E1E] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#A61717]"
+                      onClick={() => setConfirmClearLog(true)}
+                      disabled={!activity?.events.length}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#C81E1E] hover:bg-red-50 disabled:opacity-40"
                     >
-                      Ja, leeren
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Verlauf leeren</span>
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => setConfirmClearLog(false)}
-                      className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-                    >
-                      Abbrechen
-                    </button>
-                  </div>
-                )}
+                  ) : (
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-semibold text-[#C81E1E]">
+                        Verlauf wirklich leeren?
+                      </span>
+                      <button
+                        type="button"
+                        onClick={handleClearActivity}
+                        disabled={saving}
+                        className="rounded-lg bg-[#C81E1E] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#A61717]"
+                      >
+                        Ja, leeren
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmClearLog(false)}
+                        className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                      >
+                        Abbrechen
+                      </button>
+                    </div>
+                  ))}
               </div>
 
-              {loadingActivity ? (
+              {loadingActivity && loadingList ? (
                 <p className="py-10 text-center text-sm text-slate-500">
                   Besucher- und Login-Protokoll wird geladen...
                 </p>
               ) : filteredEvents.length === 0 ? (
                 <p className="py-10 text-center text-sm text-slate-500">
-                  Keine passenden Besucher- oder Login-Einträge vorhanden.
+                  Noch keine passenden Besucher- oder Login-Einträge vorhanden.
                 </p>
               ) : (
                 <div className="mt-4 space-y-2.5">
@@ -721,7 +816,7 @@ export function AdminFolderScreen({
                         </div>
 
                         <p className="text-[11px] text-slate-500">
-                          Bereich: <strong className="text-slate-700">{ev.page}</strong> · Gerät:{' '}
+                          Bereich: <strong className="text-slate-700">{ev.page}</strong> · Quelle:{' '}
                           <span className="text-slate-700">{ev.deviceLabel}</span>
                         </p>
                       </div>
@@ -738,349 +833,376 @@ export function AdminFolderScreen({
         ) : (
           /* Master-Detail Folder View */
           <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
-          {/* Student List */}
-          <section
-            aria-label="Registrierte Konten"
-            className="rounded-xl border border-slate-200 bg-white p-4 lg:col-span-5"
-          >
-            <h2 className="border-b border-slate-100 pb-3 font-display text-base font-bold text-[#162647]">
-              Teilnehmerakten ({filteredStudents.length})
-            </h2>
+            {/* Student List */}
+            <section
+              aria-label="Registrierte Konten"
+              className="rounded-xl border border-slate-200 bg-white p-4 lg:col-span-5"
+            >
+              <h2 className="border-b border-slate-100 pb-3 font-display text-base font-bold text-[#162647]">
+                Teilnehmerakten ({filteredStudents.length})
+              </h2>
 
-            {loadingList ? (
-              <p className="py-10 text-center text-sm text-slate-500">
-                Ordner wird geladen...
-              </p>
-            ) : filteredStudents.length === 0 ? (
-              <p className="py-10 text-center text-sm text-slate-500">
-                Noch keine passenden Registrierungen im Ordner.
-              </p>
-            ) : (
-              <div className="mt-3 space-y-2">
-                {filteredStudents.map((s) => {
-                  const selected = s.id === selectedId;
-                  return (
-                    <button
-                      key={s.id}
-                      type="button"
-                      onClick={() => setSelectedId(s.id)}
-                      className={`w-full rounded-lg border p-3.5 text-left transition-colors ${
-                        selected
-                          ? 'border-[#162647] bg-slate-50'
-                          : 'border-slate-200 bg-white hover:border-slate-300'
-                      }`}
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-bold text-slate-900">
-                            {s.fullName}
-                          </p>
-                          <p className="truncate text-xs text-slate-500">{s.email}</p>
-                        </div>
-                        <span className="font-mono text-xs font-bold text-[#162647] shrink-0">
-                          {s.targetLevel}
-                        </span>
-                      </div>
-
-                      <div className="mt-2 flex items-center justify-between text-xs text-slate-500 tabular-nums">
-                        <span>
-                          {s.completedCount} erledigt · {s.draftCount} Texte · {s.loginCount ?? 1}× Login
-                        </span>
-                        <span
-                          className={
-                            s.status === 'active'
-                              ? 'font-semibold text-emerald-700'
-                              : 'font-semibold text-[#C81E1E]'
-                          }
-                        >
-                          {s.status === 'active' ? 'Aktiv' : 'Pausiert'}
-                        </span>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </section>
-
-          {/* Student Detail & Editor */}
-          <section
-            aria-label="Teilnehmerakte bearbeiten"
-            className="rounded-xl border border-slate-200 bg-white p-6 lg:col-span-7"
-          >
-            {!selectedId || !detail ? (
-              <div className="py-16 text-center">
-                <p className="font-display text-base font-semibold text-slate-700">
-                  {loadingDetail
-                    ? 'Akte wird geladen...'
-                    : 'Wählen Sie links eine Teilnehmerakte aus.'}
+              {loadingList ? (
+                <p className="py-10 text-center text-sm text-slate-500">
+                  Teilnehmer werden aus Firestore geladen...
                 </p>
-              </div>
-            ) : (
-              <div className="space-y-6">
-                <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-4">
-                  <div>
-                    <p className="font-mono text-xs text-slate-500">
-                      Datei: {folderPath}
-                      {detail.id}.json
-                    </p>
-                    <h2 className="mt-1 font-display text-xl font-bold text-[#162647]">
-                      {detail.fullName}
-                    </h2>
-                    <p className="text-xs text-slate-500">
-                      {detail.email} · Registriert am{' '}
-                      {new Date(detail.createdAt).toLocaleDateString('de-DE')}
-                      {detail.lastLoginAt
-                        ? ` · Letzter Login: ${new Date(detail.lastLoginAt).toLocaleString('de-DE')}`
-                        : ''}
-                      {typeof detail.loginCount === 'number'
-                        ? ` (${detail.loginCount}×)`
-                        : ''}
-                    </p>
-                  </div>
+              ) : filteredStudents.length === 0 ? (
+                <p className="py-10 text-center text-sm text-slate-500">
+                  Noch keine passenden Teilnehmerkonten in Firestore.
+                </p>
+              ) : (
+                <div className="mt-3 space-y-2">
+                  {filteredStudents.map((s) => {
+                    const selected = s.id === selectedId;
+                    return (
+                      <button
+                        key={s.id}
+                        type="button"
+                        onClick={() => setSelectedId(s.id)}
+                        className={`w-full rounded-lg border p-3.5 text-left transition-colors ${
+                          selected
+                            ? 'border-[#162647] bg-slate-50'
+                            : 'border-slate-200 bg-white hover:border-slate-300'
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex min-w-0 items-center gap-2.5">
+                            {s.photoURL ? (
+                              <img
+                                src={s.photoURL}
+                                alt={s.fullName}
+                                referrerPolicy="no-referrer"
+                                className="h-8 w-8 shrink-0 rounded-full border border-slate-200 object-cover"
+                              />
+                            ) : (
+                              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#162647] text-[11px] font-bold text-[#FBBF24]">
+                                {getUserInitials(s.fullName)}
+                              </span>
+                            )}
+                            <div className="min-w-0">
+                              <p className="truncate text-sm font-bold text-slate-900">
+                                {s.fullName}
+                              </p>
+                              <p className="truncate text-xs text-slate-500">{s.email}</p>
+                            </div>
+                          </div>
+                          <span className="font-mono text-xs font-bold text-[#162647] shrink-0">
+                            {s.targetLevel}
+                          </span>
+                        </div>
 
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={handleSave}
-                      disabled={saving}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#162647] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#1F3560] disabled:opacity-60"
-                    >
-                      <Save className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>{saving ? 'Speichert...' : 'Änderungen speichern'}</span>
-                    </button>
-                  </div>
+                        <div className="mt-2 flex items-center justify-between text-xs text-slate-500 tabular-nums">
+                          <span>
+                            {s.completedCount} erledigt · {s.draftCount} Texte · {s.loginCount ?? 1}× Login
+                          </span>
+                          <span
+                            className={
+                              s.status === 'active'
+                                ? 'font-semibold text-emerald-700'
+                                : 'font-semibold text-[#C81E1E]'
+                            }
+                          >
+                            {s.status === 'active' ? 'Aktiv' : 'Pausiert'}
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  })}
                 </div>
+              )}
+            </section>
 
-                {/* Editable Profile Fields */}
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            {/* Student Detail & Editor */}
+            <section
+              aria-label="Teilnehmerakte bearbeiten"
+              className="rounded-xl border border-slate-200 bg-white p-6 lg:col-span-7"
+            >
+              {!selectedId || !detail ? (
+                <div className="py-16 text-center">
+                  <p className="font-display text-base font-semibold text-slate-700">
+                    {loadingDetail
+                      ? 'Akte wird geladen...'
+                      : 'Wählen Sie links eine Teilnehmerakte aus.'}
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-6">
+                  <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-4">
+                    <div className="flex items-start gap-3">
+                      {detail.photoURL ? (
+                        <img
+                          src={detail.photoURL}
+                          alt={detail.fullName}
+                          referrerPolicy="no-referrer"
+                          className="h-11 w-11 shrink-0 rounded-full border border-slate-200 object-cover"
+                        />
+                      ) : (
+                        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#162647] text-sm font-bold text-[#FBBF24]">
+                          {getUserInitials(detail.fullName)}
+                        </span>
+                      )}
+                      <div>
+                        <p className="font-mono text-xs text-slate-500">
+                          Dokument: users/{detail.id}
+                        </p>
+                        <h2 className="mt-0.5 font-display text-xl font-bold text-[#162647]">
+                          {detail.fullName}
+                        </h2>
+                        <p className="text-xs text-slate-500">
+                          {detail.email} · Erster Login:{' '}
+                          {new Date(detail.createdAt).toLocaleDateString('de-DE')}
+                          {detail.lastLoginAt
+                            ? ` · Letzter Login: ${new Date(detail.lastLoginAt).toLocaleString('de-DE')}`
+                            : ''}
+                          {typeof detail.loginCount === 'number'
+                            ? ` (${detail.loginCount}×)`
+                            : ''}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={handleSave}
+                        disabled={saving}
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-[#162647] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#1F3560] disabled:opacity-60"
+                      >
+                        <Save className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>{saving ? 'Speichert...' : 'Änderungen speichern'}</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Editable Profile Fields */}
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                    <div>
+                      <label
+                        htmlFor="edit-student-name"
+                        className="block text-xs font-semibold text-slate-700"
+                      >
+                        Name
+                      </label>
+                      <input
+                        id="edit-student-name"
+                        type="text"
+                        value={editName}
+                        onChange={(e) => setEditName(e.target.value)}
+                        className="mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 focus:border-[#162647] focus:bg-white focus:outline-none"
+                      />
+                    </div>
+
+                    <div>
+                      <label
+                        htmlFor="edit-student-level"
+                        className="block text-xs font-semibold text-slate-700"
+                      >
+                        Zielniveau
+                      </label>
+                      <select
+                        id="edit-student-level"
+                        value={editLevel}
+                        onChange={(e) => setEditLevel(e.target.value as ExamLevel)}
+                        className="mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 focus:border-[#162647] focus:bg-white focus:outline-none"
+                      >
+                        {LEVELS.map((lvl) => (
+                          <option key={lvl} value={lvl}>
+                            TELC {lvl}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div>
+                      <label
+                        htmlFor="edit-student-status"
+                        className="block text-xs font-semibold text-slate-700"
+                      >
+                        Kontostatus
+                      </label>
+                      <select
+                        id="edit-student-status"
+                        value={editStatus}
+                        onChange={(e) => setEditStatus(e.target.value as AccountStatus)}
+                        className="mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 focus:border-[#162647] focus:bg-white focus:outline-none"
+                      >
+                        <option value="active">Aktiv</option>
+                        <option value="paused">Pausiert</option>
+                      </select>
+                    </div>
+                  </div>
+
                   <div>
                     <label
-                      htmlFor="edit-student-name"
+                      htmlFor="edit-student-notes"
                       className="block text-xs font-semibold text-slate-700"
                     >
-                      Name
+                      Dozenten-Notizen (privat)
                     </label>
-                    <input
-                      id="edit-student-name"
-                      type="text"
-                      value={editName}
-                      onChange={(e) => setEditName(e.target.value)}
+                    <textarea
+                      id="edit-student-notes"
+                      rows={3}
+                      value={editNotes}
+                      onChange={(e) => setEditNotes(e.target.value)}
+                      placeholder="Lernstand, Empfehlungen oder Feedback notieren..."
                       className="mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 focus:border-[#162647] focus:bg-white focus:outline-none"
                     />
                   </div>
 
+                  {/* Progress Records */}
                   <div>
-                    <label
-                      htmlFor="edit-student-level"
-                      className="block text-xs font-semibold text-slate-700"
-                    >
-                      Zielniveau
-                    </label>
-                    <select
-                      id="edit-student-level"
-                      value={editLevel}
-                      onChange={(e) => setEditLevel(e.target.value as ExamLevel)}
-                      className="mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 focus:border-[#162647] focus:bg-white focus:outline-none"
-                    >
-                      {LEVELS.map((lvl) => (
-                        <option key={lvl} value={lvl}>
-                          TELC {lvl}
-                        </option>
-                      ))}
-                    </select>
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                      Übungsergebnisse ({Object.keys(editProgress).length})
+                    </h3>
+                    {Object.keys(editProgress).length === 0 ? (
+                      <p className="mt-2 rounded-lg border border-slate-100 bg-slate-50 p-4 text-xs text-slate-500">
+                        Noch keine abgeschlossenen Übungen gespeichert.
+                      </p>
+                    ) : (
+                      <div className="mt-2 max-h-60 space-y-2 overflow-y-auto pr-1">
+                        {Object.values(editProgress).map((prog) => {
+                          const meta = ALL_EXERCISES.find((e) => e.id === prog.exerciseId);
+                          return (
+                            <div
+                              key={prog.exerciseId}
+                              className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-xs"
+                            >
+                              <div className="min-w-0 flex-1">
+                                <p className="truncate font-semibold text-slate-900">
+                                  {meta ? `${meta.level} · ${meta.title}` : prog.exerciseId}
+                                </p>
+                                <p className="text-[11px] text-slate-500">
+                                  Aktualisiert:{' '}
+                                  {new Date(prog.lastUpdated).toLocaleString('de-DE')}
+                                </p>
+                              </div>
+
+                              <div className="flex items-center gap-2 shrink-0">
+                                <label
+                                  htmlFor={`score-${prog.exerciseId}`}
+                                  className="sr-only"
+                                >
+                                  Punkte für {prog.exerciseId}
+                                </label>
+                                <input
+                                  id={`score-${prog.exerciseId}`}
+                                  type="number"
+                                  min={0}
+                                  max={Math.max(prog.maxScore, 100)}
+                                  value={prog.score}
+                                  onChange={(e) =>
+                                    handleScoreEdit(prog.exerciseId, e.target.value)
+                                  }
+                                  className="w-16 rounded border border-slate-200 bg-white px-2 py-1 text-right font-mono text-xs text-slate-900"
+                                />
+                                <span className="font-mono text-slate-500">
+                                  / {prog.maxScore}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    handleRemoveProgressEntry(prog.exerciseId)
+                                  }
+                                  aria-label={`Eintrag ${prog.exerciseId} entfernen`}
+                                  className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-[#C81E1E]"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
 
+                  {/* Writing Drafts */}
                   <div>
-                    <label
-                      htmlFor="edit-student-status"
-                      className="block text-xs font-semibold text-slate-700"
-                    >
-                      Kontostatus
-                    </label>
-                    <select
-                      id="edit-student-status"
-                      value={editStatus}
-                      onChange={(e) => setEditStatus(e.target.value as AccountStatus)}
-                      className="mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 focus:border-[#162647] focus:bg-white focus:outline-none"
-                    >
-                      <option value="active">Aktiv</option>
-                      <option value="paused">Pausiert</option>
-                    </select>
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                      Gespeicherte Schreibtexte ({Object.keys(detail.writingDrafts).length})
+                    </h3>
+                    {Object.keys(detail.writingDrafts).length === 0 ? (
+                      <p className="mt-2 rounded-lg border border-slate-100 bg-slate-50 p-4 text-xs text-slate-500">
+                        Keine gespeicherten Briefe oder Stellungnahmen vorhanden.
+                      </p>
+                    ) : (
+                      <div className="mt-2 space-y-2.5">
+                        {Object.values(detail.writingDrafts).map((draft) => {
+                          const meta = ALL_EXERCISES.find((e) => e.id === draft.exerciseId);
+                          return (
+                            <div
+                              key={draft.exerciseId}
+                              className="rounded-lg border border-slate-200 bg-slate-50 p-3.5"
+                            >
+                              <div className="flex items-center justify-between gap-2 text-xs font-semibold text-[#162647]">
+                                <span className="inline-flex items-center gap-1.5">
+                                  <FileText className="h-3.5 w-3.5 text-[#C81E1E]" aria-hidden="true" />
+                                  {meta ? `${meta.level} · ${meta.title}` : draft.exerciseId}
+                                </span>
+                                <span className="font-mono text-[11px] text-slate-500">
+                                  {new Date(draft.updatedAt).toLocaleString('de-DE')}
+                                </span>
+                              </div>
+                              <p className="mt-2 whitespace-pre-wrap text-xs leading-relaxed text-slate-700">
+                                {draft.text}
+                              </p>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
-                </div>
 
-                <div>
-                  <label
-                    htmlFor="edit-student-notes"
-                    className="block text-xs font-semibold text-slate-700"
-                  >
-                    Dozenten-Notizen (privat)
-                  </label>
-                  <textarea
-                    id="edit-student-notes"
-                    rows={3}
-                    value={editNotes}
-                    onChange={(e) => setEditNotes(e.target.value)}
-                    placeholder="Lernstand, Empfehlungen oder Feedback notieren..."
-                    className="mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 focus:border-[#162647] focus:bg-white focus:outline-none"
+                  {/* B1/B2 Assignments & AI Performance Analytics */}
+                  <AdminStudentAssignmentsCard
+                    token={token}
+                    student={detail}
+                    onStudentUpdated={(updated) => {
+                      setDetail(updated);
+                      void loadList();
+                    }}
                   />
-                </div>
 
-                {/* Progress Records */}
-                <div>
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                    Übungsergebnisse ({Object.keys(editProgress).length})
-                  </h3>
-                  {Object.keys(editProgress).length === 0 ? (
-                    <p className="mt-2 rounded-lg border border-slate-100 bg-slate-50 p-4 text-xs text-slate-500">
-                      Noch keine abgeschlossenen Übungen gespeichert.
+                  {/* Inline two-step Delete */}
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
+                    <p className="text-xs text-slate-500">
+                      Änderungen werden direkt in Cloud Firestore gespeichert.
                     </p>
-                  ) : (
-                    <div className="mt-2 max-h-60 space-y-2 overflow-y-auto pr-1">
-                      {Object.values(editProgress).map((prog) => {
-                        const meta = ALL_EXERCISES.find((e) => e.id === prog.exerciseId);
-                        return (
-                          <div
-                            key={prog.exerciseId}
-                            className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-xs"
-                          >
-                            <div className="min-w-0 flex-1">
-                              <p className="truncate font-semibold text-slate-900">
-                                {meta ? `${meta.level} · ${meta.title}` : prog.exerciseId}
-                              </p>
-                              <p className="text-[11px] text-slate-500">
-                                Aktualisiert:{' '}
-                                {new Date(prog.lastUpdated).toLocaleString('de-DE')}
-                              </p>
-                            </div>
-
-                            <div className="flex items-center gap-2 shrink-0">
-                              <label
-                                htmlFor={`score-${prog.exerciseId}`}
-                                className="sr-only"
-                              >
-                                Punkte für {prog.exerciseId}
-                              </label>
-                              <input
-                                id={`score-${prog.exerciseId}`}
-                                type="number"
-                                min={0}
-                                max={Math.max(prog.maxScore, 100)}
-                                value={prog.score}
-                                onChange={(e) =>
-                                  handleScoreEdit(prog.exerciseId, e.target.value)
-                                }
-                                className="w-16 rounded border border-slate-200 bg-white px-2 py-1 text-right font-mono text-xs text-slate-900"
-                              />
-                              <span className="font-mono text-slate-500">
-                                / {prog.maxScore}
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  handleRemoveProgressEntry(prog.exerciseId)
-                                }
-                                aria-label={`Eintrag ${prog.exerciseId} entfernen`}
-                                className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-[#C81E1E]"
-                              >
-                                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                              </button>
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-
-                {/* Writing Drafts */}
-                <div>
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                    Gespeicherte Schreibtexte ({Object.keys(detail.writingDrafts).length})
-                  </h3>
-                  {Object.keys(detail.writingDrafts).length === 0 ? (
-                    <p className="mt-2 rounded-lg border border-slate-100 bg-slate-50 p-4 text-xs text-slate-500">
-                      Keine gespeicherten Briefe oder Stellungnahmen vorhanden.
-                    </p>
-                  ) : (
-                    <div className="mt-2 space-y-2.5">
-                      {Object.values(detail.writingDrafts).map((draft) => {
-                        const meta = ALL_EXERCISES.find((e) => e.id === draft.exerciseId);
-                        return (
-                          <div
-                            key={draft.exerciseId}
-                            className="rounded-lg border border-slate-200 bg-slate-50 p-3.5"
-                          >
-                            <div className="flex items-center justify-between gap-2 text-xs font-semibold text-[#162647]">
-                              <span className="inline-flex items-center gap-1.5">
-                                <FileText className="h-3.5 w-3.5 text-[#C81E1E]" aria-hidden="true" />
-                                {meta ? `${meta.level} · ${meta.title}` : draft.exerciseId}
-                              </span>
-                              <span className="font-mono text-[11px] text-slate-500">
-                                {new Date(draft.updatedAt).toLocaleString('de-DE')}
-                              </span>
-                            </div>
-                            <p className="mt-2 whitespace-pre-wrap text-xs leading-relaxed text-slate-700">
-                              {draft.text}
-                            </p>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-
-                {/* B1/B2 Assignments & AI Performance Analytics */}
-                <AdminStudentAssignmentsCard
-                  token={token}
-                  student={detail}
-                  onStudentUpdated={(updated) => {
-                    setDetail(updated);
-                    void loadList();
-                  }}
-                />
-
-                {/* Inline two-step Delete */}
-                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
-                  <p className="text-xs text-slate-500">
-                    Änderungen werden direkt in der Server-Datei gespeichert.
-                  </p>
-                  {!confirmDelete ? (
-                    <button
-                      type="button"
-                      onClick={() => setConfirmDelete(true)}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#C81E1E] hover:bg-red-50"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Akte löschen</span>
-                    </button>
-                  ) : (
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-semibold text-[#C81E1E]">
-                        Wirklich löschen?
-                      </span>
+                    {!confirmDelete ? (
                       <button
                         type="button"
-                        onClick={handleDelete}
-                        disabled={saving}
-                        className="rounded-lg bg-[#C81E1E] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#A61717]"
+                        onClick={() => setConfirmDelete(true)}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#C81E1E] hover:bg-red-50"
                       >
-                        Ja, endgültig löschen
+                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Akte löschen</span>
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => setConfirmDelete(false)}
-                        className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-                      >
-                        Abbrechen
-                      </button>
-                    </div>
-                  )}
+                    ) : (
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-semibold text-[#C81E1E]">
+                          Wirklich löschen?
+                        </span>
+                        <button
+                          type="button"
+                          onClick={handleDelete}
+                          disabled={saving}
+                          className="rounded-lg bg-[#C81E1E] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#A61717]"
+                        >
+                          Ja, endgültig löschen
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDelete(false)}
+                          className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                        >
+                          Abbrechen
+                        </button>
+                      </div>
+                    )}
+                  </div>
                 </div>
-              </div>
-            )}
-          </section>
+              )}
+            </section>
           </div>
         )}
       </main>

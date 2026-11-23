@@ -1,6 +1,8 @@
+import { getRedirectResult, onAuthStateChanged, signOut } from 'firebase/auth';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AdminFolderScreen, type AdminFolderTab } from './components/AdminFolderScreen';
 import { AuthModal } from './components/AuthModal';
+import { auth } from './firebase';
 import { CatalogScreen } from './components/CatalogScreen';
 import { FooterVisitorBar } from './components/FooterVisitorBar';
 import { GoGermanyAssistant } from './components/GoGermanyAssistant';
@@ -35,7 +37,6 @@ import { WritingTrainerView } from './components/prep/WritingTrainerView';
 import { INITIAL_NOTIFICATIONS } from './data/categories';
 import { ALL_EXERCISES } from './data/exercises';
 import type {
-  AuthResponse,
   PublicVisitorSummary,
   UserProfile,
   WritingDraftEntry,
@@ -58,8 +59,13 @@ import type {
 import {
   fetchPublishedLessons,
   recordWebsiteVisit,
-  syncOwnProgress,
 } from './utils/apiClient';
+import { mapFirebaseAuthError } from './utils/firebaseAuthHelpers';
+import {
+  ensureFirestoreUserDocument,
+  syncFirestoreUserProgress,
+  type HydratedFirebaseSession,
+} from './utils/firebaseUserService';
 import {
   canAccessLevel,
   isLevelReleased,
@@ -143,7 +149,7 @@ export default function App() {
     }
   });
 
-  // In-memory auth session only (never stored in localStorage/sessionStorage)
+  // Firebase Auth session (persists across reloads via onAuthStateChanged)
   const [authToken, setAuthToken] = useState<string | null>(null);
   const [currentUser, setCurrentUser] = useState<UserProfile | null>(null);
   const [serverDrafts, setServerDrafts] = useState<Record<string, WritingDraftEntry>>({});
@@ -162,7 +168,7 @@ export default function App() {
   const [customLessons, setCustomLessons] = useState<CustomLessonRecord[]>([]);
 
   const [authModalOpen, setAuthModalOpen] = useState<boolean>(false);
-  const [authModalTab, setAuthModalTab] = useState<'login' | 'register' | 'admin'>('login');
+  const [authModalError, setAuthModalError] = useState<string | null>(null);
   const [pendingLevelNav, setPendingLevelNav] = useState<{
     level: ExamLevel;
     extraOnly: boolean;
@@ -241,7 +247,11 @@ export default function App() {
     }
   }, [vocabMastery]);
 
+  const latestProgressMapRef = useRef(progressMap);
+  const hydratedUidRef = useRef<string | null>(null);
+
   useEffect(() => {
+    latestProgressMapRef.current = progressMap;
     try {
       localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(progressMap));
     } catch {
@@ -308,17 +318,104 @@ export default function App() {
       .catch(() => {});
   }, []);
 
+  // Keep Firebase Google login state across page reloads & handle redirect sign-in fallback
+  useEffect(() => {
+    let active = true;
+
+    void getRedirectResult(auth).catch((err) => {
+      if (!active) return;
+      const mapped = mapFirebaseAuthError(err);
+      setAuthModalError(mapped.message);
+      setAuthModalOpen(true);
+    });
+
+    const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
+      if (!active) return;
+
+      if (!firebaseUser) {
+        hydratedUidRef.current = null;
+        setAuthToken(null);
+        setCurrentUser(null);
+        setServerDrafts({});
+        setWritingEvaluations([]);
+        setSpeakingEvaluations([]);
+        setSimulationHistory([]);
+        setAssignments([]);
+        setRoute((prev) => {
+          if (
+            prev.view === 'admin' ||
+            prev.view === 'prep' ||
+            ((prev.view === 'catalog' ||
+              prev.view === 'exercise' ||
+              prev.view === 'provider-workspace') &&
+              !canAccessLevel(prev.level, false))
+          ) {
+            return { view: 'welcome' };
+          }
+          return prev;
+        });
+        return;
+      }
+
+      // Refresh Firebase ID token in background
+      void firebaseUser
+        .getIdToken()
+        .then((idToken) => {
+          if (active) setAuthToken(idToken);
+        })
+        .catch(() => {});
+
+      // Skip redundant Firestore hydration if AuthModal just hydrated this uid
+      if (hydratedUidRef.current === firebaseUser.uid) {
+        return;
+      }
+
+      hydratedUidRef.current = firebaseUser.uid;
+      void ensureFirestoreUserDocument(firebaseUser, latestProgressMapRef.current)
+        .then((session) => {
+          if (!active) return;
+          setCurrentUser(session.user);
+          setProgressMap((prev) => ({ ...prev, ...session.progressMap }));
+          setServerDrafts(session.writingDrafts);
+          setVocabMastery((prev) => ({ ...prev, ...session.vocabMastery }));
+          setWritingEvaluations(session.writingEvaluations);
+          setSpeakingEvaluations(session.speakingEvaluations);
+          setSimulationHistory(session.simulationHistory);
+          setAssignments(session.assignments);
+          if (session.user.preferredProvider) {
+            setPreferredProvider(session.user.preferredProvider);
+          }
+          if (session.user.uiLanguage) {
+            setUiLang(session.user.uiLanguage);
+          }
+        })
+        .catch((err) => {
+          console.error('Failed to restore Firebase user profile:', err);
+          hydratedUidRef.current = null;
+        });
+    });
+
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, []);
+
   const handleChangeLang = (nextLang: UiLanguage) => {
     setUiLang(nextLang);
-    if (authToken && currentUser?.role === 'student') {
-      void syncOwnProgress(authToken, { uiLanguage: nextLang }).catch(() => {});
+    if (currentUser) {
+      void syncFirestoreUserProgress(currentUser.id, { uiLanguage: nextLang }).catch(
+        () => {}
+      );
     }
   };
 
   const handleChangeProvider = (nextProvider: ExamProvider) => {
     setPreferredProvider(nextProvider);
-    if (authToken && currentUser?.role === 'student') {
-      void syncOwnProgress(authToken, { preferredProvider: nextProvider }).catch(() => {});
+    if (currentUser) {
+      void syncFirestoreUserProgress(currentUser.id, {
+        preferredProvider: nextProvider,
+      }).catch(() => {});
     }
   };
 
@@ -330,72 +427,41 @@ export default function App() {
     if (currentUser?.role === 'admin') {
       setAdminInitialTab('activity');
       setRoute({ view: 'admin' });
-    } else {
-      setPendingLevelNav(null);
-      setAuthPromptMessage(null);
-      setAuthModalTab('admin');
-      setAuthModalOpen(true);
     }
   };
 
-  const handleAuthenticated = (auth: AuthResponse) => {
-    setAuthToken(auth.token);
-    setCurrentUser(auth.user);
+  const handleAuthenticated = (session: HydratedFirebaseSession) => {
+    hydratedUidRef.current = session.user.id;
+    setCurrentUser(session.user);
+    setAuthModalError(null);
     const pending = pendingLevelNav;
     setPendingLevelNav(null);
     setAuthPromptMessage(null);
 
-    if (auth.user.role === 'student') {
-      const merged = { ...progressMap, ...(auth.progressMap ?? {}) };
-      setProgressMap(merged);
-      setServerDrafts(auth.writingDrafts ?? {});
-      setVocabMastery((prev) => ({ ...prev, ...(auth.vocabMastery ?? {}) }));
-      setWritingEvaluations(auth.writingEvaluations ?? []);
-      setSpeakingEvaluations(auth.speakingEvaluations ?? []);
-      setSimulationHistory(auth.simulationHistory ?? []);
-      setAssignments(auth.assignments ?? []);
-      if (auth.user.preferredProvider) {
-        setPreferredProvider(auth.user.preferredProvider);
-      }
-      if (auth.user.uiLanguage) {
-        setUiLang(auth.user.uiLanguage);
-      }
-      if (Object.keys(progressMap).length > 0) {
-        void syncOwnProgress(auth.token, { progressMap: merged }).catch(() => {});
-      }
-
-      const nextLabel = pending
-        ? pending.preferPrep
-          ? `Prüfungsvorbereitung ${pending.level}`
-          : `Katalog ${pending.level}`
-        : 'Startseite';
-      void recordWebsiteVisit(nextLabel, auth.token)
-        .then((summary) => {
-          setVisitorSummary({
-            totalVisits: summary.totalVisits,
-            uniqueVisitors: summary.uniqueVisitors,
-            todayVisits: summary.todayVisits,
-          });
-        })
+    if (auth.currentUser) {
+      void auth.currentUser
+        .getIdToken()
+        .then((idToken) => setAuthToken(idToken))
         .catch(() => {});
+    }
 
-      if (pending && canAccessLevel(pending.level, true, auth.user.role)) {
-        if (pending.preferPrep && (pending.level === 'B1' || pending.level === 'B2')) {
-          setRoute({ view: 'prep', level: pending.level, tab: 'dashboard' });
-        } else {
-          setSelectedCategory('alle');
-          setSearchQuery('');
-          setOnlyExtra(pending.extraOnly);
-          setRoute({ view: 'catalog', level: pending.level });
-        }
-      } else if (
-        (auth.user.targetLevel === 'B1' || auth.user.targetLevel === 'B2') &&
-        canAccessLevel(auth.user.targetLevel, true, auth.user.role)
-      ) {
-        setRoute({ view: 'prep', level: auth.user.targetLevel, tab: 'dashboard' });
-      }
-    } else if (auth.user.role === 'admin') {
-      if (pending && authModalTab !== 'admin') {
+    const merged = { ...progressMap, ...session.progressMap };
+    setProgressMap(merged);
+    setServerDrafts(session.writingDrafts);
+    setVocabMastery((prev) => ({ ...prev, ...session.vocabMastery }));
+    setWritingEvaluations(session.writingEvaluations);
+    setSpeakingEvaluations(session.speakingEvaluations);
+    setSimulationHistory(session.simulationHistory);
+    setAssignments(session.assignments);
+    if (session.user.preferredProvider) {
+      setPreferredProvider(session.user.preferredProvider);
+    }
+    if (session.user.uiLanguage) {
+      setUiLang(session.user.uiLanguage);
+    }
+
+    if (session.user.role === 'admin') {
+      if (pending) {
         if (pending.preferPrep && (pending.level === 'B1' || pending.level === 'B2')) {
           setRoute({ view: 'prep', level: pending.level, tab: 'dashboard' });
         } else {
@@ -405,13 +471,26 @@ export default function App() {
           setRoute({ view: 'catalog', level: pending.level });
         }
       } else {
-        setAdminInitialTab(authModalTab === 'admin' ? 'students' : 'students');
+        setAdminInitialTab('students');
         setRoute({ view: 'admin' });
+      }
+      return;
+    }
+
+    if (pending && canAccessLevel(pending.level, true, session.user.role)) {
+      if (pending.preferPrep && (pending.level === 'B1' || pending.level === 'B2')) {
+        setRoute({ view: 'prep', level: pending.level, tab: 'dashboard' });
+      } else {
+        setSelectedCategory('alle');
+        setSearchQuery('');
+        setOnlyExtra(pending.extraOnly);
+        setRoute({ view: 'catalog', level: pending.level });
       }
     }
   };
 
   const handleLogout = () => {
+    hydratedUidRef.current = null;
     setAuthToken(null);
     setCurrentUser(null);
     setServerDrafts({});
@@ -421,6 +500,8 @@ export default function App() {
     setAssignments([]);
     setPendingLevelNav(null);
     setAuthPromptMessage(null);
+    setAuthModalError(null);
+    void signOut(auth).catch(() => {});
     if (
       route.view === 'admin' ||
       route.view === 'prep' ||
@@ -617,26 +698,28 @@ export default function App() {
       maxScore,
       lastUpdated: new Date().toISOString(),
     };
-    setProgressMap((prev) => ({
-      ...prev,
+    const nextProgressMap = {
+      ...progressMap,
       [exerciseId]: entry,
-    }));
+    };
+    setProgressMap(nextProgressMap);
 
-    if (authToken && currentUser?.role === 'student') {
-      void syncOwnProgress(authToken, {
-        progressMap: { [exerciseId]: entry },
+    if (currentUser) {
+      void syncFirestoreUserProgress(currentUser.id, {
+        progressMap: nextProgressMap,
       }).catch(() => {});
     }
   };
 
   const handleSaveWritingDraft = (exerciseId: string, text: string) => {
-    setServerDrafts((prev) => ({
-      ...prev,
+    const nextDrafts = {
+      ...serverDrafts,
       [exerciseId]: { exerciseId, text, updatedAt: new Date().toISOString() },
-    }));
-    if (authToken && currentUser?.role === 'student') {
-      void syncOwnProgress(authToken, {
-        writingDraft: { exerciseId, text },
+    };
+    setServerDrafts(nextDrafts);
+    if (currentUser) {
+      void syncFirestoreUserProgress(currentUser.id, {
+        writingDrafts: nextDrafts,
       }).catch(() => {});
     }
   };
@@ -652,28 +735,44 @@ export default function App() {
       reviewCount: (prev?.reviewCount ?? 0) + 1,
       lastReviewedAt: new Date().toISOString(),
     };
-    setVocabMastery((curr) => ({ ...curr, [wordId]: nextEntry }));
-    if (authToken && currentUser?.role === 'student') {
-      void syncOwnProgress(authToken, {
-        vocabMastery: { [wordId]: nextEntry },
+    const nextVocab = { ...vocabMastery, [wordId]: nextEntry };
+    setVocabMastery(nextVocab);
+    if (currentUser) {
+      void syncFirestoreUserProgress(currentUser.id, {
+        vocabMastery: nextVocab,
       }).catch(() => {});
     }
   };
 
   const handleWritingEvaluationComplete = (ev: WritingAiEvaluation) => {
-    setWritingEvaluations((prev) => [ev, ...prev.filter((x) => x.id !== ev.id)].slice(0, 30));
+    const nextList = [ev, ...writingEvaluations.filter((x) => x.id !== ev.id)].slice(0, 30);
+    setWritingEvaluations(nextList);
     handleSaveProgress(ev.taskId, ev.estimatedPercentage, 100);
+    if (currentUser) {
+      void syncFirestoreUserProgress(currentUser.id, {
+        writingEvaluations: nextList,
+      }).catch(() => {});
+    }
   };
 
   const handleSpeakingFeedbackComplete = (fb: SpeakingAiFeedback) => {
-    setSpeakingEvaluations((prev) => [fb, ...prev.filter((x) => x.id !== fb.id)].slice(0, 30));
+    const nextList = [fb, ...speakingEvaluations.filter((x) => x.id !== fb.id)].slice(0, 30);
+    setSpeakingEvaluations(nextList);
     handleSaveProgress(fb.taskId, fb.estimatedPercentage, 100);
+    if (currentUser) {
+      void syncFirestoreUserProgress(currentUser.id, {
+        speakingEvaluations: nextList,
+      }).catch(() => {});
+    }
   };
 
   const handleSaveSimulation = (record: ExamSimulationRecord) => {
-    setSimulationHistory((prev) => [record, ...prev].slice(0, 40));
-    if (authToken && currentUser?.role === 'student') {
-      void syncOwnProgress(authToken, { simulationRecord: record }).catch(() => {});
+    const nextHistory = [record, ...simulationHistory].slice(0, 40);
+    setSimulationHistory(nextHistory);
+    if (currentUser) {
+      void syncFirestoreUserProgress(currentUser.id, {
+        simulationHistory: nextHistory,
+      }).catch(() => {});
     }
   };
 
@@ -681,19 +780,21 @@ export default function App() {
     id: string,
     status: StudentAssignment['status']
   ) => {
-    setAssignments((prev) =>
-      prev.map((a) =>
-        a.id === id
-          ? {
-              ...a,
-              status,
-              completedAt: status === 'completed' ? new Date().toISOString() : a.completedAt,
-            }
-          : a
-      )
+    const nextAssignments = assignments.map((a) =>
+      a.id === id
+        ? {
+            ...a,
+            status,
+            completedAt:
+              status === 'completed' ? new Date().toISOString() : a.completedAt,
+          }
+        : a
     );
-    if (authToken && currentUser?.role === 'student') {
-      void syncOwnProgress(authToken, { assignmentStatus: { id, status } }).catch(() => {});
+    setAssignments(nextAssignments);
+    if (currentUser) {
+      void syncFirestoreUserProgress(currentUser.id, {
+        assignments: nextAssignments,
+      }).catch(() => {});
     }
   };
 
@@ -785,28 +886,29 @@ export default function App() {
 
       <AuthModal
         open={authModalOpen}
-        initialTab={authModalTab}
         accessPrompt={authPromptMessage}
+        initialError={authModalError}
         localProgressMap={progressMap}
         onClose={() => {
           setAuthModalOpen(false);
           setPendingLevelNav(null);
           setAuthPromptMessage(null);
+          setAuthModalError(null);
         }}
         onAuthenticated={handleAuthenticated}
       />
 
-      {route.view === 'admin' &&
-        authToken &&
-        currentUser?.role === 'admin' && (
-          <AdminFolderScreen
-            token={authToken}
-            adminEmail={currentUser.email}
-            initialTab={adminInitialTab}
-            onBackHome={() => setRoute({ view: 'welcome' })}
-            onLogout={handleLogout}
-          />
-        )}
+      {route.view === 'admin' && currentUser?.role === 'admin' && (
+        <AdminFolderScreen
+          token={null}
+          adminEmail={currentUser.email}
+          adminName={currentUser.fullName}
+          adminPhotoURL={currentUser.photoURL}
+          initialTab={adminInitialTab}
+          onBackHome={() => setRoute({ view: 'welcome' })}
+          onLogout={handleLogout}
+        />
+      )}
 
       {/* Step 2: Provider Selection Page (telc, Goethe-Zertifikat, ÖSD) for A1–C1 */}
       {route.view === 'provider-select' && (
@@ -829,7 +931,7 @@ export default function App() {
           onOpenAuth={() => {
             setPendingLevelNav(null);
             setAuthPromptMessage(null);
-            setAuthModalTab('login');
+            setAuthModalError(null);
             setAuthModalOpen(true);
           }}
           onOpenAdminFolder={() => {
@@ -858,7 +960,7 @@ export default function App() {
             onOpenAuth={() => {
               setPendingLevelNav(null);
               setAuthPromptMessage(null);
-              setAuthModalTab('login');
+              setAuthModalError(null);
               setAuthModalOpen(true);
             }}
             onOpenAdminFolder={() => {
@@ -888,7 +990,7 @@ export default function App() {
                 onOpenAuth={() => {
                   setPendingLevelNav(null);
                   setAuthPromptMessage(null);
-                  setAuthModalTab('login');
+                  setAuthModalError(null);
                   setAuthModalOpen(true);
                 }}
                 onOpenAdmin={() => {
@@ -981,7 +1083,7 @@ export default function App() {
                   level={route.level}
                   provider={preferredProvider}
                   lang={uiLang}
-                  authToken={authToken}
+                  authToken={null}
                   savedDrafts={serverDrafts}
                   pastEvaluations={writingEvaluations}
                   onSaveDraft={handleSaveWritingDraft}
@@ -998,7 +1100,7 @@ export default function App() {
                   level={route.level}
                   provider={preferredProvider}
                   lang={uiLang}
-                  authToken={authToken}
+                  authToken={null}
                   onFeedbackComplete={handleSpeakingFeedbackComplete}
                   onOpenClassicSpeaking={() => openClassicCategory(route.level, 'sprechen')}
                   onBack={() =>
@@ -1012,7 +1114,7 @@ export default function App() {
                   level={route.level}
                   provider={preferredProvider}
                   lang={uiLang}
-                  authToken={authToken}
+                  authToken={null}
                   allExercises={ALL_EXERCISES}
                   onChangeProvider={handleChangeProvider}
                   onSaveSimulation={handleSaveSimulation}
@@ -1066,7 +1168,7 @@ export default function App() {
           onOpenAuth={() => {
             setPendingLevelNav(null);
             setAuthPromptMessage(null);
-            setAuthModalTab('login');
+            setAuthModalError(null);
             setAuthModalOpen(true);
           }}
           onOpenAdminFolder={() => {
@@ -1102,7 +1204,7 @@ export default function App() {
             onOpenAuth={() => {
               setPendingLevelNav(null);
               setAuthPromptMessage(null);
-              setAuthModalTab('login');
+              setAuthModalError(null);
               setAuthModalOpen(true);
             }}
             onOpenAdminFolder={() => {
@@ -1110,6 +1212,7 @@ export default function App() {
               setRoute({ view: 'admin' });
             }}
             onOpenVisitorDetails={handleOpenVisitorDetails}
+            onLogout={handleLogout}
             onBackToProviders={() => handleOpenLevelProviders(route.level)}
             onGoHome={() =>
               route.level === 'B1' || route.level === 'B2'
@@ -1269,7 +1372,7 @@ export default function App() {
         )}
 
       {route.view !== 'admin' && (
-        <GoGermanyAssistant pageContext={assistantContext} authToken={authToken} />
+        <GoGermanyAssistant pageContext={assistantContext} authToken={null} />
       )}
     </>
   );

@@ -34,6 +34,7 @@ import {
 } from '../utils/exerciseVariants';
 import { BrandLogo } from './BrandLogo';
 import { FooterVisitorBar } from './FooterVisitorBar';
+import { UserProfileBar } from './UserProfileBar';
 
 interface CatalogScreenProps {
   level: ExamLevel;
@@ -53,6 +54,7 @@ interface CatalogScreenProps {
   onOpenAuth: () => void;
   onOpenAdminFolder: () => void;
   onOpenVisitorDetails: () => void;
+  onLogout: () => void;
   onBackToProviders?: () => void;
   onGoHome: () => void;
   lockedLevelNotice?: string | null;
@@ -79,6 +81,7 @@ export function CatalogScreen({
   onOpenAuth,
   onOpenAdminFolder,
   onOpenVisitorDetails,
+  onLogout,
   onBackToProviders,
   onGoHome,
   lockedLevelNotice,
@@ -176,29 +179,13 @@ export function CatalogScreen({
           </nav>
 
           <div className="flex items-center gap-2 shrink-0">
-            {currentUser?.role === 'admin' ? (
-              <button
-                type="button"
-                onClick={onOpenAdminFolder}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20 whitespace-nowrap shrink-0"
-              >
-                <FolderLock className="h-3.5 w-3.5 text-[#FBBF24]" aria-hidden="true" />
-                <span className="hidden sm:inline">Ordner</span>
-              </button>
-            ) : !currentUser ? (
-              <button
-                type="button"
-                onClick={onOpenAuth}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20 whitespace-nowrap shrink-0"
-              >
-                <User className="h-3.5 w-3.5" aria-hidden="true" />
-                <span className="hidden sm:inline">Login</span>
-              </button>
-            ) : (
-              <span className="hidden max-w-[120px] truncate rounded-lg border border-white/20 bg-white/10 px-2.5 py-1.5 text-xs font-semibold text-[#FBBF24] sm:inline-block">
-                {currentUser.fullName}
-              </span>
-            )}
+            <UserProfileBar
+              currentUser={currentUser}
+              onOpenAuth={onOpenAuth}
+              onOpenAdminFolder={onOpenAdminFolder}
+              onLogout={onLogout}
+              compact
+            />
             {onBackToProviders && (
               <button
                 type="button"

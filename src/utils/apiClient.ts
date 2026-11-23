@@ -1,8 +1,6 @@
 import type {
   AccountStatus,
   AdminActivityResponse,
-  AuthResponse,
-  AuthStatusResponse,
   PublicVisitorSummary,
   StudentRecord,
   StudentSummary,
@@ -46,11 +44,33 @@ export function getOrCreateVisitorId(): string {
   }
 }
 
+export function isIntegratedBackendHost(hostname?: string): boolean {
+  if (!hostname) return false;
+  const host = hostname.toLowerCase();
+  return (
+    host === 'localhost' ||
+    host === '127.0.0.1' ||
+    host.endsWith('.run.app')
+  );
+}
+
 export function resolveApiUrl(
   path: string,
-  baseOverride?: string
+  baseOverride?: string,
+  hostnameOverride?: string
 ): string {
   const normalizedPath = path.startsWith('/') ? path : `/${path}`;
+  if (baseOverride === undefined) {
+    const host =
+      hostnameOverride !== undefined
+        ? hostnameOverride
+        : typeof window !== 'undefined'
+          ? window.location.hostname
+          : '';
+    if (isIntegratedBackendHost(host)) {
+      return normalizedPath;
+    }
+  }
   const rawBase =
     baseOverride !== undefined
       ? baseOverride
@@ -65,7 +85,7 @@ export function resolveApiUrl(
 }
 
 export const BACKEND_UNAVAILABLE_MESSAGE =
-  'Der GoGermany-Server (/api) läuft auf diesem Hosting noch nicht. Bitte starte das Projekt als Node.js-Web-App (server.ts) oder konfiguriere VITE_API_BASE_URL.';
+  'Der KI- und Medien-Dienst ist auf diesem Hosting momentan nicht erreichbar.';
 
 async function apiFetch(path: string, init?: RequestInit): Promise<Response> {
   try {
@@ -212,91 +232,6 @@ export async function requestSpeakingSessionEvaluation(
     method: 'POST',
     headers: authHeaders(token),
     body: JSON.stringify(input),
-  });
-  return parseJson(res);
-}
-
-export async function fetchAuthStatus(): Promise<AuthStatusResponse> {
-  const res = await apiFetch('/api/auth/status');
-  return parseJson<AuthStatusResponse>(res);
-}
-
-export async function registerStudent(input: {
-  fullName: string;
-  email: string;
-  password: string;
-  targetLevel: ExamLevel;
-  initialProgress?: Record<string, ExerciseProgress>;
-}): Promise<AuthResponse> {
-  const res = await apiFetch('/api/auth/register', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ ...input, visitorId: getOrCreateVisitorId() }),
-  });
-  return parseJson<AuthResponse>(res);
-}
-
-export async function loginStudent(input: {
-  email: string;
-  password: string;
-}): Promise<AuthResponse> {
-  const res = await apiFetch('/api/auth/login', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ ...input, visitorId: getOrCreateVisitorId() }),
-  });
-  return parseJson<AuthResponse>(res);
-}
-
-export async function claimAdminPassword(input: {
-  email: string;
-  password: string;
-}): Promise<AuthResponse> {
-  const res = await apiFetch('/api/auth/claim-admin', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ ...input, visitorId: getOrCreateVisitorId() }),
-  });
-  return parseJson<AuthResponse>(res);
-}
-
-export async function loginAdmin(input: {
-  email: string;
-  password: string;
-}): Promise<AuthResponse> {
-  const res = await apiFetch('/api/auth/admin-login', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ ...input, visitorId: getOrCreateVisitorId() }),
-  });
-  return parseJson<AuthResponse>(res);
-}
-
-export async function syncOwnProgress(
-  token: string,
-  payload: {
-    progressMap?: Record<string, ExerciseProgress>;
-    writingDraft?: { exerciseId: string; text: string };
-    preferredProvider?: ExamProvider;
-    uiLanguage?: UiLanguage;
-    vocabMastery?: Record<string, VocabMasteryRecord>;
-    writingEvaluation?: WritingAiEvaluation;
-    speakingEvaluation?: SpeakingAiFeedback;
-    simulationRecord?: ExamSimulationRecord;
-    assignmentStatus?: { id: string; status: StudentAssignment['status'] };
-  }
-): Promise<{
-  progressMap: Record<string, ExerciseProgress>;
-  vocabMastery?: Record<string, VocabMasteryRecord>;
-  writingEvaluations?: WritingAiEvaluation[];
-  speakingEvaluations?: SpeakingAiFeedback[];
-  simulationHistory?: ExamSimulationRecord[];
-  assignments?: StudentAssignment[];
-}> {
-  const res = await apiFetch('/api/me/progress', {
-    method: 'PUT',
-    headers: authHeaders(token),
-    body: JSON.stringify(payload),
   });
   return parseJson(res);
 }

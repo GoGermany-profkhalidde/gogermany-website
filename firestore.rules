@@ -1,0 +1,228 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default-deny all unmatched paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Hardened Primitives ---
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedEmail() {
+      return isSignedIn()
+        && request.auth.token.email is string
+        && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    // Allowlisted lecturer email addresses (verified email mandatory to block spoofing)
+    function isDozent() {
+      return isVerifiedEmail()
+        && request.auth.token.email.lower() in [
+          'prof.khalid.de@gmail.com',
+          'khalid@example.com'
+        ];
+    }
+
+    function isOptionalString(data, key, maxLen) {
+      return !(key in data)
+        || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isOptionalMap(data, key, maxEntries) {
+      return !(key in data)
+        || (data[key] is map && data[key].size() <= maxEntries);
+    }
+
+    function isOptionalListOfMaps(data, key, maxLen) {
+      return !(key in data)
+        || (
+          data[key] is list
+          && data[key].size() <= maxLen
+          && (data[key].size() == 0 || data[key][0] is map)
+        );
+    }
+
+    function isValidLastLoginUpdate() {
+      return !('lastLoginAt' in incoming())
+        || incoming().lastLoginAt == request.time
+        || ('lastLoginAt' in existing() && incoming().lastLoginAt == existing().lastLoginAt);
+    }
+
+    // Standalone Validation Blueprint for /users/{uid}
+    function isValidUser(data, uid) {
+      return data.keys().hasAll([
+          'uid',
+          'name',
+          'email',
+          'photoURL',
+          'role',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'name',
+          'email',
+          'photoURL',
+          'role',
+          'createdAt',
+          'updatedAt',
+          'lastLoginAt',
+          'loginCount',
+          'targetLevel',
+          'preferredProvider',
+          'uiLanguage',
+          'status',
+          'notes',
+          'progressMap',
+          'writingDrafts',
+          'vocabMastery',
+          'writingEvaluations',
+          'speakingEvaluations',
+          'simulationHistory',
+          'assignments'
+        ])
+        && isValidId(data.uid)
+        && data.uid == uid
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 120
+        && data.email is string
+        && data.email.size() >= 3
+        && data.email.size() <= 254
+        && data.photoURL is string
+        && data.photoURL.size() <= 1024
+        && (data.photoURL == '' || data.photoURL.matches('^https://.*'))
+        && data.role in ['teilnehmer', 'dozent']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && (!('lastLoginAt' in data) || data.lastLoginAt is timestamp)
+        && (!('loginCount' in data) || (data.loginCount is int && data.loginCount >= 1 && data.loginCount <= 1000000))
+        && (!('targetLevel' in data) || data.targetLevel in ['A1', 'A2', 'B1', 'B2', 'C1'])
+        && (!('preferredProvider' in data) || data.preferredProvider in ['telc', 'goethe', 'oesd'])
+        && (!('uiLanguage' in data) || data.uiLanguage in ['de', 'ar'])
+        && (!('status' in data) || data.status in ['active', 'paused'])
+        && isOptionalString(data, 'notes', 4000)
+        && isOptionalMap(data, 'progressMap', 600)
+        && isOptionalMap(data, 'writingDrafts', 200)
+        && isOptionalMap(data, 'vocabMastery', 1000)
+        && isOptionalListOfMaps(data, 'writingEvaluations', 30)
+        && isOptionalListOfMaps(data, 'speakingEvaluations', 30)
+        && isOptionalListOfMaps(data, 'simulationHistory', 40)
+        && isOptionalListOfMaps(data, 'assignments', 50);
+    }
+
+    match /users/{uid} {
+      // PII Isolation: Only the owner or an allowlisted lecturer may read a user document
+      allow get: if isSignedIn() && isValidId(uid) && (isOwner(uid) || isDozent());
+
+      // Secure List Query: Only allowlisted lecturers may list all user documents
+      allow list: if isDozent();
+
+      // First-login account creation: owner creates their own verified profile with enforced role & server timestamps
+      allow create: if isVerifiedEmail()
+        && isValidId(uid)
+        && isValidUser(incoming(), uid)
+        && isOwner(uid)
+        && incoming().email.lower() == request.auth.token.email.lower()
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (!('lastLoginAt' in incoming()) || incoming().lastLoginAt == request.time)
+        && (!('status' in incoming()) || incoming().status == 'active')
+        && (!('notes' in incoming()) || incoming().notes == '')
+        && (
+          incoming().role == 'teilnehmer'
+          || (incoming().role == 'dozent' && isDozent())
+        );
+
+      // Action-Based Updates: begins with validation helper, enforces immutable fields & strict affectedKeys
+      allow update: if isVerifiedEmail()
+        && isValidId(uid)
+        && isValidUser(incoming(), uid)
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Owner updates own profile metadata or learning progress (cannot change role, status, or lecturer notes)
+          (
+            isOwner(uid)
+            && incoming().role == existing().role
+            && isValidLastLoginUpdate()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'name',
+              'photoURL',
+              'updatedAt',
+              'lastLoginAt',
+              'loginCount',
+              'targetLevel',
+              'preferredProvider',
+              'uiLanguage',
+              'progressMap',
+              'writingDrafts',
+              'vocabMastery',
+              'writingEvaluations',
+              'speakingEvaluations',
+              'simulationHistory',
+              'assignments'
+            ])
+          )
+          // Action 2: Owner promoted to 'dozent' if their verified email is in the Dozent allowlist
+          || (
+            isOwner(uid)
+            && isDozent()
+            && incoming().role == 'dozent'
+            && isValidLastLoginUpdate()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'role',
+              'name',
+              'photoURL',
+              'updatedAt',
+              'lastLoginAt',
+              'loginCount'
+            ])
+          )
+          // Action 3: Lecturer updates student metadata, notes, status, progress, or assignments
+          || (
+            isDozent()
+            && incoming().role == existing().role
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'name',
+              'targetLevel',
+              'status',
+              'notes',
+              'progressMap',
+              'assignments',
+              'updatedAt'
+            ])
+          )
+        );
+
+      // Only allowlisted lecturers may delete a student account (cannot accidentally delete self)
+      allow delete: if isDozent() && isValidId(uid) && !isOwner(uid);
+    }
+  }
+}

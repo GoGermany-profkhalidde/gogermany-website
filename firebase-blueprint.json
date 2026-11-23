@@ -1,0 +1,120 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "GoGermany learner or lecturer account created automatically on Google Sign-In.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID matching the document ID."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Display name from Google profile or updated by the user/lecturer."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 254,
+          "description": "Verified Google account email address."
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 1024,
+          "description": "Google profile picture URL (empty string if none)."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["teilnehmer", "dozent"],
+          "description": "Role assigned on creation based on the allowlisted lecturer email list."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the account was first created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest profile or progress update."
+        },
+        "lastLoginAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the most recent sign-in."
+        },
+        "loginCount": {
+          "type": "number",
+          "description": "Number of sign-ins recorded for this account."
+        },
+        "targetLevel": {
+          "type": "string",
+          "enum": ["A1", "A2", "B1", "B2", "C1"],
+          "description": "Target German CEFR level."
+        },
+        "preferredProvider": {
+          "type": "string",
+          "enum": ["telc", "goethe", "oesd"],
+          "description": "Preferred German exam provider."
+        },
+        "uiLanguage": {
+          "type": "string",
+          "enum": ["de", "ar"],
+          "description": "Preferred UI language."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "paused"],
+          "description": "Account status managed by lecturers."
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 4000,
+          "description": "Private lecturer notes about the student."
+        },
+        "progressMap": {
+          "type": "object",
+          "description": "Map of exerciseId to exercise completion and score."
+        },
+        "writingDrafts": {
+          "type": "object",
+          "description": "Map of exerciseId to saved writing drafts."
+        },
+        "vocabMastery": {
+          "type": "object",
+          "description": "Map of wordId to vocabulary mastery status."
+        },
+        "writingEvaluations": {
+          "type": "array",
+          "description": "Recent AI writing evaluations (bounded to max 30 entries)."
+        },
+        "speakingEvaluations": {
+          "type": "array",
+          "description": "Recent AI speaking evaluations (bounded to max 30 entries)."
+        },
+        "simulationHistory": {
+          "type": "array",
+          "description": "Recent timed exam simulation results (bounded to max 40 entries)."
+        },
+        "assignments": {
+          "type": "array",
+          "description": "Tasks assigned by lecturers (bounded to max 50 entries)."
+        }
+      },
+      "required": ["uid", "name", "email", "photoURL", "role", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "Authenticated user profile, role ('teilnehmer' or 'dozent'), and synced learning progress."
+    }
+  }
+}

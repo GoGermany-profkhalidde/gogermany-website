@@ -101,20 +101,22 @@ export function FooterVisitorBar({
             </span>
           </div>
 
-          {/* Dozenten-Button um genau zu sehen, wer besucht & eingeloggt hat */}
-          <button
-            type="button"
-            onClick={onOpenVisitorDetails}
-            title="Besucher- und Login-Protokoll im Dozenten-Ordner ansehen"
-            className={
-              isDark
-                ? 'inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition-colors hover:border-[#FBBF24] hover:bg-white/15'
-                : 'inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-[#162647] px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#1F3560]'
-            }
-          >
-            <FolderLock className="h-3.5 w-3.5 text-[#FBBF24]" aria-hidden="true" />
-            <span>{isAdmin ? 'Wer war online?' : 'Dozent: Statistik'}</span>
-          </button>
+          {/* Dozenten-Button ausschließlich für angemeldete Dozenten sichtbar */}
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={onOpenVisitorDetails}
+              title="Teilnehmer- und Dozentenbereich öffnen"
+              className={
+                isDark
+                  ? 'inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition-colors hover:border-[#FBBF24] hover:bg-white/15'
+                  : 'inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-[#162647] px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#1F3560]'
+              }
+            >
+              <FolderLock className="h-3.5 w-3.5 text-[#FBBF24]" aria-hidden="true" />
+              <span>Dozentenbereich</span>
+            </button>
+          )}
         </div>
       </div>
     </footer>

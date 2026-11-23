@@ -10,15 +10,14 @@ import {
   Upload,
 } from 'lucide-react';
 import {
-  assignTaskToStudentApi,
   deleteAdminAudio,
   deleteAdminLesson,
-  deleteStudentAssignmentApi,
   fetchAdminAudioFiles,
   fetchAdminLessons,
   saveAdminLesson,
   uploadAdminAudio,
 } from '../../utils/apiClient';
+import { updateFirestoreStudentByDozent } from '../../utils/firebaseUserService';
 import type { StudentRecord } from '../../types/account';
 import type {
   CustomLessonRecord,
@@ -715,10 +714,10 @@ export const AdminAudioTab: React.FC<{ token: string }> = ({ token }) => {
  * ============================================================================ */
 
 export const AdminStudentAssignmentsCard: React.FC<{
-  token: string;
+  token?: string | null;
   student: StudentRecord;
   onStudentUpdated: (updated: StudentRecord) => void;
-}> = ({ token, student, onStudentUpdated }) => {
+}> = ({ student, onStudentUpdated }) => {
   const [title, setTitle] = useState('');
   const [level, setLevel] = useState<PrepLevel>(
     student.targetLevel === 'B2' ? 'B2' : 'B1'
@@ -735,15 +734,24 @@ export const AdminStudentAssignmentsCard: React.FC<{
     if (title.trim().length < 2) return;
     setSaving(true);
     try {
-      const res = await assignTaskToStudentApi(token, student.id, {
-        title: title.trim(),
+      const nextAssignment = {
+        id: `asg_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`,
+        title: title.trim().slice(0, 140),
         level,
         provider,
         module,
-        instructions: instructions.trim(),
+        instructions: instructions.trim().slice(0, 600),
         dueDate: dueDate || undefined,
+        assignedAt: new Date().toISOString(),
+        status: 'open' as const,
+      };
+      const nextAssignments = [nextAssignment, ...(student.assignments ?? [])].slice(0, 50);
+      const updated = await updateFirestoreStudentByDozent(student.id, {
+        assignments: nextAssignments,
       });
-      onStudentUpdated(res.student);
+      if (updated) {
+        onStudentUpdated(updated);
+      }
       setTitle('');
       setInstructions('');
       setDueDate('');
@@ -753,8 +761,15 @@ export const AdminStudentAssignmentsCard: React.FC<{
   };
 
   const handleRemove = async (assignmentId: string) => {
-    const res = await deleteStudentAssignmentApi(token, student.id, assignmentId);
-    onStudentUpdated(res.student);
+    const nextAssignments = (student.assignments ?? []).filter(
+      (a) => a.id !== assignmentId
+    );
+    const updated = await updateFirestoreStudentByDozent(student.id, {
+      assignments: nextAssignments,
+    });
+    if (updated) {
+      onStudentUpdated(updated);
+    }
   };
 
   const sims = student.simulationHistory ?? [];

@@ -1,0 +1,25 @@
+# GoGermany Firestore Security Specification
+
+## 1. Data Invariants
+
+1. **Identity Binding**: A document at `/users/{uid}` can only be created by the authenticated, email-verified user whose `request.auth.uid == uid` and whose `incoming().uid == uid` and `incoming().email.lower() == request.auth.token.email.lower()`.
+2. **No Self-Escalation**: Only users whose verified `request.auth.token.email` is explicitly in the Dozent allowlist (`prof.khalid.de@gmail.com`, `khalid@example.com`) may hold `role == 'dozent'`. All other users may only create documents with `role == 'teilnehmer'`, and `role` is strictly immutable on updates.
+3. **PII Isolation**: User documents contain PII (`email`, `name`, `photoURL`). Single-document `get` is strictly restricted to the document owner (`isOwner(uid)`) or an allowlisted lecturer (`isDozent()`). Collection `list` is strictly restricted to `isDozent()`.
+4. **Immutable Audit Fields**: `uid`, `email`, `role`, and `createdAt` cannot be modified after creation. `createdAt == request.time` on creation and `updatedAt == request.time` on creation and every update.
+5. **Bounded Sizes & Strict Keys**: Every string field enforces explicit `.size()` limits, every array enforces `.size() <= MAX`, document IDs enforce `^[a-zA-Z0-9_\-]+$` (<= 128 chars), and unknown ("shadow") keys are rejected via `hasOnly()`.
+6. **Default Deny**: Every unmatched path is denied (`match /{document=**} { allow read, write: if false; }`).
+
+## 2. The "Dirty Dozen" Payloads (All Must Result in PERMISSION_DENIED)
+
+1. **Unauthenticated Read**: `GET /users/uid_student_1` with `auth = null`.
+2. **Cross-User PII Read**: `GET /users/uid_student_2` as `uid_student_1` (`role: 'teilnehmer'`).
+3. **Student Listing All Users**: `LIST /users` as `uid_student_1` (`role: 'teilnehmer'`).
+4. **Self-Assigned Dozent Role**: `CREATE /users/uid_attacker` with `role: 'dozent'` by non-allowlisted email `attacker@example.com`.
+5. **Role Privilege Escalation on Update**: `UPDATE /users/uid_student_1` setting `role: 'dozent'` by owner `uid_student_1`.
+6. **Unverified Email Spoofing**: `CREATE /users/uid_spoof` with `email: 'prof.khalid.de@gmail.com'`, `role: 'dozent'`, `email_verified: false`.
+7. **Shadow Field Injection**: `CREATE /users/uid_student_1` with extra ghost field `isSuperAdmin: true`.
+8. **Forged UID / Identity Spoofing**: `CREATE /users/uid_student_1` with `incoming().uid = 'uid_other'`.
+9. **Client-Forged Timestamp**: `CREATE /users/uid_student_1` with `createdAt: Timestamp(2020-01-01)` instead of `request.time`.
+10. **Immutable Field Tampering**: `UPDATE /users/uid_student_1` altering `createdAt` or `email`.
+11. **Value Poisoning / Resource Exhaustion**: `UPDATE /users/uid_student_1` setting `name` to a 500-character string (exceeds `maxLength: 120`) or `writingEvaluations` to 35 items (exceeds max 30).
+12. **Student Modifying Lecturer-Only Fields**: `UPDATE /users/uid_student_1` by owner trying to modify `status: 'active'` or `notes: 'A+'` (only lecturers may modify `status` and `notes`).
