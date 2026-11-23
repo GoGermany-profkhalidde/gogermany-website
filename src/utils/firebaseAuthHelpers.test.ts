@@ -5,6 +5,7 @@ import {
   getUserInitials,
   isDozentEmail,
   mapFirebaseAuthError,
+  normalizeRegistrationPreferences,
   resolveFirebaseUserRole,
   sanitizePhotoUrl,
   sanitizeUserName,
@@ -68,6 +69,32 @@ test('sanitizePhotoUrl blocks non-https schemes and sanitizeUserName bounds leng
   assert.equal(sanitizeUserName('', 'sara@gmail.com'), 'sara');
   assert.equal(sanitizeUserName('A'.repeat(200), 'a@gmail.com').length, 120);
   assert.equal(getUserInitials('Prof. Khalid'), 'PK');
+});
+
+test('normalizeRegistrationPreferences enforces blueprint limits and enum fallbacks', () => {
+  const valid = normalizeRegistrationPreferences({
+    displayName: '  Amina   El Mansouri  ',
+    targetLevel: 'B2',
+    preferredProvider: 'goethe',
+    uiLanguage: 'ar',
+  });
+  assert.deepEqual(valid, {
+    displayName: 'Amina El Mansouri',
+    targetLevel: 'B2',
+    preferredProvider: 'goethe',
+    uiLanguage: 'ar',
+  });
+
+  const fallback = normalizeRegistrationPreferences({
+    displayName: 'X'.repeat(160),
+    targetLevel: 'INVALID' as never,
+    preferredProvider: 'other' as never,
+    uiLanguage: 'fr' as never,
+  });
+  assert.equal(fallback.displayName.length, 120);
+  assert.equal(fallback.targetLevel, 'A1');
+  assert.equal(fallback.preferredProvider, 'telc');
+  assert.equal(fallback.uiLanguage, 'de');
 });
 
 test('toUserProfile and toStudentSummary map Firestore roles and progress accurately', () => {

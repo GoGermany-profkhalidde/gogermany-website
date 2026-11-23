@@ -31,6 +31,7 @@ import type {
 import {
   isDozentEmail,
   normalizeAuthEmail,
+  normalizeRegistrationPreferences,
   resolveFirebaseUserRole,
   sanitizePhotoUrl,
   sanitizeUserName,
@@ -38,10 +39,12 @@ import {
   toStudentSummary,
   toUserProfile,
   type FirestoreUserDocumentData,
+  type RegistrationPreferences,
 } from './firebaseAuthHelpers';
 
 export interface HydratedFirebaseSession {
   user: UserProfile;
+  isNewAccount: boolean;
   progressMap: Record<string, ExerciseProgress>;
   writingDrafts: Record<string, WritingDraftEntry>;
   vocabMastery: Record<string, VocabMasteryRecord>;
@@ -68,14 +71,23 @@ function capRecordEntries<T>(
  */
 export async function ensureFirestoreUserDocument(
   firebaseUser: FirebaseUser,
-  localProgressMap?: Record<string, ExerciseProgress>
+  localProgressMap?: Record<string, ExerciseProgress>,
+  registrationPrefs?: RegistrationPreferences | null
 ): Promise<HydratedFirebaseSession> {
   const uid = firebaseUser.uid;
   const userPath = `users/${uid}`;
   const userRef = doc(db, 'users', uid);
 
+  const normalizedPrefs = registrationPrefs
+    ? normalizeRegistrationPreferences(registrationPrefs)
+    : null;
+
   const email = normalizeAuthEmail(firebaseUser.email);
-  const name = sanitizeUserName(firebaseUser.displayName, email);
+  const googleName = sanitizeUserName(firebaseUser.displayName, email);
+  const chosenName =
+    normalizedPrefs && normalizedPrefs.displayName.length > 0
+      ? normalizedPrefs.displayName
+      : googleName;
   const photoURL = sanitizePhotoUrl(firebaseUser.photoURL);
   const computedRole = resolveFirebaseUserRole(email);
 
@@ -88,9 +100,14 @@ export async function ensureFirestoreUserDocument(
 
   if (!snap.exists()) {
     const initialProgress = capRecordEntries(localProgressMap, 600);
+    const initialLevel: ExamLevel =
+      normalizedPrefs?.targetLevel ?? (computedRole === 'dozent' ? 'C1' : 'A1');
+    const initialProvider: ExamProvider = normalizedPrefs?.preferredProvider ?? 'telc';
+    const initialLang: UiLanguage = normalizedPrefs?.uiLanguage ?? 'de';
+
     const newDoc = {
       uid,
-      name,
+      name: chosenName,
       email,
       photoURL,
       role: computedRole,
@@ -98,9 +115,9 @@ export async function ensureFirestoreUserDocument(
       updatedAt: serverTimestamp(),
       lastLoginAt: serverTimestamp(),
       loginCount: 1,
-      targetLevel: (computedRole === 'dozent' ? 'C1' : 'A1') as ExamLevel,
-      preferredProvider: 'telc' as ExamProvider,
-      uiLanguage: 'de' as UiLanguage,
+      targetLevel: initialLevel,
+      preferredProvider: initialProvider,
+      uiLanguage: initialLang,
       status: 'active' as AccountStatus,
       notes: '',
       progressMap: initialProgress,
@@ -128,6 +145,7 @@ export async function ensureFirestoreUserDocument(
 
     return {
       user: toUserProfile(hydratedData),
+      isNewAccount: true,
       progressMap: initialProgress,
       writingDrafts: {},
       vocabMastery: {},
@@ -144,6 +162,14 @@ export async function ensureFirestoreUserDocument(
       ? Math.min(existing.loginCount + 1, 1000000)
       : 1;
 
+  // Keep user's saved custom name unless they explicitly entered a new name during registration
+  const resolvedName =
+    normalizedPrefs && normalizedPrefs.displayName.length > 0
+      ? normalizedPrefs.displayName
+      : existing.name && existing.name.trim().length > 0
+        ? sanitizeUserName(existing.name, email)
+        : googleName;
+
   const shouldPromoteToDozent = isDozentEmail(email) && existing.role !== 'dozent';
   const mergedProgress =
     localProgressMap && Object.keys(localProgressMap).length > 0 && !shouldPromoteToDozent
@@ -153,14 +179,14 @@ export async function ensureFirestoreUserDocument(
   const updatePayload: Record<string, unknown> = shouldPromoteToDozent
     ? {
         role: 'dozent',
-        name,
+        name: resolvedName,
         photoURL,
         updatedAt: serverTimestamp(),
         lastLoginAt: serverTimestamp(),
         loginCount: nextLoginCount,
       }
     : {
-        name,
+        name: resolvedName,
         photoURL,
         updatedAt: serverTimestamp(),
         lastLoginAt: serverTimestamp(),
@@ -179,7 +205,7 @@ export async function ensureFirestoreUserDocument(
   const hydrated: FirestoreUserDocumentData = {
     ...existing,
     uid,
-    name,
+    name: resolvedName,
     email: existing.email || email,
     photoURL,
     role: shouldPromoteToDozent ? 'dozent' : existing.role,
@@ -189,6 +215,7 @@ export async function ensureFirestoreUserDocument(
 
   return {
     user: toUserProfile(hydrated),
+    isNewAccount: false,
     progressMap: hydrated.progressMap ?? {},
     writingDrafts: hydrated.writingDrafts ?? {},
     vocabMastery: hydrated.vocabMastery ?? {},
@@ -203,6 +230,41 @@ export async function ensureFirestoreUserDocument(
       : [],
     assignments: Array.isArray(hydrated.assignments) ? hydrated.assignments : [],
   };
+}
+
+export async function updateFirestoreOwnProfile(
+  uid: string,
+  patch: {
+    fullName: string;
+    targetLevel: ExamLevel;
+    preferredProvider: ExamProvider;
+    uiLanguage: UiLanguage;
+  }
+): Promise<void> {
+  const userPath = `users/${uid}`;
+  const userRef = doc(db, 'users', uid);
+  const normalized = normalizeRegistrationPreferences({
+    displayName: patch.fullName,
+    targetLevel: patch.targetLevel,
+    preferredProvider: patch.preferredProvider,
+    uiLanguage: patch.uiLanguage,
+  });
+
+  const payload: Record<string, unknown> = {
+    targetLevel: normalized.targetLevel,
+    preferredProvider: normalized.preferredProvider,
+    uiLanguage: normalized.uiLanguage,
+    updatedAt: serverTimestamp(),
+  };
+  if (normalized.displayName.length > 0) {
+    payload.name = normalized.displayName;
+  }
+
+  try {
+    await updateDoc(userRef, payload);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, userPath);
+  }
 }
 
 export async function syncFirestoreUserProgress(

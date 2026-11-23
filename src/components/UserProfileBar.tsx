@@ -1,4 +1,4 @@
-import { FolderLock, LogOut, User } from 'lucide-react';
+import { FolderLock, LogOut, UserPlus } from 'lucide-react';
 import { useState } from 'react';
 import type { UserProfile } from '../types/account';
 import type { UiLanguage } from '../types/exam';
@@ -8,7 +8,8 @@ import { t } from '../utils/i18n';
 interface UserProfileBarProps {
   currentUser: UserProfile | null;
   lang?: UiLanguage;
-  onOpenAuth: () => void;
+  onOpenRegister: () => void;
+  onOpenProfile?: () => void;
   onOpenAdminFolder: () => void;
   onLogout: () => void;
   compact?: boolean;
@@ -17,7 +18,8 @@ interface UserProfileBarProps {
 export function UserProfileBar({
   currentUser,
   lang = 'de',
-  onOpenAuth,
+  onOpenRegister,
+  onOpenProfile,
   onOpenAdminFolder,
   onLogout,
   compact = false,
@@ -28,12 +30,15 @@ export function UserProfileBar({
     return (
       <button
         type="button"
-        data-testid="header-login-button"
-        onClick={onOpenAuth}
-        className="inline-flex h-8 sm:h-9 items-center gap-1.5 rounded-lg bg-[#C81E1E] px-2.5 sm:px-4 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#A81818] whitespace-nowrap shrink-0"
+        data-testid="header-register-button"
+        onClick={onOpenRegister}
+        aria-label={t(lang, 'loginOrAccount')}
+        className="inline-flex h-8 sm:h-9 items-center gap-1.5 rounded-lg border border-[#FBBF24]/60 bg-white/[0.08] px-2 sm:px-3 text-[11px] sm:text-xs font-bold text-[#FBBF24] shadow-xs transition-colors hover:bg-[#FBBF24] hover:text-[#0B1426] whitespace-nowrap shrink-0"
       >
-        <User className="h-3.5 w-3.5" aria-hidden="true" />
-        <span>{t(lang, 'loginShort')}</span>
+        <UserPlus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+        <span className={compact ? 'hidden sm:inline' : ''}>
+          {t(lang, 'registerShort')}
+        </span>
       </button>
     );
   }
@@ -43,26 +48,29 @@ export function UserProfileBar({
   const showPhoto = Boolean(currentUser.photoURL) && !imgFailed;
 
   return (
-    <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+    <div className="flex items-center gap-1.5 shrink-0">
       {isDozent && (
         <button
           type="button"
           data-testid="header-dozent-button"
           onClick={onOpenAdminFolder}
-          className="inline-flex h-8 sm:h-9 items-center gap-1.5 rounded-lg bg-[#C81E1E] px-2.5 sm:px-3.5 text-xs font-semibold text-white transition-colors hover:bg-[#A81818] whitespace-nowrap shrink-0"
+          className="inline-flex h-8 sm:h-9 items-center gap-1.5 rounded-lg bg-[#C81E1E] px-2 sm:px-3 text-xs font-semibold text-white transition-colors hover:bg-[#A81818] whitespace-nowrap shrink-0"
         >
           <FolderLock className="h-3.5 w-3.5" aria-hidden="true" />
-          <span className="hidden sm:inline">
+          <span className="hidden xl:inline">
             {compact ? 'Dozent' : t(lang, 'adminPanel')}
           </span>
-          <span className="sm:hidden">Dozent</span>
+          <span className="xl:hidden">Dozent</span>
         </button>
       )}
 
-      <div
+      <button
+        type="button"
+        onClick={onOpenProfile}
         data-testid="header-user-profile"
-        title={currentUser.email}
-        className="inline-flex h-8 sm:h-9 items-center gap-2 rounded-lg border border-white/15 bg-white/[0.08] pl-1.5 pr-2.5 text-xs font-semibold text-white"
+        title={`${currentUser.fullName} (${currentUser.email})`}
+        aria-label={t(lang, 'myAccount')}
+        className="inline-flex h-8 sm:h-9 items-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.08] pl-1.5 pr-2 text-xs font-semibold text-white transition-colors hover:border-[#FBBF24]/60"
       >
         {showPhoto ? (
           <img
@@ -80,20 +88,20 @@ export function UserProfileBar({
             {getUserInitials(currentUser.fullName)}
           </span>
         )}
-        <span className="hidden max-w-[130px] truncate text-slate-100 sm:inline">
+        <span className="hidden max-w-[110px] truncate text-slate-100 md:inline">
           {currentUser.fullName}
         </span>
-      </div>
+      </button>
 
       <button
         type="button"
         data-testid="header-logout-button"
         onClick={onLogout}
         aria-label={t(lang, 'logout')}
-        className="inline-flex h-8 sm:h-9 items-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.06] px-2.5 sm:px-3 text-xs font-semibold text-slate-100 transition-colors hover:border-rose-400/60 hover:text-rose-300 whitespace-nowrap shrink-0"
+        className="inline-flex h-8 sm:h-9 items-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.06] px-2 sm:px-2.5 text-xs font-semibold text-slate-100 transition-colors hover:border-rose-400/60 hover:text-rose-300 whitespace-nowrap shrink-0"
       >
         <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-        <span className="hidden sm:inline">{t(lang, 'logout')}</span>
+        <span className="hidden xl:inline">{t(lang, 'logout')}</span>
       </button>
     </div>
   );

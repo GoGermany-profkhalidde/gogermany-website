@@ -35,7 +35,7 @@ import {
   Volume2,
   X,
 } from 'lucide-react';
-import type { PublicVisitorSummary } from '../../types/account';
+import type { PublicVisitorSummary, UserProfile } from '../../types/account';
 import type {
   BilingualDisplayMode,
   GlobalSearchResult,
@@ -55,6 +55,7 @@ import {
 } from '../../utils/learningCenterQuiz';
 import { searchLearningCenterGlobally } from '../../utils/learningCenterSearch';
 import { FooterVisitorBar } from '../FooterVisitorBar';
+import { UserProfileBar } from '../UserProfileBar';
 import { ExamProvidersHubView } from './ExamProvidersHubView';
 import { ExpressionsAndReferenceView } from './ExpressionsAndReferenceView';
 import { GrammarLibraryView } from './GrammarLibraryView';
@@ -72,6 +73,7 @@ interface LearningCenterScreenProps {
   initialCategory?: LearningCenterCategory;
   progress: LearningCenterProgress;
   visitorSummary: PublicVisitorSummary;
+  currentUser?: UserProfile | null;
   onToggleCompletedTopic: (topicId: string) => void;
   onToggleLearnedWord: (wordId: string) => void;
   onToggleReviewWord: (wordId: string) => void;
@@ -89,6 +91,10 @@ interface LearningCenterScreenProps {
     level: LearningCenterLevel,
     category: LearningCenterCategory
   ) => void;
+  onOpenRegister?: () => void;
+  onOpenProfile?: () => void;
+  onOpenAdminFolder?: () => void;
+  onLogout?: () => void;
   onBackToGoGermany: () => void;
 }
 
@@ -192,6 +198,7 @@ export function LearningCenterScreen({
   initialCategory,
   progress,
   visitorSummary,
+  currentUser = null,
   onToggleCompletedTopic,
   onToggleLearnedWord,
   onToggleReviewWord,
@@ -200,6 +207,10 @@ export function LearningCenterScreen({
   onUpdateLearningGoals,
   onCompleteQuiz,
   onUpdatePreferences,
+  onOpenRegister,
+  onOpenProfile,
+  onOpenAdminFolder,
+  onLogout,
   onBackToGoGermany,
 }: LearningCenterScreenProps) {
   const [level, setLevel] = useState<LearningCenterLevel>(
@@ -369,6 +380,17 @@ export function LearningCenterScreen({
                 <Sparkles className="h-3.5 w-3.5" />
                 <span className="hidden md:inline">KI-Assistent</span>
               </button>
+
+              {onOpenRegister && (
+                <UserProfileBar
+                  currentUser={currentUser}
+                  compact
+                  onOpenRegister={onOpenRegister}
+                  onOpenProfile={onOpenProfile}
+                  onOpenAdminFolder={onOpenAdminFolder ?? (() => {})}
+                  onLogout={onLogout ?? (() => {})}
+                />
+              )}
 
               <button
                 type="button"

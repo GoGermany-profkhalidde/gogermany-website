@@ -3,11 +3,16 @@ import {
   ArrowRight,
   Bell,
   BookOpen,
+  CheckCircle2,
+  FolderLock,
   Globe,
   Lock,
+  LogIn,
   Phone,
+  Settings2,
+  UserPlus,
 } from 'lucide-react';
-import type { PublicVisitorSummary } from '../types/account';
+import type { PublicVisitorSummary, UserProfile } from '../types/account';
 import type {
   ExamLevel,
   Exercise,
@@ -18,6 +23,7 @@ import { canAccessLevel, computeLevelStats } from '../utils/examLogic';
 import { t } from '../utils/i18n';
 import { BrandLogo, LOGO_SRC } from './BrandLogo';
 import { FooterVisitorBar } from './FooterVisitorBar';
+import { UserProfileBar } from './UserProfileBar';
 import { ContactSection } from './contact/ContactSection';
 
 import type { LearningCenterLevel } from '../types/learningCenter';
@@ -27,6 +33,7 @@ interface WelcomeScreenProps {
   progressMap: Record<string, ExerciseProgress>;
   unreadNotifications: number;
   visitorSummary: PublicVisitorSummary;
+  currentUser: UserProfile | null;
   lang: UiLanguage;
   onChangeLang: (lang: UiLanguage) => void;
   onToggleNotifications: () => void;
@@ -34,6 +41,11 @@ interface WelcomeScreenProps {
   onOpenLevelProviders: (level: ExamLevel) => void;
   onSelectExtraLevel: (level: ExamLevel) => void;
   onOpenLearningCenter: (level?: LearningCenterLevel) => void;
+  onOpenRegister: () => void;
+  onOpenLogin: () => void;
+  onOpenProfile: () => void;
+  onOpenAdminFolder: () => void;
+  onLogout: () => void;
   lockedLevelNotice?: string | null;
   onDismissLockedNotice?: () => void;
 }
@@ -107,6 +119,7 @@ export function WelcomeScreen({
   progressMap,
   unreadNotifications,
   visitorSummary,
+  currentUser,
   lang,
   onChangeLang,
   onToggleNotifications,
@@ -114,10 +127,18 @@ export function WelcomeScreen({
   onOpenLevelProviders,
   onSelectExtraLevel,
   onOpenLearningCenter,
+  onOpenRegister,
+  onOpenLogin,
+  onOpenProfile,
+  onOpenAdminFolder,
+  onLogout,
   lockedLevelNotice,
   onDismissLockedNotice,
 }: WelcomeScreenProps) {
   const ArrowIcon = lang === 'ar' ? ArrowLeft : ArrowRight;
+  const isAdmin = Boolean(
+    currentUser && (currentUser.firebaseRole === 'dozent' || currentUser.role === 'admin')
+  );
 
   const handleOpenLevel = (item: (typeof LEVEL_META)[number]) => {
     if (item.examLevel) {
@@ -207,15 +228,23 @@ export function WelcomeScreen({
                 onClick={() => onOpenLearningCenter()}
                 data-testid="open-learning-center-btn"
                 aria-label="Deutsch-Lernzentrum A1–C2 | مركز تعلم اللغة الألمانية"
-                className="inline-flex h-8 sm:h-9 items-center gap-1.5 rounded-lg border border-[#FBBF24]/60 bg-[#C81E1E] px-2 sm:px-3.5 text-[11px] sm:text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#DC2626] whitespace-nowrap shrink-0"
+                className="hidden sm:inline-flex h-8 sm:h-9 items-center gap-1.5 rounded-lg border border-[#FBBF24]/60 bg-[#C81E1E] px-2 sm:px-3 text-[11px] sm:text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#DC2626] whitespace-nowrap shrink-0"
               >
                 <BookOpen className="h-3.5 w-3.5 text-[#FBBF24] shrink-0" aria-hidden="true" />
-                <span className="sm:hidden">Lernzentrum</span>
-                <span className="hidden sm:inline xl:hidden">Deutsch-Lernzentrum A1–C2</span>
-                <span className="hidden xl:inline">
+                <span className="2xl:hidden">Lernzentrum A1–C2</span>
+                <span className="hidden 2xl:inline">
                   Deutsch-Lernzentrum A1–C2 | مركز تعلم الألمانية
                 </span>
               </button>
+
+              <UserProfileBar
+                currentUser={currentUser}
+                lang={lang}
+                onOpenRegister={onOpenRegister}
+                onOpenProfile={onOpenProfile}
+                onOpenAdminFolder={onOpenAdminFolder}
+                onLogout={onLogout}
+              />
             </div>
           </div>
         </header>
@@ -480,6 +509,111 @@ export function WelcomeScreen({
             </div>
           </section>
 
+          {/* Kostenlose Benutzerregistrierung & Persönliches Konto */}
+          <section
+            aria-label={lang === 'ar' ? 'تسجيل المستخدمين وحساب التعلم' : 'Benutzerregistrierung und Konto'}
+            data-testid="welcome-registration-section"
+            className="rounded-2xl border border-[#FBBF24]/30 bg-gradient-to-r from-[#0B1426] via-[#132240] to-[#0B1426] p-6"
+          >
+            {!currentUser ? (
+              <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+                <div className="space-y-2 max-w-2xl">
+                  <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#FBBF24]">
+                    {lang === 'ar'
+                      ? 'حساب متعلم مجاني · GOOGLE / GMAIL'
+                      : 'KOSTENLOSES BENUTZERKONTO · REGISTRIERUNG'}
+                  </p>
+                  <h2 className="font-display text-lg sm:text-xl font-bold text-white">
+                    {lang === 'ar'
+                      ? 'سجّل حسابك المجاني واحفظ تقدمك في جميع المستويات'
+                      : 'Jetzt kostenlos bei GoGermany registrieren'}
+                  </h2>
+                  <p className="text-xs sm:text-sm leading-relaxed text-slate-300">
+                    {lang === 'ar'
+                      ? 'التعلم مفتوح للجميع دون قيود، ومع حسابك الشخصي يُحفظ تقدمك وتمارينك وهدفك الامتحاني تلقائياً على جميع أجهزتك.'
+                      : 'Alle Lerninhalte A1–C2 bleiben frei zugänglich. Mit deinem kostenlosen Benutzerkonto werden dein Lernfortschritt, dein Zielniveau und deine gespeicherten Entwürfe dauerhaft auf allen Geräten synchronisiert.'}
+                  </p>
+                  <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 pt-1 text-xs text-slate-200">
+                    <span className="inline-flex items-center gap-1.5">
+                      <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400 shrink-0" aria-hidden="true" />
+                      <span>{lang === 'ar' ? 'حفظ التقدم سحابياً' : 'Fortschritt dauerhaft speichern'}</span>
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400 shrink-0" aria-hidden="true" />
+                      <span>{lang === 'ar' ? 'ملف شخصي ومستوى مستهدف' : 'Persönliches Zielniveau & Profil'}</span>
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400 shrink-0" aria-hidden="true" />
+                      <span>{lang === 'ar' ? 'تسجيل آمن بنقرة واحدة عبر Google' : 'Sicher mit Google (ohne extra Passwort)'}</span>
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                  <button
+                    type="button"
+                    data-testid="welcome-register-cta"
+                    onClick={onOpenRegister}
+                    className="inline-flex items-center gap-2 rounded-xl bg-[#FBBF24] px-5 py-3 text-xs sm:text-sm font-bold text-[#0B1426] shadow-sm transition-colors hover:bg-[#FDE047] whitespace-nowrap"
+                  >
+                    <UserPlus className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>
+                      {lang === 'ar' ? 'إنشاء حساب مجاني' : 'Kostenlos registrieren'}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="welcome-login-cta"
+                    onClick={onOpenLogin}
+                    className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/[0.06] px-4 py-3 text-xs sm:text-sm font-semibold text-white transition-colors hover:border-[#FBBF24]/60 hover:text-[#FBBF24] whitespace-nowrap"
+                  >
+                    <LogIn className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>{lang === 'ar' ? 'تسجيل الدخول' : 'Anmelden'}</span>
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="space-y-1">
+                  <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-emerald-400">
+                    {lang === 'ar' ? 'تم تسجيل الدخول بنجاح' : 'BENUTZERKONTO AKTIV'}
+                  </p>
+                  <h2 className="font-display text-lg font-bold text-white">
+                    {lang === 'ar'
+                      ? `مرحباً ${currentUser.fullName}`
+                      : `Willkommen zurück, ${currentUser.fullName}`}
+                  </h2>
+                  <p className="text-xs text-slate-300">
+                    {currentUser.email} · {lang === 'ar' ? 'المستوى المستهدف:' : 'Zielniveau:'}{' '}
+                    <strong className="text-[#FBBF24]">{currentUser.targetLevel}</strong> ·{' '}
+                    {lang === 'ar' ? 'مزامنة تلقائية مفعّلة' : 'Fortschritt wird automatisch gespeichert'}
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={onOpenProfile}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/[0.08] px-4 py-2.5 text-xs font-bold text-white transition hover:border-[#FBBF24]/60 hover:text-[#FBBF24]"
+                  >
+                    <Settings2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{lang === 'ar' ? 'إدارة الحساب' : 'Mein Konto verwalten'}</span>
+                  </button>
+                  {isAdmin && (
+                    <button
+                      type="button"
+                      onClick={onOpenAdminFolder}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#C81E1E] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#A81818]"
+                    >
+                      <FolderLock className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>{t(lang, 'adminPanel')}</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+          </section>
+
           {/* Offizieller Kontaktbereich GoGermany – Prof. Khalid */}
           <ContactSection lang={lang} />
         </main>
@@ -488,7 +622,7 @@ export function WelcomeScreen({
       <FooterVisitorBar
         variant="dark"
         visitorSummary={visitorSummary}
-        isAdmin={false}
+        isAdmin={isAdmin}
         onOpenVisitorDetails={onOpenVisitorDetails}
       />
     </div>

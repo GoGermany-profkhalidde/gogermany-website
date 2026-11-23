@@ -55,6 +55,50 @@ export function sanitizePhotoUrl(photoURL?: string | null): string {
   return '';
 }
 
+export interface RegistrationPreferences {
+  displayName?: string;
+  targetLevel?: ExamLevel;
+  preferredProvider?: ExamProvider;
+  uiLanguage?: UiLanguage;
+}
+
+export interface NormalizedRegistrationPreferences {
+  displayName: string;
+  targetLevel: ExamLevel;
+  preferredProvider: ExamProvider;
+  uiLanguage: UiLanguage;
+}
+
+const VALID_TARGET_LEVELS: readonly ExamLevel[] = ['A1', 'A2', 'B1', 'B2', 'C1'];
+const VALID_PROVIDERS: readonly ExamProvider[] = ['telc', 'goethe', 'oesd'];
+
+/**
+ * Validates and bounds registration form inputs to match `firebase-blueprint.json`
+ * (`User.name` maxLength 120, `targetLevel`, `preferredProvider`, `uiLanguage` enums).
+ */
+export function normalizeRegistrationPreferences(
+  input?: RegistrationPreferences | null
+): NormalizedRegistrationPreferences {
+  const rawName = typeof input?.displayName === 'string' ? input.displayName : '';
+  const displayName = rawName.trim().replace(/\s+/g, ' ').slice(0, 120);
+  const targetLevel: ExamLevel =
+    input?.targetLevel && VALID_TARGET_LEVELS.includes(input.targetLevel)
+      ? input.targetLevel
+      : 'A1';
+  const preferredProvider: ExamProvider =
+    input?.preferredProvider && VALID_PROVIDERS.includes(input.preferredProvider)
+      ? input.preferredProvider
+      : 'telc';
+  const uiLanguage: UiLanguage = input?.uiLanguage === 'ar' ? 'ar' : 'de';
+
+  return {
+    displayName,
+    targetLevel,
+    preferredProvider,
+    uiLanguage,
+  };
+}
+
 export function getUserInitials(name?: string | null): string {
   const parts = (name || '')
     .trim()
