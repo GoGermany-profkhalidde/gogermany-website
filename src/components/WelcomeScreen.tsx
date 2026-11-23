@@ -2,6 +2,7 @@ import {
   ArrowLeft,
   ArrowRight,
   Bell,
+  BookOpen,
   Globe,
   Lock,
 } from 'lucide-react';
@@ -28,6 +29,7 @@ interface WelcomeScreenProps {
   onOpenVisitorDetails: () => void;
   onOpenLevelProviders: (level: ExamLevel) => void;
   onSelectExtraLevel: (level: ExamLevel) => void;
+  onOpenLearningCenter: () => void;
   lockedLevelNotice?: string | null;
   onDismissLockedNotice?: () => void;
 }
@@ -93,6 +95,7 @@ export function WelcomeScreen({
   onOpenVisitorDetails,
   onOpenLevelProviders,
   onSelectExtraLevel,
+  onOpenLearningCenter,
   lockedLevelNotice,
   onDismissLockedNotice,
 }: WelcomeScreenProps) {
@@ -140,7 +143,7 @@ export function WelcomeScreen({
               })}
             </nav>
 
-            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <div className="flex items-center gap-1 sm:gap-2 shrink-0">
               {/* Bilingual DE / العربية Switcher */}
               <button
                 type="button"
@@ -150,22 +153,38 @@ export function WelcomeScreen({
                 className="inline-flex h-8 sm:h-9 items-center gap-1 sm:gap-1.5 rounded-lg border border-white/15 bg-white/[0.06] px-2 sm:px-3 text-xs font-bold text-slate-100 transition-colors hover:border-[#FBBF24]/60 hover:text-[#FBBF24] whitespace-nowrap shrink-0"
               >
                 <Globe className="hidden sm:block h-3.5 w-3.5 text-[#FBBF24]" aria-hidden="true" />
-                <span>{lang === 'de' ? 'العربية' : 'Deutsch'}</span>
+                <span className="sm:hidden">{lang === 'de' ? 'AR' : 'DE'}</span>
+                <span className="hidden sm:inline">{lang === 'de' ? 'العربية' : 'Deutsch'}</span>
               </button>
 
               <button
                 type="button"
                 onClick={onToggleNotifications}
                 aria-label={t(lang, 'notifications')}
-                className="relative inline-flex h-8 sm:h-9 items-center gap-1 sm:gap-1.5 rounded-lg border border-white/15 bg-white/[0.06] px-2 text-xs font-semibold text-slate-100 transition-colors hover:border-[#FBBF24]/60 hover:text-[#FBBF24] whitespace-nowrap shrink-0 sm:px-3"
+                className="relative inline-flex h-8 sm:h-9 items-center gap-1 sm:gap-1.5 rounded-lg border border-white/15 bg-white/[0.06] px-1.5 text-xs font-semibold text-slate-100 transition-colors hover:border-[#FBBF24]/60 hover:text-[#FBBF24] whitespace-nowrap shrink-0 sm:px-3"
               >
                 <Bell className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-[#FBBF24]" aria-hidden="true" />
-                <span className="hidden sm:inline">{t(lang, 'notifications')}</span>
+                <span className="hidden md:inline">{t(lang, 'notifications')}</span>
                 {unreadNotifications > 0 && (
                   <span className="font-mono text-[11px] font-bold text-[#FBBF24] tabular-nums">
                     ({unreadNotifications})
                   </span>
                 )}
+              </button>
+
+              <button
+                type="button"
+                onClick={onOpenLearningCenter}
+                data-testid="open-learning-center-btn"
+                aria-label="Deutsch-Lernzentrum | مركز تعلم اللغة الألمانية"
+                className="inline-flex h-8 sm:h-9 items-center gap-1.5 rounded-lg border border-[#FBBF24]/60 bg-[#C81E1E] px-2 sm:px-3.5 text-[11px] sm:text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#DC2626] whitespace-nowrap shrink-0"
+              >
+                <BookOpen className="h-3.5 w-3.5 text-[#FBBF24] shrink-0" aria-hidden="true" />
+                <span className="sm:hidden">Lernzentrum</span>
+                <span className="hidden sm:inline xl:hidden">Deutsch-Lernzentrum</span>
+                <span className="hidden xl:inline">
+                  Deutsch-Lernzentrum | مركز تعلم اللغة الألمانية
+                </span>
               </button>
             </div>
           </div>

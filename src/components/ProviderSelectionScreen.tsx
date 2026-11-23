@@ -38,6 +38,7 @@ interface ProviderSelectionScreenProps {
   onJumpToOpenA1: () => void;
   onBackToLevels: () => void;
   onOpenVisitorDetails: () => void;
+  onOpenLearningCenter: () => void;
 }
 
 const PROVIDER_CARD_META: Record<
@@ -119,6 +120,7 @@ export function ProviderSelectionScreen({
   onJumpToOpenA1,
   onBackToLevels,
   onOpenVisitorDetails,
+  onOpenLearningCenter,
 }: ProviderSelectionScreenProps) {
   const ArrowIcon = lang === 'ar' ? ArrowLeft : ArrowRight;
   const BackIcon = lang === 'ar' ? ArrowRight : ArrowLeft;
@@ -159,6 +161,21 @@ export function ProviderSelectionScreen({
               >
                 <Globe className="hidden sm:block h-3.5 w-3.5 text-[#FBBF24]" aria-hidden="true" />
                 <span>{lang === 'de' ? 'العربية' : 'Deutsch'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={onOpenLearningCenter}
+                data-testid="open-learning-center-btn"
+                aria-label="Deutsch-Lernzentrum | مركز تعلم اللغة الألمانية"
+                className="inline-flex h-8 sm:h-9 items-center gap-1.5 rounded-lg border border-[#FBBF24]/60 bg-[#C81E1E] px-2.5 sm:px-3.5 text-xs font-bold text-white transition-colors hover:bg-[#DC2626] whitespace-nowrap shrink-0"
+              >
+                <BookOpen className="h-3.5 w-3.5 text-[#FBBF24] shrink-0" aria-hidden="true" />
+                <span className="sm:hidden">Lernzentrum</span>
+                <span className="hidden sm:inline xl:hidden">Deutsch-Lernzentrum</span>
+                <span className="hidden xl:inline">
+                  Deutsch-Lernzentrum | مركز تعلم اللغة الألمانية
+                </span>
               </button>
             </div>
           </div>

@@ -56,6 +56,7 @@ interface ProviderWorkspaceScreenProps {
   onBackToProviders: () => void;
   onGoHome: () => void;
   onOpenVisitorDetails: () => void;
+  onOpenLearningCenter: () => void;
 }
 
 const TABS: {
@@ -107,6 +108,7 @@ export function ProviderWorkspaceScreen({
   onBackToProviders,
   onGoHome,
   onOpenVisitorDetails,
+  onOpenLearningCenter,
 }: ProviderWorkspaceScreenProps) {
   const spec = getExamProviderSpec(provider, level);
   const a1Dataset = level === 'A1' ? A1_PROVIDER_TRACKS[provider] : null;
@@ -364,7 +366,19 @@ export function ProviderWorkspaceScreen({
                 className="inline-flex h-8 sm:h-9 items-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.06] px-2.5 sm:px-3 text-xs font-semibold text-slate-100 transition-colors hover:border-[#FBBF24]/60 hover:text-[#FBBF24] whitespace-nowrap shrink-0"
               >
                 <Home className="h-3.5 w-3.5" aria-hidden="true" />
-                <span className="hidden sm:inline">{t(lang, 'home')}</span>
+                <span className="hidden md:inline">{t(lang, 'home')}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={onOpenLearningCenter}
+                data-testid="open-learning-center-btn"
+                aria-label="Deutsch-Lernzentrum | مركز تعلم اللغة الألمانية"
+                className="inline-flex h-8 sm:h-9 items-center gap-1.5 rounded-lg border border-[#FBBF24]/60 bg-[#C81E1E] px-2.5 sm:px-3 text-xs font-bold text-white transition-colors hover:bg-[#DC2626] whitespace-nowrap shrink-0"
+              >
+                <BookOpen className="h-3.5 w-3.5 text-[#FBBF24] shrink-0" aria-hidden="true" />
+                <span className="sm:hidden">Lernzentrum</span>
+                <span className="hidden sm:inline">Deutsch-Lernzentrum</span>
               </button>
             </div>
           </div>

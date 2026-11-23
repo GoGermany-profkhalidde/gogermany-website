@@ -13,10 +13,10 @@ export function BrandLogo({
   size = 'sm',
 }: BrandLogoProps) {
   const isDark = variant === 'dark';
-  const imgSize = size === 'md' ? 'h-11 w-11' : 'h-9 w-9';
+  const imgSize = size === 'md' ? 'h-10 w-10 sm:h-11 sm:w-11' : 'h-8 w-8 sm:h-9 sm:w-9';
 
   return (
-    <span className="inline-flex items-center gap-2.5 text-left">
+    <span className="inline-flex items-center gap-2 sm:gap-2.5 text-left">
       <img
         src={LOGO_SRC}
         alt="GOGERMANY Logo — Prof. Khalid"
@@ -27,7 +27,7 @@ export function BrandLogo({
         }`}
       />
       <span className="flex flex-col leading-none">
-        <span className="font-display text-base font-extrabold tracking-tight sm:text-lg whitespace-nowrap">
+        <span className="font-display text-sm font-extrabold tracking-tight sm:text-lg whitespace-nowrap">
           <span className={isDark ? 'text-[#F87171]' : 'text-[#C81E1E]'}>
             GO
           </span>

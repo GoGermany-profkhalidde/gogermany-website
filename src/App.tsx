@@ -5,6 +5,7 @@ import { NotificationPopover } from './components/NotificationPopover';
 import { ProviderSelectionScreen } from './components/ProviderSelectionScreen';
 import { ProviderWorkspaceScreen } from './components/ProviderWorkspaceScreen';
 import { WelcomeScreen } from './components/WelcomeScreen';
+import { LearningCenterScreen } from './components/learningCenter/LearningCenterScreen';
 import { GrammatikView } from './components/exercises/GrammatikView';
 import { HoerenView } from './components/exercises/HoerenView';
 import { LesenTeil1View } from './components/exercises/LesenTeil1View';
@@ -64,6 +65,21 @@ import {
   pickNextExerciseInPool,
   type DynamicTextCategory,
 } from './utils/exerciseVariants';
+import type {
+  LearningCenterCategory,
+  LearningCenterProgress,
+  QuizDifficulty,
+  QuizModeFilter,
+  QuizQuestion,
+} from './types/learningCenter';
+import {
+  loadLearningCenterProgress,
+  recordQuizAttempt,
+  saveLearningCenterProgress,
+  toggleCompletedTopic,
+  toggleLearnedWord,
+  toggleReviewWord,
+} from './utils/learningCenterStorage';
 
 const PROGRESS_STORAGE_KEY = 'telc-pruefungen-progress-v1';
 const NOTIF_STORAGE_KEY = 'telc-pruefungen-notifications-v1';
@@ -78,7 +94,12 @@ type ViewState =
   | { view: 'provider-workspace'; level: ExamLevel; provider: Exclude<ExamProvider, 'telc'> }
   | { view: 'prep'; level: PrepLevel; tab: PrepWorkspaceTab }
   | { view: 'catalog'; level: ExamLevel }
-  | { view: 'exercise'; level: ExamLevel; exerciseId: string };
+  | { view: 'exercise'; level: ExamLevel; exerciseId: string }
+  | {
+      view: 'learning-center';
+      initialLevel?: ExamLevel;
+      initialCategory?: LearningCenterCategory;
+    };
 
 function isExamLevel(val: string | null): val is ExamLevel {
   return val === 'A1' || val === 'A2' || val === 'B1' || val === 'B2' || val === 'C1';
@@ -187,6 +208,12 @@ export default function App() {
   });
   const [exerciseSessionNonce, setExerciseSessionNonce] = useState(0);
   const [variantNotice, setVariantNotice] = useState<string | null>(null);
+  const [learningCenterProgress, setLearningCenterProgress] =
+    useState<LearningCenterProgress>(() => loadLearningCenterProgress());
+
+  useEffect(() => {
+    saveLearningCenterProgress(learningCenterProgress);
+  }, [learningCenterProgress]);
 
   // Sync HTML dir/lang for RTL Arabic support
   useEffect(() => {
@@ -275,7 +302,9 @@ export default function App() {
               ? `Katalog ${route.level}`
               : route.view === 'exercise'
                 ? `Übung ${route.level}`
-                : 'Startseite';
+                : route.view === 'learning-center'
+                  ? 'Deutsch-Lernzentrum'
+                  : 'Startseite';
     void recordWebsiteVisit(initialLabel, null)
       .then((summary) => {
         setVisitorSummary({
@@ -564,6 +593,48 @@ export default function App() {
     setRoute({ view: 'catalog', level });
   };
 
+  const handleOpenLearningCenter = (
+    initialLevel?: ExamLevel,
+    initialCategory?: LearningCenterCategory
+  ) => {
+    setLockedLevelNotice(null);
+    setRoute({ view: 'learning-center', initialLevel, initialCategory });
+  };
+
+  const handleToggleLcTopic = (topicId: string) => {
+    setLearningCenterProgress((prev) => toggleCompletedTopic(prev, topicId));
+  };
+
+  const handleToggleLcLearnedWord = (wordId: string) => {
+    setLearningCenterProgress((prev) => toggleLearnedWord(prev, wordId));
+  };
+
+  const handleToggleLcReviewWord = (wordId: string) => {
+    setLearningCenterProgress((prev) => toggleReviewWord(prev, wordId));
+  };
+
+  const handleCompleteLcQuiz = (payload: {
+    level: ExamLevel;
+    mode: QuizModeFilter;
+    difficulty: QuizDifficulty;
+    questions: QuizQuestion[];
+    wrongQuestions: QuizQuestion[];
+  }) => {
+    setLearningCenterProgress((prev) => recordQuizAttempt(prev, payload));
+  };
+
+  const handleUpdateLcPreferences = (
+    lastLevel: ExamLevel,
+    lastCategory: LearningCenterCategory
+  ) => {
+    setLearningCenterProgress((prev) => ({
+      ...prev,
+      lastLevel,
+      lastCategory,
+      updatedAt: new Date().toISOString(),
+    }));
+  };
+
   return (
     <>
       <NotificationPopover
@@ -573,6 +644,22 @@ export default function App() {
         onMarkAllRead={handleMarkAllRead}
         onSelectLevel={(lvl) => handleOpenLevelProviders(lvl)}
       />
+
+      {/* Deutsch-Lernzentrum | مركز تعلم اللغة الألمانية (A1–C1) */}
+      {route.view === 'learning-center' && (
+        <LearningCenterScreen
+          initialLevel={route.initialLevel}
+          initialCategory={route.initialCategory}
+          progress={learningCenterProgress}
+          visitorSummary={visitorSummary}
+          onToggleCompletedTopic={handleToggleLcTopic}
+          onToggleLearnedWord={handleToggleLcLearnedWord}
+          onToggleReviewWord={handleToggleLcReviewWord}
+          onCompleteQuiz={handleCompleteLcQuiz}
+          onUpdatePreferences={handleUpdateLcPreferences}
+          onBackToGoGermany={() => setRoute({ view: 'welcome' })}
+        />
+      )}
 
       {/* Step 2: Provider Selection Page (telc, Goethe-Zertifikat, ÖSD) for A1–C1 */}
       {route.view === 'provider-select' && (
@@ -592,6 +679,7 @@ export default function App() {
             setRoute({ view: 'welcome' });
           }}
           onOpenVisitorDetails={handleOpenVisitorDetails}
+          onOpenLearningCenter={() => handleOpenLearningCenter(route.level)}
         />
       )}
 
@@ -609,6 +697,7 @@ export default function App() {
             onBackToProviders={() => handleOpenLevelProviders(route.level)}
             onGoHome={() => setRoute({ view: 'welcome' })}
             onOpenVisitorDetails={handleOpenVisitorDetails}
+            onOpenLearningCenter={() => handleOpenLearningCenter(route.level)}
           />
         )}
 
@@ -626,6 +715,7 @@ export default function App() {
                 onSelectTab={(tab) => setRoute({ view: 'prep', level: route.level, tab })}
                 onBackToProviders={() => handleOpenLevelProviders(route.level)}
                 onGoHome={() => setRoute({ view: 'welcome' })}
+                onOpenLearningCenter={() => handleOpenLearningCenter(route.level)}
               />
 
               <main className="pb-16">
@@ -795,6 +885,7 @@ export default function App() {
           onOpenVisitorDetails={handleOpenVisitorDetails}
           onOpenLevelProviders={handleOpenLevelProviders}
           onSelectExtraLevel={(lvl) => handleSelectLevel(lvl, true)}
+          onOpenLearningCenter={() => handleOpenLearningCenter()}
           lockedLevelNotice={lockedLevelNotice}
           onDismissLockedNotice={() => setLockedLevelNotice(null)}
         />
@@ -823,6 +914,7 @@ export default function App() {
                 ? setRoute({ view: 'prep', level: route.level, tab: 'dashboard' })
                 : setRoute({ view: 'welcome' })
             }
+            onOpenLearningCenter={() => handleOpenLearningCenter(route.level)}
             lockedLevelNotice={lockedLevelNotice}
             onDismissLockedNotice={() => setLockedLevelNotice(null)}
           />

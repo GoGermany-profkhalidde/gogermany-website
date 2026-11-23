@@ -1,0 +1,579 @@
+import { useEffect, useState } from 'react';
+import {
+  AlertTriangle,
+  BookOpen,
+  CheckCircle2,
+  Circle,
+  ClipboardCheck,
+  Lightbulb,
+  RotateCcw,
+  Volume2,
+  XCircle,
+} from 'lucide-react';
+import { GRAMMAR_TOPICS } from '../../data/learningCenter/grammarData';
+import type { ExamLevel } from '../../types/exam';
+import type { BilingualDisplayMode, InlinePracticeItem } from '../../types/learningCenter';
+import { speakGermanText } from './LearningCenterSpeech';
+
+interface GrammarLibraryViewProps {
+  level: ExamLevel;
+  displayMode: BilingualDisplayMode;
+  completedTopicIds: string[];
+  onToggleComplete: (topicId: string) => void;
+  onStartGrammarQuiz: () => void;
+}
+
+export function GrammarLibraryView({
+  level,
+  displayMode,
+  completedTopicIds,
+  onToggleComplete,
+  onStartGrammarQuiz,
+}: GrammarLibraryViewProps) {
+  const topics = GRAMMAR_TOPICS.filter((t) => t.level === level);
+  const [selectedId, setSelectedId] = useState<string>(topics[0]?.id ?? '');
+  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [quizAnswers, setQuizAnswers] = useState<Record<string, string>>({});
+  const [quizSubmitted, setQuizSubmitted] = useState(false);
+
+  useEffect(() => {
+    setSelectedId(topics[0]?.id ?? '');
+    setAnswers({});
+    setQuizAnswers({});
+    setQuizSubmitted(false);
+  }, [level]);
+
+  const activeTopic = topics.find((t) => t.id === selectedId) ?? topics[0];
+  if (!activeTopic) return null;
+
+  const isCompleted = completedTopicIds.includes(activeTopic.id);
+  const showDe = displayMode === 'both' || displayMode === 'de';
+  const showAr = displayMode === 'both' || displayMode === 'ar';
+
+  const handleSelectTopic = (id: string) => {
+    setSelectedId(id);
+    setAnswers({});
+    setQuizAnswers({});
+    setQuizSubmitted(false);
+  };
+
+  const quizScore = activeTopic.quizItems.reduce(
+    (acc, q) => acc + (quizAnswers[q.id] === q.correctAnswer ? 1 : 0),
+    0
+  );
+
+  const renderInlinePracticeCard = (
+    item: InlinePracticeItem,
+    index: number,
+    selectedMap: Record<string, string>,
+    onPick: (id: string, option: string) => void,
+    revealImmediately: boolean
+  ) => {
+    const picked = selectedMap[item.id];
+    const showResult = revealImmediately ? Boolean(picked) : quizSubmitted;
+    const isCorrect = picked === item.correctAnswer;
+
+    return (
+      <div
+        key={item.id}
+        className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-3"
+      >
+        <div className="space-y-1">
+          {showDe && (
+            <p dir="ltr" lang="de" className="text-sm font-semibold text-slate-900">
+              {index + 1}. {item.promptDe}
+            </p>
+          )}
+          {showAr && (
+            <p dir="rtl" lang="ar" className="text-sm text-slate-700 leading-relaxed">
+              {item.promptAr}
+            </p>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          {item.options.map((opt) => {
+            const isPicked = picked === opt;
+            const isAnswer = opt === item.correctAnswer;
+            let stateClasses =
+              'border-slate-200 bg-white text-slate-800 hover:border-[#0B1426]/40 hover:bg-slate-50';
+            if (showResult) {
+              if (isAnswer) {
+                stateClasses = 'border-emerald-500 bg-emerald-50 text-emerald-950 font-semibold';
+              } else if (isPicked && !isAnswer) {
+                stateClasses = 'border-rose-400 bg-rose-50 text-rose-900';
+              } else {
+                stateClasses = 'border-slate-200 bg-white/70 text-slate-500';
+              }
+            } else if (isPicked) {
+              stateClasses = 'border-[#0B1426] bg-[#0B1426] text-white font-semibold';
+            }
+
+            return (
+              <button
+                key={opt}
+                type="button"
+                dir="ltr"
+                lang="de"
+                onClick={() => onPick(item.id, opt)}
+                className={`rounded-lg border px-3.5 py-2.5 text-left text-sm transition ${stateClasses}`}
+              >
+                {opt}
+              </button>
+            );
+          })}
+        </div>
+
+        {showResult && (
+          <div
+            className={`rounded-lg border p-3 text-xs space-y-1.5 ${
+              isCorrect
+                ? 'border-emerald-200 bg-emerald-50/90 text-emerald-950'
+                : 'border-rose-200 bg-rose-50/90 text-rose-950'
+            }`}
+          >
+            <div className="flex items-center gap-1.5 font-semibold">
+              {isCorrect ? (
+                <>
+                  <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
+                  <span>Richtig! · إجابة صحيحة</span>
+                </>
+              ) : (
+                <>
+                  <XCircle className="h-4 w-4 text-rose-600 shrink-0" />
+                  <span>
+                    Lösung: <strong dir="ltr">{item.correctAnswer}</strong>
+                  </span>
+                </>
+              )}
+            </div>
+            {showDe && (
+              <p dir="ltr" lang="de" className="leading-relaxed">
+                {item.explanationDe}
+              </p>
+            )}
+            {showAr && (
+              <p dir="rtl" lang="ar" className="leading-relaxed">
+                {item.explanationAr}
+              </p>
+            )}
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Topic Selector Strip for Active Level */}
+      <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+          <div>
+            <h2 className="text-base font-bold text-slate-900">
+              Grammatikbibliothek · Niveau {level}
+            </h2>
+            <p dir="rtl" lang="ar" className="text-xs text-slate-600 mt-0.5">
+              مكتبة القواعد الكاملة لمستوى {level} — اختر الموضوع للبدء
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onStartGrammarQuiz}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#C81E1E]/25 bg-[#C81E1E]/5 px-3 py-1.5 text-xs font-semibold text-[#C81E1E] hover:bg-[#C81E1E] hover:text-white transition whitespace-nowrap shrink-0"
+          >
+            <ClipboardCheck className="h-3.5 w-3.5" />
+            <span>Grammatiktest {level}</span>
+          </button>
+        </div>
+
+        <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {topics.map((topic) => {
+            const active = topic.id === activeTopic.id;
+            const done = completedTopicIds.includes(topic.id);
+            return (
+              <button
+                key={topic.id}
+                type="button"
+                onClick={() => handleSelectTopic(topic.id)}
+                className={`flex items-start justify-between gap-2 rounded-xl border p-3 text-left transition ${
+                  active
+                    ? 'border-[#0B1426] bg-[#0B1426] text-white'
+                    : 'border-slate-200 bg-slate-50/70 text-slate-800 hover:border-slate-300 hover:bg-white'
+                }`}
+              >
+                <div className="min-w-0 flex-1 space-y-1">
+                  {showDe && (
+                    <p
+                      dir="ltr"
+                      lang="de"
+                      className={`text-sm font-semibold leading-snug ${
+                        active ? 'text-white' : 'text-slate-900'
+                      }`}
+                    >
+                      {topic.titleDe}
+                    </p>
+                  )}
+                  {showAr && (
+                    <p
+                      dir="rtl"
+                      lang="ar"
+                      className={`text-xs leading-relaxed text-right ${
+                        active ? 'text-slate-200' : 'text-slate-600'
+                      }`}
+                    >
+                      {topic.titleAr}
+                    </p>
+                  )}
+                </div>
+                {done ? (
+                  <CheckCircle2
+                    className={`h-4 w-4 shrink-0 mt-0.5 ${
+                      active ? 'text-[#FBBF24]' : 'text-emerald-600'
+                    }`}
+                  />
+                ) : (
+                  <Circle
+                    className={`h-4 w-4 shrink-0 mt-0.5 ${
+                      active ? 'text-slate-400' : 'text-slate-300'
+                    }`}
+                  />
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Selected Grammar Topic Full Lesson */}
+      <article className="rounded-2xl border border-slate-200 bg-white overflow-hidden">
+        {/* Topic Header */}
+        <div className="border-b border-slate-200 bg-slate-50/80 px-5 py-4 sm:px-6 flex flex-wrap items-start justify-between gap-4">
+          <div className="space-y-1 min-w-0 flex-1">
+            <p className="text-xs font-semibold text-slate-500">
+              Grammatik · Niveau {activeTopic.level} · {activeTopic.rules.length} Regeln ·{' '}
+              {activeTopic.examples.length} Beispiele
+            </p>
+            {showDe && (
+              <h3 dir="ltr" lang="de" className="text-xl font-bold text-slate-950">
+                {activeTopic.titleDe}
+              </h3>
+            )}
+            {showAr && (
+              <p dir="rtl" lang="ar" className="text-base font-semibold text-slate-700 text-right">
+                {activeTopic.titleAr}
+              </p>
+            )}
+          </div>
+
+          <button
+            type="button"
+            data-testid="toggle-topic-complete-btn"
+            onClick={() => onToggleComplete(activeTopic.id)}
+            className={`inline-flex items-center gap-2 rounded-lg border px-3.5 py-2 text-xs font-semibold transition whitespace-nowrap shrink-0 ${
+              isCompleted
+                ? 'border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
+                : 'border-slate-300 bg-white text-slate-800 hover:border-[#0B1426] hover:text-[#0B1426]'
+            }`}
+          >
+            <CheckCircle2 className="h-4 w-4" />
+            <span>{isCompleted ? 'Abgeschlossen · مكتمل' : 'Als abgeschlossen markieren'}</span>
+          </button>
+        </div>
+
+        <div className="p-5 sm:p-6 space-y-7">
+          {/* 1 & 2. Bilingual Explanations (Strict LTR / RTL separation) */}
+          <div
+            className={`grid gap-4 ${
+              displayMode === 'both' ? 'grid-cols-1 lg:grid-cols-2' : 'grid-cols-1'
+            }`}
+          >
+            {showDe && (
+              <div
+                dir="ltr"
+                lang="de"
+                className="rounded-xl border border-slate-200 bg-slate-50/60 p-4 space-y-2"
+              >
+                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-[#0B1426]">
+                  <BookOpen className="h-4 w-4 text-[#C81E1E]" />
+                  <span>Deutsche Erklärung</span>
+                </div>
+                <p className="text-sm text-slate-800 leading-relaxed">
+                  {activeTopic.explanationDe}
+                </p>
+              </div>
+            )}
+            {showAr && (
+              <div
+                dir="rtl"
+                lang="ar"
+                className="rounded-xl border border-slate-200 bg-amber-50/40 p-4 space-y-2"
+              >
+                <div className="flex items-center gap-2 text-xs font-bold text-[#0B1426]">
+                  <BookOpen className="h-4 w-4 text-amber-600" />
+                  <span>الشرح باللغة العربية الفصحى</span>
+                </div>
+                <p className="text-sm text-slate-800 leading-loose">
+                  {activeTopic.explanationAr}
+                </p>
+              </div>
+            )}
+          </div>
+
+          {/* 3. Rules & Structures */}
+          <section className="space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <h4 className="text-sm font-bold text-slate-900">
+                Regeln und Strukturen
+              </h4>
+              {showAr && (
+                <span dir="rtl" lang="ar" className="text-xs font-semibold text-slate-600">
+                  القواعد والتراكيب الأساسية
+                </span>
+              )}
+            </div>
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+              {activeTopic.rules.map((rule, i) => (
+                <div
+                  key={`${activeTopic.id}-rule-${i}`}
+                  className="rounded-xl border border-slate-200 bg-white p-4 space-y-2"
+                >
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    {showDe && (
+                      <h5 dir="ltr" lang="de" className="text-sm font-bold text-slate-900">
+                        {rule.titleDe}
+                      </h5>
+                    )}
+                    {showAr && (
+                      <span dir="rtl" lang="ar" className="text-xs font-semibold text-slate-600">
+                        {rule.titleAr}
+                      </span>
+                    )}
+                  </div>
+                  <p
+                    dir="ltr"
+                    lang="de"
+                    className="rounded-lg bg-[#0B1426] px-3 py-2 font-mono text-xs text-[#FBBF24]"
+                  >
+                    {rule.pattern}
+                  </p>
+                  {showDe && (
+                    <p dir="ltr" lang="de" className="text-xs text-slate-700 leading-relaxed">
+                      {rule.detailDe}
+                    </p>
+                  )}
+                  {showAr && (
+                    <p dir="rtl" lang="ar" className="text-xs text-slate-700 leading-relaxed">
+                      {rule.detailAr}
+                    </p>
+                  )}
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* 4 & 5. Examples + Translations + Audio */}
+          <section className="space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <h4 className="text-sm font-bold text-slate-900">
+                Beispiele und Übersetzungen
+              </h4>
+              {showAr && (
+                <span dir="rtl" lang="ar" className="text-xs font-semibold text-slate-600">
+                  أمثلة عملية مع الترجمة والنطق
+                </span>
+              )}
+            </div>
+            <div className="divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white">
+              {activeTopic.examples.map((ex, i) => (
+                <div
+                  key={`${activeTopic.id}-ex-${i}`}
+                  className="p-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="space-y-1.5 flex-1 min-w-0">
+                    {showDe && (
+                      <p dir="ltr" lang="de" className="text-sm font-medium text-slate-950">
+                        {ex.de}
+                      </p>
+                    )}
+                    {showAr && (
+                      <p dir="rtl" lang="ar" className="text-sm text-slate-700 leading-relaxed">
+                        {ex.ar}
+                      </p>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => speakGermanText(ex.de)}
+                    aria-label={`Beispielsatz anhören: ${ex.de}`}
+                    className="inline-flex items-center gap-1.5 self-start sm:self-center rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:border-[#0B1426] hover:text-[#0B1426] transition whitespace-nowrap shrink-0"
+                  >
+                    <Volume2 className="h-3.5 w-3.5" />
+                    <span>Anhören</span>
+                  </button>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* Practical Everyday Application */}
+          <section className="rounded-xl border border-sky-200 bg-sky-50/50 p-4 space-y-2">
+            <div className="flex items-center gap-2 text-xs font-bold text-sky-950">
+              <Lightbulb className="h-4 w-4 text-sky-700 shrink-0" />
+              <span>Praktische Anwendung im Alltag · التطبيق العملي في الحياة اليومية</span>
+            </div>
+            <div
+              className={`grid gap-3 ${
+                displayMode === 'both' ? 'grid-cols-1 md:grid-cols-2' : 'grid-cols-1'
+              }`}
+            >
+              {showDe && (
+                <p dir="ltr" lang="de" className="text-xs text-slate-800 leading-relaxed">
+                  {activeTopic.everydayUseDe}
+                </p>
+              )}
+              {showAr && (
+                <p dir="rtl" lang="ar" className="text-xs text-slate-800 leading-loose">
+                  {activeTopic.everydayUseAr}
+                </p>
+              )}
+            </div>
+          </section>
+
+          {/* 6. Common Mistakes & Corrections */}
+          <section className="space-y-3">
+            <div className="flex items-center gap-2">
+              <AlertTriangle className="h-4 w-4 text-amber-600" />
+              <h4 className="text-sm font-bold text-slate-900">
+                Häufige Fehler und Korrektur · أخطاء شائعة وتصحيحها
+              </h4>
+            </div>
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+              {activeTopic.commonMistakes.map((mistake, i) => (
+                <div
+                  key={`${activeTopic.id}-m-${i}`}
+                  className="rounded-xl border border-slate-200 bg-white p-4 space-y-2.5"
+                >
+                  <div dir="ltr" lang="de" className="space-y-1 text-sm">
+                    <p className="text-rose-700 line-through decoration-rose-400">
+                      ✗ {mistake.wrong}
+                    </p>
+                    <p className="font-semibold text-emerald-800">✓ {mistake.correct}</p>
+                  </div>
+                  {showDe && (
+                    <p dir="ltr" lang="de" className="text-xs text-slate-700 leading-relaxed">
+                      {mistake.explanationDe}
+                    </p>
+                  )}
+                  {showAr && (
+                    <p dir="rtl" lang="ar" className="text-xs text-slate-700 leading-relaxed">
+                      {mistake.explanationAr}
+                    </p>
+                  )}
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* 7. Interactive Practice (Instant feedback) */}
+          {activeTopic.practiceItems.length > 0 && (
+            <section className="space-y-3 pt-2 border-t border-slate-200">
+              <div className="flex items-center justify-between gap-2">
+                <h4 className="text-sm font-bold text-slate-900">
+                  Interaktive Übung (Sofortige Kontrolle) · تمارين تفاعلية فورية
+                </h4>
+                {Object.keys(answers).length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setAnswers({})}
+                    className="inline-flex items-center gap-1 text-xs font-medium text-slate-600 hover:text-slate-900"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" />
+                    <span>Zurücksetzen</span>
+                  </button>
+                )}
+              </div>
+              <div className="space-y-3">
+                {activeTopic.practiceItems.map((item, idx) =>
+                  renderInlinePracticeCard(
+                    item,
+                    idx,
+                    answers,
+                    (id, opt) => setAnswers((prev) => ({ ...prev, [id]: opt })),
+                    true
+                  )
+                )}
+              </div>
+            </section>
+          )}
+
+          {/* 8. Topic Mini-Quiz with Score */}
+          {activeTopic.quizItems.length > 0 && (
+            <section className="space-y-3 pt-2 border-t border-slate-200">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h4 className="text-sm font-bold text-slate-900">
+                    Themen-Quiz mit Auswertung · اختبار قصير على الدرس
+                  </h4>
+                  {quizSubmitted && (
+                    <p className="text-xs font-semibold text-emerald-700 mt-0.5">
+                      Ergebnis: {quizScore} / {activeTopic.quizItems.length} Punkte (
+                      {Math.round((quizScore / activeTopic.quizItems.length) * 100)}%)
+                    </p>
+                  )}
+                </div>
+                <div className="flex items-center gap-2">
+                  {!quizSubmitted ? (
+                    <button
+                      type="button"
+                      disabled={
+                        Object.keys(quizAnswers).length < activeTopic.quizItems.length
+                      }
+                      onClick={() => {
+                        setQuizSubmitted(true);
+                        if (
+                          quizScore === activeTopic.quizItems.length &&
+                          !isCompleted
+                        ) {
+                          onToggleComplete(activeTopic.id);
+                        }
+                      }}
+                      className="rounded-lg bg-[#C81E1E] px-4 py-2 text-xs font-semibold text-white hover:bg-[#A61717] disabled:opacity-45 transition whitespace-nowrap"
+                    >
+                      Quiz auswerten
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setQuizAnswers({});
+                        setQuizSubmitted(false);
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                    >
+                      <RotateCcw className="h-3.5 w-3.5" />
+                      <span>Neu starten</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+              <div className="space-y-3">
+                {activeTopic.quizItems.map((item, idx) =>
+                  renderInlinePracticeCard(
+                    item,
+                    idx,
+                    quizAnswers,
+                    (id, opt) => {
+                      if (quizSubmitted) return;
+                      setQuizAnswers((prev) => ({ ...prev, [id]: opt }));
+                    },
+                    false
+                  )
+                )}
+              </div>
+            </section>
+          )}
+        </div>
+      </article>
+    </div>
+  );
+}

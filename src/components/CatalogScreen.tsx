@@ -50,6 +50,7 @@ interface CatalogScreenProps {
   onOpenVisitorDetails: () => void;
   onBackToProviders?: () => void;
   onGoHome: () => void;
+  onOpenLearningCenter: () => void;
   lockedLevelNotice?: string | null;
   onDismissLockedNotice?: () => void;
 }
@@ -73,6 +74,7 @@ export function CatalogScreen({
   onOpenVisitorDetails,
   onBackToProviders,
   onGoHome,
+  onOpenLearningCenter,
   lockedLevelNotice,
   onDismissLockedNotice,
 }: CatalogScreenProps) {
@@ -182,9 +184,20 @@ export function CatalogScreen({
             <button
               type="button"
               onClick={onGoHome}
-              className="rounded-lg bg-[#C81E1E] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#DC2626] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FBBF24] whitespace-nowrap shrink-0 sm:px-4"
+              className="rounded-lg border border-white/20 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition-colors hover:border-[#FBBF24]/60 hover:text-[#FBBF24] whitespace-nowrap shrink-0"
             >
               Startseite
+            </button>
+            <button
+              type="button"
+              onClick={onOpenLearningCenter}
+              data-testid="open-learning-center-btn"
+              aria-label="Deutsch-Lernzentrum | مركز تعلم اللغة الألمانية"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#FBBF24]/60 bg-[#C81E1E] px-3 py-2 text-xs font-bold text-white transition-colors hover:bg-[#DC2626] whitespace-nowrap shrink-0"
+            >
+              <BookOpen className="h-3.5 w-3.5 text-[#FBBF24] shrink-0" aria-hidden="true" />
+              <span className="sm:hidden">Lernzentrum</span>
+              <span className="hidden sm:inline">Deutsch-Lernzentrum</span>
             </button>
           </div>
         </div>

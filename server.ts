@@ -41,6 +41,10 @@ import {
   runSpeakingExaminerTurn,
   synthesizeLessonAudio,
 } from './server/aiExamServices.ts';
+import {
+  generateBilingualExplanation,
+  generateExtraBilingualExercises,
+} from './server/learningCenterAi.ts';
 import type { StudentRecord, UserProfile } from './src/types/account.ts';
 import type { ExamLevel, ExamProvider, PrepLevel } from './src/types/exam.ts';
 import { isLevelReleased } from './src/utils/examLogic.ts';
@@ -479,6 +483,51 @@ async function createApp(): Promise<express.Express> {
       }
       res.status(500).json({
         error: 'Der GoGermany-Assistent konnte deine Anfrage gerade nicht verarbeiten.',
+      });
+    }
+  });
+
+  // Bilingual Gemini Learning Center Tutor (Grammar Explanations + Extra Interactive Exercises)
+  app.post('/api/learning-center/ai-tutor', async (req, res) => {
+    const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+    const limit = assistantRateLimiter.check(clientIp);
+    if (!limit.allowed) {
+      res.setHeader('Retry-After', String(limit.retryAfterSeconds));
+      res.status(429).json({
+        error: `Zu viele Anfragen. Bitte warte ${limit.retryAfterSeconds} Sekunden und versuche es erneut.`,
+      });
+      return;
+    }
+
+    const body = req.body ?? {};
+    const action = body.action === 'exercises' ? 'exercises' : 'explain';
+    const rawLevel = typeof body.level === 'string' ? body.level.toUpperCase() : 'B1';
+    const level: ExamLevel = isValidLevel(rawLevel) ? (rawLevel as ExamLevel) : 'B1';
+    const topic = typeof body.topic === 'string' ? body.topic.trim() : '';
+
+    if (topic.length < 2 || topic.length > 180) {
+      res.status(400).json({
+        error: 'Bitte gib ein deutsches Thema zwischen 2 und 180 Zeichen ein.',
+      });
+      return;
+    }
+
+    try {
+      if (action === 'exercises') {
+        const count = typeof body.count === 'number' ? body.count : 4;
+        const exercises = await generateExtraBilingualExercises({ level, topic, count });
+        res.json({ exercises });
+        return;
+      }
+      const explanation = await generateBilingualExplanation({ level, topic });
+      res.json({ explanation });
+    } catch (err) {
+      if (err instanceof AssistantApiError) {
+        res.status(err.status).json({ error: err.message });
+        return;
+      }
+      res.status(502).json({
+        error: 'Der KI-Lerntrainer konnte gerade keine Antwort erzeugen.',
       });
     }
   });

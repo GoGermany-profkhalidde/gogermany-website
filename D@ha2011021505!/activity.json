@@ -1,16 +1,42 @@
 {
-  "totalVisits": 4,
+  "totalVisits": 7,
   "totalLogins": 0,
   "uniqueVisitorIds": [
     "vis_6427c579186f40a8",
     "vis_8a4ece260410419c",
     "vis_ddb7e94c591f41c6",
-    "vis_9dabbcd7ea784756"
+    "vis_9dabbcd7ea784756",
+    "vis_9ea16bc65fa74a43",
+    "vis_6543598a5cc54dd5"
   ],
   "dailyCounts": {
-    "2026-11-23": 4
+    "2026-11-23": 7
   },
   "events": [
+    {
+      "id": "act_bad3c412d745",
+      "type": "visit",
+      "visitorId": "vis_6543598a5cc54dd5",
+      "page": "Startseite",
+      "deviceLabel": "Desktop · Chrome",
+      "timestamp": "2026-11-23T10:50:26.918Z"
+    },
+    {
+      "id": "act_4a65cd79f07e",
+      "type": "visit",
+      "visitorId": "vis_6543598a5cc54dd5",
+      "page": "Startseite",
+      "deviceLabel": "Desktop · Chrome",
+      "timestamp": "2026-11-23T10:50:11.091Z"
+    },
+    {
+      "id": "act_1bf2d199e2d4",
+      "type": "visit",
+      "visitorId": "vis_9ea16bc65fa74a43",
+      "page": "Startseite",
+      "deviceLabel": "Desktop · Chrome",
+      "timestamp": "2026-11-23T10:47:13.917Z"
+    },
     {
       "id": "act_739f61bdbe79",
       "type": "visit",

@@ -2,6 +2,7 @@ import React from 'react';
 import {
   ArrowLeft,
   ArrowRight,
+  BookOpen,
   Globe,
   Home,
 } from 'lucide-react';
@@ -19,6 +20,7 @@ interface PrepShellHeaderProps {
   onSelectTab: (tab: PrepWorkspaceTab) => void;
   onBackToProviders: () => void;
   onGoHome: () => void;
+  onOpenLearningCenter: () => void;
 }
 
 const NAV_TABS: {
@@ -52,6 +54,7 @@ export const PrepShellHeader: React.FC<PrepShellHeaderProps> = ({
   onSelectTab,
   onBackToProviders,
   onGoHome,
+  onOpenLearningCenter,
 }) => {
   const BackIcon = lang === 'ar' ? ArrowRight : ArrowLeft;
   const providerLabel =
@@ -105,7 +108,19 @@ export const PrepShellHeader: React.FC<PrepShellHeaderProps> = ({
             className="inline-flex items-center gap-1.5 h-8 sm:h-9 px-2.5 sm:px-3 rounded-lg border border-white/15 bg-white/[0.06] text-xs font-semibold text-slate-100 hover:border-[#FBBF24]/60 hover:text-[#FBBF24] transition whitespace-nowrap shrink-0"
           >
             <Home className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">{t(lang, 'home')}</span>
+            <span className="hidden md:inline">{t(lang, 'home')}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenLearningCenter}
+            data-testid="open-learning-center-btn"
+            aria-label="Deutsch-Lernzentrum | مركز تعلم اللغة الألمانية"
+            className="inline-flex items-center gap-1.5 h-8 sm:h-9 px-2.5 sm:px-3 rounded-lg border border-[#FBBF24]/60 bg-[#C81E1E] text-xs font-bold text-white hover:bg-[#DC2626] transition whitespace-nowrap shrink-0"
+          >
+            <BookOpen className="w-3.5 h-3.5 text-[#FBBF24] shrink-0" />
+            <span className="sm:hidden">Lernzentrum</span>
+            <span className="hidden sm:inline">Deutsch-Lernzentrum</span>
           </button>
         </div>
       </div>
