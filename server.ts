@@ -42,6 +42,8 @@ import {
   synthesizeLessonAudio,
 } from './server/aiExamServices.ts';
 import {
+  answerGermanTutorQuestion,
+  correctGermanTextWithAi,
   generateBilingualExplanation,
   generateExtraBilingualExercises,
 } from './server/learningCenterAi.ts';
@@ -487,7 +489,7 @@ async function createApp(): Promise<express.Express> {
     }
   });
 
-  // Bilingual Gemini Learning Center Tutor (Grammar Explanations + Extra Interactive Exercises)
+  // Bilingual Gemini Learning Center Tutor (A1–C2: Explain, Exercises, Ask, Text Correction)
   app.post('/api/learning-center/ai-tutor', async (req, res) => {
     const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
     const limit = assistantRateLimiter.check(clientIp);
@@ -500,19 +502,51 @@ async function createApp(): Promise<express.Express> {
     }
 
     const body = req.body ?? {};
-    const action = body.action === 'exercises' ? 'exercises' : 'explain';
+    const action =
+      body.action === 'exercises' || body.action === 'ask' || body.action === 'correct'
+        ? body.action
+        : 'explain';
     const rawLevel = typeof body.level === 'string' ? body.level.toUpperCase() : 'B1';
-    const level: ExamLevel = isValidLevel(rawLevel) ? (rawLevel as ExamLevel) : 'B1';
-    const topic = typeof body.topic === 'string' ? body.topic.trim() : '';
-
-    if (topic.length < 2 || topic.length > 180) {
-      res.status(400).json({
-        error: 'Bitte gib ein deutsches Thema zwischen 2 und 180 Zeichen ein.',
-      });
-      return;
-    }
+    const validLcLevels = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'] as const;
+    const level = (
+      validLcLevels.includes(rawLevel as (typeof validLcLevels)[number]) ? rawLevel : 'B1'
+    ) as 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2';
 
     try {
+      if (action === 'ask') {
+        const question = typeof body.question === 'string' ? body.question.trim() : '';
+        if (question.length < 3 || question.length > 600) {
+          res.status(400).json({
+            error: 'Bitte gib eine Frage zwischen 3 und 600 Zeichen ein.',
+          });
+          return;
+        }
+        const answer = await answerGermanTutorQuestion({ level, question });
+        res.json({ answer });
+        return;
+      }
+
+      if (action === 'correct') {
+        const text = typeof body.text === 'string' ? body.text.trim() : '';
+        if (text.length < 4 || text.length > 2500) {
+          res.status(400).json({
+            error: 'Bitte gib einen deutschen Satz oder Text zwischen 4 und 2.500 Zeichen ein.',
+          });
+          return;
+        }
+        const correction = await correctGermanTextWithAi({ level, text });
+        res.json({ correction });
+        return;
+      }
+
+      const topic = typeof body.topic === 'string' ? body.topic.trim() : '';
+      if (topic.length < 2 || topic.length > 180) {
+        res.status(400).json({
+          error: 'Bitte gib ein deutsches Thema zwischen 2 und 180 Zeichen ein.',
+        });
+        return;
+      }
+
       if (action === 'exercises') {
         const count = typeof body.count === 'number' ? body.count : 4;
         const exercises = await generateExtraBilingualExercises({ level, topic, count });
@@ -527,7 +561,7 @@ async function createApp(): Promise<express.Express> {
         return;
       }
       res.status(502).json({
-        error: 'Der KI-Lerntrainer konnte gerade keine Antwort erzeugen.',
+        error: 'Der KI-Deutschassistent konnte gerade keine Antwort erzeugen.',
       });
     }
   });

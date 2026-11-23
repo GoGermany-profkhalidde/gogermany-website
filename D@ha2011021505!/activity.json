@@ -1,5 +1,5 @@
 {
-  "totalVisits": 9,
+  "totalVisits": 16,
   "totalLogins": 0,
   "uniqueVisitorIds": [
     "vis_6427c579186f40a8",
@@ -9,12 +9,75 @@
     "vis_9ea16bc65fa74a43",
     "vis_6543598a5cc54dd5",
     "vis_6a04cd7892a64e90",
-    "vis_86bcb4b72737435d"
+    "vis_86bcb4b72737435d",
+    "vis_0853fc7d74274e25",
+    "vis_389095e9dbd84c2e",
+    "vis_64b00f98f0cf4759",
+    "vis_31a77a5c68fa4ad8",
+    "vis_1cc1674a8de54990",
+    "vis_423ec316c10b4b85",
+    "vis_4b1ae0b4bb684718"
   ],
   "dailyCounts": {
-    "2026-11-23": 9
+    "2026-11-23": 16
   },
   "events": [
+    {
+      "id": "act_e0383492c102",
+      "type": "visit",
+      "visitorId": "vis_4b1ae0b4bb684718",
+      "page": "Startseite",
+      "deviceLabel": "Desktop · Chrome",
+      "timestamp": "2026-11-23T12:26:21.468Z"
+    },
+    {
+      "id": "act_c3147fb69598",
+      "type": "visit",
+      "visitorId": "vis_423ec316c10b4b85",
+      "page": "Startseite",
+      "deviceLabel": "Desktop · Chrome",
+      "timestamp": "2026-11-23T12:24:27.993Z"
+    },
+    {
+      "id": "act_4e6f43df6acc",
+      "type": "visit",
+      "visitorId": "vis_1cc1674a8de54990",
+      "page": "Startseite",
+      "deviceLabel": "Desktop · Chrome",
+      "timestamp": "2026-11-23T12:23:31.475Z"
+    },
+    {
+      "id": "act_54669d6cd1fe",
+      "type": "visit",
+      "visitorId": "vis_31a77a5c68fa4ad8",
+      "page": "Startseite",
+      "deviceLabel": "Desktop · Chrome",
+      "timestamp": "2026-11-23T12:21:08.500Z"
+    },
+    {
+      "id": "act_847b1f6be707",
+      "type": "visit",
+      "visitorId": "vis_64b00f98f0cf4759",
+      "page": "Startseite",
+      "deviceLabel": "Desktop · Chrome",
+      "timestamp": "2026-11-23T12:19:51.594Z"
+    },
+    {
+      "id": "act_6088fb5a9431",
+      "type": "visit",
+      "visitorId": "vis_389095e9dbd84c2e",
+      "page": "Startseite",
+      "deviceLabel": "Desktop · Chrome",
+      "timestamp": "2026-11-23T12:19:16.321Z"
+    },
+    {
+      "id": "act_027f78a247e3",
+      "type": "visit",
+      "visitorId": "vis_0853fc7d74274e25",
+      "page": "Startseite",
+      "deviceLabel": "Desktop · Chrome",
+      "timestamp": "2026-11-23T12:11:06.497Z"
+    },
     {
       "id": "act_a83d450664f4",
       "type": "visit",

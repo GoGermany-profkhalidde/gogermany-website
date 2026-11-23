@@ -1,19 +1,39 @@
-import type { ExamLevel } from './exam';
+export type LearningCenterLevel = 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2';
 
 export type LearningCenterCategory =
   | 'grammatik'
   | 'wortschatz'
-  | 'redewendungen'
-  | 'redemittel'
   | 'verben'
+  | 'redemittel'
+  | 'sprechen'
+  | 'schreiben'
+  | 'lesen'
+  | 'hoeren'
+  | 'aussprache'
+  | 'alltag-deutschland'
+  | 'pruefungsvorbereitung'
+  | 'telc'
+  | 'goethe'
+  | 'oesd'
+  | 'ausbildung-beruf'
+  | 'studium-uni'
+  | 'bewerbung-gespraech'
+  | 'emails-briefe'
+  | 'dialoge-rollenspiele'
+  | 'diskussionen-debatten'
+  | 'quiz'
+  | 'modellpruefungen'
+  | 'lernstrategien'
+  | 'fehlerkorrektur'
+  | 'woerterbuch'
+  | 'redewendungen'
+  | 'umgangssprache'
+  | 'landeskunde'
+  | 'aussprachetraining'
+  | 'ai-tutor'
+  // Legacy / integrated reference aliases kept accessible
   | 'praepositionen'
   | 'satzbau'
-  | 'aussprache'
-  | 'schreiben'
-  | 'sprechen'
-  | 'hoeren'
-  | 'lesen'
-  | 'quiz'
   | 'pruefungstipps';
 
 export type BilingualDisplayMode = 'both' | 'de' | 'ar';
@@ -86,6 +106,7 @@ export type QuizDifficulty = 'alle' | 'leicht' | 'mittel' | 'schwer';
 export interface BilingualExample {
   de: string;
   ar: string;
+  darija?: string;
   noteDe?: string;
   noteAr?: string;
 }
@@ -95,6 +116,7 @@ export interface CommonMistakeItem {
   correct: string;
   explanationDe: string;
   explanationAr: string;
+  explanationDarija?: string;
 }
 
 export interface InlinePracticeItem {
@@ -117,13 +139,17 @@ export interface GrammarRuleRow {
 
 export interface GrammarTopic {
   id: string;
-  level: ExamLevel;
+  level: LearningCenterLevel;
   titleDe: string;
   titleAr: string;
+  difficulty?: 'leicht' | 'mittel' | 'anspruchsvoll';
   summaryDe: string;
   summaryAr: string;
   explanationDe: string;
   explanationAr: string;
+  explanationDarija?: string;
+  comparisonDe?: string;
+  comparisonAr?: string;
   rules: GrammarRuleRow[];
   examples: BilingualExample[];
   everydayUseDe: string;
@@ -135,13 +161,14 @@ export interface GrammarTopic {
 
 export interface VocabEntry {
   id: string;
-  level: ExamLevel;
+  level: LearningCenterLevel;
   theme: VocabThemeId;
   word: string;
   article?: 'der' | 'die' | 'das';
   plural?: string;
   partOfSpeech: 'Nomen' | 'Verb' | 'Adjektiv' | 'Ausdruck';
   arTranslation: string;
+  darijaTranslation?: string;
   exampleDe: string;
   exampleAr: string;
   synonyms?: string[];
@@ -150,12 +177,14 @@ export interface VocabEntry {
 
 export interface IdiomEntry {
   id: string;
-  level: ExamLevel;
+  level: LearningCenterLevel;
   subcategory: IdiomSubcategory;
   expressionDe: string;
   literalAr: string;
   meaningDe: string;
   meaningAr: string;
+  darijaMeaning?: string;
+  standardEquivalentDe?: string;
   exampleDe: string;
   exampleAr: string;
   usageTipDe: string;
@@ -164,7 +193,7 @@ export interface IdiomEntry {
 
 export interface RedemittelEntry {
   id: string;
-  level: ExamLevel;
+  level: LearningCenterLevel;
   funcId: RedemittelFunctionId;
   register: 'formell' | 'informell' | 'neutral';
   phraseDe: string;
@@ -175,19 +204,26 @@ export interface RedemittelEntry {
   tipAr?: string;
 }
 
+export type VerbTypeCategory =
+  | 'regelmäßig'
+  | 'unregelmäßig'
+  | 'trennbar'
+  | 'untrennbar'
+  | 'reflexiv'
+  | 'mit Präposition'
+  | 'Modalverb'
+  | 'Hilfsverb'
+  | 'Funktionsverbgefüge'
+  | 'gehoben';
+
 export interface VerbEntry {
   id: string;
-  level: ExamLevel;
+  level: LearningCenterLevel;
   infinitive: string;
   arTranslation: string;
-  verbType:
-    | 'regelmäßig'
-    | 'unregelmäßig'
-    | 'trennbar'
-    | 'untrennbar'
-    | 'reflexiv'
-    | 'mit Präposition'
-    | 'Modalverb';
+  darijaTranslation?: string;
+  verbType: VerbTypeCategory;
+  auxiliaryVerb?: 'haben' | 'sein' | 'haben / sein';
   prepositionCase?: string;
   conjugation: {
     ich: string;
@@ -199,6 +235,7 @@ export interface VerbEntry {
   };
   praeteritum: string;
   perfekt: string;
+  plusquamperfekt?: string;
   exampleDe: string;
   exampleAr: string;
   commonMistake?: CommonMistakeItem;
@@ -206,7 +243,7 @@ export interface VerbEntry {
 
 export interface PrepositionEntry {
   id: string;
-  level: ExamLevel;
+  level: LearningCenterLevel;
   preposition: string;
   governedCase: 'Akkusativ' | 'Dativ' | 'Wechselpräposition (Dativ/Akkusativ)' | 'Genitiv';
   meaningDe: string;
@@ -227,7 +264,7 @@ export interface SkillLesson {
     | 'hoeren'
     | 'lesen'
     | 'pruefungstipps';
-  level: ExamLevel;
+  level: LearningCenterLevel;
   titleDe: string;
   titleAr: string;
   explanationDe: string;
@@ -244,6 +281,109 @@ export interface SkillLesson {
   practiceItems: InlinePracticeItem[];
 }
 
+export type SpecializedModuleCategory =
+  | 'alltag-deutschland'
+  | 'ausbildung-beruf'
+  | 'studium-uni'
+  | 'bewerbung-gespraech'
+  | 'emails-briefe'
+  | 'diskussionen-debatten'
+  | 'lernstrategien'
+  | 'landeskunde'
+  | 'aussprachetraining'
+  | 'umgangssprache';
+
+export interface SpecializedModuleEntry {
+  id: string;
+  category: SpecializedModuleCategory;
+  level: LearningCenterLevel;
+  titleDe: string;
+  titleAr: string;
+  badgeDe: string;
+  explanationDe: string;
+  explanationAr: string;
+  explanationDarija?: string;
+  keyPoints: { de: string; ar: string }[];
+  redemittel?: { de: string; ar: string }[];
+  modelTitleDe?: string;
+  modelTitleAr?: string;
+  modelTextDe?: string;
+  modelTextAr?: string;
+  audioScript?: string;
+  rubricDe?: string[];
+  commonMistakes?: CommonMistakeItem[];
+  practiceItems: InlinePracticeItem[];
+}
+
+export interface DialogueRoleplayItem {
+  id: string;
+  level: LearningCenterLevel;
+  titleDe: string;
+  titleAr: string;
+  situationDe: string;
+  situationAr: string;
+  roleADe: string;
+  roleBDe: string;
+  tasksDe: string[];
+  redemittel: { de: string; ar: string }[];
+  turns: { speaker: 'A' | 'B'; name: string; de: string; ar: string }[];
+  practiceItems: InlinePracticeItem[];
+}
+
+export interface ErrorCorrectionExercise {
+  id: string;
+  level: LearningCenterLevel;
+  topicDe: string;
+  topicAr: string;
+  faultySentence: string;
+  correctedSentence: string;
+  acceptedCorrections: string[];
+  errorHintDe: string;
+  errorHintAr: string;
+  explanationDe: string;
+  explanationAr: string;
+  explanationDarija: string;
+}
+
+export interface ExamPartRow {
+  partDe: string;
+  durationDe: string;
+  taskTypesDe: string;
+  strategyDe: string;
+  strategyAr: string;
+}
+
+export interface ExamModelTask {
+  id: string;
+  partLabelDe: string;
+  titleDe: string;
+  titleAr: string;
+  instructionsDe: string;
+  instructionsAr: string;
+  promptTextDe: string;
+  modelSolutionDe: string;
+  modelSolutionAr: string;
+  evaluationChecklistDe: string[];
+}
+
+export interface ExamProviderLevelGuide {
+  id: string;
+  provider: 'telc' | 'goethe' | 'oesd';
+  level: LearningCenterLevel;
+  officialNameDe: string;
+  officialNameAr: string;
+  isModular: boolean;
+  totalDurationDe: string;
+  overviewDe: string;
+  overviewAr: string;
+  parts: ExamPartRow[];
+  timeManagementDe: string[];
+  redemittel: { de: string; ar: string }[];
+  criteriaOverviewDe: string[];
+  modelTask: ExamModelTask;
+  practiceItems: InlinePracticeItem[];
+}
+
 export interface MatchingPair {
   id: string;
   left: string;
@@ -252,7 +392,7 @@ export interface MatchingPair {
 
 export interface QuizQuestion {
   id: string;
-  level: ExamLevel;
+  level: LearningCenterLevel;
   category: LearningCenterCategory;
   topicId: string;
   topicLabelDe: string;
@@ -274,7 +414,7 @@ export interface QuizQuestion {
 export interface QuizAttemptRecord {
   id: string;
   timestamp: string;
-  level: ExamLevel;
+  level: LearningCenterLevel;
   mode: QuizModeFilter;
   difficulty: QuizDifficulty;
   score: number;
@@ -285,7 +425,7 @@ export interface QuizAttemptRecord {
 
 export interface WeakTopicStat {
   topicId: string;
-  level: ExamLevel;
+  level: LearningCenterLevel;
   category: LearningCenterCategory;
   labelDe: string;
   labelAr: string;
@@ -293,16 +433,37 @@ export interface WeakTopicStat {
   lastSeen: string;
 }
 
+export interface PersonalLearningGoal {
+  targetLevel: LearningCenterLevel;
+  dailyMinutes: number;
+  weeklyTopicsGoal: number;
+  customGoalText: string;
+}
+
 export interface LearningCenterProgress {
   completedTopicIds: string[];
   learnedWordIds: string[];
   reviewWordIds: string[];
+  favoriteIds: string[];
+  notesByTopicId: Record<string, string>;
+  learningGoals: PersonalLearningGoal;
   quizHistory: QuizAttemptRecord[];
   seenQuestionIds: string[];
   weakTopics: Record<string, WeakTopicStat>;
-  lastLevel: ExamLevel;
+  lastLevel: LearningCenterLevel;
   lastCategory: LearningCenterCategory;
   updatedAt: string;
+}
+
+export interface GlobalSearchResult {
+  id: string;
+  titleDe: string;
+  titleAr: string;
+  snippetDe: string;
+  category: LearningCenterCategory;
+  categoryLabelDe: string;
+  level: LearningCenterLevel;
+  itemId: string;
 }
 
 export interface AiTutorExplainResponse {
@@ -310,9 +471,11 @@ export interface AiTutorExplainResponse {
   titleAr: string;
   explanationDe: string;
   explanationAr: string;
+  explanationDarija?: string;
   rules: { de: string; ar: string }[];
   examples: BilingualExample[];
   commonMistake: CommonMistakeItem;
+  redemittel?: { de: string; ar: string }[];
 }
 
 export interface AiTutorGeneratedExercise {
@@ -323,4 +486,33 @@ export interface AiTutorGeneratedExercise {
   correctAnswer: string;
   explanationDe: string;
   explanationAr: string;
+}
+
+export interface AiTutorCorrectionResponse {
+  originalText: string;
+  correctedText: string;
+  improvedVersion: string;
+  summaryDe: string;
+  summaryAr: string;
+  summaryDarija: string;
+  errors: {
+    wrong: string;
+    correct: string;
+    explanationDe: string;
+    explanationAr: string;
+    explanationDarija: string;
+  }[];
+  suggestedRedemittel: { de: string; ar: string }[];
+}
+
+export interface AiTutorAskResponse {
+  headlineDe: string;
+  headlineAr: string;
+  answerDe: string;
+  answerAr: string;
+  answerDarija: string;
+  examples: BilingualExample[];
+  redemittel: { de: string; ar: string }[];
+  studyTipDe: string;
+  studyTipAr: string;
 }

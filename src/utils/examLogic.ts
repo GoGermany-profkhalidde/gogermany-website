@@ -232,15 +232,15 @@ export function filterExercises(
 
 /**
  * Zentrale Freigaberegel für GoGermany-Lernniveaus.
- * Standard: Ausschließlich A1 ist für Schüler geöffnet.
- * A2, B1, B2 und C1 bleiben gesperrt, bis der Administrator ihre Freischaltung ausdrücklich bestätigt.
+ * Alle Sprachniveaus (A1–C1 im Prüfungsbereich sowie A1–C2 im Deutsch-Lernzentrum)
+ * sind für alle Schüler frei und ohne Zugangsbeschränkungen zugänglich.
  */
 export const RELEASED_LEVELS: Readonly<Record<ExamLevel, boolean>> = {
   A1: true,
-  A2: false,
-  B1: false,
-  B2: false,
-  C1: false,
+  A2: true,
+  B1: true,
+  B2: true,
+  C1: true,
 };
 
 export function isLevelReleased(level: ExamLevel): boolean {

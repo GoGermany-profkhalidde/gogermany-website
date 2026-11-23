@@ -1,42 +1,166 @@
 import { GRAMMAR_TOPICS } from '../data/learningCenter/grammarData';
 import { VOCAB_ENTRIES } from '../data/learningCenter/vocabData';
-import { SKILL_LESSONS, VERB_ENTRIES } from '../data/learningCenter/verbsPrepsAndSkillsData';
+import { IDIOM_ENTRIES, REDEMITTEL_ENTRIES } from '../data/learningCenter/expressionsData';
+import {
+  PREPOSITION_ENTRIES,
+  SKILL_LESSONS,
+  VERB_ENTRIES,
+} from '../data/learningCenter/verbsPrepsAndSkillsData';
 import { QUIZ_BANK_QUESTIONS } from '../data/learningCenter/quizBankData';
-import type { ExamLevel } from '../types/exam';
+import {
+  C2_GRAMMAR_TOPICS,
+  C2_IDIOM_ENTRIES,
+  C2_PREPOSITION_ENTRIES,
+  C2_QUIZ_BANK_QUESTIONS,
+  C2_REDEMITTEL_ENTRIES,
+  C2_SKILL_LESSONS,
+  C2_VERB_ENTRIES,
+  C2_VOCAB_ENTRIES,
+} from '../data/learningCenter/c2ExtensionsData';
+import {
+  GRAMMAR_DARIJA_ENRICHMENT,
+  VOCAB_DARIJA_HINTS,
+} from '../data/learningCenter/darijaMetadata';
+import {
+  DIALOGUE_ROLEPLAY_ITEMS,
+  SPECIALIZED_MODULE_ENTRIES,
+} from '../data/learningCenter/specializedModulesData';
 import type {
+  GrammarTopic,
+  IdiomEntry,
   LearningCenterCategory,
+  LearningCenterLevel,
   LearningCenterProgress,
+  PrepositionEntry,
   QuizDifficulty,
   QuizModeFilter,
   QuizQuestion,
+  RedemittelEntry,
+  SkillLesson,
+  VerbEntry,
+  VocabEntry,
   WeakTopicStat,
 } from '../types/learningCenter';
 
-export const LEARNING_CENTER_LEVELS: ExamLevel[] = ['A1', 'A2', 'B1', 'B2', 'C1'];
+export const LEARNING_CENTER_LEVELS: LearningCenterLevel[] = [
+  'A1',
+  'A2',
+  'B1',
+  'B2',
+  'C1',
+  'C2',
+];
+
+export const ALL_GRAMMAR_TOPICS: GrammarTopic[] = [
+  ...GRAMMAR_TOPICS.map((topic) => {
+    const extra = GRAMMAR_DARIJA_ENRICHMENT[topic.id];
+    return extra
+      ? {
+          ...topic,
+          explanationDarija: topic.explanationDarija ?? extra.explanationDarija,
+          comparisonDe: topic.comparisonDe ?? extra.comparisonDe,
+          comparisonAr: topic.comparisonAr ?? extra.comparisonAr,
+          difficulty: topic.difficulty ?? extra.difficulty,
+        }
+      : topic;
+  }),
+  ...C2_GRAMMAR_TOPICS,
+];
+
+export const ALL_VOCAB_ENTRIES: VocabEntry[] = [
+  ...VOCAB_ENTRIES.map((v) => ({
+    ...v,
+    darijaTranslation: v.darijaTranslation ?? VOCAB_DARIJA_HINTS[v.id],
+  })),
+  ...C2_VOCAB_ENTRIES,
+];
+
+export const ALL_IDIOM_ENTRIES: IdiomEntry[] = [...IDIOM_ENTRIES, ...C2_IDIOM_ENTRIES];
+
+export const ALL_REDEMITTEL_ENTRIES: RedemittelEntry[] = [
+  ...REDEMITTEL_ENTRIES,
+  ...C2_REDEMITTEL_ENTRIES,
+];
+
+export const ALL_VERB_ENTRIES: VerbEntry[] = [...VERB_ENTRIES, ...C2_VERB_ENTRIES];
+
+export const ALL_PREPOSITION_ENTRIES: PrepositionEntry[] = [
+  ...PREPOSITION_ENTRIES,
+  ...C2_PREPOSITION_ENTRIES,
+];
+
+export const ALL_SKILL_LESSONS: SkillLesson[] = [...SKILL_LESSONS, ...C2_SKILL_LESSONS];
+
+export const ALL_QUIZ_BANK_QUESTIONS: QuizQuestion[] = [
+  ...QUIZ_BANK_QUESTIONS,
+  ...C2_QUIZ_BANK_QUESTIONS,
+];
+
+export type LearningCenterNavGroupId =
+  | 'sprachbausteine'
+  | 'fertigkeiten'
+  | 'pruefungen'
+  | 'deutschland-karriere'
+  | 'training-ki';
+
+export interface LearningCenterNavGroup {
+  id: LearningCenterNavGroupId;
+  titleDe: string;
+  titleAr: string;
+}
+
+export const LEARNING_CENTER_NAV_GROUPS: LearningCenterNavGroup[] = [
+  { id: 'sprachbausteine', titleDe: 'Sprachsystem & Wortschatz', titleAr: 'القواعد والمفردات والأفعال' },
+  { id: 'fertigkeiten', titleDe: 'Fertigkeiten & Kommunikation', titleAr: 'المهارات الأربع والتواصل' },
+  { id: 'pruefungen', titleDe: 'Prüfungen A1–C2', titleAr: 'التحضير للامتحانات A1–C2' },
+  { id: 'deutschland-karriere', titleDe: 'Deutschland, Beruf & Studium', titleAr: 'الحياة والعمل والدراسة في ألمانيا' },
+  { id: 'training-ki', titleDe: 'Training, Analyse & KI', titleAr: 'التدريب والتصحيح والذكاء الاصطناعي' },
+];
 
 export interface LearningCenterCategoryMeta {
   id: LearningCenterCategory;
   number: number;
+  group: LearningCenterNavGroupId;
   labelDe: string;
   labelAr: string;
   shortDe: string;
 }
 
+/**
+ * Alle 30 Hauptbereiche des GoGermany Deutsch-Lernzentrums A1–C2
+ * — alle direkt anklickbar, ohne Sperren und vollständig mit Inhalten bestückt.
+ */
 export const LEARNING_CENTER_CATEGORIES: LearningCenterCategoryMeta[] = [
-  { id: 'grammatik', number: 1, labelDe: 'Grammatik', labelAr: 'القواعد', shortDe: 'Grammatik' },
-  { id: 'wortschatz', number: 2, labelDe: 'Wortschatz', labelAr: 'المفردات', shortDe: 'Wortschatz' },
-  { id: 'redewendungen', number: 3, labelDe: 'Redewendungen', labelAr: 'التعابير الاصطلاحية', shortDe: 'Redewendungen' },
-  { id: 'redemittel', number: 4, labelDe: 'Redemittel', labelAr: 'العبارات والتعبيرات المهمة', shortDe: 'Redemittel' },
-  { id: 'verben', number: 5, labelDe: 'Verben', labelAr: 'الأفعال', shortDe: 'Verben' },
-  { id: 'praepositionen', number: 6, labelDe: 'Präpositionen', labelAr: 'حروف الجر', shortDe: 'Präpositionen' },
-  { id: 'satzbau', number: 7, labelDe: 'Satzbau', labelAr: 'تركيب الجمل', shortDe: 'Satzbau' },
-  { id: 'aussprache', number: 8, labelDe: 'Aussprache', labelAr: 'النطق', shortDe: 'Aussprache' },
-  { id: 'schreiben', number: 9, labelDe: 'Schreiben', labelAr: 'الكتابة', shortDe: 'Schreiben' },
-  { id: 'sprechen', number: 10, labelDe: 'Sprechen', labelAr: 'المحادثة', shortDe: 'Sprechen' },
-  { id: 'hoeren', number: 11, labelDe: 'Hören', labelAr: 'الاستماع', shortDe: 'Hören' },
-  { id: 'lesen', number: 12, labelDe: 'Lesen', labelAr: 'القراءة', shortDe: 'Lesen' },
-  { id: 'quiz', number: 13, labelDe: 'Quiz und Übungen', labelAr: 'الاختبارات والتمارين', shortDe: 'Quiz & Übungen' },
-  { id: 'pruefungstipps', number: 14, labelDe: 'Prüfungstipps', labelAr: 'نصائح الامتحانات', shortDe: 'Prüfungstipps' },
+  { id: 'grammatik', number: 1, group: 'sprachbausteine', labelDe: 'Grammatik', labelAr: 'القواعد', shortDe: 'Grammatik' },
+  { id: 'wortschatz', number: 2, group: 'sprachbausteine', labelDe: 'Wortschatz', labelAr: 'المفردات', shortDe: 'Wortschatz' },
+  { id: 'verben', number: 3, group: 'sprachbausteine', labelDe: 'Verben', labelAr: 'الأفعال', shortDe: 'Verben' },
+  { id: 'redemittel', number: 4, group: 'sprachbausteine', labelDe: 'Redemittel', labelAr: 'العبارات المهمة', shortDe: 'Redemittel' },
+  { id: 'sprechen', number: 5, group: 'fertigkeiten', labelDe: 'Sprechen', labelAr: 'المحادثة', shortDe: 'Sprechen' },
+  { id: 'schreiben', number: 6, group: 'fertigkeiten', labelDe: 'Schreiben', labelAr: 'الكتابة', shortDe: 'Schreiben' },
+  { id: 'lesen', number: 7, group: 'fertigkeiten', labelDe: 'Lesen', labelAr: 'القراءة', shortDe: 'Lesen' },
+  { id: 'hoeren', number: 8, group: 'fertigkeiten', labelDe: 'Hören', labelAr: 'الاستماع', shortDe: 'Hören' },
+  { id: 'aussprache', number: 9, group: 'fertigkeiten', labelDe: 'Aussprache', labelAr: 'النطق', shortDe: 'Aussprache' },
+  { id: 'alltag-deutschland', number: 10, group: 'deutschland-karriere', labelDe: 'Alltag in Deutschland', labelAr: 'الحياة اليومية في ألمانيا', shortDe: 'Alltag DE' },
+  { id: 'pruefungsvorbereitung', number: 11, group: 'pruefungen', labelDe: 'Prüfungsvorbereitung', labelAr: 'التحضير للامتحانات', shortDe: 'Prüfungen' },
+  { id: 'telc', number: 12, group: 'pruefungen', labelDe: 'telc', labelAr: 'امتحانات telc', shortDe: 'telc' },
+  { id: 'goethe', number: 13, group: 'pruefungen', labelDe: 'Goethe', labelAr: 'امتحانات Goethe', shortDe: 'Goethe' },
+  { id: 'oesd', number: 14, group: 'pruefungen', labelDe: 'ÖSD', labelAr: 'امتحانات ÖSD', shortDe: 'ÖSD' },
+  { id: 'ausbildung-beruf', number: 15, group: 'deutschland-karriere', labelDe: 'Ausbildung und Beruf', labelAr: 'التكوين المهني والعمل', shortDe: 'Ausbildung & Beruf' },
+  { id: 'studium-uni', number: 16, group: 'deutschland-karriere', labelDe: 'Studium und Universität', labelAr: 'الدراسة والجامعة', shortDe: 'Studium & Uni' },
+  { id: 'bewerbung-gespraech', number: 17, group: 'deutschland-karriere', labelDe: 'Bewerbung und Vorstellungsgespräch', labelAr: 'الترشح ومقابلة العمل', shortDe: 'Bewerbung' },
+  { id: 'emails-briefe', number: 18, group: 'fertigkeiten', labelDe: 'E-Mails und Briefe', labelAr: 'الرسائل والإيميلات', shortDe: 'E-Mails & Briefe' },
+  { id: 'dialoge-rollenspiele', number: 19, group: 'fertigkeiten', labelDe: 'Dialoge und Rollenspiele', labelAr: 'الحوارات ولعب الأدوار', shortDe: 'Dialoge' },
+  { id: 'diskussionen-debatten', number: 20, group: 'fertigkeiten', labelDe: 'Diskussionen und Debatten', labelAr: 'النقاشات والمناظرات', shortDe: 'Diskussionen' },
+  { id: 'quiz', number: 21, group: 'training-ki', labelDe: 'Übungen und Tests', labelAr: 'التمارين والاختبارات', shortDe: 'Übungen & Tests' },
+  { id: 'modellpruefungen', number: 22, group: 'pruefungen', labelDe: 'Modellprüfungen', labelAr: 'نماذج الامتحانات', shortDe: 'Modellprüfungen' },
+  { id: 'lernstrategien', number: 23, group: 'training-ki', labelDe: 'Lernstrategien', labelAr: 'استراتيجيات التعلم', shortDe: 'Lernstrategien' },
+  { id: 'fehlerkorrektur', number: 24, group: 'training-ki', labelDe: 'Fehlerkorrektur', labelAr: 'تصحيح الأخطاء', shortDe: 'Fehlerkorrektur' },
+  { id: 'woerterbuch', number: 25, group: 'sprachbausteine', labelDe: 'Deutsch-Arabisches Wörterbuch', labelAr: 'القاموس الألماني-العربي', shortDe: 'Wörterbuch' },
+  { id: 'redewendungen', number: 26, group: 'sprachbausteine', labelDe: 'Deutsche Redewendungen', labelAr: 'التعابير الاصطلاحية', shortDe: 'Redewendungen' },
+  { id: 'umgangssprache', number: 27, group: 'sprachbausteine', labelDe: 'Umgangssprache und Alltagssprache', labelAr: 'اللغة اليومية والشارع', shortDe: 'Umgangssprache' },
+  { id: 'landeskunde', number: 28, group: 'deutschland-karriere', labelDe: 'Landeskunde Deutschland', labelAr: 'ثقافة ومجتمع ألمانيا', shortDe: 'Landeskunde' },
+  { id: 'aussprachetraining', number: 29, group: 'training-ki', labelDe: 'Aussprachetraining', labelAr: 'تدريب النطق العملي', shortDe: 'Aussprachetraining' },
+  { id: 'ai-tutor', number: 30, group: 'training-ki', labelDe: 'KI-Deutschassistent', labelAr: 'مساعد الألمانية الذكي', shortDe: 'KI-Assistent' },
 ];
 
 export const QUIZ_MODE_OPTIONS: {
@@ -75,9 +199,9 @@ function shuffleWithRng<T>(items: T[], rng: () => number): T[] {
   return copy;
 }
 
-function buildGrammarDerivedQuestions(level: ExamLevel): QuizQuestion[] {
+function buildGrammarDerivedQuestions(level: LearningCenterLevel): QuizQuestion[] {
   const result: QuizQuestion[] = [];
-  const topics = GRAMMAR_TOPICS.filter((t) => t.level === level);
+  const topics = ALL_GRAMMAR_TOPICS.filter((t) => t.level === level);
   for (const topic of topics) {
     const items = [...topic.quizItems, ...topic.practiceItems];
     items.forEach((item, idx) => {
@@ -102,9 +226,9 @@ function buildGrammarDerivedQuestions(level: ExamLevel): QuizQuestion[] {
   return result;
 }
 
-function buildSkillDerivedQuestions(level: ExamLevel): QuizQuestion[] {
+function buildSkillDerivedQuestions(level: LearningCenterLevel): QuizQuestion[] {
   const result: QuizQuestion[] = [];
-  const lessons = SKILL_LESSONS.filter((l) => l.level === level);
+  const lessons = ALL_SKILL_LESSONS.filter((l) => l.level === level);
   for (const lesson of lessons) {
     lesson.practiceItems.forEach((item, idx) => {
       result.push({
@@ -128,8 +252,8 @@ function buildSkillDerivedQuestions(level: ExamLevel): QuizQuestion[] {
   return result;
 }
 
-function buildArticleQuestions(level: ExamLevel): QuizQuestion[] {
-  const nouns = VOCAB_ENTRIES.filter(
+function buildArticleQuestions(level: LearningCenterLevel): QuizQuestion[] {
+  const nouns = ALL_VOCAB_ENTRIES.filter(
     (entry) => entry.level === level && entry.partOfSpeech === 'Nomen' && entry.article
   );
   return nouns.map((entry, idx) => ({
@@ -151,8 +275,8 @@ function buildArticleQuestions(level: ExamLevel): QuizQuestion[] {
   }));
 }
 
-function buildVocabMeaningQuestions(level: ExamLevel): QuizQuestion[] {
-  const entries = VOCAB_ENTRIES.filter((entry) => entry.level === level);
+function buildVocabMeaningQuestions(level: LearningCenterLevel): QuizQuestion[] {
+  const entries = ALL_VOCAB_ENTRIES.filter((entry) => entry.level === level);
   if (entries.length < 4) return [];
   return entries.map((entry, idx) => {
     const distractors: string[] = [];
@@ -163,7 +287,9 @@ function buildVocabMeaningQuestions(level: ExamLevel): QuizQuestion[] {
       }
     }
     const labelDe = entry.article ? `${entry.article} ${entry.word}` : entry.word;
-    const options = [entry.arTranslation, ...distractors].sort((a, b) => a.localeCompare(b, 'ar'));
+    const options = [entry.arTranslation, ...distractors].sort((a, b) =>
+      a.localeCompare(b, 'ar')
+    );
     return {
       id: `voc-${entry.id}`,
       level,
@@ -184,8 +310,8 @@ function buildVocabMeaningQuestions(level: ExamLevel): QuizQuestion[] {
   });
 }
 
-function buildVerbConjugationQuestions(level: ExamLevel): QuizQuestion[] {
-  const verbs = VERB_ENTRIES.filter((v) => v.level === level);
+function buildVerbConjugationQuestions(level: LearningCenterLevel): QuizQuestion[] {
+  const verbs = ALL_VERB_ENTRIES.filter((v) => v.level === level);
   const questions: QuizQuestion[] = [];
   verbs.forEach((verb, idx) => {
     const forms: { pronoun: string; expected: string; key: string }[] = [
@@ -226,11 +352,11 @@ function buildVerbConjugationQuestions(level: ExamLevel): QuizQuestion[] {
 }
 
 export function buildQuestionPool(
-  level: ExamLevel,
+  level: LearningCenterLevel,
   mode: QuizModeFilter,
   difficulty: QuizDifficulty = 'alle'
 ): QuizQuestion[] {
-  const curated = QUIZ_BANK_QUESTIONS.filter((q) => q.level === level);
+  const curated = ALL_QUIZ_BANK_QUESTIONS.filter((q) => q.level === level);
   const grammarQs = buildGrammarDerivedQuestions(level);
   const skillQs = buildSkillDerivedQuestions(level);
   const articleQs = buildArticleQuestions(level);
@@ -284,12 +410,12 @@ export function buildQuestionPool(
   return pool;
 }
 
-export function buildAllLevelQuestions(level: ExamLevel): QuizQuestion[] {
+export function buildAllLevelQuestions(level: LearningCenterLevel): QuizQuestion[] {
   return buildQuestionPool(level, 'mixed', 'alle');
 }
 
 export interface GenerateQuizSessionOptions {
-  level: ExamLevel;
+  level: LearningCenterLevel;
   mode: QuizModeFilter;
   difficulty?: QuizDifficulty;
   count?: number;
@@ -331,7 +457,6 @@ export function generateQuizSession(options: GenerateQuizSessionOptions): QuizQu
     rng
   );
 
-  // In mixed mode, ensure diverse formats are sampled first when available
   if (mode === 'mixed' && unseen.length > 0) {
     const picked: QuizQuestion[] = [];
     const pickedIds = new Set<string>();
@@ -402,9 +527,7 @@ export function gradeQuizAnswer(
         : {};
     const allMatched =
       pairs.length > 0 && pairs.every((pair) => (map[pair.id] ?? '').trim() === pair.right.trim());
-    const userSummary = pairs
-      .map((p) => `${p.left} → ${map[p.id] || '?'}`)
-      .join(' · ');
+    const userSummary = pairs.map((p) => `${p.left} → ${map[p.id] || '?'}`).join(' · ');
     const correctSummary = pairs.map((p) => `${p.left} → ${p.right}`).join(' · ');
     return {
       isCorrect: allMatched,
@@ -443,7 +566,7 @@ export function gradeQuizAnswer(
 }
 
 export interface LevelProgressSummary {
-  level: ExamLevel;
+  level: LearningCenterLevel;
   completedTopics: number;
   totalTopics: number;
   learnedWords: number;
@@ -459,6 +582,8 @@ export interface LearningCenterAnalytics {
   learnedWordsCount: number;
   totalWordsCount: number;
   reviewWordsCount: number;
+  favoritesCount: number;
+  notesCount: number;
   quizAttemptsCount: number;
   averageQuizPercent: number;
   levelSummaries: LevelProgressSummary[];
@@ -467,7 +592,7 @@ export interface LearningCenterAnalytics {
     id: string;
     labelDe: string;
     labelAr: string;
-    level: ExamLevel;
+    level: LearningCenterLevel;
     category: LearningCenterCategory;
     reasonDe: string;
     reasonAr: string;
@@ -475,15 +600,17 @@ export interface LearningCenterAnalytics {
   recommendations: {
     de: string;
     ar: string;
-    level: ExamLevel;
+    level: LearningCenterLevel;
     category: LearningCenterCategory;
   }[];
 }
 
-export function getAllTopicIdsByLevel(level: ExamLevel): string[] {
-  const grammarIds = GRAMMAR_TOPICS.filter((g) => g.level === level).map((g) => g.id);
-  const skillIds = SKILL_LESSONS.filter((s) => s.level === level).map((s) => s.id);
-  return [...grammarIds, ...skillIds];
+export function getAllTopicIdsByLevel(level: LearningCenterLevel): string[] {
+  const grammarIds = ALL_GRAMMAR_TOPICS.filter((g) => g.level === level).map((g) => g.id);
+  const skillIds = ALL_SKILL_LESSONS.filter((s) => s.level === level).map((s) => s.id);
+  const specIds = SPECIALIZED_MODULE_ENTRIES.filter((m) => m.level === level).map((m) => m.id);
+  const dlgIds = DIALOGUE_ROLEPLAY_ITEMS.filter((d) => d.level === level).map((d) => d.id);
+  return [...grammarIds, ...skillIds, ...specIds, ...dlgIds];
 }
 
 export function computeLearningCenterAnalytics(
@@ -495,7 +622,7 @@ export function computeLearningCenterAnalytics(
   const levelSummaries: LevelProgressSummary[] = LEARNING_CENTER_LEVELS.map((level) => {
     const levelTopicIds = getAllTopicIdsByLevel(level);
     const completedTopics = levelTopicIds.filter((id) => completedSet.has(id)).length;
-    const levelWords = VOCAB_ENTRIES.filter((v) => v.level === level);
+    const levelWords = ALL_VOCAB_ENTRIES.filter((v) => v.level === level);
     const learnedWords = levelWords.filter((v) => learnedSet.has(v.id)).length;
     const levelQuizzes = progress.quizHistory.filter((q) => q.level === level);
     const avgQuizScore =
@@ -508,7 +635,9 @@ export function computeLearningCenterAnalytics(
     const topicRatio = levelTopicIds.length > 0 ? completedTopics / levelTopicIds.length : 0;
     const wordRatio = levelWords.length > 0 ? learnedWords / levelWords.length : 0;
     const quizRatio = levelQuizzes.length > 0 ? avgQuizScore / 100 : 0;
-    const overallPercent = Math.round((topicRatio * 0.45 + wordRatio * 0.35 + quizRatio * 0.2) * 100);
+    const overallPercent = Math.round(
+      (topicRatio * 0.45 + wordRatio * 0.35 + quizRatio * 0.2) * 100
+    );
 
     return {
       level,
@@ -524,8 +653,8 @@ export function computeLearningCenterAnalytics(
 
   const totalTopicsCount = levelSummaries.reduce((acc, s) => acc + s.totalTopics, 0);
   const completedTopicsCount = levelSummaries.reduce((acc, s) => acc + s.completedTopics, 0);
-  const totalWordsCount = VOCAB_ENTRIES.length;
-  const learnedWordsCount = VOCAB_ENTRIES.filter((v) => learnedSet.has(v.id)).length;
+  const totalWordsCount = ALL_VOCAB_ENTRIES.length;
+  const learnedWordsCount = ALL_VOCAB_ENTRIES.filter((v) => learnedSet.has(v.id)).length;
   const quizAttemptsCount = progress.quizHistory.length;
   const averageQuizPercent =
     quizAttemptsCount > 0
@@ -553,7 +682,7 @@ export function computeLearningCenterAnalytics(
   });
 
   if (progress.reviewWordIds.length > 0) {
-    const firstWord = VOCAB_ENTRIES.find((w) => w.id === progress.reviewWordIds[0]);
+    const firstWord = ALL_VOCAB_ENTRIES.find((w) => w.id === progress.reviewWordIds[0]);
     recommendedRepetitions.push({
       id: 'review-words',
       labelDe: `${progress.reviewWordIds.length} markierte Wörter wiederholen`,
@@ -579,8 +708,8 @@ export function computeLearningCenterAnalytics(
     levelSummaries.find((s) => s.level === progress.lastLevel) ?? levelSummaries[0];
   if (activeSummary.completedTopics < activeSummary.totalTopics) {
     recommendations.push({
-      de: `Auf Niveau ${activeSummary.level} hast du ${activeSummary.completedTopics} von ${activeSummary.totalTopics} Lektionen abgeschlossen. Mache mit der nächsten Grammatik- oder Fertigkeitslektion weiter.`,
-      ar: `في مستوى ${activeSummary.level} أنهيت ${activeSummary.completedTopics} من أصل ${activeSummary.totalTopics} دروس. واصل بالدرس التالي في القواعد أو المهارات.`,
+      de: `Auf Niveau ${activeSummary.level} hast du ${activeSummary.completedTopics} von ${activeSummary.totalTopics} Lektionen abgeschlossen. Mache mit der nächsten Lektion weiter.`,
+      ar: `في مستوى ${activeSummary.level} أنهيت ${activeSummary.completedTopics} من أصل ${activeSummary.totalTopics} دروس. واصل بالدرس التالي.`,
       level: activeSummary.level,
       category: 'grammatik',
     });
@@ -608,6 +737,8 @@ export function computeLearningCenterAnalytics(
     learnedWordsCount,
     totalWordsCount,
     reviewWordsCount: progress.reviewWordIds.length,
+    favoritesCount: progress.favoriteIds.length,
+    notesCount: Object.keys(progress.notesByTopicId).length,
     quizAttemptsCount,
     averageQuizPercent,
     levelSummaries,

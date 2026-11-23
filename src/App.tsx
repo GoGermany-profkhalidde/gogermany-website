@@ -70,7 +70,9 @@ import {
 } from './utils/exerciseVariants';
 import type {
   LearningCenterCategory,
+  LearningCenterLevel,
   LearningCenterProgress,
+  PersonalLearningGoal,
   QuizDifficulty,
   QuizModeFilter,
   QuizQuestion,
@@ -79,9 +81,12 @@ import {
   loadLearningCenterProgress,
   recordQuizAttempt,
   saveLearningCenterProgress,
+  saveTopicNote,
   toggleCompletedTopic,
+  toggleFavoriteTopic,
   toggleLearnedWord,
   toggleReviewWord,
+  updateLearningGoals,
 } from './utils/learningCenterStorage';
 
 const PROGRESS_STORAGE_KEY = 'telc-pruefungen-progress-v1';
@@ -100,7 +105,7 @@ type ViewState =
   | { view: 'exercise'; level: ExamLevel; exerciseId: string }
   | {
       view: 'learning-center';
-      initialLevel?: ExamLevel;
+      initialLevel?: LearningCenterLevel;
       initialCategory?: LearningCenterCategory;
     };
 
@@ -597,7 +602,7 @@ export default function App() {
   };
 
   const handleOpenLearningCenter = (
-    initialLevel?: ExamLevel,
+    initialLevel?: LearningCenterLevel,
     initialCategory?: LearningCenterCategory
   ) => {
     setLockedLevelNotice(null);
@@ -616,8 +621,20 @@ export default function App() {
     setLearningCenterProgress((prev) => toggleReviewWord(prev, wordId));
   };
 
+  const handleToggleLcFavorite = (itemId: string) => {
+    setLearningCenterProgress((prev) => toggleFavoriteTopic(prev, itemId));
+  };
+
+  const handleSaveLcNote = (itemId: string, note: string) => {
+    setLearningCenterProgress((prev) => saveTopicNote(prev, itemId, note));
+  };
+
+  const handleUpdateLcGoals = (goals: Partial<PersonalLearningGoal>) => {
+    setLearningCenterProgress((prev) => updateLearningGoals(prev, goals));
+  };
+
   const handleCompleteLcQuiz = (payload: {
-    level: ExamLevel;
+    level: LearningCenterLevel;
     mode: QuizModeFilter;
     difficulty: QuizDifficulty;
     questions: QuizQuestion[];
@@ -627,7 +644,7 @@ export default function App() {
   };
 
   const handleUpdateLcPreferences = (
-    lastLevel: ExamLevel,
+    lastLevel: LearningCenterLevel,
     lastCategory: LearningCenterCategory
   ) => {
     setLearningCenterProgress((prev) => ({
@@ -648,7 +665,7 @@ export default function App() {
         onSelectLevel={(lvl) => handleOpenLevelProviders(lvl)}
       />
 
-      {/* Deutsch-Lernzentrum | مركز تعلم اللغة الألمانية (A1–C1) */}
+      {/* Deutsch-Lernzentrum | مركز تعلم اللغة الألمانية (A1–C2) */}
       {route.view === 'learning-center' && (
         <LearningCenterScreen
           initialLevel={route.initialLevel}
@@ -658,6 +675,9 @@ export default function App() {
           onToggleCompletedTopic={handleToggleLcTopic}
           onToggleLearnedWord={handleToggleLcLearnedWord}
           onToggleReviewWord={handleToggleLcReviewWord}
+          onToggleFavorite={handleToggleLcFavorite}
+          onSaveNote={handleSaveLcNote}
+          onUpdateLearningGoals={handleUpdateLcGoals}
           onCompleteQuiz={handleCompleteLcQuiz}
           onUpdatePreferences={handleUpdateLcPreferences}
           onBackToGoGermany={() => setRoute({ view: 'welcome' })}
@@ -888,7 +908,7 @@ export default function App() {
           onOpenVisitorDetails={handleOpenVisitorDetails}
           onOpenLevelProviders={handleOpenLevelProviders}
           onSelectExtraLevel={(lvl) => handleSelectLevel(lvl, true)}
-          onOpenLearningCenter={() => handleOpenLearningCenter()}
+          onOpenLearningCenter={(lvl) => handleOpenLearningCenter(lvl)}
           lockedLevelNotice={lockedLevelNotice}
           onDismissLockedNotice={() => setLockedLevelNotice(null)}
         />

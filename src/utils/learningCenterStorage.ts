@@ -1,9 +1,12 @@
-import type { ExamLevel } from '../types/exam';
 import type {
+  AiTutorAskResponse,
+  AiTutorCorrectionResponse,
   AiTutorExplainResponse,
   AiTutorGeneratedExercise,
   LearningCenterCategory,
+  LearningCenterLevel,
   LearningCenterProgress,
+  PersonalLearningGoal,
   QuizAttemptRecord,
   QuizDifficulty,
   QuizModeFilter,
@@ -13,11 +16,25 @@ import { parseJson, resolveApiUrl } from './apiClient';
 
 export const LEARNING_CENTER_STORAGE_KEY = 'gogermany-learning-center-progress-v1';
 
+const VALID_LEVELS: LearningCenterLevel[] = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+
+export function createDefaultLearningGoals(): PersonalLearningGoal {
+  return {
+    targetLevel: 'B2',
+    dailyMinutes: 30,
+    weeklyTopicsGoal: 5,
+    customGoalText: '',
+  };
+}
+
 export function createInitialLearningCenterProgress(): LearningCenterProgress {
   return {
     completedTopicIds: [],
     learnedWordIds: [],
     reviewWordIds: [],
+    favoriteIds: [],
+    notesByTopicId: {},
+    learningGoals: createDefaultLearningGoals(),
     quizHistory: [],
     seenQuestionIds: [],
     weakTopics: {},
@@ -36,6 +53,7 @@ export function loadLearningCenterProgress(): LearningCenterProgress {
     if (!raw) return createInitialLearningCenterProgress();
     const parsed = JSON.parse(raw) as Partial<LearningCenterProgress>;
     const initial = createInitialLearningCenterProgress();
+    const parsedGoals = parsed.learningGoals as Partial<PersonalLearningGoal> | undefined;
     return {
       completedTopicIds: Array.isArray(parsed.completedTopicIds)
         ? parsed.completedTopicIds.filter((x): x is string => typeof x === 'string')
@@ -46,6 +64,35 @@ export function loadLearningCenterProgress(): LearningCenterProgress {
       reviewWordIds: Array.isArray(parsed.reviewWordIds)
         ? parsed.reviewWordIds.filter((x): x is string => typeof x === 'string')
         : initial.reviewWordIds,
+      favoriteIds: Array.isArray(parsed.favoriteIds)
+        ? parsed.favoriteIds.filter((x): x is string => typeof x === 'string')
+        : initial.favoriteIds,
+      notesByTopicId:
+        parsed.notesByTopicId && typeof parsed.notesByTopicId === 'object'
+          ? Object.fromEntries(
+              Object.entries(parsed.notesByTopicId).filter(
+                ([k, v]) => typeof k === 'string' && typeof v === 'string'
+              )
+            )
+          : initial.notesByTopicId,
+      learningGoals: {
+        targetLevel:
+          parsedGoals?.targetLevel && VALID_LEVELS.includes(parsedGoals.targetLevel)
+            ? parsedGoals.targetLevel
+            : initial.learningGoals.targetLevel,
+        dailyMinutes:
+          typeof parsedGoals?.dailyMinutes === 'number' && parsedGoals.dailyMinutes >= 5
+            ? Math.min(240, Math.round(parsedGoals.dailyMinutes))
+            : initial.learningGoals.dailyMinutes,
+        weeklyTopicsGoal:
+          typeof parsedGoals?.weeklyTopicsGoal === 'number' && parsedGoals.weeklyTopicsGoal >= 1
+            ? Math.min(50, Math.round(parsedGoals.weeklyTopicsGoal))
+            : initial.learningGoals.weeklyTopicsGoal,
+        customGoalText:
+          typeof parsedGoals?.customGoalText === 'string'
+            ? parsedGoals.customGoalText.slice(0, 240)
+            : initial.learningGoals.customGoalText,
+      },
       quizHistory: Array.isArray(parsed.quizHistory) ? parsed.quizHistory.slice(0, 50) : [],
       seenQuestionIds: Array.isArray(parsed.seenQuestionIds)
         ? parsed.seenQuestionIds.filter((x): x is string => typeof x === 'string').slice(-300)
@@ -53,7 +100,7 @@ export function loadLearningCenterProgress(): LearningCenterProgress {
       weakTopics:
         parsed.weakTopics && typeof parsed.weakTopics === 'object' ? parsed.weakTopics : {},
       lastLevel:
-        parsed.lastLevel && ['A1', 'A2', 'B1', 'B2', 'C1'].includes(parsed.lastLevel)
+        parsed.lastLevel && VALID_LEVELS.includes(parsed.lastLevel)
           ? parsed.lastLevel
           : initial.lastLevel,
       lastCategory:
@@ -87,6 +134,54 @@ export function toggleCompletedTopic(
   return {
     ...progress,
     completedTopicIds,
+    updatedAt: new Date().toISOString(),
+  };
+}
+
+export function toggleFavoriteTopic(
+  progress: LearningCenterProgress,
+  topicId: string
+): LearningCenterProgress {
+  const exists = progress.favoriteIds.includes(topicId);
+  const favoriteIds = exists
+    ? progress.favoriteIds.filter((id) => id !== topicId)
+    : [...progress.favoriteIds, topicId];
+  return {
+    ...progress,
+    favoriteIds,
+    updatedAt: new Date().toISOString(),
+  };
+}
+
+export function saveTopicNote(
+  progress: LearningCenterProgress,
+  topicId: string,
+  noteText: string
+): LearningCenterProgress {
+  const trimmed = noteText.trim();
+  const nextNotes = { ...progress.notesByTopicId };
+  if (!trimmed) {
+    delete nextNotes[topicId];
+  } else {
+    nextNotes[topicId] = trimmed.slice(0, 1500);
+  }
+  return {
+    ...progress,
+    notesByTopicId: nextNotes,
+    updatedAt: new Date().toISOString(),
+  };
+}
+
+export function updateLearningGoals(
+  progress: LearningCenterProgress,
+  goals: Partial<PersonalLearningGoal>
+): LearningCenterProgress {
+  return {
+    ...progress,
+    learningGoals: {
+      ...progress.learningGoals,
+      ...goals,
+    },
     updatedAt: new Date().toISOString(),
   };
 }
@@ -128,7 +223,7 @@ export function toggleReviewWord(
 export function recordQuizAttempt(
   progress: LearningCenterProgress,
   payload: {
-    level: ExamLevel;
+    level: LearningCenterLevel;
     mode: QuizModeFilter;
     difficulty: QuizDifficulty;
     questions: QuizQuestion[];
@@ -194,7 +289,7 @@ export function recordQuizAttempt(
 }
 
 export async function requestLearningCenterAiExplain(payload: {
-  level: ExamLevel;
+  level: LearningCenterLevel;
   topic: string;
 }): Promise<{ explanation: AiTutorExplainResponse }> {
   const res = await fetch(resolveApiUrl('/api/learning-center/ai-tutor'), {
@@ -211,7 +306,7 @@ export async function requestLearningCenterAiExplain(payload: {
 }
 
 export async function requestLearningCenterAiExercises(payload: {
-  level: ExamLevel;
+  level: LearningCenterLevel;
   topic: string;
   count?: number;
 }): Promise<{ exercises: AiTutorGeneratedExercise[] }> {
@@ -227,4 +322,38 @@ export async function requestLearningCenterAiExercises(payload: {
     }),
   });
   return parseJson<{ exercises: AiTutorGeneratedExercise[] }>(res);
+}
+
+export async function requestLearningCenterAiAsk(payload: {
+  level: LearningCenterLevel;
+  question: string;
+}): Promise<{ answer: AiTutorAskResponse }> {
+  const res = await fetch(resolveApiUrl('/api/learning-center/ai-tutor'), {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      action: 'ask',
+      level: payload.level,
+      question: payload.question,
+    }),
+  });
+  return parseJson<{ answer: AiTutorAskResponse }>(res);
+}
+
+export async function requestLearningCenterAiCorrection(payload: {
+  level: LearningCenterLevel;
+  text: string;
+}): Promise<{ correction: AiTutorCorrectionResponse }> {
+  const res = await fetch(resolveApiUrl('/api/learning-center/ai-tutor'), {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      action: 'correct',
+      level: payload.level,
+      text: payload.text,
+    }),
+  });
+  return parseJson<{ correction: AiTutorCorrectionResponse }>(res);
 }

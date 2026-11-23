@@ -353,18 +353,13 @@ test('All exercises have valid answer keys, gap placeholders, and word bank entr
   }
 });
 
-test('RELEASED_LEVELS & canAccessLevel keep A1 open and A2–C1 locked for guests and students', () => {
-  assert.equal(RELEASED_LEVELS.A1, true);
-  assert.equal(isLevelReleased('A1'), true);
-  assert.equal(canAccessLevel('A1', false), true);
-  assert.equal(canAccessLevel('A1', true, 'student'), true);
-
-  for (const lvl of ['A2', 'B1', 'B2', 'C1'] as const) {
-    assert.equal(RELEASED_LEVELS[lvl], false);
-    assert.equal(isLevelReleased(lvl), false);
-    assert.equal(canAccessLevel(lvl, false), false);
-    assert.equal(canAccessLevel(lvl, true), false);
-    assert.equal(canAccessLevel(lvl, true, 'student'), false);
+test('RELEASED_LEVELS & canAccessLevel keep all levels A1–C1 freely accessible for every learner', () => {
+  for (const lvl of ['A1', 'A2', 'B1', 'B2', 'C1'] as const) {
+    assert.equal(RELEASED_LEVELS[lvl], true);
+    assert.equal(isLevelReleased(lvl), true);
+    assert.equal(canAccessLevel(lvl, false), true);
+    assert.equal(canAccessLevel(lvl, true), true);
+    assert.equal(canAccessLevel(lvl, true, 'student'), true);
     assert.equal(canAccessLevel(lvl, true, 'admin'), true);
   }
 });

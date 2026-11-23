@@ -1,32 +1,48 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   ArrowLeft,
+  Award,
   BarChart3,
+  BookA,
   BookMarked,
   BookOpen,
+  Briefcase,
+  CheckCheck,
   ClipboardCheck,
   Compass,
+  FileCheck2,
   FileText,
+  Globe2,
   GraduationCap,
   Headphones,
+  Home,
   Layers,
+  Lightbulb,
   ListTree,
+  Mail,
   Menu,
   MessageCircle,
+  MessageSquare,
   MessageSquareQuote,
+  MessagesSquare,
   Mic,
   PenTool,
   Repeat,
+  Scale,
+  Search,
   Sparkles,
+  UserCheck,
   Volume2,
   X,
 } from 'lucide-react';
 import type { PublicVisitorSummary } from '../../types/account';
-import type { ExamLevel } from '../../types/exam';
 import type {
   BilingualDisplayMode,
+  GlobalSearchResult,
   LearningCenterCategory,
+  LearningCenterLevel,
   LearningCenterProgress,
+  PersonalLearningGoal,
   QuizDifficulty,
   QuizModeFilter,
   QuizQuestion,
@@ -34,44 +50,73 @@ import type {
 import {
   LEARNING_CENTER_CATEGORIES,
   LEARNING_CENTER_LEVELS,
+  LEARNING_CENTER_NAV_GROUPS,
   computeLearningCenterAnalytics,
 } from '../../utils/learningCenterQuiz';
+import { searchLearningCenterGlobally } from '../../utils/learningCenterSearch';
 import { FooterVisitorBar } from '../FooterVisitorBar';
+import { ExamProvidersHubView } from './ExamProvidersHubView';
 import { ExpressionsAndReferenceView } from './ExpressionsAndReferenceView';
 import { GrammarLibraryView } from './GrammarLibraryView';
 import { ProgressAndAiTutorView } from './ProgressAndAiTutorView';
 import { QuizCenterView } from './QuizCenterView';
 import { SkillLessonsView } from './SkillLessonsView';
+import {
+  SpecializedHubView,
+  type SpecializedHubCategory,
+} from './SpecializedHubView';
 import { VocabLibraryView } from './VocabLibraryView';
 
 interface LearningCenterScreenProps {
-  initialLevel?: ExamLevel;
+  initialLevel?: LearningCenterLevel;
   initialCategory?: LearningCenterCategory;
   progress: LearningCenterProgress;
   visitorSummary: PublicVisitorSummary;
   onToggleCompletedTopic: (topicId: string) => void;
   onToggleLearnedWord: (wordId: string) => void;
   onToggleReviewWord: (wordId: string) => void;
+  onToggleFavorite: (itemId: string) => void;
+  onSaveNote: (itemId: string, note: string) => void;
+  onUpdateLearningGoals: (goals: Partial<PersonalLearningGoal>) => void;
   onCompleteQuiz: (payload: {
-    level: ExamLevel;
+    level: LearningCenterLevel;
     mode: QuizModeFilter;
     difficulty: QuizDifficulty;
     questions: QuizQuestion[];
     wrongQuestions: QuizQuestion[];
   }) => void;
-  onUpdatePreferences: (level: ExamLevel, category: LearningCenterCategory) => void;
+  onUpdatePreferences: (
+    level: LearningCenterLevel,
+    category: LearningCenterCategory
+  ) => void;
   onBackToGoGermany: () => void;
 }
 
-type ActivePanel = LearningCenterCategory | 'progress' | 'ai-tutor';
+type ActivePanel = LearningCenterCategory | 'progress';
 
-const LEVEL_DESCRIPTIONS: Record<ExamLevel, { de: string; ar: string }> = {
+const LEVEL_DESCRIPTIONS: Record<LearningCenterLevel, { de: string; ar: string }> = {
   A1: { de: 'Anfänger', ar: 'مبتدئ' },
   A2: { de: 'Grundlagen', ar: 'أساسيات' },
   B1: { de: 'Mittelstufe', ar: 'متوسط' },
   B2: { de: 'Fortgeschr. Mittelstufe', ar: 'فوق المتوسط' },
   C1: { de: 'Fortgeschritten', ar: 'متقدم' },
+  C2: { de: 'Nahezu muttersprachlich', ar: 'إتقان متقدم' },
 };
+
+const SPECIALIZED_SET = new Set<SpecializedHubCategory>([
+  'alltag-deutschland',
+  'ausbildung-beruf',
+  'studium-uni',
+  'bewerbung-gespraech',
+  'emails-briefe',
+  'dialoge-rollenspiele',
+  'diskussionen-debatten',
+  'lernstrategien',
+  'fehlerkorrektur',
+  'umgangssprache',
+  'landeskunde',
+  'aussprachetraining',
+]);
 
 function getCategoryIcon(id: LearningCenterCategory) {
   switch (id) {
@@ -79,30 +124,64 @@ function getCategoryIcon(id: LearningCenterCategory) {
       return BookOpen;
     case 'wortschatz':
       return BookMarked;
-    case 'redewendungen':
-      return MessageSquareQuote;
-    case 'redemittel':
-      return MessageCircle;
     case 'verben':
       return Repeat;
+    case 'redemittel':
+      return MessageCircle;
+    case 'sprechen':
+      return Mic;
+    case 'schreiben':
+      return PenTool;
+    case 'lesen':
+      return FileText;
+    case 'hoeren':
+      return Headphones;
+    case 'aussprache':
+    case 'aussprachetraining':
+      return Volume2;
+    case 'alltag-deutschland':
+      return Home;
+    case 'pruefungsvorbereitung':
+    case 'pruefungstipps':
+      return GraduationCap;
+    case 'telc':
+    case 'goethe':
+    case 'oesd':
+      return Award;
+    case 'ausbildung-beruf':
+      return Briefcase;
+    case 'studium-uni':
+      return GraduationCap;
+    case 'bewerbung-gespraech':
+      return UserCheck;
+    case 'emails-briefe':
+      return Mail;
+    case 'dialoge-rollenspiele':
+      return MessagesSquare;
+    case 'diskussionen-debatten':
+      return Scale;
+    case 'quiz':
+      return ClipboardCheck;
+    case 'modellpruefungen':
+      return FileCheck2;
+    case 'lernstrategien':
+      return Lightbulb;
+    case 'fehlerkorrektur':
+      return CheckCheck;
+    case 'woerterbuch':
+      return BookA;
+    case 'redewendungen':
+      return MessageSquareQuote;
+    case 'umgangssprache':
+      return MessageSquare;
+    case 'landeskunde':
+      return Globe2;
+    case 'ai-tutor':
+      return Sparkles;
     case 'praepositionen':
       return Compass;
     case 'satzbau':
       return ListTree;
-    case 'aussprache':
-      return Volume2;
-    case 'schreiben':
-      return PenTool;
-    case 'sprechen':
-      return Mic;
-    case 'hoeren':
-      return Headphones;
-    case 'lesen':
-      return FileText;
-    case 'quiz':
-      return ClipboardCheck;
-    case 'pruefungstipps':
-      return GraduationCap;
     default:
       return Layers;
   }
@@ -116,41 +195,90 @@ export function LearningCenterScreen({
   onToggleCompletedTopic,
   onToggleLearnedWord,
   onToggleReviewWord,
+  onToggleFavorite,
+  onSaveNote,
+  onUpdateLearningGoals,
   onCompleteQuiz,
   onUpdatePreferences,
   onBackToGoGermany,
 }: LearningCenterScreenProps) {
-  const [level, setLevel] = useState<ExamLevel>(initialLevel ?? progress.lastLevel ?? 'A1');
+  const [level, setLevel] = useState<LearningCenterLevel>(
+    initialLevel ?? progress.lastLevel ?? 'A1'
+  );
   const [activePanel, setActivePanel] = useState<ActivePanel>(
     initialCategory ?? progress.lastCategory ?? 'grammatik'
   );
+  const [highlightedItemId, setHighlightedItemId] = useState<string | null>(null);
   const [quizPresetMode, setQuizPresetMode] = useState<QuizModeFilter>('mixed');
   const [displayMode, setDisplayMode] = useState<BilingualDisplayMode>('both');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  // Global search + Sidebar quick filter
+  const [globalQuery, setGlobalQuery] = useState('');
+  const [globalFocused, setGlobalFocused] = useState(false);
+  const [sidebarFilter, setSidebarFilter] = useState('');
 
   const analytics = computeLearningCenterAnalytics(progress);
   const activeLevelSummary =
     analytics.levelSummaries.find((s) => s.level === level) ?? analytics.levelSummaries[0];
 
-  const handleSelectLevel = (nextLevel: ExamLevel) => {
+  const globalResults = useMemo(
+    () => searchLearningCenterGlobally(globalQuery, 14),
+    [globalQuery]
+  );
+
+  const filteredCategories = useMemo(() => {
+    const q = sidebarFilter.trim().toLowerCase();
+    if (!q) return LEARNING_CENTER_CATEGORIES;
+    return LEARNING_CENTER_CATEGORIES.filter(
+      (c) =>
+        c.labelDe.toLowerCase().includes(q) ||
+        c.labelAr.toLowerCase().includes(q) ||
+        String(c.number) === q
+    );
+  }, [sidebarFilter]);
+
+  const handleSelectLevel = (nextLevel: LearningCenterLevel) => {
     setLevel(nextLevel);
-    if (activePanel !== 'progress' && activePanel !== 'ai-tutor') {
+    setHighlightedItemId(null);
+    if (activePanel !== 'progress') {
       onUpdatePreferences(nextLevel, activePanel);
     }
   };
 
-  const handleSelectCategory = (cat: ActivePanel) => {
+  const handleSelectCategory = (cat: ActivePanel, itemId?: string) => {
     setActivePanel(cat);
+    setHighlightedItemId(itemId ?? null);
     setMobileMenuOpen(false);
-    if (cat !== 'progress' && cat !== 'ai-tutor') {
+    if (cat !== 'progress') {
       onUpdatePreferences(level, cat);
     }
+  };
+
+  const handleJumpFromSearch = (res: GlobalSearchResult) => {
+    setLevel(res.level);
+    setActivePanel(res.category);
+    setHighlightedItemId(res.itemId);
+    setGlobalQuery('');
+    setGlobalFocused(false);
+    onUpdatePreferences(res.level, res.category);
   };
 
   const openQuizWithMode = (mode: QuizModeFilter) => {
     setQuizPresetMode(mode);
     handleSelectCategory('quiz');
   };
+
+  const isExamHub =
+    activePanel === 'pruefungsvorbereitung' ||
+    activePanel === 'telc' ||
+    activePanel === 'goethe' ||
+    activePanel === 'oesd' ||
+    activePanel === 'modellpruefungen';
+
+  const isSpecializedHub =
+    activePanel !== 'progress' &&
+    SPECIALIZED_SET.has(activePanel as SpecializedHubCategory);
 
   return (
     <div
@@ -175,7 +303,8 @@ export function LearningCenterScreen({
 
               <div className="min-w-0">
                 <h1 className="text-sm sm:text-base font-bold text-white truncate">
-                  Deutsch-Lernzentrum{' '}
+                  <span className="sm:hidden">Lernzentrum A1–C2</span>
+                  <span className="hidden sm:inline">Deutsch-Lernzentrum A1–C2</span>{' '}
                   <span className="text-[#FBBF24] font-semibold hidden md:inline">
                     | مركز تعلم اللغة الألمانية
                   </span>
@@ -183,7 +312,7 @@ export function LearningCenterScreen({
               </div>
             </div>
 
-            {/* Right Controls: Display Mode + Progress + AI Tutor + Mobile Menu */}
+            {/* Right Controls: Display Mode + Lernbibliothek + KI-Assistent + Mobile Menu */}
             <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
               <div
                 role="group"
@@ -224,7 +353,7 @@ export function LearningCenterScreen({
                 }`}
               >
                 <BarChart3 className="h-3.5 w-3.5" />
-                <span className="hidden md:inline">Fortschritt</span>
+                <span className="hidden md:inline">Lernbibliothek</span>
               </button>
 
               <button
@@ -238,13 +367,13 @@ export function LearningCenterScreen({
                 }`}
               >
                 <Sparkles className="h-3.5 w-3.5" />
-                <span className="hidden md:inline">KI-Trainer</span>
+                <span className="hidden md:inline">KI-Assistent</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen((o) => !o)}
-                aria-label="Bereiche öffnen"
+                aria-label="Alle 30 Bereiche öffnen"
                 data-testid="mobile-categories-toggle"
                 className="inline-flex lg:hidden items-center justify-center rounded-lg border border-white/15 bg-white/[0.06] p-1.5 text-white"
               >
@@ -253,13 +382,13 @@ export function LearningCenterScreen({
             </div>
           </div>
 
-          {/* Level Selector Subbar (A1–C1) */}
+          {/* Level Selector Subbar (A1–C2 — ALLE FREI ZUGÄNGLICH) + Globale Suche */}
           <div className="border-t border-white/10 bg-[#132240]">
-            <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-3 py-2 sm:px-6 lg:px-8 overflow-x-auto">
+            <div className="mx-auto flex max-w-7xl flex-col gap-2 px-3 py-2 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
               <div
                 role="tablist"
-                aria-label="Sprachniveaus A1 bis C1"
-                className="flex items-center gap-1.5 shrink-0"
+                aria-label="Sprachniveaus A1 bis C2"
+                className="flex items-center gap-1.5 overflow-x-auto pb-0.5 lg:pb-0 shrink-0"
               >
                 {LEARNING_CENTER_LEVELS.map((lvl) => {
                   const active = lvl === level;
@@ -278,7 +407,7 @@ export function LearningCenterScreen({
                       }`}
                     >
                       <span>{lvl}</span>
-                      <span className="hidden md:inline font-normal opacity-90">
+                      <span className="hidden xl:inline font-normal opacity-90">
                         · {LEVEL_DESCRIPTIONS[lvl].de}
                       </span>
                     </button>
@@ -286,23 +415,70 @@ export function LearningCenterScreen({
                 })}
               </div>
 
-              <div className="hidden md:flex items-center gap-3 text-xs text-slate-300 whitespace-nowrap shrink-0">
+              {/* Global Search across all 30 areas (DE / AR / Darija) */}
+              <div className="relative flex-1 lg:max-w-sm">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="search"
+                  data-testid="lc-global-search-input"
+                  value={globalQuery}
+                  onFocus={() => setGlobalFocused(true)}
+                  onBlur={() => window.setTimeout(() => setGlobalFocused(false), 180)}
+                  onChange={(e) => setGlobalQuery(e.target.value)}
+                  placeholder="Alle 30 Bereiche durchsuchen (DE / العربية / Darija)..."
+                  aria-label="Alle 30 Bereiche des Deutsch-Lernzentrums durchsuchen"
+                  className="w-full rounded-lg border border-white/15 bg-white/10 py-1.5 pl-8 pr-3 text-xs text-white placeholder:text-slate-300 focus:border-[#FBBF24] focus:bg-[#0B1426] focus:outline-none"
+                />
+
+                {globalFocused && globalQuery.trim().length >= 2 && (
+                  <div
+                    data-testid="lc-global-search-results"
+                    className="absolute right-0 left-0 top-full mt-1.5 z-50 max-h-80 overflow-y-auto rounded-xl border border-slate-200 bg-white text-slate-900 shadow-xl divide-y divide-slate-100"
+                  >
+                    {globalResults.length === 0 ? (
+                      <div className="p-3 text-xs text-slate-600">
+                        Keine Treffer für „{globalQuery}“. Tipp: Frag den KI-Deutschassistenten (Bereich 30).
+                      </div>
+                    ) : (
+                      globalResults.map((res) => (
+                        <button
+                          key={res.id}
+                          type="button"
+                          data-testid={`lc-search-result-${res.id}`}
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={() => handleJumpFromSearch(res)}
+                          className="w-full px-3.5 py-2.5 text-left hover:bg-slate-50 transition flex items-start justify-between gap-2"
+                        >
+                          <div className="min-w-0 space-y-0.5">
+                            <p className="text-[11px] font-bold text-[#C81E1E]">
+                              {res.level} · {res.categoryLabelDe}
+                            </p>
+                            <p dir="ltr" className="text-xs font-bold text-slate-950 truncate">
+                              {res.titleDe}
+                            </p>
+                            <p dir="rtl" lang="ar" className="text-[11px] text-slate-600 truncate">
+                              {res.titleAr}
+                            </p>
+                          </div>
+                        </button>
+                      ))
+                    )}
+                  </div>
+                )}
+              </div>
+
+              <div className="hidden xl:flex items-center gap-2 text-xs text-slate-300 whitespace-nowrap shrink-0">
                 <span>
-                  Niveau {level}: <strong className="text-[#FBBF24]">{activeLevelSummary.overallPercent}%</strong>
-                </span>
-                <span>·</span>
-                <span>
-                  {analytics.learnedWordsCount}{' '}
-                  {analytics.learnedWordsCount === 1 ? 'Wort' : 'Wörter'} gelernt
+                  {level}: <strong className="text-[#FBBF24]">{activeLevelSummary.overallPercent}%</strong>
                 </span>
               </div>
             </div>
           </div>
         </header>
 
-        {/* Mobile Category Drawer */}
+        {/* Mobile Category Drawer — All 30 Areas */}
         {mobileMenuOpen && (
-          <div className="lg:hidden border-b border-slate-200 bg-white px-4 py-4 space-y-3">
+          <div className="lg:hidden border-b border-slate-200 bg-white px-4 py-4 space-y-3 max-h-[75vh] overflow-y-auto">
             <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-100">
               <span className="text-xs font-bold text-slate-700">Sprachanzeige</span>
               <div className="flex items-center gap-1">
@@ -329,8 +505,16 @@ export function LearningCenterScreen({
               </div>
             </div>
 
-            <nav aria-label="14 Lernbereiche mobil" className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-              {LEARNING_CENTER_CATEGORIES.map((cat) => {
+            <input
+              type="search"
+              value={sidebarFilter}
+              onChange={(e) => setSidebarFilter(e.target.value)}
+              placeholder="Bereich 1–30 filtern..."
+              className="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-1.5 text-xs text-slate-900"
+            />
+
+            <nav aria-label="30 Lernbereiche mobil" className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+              {filteredCategories.map((cat) => {
                 const Icon = getCategoryIcon(cat.id);
                 const active = activePanel === cat.id;
                 return (
@@ -366,82 +550,114 @@ export function LearningCenterScreen({
           </div>
         )}
 
-        {/* Main 2-Column Workspace: Left 14-Category Navigation + Right Content Canvas */}
+        {/* Main 2-Column Workspace: Left 30-Area Navigation + Right Content Canvas */}
         <div className="mx-auto max-w-7xl px-3 py-6 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start">
-            {/* Desktop Left Sidebar — All 14 Categories */}
+            {/* Desktop Left Sidebar — All 30 Areas Grouped */}
             <aside className="hidden lg:block lg:col-span-3 sticky top-32">
               <nav
-                aria-label="14 Lernbereiche des Deutsch-Lernzentrums"
-                className="rounded-2xl border border-slate-200 bg-white p-2.5 space-y-1"
+                aria-label="30 Lernbereiche des Deutsch-Lernzentrums"
+                className="rounded-2xl border border-slate-200 bg-white p-2.5 space-y-2 max-h-[calc(100vh-9rem)] overflow-y-auto"
               >
-                <div className="px-2.5 py-2 border-b border-slate-100 mb-1">
-                  <p className="text-xs font-bold text-slate-900">14 Lernbereiche</p>
-                  <p dir="rtl" lang="ar" className="text-[11px] text-slate-500">
-                    أقسام مركز تعلم اللغة الألمانية
-                  </p>
+                <div className="px-2 py-1.5 border-b border-slate-100 space-y-2">
+                  <div>
+                    <p className="text-xs font-bold text-slate-900">
+                      30 Lernbereiche · A1–C2 offen
+                    </p>
+                    <p dir="rtl" lang="ar" className="text-[11px] text-slate-500">
+                      جميع الأقسام مفتوحة بالكامل لكل الطلاب
+                    </p>
+                  </div>
+                  <input
+                    type="search"
+                    value={sidebarFilter}
+                    onChange={(e) => setSidebarFilter(e.target.value)}
+                    placeholder="Bereich filtern..."
+                    aria-label="Lernbereiche filtern"
+                    className="w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#0B1426] focus:bg-white focus:outline-none"
+                  />
                 </div>
 
-                {LEARNING_CENTER_CATEGORIES.map((cat) => {
-                  const Icon = getCategoryIcon(cat.id);
-                  const active = activePanel === cat.id;
+                {LEARNING_CENTER_NAV_GROUPS.map((group) => {
+                  const groupItems = filteredCategories.filter((c) => c.group === group.id);
+                  if (groupItems.length === 0) return null;
                   return (
-                    <button
-                      key={cat.id}
-                      type="button"
-                      data-testid={`lc-cat-${cat.id}`}
-                      onClick={() => handleSelectCategory(cat.id)}
-                      className={`w-full flex items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left transition ${
-                        active
-                          ? 'bg-[#0B1426] text-white'
-                          : 'text-slate-800 hover:bg-slate-100'
-                      }`}
-                    >
-                      <span className="flex items-center gap-2 min-w-0">
-                        <Icon
-                          className={`h-4 w-4 shrink-0 ${
-                            active ? 'text-[#FBBF24]' : 'text-slate-500'
-                          }`}
-                        />
-                        <span className="text-xs font-semibold truncate">
-                          {cat.number}. {cat.labelDe}
-                        </span>
-                      </span>
-                      <span
-                        dir="rtl"
-                        lang="ar"
-                        className={`text-[11px] shrink-0 ${
-                          active ? 'text-slate-200' : 'text-slate-500'
-                        }`}
-                      >
-                        {cat.labelAr}
-                      </span>
-                    </button>
+                    <div key={group.id} className="space-y-0.5 pt-1">
+                      <p className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                        {group.titleDe}
+                      </p>
+                      {groupItems.map((cat) => {
+                        const Icon = getCategoryIcon(cat.id);
+                        const active = activePanel === cat.id;
+                        return (
+                          <button
+                            key={cat.id}
+                            type="button"
+                            data-testid={`lc-cat-${cat.id}`}
+                            onClick={() => handleSelectCategory(cat.id)}
+                            className={`w-full rounded-xl px-2.5 py-2 text-left transition space-y-0.5 ${
+                              active
+                                ? 'bg-[#0B1426] text-white'
+                                : 'text-slate-800 hover:bg-slate-100'
+                            }`}
+                          >
+                            <span className="flex items-start gap-2 min-w-0">
+                              <Icon
+                                className={`h-3.5 w-3.5 mt-0.5 shrink-0 ${
+                                  active ? 'text-[#FBBF24]' : 'text-slate-500'
+                                }`}
+                              />
+                              <span className="text-xs font-semibold leading-snug">
+                                {cat.number}. {cat.labelDe}
+                              </span>
+                            </span>
+                            <span
+                              dir="rtl"
+                              lang="ar"
+                              className={`block pl-5 text-[11px] leading-tight text-right ${
+                                active ? 'text-[#FBBF24]/90' : 'text-slate-500'
+                              }`}
+                            >
+                              {cat.labelAr}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
                   );
                 })}
               </nav>
             </aside>
 
             {/* Right Main Learning Workspace */}
-            <main className="lg:col-span-9 min-w-0">
+            <main className="lg:col-span-9 min-w-0 pb-20">
               {activePanel === 'grammatik' && (
                 <GrammarLibraryView
                   level={level}
                   displayMode={displayMode}
                   completedTopicIds={progress.completedTopicIds}
+                  favoriteIds={progress.favoriteIds}
+                  notesByTopicId={progress.notesByTopicId}
+                  highlightedItemId={highlightedItemId}
                   onToggleComplete={onToggleCompletedTopic}
+                  onToggleFavorite={onToggleFavorite}
+                  onSaveNote={onSaveNote}
                   onStartGrammarQuiz={() => openQuizWithMode('grammar')}
+                  onOpenSubReference={(cat) => handleSelectCategory(cat)}
                 />
               )}
 
-              {activePanel === 'wortschatz' && (
+              {(activePanel === 'wortschatz' || activePanel === 'woerterbuch') && (
                 <VocabLibraryView
+                  mode={activePanel}
                   level={level}
                   displayMode={displayMode}
                   learnedWordIds={progress.learnedWordIds}
                   reviewWordIds={progress.reviewWordIds}
+                  favoriteIds={progress.favoriteIds}
                   onToggleLearned={onToggleLearnedWord}
                   onToggleReview={onToggleReviewWord}
+                  onToggleFavorite={onToggleFavorite}
                   onStartVocabQuiz={() => openQuizWithMode('vocabulary')}
                 />
               )}
@@ -470,7 +686,42 @@ export function LearningCenterScreen({
                   level={level}
                   displayMode={displayMode}
                   completedTopicIds={progress.completedTopicIds}
+                  favoriteIds={progress.favoriteIds}
+                  notesByTopicId={progress.notesByTopicId}
                   onToggleComplete={onToggleCompletedTopic}
+                  onToggleFavorite={onToggleFavorite}
+                  onSaveNote={onSaveNote}
+                />
+              )}
+
+              {isExamHub && (
+                <ExamProvidersHubView
+                  mode={activePanel}
+                  level={level}
+                  displayMode={displayMode}
+                  completedTopicIds={progress.completedTopicIds}
+                  favoriteIds={progress.favoriteIds}
+                  notesByTopicId={progress.notesByTopicId}
+                  onToggleComplete={onToggleCompletedTopic}
+                  onToggleFavorite={onToggleFavorite}
+                  onSaveNote={onSaveNote}
+                  onSelectCategory={(cat) => handleSelectCategory(cat)}
+                  onStartQuiz={(m) => openQuizWithMode(m)}
+                />
+              )}
+
+              {isSpecializedHub && (
+                <SpecializedHubView
+                  category={activePanel as SpecializedHubCategory}
+                  level={level}
+                  displayMode={displayMode}
+                  completedTopicIds={progress.completedTopicIds}
+                  favoriteIds={progress.favoriteIds}
+                  notesByTopicId={progress.notesByTopicId}
+                  onToggleComplete={onToggleCompletedTopic}
+                  onToggleFavorite={onToggleFavorite}
+                  onSaveNote={onSaveNote}
+                  onOpenAiTutor={() => handleSelectCategory('ai-tutor')}
                 />
               )}
 
@@ -490,10 +741,13 @@ export function LearningCenterScreen({
                   level={level}
                   displayMode={displayMode}
                   progress={progress}
-                  onJumpTo={(targetLevel, targetCategory) => {
+                  onJumpTo={(targetLevel, targetCategory, itemId) => {
                     setLevel(targetLevel);
-                    handleSelectCategory(targetCategory);
+                    handleSelectCategory(targetCategory, itemId);
                   }}
+                  onToggleFavorite={onToggleFavorite}
+                  onSaveNote={onSaveNote}
+                  onUpdateLearningGoals={onUpdateLearningGoals}
                 />
               )}
             </main>

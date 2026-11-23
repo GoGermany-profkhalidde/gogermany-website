@@ -5,48 +5,78 @@ import {
   CheckCircle2,
   Circle,
   ClipboardCheck,
+  Compass,
+  GitCompare,
   Lightbulb,
+  ListTree,
   RotateCcw,
+  Star,
+  StickyNote,
   Volume2,
   XCircle,
 } from 'lucide-react';
-import { GRAMMAR_TOPICS } from '../../data/learningCenter/grammarData';
-import type { ExamLevel } from '../../types/exam';
-import type { BilingualDisplayMode, InlinePracticeItem } from '../../types/learningCenter';
+import type {
+  BilingualDisplayMode,
+  InlinePracticeItem,
+  LearningCenterLevel,
+} from '../../types/learningCenter';
+import { ALL_GRAMMAR_TOPICS } from '../../utils/learningCenterQuiz';
 import { speakGermanText } from './LearningCenterSpeech';
 
 interface GrammarLibraryViewProps {
-  level: ExamLevel;
+  level: LearningCenterLevel;
   displayMode: BilingualDisplayMode;
   completedTopicIds: string[];
+  favoriteIds: string[];
+  notesByTopicId: Record<string, string>;
+  highlightedItemId?: string | null;
   onToggleComplete: (topicId: string) => void;
+  onToggleFavorite: (topicId: string) => void;
+  onSaveNote: (topicId: string, note: string) => void;
   onStartGrammarQuiz: () => void;
+  onOpenSubReference?: (cat: 'praepositionen' | 'satzbau') => void;
 }
 
 export function GrammarLibraryView({
   level,
   displayMode,
   completedTopicIds,
+  favoriteIds,
+  notesByTopicId,
+  highlightedItemId,
   onToggleComplete,
+  onToggleFavorite,
+  onSaveNote,
   onStartGrammarQuiz,
+  onOpenSubReference,
 }: GrammarLibraryViewProps) {
-  const topics = GRAMMAR_TOPICS.filter((t) => t.level === level);
+  const topics = ALL_GRAMMAR_TOPICS.filter((t) => t.level === level);
   const [selectedId, setSelectedId] = useState<string>(topics[0]?.id ?? '');
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [quizAnswers, setQuizAnswers] = useState<Record<string, string>>({});
   const [quizSubmitted, setQuizSubmitted] = useState(false);
+  const [noteOpen, setNoteOpen] = useState(false);
+  const [noteDraft, setNoteDraft] = useState('');
+  const [noteSaved, setNoteSaved] = useState(false);
 
   useEffect(() => {
-    setSelectedId(topics[0]?.id ?? '');
+    const targetFromHighlight =
+      highlightedItemId && topics.some((t) => t.id === highlightedItemId)
+        ? highlightedItemId
+        : topics[0]?.id ?? '';
+    setSelectedId(targetFromHighlight);
     setAnswers({});
     setQuizAnswers({});
     setQuizSubmitted(false);
-  }, [level]);
+    setNoteOpen(false);
+  }, [level, highlightedItemId]);
 
   const activeTopic = topics.find((t) => t.id === selectedId) ?? topics[0];
   if (!activeTopic) return null;
 
   const isCompleted = completedTopicIds.includes(activeTopic.id);
+  const isFavorite = favoriteIds.includes(activeTopic.id);
+  const hasNote = Boolean(notesByTopicId[activeTopic.id]);
   const showDe = displayMode === 'both' || displayMode === 'de';
   const showAr = displayMode === 'both' || displayMode === 'ar';
 
@@ -55,6 +85,21 @@ export function GrammarLibraryView({
     setAnswers({});
     setQuizAnswers({});
     setQuizSubmitted(false);
+    setNoteOpen(false);
+  };
+
+  const handleToggleNote = () => {
+    if (!noteOpen) {
+      setNoteDraft(notesByTopicId[activeTopic.id] ?? '');
+      setNoteSaved(false);
+    }
+    setNoteOpen((o) => !o);
+  };
+
+  const handleSaveNoteClick = () => {
+    onSaveNote(activeTopic.id, noteDraft);
+    setNoteSaved(true);
+    window.setTimeout(() => setNoteSaved(false), 1800);
   };
 
   const quizScore = activeTopic.quizItems.reduce(
@@ -173,23 +218,46 @@ export function GrammarLibraryView({
               Grammatikbibliothek · Niveau {level}
             </h2>
             <p dir="rtl" lang="ar" className="text-xs text-slate-600 mt-0.5">
-              مكتبة القواعد الكاملة لمستوى {level} — اختر الموضوع للبدء
+              مكتبة القواعد الكاملة لمستوى {level} (بالألمانية، الفصحى والدارجة المغربية)
             </p>
           </div>
-          <button
-            type="button"
-            onClick={onStartGrammarQuiz}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#C81E1E]/25 bg-[#C81E1E]/5 px-3 py-1.5 text-xs font-semibold text-[#C81E1E] hover:bg-[#C81E1E] hover:text-white transition whitespace-nowrap shrink-0"
-          >
-            <ClipboardCheck className="h-3.5 w-3.5" />
-            <span>Grammatiktest {level}</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {onOpenSubReference && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => onOpenSubReference('praepositionen')}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:border-[#0B1426] hover:text-[#0B1426] transition"
+                >
+                  <Compass className="h-3.5 w-3.5" />
+                  <span>Präpositionen</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onOpenSubReference('satzbau')}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:border-[#0B1426] hover:text-[#0B1426] transition"
+                >
+                  <ListTree className="h-3.5 w-3.5" />
+                  <span>Satzbau</span>
+                </button>
+              </>
+            )}
+            <button
+              type="button"
+              onClick={onStartGrammarQuiz}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#C81E1E]/25 bg-[#C81E1E]/5 px-3 py-1.5 text-xs font-semibold text-[#C81E1E] hover:bg-[#C81E1E] hover:text-white transition whitespace-nowrap shrink-0"
+            >
+              <ClipboardCheck className="h-3.5 w-3.5" />
+              <span>Grammatiktest {level}</span>
+            </button>
+          </div>
         </div>
 
         <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {topics.map((topic) => {
             const active = topic.id === activeTopic.id;
             const done = completedTopicIds.includes(topic.id);
+            const fav = favoriteIds.includes(topic.id);
             return (
               <button
                 key={topic.id}
@@ -225,19 +293,22 @@ export function GrammarLibraryView({
                     </p>
                   )}
                 </div>
-                {done ? (
-                  <CheckCircle2
-                    className={`h-4 w-4 shrink-0 mt-0.5 ${
-                      active ? 'text-[#FBBF24]' : 'text-emerald-600'
-                    }`}
-                  />
-                ) : (
-                  <Circle
-                    className={`h-4 w-4 shrink-0 mt-0.5 ${
-                      active ? 'text-slate-400' : 'text-slate-300'
-                    }`}
-                  />
-                )}
+                <div className="flex items-center gap-1 shrink-0 mt-0.5">
+                  {fav && (
+                    <Star
+                      className={`h-3.5 w-3.5 fill-amber-400 text-amber-400`}
+                    />
+                  )}
+                  {done ? (
+                    <CheckCircle2
+                      className={`h-4 w-4 ${active ? 'text-[#FBBF24]' : 'text-emerald-600'}`}
+                    />
+                  ) : (
+                    <Circle
+                      className={`h-4 w-4 ${active ? 'text-slate-400' : 'text-slate-300'}`}
+                    />
+                  )}
+                </div>
               </button>
             );
           })}
@@ -250,8 +321,9 @@ export function GrammarLibraryView({
         <div className="border-b border-slate-200 bg-slate-50/80 px-5 py-4 sm:px-6 flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1 min-w-0 flex-1">
             <p className="text-xs font-semibold text-slate-500">
-              Grammatik · Niveau {activeTopic.level} · {activeTopic.rules.length} Regeln ·{' '}
-              {activeTopic.examples.length} Beispiele
+              Grammatik · Niveau {activeTopic.level}
+              {activeTopic.difficulty ? ` · Schwierigkeit: ${activeTopic.difficulty}` : ''} ·{' '}
+              {activeTopic.rules.length} Regeln · {activeTopic.examples.length} Beispiele
             </p>
             {showDe && (
               <h3 dir="ltr" lang="de" className="text-xl font-bold text-slate-950">
@@ -265,20 +337,80 @@ export function GrammarLibraryView({
             )}
           </div>
 
-          <button
-            type="button"
-            data-testid="toggle-topic-complete-btn"
-            onClick={() => onToggleComplete(activeTopic.id)}
-            className={`inline-flex items-center gap-2 rounded-lg border px-3.5 py-2 text-xs font-semibold transition whitespace-nowrap shrink-0 ${
-              isCompleted
-                ? 'border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
-                : 'border-slate-300 bg-white text-slate-800 hover:border-[#0B1426] hover:text-[#0B1426]'
-            }`}
-          >
-            <CheckCircle2 className="h-4 w-4" />
-            <span>{isCompleted ? 'Abgeschlossen · مكتمل' : 'Als abgeschlossen markieren'}</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              data-testid="toggle-topic-favorite-btn"
+              onClick={() => onToggleFavorite(activeTopic.id)}
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition whitespace-nowrap ${
+                isFavorite
+                  ? 'border-amber-300 bg-amber-50 text-amber-900'
+                  : 'border-slate-300 bg-white text-slate-700 hover:border-amber-400'
+              }`}
+            >
+              <Star className={`h-3.5 w-3.5 ${isFavorite ? 'fill-amber-500 text-amber-500' : ''}`} />
+              <span>{isFavorite ? 'Favorit' : 'Merken'}</span>
+            </button>
+
+            <button
+              type="button"
+              data-testid="toggle-topic-note-btn"
+              onClick={handleToggleNote}
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition whitespace-nowrap ${
+                hasNote || noteOpen
+                  ? 'border-sky-300 bg-sky-50 text-sky-900'
+                  : 'border-slate-300 bg-white text-slate-700 hover:border-[#0B1426]'
+              }`}
+            >
+              <StickyNote className="h-3.5 w-3.5" />
+              <span>{hasNote ? 'Notiz bearbeiten' : 'Notiz'}</span>
+            </button>
+
+            <button
+              type="button"
+              data-testid="toggle-topic-complete-btn"
+              onClick={() => onToggleComplete(activeTopic.id)}
+              className={`inline-flex items-center gap-2 rounded-lg border px-3.5 py-2 text-xs font-semibold transition whitespace-nowrap ${
+                isCompleted
+                  ? 'border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
+                  : 'border-slate-300 bg-white text-slate-800 hover:border-[#0B1426] hover:text-[#0B1426]'
+              }`}
+            >
+              <CheckCircle2 className="h-4 w-4" />
+              <span>{isCompleted ? 'Abgeschlossen · مكتمل' : 'Als abgeschlossen markieren'}</span>
+            </button>
+          </div>
         </div>
+
+        {/* Inline Personal Note Drawer */}
+        {noteOpen && (
+          <div className="border-b border-slate-200 bg-sky-50/40 px-5 py-4 sm:px-6 space-y-2">
+            <label htmlFor="grammar-topic-note" className="text-xs font-bold text-slate-900 block">
+              Persönliche Notiz zu „{activeTopic.titleDe}“ (wird in deiner Lernbibliothek gespeichert)
+            </label>
+            <textarea
+              id="grammar-topic-note"
+              rows={3}
+              value={noteDraft}
+              onChange={(e) => setNoteDraft(e.target.value)}
+              placeholder="Schreibe hier eigene Merksätze, Beispielsätze oder Fragen für deinen Unterricht..."
+              className="w-full rounded-lg border border-slate-300 bg-white p-2.5 text-xs text-slate-900 focus:border-[#0B1426] focus:outline-none"
+            />
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-emerald-700">
+                {noteSaved ? 'Notiz gespeichert!' : ''}
+              </span>
+              <button
+                type="button"
+                data-testid="save-topic-note-btn"
+                onClick={handleSaveNoteClick}
+                className="rounded-lg bg-[#0B1426] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#162647]"
+              >
+                Notiz speichern
+              </button>
+            </div>
+          </div>
+        )}
 
         <div className="p-5 sm:p-6 space-y-7">
           {/* 1 & 2. Bilingual Explanations (Strict LTR / RTL separation) */}
@@ -319,12 +451,53 @@ export function GrammarLibraryView({
             )}
           </div>
 
+          {/* Moroccan Darija Explanation Card */}
+          {showAr && activeTopic.explanationDarija && (
+            <section
+              dir="rtl"
+              lang="ar"
+              data-testid="grammar-darija-card"
+              className="rounded-xl border border-amber-200 bg-amber-50/75 p-4 space-y-1.5"
+            >
+              <p className="text-xs font-bold text-amber-950">
+                توضيح مبسّط بالدارجة المغربية
+              </p>
+              <p className="text-sm text-slate-900 leading-loose">
+                {activeTopic.explanationDarija}
+              </p>
+            </section>
+          )}
+
+          {/* Similar Structures Comparison Card */}
+          {(activeTopic.comparisonDe || activeTopic.comparisonAr) && (
+            <section className="rounded-xl border border-indigo-200/80 bg-indigo-50/40 p-4 space-y-2">
+              <div className="flex items-center gap-2 text-xs font-bold text-indigo-950">
+                <GitCompare className="h-4 w-4 text-indigo-700 shrink-0" />
+                <span>Vergleich mit ähnlichen Strukturen · مقارنة مع تراكيب مشابهة</span>
+              </div>
+              <div
+                className={`grid gap-3 ${
+                  displayMode === 'both' ? 'grid-cols-1 md:grid-cols-2' : 'grid-cols-1'
+                }`}
+              >
+                {showDe && activeTopic.comparisonDe && (
+                  <p dir="ltr" lang="de" className="text-xs text-slate-800 leading-relaxed">
+                    {activeTopic.comparisonDe}
+                  </p>
+                )}
+                {showAr && activeTopic.comparisonAr && (
+                  <p dir="rtl" lang="ar" className="text-xs text-slate-800 leading-loose">
+                    {activeTopic.comparisonAr}
+                  </p>
+                )}
+              </div>
+            </section>
+          )}
+
           {/* 3. Rules & Structures */}
           <section className="space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <h4 className="text-sm font-bold text-slate-900">
-                Regeln und Strukturen
-              </h4>
+              <h4 className="text-sm font-bold text-slate-900">Regeln und Strukturen</h4>
               {showAr && (
                 <span dir="rtl" lang="ar" className="text-xs font-semibold text-slate-600">
                   القواعد والتراكيب الأساسية
@@ -374,9 +547,7 @@ export function GrammarLibraryView({
           {/* 4 & 5. Examples + Translations + Audio */}
           <section className="space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <h4 className="text-sm font-bold text-slate-900">
-                Beispiele und Übersetzungen
-              </h4>
+              <h4 className="text-sm font-bold text-slate-900">Beispiele und Übersetzungen</h4>
               {showAr && (
                 <span dir="rtl" lang="ar" className="text-xs font-semibold text-slate-600">
                   أمثلة عملية مع الترجمة والنطق
@@ -398,6 +569,11 @@ export function GrammarLibraryView({
                     {showAr && (
                       <p dir="rtl" lang="ar" className="text-sm text-slate-700 leading-relaxed">
                         {ex.ar}
+                      </p>
+                    )}
+                    {showAr && ex.darija && (
+                      <p dir="rtl" lang="ar" className="text-xs text-amber-900">
+                        بالدارجة: {ex.darija}
                       </p>
                     )}
                   </div>

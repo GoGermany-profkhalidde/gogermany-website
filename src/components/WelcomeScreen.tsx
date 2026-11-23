@@ -20,6 +20,8 @@ import { BrandLogo, LOGO_SRC } from './BrandLogo';
 import { FooterVisitorBar } from './FooterVisitorBar';
 import { ContactSection } from './contact/ContactSection';
 
+import type { LearningCenterLevel } from '../types/learningCenter';
+
 interface WelcomeScreenProps {
   exercises: Exercise[];
   progressMap: Record<string, ExerciseProgress>;
@@ -31,13 +33,14 @@ interface WelcomeScreenProps {
   onOpenVisitorDetails: () => void;
   onOpenLevelProviders: (level: ExamLevel) => void;
   onSelectExtraLevel: (level: ExamLevel) => void;
-  onOpenLearningCenter: () => void;
+  onOpenLearningCenter: (level?: LearningCenterLevel) => void;
   lockedLevelNotice?: string | null;
   onDismissLockedNotice?: () => void;
 }
 
 const LEVEL_META: {
-  level: ExamLevel;
+  level: LearningCenterLevel;
+  examLevel?: ExamLevel;
   accentClass: string;
   titleDe: string;
   titleAr: string;
@@ -46,43 +49,56 @@ const LEVEL_META: {
 }[] = [
   {
     level: 'A1',
+    examLevel: 'A1',
     accentClass: 'text-white',
-    titleDe: 'Start Deutsch 1',
+    titleDe: 'Anfänger · Start Deutsch 1',
     titleAr: 'المستوى التأسيسي A1',
-    descDe: 'Erste Grundlagen für Alltag, Einkaufen & einfache Gespräche.',
-    descAr: 'أساسيات الحياة اليومية والتسوق والمحادثات البسيطة.',
+    descDe: 'Erste Grundlagen für Alltag, Einkaufen, Termine & einfache Gespräche.',
+    descAr: 'أساسيات الحياة اليومية والتسوق والمواعيد والمحادثات البسيطة.',
   },
   {
     level: 'A2',
+    examLevel: 'A2',
     accentClass: 'text-sky-300',
-    titleDe: 'Grundlagen Alltag',
+    titleDe: 'Grundlagen Alltag & Beruf',
     titleAr: 'أساسيات الحياة اليومية A2',
-    descDe: 'Sichere Verständigung in Beruf, Freizeit & Reisen.',
-    descAr: 'تواصل واثق في العمل وأوقات الفراغ والسفر.',
+    descDe: 'Sichere Verständigung in Beruf, Freizeit, Reisen, E-Mails & Terminen.',
+    descAr: 'تواصل واثق في العمل وأوقات الفراغ والسفر والرسائل اليومية.',
   },
   {
     level: 'B1',
+    examLevel: 'B1',
     accentClass: 'text-white',
-    titleDe: 'Zertifikat Deutsch',
-    titleAr: 'التحضير الشامل B1',
-    descDe: 'Goethe, telc & ÖSD B1 mit KI-Korrektur, Grammatik & Simulationen.',
-    descAr: 'تحضير كامل لغوته وtelc وÖSD مع تصحيح ذكي ومحاكاة.',
+    titleDe: 'Mittelstufe · Zertifikat',
+    titleAr: 'المستوى المتوسط B1',
+    descDe: 'Goethe, telc & ÖSD B1 mit Argumentieren, Grammatik & Simulationen.',
+    descAr: 'تحضير كامل لغوته وtelc وÖSD مع القواعد والمحادثة والمحاكاة.',
   },
   {
     level: 'B2',
+    examLevel: 'B2',
     accentClass: 'text-[#F87171]',
-    titleDe: 'Beruf & Alltag',
-    titleAr: 'التحضير الشامل B2',
-    descDe: 'Goethe, telc & ÖSD B2 mit Sachtexten, Hören, Schreiben & Sprechen.',
+    titleDe: 'Beruf, Ausbildung & Alltag',
+    titleAr: 'المتوسط المتقدم B2',
+    descDe: 'Goethe, telc & ÖSD B2 mit Sachtexten, Hören, Schreiben & Debatten.',
     descAr: 'تحضير احترافي لـ B2 للدراسة والتدريب المهني والعمل بألمانيا.',
   },
   {
     level: 'C1',
+    examLevel: 'C1',
     accentClass: 'text-[#FBBF24]',
-    titleDe: 'Hochschule & Beruf',
+    titleDe: 'Hochschule & Fachsprache',
     titleAr: 'مستوى الجامعة والعمل C1',
-    descDe: 'Akademische Texte, Erörterung & komplexe Hörbeiträge.',
-    descAr: 'نصوص أكاديمية ومناقشات معمقة ومواضيع استماع متقدمة.',
+    descDe: 'Akademische Texte, Erörterung, C1 Hochschule & komplexe Hörbeiträge.',
+    descAr: 'نصوص أكاديمية ومناقشات معمقة ومواضيع جامعية ومهنية متقدمة.',
+  },
+  {
+    level: 'C2',
+    accentClass: 'text-emerald-300',
+    titleDe: 'Nahezu muttersprachlich',
+    titleAr: 'الإتقان المتقدم C2',
+    descDe: 'Stilistik, Rhetorik, Wissenschaftssprache, Goethe GDS, telc & ÖSD C2.',
+    descAr: 'الأسلوب الرفيع والخطابة واللغة العلمية والتحضير لامتحانات C2.',
   },
 ];
 
@@ -103,6 +119,14 @@ export function WelcomeScreen({
 }: WelcomeScreenProps) {
   const ArrowIcon = lang === 'ar' ? ArrowLeft : ArrowRight;
 
+  const handleOpenLevel = (item: (typeof LEVEL_META)[number]) => {
+    if (item.examLevel) {
+      onOpenLevelProviders(item.examLevel);
+    } else {
+      onOpenLearningCenter(item.level);
+    }
+  };
+
   return (
     <div className="flex min-h-screen flex-col justify-between bg-gradient-to-b from-[#0E1B33] via-[#132240] to-[#0E1A30] text-white">
       <div>
@@ -114,35 +138,21 @@ export function WelcomeScreen({
             </div>
 
             <nav
-              aria-label="Niveaus A1 bis C1"
-              className="hidden items-center gap-5 text-xs font-semibold tracking-wide text-slate-200 lg:flex"
+              aria-label="Niveaus A1 bis C2"
+              className="hidden items-center gap-4 text-xs font-semibold tracking-wide text-slate-200 lg:flex"
             >
-              {LEVEL_META.map((item) => {
-                const locked = !canAccessLevel(item.level, false);
-                return (
-                  <button
-                    key={item.level}
-                    type="button"
-                    data-testid={`nav-level-${item.level}`}
-                    onClick={() => onOpenLevelProviders(item.level)}
-                    title={
-                      locked
-                        ? `${item.level} — ${t(lang, 'levelLockedNotReleased')}`
-                        : `${item.level} — ${t(lang, 'levelOpenNow')}`
-                    }
-                    className={`inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 ${
-                      locked
-                        ? 'text-slate-400 hover:text-slate-200'
-                        : 'text-slate-100 hover:text-[#FBBF24]'
-                    }`}
-                  >
-                    <span>{item.level}</span>
-                    {locked && (
-                      <Lock className="h-3 w-3 text-[#FBBF24]/80" aria-hidden="true" />
-                    )}
-                  </button>
-                );
-              })}
+              {LEVEL_META.map((item) => (
+                <button
+                  key={item.level}
+                  type="button"
+                  data-testid={`nav-level-${item.level}`}
+                  onClick={() => handleOpenLevel(item)}
+                  title={`${item.level} — ${t(lang, 'levelOpenNow')}`}
+                  className="inline-flex items-center gap-1 text-slate-100 transition-colors hover:text-[#FBBF24] whitespace-nowrap shrink-0"
+                >
+                  <span>{item.level}</span>
+                </button>
+              ))}
 
               <span aria-hidden="true" className="h-4 w-px bg-white/15" />
 
@@ -194,16 +204,16 @@ export function WelcomeScreen({
 
               <button
                 type="button"
-                onClick={onOpenLearningCenter}
+                onClick={() => onOpenLearningCenter()}
                 data-testid="open-learning-center-btn"
-                aria-label="Deutsch-Lernzentrum | مركز تعلم اللغة الألمانية"
+                aria-label="Deutsch-Lernzentrum A1–C2 | مركز تعلم اللغة الألمانية"
                 className="inline-flex h-8 sm:h-9 items-center gap-1.5 rounded-lg border border-[#FBBF24]/60 bg-[#C81E1E] px-2 sm:px-3.5 text-[11px] sm:text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#DC2626] whitespace-nowrap shrink-0"
               >
                 <BookOpen className="h-3.5 w-3.5 text-[#FBBF24] shrink-0" aria-hidden="true" />
                 <span className="sm:hidden">Lernzentrum</span>
-                <span className="hidden sm:inline xl:hidden">Deutsch-Lernzentrum</span>
+                <span className="hidden sm:inline xl:hidden">Deutsch-Lernzentrum A1–C2</span>
                 <span className="hidden xl:inline">
-                  Deutsch-Lernzentrum | مركز تعلم اللغة الألمانية
+                  Deutsch-Lernzentrum A1–C2 | مركز تعلم الألمانية
                 </span>
               </button>
             </div>
@@ -223,8 +233,8 @@ export function WelcomeScreen({
 
             <p className="text-xs font-bold uppercase tracking-[0.22em] text-[#FBBF24]">
               {lang === 'ar'
-                ? 'تعلم الألمانية مع الأستاذ خالد'
-                : 'DEUTSCH LERNEN MIT PROF. KHALID'}
+                ? 'تعلم الألمانية مع الأستاذ خالد · A1–C2 مفتوح بالكامل'
+                : 'DEUTSCH LERNEN MIT PROF. KHALID · ALLE NIVEAUS A1–C2 FREI ZUGÄNGLICH'}
             </p>
 
             <h1 className="font-display text-3xl sm:text-5xl font-extrabold tracking-tight text-white leading-tight break-words">
@@ -251,12 +261,26 @@ export function WelcomeScreen({
 
             <p className="mx-auto max-w-2xl text-sm sm:text-base leading-relaxed text-slate-300">
               {lang === 'ar'
-                ? 'منصتك التفاعلية للتحضير لامتحانات A1 و A2 و B1 و B2 و C1 (Goethe و telc و ÖSD) — تدريب منهجي مع تصحيح ذكي فوري وشرح واضح.'
-                : 'Ihr interaktives Prüfungstraining für A1, A2, B1, B2 und C1 (Goethe, telc & ÖSD) — gezielt üben mit sofortiger Auswertung, KI-Korrektur und klaren Erklärungen.'}
+                ? 'منصتك التفاعلية الشاملة لتعلم اللغة الألمانية من A1 إلى C2 — قواعد، مفردات، أفعال، محادثة، حياة يومية في ألمانيا، تدريب مهني، جامعة وامتحانات Goethe و telc و ÖSD بدون أي قيود.'
+                : 'Das vollständige Deutsch-Lernzentrum für alle Niveaus von A1 bis C2: Grammatik, Wortschatz, Verben, Beruf & Studium, Alltag in Deutschland sowie telc-, Goethe- & ÖSD-Prüfungsvorbereitung — komplett frei zugänglich.'}
             </p>
 
-            {/* Quick Mobile/Tablet Anchor to Kontakt Section without crowding the 390px top bar */}
-            <div className="pt-1 lg:hidden">
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+              <button
+                type="button"
+                data-testid="hero-open-learning-center-btn"
+                onClick={() => onOpenLearningCenter()}
+                className="inline-flex items-center gap-2 rounded-xl bg-[#C81E1E] px-5 py-2.5 text-xs sm:text-sm font-bold text-white shadow-md transition-colors hover:bg-[#DC2626]"
+              >
+                <BookOpen className="h-4 w-4 text-[#FBBF24]" aria-hidden="true" />
+                <span>
+                  {lang === 'ar'
+                    ? 'افتح مركز تعلم الألمانية (30 قسماً · A1–C2)'
+                    : 'Deutsch-Lernzentrum öffnen (30 Bereiche · A1–C2)'}
+                </span>
+                <ArrowIcon className="h-4 w-4" aria-hidden="true" />
+              </button>
+
               <a
                 href="#kontakt"
                 data-testid="mobile-contact-jump-link"
@@ -267,7 +291,7 @@ export function WelcomeScreen({
                     target.scrollIntoView({ behavior: 'smooth', block: 'start' });
                   }
                 }}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.06] px-3.5 py-2 text-xs font-semibold text-slate-100 transition-colors hover:border-[#FBBF24]/60 hover:text-[#FBBF24]"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.06] px-4 py-2.5 text-xs sm:text-sm font-semibold text-slate-100 transition-colors hover:border-[#FBBF24]/60 hover:text-[#FBBF24] lg:hidden"
               >
                 <Phone className="h-3.5 w-3.5 text-[#FBBF24]" aria-hidden="true" />
                 <span>{lang === 'ar' ? 'تواصل معنا · Prof. Khalid' : 'Kontakt · Prof. Khalid'}</span>
@@ -275,16 +299,16 @@ export function WelcomeScreen({
             </div>
           </section>
 
-          {/* 5-Card Sprachniveau wählen Grid */}
-          <section aria-label="Prüfungsniveaus A1 bis C1" className="space-y-4">
+          {/* 6-Card Sprachniveau wählen Grid (A1–C2 alle frei zugänglich) */}
+          <section aria-label="Prüfungsniveaus A1 bis C2" className="space-y-4">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h2 className="font-display text-lg sm:text-xl font-bold text-white">
-                {lang === 'ar' ? 'اختر مستواك اللغوي' : 'Sprachniveau wählen'}
+                {lang === 'ar' ? 'اختر مستواك اللغوي (A1–C2)' : 'Sprachniveau wählen (A1–C2)'}
               </h2>
-              <span className="text-xs font-medium text-slate-300/80 tabular-nums">
+              <span className="text-xs font-medium text-emerald-300 tabular-nums">
                 {lang === 'ar'
-                  ? `A1 مفتوح الآن · A2–C1 غير مفتوحة بعد · ${exercises.length} وحدة`
-                  : `A1 jetzt geöffnet · A2–C1 noch nicht freigeschaltet · ${exercises.length} Module`}
+                  ? `جميع المستويات A1–C2 مفتوحة بالكامل · ${exercises.length} وحدة تدريبية + 30 قسم تعلم`
+                  : `Alle Niveaus A1–C2 frei zugänglich · ${exercises.length} Prüfungsmodule + 30 Lernbereiche`}
               </span>
             </div>
 
@@ -298,33 +322,25 @@ export function WelcomeScreen({
                   <Lock className="h-4 w-4 shrink-0 text-[#FBBF24]" aria-hidden="true" />
                   <span>{lockedLevelNotice}</span>
                 </div>
-                <div className="flex items-center gap-2">
+                {onDismissLockedNotice && (
                   <button
                     type="button"
-                    onClick={() => onOpenLevelProviders('A1')}
-                    className="inline-flex items-center gap-1 rounded-lg bg-[#C81E1E] px-3 py-1.5 text-xs font-bold text-white transition-colors hover:bg-[#A81818]"
+                    onClick={onDismissLockedNotice}
+                    aria-label="Hinweis schließen"
+                    className="rounded-lg border border-white/15 px-2 py-1 text-xs font-semibold text-slate-200 hover:bg-white/10"
                   >
-                    <span>{lang === 'ar' ? 'فتح A1 الآن' : 'Jetzt A1 lernen'}</span>
-                    <ArrowIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                    ×
                   </button>
-                  {onDismissLockedNotice && (
-                    <button
-                      type="button"
-                      onClick={onDismissLockedNotice}
-                      aria-label="Hinweis schließen"
-                      className="rounded-lg border border-white/15 px-2 py-1 text-xs font-semibold text-slate-200 hover:bg-white/10"
-                    >
-                      ×
-                    </button>
-                  )}
-                </div>
+                )}
               </div>
             )}
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
               {LEVEL_META.map((item) => {
-                const stats = computeLevelStats(exercises, progressMap, item.level);
-                const locked = !canAccessLevel(item.level, false);
+                const stats = item.examLevel
+                  ? computeLevelStats(exercises, progressMap, item.examLevel)
+                  : { totalExercises: 30, extraCount: 12, completedCount: 0, completionRate: 0 };
+                const locked = item.examLevel ? !canAccessLevel(item.examLevel, false) : false;
                 const progressWidth = Math.max(
                   stats.completedCount > 0 ? 4 : 0,
                   stats.completionRate
@@ -334,12 +350,8 @@ export function WelcomeScreen({
                     key={item.level}
                     type="button"
                     data-testid={`level-card-${item.level}`}
-                    onClick={() => onOpenLevelProviders(item.level)}
-                    className={`group flex flex-col justify-between rounded-2xl border p-5 text-start backdrop-blur-xs transition-all ${
-                      locked
-                        ? 'border-white/10 bg-white/[0.03] opacity-80 hover:border-white/20 hover:bg-white/[0.05]'
-                        : 'border-[#FBBF24]/50 bg-white/[0.07] shadow-[0_10px_28px_rgba(0,0,0,0.22)] hover:-translate-y-0.5 hover:border-[#FBBF24] hover:bg-white/[0.11] hover:shadow-[0_14px_34px_rgba(0,0,0,0.3)]'
-                    }`}
+                    onClick={() => handleOpenLevel(item)}
+                    className="group flex flex-col justify-between rounded-2xl border border-[#FBBF24]/45 bg-white/[0.07] p-5 text-start backdrop-blur-xs shadow-[0_10px_28px_rgba(0,0,0,0.22)] transition-all hover:-translate-y-0.5 hover:border-[#FBBF24] hover:bg-white/[0.11] hover:shadow-[0_14px_34px_rgba(0,0,0,0.3)]"
                   >
                     <div>
                       <div className="flex items-baseline justify-between gap-2">
@@ -348,8 +360,12 @@ export function WelcomeScreen({
                         >
                           {item.level}
                         </span>
-                        <span className="font-mono text-xs text-slate-300/80 tabular-nums">
-                          {stats.totalExercises} {lang === 'ar' ? 'وحدة' : 'Module'}
+                        <span className="font-mono text-[11px] text-slate-300/80 tabular-nums">
+                          {item.examLevel
+                            ? `${stats.totalExercises} ${lang === 'ar' ? 'وحدة' : 'Module'}`
+                            : lang === 'ar'
+                              ? '30 قسماً'
+                              : '30 Bereiche'}
                         </span>
                       </div>
 
@@ -367,29 +383,27 @@ export function WelcomeScreen({
                     <div className="mt-5 pt-3">
                       <div className="flex items-center justify-between text-[11px] text-slate-300/80 tabular-nums">
                         <span>
-                          {stats.extraCount} {lang === 'ar' ? 'إضافية' : 'Extraübungen'}
+                          {item.examLevel
+                            ? `${stats.extraCount} ${lang === 'ar' ? 'إضافية' : 'Extras'}`
+                            : lang === 'ar'
+                              ? 'مركز التعلم'
+                              : 'Lernzentrum'}
                         </span>
                         <span>
-                          {stats.completedCount} {lang === 'ar' ? 'مكتمل' : 'erledigt'}
+                          {item.examLevel
+                            ? `${stats.completedCount} ${lang === 'ar' ? 'مكتمل' : 'erledigt'}`
+                            : 'GDS · C2'}
                         </span>
                       </div>
 
                       <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/15">
                         <div
-                          className={`h-full rounded-full transition-all duration-300 ${
-                            locked ? 'bg-slate-400/50' : 'bg-[#FBBF24]'
-                          }`}
+                          className="h-full rounded-full bg-[#FBBF24] transition-all duration-300"
                           style={{ width: `${progressWidth}%` }}
                         />
                       </div>
 
-                      <span
-                        className={`mt-3 inline-flex items-center gap-1.5 text-xs font-bold ${
-                          locked
-                            ? 'text-slate-300/80'
-                            : 'text-[#FBBF24] group-hover:text-amber-200'
-                        }`}
-                      >
+                      <span className="mt-3 inline-flex items-center gap-1.5 text-xs font-bold text-[#FBBF24] group-hover:text-amber-200">
                         {locked ? (
                           <>
                             <Lock className="h-3.5 w-3.5 shrink-0 text-[#FBBF24]/80" aria-hidden="true" />
@@ -397,7 +411,13 @@ export function WelcomeScreen({
                           </>
                         ) : (
                           <>
-                            <span>{t(lang, 'levelOpenNow')}</span>
+                            <span>
+                              {item.examLevel
+                                ? t(lang, 'levelOpenNow')
+                                : lang === 'ar'
+                                  ? 'ابدأ C2 الآن'
+                                  : 'C2 direkt öffnen'}
+                            </span>
                             <ArrowIcon
                               className="h-3.5 w-3.5 shrink-0 transition-transform group-hover:translate-x-0.5"
                               aria-hidden="true"
@@ -412,7 +432,7 @@ export function WelcomeScreen({
             </div>
           </section>
 
-          {/* Bottom Extraübungen für alle Niveaus Bar (Exact Reference Pattern) */}
+          {/* Bottom Extraübungen für alle Niveaus Bar (A1–C2 frei zugänglich) */}
           <section
             aria-label="Extraübungen für alle Niveaus"
             className="rounded-2xl border border-white/15 bg-white/[0.04] p-6"
@@ -420,7 +440,7 @@ export function WelcomeScreen({
             <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
               <div className="space-y-1.5 max-w-xl">
                 <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#FBBF24]">
-                  {lang === 'ar' ? 'تدريبات إضافية A1–C1' : 'ZUSATZTRAINING A1–C1'}
+                  {lang === 'ar' ? 'تدريبات إضافية A1–C2' : 'ZUSATZTRAINING A1–C2'}
                 </p>
                 <h2 className="font-display text-lg font-bold text-white">
                   {lang === 'ar'
@@ -429,38 +449,30 @@ export function WelcomeScreen({
                 </h2>
                 <p className="text-xs sm:text-sm leading-relaxed text-slate-300">
                   {lang === 'ar'
-                    ? 'وصول مباشر إلى نماذج الاختبارات، اختبارات القواعد، النصائح وتمارين القراءة والـ Sprachbausteine المتجددة.'
-                    : 'Direktzugriff auf komplette TELC-Modelltests, Grammatiktests, Tipps sowie Zusatzübungen zu Lesen, Sprachbausteinen, Hören, Schreiben und Sprechen.'}
+                    ? 'وصول مباشر إلى نماذج الاختبارات، اختبارات القواعد، النصائح وتمارين القراءة والـ Sprachbausteine لجميع المستويات.'
+                    : 'Direktzugriff auf komplette Modelltests, Grammatiktests, Tipps sowie Zusatzübungen zu Lesen, Sprachbausteinen, Hören, Schreiben und Sprechen für alle Niveaus.'}
                 </p>
               </div>
 
               <div className="flex flex-wrap items-center gap-2 shrink-0">
                 {LEVEL_META.map((item) => {
-                  const stats = computeLevelStats(exercises, progressMap, item.level);
-                  const locked = !canAccessLevel(item.level, false);
+                  const stats = item.examLevel
+                    ? computeLevelStats(exercises, progressMap, item.examLevel)
+                    : null;
                   return (
                     <button
                       key={item.level}
                       type="button"
-                      onClick={() => onSelectExtraLevel(item.level)}
-                      title={
-                        locked
-                          ? `${item.level} Extra — ${t(lang, 'levelLockedNotReleased')}`
-                          : `${item.level} Extra — ${t(lang, 'levelOpenNow')}`
+                      onClick={() =>
+                        item.examLevel
+                          ? onSelectExtraLevel(item.examLevel)
+                          : onOpenLearningCenter('C2')
                       }
-                      className={`inline-flex items-center gap-1.5 rounded-lg border px-3.5 py-2 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 tabular-nums ${
-                        locked
-                          ? 'border-white/10 bg-white/[0.03] text-slate-400 hover:border-white/20 hover:text-slate-200'
-                          : 'border-[#FBBF24]/50 bg-white/[0.08] text-white hover:border-[#FBBF24] hover:bg-[#C81E1E] hover:text-white'
-                      }`}
+                      title={`${item.level} Extra — ${t(lang, 'levelOpenNow')}`}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#FBBF24]/50 bg-white/[0.08] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:border-[#FBBF24] hover:bg-[#C81E1E] hover:text-white whitespace-nowrap shrink-0 tabular-nums"
                     >
-                      {locked && (
-                        <Lock className="h-3 w-3 text-[#FBBF24]/80" aria-hidden="true" />
-                      )}
-                      <span>{item.level} Extra</span>
-                      <span className={locked ? 'text-slate-400' : 'text-slate-200'}>
-                        ({stats.extraCount})
-                      </span>
+                      <span>{item.level} {item.examLevel ? 'Extra' : 'Lernzentrum'}</span>
+                      {stats && <span className="text-slate-200">({stats.extraCount})</span>}
                     </button>
                   );
                 })}

@@ -8,9 +8,9 @@ import {
   Trophy,
   XCircle,
 } from 'lucide-react';
-import type { ExamLevel } from '../../types/exam';
 import type {
   BilingualDisplayMode,
+  LearningCenterLevel,
   QuizDifficulty,
   QuizModeFilter,
   QuizQuestion,
@@ -25,12 +25,12 @@ import {
 } from '../../utils/learningCenterQuiz';
 
 interface QuizCenterViewProps {
-  level: ExamLevel;
+  level: LearningCenterLevel;
   initialMode?: QuizModeFilter;
   displayMode: BilingualDisplayMode;
   seenQuestionIds: string[];
   onCompleteQuiz: (payload: {
-    level: ExamLevel;
+    level: LearningCenterLevel;
     mode: QuizModeFilter;
     difficulty: QuizDifficulty;
     questions: QuizQuestion[];

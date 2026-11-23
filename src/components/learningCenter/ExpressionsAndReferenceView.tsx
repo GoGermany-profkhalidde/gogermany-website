@@ -1,29 +1,43 @@
 import { useState } from 'react';
 import { AlertTriangle, ClipboardCheck, Volume2 } from 'lucide-react';
 import {
-  IDIOM_ENTRIES,
   IDIOM_SUBCATEGORIES,
-  REDEMITTEL_ENTRIES,
   REDEMITTEL_FUNCTIONS,
 } from '../../data/learningCenter/expressionsData';
-import {
-  PREPOSITION_ENTRIES,
-  VERB_ENTRIES,
-} from '../../data/learningCenter/verbsPrepsAndSkillsData';
-import type { ExamLevel } from '../../types/exam';
 import type {
   BilingualDisplayMode,
   IdiomSubcategory,
+  LearningCenterLevel,
   RedemittelFunctionId,
+  VerbTypeCategory,
 } from '../../types/learningCenter';
+import {
+  ALL_IDIOM_ENTRIES,
+  ALL_PREPOSITION_ENTRIES,
+  ALL_REDEMITTEL_ENTRIES,
+  ALL_VERB_ENTRIES,
+} from '../../utils/learningCenterQuiz';
 import { speakGermanText } from './LearningCenterSpeech';
 
 interface ExpressionsAndReferenceViewProps {
   section: 'redewendungen' | 'redemittel' | 'verben' | 'praepositionen';
-  level: ExamLevel;
+  level: LearningCenterLevel;
   displayMode: BilingualDisplayMode;
   onStartRelatedQuiz: (mode: 'verb-conjugation' | 'grammar' | 'mixed') => void;
 }
+
+const VERB_TYPE_FILTERS: (VerbTypeCategory | 'alle')[] = [
+  'alle',
+  'regelmäßig',
+  'unregelmäßig',
+  'trennbar',
+  'untrennbar',
+  'reflexiv',
+  'mit Präposition',
+  'Modalverb',
+  'Funktionsverbgefüge',
+  'gehoben',
+];
 
 export function ExpressionsAndReferenceView({
   section,
@@ -33,6 +47,7 @@ export function ExpressionsAndReferenceView({
 }: ExpressionsAndReferenceViewProps) {
   const [idiomSub, setIdiomSub] = useState<IdiomSubcategory | 'alle'>('alle');
   const [redemittelFn, setRedemittelFn] = useState<RedemittelFunctionId | 'alle'>('alle');
+  const [verbTypeFilter, setVerbTypeFilter] = useState<VerbTypeCategory | 'alle'>('alle');
   const [showAllLevels, setShowAllLevels] = useState(false);
 
   const showDe = displayMode === 'both' || displayMode === 'de';
@@ -40,8 +55,8 @@ export function ExpressionsAndReferenceView({
 
   if (section === 'redewendungen') {
     const base = showAllLevels
-      ? IDIOM_ENTRIES
-      : IDIOM_ENTRIES.filter((item) => item.level === level);
+      ? ALL_IDIOM_ENTRIES
+      : ALL_IDIOM_ENTRIES.filter((item) => item.level === level);
     const items =
       idiomSub === 'alle' ? base : base.filter((item) => item.subcategory === idiomSub);
 
@@ -51,10 +66,10 @@ export function ExpressionsAndReferenceView({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-base font-bold text-slate-900">
-                Redewendungen · Niveau {level}
+                Deutsche Redewendungen · Niveau {level}
               </h2>
               <p dir="rtl" lang="ar" className="text-xs text-slate-600 mt-0.5">
-                التعابير الاصطلاحية ولغة الحياة اليومية والأمثال الألمانية مع الشرح والمثال
+                التعابير الاصطلاحية ولغة الحياة اليومية والأمثال الألمانية مع الشرح والمثال (A1–C2)
               </p>
             </div>
             <label className="inline-flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
@@ -64,7 +79,7 @@ export function ExpressionsAndReferenceView({
                 onChange={(e) => setShowAllLevels(e.target.checked)}
                 className="rounded border-slate-300"
               />
-              <span>Alle Niveaus A1–C1 anzeigen</span>
+              <span>Alle Niveaus A1–C2 anzeigen</span>
             </label>
           </div>
 
@@ -107,7 +122,7 @@ export function ExpressionsAndReferenceView({
               onClick={() => setShowAllLevels(true)}
               className="rounded-lg bg-[#0B1426] px-4 py-2 text-xs font-semibold text-white"
             >
-              Alle Niveaus A1–C1 einblenden
+              Alle Niveaus A1–C2 einblenden
             </button>
           </div>
         ) : (
@@ -150,12 +165,24 @@ export function ExpressionsAndReferenceView({
                         الترجمة الحرفية: {item.literalAr}
                       </p>
                     )}
+                    {showAr && item.darijaMeaning && (
+                      <p dir="rtl" lang="ar" className="text-xs font-medium text-amber-800">
+                        بالدارجة: {item.darijaMeaning}
+                      </p>
+                    )}
                   </div>
 
                   {showDe && (
-                    <p dir="ltr" lang="de" className="text-xs text-slate-700">
-                      <strong>Bedeutung:</strong> {item.meaningDe}
-                    </p>
+                    <div dir="ltr" lang="de" className="space-y-1 text-xs text-slate-700">
+                      <p>
+                        <strong>Bedeutung:</strong> {item.meaningDe}
+                      </p>
+                      {item.standardEquivalentDe && (
+                        <p className="text-slate-600">
+                          <strong>Standardsprache:</strong> {item.standardEquivalentDe}
+                        </p>
+                      )}
+                    </div>
                   )}
 
                   <div className="rounded-xl bg-slate-50 p-3 space-y-1.5">
@@ -194,8 +221,8 @@ export function ExpressionsAndReferenceView({
 
   if (section === 'redemittel') {
     const base = showAllLevels
-      ? REDEMITTEL_ENTRIES
-      : REDEMITTEL_ENTRIES.filter((item) => item.level === level);
+      ? ALL_REDEMITTEL_ENTRIES
+      : ALL_REDEMITTEL_ENTRIES.filter((item) => item.level === level);
     const items =
       redemittelFn === 'alle' ? base : base.filter((item) => item.funcId === redemittelFn);
 
@@ -208,7 +235,7 @@ export function ExpressionsAndReferenceView({
                 Redemittel-Bibliothek · Niveau {level}
               </h2>
               <p dir="rtl" lang="ar" className="text-xs text-slate-600 mt-0.5">
-                العبارات والتعبيرات الجاهزة للنقاش، إبداء الرأي، العروض التقديمية وكتابة الإيميلات (12 وظيفة تواصلية)
+                العبارات والتعبيرات الجاهزة للنقاش، إبداء الرأي، العروض التقديمية وكتابة الإيميلات (A1–C2)
               </p>
             </div>
             <label className="inline-flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
@@ -218,7 +245,7 @@ export function ExpressionsAndReferenceView({
                 onChange={(e) => setShowAllLevels(e.target.checked)}
                 className="rounded border-slate-300"
               />
-              <span>Alle Niveaus A1–C1 anzeigen</span>
+              <span>Alle Niveaus A1–C2 anzeigen</span>
             </label>
           </div>
 
@@ -261,7 +288,7 @@ export function ExpressionsAndReferenceView({
               onClick={() => setShowAllLevels(true)}
               className="rounded-lg bg-[#0B1426] px-4 py-2 text-xs font-semibold text-white"
             >
-              Alle Niveaus A1–C1 einblenden
+              Alle Niveaus A1–C2 einblenden
             </button>
           </div>
         ) : (
@@ -338,157 +365,220 @@ export function ExpressionsAndReferenceView({
   }
 
   if (section === 'verben') {
-    const verbs = VERB_ENTRIES.filter((v) => v.level === level);
+    const baseVerbs = showAllLevels
+      ? ALL_VERB_ENTRIES
+      : ALL_VERB_ENTRIES.filter((v) => v.level === level);
+    const verbs =
+      verbTypeFilter === 'alle'
+        ? baseVerbs
+        : baseVerbs.filter((v) => v.verbType === verbTypeFilter);
+
     return (
       <div className="space-y-5">
-        <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-base font-bold text-slate-900">
-              Verben und Konjugation · Niveau {level}
-            </h2>
-            <p dir="rtl" lang="ar" className="text-xs text-slate-600 mt-0.5">
-              أهم الأفعال الألمانية في مستوى {level} مع التصريف الكامل، الماضي، وحروف الجر المرتبطة بها
-            </p>
+        <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-base font-bold text-slate-900">
+                Verben und Konjugation · Niveau {level}
+              </h2>
+              <p dir="rtl" lang="ar" className="text-xs text-slate-600 mt-0.5">
+                أهم الأفعال الألمانية (A1–C2) مع التصريف الكامل، الماضي، Plusquamperfekt، وحروف الجر المرتبطة بها
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <label className="inline-flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={showAllLevels}
+                  onChange={(e) => setShowAllLevels(e.target.checked)}
+                  className="rounded border-slate-300"
+                />
+                <span>Alle Niveaus A1–C2</span>
+              </label>
+              <button
+                type="button"
+                onClick={() => onStartRelatedQuiz('verb-conjugation')}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#C81E1E]/25 bg-[#C81E1E]/5 px-3 py-1.5 text-xs font-semibold text-[#C81E1E] hover:bg-[#C81E1E] hover:text-white transition whitespace-nowrap shrink-0"
+              >
+                <ClipboardCheck className="h-3.5 w-3.5" />
+                <span>Verbkonjugation testen</span>
+              </button>
+            </div>
           </div>
-          <button
-            type="button"
-            onClick={() => onStartRelatedQuiz('verb-conjugation')}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#C81E1E]/25 bg-[#C81E1E]/5 px-3 py-1.5 text-xs font-semibold text-[#C81E1E] hover:bg-[#C81E1E] hover:text-white transition whitespace-nowrap shrink-0"
-          >
-            <ClipboardCheck className="h-3.5 w-3.5" />
-            <span>Verbkonjugation testen</span>
-          </button>
+
+          <div className="flex flex-wrap gap-1.5">
+            {VERB_TYPE_FILTERS.map((vt) => (
+              <button
+                key={vt}
+                type="button"
+                onClick={() => setVerbTypeFilter(vt)}
+                className={`rounded-md border px-2.5 py-1 text-xs font-medium transition ${
+                  verbTypeFilter === vt
+                    ? 'border-[#0B1426] bg-[#0B1426] text-white'
+                    : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'
+                }`}
+              >
+                {vt === 'alle' ? 'Alle Verbarten' : vt}
+              </button>
+            ))}
+          </div>
         </section>
 
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          {verbs.map((verb) => (
-            <article
-              key={verb.id}
-              className="rounded-2xl border border-slate-200 bg-white p-5 space-y-4"
+        {verbs.length === 0 ? (
+          <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center space-y-2">
+            <p className="text-sm font-semibold text-slate-800">
+              Für diese Verbart gibt es Einträge auf anderen Niveaus.
+            </p>
+            <button
+              type="button"
+              onClick={() => setShowAllLevels(true)}
+              className="rounded-lg bg-[#0B1426] px-4 py-2 text-xs font-semibold text-white"
             >
-              <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
-                <div className="space-y-1">
-                  <p className="text-xs text-slate-500">
-                    {verb.level} · {verb.verbType}
-                    {verb.prepositionCase ? ` · ${verb.prepositionCase}` : ''}
-                  </p>
-                  {showDe && (
-                    <h3 dir="ltr" lang="de" className="text-lg font-bold text-slate-950">
-                      {verb.infinitive}
-                    </h3>
-                  )}
-                  {showAr && (
-                    <p dir="rtl" lang="ar" className="text-sm font-bold text-[#0B1426]">
-                      {verb.arTranslation}
+              Alle Niveaus A1–C2 einblenden
+            </button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            {verbs.map((verb) => (
+              <article
+                key={verb.id}
+                className="rounded-2xl border border-slate-200 bg-white p-5 space-y-4"
+              >
+                <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
+                  <div className="space-y-1">
+                    <p className="text-xs text-slate-500">
+                      {verb.level} · {verb.verbType}
+                      {verb.auxiliaryVerb ? ` · Hilfsverb: ${verb.auxiliaryVerb}` : ''}
+                      {verb.prepositionCase ? ` · ${verb.prepositionCase}` : ''}
                     </p>
-                  )}
-                </div>
-                <button
-                  type="button"
-                  onClick={() =>
-                    speakGermanText(
-                      `${verb.infinitive}, ${verb.praeteritum}, ${verb.perfekt}. ${verb.exampleDe}`
-                    )
-                  }
-                  aria-label={`Verb ${verb.infinitive} anhören`}
-                  className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:border-[#0B1426]"
-                >
-                  <Volume2 className="h-3.5 w-3.5" />
-                  <span>Audio</span>
-                </button>
-              </div>
-
-              {/* 6-Person Conjugation Grid */}
-              <div
-                dir="ltr"
-                lang="de"
-                className="grid grid-cols-2 gap-2 rounded-xl bg-slate-50 p-3 text-xs sm:grid-cols-3"
-              >
-                <div>
-                  <span className="text-slate-500">ich </span>
-                  <strong className="text-slate-900">{verb.conjugation.ich}</strong>
-                </div>
-                <div>
-                  <span className="text-slate-500">du </span>
-                  <strong className="text-slate-900">{verb.conjugation.du}</strong>
-                </div>
-                <div>
-                  <span className="text-slate-500">er/sie </span>
-                  <strong className="text-slate-900">{verb.conjugation.erSieEs}</strong>
-                </div>
-                <div>
-                  <span className="text-slate-500">wir </span>
-                  <strong className="text-slate-900">{verb.conjugation.wir}</strong>
-                </div>
-                <div>
-                  <span className="text-slate-500">ihr </span>
-                  <strong className="text-slate-900">{verb.conjugation.ihr}</strong>
-                </div>
-                <div>
-                  <span className="text-slate-500">sie/Sie </span>
-                  <strong className="text-slate-900">{verb.conjugation.sieSie}</strong>
-                </div>
-              </div>
-
-              <div
-                dir="ltr"
-                lang="de"
-                className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-slate-700"
-              >
-                <span>
-                  <strong>Präteritum:</strong> {verb.praeteritum}
-                </span>
-                <span>
-                  <strong>Perfekt:</strong> {verb.perfekt}
-                </span>
-              </div>
-
-              <div className="space-y-1.5">
-                {showDe && (
-                  <p dir="ltr" lang="de" className="text-sm text-slate-900">
-                    {verb.exampleDe}
-                  </p>
-                )}
-                {showAr && (
-                  <p dir="rtl" lang="ar" className="text-sm text-slate-700 leading-relaxed">
-                    {verb.exampleAr}
-                  </p>
-                )}
-              </div>
-
-              {verb.commonMistake && (
-                <div className="rounded-xl border border-amber-200 bg-amber-50/50 p-3 space-y-1 text-xs">
-                  <div className="flex items-center gap-1.5 font-semibold text-amber-900">
-                    <AlertTriangle className="h-3.5 w-3.5" />
-                    <span>Typischer Fehler · خطأ شائع</span>
+                    {showDe && (
+                      <h3 dir="ltr" lang="de" className="text-lg font-bold text-slate-950">
+                        {verb.infinitive}
+                      </h3>
+                    )}
+                    {showAr && (
+                      <p dir="rtl" lang="ar" className="text-sm font-bold text-[#0B1426]">
+                        {verb.arTranslation}
+                      </p>
+                    )}
+                    {showAr && verb.darijaTranslation && (
+                      <p dir="rtl" lang="ar" className="text-xs font-medium text-amber-800">
+                        بالدارجة: {verb.darijaTranslation}
+                      </p>
+                    )}
                   </div>
-                  <p dir="ltr" lang="de" className="text-rose-700 line-through">
-                    ✗ {verb.commonMistake.wrong}
-                  </p>
-                  <p dir="ltr" lang="de" className="font-semibold text-emerald-800">
-                    ✓ {verb.commonMistake.correct}
-                  </p>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      speakGermanText(
+                        `${verb.infinitive}, ${verb.praeteritum}, ${verb.perfekt}. ${verb.exampleDe}`
+                      )
+                    }
+                    aria-label={`Verb ${verb.infinitive} anhören`}
+                    className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:border-[#0B1426]"
+                  >
+                    <Volume2 className="h-3.5 w-3.5" />
+                    <span>Audio</span>
+                  </button>
+                </div>
+
+                {/* 6-Person Conjugation Grid */}
+                <div
+                  dir="ltr"
+                  lang="de"
+                  className="grid grid-cols-2 gap-2 rounded-xl bg-slate-50 p-3 text-xs sm:grid-cols-3"
+                >
+                  <div>
+                    <span className="text-slate-500">ich </span>
+                    <strong className="text-slate-900">{verb.conjugation.ich}</strong>
+                  </div>
+                  <div>
+                    <span className="text-slate-500">du </span>
+                    <strong className="text-slate-900">{verb.conjugation.du}</strong>
+                  </div>
+                  <div>
+                    <span className="text-slate-500">er/sie </span>
+                    <strong className="text-slate-900">{verb.conjugation.erSieEs}</strong>
+                  </div>
+                  <div>
+                    <span className="text-slate-500">wir </span>
+                    <strong className="text-slate-900">{verb.conjugation.wir}</strong>
+                  </div>
+                  <div>
+                    <span className="text-slate-500">ihr </span>
+                    <strong className="text-slate-900">{verb.conjugation.ihr}</strong>
+                  </div>
+                  <div>
+                    <span className="text-slate-500">sie/Sie </span>
+                    <strong className="text-slate-900">{verb.conjugation.sieSie}</strong>
+                  </div>
+                </div>
+
+                <div
+                  dir="ltr"
+                  lang="de"
+                  className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-slate-700"
+                >
+                  <span>
+                    <strong>Präteritum:</strong> {verb.praeteritum}
+                  </span>
+                  <span>
+                    <strong>Perfekt:</strong> {verb.perfekt}
+                  </span>
+                  {verb.plusquamperfekt && (
+                    <span>
+                      <strong>Plusquamperfekt:</strong> {verb.plusquamperfekt}
+                    </span>
+                  )}
+                </div>
+
+                <div className="space-y-1.5">
                   {showDe && (
-                    <p dir="ltr" lang="de" className="text-slate-700">
-                      {verb.commonMistake.explanationDe}
+                    <p dir="ltr" lang="de" className="text-sm text-slate-900">
+                      {verb.exampleDe}
                     </p>
                   )}
                   {showAr && (
-                    <p dir="rtl" lang="ar" className="text-slate-700">
-                      {verb.commonMistake.explanationAr}
+                    <p dir="rtl" lang="ar" className="text-sm text-slate-700 leading-relaxed">
+                      {verb.exampleAr}
                     </p>
                   )}
                 </div>
-              )}
-            </article>
-          ))}
-        </div>
+
+                {verb.commonMistake && (
+                  <div className="rounded-xl border border-amber-200 bg-amber-50/50 p-3 space-y-1 text-xs">
+                    <div className="flex items-center gap-1.5 font-semibold text-amber-900">
+                      <AlertTriangle className="h-3.5 w-3.5" />
+                      <span>Typischer Fehler · خطأ شائع</span>
+                    </div>
+                    <p dir="ltr" lang="de" className="text-rose-700 line-through">
+                      ✗ {verb.commonMistake.wrong}
+                    </p>
+                    <p dir="ltr" lang="de" className="font-semibold text-emerald-800">
+                      ✓ {verb.commonMistake.correct}
+                    </p>
+                    {showDe && (
+                      <p dir="ltr" lang="de" className="text-slate-700">
+                        {verb.commonMistake.explanationDe}
+                      </p>
+                    )}
+                    {showAr && (
+                      <p dir="rtl" lang="ar" className="text-slate-700">
+                        {verb.commonMistake.explanationAr}
+                      </p>
+                    )}
+                  </div>
+                )}
+              </article>
+            ))}
+          </div>
+        )}
       </div>
     );
   }
 
   // Präpositionen
-  const preps = PREPOSITION_ENTRIES.filter((p) => p.level === level);
+  const preps = ALL_PREPOSITION_ENTRIES.filter((p) => p.level === level);
   return (
     <div className="space-y-5">
       <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
