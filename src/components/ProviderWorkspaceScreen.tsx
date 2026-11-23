@@ -6,12 +6,10 @@ import {
   BookOpen,
   CheckCircle2,
   Clock,
-  FolderLock,
   Globe,
   Headphones,
   Home,
   Layers,
-  LogOut,
   Mic,
   PenTool,
   Play,
@@ -19,7 +17,6 @@ import {
   ShieldCheck,
   Square,
   Timer,
-  User,
   Volume2,
   XCircle,
 } from 'lucide-react';
@@ -29,7 +26,7 @@ import {
   type A1TrackChoiceItem,
 } from '../data/a1ProviderTracks';
 import { getExamProviderSpec } from '../data/examProviders';
-import type { PublicVisitorSummary, UserProfile } from '../types/account';
+import type { PublicVisitorSummary } from '../types/account';
 import type {
   ExamLevel,
   ExamProvider,
@@ -39,7 +36,6 @@ import type {
 import { pickText, t } from '../utils/i18n';
 import { BrandLogo } from './BrandLogo';
 import { FooterVisitorBar } from './FooterVisitorBar';
-import { UserProfileBar } from './UserProfileBar';
 
 export type ProviderWorkspaceTab =
   | 'overview'
@@ -53,17 +49,13 @@ interface ProviderWorkspaceScreenProps {
   level: ExamLevel;
   provider: Exclude<ExamProvider, 'telc'>;
   progressMap: Record<string, ExerciseProgress>;
-  currentUser: UserProfile | null;
   visitorSummary: PublicVisitorSummary;
   lang: UiLanguage;
   onChangeLang: (lang: UiLanguage) => void;
   onSaveProgress: (exerciseId: string, score: number, maxScore: number) => void;
   onBackToProviders: () => void;
   onGoHome: () => void;
-  onOpenAuth: () => void;
-  onOpenAdminFolder: () => void;
   onOpenVisitorDetails: () => void;
-  onLogout: () => void;
 }
 
 const TABS: {
@@ -108,17 +100,13 @@ export function ProviderWorkspaceScreen({
   level,
   provider,
   progressMap,
-  currentUser,
   visitorSummary,
   lang,
   onChangeLang,
   onSaveProgress,
   onBackToProviders,
   onGoHome,
-  onOpenAuth,
-  onOpenAdminFolder,
   onOpenVisitorDetails,
-  onLogout,
 }: ProviderWorkspaceScreenProps) {
   const spec = getExamProviderSpec(provider, level);
   const a1Dataset = level === 'A1' ? A1_PROVIDER_TRACKS[provider] : null;
@@ -378,14 +366,6 @@ export function ProviderWorkspaceScreen({
                 <Home className="h-3.5 w-3.5" aria-hidden="true" />
                 <span className="hidden sm:inline">{t(lang, 'home')}</span>
               </button>
-
-              <UserProfileBar
-                currentUser={currentUser}
-                lang={lang}
-                onOpenAuth={onOpenAuth}
-                onOpenAdminFolder={onOpenAdminFolder}
-                onLogout={onLogout}
-              />
             </div>
           </div>
 
@@ -1404,7 +1384,7 @@ export function ProviderWorkspaceScreen({
       <FooterVisitorBar
         variant="light"
         visitorSummary={visitorSummary}
-        isAdmin={currentUser?.role === 'admin'}
+        isAdmin={false}
         onOpenVisitorDetails={onOpenVisitorDetails}
       />
     </div>

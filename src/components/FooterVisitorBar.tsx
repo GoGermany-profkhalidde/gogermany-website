@@ -25,7 +25,7 @@ export function FooterVisitorBar({
           : 'mt-12 border-t border-slate-200 bg-white text-slate-600'
       }
     >
-      <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-4 px-4 pb-24 pt-5 sm:flex-row sm:items-center sm:px-6">
+      <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-4 px-4 py-6 sm:flex-row sm:items-center sm:px-6">
         <div className="text-xs leading-relaxed">
           <p className={isDark ? 'font-semibold text-white' : 'font-semibold text-[#162647]'}>
             GOGERMANY · Deutsch lernen mit Prof. Khalid

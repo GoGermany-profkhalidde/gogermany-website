@@ -2,16 +2,11 @@ import React from 'react';
 import {
   ArrowLeft,
   ArrowRight,
-  FolderLock,
   Globe,
   Home,
-  LogOut,
-  User,
 } from 'lucide-react';
 import { BrandLogo } from '../BrandLogo';
-import { UserProfileBar } from '../UserProfileBar';
 import { t } from '../../utils/i18n';
-import type { UserProfile } from '../../types/account';
 import type { ExamProvider, PrepLevel, UiLanguage } from '../../types/exam';
 import type { PrepWorkspaceTab } from './PrepDashboardScreen';
 
@@ -20,14 +15,10 @@ interface PrepShellHeaderProps {
   provider: ExamProvider;
   activeTab: PrepWorkspaceTab;
   lang: UiLanguage;
-  currentUser: UserProfile | null;
   onChangeLang: (lang: UiLanguage) => void;
   onSelectTab: (tab: PrepWorkspaceTab) => void;
   onBackToProviders: () => void;
   onGoHome: () => void;
-  onOpenAuth: () => void;
-  onOpenAdmin: () => void;
-  onLogout: () => void;
 }
 
 const NAV_TABS: {
@@ -57,14 +48,10 @@ export const PrepShellHeader: React.FC<PrepShellHeaderProps> = ({
   provider,
   activeTab,
   lang,
-  currentUser,
   onChangeLang,
   onSelectTab,
   onBackToProviders,
   onGoHome,
-  onOpenAuth,
-  onOpenAdmin,
-  onLogout,
 }) => {
   const BackIcon = lang === 'ar' ? ArrowRight : ArrowLeft;
   const providerLabel =
@@ -120,15 +107,6 @@ export const PrepShellHeader: React.FC<PrepShellHeaderProps> = ({
             <Home className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">{t(lang, 'home')}</span>
           </button>
-
-          <UserProfileBar
-            currentUser={currentUser}
-            lang={lang}
-            onOpenAuth={onOpenAuth}
-            onOpenAdminFolder={onOpenAdmin}
-            onLogout={onLogout}
-            compact
-          />
         </div>
       </div>
 

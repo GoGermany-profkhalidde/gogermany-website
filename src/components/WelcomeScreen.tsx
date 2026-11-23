@@ -2,13 +2,10 @@ import {
   ArrowLeft,
   ArrowRight,
   Bell,
-  FolderLock,
   Globe,
   Lock,
-  LogOut,
-  User,
 } from 'lucide-react';
-import type { PublicVisitorSummary, UserProfile } from '../types/account';
+import type { PublicVisitorSummary } from '../types/account';
 import type {
   ExamLevel,
   Exercise,
@@ -19,21 +16,16 @@ import { canAccessLevel, computeLevelStats } from '../utils/examLogic';
 import { t } from '../utils/i18n';
 import { BrandLogo, LOGO_SRC } from './BrandLogo';
 import { FooterVisitorBar } from './FooterVisitorBar';
-import { UserProfileBar } from './UserProfileBar';
 
 interface WelcomeScreenProps {
   exercises: Exercise[];
   progressMap: Record<string, ExerciseProgress>;
   unreadNotifications: number;
-  currentUser: UserProfile | null;
   visitorSummary: PublicVisitorSummary;
   lang: UiLanguage;
   onChangeLang: (lang: UiLanguage) => void;
   onToggleNotifications: () => void;
-  onOpenAuth: () => void;
-  onOpenAdminFolder: () => void;
   onOpenVisitorDetails: () => void;
-  onLogout: () => void;
   onOpenLevelProviders: (level: ExamLevel) => void;
   onSelectExtraLevel: (level: ExamLevel) => void;
   lockedLevelNotice?: string | null;
@@ -94,15 +86,11 @@ export function WelcomeScreen({
   exercises,
   progressMap,
   unreadNotifications,
-  currentUser,
   visitorSummary,
   lang,
   onChangeLang,
   onToggleNotifications,
-  onOpenAuth,
-  onOpenAdminFolder,
   onOpenVisitorDetails,
-  onLogout,
   onOpenLevelProviders,
   onSelectExtraLevel,
   lockedLevelNotice,
@@ -125,11 +113,7 @@ export function WelcomeScreen({
               className="hidden items-center gap-5 text-xs font-semibold tracking-wide text-slate-200 lg:flex"
             >
               {LEVEL_META.map((item) => {
-                const locked = !canAccessLevel(
-                  item.level,
-                  Boolean(currentUser),
-                  currentUser?.role
-                );
+                const locked = !canAccessLevel(item.level, false);
                 return (
                   <button
                     key={item.level}
@@ -183,14 +167,6 @@ export function WelcomeScreen({
                   </span>
                 )}
               </button>
-
-              <UserProfileBar
-                currentUser={currentUser}
-                lang={lang}
-                onOpenAuth={onOpenAuth}
-                onOpenAdminFolder={onOpenAdminFolder}
-                onLogout={onLogout}
-              />
             </div>
           </div>
         </header>
@@ -248,13 +224,9 @@ export function WelcomeScreen({
                 {lang === 'ar' ? 'اختر مستواك اللغوي' : 'Sprachniveau wählen'}
               </h2>
               <span className="text-xs font-medium text-slate-300/80 tabular-nums">
-                {currentUser?.role === 'admin'
-                  ? lang === 'ar'
-                    ? `معاينة المدير · متاح للطلاب: A1 فقط · ${exercises.length} وحدة`
-                    : `Admin-Vorschau · Für Schüler nur A1 geöffnet · ${exercises.length} Module`
-                  : lang === 'ar'
-                    ? `A1 مفتوح الآن · A2–C1 غير مفتوحة بعد · ${exercises.length} وحدة`
-                    : `A1 jetzt geöffnet · A2–C1 noch nicht freigeschaltet · ${exercises.length} Module`}
+                {lang === 'ar'
+                  ? `A1 مفتوح الآن · A2–C1 غير مفتوحة بعد · ${exercises.length} وحدة`
+                  : `A1 jetzt geöffnet · A2–C1 noch nicht freigeschaltet · ${exercises.length} Module`}
               </span>
             </div>
 
@@ -294,11 +266,7 @@ export function WelcomeScreen({
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
               {LEVEL_META.map((item) => {
                 const stats = computeLevelStats(exercises, progressMap, item.level);
-                const locked = !canAccessLevel(
-                  item.level,
-                  Boolean(currentUser),
-                  currentUser?.role
-                );
+                const locked = !canAccessLevel(item.level, false);
                 const progressWidth = Math.max(
                   stats.completedCount > 0 ? 4 : 0,
                   stats.completionRate
@@ -411,11 +379,7 @@ export function WelcomeScreen({
               <div className="flex flex-wrap items-center gap-2 shrink-0">
                 {LEVEL_META.map((item) => {
                   const stats = computeLevelStats(exercises, progressMap, item.level);
-                  const locked = !canAccessLevel(
-                    item.level,
-                    Boolean(currentUser),
-                    currentUser?.role
-                  );
+                  const locked = !canAccessLevel(item.level, false);
                   return (
                     <button
                       key={item.level}
@@ -451,7 +415,7 @@ export function WelcomeScreen({
       <FooterVisitorBar
         variant="dark"
         visitorSummary={visitorSummary}
-        isAdmin={currentUser?.role === 'admin'}
+        isAdmin={false}
         onOpenVisitorDetails={onOpenVisitorDetails}
       />
     </div>

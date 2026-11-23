@@ -1,15 +1,24 @@
 {
-  "totalVisits": 3,
+  "totalVisits": 4,
   "totalLogins": 0,
   "uniqueVisitorIds": [
     "vis_6427c579186f40a8",
     "vis_8a4ece260410419c",
-    "vis_ddb7e94c591f41c6"
+    "vis_ddb7e94c591f41c6",
+    "vis_9dabbcd7ea784756"
   ],
   "dailyCounts": {
-    "2026-11-23": 3
+    "2026-11-23": 4
   },
   "events": [
+    {
+      "id": "act_739f61bdbe79",
+      "type": "visit",
+      "visitorId": "vis_9dabbcd7ea784756",
+      "page": "Startseite",
+      "deviceLabel": "Desktop · Chrome",
+      "timestamp": "2026-11-23T10:16:51.778Z"
+    },
     {
       "id": "act_8aeb75ab2cae",
       "type": "visit",

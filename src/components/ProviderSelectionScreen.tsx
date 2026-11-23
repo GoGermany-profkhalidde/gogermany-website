@@ -5,17 +5,14 @@ import {
   BookOpen,
   CheckCircle2,
   Clock,
-  FolderLock,
   Globe,
   Layers,
   Lock,
-  LogOut,
   ShieldCheck,
-  User,
 } from 'lucide-react';
 import { getA1ProviderExerciseIds } from '../data/a1ProviderTracks';
 import { EXAM_PROVIDERS_LIST, getExamProviderSpec } from '../data/examProviders';
-import type { PublicVisitorSummary, UserProfile } from '../types/account';
+import type { PublicVisitorSummary } from '../types/account';
 import type {
   ExamLevel,
   ExamProvider,
@@ -27,13 +24,11 @@ import { canAccessLevel, computeLevelStats } from '../utils/examLogic';
 import { pickText, t } from '../utils/i18n';
 import { BrandLogo } from './BrandLogo';
 import { FooterVisitorBar } from './FooterVisitorBar';
-import { UserProfileBar } from './UserProfileBar';
 
 interface ProviderSelectionScreenProps {
   level: ExamLevel;
   exercises: Exercise[];
   progressMap: Record<string, ExerciseProgress>;
-  currentUser: UserProfile | null;
   visitorSummary: PublicVisitorSummary;
   lang: UiLanguage;
   lockedNotice: string | null;
@@ -42,10 +37,7 @@ interface ProviderSelectionScreenProps {
   onSelectProvider: (level: ExamLevel, provider: ExamProvider) => void;
   onJumpToOpenA1: () => void;
   onBackToLevels: () => void;
-  onOpenAuth: () => void;
-  onOpenAdminFolder: () => void;
   onOpenVisitorDetails: () => void;
-  onLogout: () => void;
 }
 
 const PROVIDER_CARD_META: Record<
@@ -118,7 +110,6 @@ export function ProviderSelectionScreen({
   level,
   exercises,
   progressMap,
-  currentUser,
   visitorSummary,
   lang,
   lockedNotice,
@@ -127,15 +118,12 @@ export function ProviderSelectionScreen({
   onSelectProvider,
   onJumpToOpenA1,
   onBackToLevels,
-  onOpenAuth,
-  onOpenAdminFolder,
   onOpenVisitorDetails,
-  onLogout,
 }: ProviderSelectionScreenProps) {
   const ArrowIcon = lang === 'ar' ? ArrowLeft : ArrowRight;
   const BackIcon = lang === 'ar' ? ArrowRight : ArrowLeft;
-  const locked = !canAccessLevel(level, Boolean(currentUser), currentUser?.role);
-  const isAdminPreview = currentUser?.role === 'admin' && level !== 'A1';
+  const locked = !canAccessLevel(level, false);
+  const isAdminPreview = false;
 
   return (
     <div className="flex min-h-screen flex-col justify-between bg-gradient-to-b from-[#0E1B33] via-[#132240] to-[#0E1A30] text-white">
@@ -172,14 +160,6 @@ export function ProviderSelectionScreen({
                 <Globe className="hidden sm:block h-3.5 w-3.5 text-[#FBBF24]" aria-hidden="true" />
                 <span>{lang === 'de' ? 'العربية' : 'Deutsch'}</span>
               </button>
-
-              <UserProfileBar
-                currentUser={currentUser}
-                lang={lang}
-                onOpenAuth={onOpenAuth}
-                onOpenAdminFolder={onOpenAdminFolder}
-                onLogout={onLogout}
-              />
             </div>
           </div>
         </header>
@@ -455,7 +435,7 @@ export function ProviderSelectionScreen({
       <FooterVisitorBar
         variant="dark"
         visitorSummary={visitorSummary}
-        isAdmin={currentUser?.role === 'admin'}
+        isAdmin={false}
         onOpenVisitorDetails={onOpenVisitorDetails}
       />
     </div>

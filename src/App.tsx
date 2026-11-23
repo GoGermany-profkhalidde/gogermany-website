@@ -1,11 +1,6 @@
-import { getRedirectResult, onAuthStateChanged, signOut } from 'firebase/auth';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { AdminFolderScreen, type AdminFolderTab } from './components/AdminFolderScreen';
-import { AuthModal } from './components/AuthModal';
-import { auth } from './firebase';
+import { useEffect, useRef, useState } from 'react';
 import { CatalogScreen } from './components/CatalogScreen';
 import { FooterVisitorBar } from './components/FooterVisitorBar';
-import { GoGermanyAssistant } from './components/GoGermanyAssistant';
 import { NotificationPopover } from './components/NotificationPopover';
 import { ProviderSelectionScreen } from './components/ProviderSelectionScreen';
 import { ProviderWorkspaceScreen } from './components/ProviderWorkspaceScreen';
@@ -38,7 +33,6 @@ import { INITIAL_NOTIFICATIONS } from './data/categories';
 import { ALL_EXERCISES } from './data/exercises';
 import type {
   PublicVisitorSummary,
-  UserProfile,
   WritingDraftEntry,
 } from './types/account';
 import type {
@@ -60,12 +54,6 @@ import {
   fetchPublishedLessons,
   recordWebsiteVisit,
 } from './utils/apiClient';
-import { mapFirebaseAuthError } from './utils/firebaseAuthHelpers';
-import {
-  ensureFirestoreUserDocument,
-  syncFirestoreUserProgress,
-  type HydratedFirebaseSession,
-} from './utils/firebaseUserService';
 import {
   canAccessLevel,
   isLevelReleased,
@@ -76,10 +64,6 @@ import {
   pickNextExerciseInPool,
   type DynamicTextCategory,
 } from './utils/exerciseVariants';
-import {
-  buildAssistantStudentSummary,
-  computePrepDashboardAnalytics,
-} from './utils/prepAnalytics';
 
 const PROGRESS_STORAGE_KEY = 'telc-pruefungen-progress-v1';
 const NOTIF_STORAGE_KEY = 'telc-pruefungen-notifications-v1';
@@ -94,8 +78,7 @@ type ViewState =
   | { view: 'provider-workspace'; level: ExamLevel; provider: Exclude<ExamProvider, 'telc'> }
   | { view: 'prep'; level: PrepLevel; tab: PrepWorkspaceTab }
   | { view: 'catalog'; level: ExamLevel }
-  | { view: 'exercise'; level: ExamLevel; exerciseId: string }
-  | { view: 'admin' };
+  | { view: 'exercise'; level: ExamLevel; exerciseId: string };
 
 function isExamLevel(val: string | null): val is ExamLevel {
   return val === 'A1' || val === 'A2' || val === 'B1' || val === 'B2' || val === 'C1';
@@ -149,8 +132,6 @@ export default function App() {
     }
   });
 
-  // Firebase Auth + Firestore user session (persisted via onAuthStateChanged)
-  const [currentUser, setCurrentUser] = useState<UserProfile | null>(null);
   const [serverDrafts, setServerDrafts] = useState<Record<string, WritingDraftEntry>>({});
   const [vocabMastery, setVocabMastery] = useState<Record<string, VocabMasteryRecord>>(() => {
     try {
@@ -165,23 +146,12 @@ export default function App() {
   const [simulationHistory, setSimulationHistory] = useState<ExamSimulationRecord[]>([]);
   const [assignments, setAssignments] = useState<StudentAssignment[]>([]);
   const [customLessons, setCustomLessons] = useState<CustomLessonRecord[]>([]);
-
-  const [authModalOpen, setAuthModalOpen] = useState<boolean>(false);
-  const [authInitError, setAuthInitError] = useState<string | null>(null);
-  const [pendingLevelNav, setPendingLevelNav] = useState<{
-    level: ExamLevel;
-    extraOnly: boolean;
-    preferPrep?: boolean;
-  } | null>(null);
-  const [authPromptMessage, setAuthPromptMessage] = useState<string | null>(null);
-  const hydratedUidRef = useRef<string | null>(null);
   const [lockedLevelNotice, setLockedLevelNotice] = useState<string | null>(() => {
     const requested = getInitialRequestedLevel();
     return requested && !isLevelReleased(requested)
       ? `Niveau ${requested} ist noch nicht freigeschaltet. Aktuell ist der Lernbereich A1 vollständig für dich geöffnet.`
       : null;
   });
-  const [adminInitialTab, setAdminInitialTab] = useState<AdminFolderTab>('students');
   const [visitorSummary, setVisitorSummary] = useState<PublicVisitorSummary>({
     totalVisits: 0,
     uniqueVisitors: 0,
@@ -317,153 +287,19 @@ export default function App() {
       .catch(() => {});
   }, []);
 
-  const applyHydratedSession = (
-    session: HydratedFirebaseSession,
-    options?: { navigateAfterSignIn?: boolean }
-  ) => {
-    hydratedUidRef.current = session.user.id;
-    setCurrentUser(session.user);
-    setProgressMap((prev) => ({ ...prev, ...(session.progressMap ?? {}) }));
-    setServerDrafts(session.writingDrafts ?? {});
-    setVocabMastery((prev) => ({ ...prev, ...(session.vocabMastery ?? {}) }));
-    setWritingEvaluations(session.writingEvaluations ?? []);
-    setSpeakingEvaluations(session.speakingEvaluations ?? []);
-    setSimulationHistory(session.simulationHistory ?? []);
-    setAssignments(session.assignments ?? []);
-    if (session.user.preferredProvider) {
-      setPreferredProvider(session.user.preferredProvider);
-    }
-    if (session.user.uiLanguage) {
-      setUiLang(session.user.uiLanguage);
-    }
-
-    if (!options?.navigateAfterSignIn) {
-      return;
-    }
-
-    const pending = pendingLevelNav;
-    setPendingLevelNav(null);
-    setAuthPromptMessage(null);
-    setAuthInitError(null);
-
-    if (pending && canAccessLevel(pending.level, true, session.user.role)) {
-      if (pending.preferPrep && (pending.level === 'B1' || pending.level === 'B2')) {
-        setRoute({ view: 'prep', level: pending.level, tab: 'dashboard' });
-      } else {
-        setSelectedCategory('alle');
-        setSearchQuery('');
-        setOnlyExtra(pending.extraOnly);
-        setRoute({ view: 'catalog', level: pending.level });
-      }
-    } else if (
-      session.user.role === 'student' &&
-      (session.user.targetLevel === 'B1' || session.user.targetLevel === 'B2') &&
-      canAccessLevel(session.user.targetLevel, true, session.user.role)
-    ) {
-      setRoute({ view: 'prep', level: session.user.targetLevel, tab: 'dashboard' });
-    }
-  };
-
-  // Persist Firebase Google Auth session across page reloads & handle redirect fallback
-  useEffect(() => {
-    let active = true;
-
-    void getRedirectResult(auth).catch((err) => {
-      if (!active) return;
-      const mapped = mapFirebaseAuthError(err);
-      setAuthInitError(mapped.message);
-      setAuthModalOpen(true);
-    });
-
-    const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
-      if (!active) return;
-      if (!firebaseUser) {
-        hydratedUidRef.current = null;
-        setCurrentUser(null);
-        setServerDrafts({});
-        setWritingEvaluations([]);
-        setSpeakingEvaluations([]);
-        setSimulationHistory([]);
-        setAssignments([]);
-        return;
-      }
-
-      if (hydratedUidRef.current === firebaseUser.uid) {
-        return;
-      }
-
-      void ensureFirestoreUserDocument(firebaseUser, progressMapRef.current)
-        .then((session) => {
-          if (!active) return;
-          applyHydratedSession(session, { navigateAfterSignIn: false });
-        })
-        .catch((err) => {
-          if (!active) return;
-          const mapped = mapFirebaseAuthError(err);
-          setAuthInitError(mapped.message);
-        });
-    });
-
-    return () => {
-      active = false;
-      unsubscribe();
-    };
-  }, []);
-
   const handleChangeLang = (nextLang: UiLanguage) => {
     setUiLang(nextLang);
-    if (currentUser) {
-      void syncFirestoreUserProgress(currentUser.id, { uiLanguage: nextLang }).catch(() => {});
-    }
   };
 
   const handleChangeProvider = (nextProvider: ExamProvider) => {
     setPreferredProvider(nextProvider);
-    if (currentUser) {
-      void syncFirestoreUserProgress(currentUser.id, { preferredProvider: nextProvider }).catch(
-        () => {}
-      );
-    }
   };
 
   const handleMarkAllRead = () => {
     setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
   };
 
-  const handleOpenVisitorDetails = () => {
-    if (currentUser?.role === 'admin') {
-      setAdminInitialTab('activity');
-      setRoute({ view: 'admin' });
-    }
-  };
-
-  const handleAuthenticated = (session: HydratedFirebaseSession) => {
-    applyHydratedSession(session, { navigateAfterSignIn: true });
-  };
-
-  const handleLogout = () => {
-    hydratedUidRef.current = null;
-    void signOut(auth).catch(() => {});
-    setCurrentUser(null);
-    setServerDrafts({});
-    setWritingEvaluations([]);
-    setSpeakingEvaluations([]);
-    setSimulationHistory([]);
-    setAssignments([]);
-    setPendingLevelNav(null);
-    setAuthPromptMessage(null);
-    setAuthInitError(null);
-    if (
-      route.view === 'admin' ||
-      route.view === 'prep' ||
-      ((route.view === 'catalog' ||
-        route.view === 'exercise' ||
-        route.view === 'provider-workspace') &&
-        !canAccessLevel(route.level, false))
-    ) {
-      setRoute({ view: 'welcome' });
-    }
-  };
+  const handleOpenVisitorDetails = () => {};
 
   const showLockedLevelFeedback = (level: ExamLevel) => {
     setLockedLevelNotice(
@@ -479,7 +315,7 @@ export default function App() {
   };
 
   const handleSelectProviderFromStep2 = (level: ExamLevel, provider: ExamProvider) => {
-    if (!canAccessLevel(level, Boolean(currentUser), currentUser?.role)) {
+    if (!canAccessLevel(level, false)) {
       showLockedLevelFeedback(level);
       return;
     }
@@ -500,7 +336,7 @@ export default function App() {
   };
 
   const handleSelectLevel = (level: ExamLevel, extraOnly = false) => {
-    if (!canAccessLevel(level, Boolean(currentUser), currentUser?.role)) {
+    if (!canAccessLevel(level, false)) {
       showLockedLevelFeedback(level);
       return;
     }
@@ -539,7 +375,7 @@ export default function App() {
   };
 
   const handleSelectExercise = (exercise: Exercise) => {
-    if (!canAccessLevel(exercise.level, Boolean(currentUser), currentUser?.role)) {
+    if (!canAccessLevel(exercise.level, false)) {
       showLockedLevelFeedback(exercise.level);
       return;
     }
@@ -611,7 +447,7 @@ export default function App() {
     level: ExamLevel,
     category: DynamicTextCategory
   ) => {
-    if (!canAccessLevel(level, Boolean(currentUser), currentUser?.role)) {
+    if (!canAccessLevel(level, false)) {
       showLockedLevelFeedback(level);
       return;
     }
@@ -654,12 +490,6 @@ export default function App() {
       [exerciseId]: entry,
     };
     setProgressMap(nextMap);
-
-    if (currentUser) {
-      void syncFirestoreUserProgress(currentUser.id, {
-        progressMap: nextMap,
-      }).catch(() => {});
-    }
   };
 
   const handleSaveWritingDraft = (exerciseId: string, text: string) => {
@@ -668,11 +498,6 @@ export default function App() {
       [exerciseId]: { exerciseId, text, updatedAt: new Date().toISOString() },
     };
     setServerDrafts(nextDrafts);
-    if (currentUser) {
-      void syncFirestoreUserProgress(currentUser.id, {
-        writingDrafts: nextDrafts,
-      }).catch(() => {});
-    }
   };
 
   const handleUpdateVocabMastery = (
@@ -688,43 +513,23 @@ export default function App() {
     };
     const nextMastery = { ...vocabMastery, [wordId]: nextEntry };
     setVocabMastery(nextMastery);
-    if (currentUser) {
-      void syncFirestoreUserProgress(currentUser.id, {
-        vocabMastery: nextMastery,
-      }).catch(() => {});
-    }
   };
 
   const handleWritingEvaluationComplete = (ev: WritingAiEvaluation) => {
     const nextEvaluations = [ev, ...writingEvaluations.filter((x) => x.id !== ev.id)].slice(0, 30);
     setWritingEvaluations(nextEvaluations);
     handleSaveProgress(ev.taskId, ev.estimatedPercentage, 100);
-    if (currentUser) {
-      void syncFirestoreUserProgress(currentUser.id, {
-        writingEvaluations: nextEvaluations,
-      }).catch(() => {});
-    }
   };
 
   const handleSpeakingFeedbackComplete = (fb: SpeakingAiFeedback) => {
     const nextFeedback = [fb, ...speakingEvaluations.filter((x) => x.id !== fb.id)].slice(0, 30);
     setSpeakingEvaluations(nextFeedback);
     handleSaveProgress(fb.taskId, fb.estimatedPercentage, 100);
-    if (currentUser) {
-      void syncFirestoreUserProgress(currentUser.id, {
-        speakingEvaluations: nextFeedback,
-      }).catch(() => {});
-    }
   };
 
   const handleSaveSimulation = (record: ExamSimulationRecord) => {
     const nextSims = [record, ...simulationHistory].slice(0, 40);
     setSimulationHistory(nextSims);
-    if (currentUser) {
-      void syncFirestoreUserProgress(currentUser.id, {
-        simulationHistory: nextSims,
-      }).catch(() => {});
-    }
   };
 
   const handleUpdateAssignmentStatus = (
@@ -741,11 +546,6 @@ export default function App() {
         : a
     );
     setAssignments(nextAssignments);
-    if (currentUser) {
-      void syncFirestoreUserProgress(currentUser.id, {
-        assignments: nextAssignments,
-      }).catch(() => {});
-    }
   };
 
   const activeExercise =
@@ -753,68 +553,8 @@ export default function App() {
       ? ALL_EXERCISES.find((e) => e.id === route.exerciseId)
       : undefined;
 
-  // Build personalized assistant context from active B1/B2 dashboard state
-  const assistantContext = useMemo(() => {
-    if (route.view === 'prep') {
-      const analytics = computePrepDashboardAnalytics({
-        level: route.level,
-        provider: preferredProvider,
-        allExercises: ALL_EXERCISES,
-        progressMap,
-        vocabMastery,
-        writingEvaluations,
-        speakingEvaluations,
-        simulationHistory,
-        assignments,
-      });
-      return {
-        level: route.level,
-        provider: preferredProvider,
-        category: route.tab,
-        studentSummary: buildAssistantStudentSummary(analytics),
-      };
-    }
-    if (route.view === 'exercise' && activeExercise) {
-      return {
-        level: activeExercise.level,
-        provider: preferredProvider,
-        category: activeExercise.category,
-        exerciseTitle: activeExercise.title,
-      };
-    }
-    if (route.view === 'provider-workspace') {
-      return {
-        level: route.level,
-        provider: route.provider,
-      };
-    }
-    if (route.view === 'provider-select') {
-      return {
-        level: route.level,
-        provider: preferredProvider,
-      };
-    }
-    if (route.view === 'catalog') {
-      return {
-        level: route.level,
-        provider: 'telc' as ExamProvider,
-      };
-    }
-    return undefined;
-  }, [
-    route,
-    preferredProvider,
-    progressMap,
-    vocabMastery,
-    writingEvaluations,
-    speakingEvaluations,
-    simulationHistory,
-    assignments,
-    activeExercise,
-  ]);
-
   const openClassicCategory = (level: PrepLevel, category?: string) => {
-    if (!canAccessLevel(level, Boolean(currentUser), currentUser?.role)) {
+    if (!canAccessLevel(level, false)) {
       showLockedLevelFeedback(level);
       return;
     }
@@ -834,38 +574,12 @@ export default function App() {
         onSelectLevel={(lvl) => handleOpenLevelProviders(lvl)}
       />
 
-      <AuthModal
-        open={authModalOpen}
-        accessPrompt={authPromptMessage}
-        initialError={authInitError}
-        localProgressMap={progressMap}
-        onClose={() => {
-          setAuthModalOpen(false);
-          setPendingLevelNav(null);
-          setAuthPromptMessage(null);
-          setAuthInitError(null);
-        }}
-        onAuthenticated={handleAuthenticated}
-      />
-
-      {route.view === 'admin' && currentUser?.role === 'admin' && (
-        <AdminFolderScreen
-          adminEmail={currentUser.email}
-          adminName={currentUser.fullName}
-          adminPhotoURL={currentUser.photoURL}
-          initialTab={adminInitialTab}
-          onBackHome={() => setRoute({ view: 'welcome' })}
-          onLogout={handleLogout}
-        />
-      )}
-
       {/* Step 2: Provider Selection Page (telc, Goethe-Zertifikat, ÖSD) for A1–C1 */}
       {route.view === 'provider-select' && (
         <ProviderSelectionScreen
           level={route.level}
           exercises={ALL_EXERCISES}
           progressMap={progressMap}
-          currentUser={currentUser}
           visitorSummary={visitorSummary}
           lang={uiLang}
           lockedNotice={lockedLevelNotice}
@@ -877,53 +591,30 @@ export default function App() {
             setLockedLevelNotice(null);
             setRoute({ view: 'welcome' });
           }}
-          onOpenAuth={() => {
-            setPendingLevelNav(null);
-            setAuthPromptMessage(null);
-            setAuthInitError(null);
-            setAuthModalOpen(true);
-          }}
-          onOpenAdminFolder={() => {
-            setAdminInitialTab('students');
-            setRoute({ view: 'admin' });
-          }}
           onOpenVisitorDetails={handleOpenVisitorDetails}
-          onLogout={handleLogout}
         />
       )}
 
-      {/* Step 3: Dedicated Goethe-Zertifikat / ÖSD Workspace (A1 Open; A2/C1 Admin Preview) */}
+      {/* Step 3: Dedicated Goethe-Zertifikat / ÖSD Workspace */}
       {route.view === 'provider-workspace' &&
-        canAccessLevel(route.level, Boolean(currentUser), currentUser?.role) && (
+        canAccessLevel(route.level, false) && (
           <ProviderWorkspaceScreen
             level={route.level}
             provider={route.provider}
             progressMap={progressMap}
-            currentUser={currentUser}
             visitorSummary={visitorSummary}
             lang={uiLang}
             onChangeLang={handleChangeLang}
             onSaveProgress={handleSaveProgress}
             onBackToProviders={() => handleOpenLevelProviders(route.level)}
             onGoHome={() => setRoute({ view: 'welcome' })}
-            onOpenAuth={() => {
-              setPendingLevelNav(null);
-              setAuthPromptMessage(null);
-              setAuthInitError(null);
-              setAuthModalOpen(true);
-            }}
-            onOpenAdminFolder={() => {
-              setAdminInitialTab('students');
-              setRoute({ view: 'admin' });
-            }}
             onOpenVisitorDetails={handleOpenVisitorDetails}
-            onLogout={handleLogout}
           />
         )}
 
       {/* B1 & B2 Comprehensive Prüfungsvorbereitung Workspace (Strictly Separate B1 / B2) */}
       {route.view === 'prep' &&
-        canAccessLevel(route.level, Boolean(currentUser), currentUser?.role) && (
+        canAccessLevel(route.level, false) && (
           <div className="min-h-screen flex flex-col justify-between bg-[#F8FAFC] text-slate-900">
             <div>
               <PrepShellHeader
@@ -931,22 +622,10 @@ export default function App() {
                 provider={preferredProvider}
                 activeTab={route.tab}
                 lang={uiLang}
-                currentUser={currentUser}
                 onChangeLang={handleChangeLang}
                 onSelectTab={(tab) => setRoute({ view: 'prep', level: route.level, tab })}
                 onBackToProviders={() => handleOpenLevelProviders(route.level)}
                 onGoHome={() => setRoute({ view: 'welcome' })}
-                onOpenAuth={() => {
-                  setPendingLevelNav(null);
-                  setAuthPromptMessage(null);
-                  setAuthInitError(null);
-                  setAuthModalOpen(true);
-                }}
-                onOpenAdmin={() => {
-                  setAdminInitialTab('students');
-                  setRoute({ view: 'admin' });
-                }}
-                onLogout={handleLogout}
               />
 
               <main className="pb-16">
@@ -955,7 +634,7 @@ export default function App() {
                   level={route.level}
                   provider={preferredProvider}
                   lang={uiLang}
-                  studentName={currentUser?.fullName}
+                  studentName={undefined}
                   allExercises={ALL_EXERCISES}
                   progressMap={progressMap}
                   vocabMastery={vocabMastery}
@@ -1093,7 +772,7 @@ export default function App() {
             <FooterVisitorBar
               variant="light"
               visitorSummary={visitorSummary}
-              isAdmin={currentUser?.role === 'admin'}
+              isAdmin={false}
               onOpenVisitorDetails={handleOpenVisitorDetails}
             />
           </div>
@@ -1104,28 +783,16 @@ export default function App() {
           route.view === 'catalog' ||
           route.view === 'exercise' ||
           route.view === 'provider-workspace') &&
-          !canAccessLevel(route.level, Boolean(currentUser), currentUser?.role))) && (
+          !canAccessLevel(route.level, false))) && (
         <WelcomeScreen
           exercises={ALL_EXERCISES}
           progressMap={progressMap}
           unreadNotifications={unreadCount}
-          currentUser={currentUser}
           visitorSummary={visitorSummary}
           lang={uiLang}
           onChangeLang={handleChangeLang}
           onToggleNotifications={() => setNotifOpen((o) => !o)}
-          onOpenAuth={() => {
-            setPendingLevelNav(null);
-            setAuthPromptMessage(null);
-            setAuthInitError(null);
-            setAuthModalOpen(true);
-          }}
-          onOpenAdminFolder={() => {
-            setAdminInitialTab('students');
-            setRoute({ view: 'admin' });
-          }}
           onOpenVisitorDetails={handleOpenVisitorDetails}
-          onLogout={handleLogout}
           onOpenLevelProviders={handleOpenLevelProviders}
           onSelectExtraLevel={(lvl) => handleSelectLevel(lvl, true)}
           lockedLevelNotice={lockedLevelNotice}
@@ -1134,7 +801,7 @@ export default function App() {
       )}
 
       {route.view === 'catalog' &&
-        canAccessLevel(route.level, Boolean(currentUser), currentUser?.role) && (
+        canAccessLevel(route.level, false) && (
           <CatalogScreen
             level={route.level}
             exercises={ALL_EXERCISES}
@@ -1142,7 +809,6 @@ export default function App() {
             selectedCategory={selectedCategory}
             searchQuery={searchQuery}
             onlyExtra={onlyExtra}
-            currentUser={currentUser}
             visitorSummary={visitorSummary}
             onChangeLevel={(lvl) => handleSelectLevel(lvl, onlyExtra)}
             onChangeCategory={setSelectedCategory}
@@ -1150,18 +816,7 @@ export default function App() {
             onToggleOnlyExtra={setOnlyExtra}
             onSelectExercise={handleSelectExercise}
             onStartRandomCategory={handleStartRandomCategory}
-            onOpenAuth={() => {
-              setPendingLevelNav(null);
-              setAuthPromptMessage(null);
-              setAuthInitError(null);
-              setAuthModalOpen(true);
-            }}
-            onOpenAdminFolder={() => {
-              setAdminInitialTab('students');
-              setRoute({ view: 'admin' });
-            }}
             onOpenVisitorDetails={handleOpenVisitorDetails}
-            onLogout={handleLogout}
             onBackToProviders={() => handleOpenLevelProviders(route.level)}
             onGoHome={() =>
               route.level === 'B1' || route.level === 'B2'
@@ -1175,7 +830,7 @@ export default function App() {
 
       {route.view === 'exercise' &&
         activeExercise &&
-        canAccessLevel(activeExercise.level, Boolean(currentUser), currentUser?.role) && (
+        canAccessLevel(activeExercise.level, false) && (
           <>
             {activeExercise.category === 'lesen-1' && (
               <LesenTeil1View
@@ -1314,15 +969,11 @@ export default function App() {
             <FooterVisitorBar
               variant="light"
               visitorSummary={visitorSummary}
-              isAdmin={currentUser?.role === 'admin'}
+              isAdmin={false}
               onOpenVisitorDetails={handleOpenVisitorDetails}
             />
           </>
         )}
-
-      {route.view !== 'admin' && (
-        <GoGermanyAssistant pageContext={assistantContext} authToken={null} />
-      )}
     </>
   );
 }

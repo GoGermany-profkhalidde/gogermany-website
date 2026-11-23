@@ -4,7 +4,6 @@ import {
   Check,
   ClipboardCheck,
   FileText,
-  FolderLock,
   Headphones,
   Layers,
   Lightbulb,
@@ -13,10 +12,9 @@ import {
   MessageSquare,
   Search,
   Shuffle,
-  User,
 } from 'lucide-react';
 import { CATEGORY_META } from '../data/categories';
-import type { PublicVisitorSummary, UserProfile } from '../types/account';
+import type { PublicVisitorSummary } from '../types/account';
 import type {
   ExamLevel,
   Exercise,
@@ -34,7 +32,6 @@ import {
 } from '../utils/exerciseVariants';
 import { BrandLogo } from './BrandLogo';
 import { FooterVisitorBar } from './FooterVisitorBar';
-import { UserProfileBar } from './UserProfileBar';
 
 interface CatalogScreenProps {
   level: ExamLevel;
@@ -43,7 +40,6 @@ interface CatalogScreenProps {
   selectedCategory: CategoryFilter;
   searchQuery: string;
   onlyExtra: boolean;
-  currentUser: UserProfile | null;
   visitorSummary: PublicVisitorSummary;
   onChangeLevel: (level: ExamLevel) => void;
   onChangeCategory: (category: CategoryFilter) => void;
@@ -51,10 +47,7 @@ interface CatalogScreenProps {
   onToggleOnlyExtra: (next: boolean) => void;
   onSelectExercise: (exercise: Exercise) => void;
   onStartRandomCategory: (level: ExamLevel, category: DynamicTextCategory) => void;
-  onOpenAuth: () => void;
-  onOpenAdminFolder: () => void;
   onOpenVisitorDetails: () => void;
-  onLogout: () => void;
   onBackToProviders?: () => void;
   onGoHome: () => void;
   lockedLevelNotice?: string | null;
@@ -70,7 +63,6 @@ export function CatalogScreen({
   selectedCategory,
   searchQuery,
   onlyExtra,
-  currentUser,
   visitorSummary,
   onChangeLevel,
   onChangeCategory,
@@ -78,10 +70,7 @@ export function CatalogScreen({
   onToggleOnlyExtra,
   onSelectExercise,
   onStartRandomCategory,
-  onOpenAuth,
-  onOpenAdminFolder,
   onOpenVisitorDetails,
-  onLogout,
   onBackToProviders,
   onGoHome,
   lockedLevelNotice,
@@ -179,13 +168,6 @@ export function CatalogScreen({
           </nav>
 
           <div className="flex items-center gap-2 shrink-0">
-            <UserProfileBar
-              currentUser={currentUser}
-              onOpenAuth={onOpenAuth}
-              onOpenAdminFolder={onOpenAdminFolder}
-              onLogout={onLogout}
-              compact
-            />
             {onBackToProviders && (
               <button
                 type="button"
@@ -265,11 +247,7 @@ export function CatalogScreen({
                   className="inline-flex w-fit items-center gap-1 rounded-lg bg-slate-100 p-1"
                 >
                   {LEVELS.map((lvl) => {
-                    const locked = !canAccessLevel(
-                      lvl,
-                      Boolean(currentUser),
-                      currentUser?.role
-                    );
+                    const locked = !canAccessLevel(lvl, false);
                     return (
                       <button
                         key={lvl}
@@ -757,7 +735,7 @@ export function CatalogScreen({
       <FooterVisitorBar
         variant="light"
         visitorSummary={visitorSummary}
-        isAdmin={currentUser?.role === 'admin'}
+        isAdmin={false}
         onOpenVisitorDetails={onOpenVisitorDetails}
       />
     </div>
