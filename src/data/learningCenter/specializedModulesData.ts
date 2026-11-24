@@ -3,6 +3,11 @@ import type {
   ErrorCorrectionExercise,
   SpecializedModuleEntry,
 } from '../../types/learningCenter';
+import {
+  RICH_DIALOGUE_ROLEPLAYS,
+  RICH_ERROR_CORRECTIONS,
+  RICH_SPECIALIZED_MODULES,
+} from './richTopicsExpansionData';
 
 /**
  * Umfangreiche, didaktisch strukturierte Lernmodule für Alltag in Deutschland,
@@ -515,6 +520,7 @@ export const SPECIALIZED_MODULE_ENTRIES: SpecializedModuleEntry[] = [
       },
     ],
   },
+  ...RICH_SPECIALIZED_MODULES,
 ];
 
 // ===================== 19. DIALOGE UND ROLLENSPIELE (A1–C2) =====================
@@ -692,6 +698,7 @@ export const DIALOGUE_ROLEPLAY_ITEMS: DialogueRoleplayItem[] = [
       },
     ],
   },
+  ...RICH_DIALOGUE_ROLEPLAYS,
 ];
 
 // ===================== 24. FEHLERKORREKTUR-TRAINER (A1–C2) =====================
@@ -836,4 +843,5 @@ export const ERROR_CORRECTION_EXERCISES: ErrorCorrectionExercise[] = [
     explanationAr: 'يتطلب ungeachtet حالة Genitiv (der heftigen Kritik)، والفعل الثابت هو in Betracht ziehen (ماضيه zog).',
     explanationDarija: 'بعد ungeachtet خاص Genitiv (der heftigen Kritik)، والتعبير الثابت هو in Betracht ziehen ماشي nehmen.',
   },
+  ...RICH_ERROR_CORRECTIONS,
 ];

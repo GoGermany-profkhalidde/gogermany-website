@@ -78,6 +78,14 @@
           "type": "array",
           "description": "CEFR levels (A1–C2) explicitly unlocked by the Admin for this learner (max 6 entries)."
         },
+        "allowLearningCenter": {
+          "type": "boolean",
+          "description": "Whether the Admin (Prof. Khalid) has confirmed and unlocked the Deutsch-Lernzentrum for this learner."
+        },
+        "allowExamCenter": {
+          "type": "boolean",
+          "description": "Whether the Admin (Prof. Khalid) has confirmed and unlocked the Prüfungszentrum A1–C2 for this learner."
+        },
         "notes": {
           "type": "string",
           "maxLength": 4000,

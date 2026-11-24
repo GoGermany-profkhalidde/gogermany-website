@@ -1,5 +1,5 @@
 {
-  "totalVisits": 36,
+  "totalVisits": 42,
   "totalLogins": 0,
   "uniqueVisitorIds": [
     "vis_6427c579186f40a8",
@@ -33,13 +33,63 @@
     "vis_7eea12e5329d46a4",
     "vis_2ef4de4316b34e39",
     "vis_8092e642711146d8",
-    "vis_d31885ddd6d246e8"
+    "vis_d31885ddd6d246e8",
+    "vis_0bc0f15fe2bd4948",
+    "vis_6767118e56fd47b0"
   ],
   "dailyCounts": {
     "2026-11-23": 21,
-    "2026-11-24": 15
+    "2026-11-24": 21
   },
   "events": [
+    {
+      "id": "act_8ba828dcb802",
+      "type": "visit",
+      "visitorId": "vis_6767118e56fd47b0",
+      "page": "Startseite",
+      "deviceLabel": "Desktop · Chrome",
+      "timestamp": "2026-11-24T15:43:27.501Z"
+    },
+    {
+      "id": "act_2aaa21f1a644",
+      "type": "visit",
+      "visitorId": "vis_6767118e56fd47b0",
+      "page": "Startseite",
+      "deviceLabel": "Desktop · Chrome",
+      "timestamp": "2026-11-24T15:43:26.722Z"
+    },
+    {
+      "id": "act_5ca248b5ab99",
+      "type": "visit",
+      "visitorId": "vis_6767118e56fd47b0",
+      "page": "Startseite",
+      "deviceLabel": "Desktop · Chrome",
+      "timestamp": "2026-11-24T15:43:25.587Z"
+    },
+    {
+      "id": "act_f31d9d8a20ea",
+      "type": "visit",
+      "visitorId": "vis_6767118e56fd47b0",
+      "page": "Startseite",
+      "deviceLabel": "Desktop · Chrome",
+      "timestamp": "2026-11-24T15:43:21.768Z"
+    },
+    {
+      "id": "act_3b6b1797678c",
+      "type": "visit",
+      "visitorId": "vis_0bc0f15fe2bd4948",
+      "page": "Startseite",
+      "deviceLabel": "Desktop · Chrome",
+      "timestamp": "2026-11-24T15:42:24.221Z"
+    },
+    {
+      "id": "act_9545c47b8871",
+      "type": "visit",
+      "visitorId": "vis_0bc0f15fe2bd4948",
+      "page": "Startseite",
+      "deviceLabel": "Desktop · Chrome",
+      "timestamp": "2026-11-24T15:42:20.405Z"
+    },
     {
       "id": "act_218f0d4bb126",
       "type": "visit",

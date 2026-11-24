@@ -133,6 +133,8 @@ export function AdminFolderScreen({
   const [editLevel, setEditLevel] = useState<ExamLevel>('A1');
   const [editStatus, setEditStatus] = useState<AccountStatus>('active');
   const [editAllowedLevels, setEditAllowedLevels] = useState<LanguageLevelCode[]>([]);
+  const [editAllowLearningCenter, setEditAllowLearningCenter] = useState<boolean>(false);
+  const [editAllowExamCenter, setEditAllowExamCenter] = useState<boolean>(false);
   const [editNotes, setEditNotes] = useState('');
   const [editProgress, setEditProgress] = useState<Record<string, ExerciseProgress>>({});
 
@@ -215,6 +217,16 @@ export function AdminFolderScreen({
           setEditLevel(student.targetLevel);
           setEditStatus(student.status);
           setEditAllowedLevels(student.allowedLevels ?? []);
+          setEditAllowLearningCenter(
+            typeof student.allowLearningCenter === 'boolean'
+              ? student.allowLearningCenter
+              : student.status === 'active'
+          );
+          setEditAllowExamCenter(
+            typeof student.allowExamCenter === 'boolean'
+              ? student.allowExamCenter
+              : student.status === 'active'
+          );
           setEditNotes(student.notes);
           setEditProgress(student.progressMap);
         }
@@ -264,11 +276,14 @@ export function AdminFolderScreen({
     setError(null);
     setFeedback(null);
     try {
+      const isActivating = editStatus === 'active';
       const updated = await updateFirestoreStudentByDozent(detail.id, {
         fullName: editName,
         targetLevel: editLevel,
         status: editStatus,
-        allowedLevels: editStatus === 'active' ? editAllowedLevels : [],
+        allowedLevels: isActivating ? editAllowedLevels : [],
+        allowLearningCenter: isActivating ? editAllowLearningCenter : false,
+        allowExamCenter: isActivating ? editAllowExamCenter : false,
         notes: editNotes,
         progressMap: editProgress,
       });
@@ -276,8 +291,10 @@ export function AdminFolderScreen({
         setDetail(updated);
         setEditStatus(updated.status);
         setEditAllowedLevels(updated.allowedLevels ?? []);
+        setEditAllowLearningCenter(Boolean(updated.allowLearningCenter));
+        setEditAllowExamCenter(Boolean(updated.allowExamCenter));
       }
-      setFeedback('Teilnehmerakte & Sprachniveau-Freigaben in Firestore gespeichert.');
+      setFeedback('Teilnehmerakte, Zentren- & Sprachniveau-Freigaben in Firestore gespeichert.');
       await loadList();
     } catch (err) {
       setError(
@@ -301,20 +318,25 @@ export function AdminFolderScreen({
       const resolvedLevels =
         nextAllowedLevels ??
         (nextStatus === 'active' ? [...ALL_CEFR_LEVELS] : []);
+      const allowCenters = nextStatus === 'active';
       const updated = await updateFirestoreStudentByDozent(studentId, {
         status: nextStatus,
         allowedLevels: resolvedLevels,
+        allowLearningCenter: allowCenters,
+        allowExamCenter: allowCenters,
       });
       if (updated && detail?.id === studentId) {
         setDetail(updated);
         setEditStatus(updated.status);
         setEditAllowedLevels(updated.allowedLevels ?? []);
+        setEditAllowLearningCenter(Boolean(updated.allowLearningCenter));
+        setEditAllowExamCenter(Boolean(updated.allowExamCenter));
       }
       setFeedback(
         nextStatus === 'active'
-          ? `Registrierung von ${studentName} wurde bestätigt (${resolvedLevels.length > 0 ? resolvedLevels.join(', ') : 'keine Niveaus'} freigegeben).`
+          ? `Registrierung von ${studentName} wurde bestätigt (Lernzentrum, Prüfungszentrum & ${resolvedLevels.length > 0 ? resolvedLevels.join(', ') : 'keine Niveaus'} freigegeben).`
           : nextStatus === 'pending'
-            ? `${studentName} wurde wiederhergestellt und auf „Wartend“ gesetzt (alle Sprachniveaus gesperrt).`
+            ? `${studentName} wurde wiederhergestellt und auf „Wartend“ gesetzt (Lernzentrum, Prüfungszentrum & A1–C2 gesperrt).`
             : nextStatus === 'rejected'
               ? `Registrierung von ${studentName} wurde abgelehnt.`
               : `Kontostatus von ${studentName} wurde aktualisiert.`
@@ -339,6 +361,8 @@ export function AdminFolderScreen({
         setDetail(updated);
         setEditStatus(updated.status);
         setEditAllowedLevels([]);
+        setEditAllowLearningCenter(false);
+        setEditAllowExamCenter(false);
       }
       setConfirmDelete(false);
       setFeedback(
@@ -1388,10 +1412,18 @@ export function AdminFolderScreen({
                         </div>
 
                         <div className="mt-2 flex items-center justify-between gap-2 text-xs text-slate-500 tabular-nums">
-                          <span>
-                            {s.status === 'active' && s.allowedLevels && s.allowedLevels.length > 0
-                              ? `Freigegeben: ${s.allowedLevels.join(', ')}`
-                              : 'A1–C2 gesperrt'}
+                          <span className="truncate">
+                            {s.status === 'active'
+                              ? [
+                                  s.allowLearningCenter !== false ? 'Lernz.' : null,
+                                  s.allowExamCenter !== false ? 'Prüfungsz.' : null,
+                                  s.allowedLevels && s.allowedLevels.length > 0
+                                    ? s.allowedLevels.join(',')
+                                    : null,
+                                ]
+                                  .filter(Boolean)
+                                  .join(' · ') || 'Keine Bereiche frei'
+                              : 'Lernz., Prüfungsz. & A1–C2 gesperrt'}
                           </span>
                           <span
                             className={`inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-bold ${getStatusBadgeClasses(
@@ -1498,7 +1530,7 @@ export function AdminFolderScreen({
                         <p className="text-xs opacity-85">
                           {detail.status === 'deleted'
                             ? 'Du kannst diesen Benutzer mit einem Klick wiederherstellen und auf „Wartend“ setzen.'
-                            : 'Erst nach deiner Bestätigung & Sprachniveau-Freigabe kann sich dieser Benutzer einloggen und A1–C2 nutzen.'}
+                            : 'Erst nach deiner Bestätigung & Freigabe kann dieser Benutzer das Deutsch-Lernzentrum, das Prüfungszentrum A1–C2 und die Sprachniveaus A1–C2 nutzen.'}
                         </p>
                       </div>
                       <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -1531,7 +1563,7 @@ export function AdminFolderScreen({
                           className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white shadow-xs transition-colors hover:bg-emerald-700 disabled:opacity-60"
                         >
                           <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>Bestätigen &amp; A1–C2 freigeben</span>
+                          <span>Bestätigen &amp; Zentren + A1–C2 freigeben</span>
                         </button>
                         {detail.status !== 'rejected' && detail.status !== 'deleted' && (
                           <button
@@ -1551,36 +1583,104 @@ export function AdminFolderScreen({
                     </div>
                   )}
 
-                  {/* Per-Level Unlock Control (A1–C2) */}
+                  {/* Per-Center & Per-Level Unlock Control (Deutsch-Lernzentrum, Prüfungszentrum & A1–C2) */}
                   <div
                     data-testid="admin-allowed-levels-box"
-                    className="rounded-xl border border-slate-200 bg-slate-50/80 p-4 space-y-3"
+                    className="rounded-xl border border-slate-200 bg-slate-50/80 p-4 space-y-4"
                   >
+                    <div className="space-y-2 border-b border-slate-200 pb-3.5">
+                      <div>
+                        <p className="text-xs font-bold text-[#162647]">
+                          Zentren-Freigabe (Bestätigung durch Prof. Khalid)
+                        </p>
+                        <p className="text-[11px] text-slate-500">
+                          Steuere separat, ob dieser Teilnehmer das Deutsch-Lernzentrum und das Prüfungszentrum A1–C2 öffnen darf.
+                        </p>
+                      </div>
+                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                        <button
+                          type="button"
+                          data-testid="admin-toggle-learning-center"
+                          aria-pressed={editAllowLearningCenter}
+                          onClick={() => setEditAllowLearningCenter((prev) => !prev)}
+                          className={`flex items-center justify-between gap-2 rounded-lg border px-3 py-2.5 text-xs font-bold transition-colors ${
+                            editAllowLearningCenter
+                              ? 'border-emerald-600 bg-emerald-600 text-white shadow-xs'
+                              : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'
+                          }`}
+                        >
+                          <span className="inline-flex items-center gap-2">
+                            {editAllowLearningCenter ? (
+                              <Unlock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                            ) : (
+                              <Lock className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
+                            )}
+                            <span>Deutsch-Lernzentrum A1–C2</span>
+                          </span>
+                          <span className="text-[11px] opacity-90">
+                            {editAllowLearningCenter ? 'Freigegeben' : 'Gesperrt'}
+                          </span>
+                        </button>
+
+                        <button
+                          type="button"
+                          data-testid="admin-toggle-exam-center"
+                          aria-pressed={editAllowExamCenter}
+                          onClick={() => setEditAllowExamCenter((prev) => !prev)}
+                          className={`flex items-center justify-between gap-2 rounded-lg border px-3 py-2.5 text-xs font-bold transition-colors ${
+                            editAllowExamCenter
+                              ? 'border-emerald-600 bg-emerald-600 text-white shadow-xs'
+                              : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'
+                          }`}
+                        >
+                          <span className="inline-flex items-center gap-2">
+                            {editAllowExamCenter ? (
+                              <Unlock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                            ) : (
+                              <Lock className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
+                            )}
+                            <span>Prüfungszentrum A1–C2</span>
+                          </span>
+                          <span className="text-[11px] opacity-90">
+                            {editAllowExamCenter ? 'Freigegeben' : 'Gesperrt'}
+                          </span>
+                        </button>
+                      </div>
+                    </div>
+
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
                         <p className="text-xs font-bold text-[#162647]">
                           Freigegebene Sprachniveaus (A1–C2)
                         </p>
                         <p className="text-[11px] text-slate-500">
-                          Nur aktivierte Niveaus sind für diesen Teilnehmer geöffnet (Deutsch-Lernzentrum bleibt immer frei).
+                          Nur aktivierte Niveaus und oben freigegebene Zentren sind für diesen Teilnehmer nach Bestätigung geöffnet.
                         </p>
                       </div>
                       <div className="flex items-center gap-1.5">
                         <button
                           type="button"
-                          onClick={() => setEditAllowedLevels([...ALL_CEFR_LEVELS])}
+                          onClick={() => {
+                            setEditAllowedLevels([...ALL_CEFR_LEVELS]);
+                            setEditAllowLearningCenter(true);
+                            setEditAllowExamCenter(true);
+                          }}
                           className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-800 hover:bg-emerald-100"
                         >
                           <Unlock className="h-3 w-3" aria-hidden="true" />
-                          <span>Alle A1–C2 freigeben</span>
+                          <span>Alles freigeben</span>
                         </button>
                         <button
                           type="button"
-                          onClick={() => setEditAllowedLevels([])}
+                          onClick={() => {
+                            setEditAllowedLevels([]);
+                            setEditAllowLearningCenter(false);
+                            setEditAllowExamCenter(false);
+                          }}
                           className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-100"
                         >
                           <Lock className="h-3 w-3" aria-hidden="true" />
-                          <span>Alle sperren</span>
+                          <span>Alles sperren</span>
                         </button>
                       </div>
                     </div>

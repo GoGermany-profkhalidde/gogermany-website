@@ -20,7 +20,11 @@ import type {
   ExerciseProgress,
   UiLanguage,
 } from '../types/exam';
-import { canAccessLevel, computeLevelStats } from '../utils/examLogic';
+import {
+  canAccessLearningCenter,
+  canAccessLevel,
+  computeLevelStats,
+} from '../utils/examLogic';
 import { pickText, t } from '../utils/i18n';
 import { BrandLogo } from './BrandLogo';
 import { FooterVisitorBar } from './FooterVisitorBar';
@@ -133,6 +137,14 @@ export function ProviderSelectionScreen({
     status: currentUser?.status,
     allowedLevels: currentUser?.allowedLevels,
   });
+  const learningCenterUnlocked = canAccessLearningCenter(
+    Boolean(currentUser),
+    currentUser?.role,
+    {
+      status: currentUser?.status,
+      allowLearningCenter: currentUser?.allowLearningCenter,
+    }
+  );
   const isAdminPreview = Boolean(
     currentUser && (currentUser.role === 'admin' || currentUser.firebaseRole === 'dozent')
   );
@@ -177,10 +189,15 @@ export function ProviderSelectionScreen({
                 type="button"
                 onClick={onOpenLearningCenter}
                 data-testid="open-learning-center-btn"
+                data-locked={learningCenterUnlocked ? 'false' : 'true'}
                 aria-label="Deutsch-Lernzentrum | مركز تعلم اللغة الألمانية"
                 className="inline-flex h-8 sm:h-9 items-center gap-1.5 rounded-lg border border-[#FBBF24]/60 bg-[#C81E1E] px-2.5 sm:px-3.5 text-xs font-bold text-white transition-colors hover:bg-[#DC2626] whitespace-nowrap shrink-0"
               >
-                <BookOpen className="h-3.5 w-3.5 text-[#FBBF24] shrink-0" aria-hidden="true" />
+                {!learningCenterUnlocked ? (
+                  <Lock className="h-3.5 w-3.5 text-[#FBBF24] shrink-0" aria-hidden="true" />
+                ) : (
+                  <BookOpen className="h-3.5 w-3.5 text-[#FBBF24] shrink-0" aria-hidden="true" />
+                )}
                 <span className="sm:hidden">Lernzentrum</span>
                 <span className="hidden sm:inline xl:hidden">Deutsch-Lernzentrum</span>
                 <span className="hidden xl:inline">
@@ -245,8 +262,8 @@ export function ProviderSelectionScreen({
               <p className="max-w-3xl text-sm sm:text-base leading-relaxed text-slate-300">
                 {locked
                   ? lang === 'ar'
-                    ? `المستوى ${level} مغلق حالياً ولا يُفتح إلا بعد التسجيل وموافقة الأستاذ خالد. يمكنك دائماً استخدام مركز تعلم اللغة الألمانية مجاناً بدون قيود.`
-                    : `Das Sprachniveau ${level} ist gesperrt und wird erst nach Registrierung und Freigabe durch den Admin (Prof. Khalid) geöffnet. Das Deutsch-Lernzentrum steht dir jederzeit frei offen.`
+                    ? `المستوى ${level} مغلق حالياً ولا يُفتح إلا بعد التسجيل وموافقة وتفعيل الأستاذ خالد.`
+                    : `Das Sprachniveau ${level} ist gesperrt und wird erst nach Registrierung und Bestätigung durch Prof. Khalid freigegeben.`
                   : lang === 'ar'
                     ? `اختر جهة الامتحان المناسبة لمستوى ${level}. لكل جهة مسار تحضير مستقل تماماً بهيكله الرسمي الخاص دون خلط بين المحتويات.`
                     : `Wähle deinen Prüfungsanbieter für ${level}. Jeder Anbieter besitzt einen eigenen, strikt getrennten Vorbereitungsbereich mit passender Prüfungsstruktur, eigenen Übungen, Modelltests und eigenem Fortschritt.`}
@@ -272,8 +289,8 @@ export function ProviderSelectionScreen({
                   </p>
                   <p className="mt-0.5 text-xs text-amber-100/90">
                     {lang === 'ar'
-                      ? 'لا يمكن فتح دروس وتمارين المستويات A1–C2 إلا بعد التسجيل وتفعيل المشرف (الأستاذ خالد). مركز تعلم اللغة الألمانية مفتوح لك مجاناً.'
-                      : 'Die Sprachniveaus A1–C2 (telc, Goethe-Zertifikat & ÖSD) werden erst nach Bestätigung und Freigabe durch Prof. Khalid geöffnet. Das Deutsch-Lernzentrum ist jederzeit frei zugänglich.'}
+                      ? 'يُفتح مركز التعلم ومركز الامتحانات والمستويات A1–C2 (telc و Goethe و ÖSD) بعد التسجيل وتأكيد الأستاذ خالد.'
+                      : 'Das Deutsch-Lernzentrum, das Prüfungszentrum A1–C2 sowie alle Sprachniveaus (telc, Goethe-Zertifikat & ÖSD) werden erst nach Registrierung und Bestätigung durch Prof. Khalid freigegeben.'}
                   </p>
                 </div>
               </div>
@@ -299,16 +316,18 @@ export function ProviderSelectionScreen({
                     <span>{lang === 'ar' ? 'تسجيل الدخول' : 'Anmelden'}</span>
                   </button>
                 )}
-                <button
-                  type="button"
-                  data-testid="provider-locked-open-lc-btn"
-                  onClick={onOpenLearningCenter}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#C81E1E] px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-[#A81818]"
-                >
-                  <BookOpen className="h-3.5 w-3.5 text-[#FBBF24]" aria-hidden="true" />
-                  <span>{lang === 'ar' ? 'فتح مركز التعلم مجاناً' : 'Deutsch-Lernzentrum öffnen'}</span>
-                  <ArrowIcon className="h-3.5 w-3.5" aria-hidden="true" />
-                </button>
+                {learningCenterUnlocked && (
+                  <button
+                    type="button"
+                    data-testid="provider-locked-open-lc-btn"
+                    onClick={onOpenLearningCenter}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#C81E1E] px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-[#A81818]"
+                  >
+                    <BookOpen className="h-3.5 w-3.5 text-[#FBBF24]" aria-hidden="true" />
+                    <span>{lang === 'ar' ? 'فتح مركز التعلم' : 'Deutsch-Lernzentrum öffnen'}</span>
+                    <ArrowIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                )}
                 {lockedNotice && !locked && (
                   <button
                     type="button"

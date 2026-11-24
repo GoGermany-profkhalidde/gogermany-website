@@ -164,6 +164,8 @@ export async function authenticateFirestoreUserWithApproval(
       role: 'teilnehmer' as const,
       status: 'pending' as AccountStatus,
       allowedLevels: [] as LanguageLevelCode[],
+      allowLearningCenter: false,
+      allowExamCenter: false,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
       loginCount: 0,
@@ -202,6 +204,8 @@ export async function authenticateFirestoreUserWithApproval(
       photoURL,
       role: computedRole,
       status: 'active' as AccountStatus,
+      allowLearningCenter: true,
+      allowExamCenter: true,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
       lastLoginAt: serverTimestamp(),
@@ -470,6 +474,8 @@ export async function updateFirestoreStudentByDozent(
     targetLevel?: ExamLevel;
     status?: AccountStatus;
     allowedLevels?: LanguageLevelCode[];
+    allowLearningCenter?: boolean;
+    allowExamCenter?: boolean;
     notes?: string;
     progressMap?: Record<string, ExerciseProgress>;
     assignments?: StudentAssignment[];
@@ -493,6 +499,12 @@ export async function updateFirestoreStudentByDozent(
   }
   if (Array.isArray(patch.allowedLevels)) {
     updatePayload.allowedLevels = sanitizeAllowedLevels(patch.allowedLevels);
+  }
+  if (typeof patch.allowLearningCenter === 'boolean') {
+    updatePayload.allowLearningCenter = patch.allowLearningCenter;
+  }
+  if (typeof patch.allowExamCenter === 'boolean') {
+    updatePayload.allowExamCenter = patch.allowExamCenter;
   }
   if (typeof patch.notes === 'string') {
     updatePayload.notes = patch.notes.slice(0, 4000);
@@ -521,12 +533,14 @@ export async function softDeleteFirestoreStudentByDozent(uid: string): Promise<S
   return updateFirestoreStudentByDozent(uid, {
     status: 'deleted',
     allowedLevels: [],
+    allowLearningCenter: false,
+    allowExamCenter: false,
   });
 }
 
 /**
  * Restores an archived/deleted/rejected/paused student account back to `'pending'` (Wartend)
- * with all levels locked until explicitly approved by the Admin.
+ * with all levels & centers locked until explicitly approved by the Admin.
  */
 export async function restoreFirestoreStudentToPendingByDozent(
   uid: string
@@ -534,13 +548,15 @@ export async function restoreFirestoreStudentToPendingByDozent(
   return updateFirestoreStudentByDozent(uid, {
     status: 'pending',
     allowedLevels: [],
+    allowLearningCenter: false,
+    allowExamCenter: false,
   });
 }
 
 /**
  * Restores a previously hard-deleted user document (from JSON backup or Firebase Auth UID)
- * into Firestore with `status: 'pending'` (Wartend) and `allowedLevels: []`.
- * If the document already exists, transitions it to `'pending'` with locked levels.
+ * into Firestore with `status: 'pending'` (Wartend), `allowedLevels: []`, and locked centers.
+ * If the document already exists, transitions it to `'pending'` with locked levels & centers.
  */
 export async function restoreHardDeletedStudentToPendingByDozent(
   candidate: RestorableStudentCandidate
@@ -561,6 +577,8 @@ export async function restoreHardDeletedStudentToPendingByDozent(
       await updateDoc(userRef, {
         status: 'pending',
         allowedLevels: [],
+        allowLearningCenter: false,
+        allowExamCenter: false,
         updatedAt: serverTimestamp(),
       });
     } catch (error) {
@@ -577,6 +595,8 @@ export async function restoreHardDeletedStudentToPendingByDozent(
     role: 'teilnehmer' as const,
     status: 'pending' as AccountStatus,
     allowedLevels: [] as LanguageLevelCode[],
+    allowLearningCenter: false,
+    allowExamCenter: false,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
     loginCount: 0,

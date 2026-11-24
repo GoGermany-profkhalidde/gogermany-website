@@ -524,8 +524,8 @@ export function AuthModal({
                 <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" aria-hidden="true" />
                 <span>
                   {isAr
-                    ? 'مركز تعلم اللغة الألمانية مفتوح مجاناً دائماً — أما المستويات A1–C2 فتُفتح بعد موافقة المشرف.'
-                    : 'Das Deutsch-Lernzentrum bleibt frei zugänglich — Sprachniveaus A1–C2 werden nach Admin-Freigabe geöffnet.'}
+                    ? 'يُفتح مركز تعلم اللغة الألمانية ومركز الامتحانات والمستويات A1–C2 بعد التسجيل وتأكيد المشرف (الأستاذ خالد).'
+                    : 'Deutsch-Lernzentrum, Prüfungszentrum A1–C2 & alle Sprachniveaus werden nach Bestätigung durch Prof. Khalid freigegeben.'}
                 </span>
               </p>
             </div>

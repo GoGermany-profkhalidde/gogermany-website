@@ -34,6 +34,8 @@ export interface UserProfile {
   firebaseRole?: FirestoreUserRole;
   status: AccountStatus;
   allowedLevels?: LanguageLevelCode[];
+  allowLearningCenter?: boolean;
+  allowExamCenter?: boolean;
   createdAt: string;
   updatedAt: string;
   lastLoginAt?: string;

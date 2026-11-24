@@ -241,10 +241,9 @@ export const ALL_LANGUAGE_LEVELS: readonly LanguageLevelCode[] = [
 ];
 
 /**
- * Zentrale Freigaberegel für GoGermany-Sprachniveaus (A1–C2).
- * Alle Sprachniveaus A1 bis C2 sind standardmäßig gesperrt und werden
- * ausschließlich nach Bestätigung und Freigabe durch den Admin (Prof. Khalid) geöffnet.
- * Ausnahme: Das Deutsch-Lernzentrum bleibt für alle Besucher frei zugänglich.
+ * Zentrale Freigaberegel für GoGermany-Sprachniveaus (A1–C2), Deutsch-Lernzentrum und Prüfungszentrum A1–C2.
+ * Alle Bereiche sind standardmäßig gesperrt und werden ausschließlich nach Registrierung,
+ * Bestätigung und Freigabe durch den Admin (Prof. Khalid) geöffnet.
  */
 export const RELEASED_LEVELS: Readonly<Record<LanguageLevelCode, boolean>> = {
   A1: false,
@@ -281,6 +280,64 @@ export function canAccessLevel(
     return options.allowedLevels.includes(level);
   }
   // Legacy active accounts without explicit per-level list keep access until restricted by Admin
+  return true;
+}
+
+/**
+ * Strenge Freigabeprüfung für das Deutsch-Lernzentrum A1–C2.
+ * Gäste sowie unbestätigte/pausierte/abgelehnte/gelöschte Konten haben keinen Zugriff.
+ * Freigabe erfolgt ausschließlich nach Bestätigung durch den Admin (Prof. Khalid).
+ */
+export function canAccessLearningCenter(
+  isAuthenticated: boolean,
+  role?: 'student' | 'admin',
+  options?: {
+    status?: AccountStatus;
+    allowLearningCenter?: boolean;
+  }
+): boolean {
+  if (!isAuthenticated) {
+    return false;
+  }
+  if (role === 'admin') {
+    return true;
+  }
+  if (options?.status !== 'active') {
+    return false;
+  }
+  if (typeof options?.allowLearningCenter === 'boolean') {
+    return options.allowLearningCenter;
+  }
+  // Legacy active accounts (approved before explicit center toggle) remain active unless revoked by Admin
+  return true;
+}
+
+/**
+ * Strenge Freigabeprüfung für das Prüfungszentrum A1–C2 (Goethe · telc · ÖSD).
+ * Gäste sowie unbestätigte/pausierte/abgelehnte/gelöschte Konten haben keinen Zugriff.
+ * Freigabe erfolgt ausschließlich nach Bestätigung durch den Admin (Prof. Khalid).
+ */
+export function canAccessExamCenter(
+  isAuthenticated: boolean,
+  role?: 'student' | 'admin',
+  options?: {
+    status?: AccountStatus;
+    allowExamCenter?: boolean;
+  }
+): boolean {
+  if (!isAuthenticated) {
+    return false;
+  }
+  if (role === 'admin') {
+    return true;
+  }
+  if (options?.status !== 'active') {
+    return false;
+  }
+  if (typeof options?.allowExamCenter === 'boolean') {
+    return options.allowExamCenter;
+  }
+  // Legacy active accounts (approved before explicit center toggle) remain active unless revoked by Admin
   return true;
 }
 

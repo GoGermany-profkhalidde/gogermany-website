@@ -21,7 +21,12 @@ import type {
   ExerciseProgress,
   UiLanguage,
 } from '../types/exam';
-import { canAccessLevel, computeLevelStats } from '../utils/examLogic';
+import {
+  canAccessExamCenter,
+  canAccessLearningCenter,
+  canAccessLevel,
+  computeLevelStats,
+} from '../utils/examLogic';
 import { t } from '../utils/i18n';
 import { BrandLogo, LOGO_SRC } from './BrandLogo';
 import { FooterVisitorBar } from './FooterVisitorBar';
@@ -155,6 +160,24 @@ export function WelcomeScreen({
       allowedLevels: currentUser?.allowedLevels,
     });
 
+  const learningCenterUnlocked = canAccessLearningCenter(
+    Boolean(currentUser),
+    currentUser?.role,
+    {
+      status: currentUser?.status,
+      allowLearningCenter: currentUser?.allowLearningCenter,
+    }
+  );
+
+  const examCenterUnlocked = canAccessExamCenter(
+    Boolean(currentUser),
+    currentUser?.role,
+    {
+      status: currentUser?.status,
+      allowExamCenter: currentUser?.allowExamCenter,
+    }
+  );
+
   const unlockedCount = LEVEL_META.filter((item) => isLevelUnlocked(item.level)).length;
 
   const handleOpenLevel = (item: (typeof LEVEL_META)[number]) => {
@@ -214,9 +237,26 @@ export function WelcomeScreen({
                 <button
                   type="button"
                   data-testid="nav-exam-center-btn"
+                  data-locked={examCenterUnlocked ? 'false' : 'true'}
                   onClick={() => onOpenExamCenter('B1')}
-                  className="inline-flex items-center gap-1.5 text-[#FBBF24] transition-colors hover:text-amber-200 whitespace-nowrap shrink-0"
+                  title={
+                    examCenterUnlocked
+                      ? lang === 'ar'
+                        ? 'مركز الامتحانات A1–C2 مفتوح'
+                        : 'Prüfungszentrum A1–C2 freigegeben'
+                      : lang === 'ar'
+                        ? 'مغلق حتى تأكيد الأستاذ خالد'
+                        : 'Gesperrt bis zur Bestätigung durch Prof. Khalid'
+                  }
+                  className={`inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 ${
+                    examCenterUnlocked
+                      ? 'text-[#FBBF24] hover:text-amber-200'
+                      : 'text-amber-300/85 hover:text-[#FBBF24]'
+                  }`}
                 >
+                  {!examCenterUnlocked && (
+                    <Lock className="h-3 w-3 text-[#FBBF24] shrink-0" aria-hidden="true" />
+                  )}
                   <GraduationCap className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <span>{lang === 'ar' ? 'الامتحانات' : 'Prüfungszentrum'}</span>
                 </button>
@@ -284,10 +324,20 @@ export function WelcomeScreen({
                 type="button"
                 onClick={() => onOpenLearningCenter()}
                 data-testid="open-learning-center-btn"
+                data-locked={learningCenterUnlocked ? 'false' : 'true'}
+                title={
+                  learningCenterUnlocked
+                    ? 'Deutsch-Lernzentrum A1–C2 freigegeben'
+                    : 'Erst nach Bestätigung durch Prof. Khalid freigegeben'
+                }
                 aria-label="Deutsch-Lernzentrum A1–C2 | مركز تعلم اللغة الألمانية"
                 className="hidden sm:inline-flex h-8 sm:h-9 items-center gap-1.5 rounded-lg border border-[#FBBF24]/60 bg-[#C81E1E] px-2 sm:px-3 text-[11px] sm:text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#DC2626] whitespace-nowrap shrink-0"
               >
-                <BookOpen className="h-3.5 w-3.5 text-[#FBBF24] shrink-0" aria-hidden="true" />
+                {!learningCenterUnlocked ? (
+                  <Lock className="h-3.5 w-3.5 text-[#FBBF24] shrink-0" aria-hidden="true" />
+                ) : (
+                  <BookOpen className="h-3.5 w-3.5 text-[#FBBF24] shrink-0" aria-hidden="true" />
+                )}
                 <span className="2xl:hidden">Lernzentrum A1–C2</span>
                 <span className="hidden 2xl:inline">
                   Deutsch-Lernzentrum A1–C2 | مركز تعلم الألمانية
@@ -319,8 +369,8 @@ export function WelcomeScreen({
 
             <p className="text-xs font-bold uppercase tracking-[0.22em] text-[#FBBF24]">
               {lang === 'ar'
-                ? 'تعلم الألمانية مع الأستاذ خالد · مركز التعلم مفتوح للجميع'
-                : 'DEUTSCH LERNEN MIT PROF. KHALID · DEUTSCH-LERNZENTRUM FREI ZUGÄNGLICH'}
+                ? 'تعلم الألمانية مع الأستاذ خالد · التفعيل بعد تأكيد المشرف'
+                : 'DEUTSCH LERNEN MIT PROF. KHALID · FREIGABE NACH BESTÄTIGUNG'}
             </p>
 
             <h1 className="font-display text-3xl sm:text-5xl font-extrabold tracking-tight text-white leading-tight break-words">
@@ -347,38 +397,66 @@ export function WelcomeScreen({
 
             <p className="mx-auto max-w-2xl text-sm sm:text-base leading-relaxed text-slate-300">
               {lang === 'ar'
-                ? 'مركز تعلم اللغة الألمانية (29 قسماً) مفتوح مجاناً للجميع. أما المستويات اللغوية والامتحانات من A1 إلى C2 فيتم فتحها بعد التسجيل وموافقة الأستاذ خالد.'
-                : 'Das Deutsch-Lernzentrum (29 Bereiche) ist für alle frei zugänglich. Die Sprachniveaus A1 bis C2 (telc, Goethe & ÖSD) werden nach Registrierung und Freigabe durch Prof. Khalid geöffnet.'}
+                ? 'يُفتح مركز تعلم اللغة الألمانية (29 قسماً) ومركز الامتحانات A1–C2 (Goethe · telc · ÖSD) وجميع المستويات A1–C2 بعد التسجيل وتأكيد الأستاذ خالد.'
+                : 'Das Deutsch-Lernzentrum (29 Bereiche), das Prüfungszentrum A1–C2 (Goethe · telc · ÖSD) sowie alle Sprachniveaus A1 bis C2 werden nach Registrierung und Bestätigung durch Prof. Khalid freigegeben.'}
             </p>
 
             <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
               <button
                 type="button"
                 data-testid="hero-open-learning-center-btn"
+                data-locked={learningCenterUnlocked ? 'false' : 'true'}
                 onClick={() => onOpenLearningCenter()}
+                title={
+                  learningCenterUnlocked
+                    ? 'Deutsch-Lernzentrum öffnen'
+                    : 'Erst nach Bestätigung durch Prof. Khalid freigegeben'
+                }
                 className="inline-flex items-center gap-2 rounded-xl bg-[#C81E1E] px-5 py-2.5 text-xs sm:text-sm font-bold text-white shadow-md transition-colors hover:bg-[#DC2626]"
               >
-                <BookOpen className="h-4 w-4 text-[#FBBF24]" aria-hidden="true" />
+                {!learningCenterUnlocked ? (
+                  <Lock className="h-4 w-4 text-[#FBBF24] shrink-0" aria-hidden="true" />
+                ) : (
+                  <BookOpen className="h-4 w-4 text-[#FBBF24] shrink-0" aria-hidden="true" />
+                )}
                 <span>
                   {lang === 'ar'
-                    ? 'افتح مركز تعلم الألمانية (29 قسماً · A1–C2)'
-                    : 'Deutsch-Lernzentrum öffnen (29 Bereiche · A1–C2)'}
+                    ? learningCenterUnlocked
+                      ? 'افتح مركز تعلم الألمانية (29 قسماً · A1–C2)'
+                      : 'مركز تعلم الألمانية (29 قسماً · بعد التأكيد)'
+                    : learningCenterUnlocked
+                      ? 'Deutsch-Lernzentrum öffnen (29 Bereiche · A1–C2)'
+                      : 'Deutsch-Lernzentrum (29 Bereiche · nach Bestätigung)'}
                 </span>
-                <ArrowIcon className="h-4 w-4" aria-hidden="true" />
+                <ArrowIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
               </button>
 
               {onOpenExamCenter && (
                 <button
                   type="button"
                   data-testid="hero-open-exam-center-btn"
+                  data-locked={examCenterUnlocked ? 'false' : 'true'}
                   onClick={() => onOpenExamCenter('B1')}
+                  title={
+                    examCenterUnlocked
+                      ? 'Prüfungszentrum A1–C2 öffnen'
+                      : 'Erst nach Bestätigung durch Prof. Khalid freigegeben'
+                  }
                   className="inline-flex items-center gap-2 rounded-xl border border-[#FBBF24]/70 bg-[#FBBF24] px-5 py-2.5 text-xs sm:text-sm font-extrabold text-[#0B1426] shadow-md transition-colors hover:bg-[#FDE047]"
                 >
-                  <GraduationCap className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  {!examCenterUnlocked ? (
+                    <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  ) : (
+                    <GraduationCap className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  )}
                   <span>
                     {lang === 'ar'
-                      ? 'مركز الامتحانات A1–C2 (Goethe · telc · ÖSD)'
-                      : 'Prüfungszentrum A1–C2 (Goethe · telc · ÖSD)'}
+                      ? examCenterUnlocked
+                        ? 'مركز الامتحانات A1–C2 (Goethe · telc · ÖSD)'
+                        : 'مركز الامتحانات A1–C2 (بعد التأكيد)'
+                      : examCenterUnlocked
+                        ? 'Prüfungszentrum A1–C2 (Goethe · telc · ÖSD)'
+                        : 'Prüfungszentrum A1–C2 (nach Bestätigung)'}
                   </span>
                   <ArrowIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
                 </button>
@@ -448,8 +526,8 @@ export function WelcomeScreen({
                         ? `${unlockedCount} من 6 مستويات مفتوحة لك (بقية المستويات بعد موافقة المشرف)`
                         : `${unlockedCount} von 6 Sprachniveaus freigeschaltet (weitere nach Admin-Freigabe)`
                       : lang === 'ar'
-                        ? 'المستويات A1–C2 مغلقة · تُفتح فقط بعد موافقة المشرف (مركز التعلم مفتوح مجاناً)'
-                        : 'Sprachniveaus A1–C2 gesperrt · Freigabe nur durch den Admin (Deutsch-Lernzentrum frei)'}
+                        ? 'مركز التعلم والامتحانات والمستويات A1–C2 مغلقة · تُفتح فقط بعد تأكيد الأستاذ خالد'
+                        : 'Lernzentrum, Prüfungszentrum & A1–C2 gesperrt · Freigabe erst nach Bestätigung durch Prof. Khalid'}
                 </span>
               </span>
             </div>
@@ -466,21 +544,34 @@ export function WelcomeScreen({
                 </div>
                 <div className="flex flex-wrap items-center gap-2 shrink-0">
                   {!currentUser && (
+                    <>
+                      <button
+                        type="button"
+                        data-testid="locked-notice-register-btn"
+                        onClick={onOpenRegister}
+                        className="rounded-lg bg-[#FBBF24] px-3 py-1.5 text-xs font-bold text-[#0B1426] hover:bg-[#FDE047]"
+                      >
+                        {lang === 'ar' ? 'تسجيل الآن' : 'Registrieren'}
+                      </button>
+                      <button
+                        type="button"
+                        data-testid="locked-notice-login-btn"
+                        onClick={onOpenLogin}
+                        className="rounded-lg border border-white/25 bg-white/10 px-3 py-1.5 text-xs font-bold text-white hover:bg-white/20"
+                      >
+                        {lang === 'ar' ? 'تسجيل الدخول' : 'Anmelden'}
+                      </button>
+                    </>
+                  )}
+                  {learningCenterUnlocked && (
                     <button
                       type="button"
-                      onClick={onOpenRegister}
-                      className="rounded-lg bg-[#FBBF24] px-3 py-1.5 text-xs font-bold text-[#0B1426] hover:bg-[#FDE047]"
+                      onClick={() => onOpenLearningCenter()}
+                      className="rounded-lg bg-[#C81E1E] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#DC2626]"
                     >
-                      {lang === 'ar' ? 'تسجيل الآن' : 'Registrieren'}
+                      {lang === 'ar' ? 'فتح مركز التعلم' : 'Deutsch-Lernzentrum öffnen'}
                     </button>
                   )}
-                  <button
-                    type="button"
-                    onClick={() => onOpenLearningCenter()}
-                    className="rounded-lg bg-[#C81E1E] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#DC2626]"
-                  >
-                    {lang === 'ar' ? 'فتح مركز التعلم مجاناً' : 'Deutsch-Lernzentrum öffnen'}
-                  </button>
                   {onDismissLockedNotice && (
                     <button
                       type="button"
@@ -706,8 +797,8 @@ export function WelcomeScreen({
                   </h2>
                   <p className="text-xs sm:text-sm leading-relaxed text-slate-300">
                     {lang === 'ar'
-                      ? 'مركز تعلم الألمانية مفتوح للجميع مجاناً. أما المستويات A1–C2 فتُفتح بعد التسجيل وموافقة الأستاذ خالد على حسابك.'
-                      : 'Das Deutsch-Lernzentrum bleibt für alle frei zugänglich. Nach deiner Registrierung bestätigt Prof. Khalid dein Konto und schaltet die gewünschten Sprachniveaus (A1–C2) für dich frei.'}
+                      ? 'بعد تسجيلك يقوم الأستاذ خالد بتأكيد حسابك وتفعيل مركز تعلم الألمانية ومركز الامتحانات والمستويات A1–C2 المناسبة لك.'
+                      : 'Nach deiner Registrierung bestätigt Prof. Khalid dein Konto und schaltet das Deutsch-Lernzentrum, das Prüfungszentrum A1–C2 sowie deine gewünschten Sprachniveaus für dich frei.'}
                   </p>
                   <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 pt-1 text-xs text-slate-200">
                     <span className="inline-flex items-center gap-1.5">

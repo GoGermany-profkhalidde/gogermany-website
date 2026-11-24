@@ -77,6 +77,8 @@ import {
   recordWebsiteVisit,
 } from './utils/apiClient';
 import {
+  canAccessExamCenter,
+  canAccessLearningCenter,
   canAccessLevel,
   isLevelReleased,
   type CategoryFilter,
@@ -186,11 +188,22 @@ function isDeutschlandSectionId(val: string | null): val is DeutschlandSectionId
   );
 }
 
+function getInitialRequestedLockedCenter(): 'learning-center' | 'exam-center' | null {
+  if (typeof window !== 'undefined') {
+    const params = new URLSearchParams(window.location.search);
+    const viewParam = params.get('view');
+    if (viewParam === 'exam-center') return 'exam-center';
+    if (viewParam === 'learning-center') return 'learning-center';
+  }
+  return null;
+}
+
 function getInitialRequestedLevel(): ExamLevel | null {
   if (typeof window !== 'undefined') {
     const params = new URLSearchParams(window.location.search);
     if (
       params.get('view') === 'exam-center' ||
+      params.get('view') === 'learning-center' ||
       params.get('view') === 'deutschland-center'
     ) {
       return null;
@@ -209,15 +222,8 @@ function getInitialRequestedLevel(): ExamLevel | null {
 function getInitialView(): ViewState {
   if (typeof window !== 'undefined') {
     const params = new URLSearchParams(window.location.search);
-    if (params.get('view') === 'exam-center') {
-      const levelParam = params.get('level')?.toUpperCase() || null;
-      const providerParam = params.get('provider')?.toLowerCase() || null;
-      return {
-        view: 'exam-center',
-        initialLevel: isExamCenterLevel(levelParam) ? levelParam : 'B1',
-        initialProvider: isExamCenterProvider(providerParam) ? providerParam : undefined,
-      };
-    }
+    // Deutsch-Lernzentrum & Prüfungszentrum A1–C2 sind für Gäste gesperrt
+    // und dürfen nicht per URL-Parameter umgangen werden.
     if (params.get('view') === 'deutschland-center') {
       const sectionParam = params.get('section')?.toLowerCase() || null;
       return {
@@ -285,9 +291,16 @@ export default function App() {
   const [assignments, setAssignments] = useState<StudentAssignment[]>([]);
   const [customLessons, setCustomLessons] = useState<CustomLessonRecord[]>([]);
   const [lockedLevelNotice, setLockedLevelNotice] = useState<string | null>(() => {
+    const lockedCenter = getInitialRequestedLockedCenter();
+    if (lockedCenter === 'exam-center') {
+      return 'Das Prüfungszentrum A1–C2 (Goethe · telc · ÖSD) ist gesperrt und wird erst nach Registrierung und Bestätigung durch Prof. Khalid freigegeben.';
+    }
+    if (lockedCenter === 'learning-center') {
+      return 'Das Deutsch-Lernzentrum A1–C2 ist gesperrt und wird erst nach Registrierung und Bestätigung durch Prof. Khalid freigegeben.';
+    }
     const requested = getInitialRequestedLevel();
     return requested && !isLevelReleased(requested)
-      ? `Sprachniveau ${requested} ist gesperrt und wird erst nach Bestätigung und Freigabe durch den Admin (Prof. Khalid) geöffnet. Das Deutsch-Lernzentrum bleibt frei zugänglich.`
+      ? `Sprachniveau ${requested} ist gesperrt und wird erst nach Registrierung und Bestätigung durch Prof. Khalid freigegeben.`
       : null;
   });
   const [visitorSummary, setVisitorSummary] = useState<PublicVisitorSummary>({
@@ -575,7 +588,15 @@ export default function App() {
     hydratedUidRef.current = null;
     setCurrentUser(null);
     setProfileModalOpen(false);
-    if (route.view === 'admin') {
+    if (
+      route.view === 'admin' ||
+      route.view === 'learning-center' ||
+      route.view === 'exam-center' ||
+      route.view === 'prep' ||
+      route.view === 'catalog' ||
+      route.view === 'exercise' ||
+      route.view === 'provider-workspace'
+    ) {
       setRoute({ view: 'welcome' });
     }
     void signOut(auth).catch(() => {});
@@ -646,19 +667,55 @@ export default function App() {
       allowedLevels: currentUser?.allowedLevels,
     });
 
-  const showLockedLevelFeedback = (level: LanguageLevelCode) => {
+  const hasLearningCenterAccess = (): boolean =>
+    canAccessLearningCenter(Boolean(currentUser), currentUser?.role, {
+      status: currentUser?.status,
+      allowLearningCenter: currentUser?.allowLearningCenter,
+    });
+
+  const hasExamCenterAccess = (): boolean =>
+    canAccessExamCenter(Boolean(currentUser), currentUser?.role, {
+      status: currentUser?.status,
+      allowExamCenter: currentUser?.allowExamCenter,
+    });
+
+  const showLockedCenterFeedback = (center: 'learning-center' | 'exam-center') => {
+    const nameDe =
+      center === 'learning-center'
+        ? 'Das Deutsch-Lernzentrum A1–C2'
+        : 'Das Prüfungszentrum A1–C2 (Goethe · telc · ÖSD)';
+    const nameAr =
+      center === 'learning-center'
+        ? 'مركز تعلم اللغة الألمانية A1–C2'
+        : 'مركز الامتحانات A1–C2 (Goethe · telc · ÖSD)';
     if (!currentUser) {
       setLockedLevelNotice(
         uiLang === 'ar'
-          ? `المستوى ${level} مغلق حالياً. يُرجى التسجيل أولاً وانتظار تفعيل المشرف (الأستاذ خالد) لفتح المستويات A1–C2. مركز تعلم الألمانية مفتوح مجاناً دائماً.`
-          : `Sprachniveau ${level} ist gesperrt. Bitte registriere dich zuerst — nach Bestätigung und Freigabe durch den Admin (Prof. Khalid) wird ${level} für dich geöffnet. Das Deutsch-Lernzentrum bleibt frei zugänglich.`
+          ? `${nameAr} مغلق حالياً. يُرجى التسجيل أولاً وانتظار تأكيد وموافقة الأستاذ خالد لفتح الوصول.`
+          : `${nameDe} ist gesperrt. Bitte registriere dich zuerst — der Zugang wird erst nach Bestätigung und Freigabe durch Prof. Khalid geöffnet.`
       );
       return;
     }
     setLockedLevelNotice(
       uiLang === 'ar'
-        ? `المستوى ${level} غير مُفعّل لحسابك بعد. يمكن للأستاذ خالد فتحه لك من لوحة المشرف. مركز تعلم الألمانية متاح لك دائماً.`
-        : `Sprachniveau ${level} ist für dein Konto noch nicht freigegeben. Prof. Khalid kann ${level} im Dozentenbereich für dich freischalten. Das Deutsch-Lernzentrum steht dir frei offen.`
+        ? `${nameAr} غير مُفعّل لحسابك بعد. يمكن للأستاذ خالد تفعيله لك من لوحة المشرف.`
+        : `${nameDe} ist für dein Konto noch nicht freigegeben. Prof. Khalid kann den Zugang im Dozentenbereich für dich bestätigen.`
+    );
+  };
+
+  const showLockedLevelFeedback = (level: LanguageLevelCode) => {
+    if (!currentUser) {
+      setLockedLevelNotice(
+        uiLang === 'ar'
+          ? `المستوى ${level} مغلق حالياً. يُرجى التسجيل أولاً وانتظار تأكيد وتفعيل الأستاذ خالد لفتح المستويات A1–C2 ومراكز التعلم والامتحانات.`
+          : `Sprachniveau ${level} ist gesperrt. Bitte registriere dich zuerst — nach Bestätigung und Freigabe durch Prof. Khalid werden ${level} sowie deine Lern- und Prüfungsbereiche geöffnet.`
+      );
+      return;
+    }
+    setLockedLevelNotice(
+      uiLang === 'ar'
+        ? `المستوى ${level} غير مُفعّل لحسابك بعد. يمكن للأستاذ خالد فتحه لك من لوحة المشرف.`
+        : `Sprachniveau ${level} ist für dein Konto noch nicht freigegeben. Prof. Khalid kann ${level} im Dozentenbereich für dich freischalten.`
     );
   };
 
@@ -959,6 +1016,10 @@ export default function App() {
     initialLevel?: LearningCenterLevel,
     initialCategory?: LearningCenterCategory
   ) => {
+    if (!hasLearningCenterAccess()) {
+      showLockedCenterFeedback('learning-center');
+      return;
+    }
     setLockedLevelNotice(null);
     setRoute({ view: 'learning-center', initialLevel, initialCategory });
   };
@@ -967,6 +1028,10 @@ export default function App() {
     initialLevel?: ExamCenterLevel,
     initialProvider?: ExamCenterProvider
   ) => {
+    if (!hasExamCenterAccess()) {
+      showLockedCenterFeedback('exam-center');
+      return;
+    }
     setLockedLevelNotice(null);
     setRoute({
       view: 'exam-center',
@@ -1069,8 +1134,8 @@ export default function App() {
         />
       )}
 
-      {/* Deutsch-Lernzentrum | مركز تعلم اللغة الألمانية (A1–C2) */}
-      {route.view === 'learning-center' && (
+      {/* Deutsch-Lernzentrum | مركز تعلم اللغة الألمانية (A1–C2 · erst nach Admin-Bestätigung) */}
+      {route.view === 'learning-center' && hasLearningCenterAccess() && (
         <LearningCenterScreen
           initialLevel={route.initialLevel}
           initialCategory={route.initialCategory}
@@ -1095,8 +1160,8 @@ export default function App() {
         />
       )}
 
-      {/* GoGermany Professionelles Deutsch-Prüfungszentrum A1–C2 (Goethe · telc · ÖSD) */}
-      {route.view === 'exam-center' && (
+      {/* GoGermany Professionelles Deutsch-Prüfungszentrum A1–C2 (Goethe · telc · ÖSD · erst nach Admin-Bestätigung) */}
+      {route.view === 'exam-center' && hasExamCenterAccess() && (
         <ExamCenterScreen
           onBack={() => setRoute({ view: 'welcome' })}
           initialLevel={route.initialLevel || 'B1'}
@@ -1332,6 +1397,8 @@ export default function App() {
 
       {(route.view === 'welcome' ||
         (route.view === 'admin' && !isDozentUser) ||
+        (route.view === 'learning-center' && !hasLearningCenterAccess()) ||
+        (route.view === 'exam-center' && !hasExamCenterAccess()) ||
         ((route.view === 'prep' ||
           route.view === 'catalog' ||
           route.view === 'exercise' ||

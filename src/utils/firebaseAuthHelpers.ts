@@ -329,6 +329,8 @@ export interface FirestoreUserDocumentData {
   uiLanguage?: UiLanguage;
   status?: AccountStatus;
   allowedLevels?: LanguageLevelCode[];
+  allowLearningCenter?: boolean;
+  allowExamCenter?: boolean;
   notes?: string;
   progressMap?: Record<string, ExerciseProgress>;
   writingDrafts?: Record<string, { exerciseId: string; text: string; updatedAt: string }>;
@@ -495,6 +497,20 @@ export function toUserProfile(docData: FirestoreUserDocumentData): UserProfile {
       : normalizedStatus === 'active'
         ? undefined
         : [];
+  const allowLearningCenter: boolean | undefined = isDozent
+    ? true
+    : typeof docData.allowLearningCenter === 'boolean'
+      ? docData.allowLearningCenter
+      : normalizedStatus === 'active'
+        ? undefined
+        : false;
+  const allowExamCenter: boolean | undefined = isDozent
+    ? true
+    : typeof docData.allowExamCenter === 'boolean'
+      ? docData.allowExamCenter
+      : normalizedStatus === 'active'
+        ? undefined
+        : false;
   return {
     id: docData.uid,
     fullName: sanitizeUserName(docData.name, docData.email),
@@ -507,6 +523,8 @@ export function toUserProfile(docData: FirestoreUserDocumentData): UserProfile {
     uiLanguage: docData.uiLanguage || 'de',
     status: normalizedStatus,
     allowedLevels,
+    allowLearningCenter,
+    allowExamCenter,
     createdAt: timestampToIso(docData.createdAt, nowIso),
     updatedAt: timestampToIso(docData.updatedAt, nowIso),
     lastLoginAt: docData.lastLoginAt
@@ -571,6 +589,8 @@ export function toStudentSummary(docData: FirestoreUserDocumentData): StudentSum
     role: 'student',
     status: record.status,
     allowedLevels: record.allowedLevels,
+    allowLearningCenter: record.allowLearningCenter,
+    allowExamCenter: record.allowExamCenter,
     notes: record.notes,
     createdAt: record.createdAt,
     updatedAt: record.updatedAt,

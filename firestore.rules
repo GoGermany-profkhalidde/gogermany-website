@@ -107,6 +107,8 @@ service cloud.firestore {
           'uiLanguage',
           'status',
           'allowedLevels',
+          'allowLearningCenter',
+          'allowExamCenter',
           'notes',
           'progressMap',
           'writingDrafts',
@@ -130,6 +132,8 @@ service cloud.firestore {
         && data.role in ['teilnehmer', 'dozent']
         && data.status in ['pending', 'active', 'paused', 'rejected', 'deleted']
         && isValidAllowedLevels(data)
+        && (!('allowLearningCenter' in data) || data.allowLearningCenter is bool)
+        && (!('allowExamCenter' in data) || data.allowExamCenter is bool)
         && data.createdAt is timestamp
         && data.updatedAt is timestamp
         && (!('lastLoginAt' in data) || data.lastLoginAt is timestamp)
@@ -174,6 +178,8 @@ service cloud.firestore {
                 incoming().role == 'teilnehmer'
                 && incoming().status == 'pending'
                 && (!('allowedLevels' in incoming()) || incoming().allowedLevels.size() == 0)
+                && (!('allowLearningCenter' in incoming()) || incoming().allowLearningCenter == false)
+                && (!('allowExamCenter' in incoming()) || incoming().allowExamCenter == false)
               )
               || (
                 incoming().role == 'dozent'
@@ -188,6 +194,8 @@ service cloud.firestore {
             && incoming().role == 'teilnehmer'
             && incoming().status == 'pending'
             && (!('allowedLevels' in incoming()) || incoming().allowedLevels.size() == 0)
+            && (!('allowLearningCenter' in incoming()) || incoming().allowLearningCenter == false)
+            && (!('allowExamCenter' in incoming()) || incoming().allowExamCenter == false)
           )
         );
 
@@ -242,7 +250,7 @@ service cloud.firestore {
               'loginCount'
             ])
           )
-          // Action 3: Lecturer approves/restores/pauses/rejects/soft-deletes student accounts, toggles allowedLevels, and updates notes/progress/assignments
+          // Action 3: Lecturer approves/restores/pauses/rejects/soft-deletes student accounts, toggles allowedLevels and center access, and updates notes/progress/assignments
           || (
             isDozent()
             && incoming().role == existing().role
@@ -251,6 +259,8 @@ service cloud.firestore {
               'targetLevel',
               'status',
               'allowedLevels',
+              'allowLearningCenter',
+              'allowExamCenter',
               'notes',
               'progressMap',
               'assignments',

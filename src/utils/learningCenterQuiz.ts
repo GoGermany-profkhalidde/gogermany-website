@@ -30,6 +30,16 @@ import {
   PRO_QUIZ_QUESTIONS,
   PRO_VOCAB_ENTRIES,
 } from '../data/learningCenter/proExpansionData';
+import {
+  RICH_GRAMMAR_TOPICS,
+  RICH_IDIOM_ENTRIES,
+  RICH_PREPOSITION_ENTRIES,
+  RICH_QUIZ_QUESTIONS,
+  RICH_REDEMITTEL_ENTRIES,
+  RICH_SKILL_LESSONS,
+  RICH_VERB_ENTRIES,
+  RICH_VOCAB_ENTRIES,
+} from '../data/learningCenter/richTopicsExpansionData';
 import type {
   GrammarTopic,
   IdiomEntry,
@@ -70,6 +80,7 @@ export const ALL_GRAMMAR_TOPICS: GrammarTopic[] = [
       : topic;
   }),
   ...PRO_GRAMMAR_TOPICS,
+  ...RICH_GRAMMAR_TOPICS,
   ...C2_GRAMMAR_TOPICS,
 ];
 
@@ -79,28 +90,44 @@ export const ALL_VOCAB_ENTRIES: VocabEntry[] = [
     darijaTranslation: v.darijaTranslation ?? VOCAB_DARIJA_HINTS[v.id],
   })),
   ...PRO_VOCAB_ENTRIES,
+  ...RICH_VOCAB_ENTRIES,
   ...C2_VOCAB_ENTRIES,
 ];
 
-export const ALL_IDIOM_ENTRIES: IdiomEntry[] = [...IDIOM_ENTRIES, ...C2_IDIOM_ENTRIES];
+export const ALL_IDIOM_ENTRIES: IdiomEntry[] = [
+  ...IDIOM_ENTRIES,
+  ...RICH_IDIOM_ENTRIES,
+  ...C2_IDIOM_ENTRIES,
+];
 
 export const ALL_REDEMITTEL_ENTRIES: RedemittelEntry[] = [
   ...REDEMITTEL_ENTRIES,
+  ...RICH_REDEMITTEL_ENTRIES,
   ...C2_REDEMITTEL_ENTRIES,
 ];
 
-export const ALL_VERB_ENTRIES: VerbEntry[] = [...VERB_ENTRIES, ...C2_VERB_ENTRIES];
+export const ALL_VERB_ENTRIES: VerbEntry[] = [
+  ...VERB_ENTRIES,
+  ...RICH_VERB_ENTRIES,
+  ...C2_VERB_ENTRIES,
+];
 
 export const ALL_PREPOSITION_ENTRIES: PrepositionEntry[] = [
   ...PREPOSITION_ENTRIES,
+  ...RICH_PREPOSITION_ENTRIES,
   ...C2_PREPOSITION_ENTRIES,
 ];
 
-export const ALL_SKILL_LESSONS: SkillLesson[] = [...SKILL_LESSONS, ...C2_SKILL_LESSONS];
+export const ALL_SKILL_LESSONS: SkillLesson[] = [
+  ...SKILL_LESSONS,
+  ...RICH_SKILL_LESSONS,
+  ...C2_SKILL_LESSONS,
+];
 
 export const ALL_QUIZ_BANK_QUESTIONS: QuizQuestion[] = [
   ...QUIZ_BANK_QUESTIONS,
   ...PRO_QUIZ_QUESTIONS,
+  ...RICH_QUIZ_QUESTIONS,
   ...C2_QUIZ_BANK_QUESTIONS,
 ];
 

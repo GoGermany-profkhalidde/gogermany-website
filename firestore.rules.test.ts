@@ -27,6 +27,10 @@ test('firestore.rules enforces default-deny, verified email, role RBAC, admin ap
   assert.match(rules, /incoming\(\)\.role == 'dozent'[\s\S]*isDozent\(\)[\s\S]*incoming\(\)\.status == 'active'/);
   assert.match(rules, /existing\(\)\.status == 'active'/);
   assert.match(rules, /incoming\(\)\.status == 'active'/);
+  assert.match(rules, /'allowLearningCenter'/);
+  assert.match(rules, /'allowExamCenter'/);
+  assert.match(rules, /incoming\(\)\.allowLearningCenter == false/);
+  assert.match(rules, /incoming\(\)\.allowExamCenter == false/);
 });
 
 test('firebase-blueprint.json declares User entity matching /users/{uid} constraints', () => {
@@ -55,6 +59,8 @@ test('firebase-blueprint.json declares User entity matching /users/{uid} constra
     'deleted',
   ]);
   assert.equal(blueprint.entities.User.properties.allowedLevels.type, 'array');
+  assert.equal(blueprint.entities.User.properties.allowLearningCenter.type, 'boolean');
+  assert.equal(blueprint.entities.User.properties.allowExamCenter.type, 'boolean');
   assert.equal(blueprint.entities.User.properties.name.maxLength, 120);
   assert.equal(blueprint.entities.User.properties.photoURL.maxLength, 1024);
   assert.equal(blueprint.firestore['/users/{uid}'].schema.$ref, '#/entities/User');
