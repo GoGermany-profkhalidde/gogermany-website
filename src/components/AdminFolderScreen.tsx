@@ -66,6 +66,7 @@ import {
 } from './admin/AdminCmsAndAudioPanel';
 import { AdminDeutschlandPanel } from './admin/AdminDeutschlandPanel';
 import { AdminExamCenterPanel } from './admin/AdminExamCenterPanel';
+import { LiveMonitoringDashboard } from './admin/LiveMonitoringDashboard';
 
 export type AdminFolderTab =
   | 'students'
@@ -120,6 +121,7 @@ export function AdminFolderScreen({
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [liveOnlineCount, setLiveOnlineCount] = useState<number | null>(null);
 
   // Filters
   const [search, setSearch] = useState('');
@@ -850,6 +852,7 @@ export function AdminFolderScreen({
               <button
                 type="button"
                 role="tab"
+                data-testid="admin-tab-live-monitoring"
                 aria-selected={activeTab === 'activity'}
                 onClick={() => {
                   setActiveTab('activity');
@@ -861,8 +864,16 @@ export function AdminFolderScreen({
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Besucher &amp; Logins ({effectiveEvents.length})</span>
+                <span
+                  className={`h-2 w-2 rounded-full ${
+                    activeTab === 'activity' ? 'bg-white' : 'bg-[#16A34A]'
+                  }`}
+                  aria-hidden="true"
+                />
+                <span>
+                  Live-Besucher
+                  {liveOnlineCount !== null ? ` (${liveOnlineCount} online)` : ''}
+                </span>
               </button>
             </div>
 
@@ -1127,47 +1138,6 @@ export function AdminFolderScreen({
                 </div>
               )}
             </div>
-          ) : activeTab === 'activity' ? (
-            <div className="flex flex-col gap-3 p-6 pt-4 lg:flex-row lg:items-center lg:justify-between">
-              <div className="flex flex-wrap items-center gap-2">
-                {[
-                  { id: 'alle' as const, label: 'Alle Aktivitäten' },
-                  { id: 'auth' as const, label: 'Google-Logins' },
-                  { id: 'visit' as const, label: 'Nur Web-Besuche' },
-                ].map((opt) => (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    onClick={() => setActivityFilter(opt.id)}
-                    className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
-                      activityFilter === opt.id
-                        ? 'bg-[#162647] text-white'
-                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
-              </div>
-
-              <div className="relative w-full lg:max-w-xs">
-                <label htmlFor="admin-activity-search" className="sr-only">
-                  Besucher oder Login suchen
-                </label>
-                <Search
-                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
-                  aria-hidden="true"
-                />
-                <input
-                  id="admin-activity-search"
-                  type="search"
-                  value={activitySearch}
-                  onChange={(e) => setActivitySearch(e.target.value)}
-                  placeholder="Name, E-Mail, Seite oder Gerät..."
-                  className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#162647] focus:bg-white focus:outline-none"
-                />
-              </div>
-            </div>
           ) : null}
         </section>
 
@@ -1200,8 +1170,14 @@ export function AdminFolderScreen({
         ) : activeTab === 'audio' && token ? (
           <AdminAudioTab token={token} />
         ) : activeTab === 'activity' ? (
-          <section aria-label="Besucher und Login-Protokoll" className="mt-6 space-y-6">
-            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+          <div className="space-y-8">
+            <LiveMonitoringDashboard
+              legacyToken={token}
+              onOnlineCountChange={setLiveOnlineCount}
+            />
+
+            <section aria-label="Besucher und Login-Protokoll" className="space-y-6">
+              <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
               <div className="rounded-xl border border-slate-200 bg-white p-4">
                 <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
                   <span>Besuche gesamt</span>
@@ -1244,11 +1220,49 @@ export function AdminFolderScreen({
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
                 <div>
                   <h2 className="font-display text-lg font-bold text-[#162647]">
-                    Angemeldete Teilnehmer &amp; letzte Aktivitäten
+                    Angemeldete Teilnehmer &amp; Google-Logins (Cloud Firestore)
                   </h2>
                   <p className="text-xs text-slate-500">
                     Daten aus Cloud Firestore (users/) · Google-Anmeldungen mit Name, E-Mail und Zeitpunkt.
                   </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  {[
+                    { id: 'alle' as const, label: 'Alle' },
+                    { id: 'auth' as const, label: 'Google-Logins' },
+                    { id: 'visit' as const, label: 'Web-Besuche' },
+                  ].map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setActivityFilter(opt.id)}
+                      className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                        activityFilter === opt.id
+                          ? 'bg-[#162647] text-white'
+                          : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                  <div className="relative">
+                    <label htmlFor="admin-activity-search" className="sr-only">
+                      Google-Logins suchen
+                    </label>
+                    <Search
+                      className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
+                      aria-hidden="true"
+                    />
+                    <input
+                      id="admin-activity-search"
+                      type="search"
+                      value={activitySearch}
+                      onChange={(e) => setActivitySearch(e.target.value)}
+                      placeholder="Name oder E-Mail..."
+                      className="w-44 rounded-lg border border-slate-200 bg-slate-50 py-1.5 pl-8 pr-2.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#162647] focus:bg-white focus:outline-none"
+                    />
+                  </div>
                 </div>
 
                 {token &&
@@ -1350,6 +1364,7 @@ export function AdminFolderScreen({
               )}
             </div>
           </section>
+          </div>
         ) : (
           /* Master-Detail Folder View */
           <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">

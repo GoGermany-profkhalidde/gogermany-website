@@ -51,6 +51,7 @@ import {
   saveDeutschlandWorkspaceToCloud,
   saveLocalDeutschlandState,
 } from '../../utils/deutschlandStorage';
+import { emitLiveActivity } from '../../utils/liveMonitoringClient';
 import { BrandLogo } from '../BrandLogo';
 import { AusbildungAndArbeitView } from './AusbildungAndArbeitView';
 import { BewerbungsZentrumView } from './BewerbungsZentrumView';
@@ -114,6 +115,34 @@ export function DeutschlandCenterScreen({
     loadLocalDeutschlandState()
   );
   const [inquiries, setInquiries] = useState<ServiceInquiryRecord[]>([]);
+
+  useEffect(() => {
+    const activityMap: Record<DeutschlandSectionId, { activity: string; sectionLabel: string }> = {
+      news: { activity: 'Liest gerade einen Deutschland-Artikel', sectionLabel: 'Deutschland-Nachrichten' },
+      ausbildung: { activity: 'Sucht nach einer Ausbildung', sectionLabel: 'Ausbildung in Deutschland' },
+      arbeit: { activity: 'Informiert sich über Arbeit in Deutschland', sectionLabel: 'Arbeiten in Deutschland' },
+      studium: { activity: 'Informiert sich über Studium in Deutschland', sectionLabel: 'Studieren in Deutschland' },
+      visum: { activity: 'Öffnet Informationen zum Visum', sectionLabel: 'Visum und Einreise' },
+      bewerbung: { activity: 'Arbeitet an einem Lebenslauf', sectionLabel: 'Bewerbung & Lebenslauf' },
+      motivation: { activity: 'Schreibt ein Motivationsschreiben', sectionLabel: 'Motivationsschreiben' },
+      anerkennung: { activity: 'Prüft Anerkennung ausländischer Abschlüsse', sectionLabel: 'Anerkennung Abschlüsse' },
+      chancenkarte: { activity: 'Berechnet Punkte für die Chancenkarte', sectionLabel: 'Chancenkarte & Punkte' },
+      leben: { activity: 'Liest Ratgeber zum Leben in Deutschland', sectionLabel: 'Leben in Deutschland' },
+      behoerden: { activity: 'Informiert sich über deutsche Behörden', sectionLabel: 'Behörden & Institutionen' },
+      assistent: { activity: 'Verwendet den KI-Assistenten', sectionLabel: 'Persönlicher Deutschland-Assistent' },
+      service: { activity: 'Öffnet Beratungsservice von Prof. Khalid', sectionLabel: 'Service von Prof. Khalid' },
+      dashboard: { activity: 'Öffnet persönliches Deutschland-Dashboard', sectionLabel: 'Mein Dashboard' },
+    };
+    const meta = activityMap[section];
+    if (!meta) return;
+    emitLiveActivity({
+      kind: 'activity',
+      page: `Deutschland-Zentrum · ${meta.sectionLabel}`,
+      area: section === 'assistent' ? 'KI-Assistent' : 'Deutschland-Zentrum',
+      activity: meta.activity,
+      deutschlandSection: meta.sectionLabel,
+    });
+  }, [section]);
 
   const loadNews = async (forceRefresh = false) => {
     setNewsLoading(true);

@@ -43,6 +43,7 @@ import {
   saveStudentAttempt,
   toggleQuestionBookmark,
 } from '../../utils/examCenterStorage';
+import { emitLiveActivity } from '../../utils/liveMonitoringClient';
 import { ExamRunnerView } from './ExamRunnerView';
 import { ExamStudentDashboard } from './ExamStudentDashboard';
 import { ExamSkillDrillView } from './ExamSkillDrillView';
@@ -104,6 +105,38 @@ export const ExamCenterScreen: React.FC<ExamCenterScreenProps> = ({
   useEffect(() => {
     void loadStudentAttempts(studentUid).then(setAttempts);
   }, [studentUid]);
+
+  useEffect(() => {
+    const providerLabel = (p: ExamCenterProvider) =>
+      p === 'goethe' ? 'Goethe' : p === 'oesd' ? 'ÖSD' : 'telc';
+
+    if (activeSession) {
+      const pLabel = providerLabel(activeSession.exam.provider);
+      emitLiveActivity({
+        kind: 'activity',
+        page: `Prüfung · ${pLabel} ${activeSession.exam.level}`,
+        area: 'Prüfungszentrum',
+        activity: `Bearbeitet gerade eine ${activeSession.exam.level}-Prüfung (${pLabel})`,
+        level: activeSession.exam.level,
+        provider: activeSession.exam.provider,
+      });
+      return;
+    }
+
+    const p = selectedProvider !== 'all' ? selectedProvider : undefined;
+    emitLiveActivity({
+      kind: 'activity',
+      page: p
+        ? `Prüfungszentrum · ${providerLabel(p)} ${selectedLevel}`
+        : `Prüfungszentrum · ${selectedLevel}`,
+      area: 'Prüfungszentrum',
+      activity: p
+        ? `Öffnet ${providerLabel(p)}-Prüfungsvorbereitung (${selectedLevel})`
+        : `Öffnet Prüfungszentrum ${selectedLevel}`,
+      level: selectedLevel,
+      provider: p,
+    });
+  }, [selectedLevel, selectedProvider, activeTab, activeSession]);
 
   const handleFontSizeChange = (scale: FontSizeScale) => {
     setFontSizeScale(scale);

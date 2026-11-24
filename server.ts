@@ -28,6 +28,10 @@ import {
   sanitizeVocabMasteryMap,
 } from './server/storage.ts';
 import {
+  LiveMonitoringStore,
+  type ResolvedTrackingUser,
+} from './server/liveMonitoring.ts';
+import {
   AssistantApiError,
   createRateLimiter,
   generateAssistantReply,
@@ -181,9 +185,16 @@ function isAllowedCorsOrigin(origin?: string): boolean {
 }
 
 const store = new FolderStorage(DATA_DIR);
+const legacySummarySeed = store.getPublicVisitorSummary();
+const liveMonitoring = new LiveMonitoringStore(DATA_DIR, {
+  seedLegacyTotals: {
+    totalVisits: legacySummarySeed.totalVisits,
+  },
+});
 const assistantRateLimiter = createRateLimiter(25, 60_000);
 const aiExamRateLimiter = createRateLimiter(20, 60_000);
 const ttsRateLimiter = createRateLimiter(30, 60_000);
+const monitoringRateLimiter = createRateLimiter(120, 60_000);
 
 const largeBodyJson = express.json({ limit: '12mb' });
 
@@ -299,6 +310,109 @@ function requireAdmin(
   });
 }
 
+function extractSafeGeoHeaders(req: Request): {
+  countryCode?: string;
+  city?: string;
+  region?: string;
+} {
+  const headerStr = (name: string): string | undefined => {
+    const val = req.headers[name];
+    if (typeof val === 'string' && val.trim()) return val.trim();
+    return undefined;
+  };
+  const countryCode =
+    headerStr('x-appengine-country') ||
+    headerStr('cf-ipcountry') ||
+    headerStr('x-vercel-ip-country') ||
+    headerStr('x-country-code');
+  const city =
+    headerStr('x-appengine-city') ||
+    headerStr('x-vercel-ip-city') ||
+    headerStr('x-city');
+  const region =
+    headerStr('x-appengine-region') ||
+    headerStr('x-vercel-ip-country-region');
+  return { countryCode, city, region };
+}
+
+async function resolveOptionalTrackingUser(
+  req: Request
+): Promise<ResolvedTrackingUser | undefined> {
+  const token = extractBearerToken(req);
+  if (!token) return undefined;
+
+  // 1. Firebase Auth RS256 ID Token
+  try {
+    const fb = await verifyFirebaseIdToken(token);
+    if (fb) {
+      return {
+        id: fb.uid,
+        displayName: fb.isDozentEmail
+          ? fb.name || 'Prof. Khalid'
+          : fb.name || 'Registrierter Schüler',
+        role: fb.isDozentEmail ? 'admin' : 'student',
+      };
+    }
+  } catch {
+    // Fall through to legacy HMAC token check
+  }
+
+  // 2. Legacy HMAC session token
+  const legacy = resolveOptionalAuthUser(req);
+  if (legacy) {
+    return {
+      id: legacy.id,
+      displayName: legacy.fullName,
+      role: legacy.role,
+    };
+  }
+  return undefined;
+}
+
+async function requireAnyVerifiedAdmin(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  const token = extractBearerToken(req);
+  if (!token) {
+    res.status(401).json({ error: 'Admin-Anmeldung erforderlich.' });
+    return;
+  }
+
+  // 1. Cryptographically verified Firebase RS256 ID token for authorized dozent/admin email
+  try {
+    const fb = await verifyFirebaseIdToken(token);
+    if (fb) {
+      if (fb.emailVerified && fb.isDozentEmail) {
+        next();
+        return;
+      }
+      res.status(403).json({
+        error: 'Zugriff verweigert: Nur für Prof. Khalid (Admin) freigegeben.',
+      });
+      return;
+    }
+  } catch {
+    // Fall through to legacy HMAC admin token
+  }
+
+  // 2. Legacy HMAC admin token
+  const legacy = verifyToken(token, SESSION_SECRET);
+  if (legacy) {
+    if (legacy.role === 'admin') {
+      next();
+      return;
+    }
+    res.status(403).json({
+      error: 'Zugriff verweigert: Nur für Prof. Khalid (Admin) freigegeben.',
+    });
+    return;
+  }
+
+  res.status(401).json({ error: 'Sitzung abgelaufen oder ungültig.' });
+}
+
 function isPrepLevel(val: unknown): val is PrepLevel {
   return val === 'B1' || val === 'B2';
 }
@@ -403,21 +517,201 @@ async function createApp(): Promise<express.Express> {
 
   // Public aggregate visitor counter (zero personal data exposed)
   app.get('/api/visits/summary', (_req, res) => {
-    res.json(store.getPublicVisitorSummary());
+    const live = liveMonitoring.getPublicSummary();
+    const legacy = store.getPublicVisitorSummary();
+    res.json({
+      totalVisits: Math.max(live.totalVisits, legacy.totalVisits),
+      uniqueVisitors: Math.max(live.uniqueVisitors, legacy.uniqueVisitors),
+      todayVisits: Math.max(live.todayVisits, legacy.todayVisits),
+    });
   });
 
-  app.post('/api/visits', (req, res) => {
+  app.post('/api/visits', async (req, res) => {
     const visitorId = sanitizeVisitorId(req.body?.visitorId);
     const page = sanitizePageLabel(req.body?.page);
     const deviceLabel = parseDeviceLabel(req.headers['user-agent']);
     const authUser = resolveOptionalAuthUser(req);
-    const summary = store.recordVisit({
+    const legacySummary = store.recordVisit({
       visitorId,
       page,
       deviceLabel,
       user: authUser,
     });
-    res.json({ ...summary, visitorId });
+    const trackingUser = await resolveOptionalTrackingUser(req);
+    const liveResult = liveMonitoring.recordEvent({
+      visitorId,
+      sessionId: req.body?.sessionId,
+      kind: 'pageview',
+      page,
+      timezone: req.body?.timezone,
+      language: req.body?.language,
+      userAgent: typeof req.headers['user-agent'] === 'string' ? req.headers['user-agent'] : undefined,
+      geoHeaders: extractSafeGeoHeaders(req),
+      user: trackingUser,
+    });
+    res.json({
+      totalVisits: Math.max(liveResult.summary.totalVisits, legacySummary.totalVisits),
+      uniqueVisitors: Math.max(liveResult.summary.uniqueVisitors, legacySummary.uniqueVisitors),
+      todayVisits: Math.max(liveResult.summary.todayVisits, legacySummary.todayVisits),
+      visitorId: liveResult.visitorId,
+      sessionId: liveResult.sessionId,
+    });
+  });
+
+  /* ============================================================================
+   * GO GERMANY LIVE VISITOR & ACTIVITY MONITORING ROUTES (DSGVO-KONFORM)
+   * ============================================================================ */
+  app.post('/api/monitoring/event', async (req, res) => {
+    const rateKey = `mon:${req.ip || req.socket.remoteAddress || 'unknown'}`;
+    const limit = monitoringRateLimiter.check(rateKey);
+    if (!limit.allowed) {
+      res.setHeader('Retry-After', String(limit.retryAfterSeconds));
+      res.status(429).json({ error: 'Zu viele Tracking-Anfragen.' });
+      return;
+    }
+
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const trackingUser = await resolveOptionalTrackingUser(req);
+    const result = liveMonitoring.recordEvent({
+      visitorId: body.visitorId,
+      sessionId: body.sessionId,
+      kind: body.kind,
+      page: body.page,
+      area: body.area,
+      activity: body.activity,
+      level: body.level,
+      provider: body.provider,
+      courseTopic: body.courseTopic,
+      deutschlandSection: body.deutschlandSection,
+      timezone: body.timezone,
+      language: body.language,
+      userAgent: typeof req.headers['user-agent'] === 'string' ? req.headers['user-agent'] : undefined,
+      geoHeaders: extractSafeGeoHeaders(req),
+      user: trackingUser,
+    });
+
+    res.json({
+      ...result.summary,
+      visitorId: result.visitorId,
+      sessionId: result.sessionId,
+      deduplicated: result.deduplicated,
+    });
+  });
+
+  app.post('/api/monitoring/heartbeat', async (req, res) => {
+    const rateKey = `mon-hb:${req.ip || req.socket.remoteAddress || 'unknown'}`;
+    const limit = monitoringRateLimiter.check(rateKey);
+    if (!limit.allowed) {
+      res.status(429).json({ error: 'Zu viele Heartbeat-Anfragen.' });
+      return;
+    }
+
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const trackingUser = await resolveOptionalTrackingUser(req);
+    const result = liveMonitoring.recordEvent({
+      visitorId: body.visitorId,
+      sessionId: body.sessionId,
+      kind: 'heartbeat',
+      page: body.page,
+      area: body.area,
+      activity: body.activity,
+      level: body.level,
+      provider: body.provider,
+      timezone: body.timezone,
+      language: body.language,
+      userAgent: typeof req.headers['user-agent'] === 'string' ? req.headers['user-agent'] : undefined,
+      geoHeaders: extractSafeGeoHeaders(req),
+      user: trackingUser,
+    });
+
+    res.json({ ok: true, sessionId: result.sessionId });
+  });
+
+  app.post(
+    '/api/monitoring/leave',
+    express.text({ type: 'text/plain', limit: '8kb' }),
+    (req, res) => {
+      let body: Record<string, unknown> = {};
+      if (typeof req.body === 'string') {
+        try {
+          body = JSON.parse(req.body) as Record<string, unknown>;
+        } catch {
+          body = {};
+        }
+      } else if (req.body && typeof req.body === 'object') {
+        body = req.body as Record<string, unknown>;
+      }
+
+      liveMonitoring.recordEvent({
+        visitorId: body.visitorId,
+        sessionId: body.sessionId,
+        kind: 'leave',
+        page: body.page,
+      });
+      res.status(204).end();
+    }
+  );
+
+  // Admin-only Live Monitoring Snapshot
+  app.get('/api/admin/live-monitoring', requireAnyVerifiedAdmin, (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.json(liveMonitoring.getSnapshot());
+  });
+
+  // Admin-only Real-Time SSE Stream (authenticated via Authorization: Bearer header)
+  app.get('/api/admin/live-monitoring/stream', requireAnyVerifiedAdmin, (req, res) => {
+    res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-cache, no-transform');
+    res.setHeader('Connection', 'keep-alive');
+    res.setHeader('X-Accel-Buffering', 'no');
+    res.flushHeaders?.();
+
+    const sendSnapshot = (snap: ReturnType<LiveMonitoringStore['getSnapshot']>) => {
+      if (res.writableEnded) return;
+      res.write(`data: ${JSON.stringify(snap)}\n\n`);
+    };
+
+    // Send immediate initial real-time snapshot
+    sendSnapshot(liveMonitoring.getSnapshot());
+
+    const unsubscribe = liveMonitoring.subscribe((snap) => {
+      sendSnapshot(snap);
+    });
+
+    const keepaliveTimer = setInterval(() => {
+      if (res.writableEnded) return;
+      res.write(`: keepalive ${Date.now()}\n\n`);
+    }, 15_000);
+
+    req.on('close', () => {
+      clearInterval(keepaliveTimer);
+      unsubscribe();
+    });
+  });
+
+  // Admin-only Monitoring Threshold Settings (online window & auto-remove timeout)
+  app.patch('/api/admin/live-monitoring/settings', requireAnyVerifiedAdmin, (req, res) => {
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const updated = liveMonitoring.updateSettings({
+      onlineThresholdSeconds:
+        typeof body.onlineThresholdSeconds === 'number'
+          ? body.onlineThresholdSeconds
+          : undefined,
+      inactiveThresholdSeconds:
+        typeof body.inactiveThresholdSeconds === 'number'
+          ? body.inactiveThresholdSeconds
+          : undefined,
+      sessionExpireSeconds:
+        typeof body.sessionExpireSeconds === 'number'
+          ? body.sessionExpireSeconds
+          : undefined,
+    });
+    res.json({ settings: updated });
+  });
+
+  // Admin-only Clear Chronological Activity Log
+  app.delete('/api/admin/live-monitoring/logs', requireAnyVerifiedAdmin, (_req, res) => {
+    res.json(liveMonitoring.clearActivityLog());
   });
 
   // Published custom lessons (strictly filtered to released levels for non-admin requests)
@@ -701,6 +995,24 @@ async function createApp(): Promise<express.Express> {
           level: mergedContext.level || snapshot.level,
         });
       }
+
+      // Real-time monitoring event for AI Assistant usage (no prompt/message content recorded)
+      liveMonitoring.recordEvent({
+        visitorId: req.body?.visitorId || `vis_${authRes.uid.slice(0, 16)}`,
+        sessionId: req.body?.sessionId || `ses_${authRes.uid.slice(0, 16)}`,
+        kind: 'activity',
+        page: 'GoGermany KI-Assistent',
+        area: 'KI-Assistent',
+        activity: 'Verwendet den KI-Assistenten',
+        level: mergedContext.level || snapshot.level,
+        userAgent: typeof req.headers['user-agent'] === 'string' ? req.headers['user-agent'] : undefined,
+        geoHeaders: extractSafeGeoHeaders(req),
+        user: {
+          id: authRes.uid,
+          displayName: authRes.profileDoc.name || 'Registrierter Schüler',
+          role: authRes.profileDoc.role === 'dozent' ? 'admin' : 'student',
+        },
+      });
 
       res.json({ reply, snapshot });
     } catch (err) {
@@ -1468,6 +1780,19 @@ async function createApp(): Promise<express.Express> {
           germanLevel: typeof ctxRaw.germanLevel === 'string' ? ctxRaw.germanLevel.slice(0, 12) : undefined,
         },
         lang: toDeLang(req.body?.lang),
+      });
+      const deAssistantUser = await resolveOptionalTrackingUser(req);
+      liveMonitoring.recordEvent({
+        visitorId: req.body?.visitorId,
+        sessionId: req.body?.sessionId,
+        kind: 'activity',
+        page: 'Deutschland-Zentrum · KI-Assistent',
+        area: 'KI-Assistent',
+        activity: 'Verwendet den KI-Assistenten',
+        deutschlandSection: 'Persönlicher Deutschland-Assistent',
+        userAgent: typeof req.headers['user-agent'] === 'string' ? req.headers['user-agent'] : undefined,
+        geoHeaders: extractSafeGeoHeaders(req),
+        user: deAssistantUser,
       });
       res.json(result);
     } catch (err) {

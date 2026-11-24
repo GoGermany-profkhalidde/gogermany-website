@@ -21,6 +21,7 @@ import { FloatingWhatsAppButton } from './components/contact/FloatingWhatsAppBut
 import { LearningCenterScreen } from './components/learningCenter/LearningCenterScreen';
 import { ExamCenterScreen } from './components/examCenter/ExamCenterScreen';
 import { DeutschlandCenterScreen } from './components/deutschland/DeutschlandCenterScreen';
+import { PrivacyConsentNotice } from './components/PrivacyConsentNotice';
 import { ContactProvider } from './context/ContactContext';
 import type { DeutschlandSectionId } from './types/deutschlandCenter';
 import type { ExamCenterLevel, ExamCenterProvider } from './types/examCenter';
@@ -73,9 +74,16 @@ import type {
   WritingAiEvaluation,
 } from './types/exam';
 import {
+  fetchPublicVisitorSummary,
   fetchPublishedLessons,
-  recordWebsiteVisit,
 } from './utils/apiClient';
+import {
+  sendLiveHeartbeat,
+  sendLiveLeaveBeacon,
+  trackLiveMonitoringEvent,
+  type ActivityBroadcastDetail,
+} from './utils/liveMonitoringClient';
+import type { MonitoringArea } from './types/liveMonitoring';
 import {
   canAccessExamCenter,
   canAccessLearningCenter,
@@ -254,8 +262,20 @@ export default function App() {
   const [authStatusNotice, setAuthStatusNotice] = useState<AuthStatusNotice | null>(null);
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [accountToast, setAccountToast] = useState<string | null>(null);
+  const [privacyNoticeOpen, setPrivacyNoticeOpen] = useState(false);
   const hydratedUidRef = useRef<string | null>(null);
   const authActionInFlightRef = useRef(false);
+  const activeMonitoringContextRef = useRef<{
+    page: string;
+    area: MonitoringArea;
+    activity: string;
+    level?: string;
+    provider?: 'goethe' | 'telc' | 'oesd';
+  }>({
+    page: 'Startseite',
+    area: 'Startseite',
+    activity: 'Besucht gerade die Startseite',
+  });
 
   // Bilingual DE / AR UI Language + Preferred Exam Provider
   const [uiLang, setUiLang] = useState<UiLanguage>(() => {
@@ -417,37 +437,147 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, [route]);
 
-  // Record initial website visit once per page load
+  // Real-time GDPR-safe visitor & activity tracking across route transitions
   useEffect(() => {
-    if (initialVisitRecordedRef.current) return;
+    const providerLabel = (p: ExamProvider) =>
+      p === 'goethe' ? 'Goethe' : p === 'oesd' ? 'ÖSD' : 'telc';
+
+    let page = 'Startseite';
+    let area: MonitoringArea = 'Startseite';
+    let activity = 'Besucht gerade die Startseite';
+    let level: string | undefined;
+    let provider: 'goethe' | 'telc' | 'oesd' | undefined;
+    let courseTopic: string | undefined;
+    let deutschlandSection: string | undefined;
+
+    if (route.view === 'admin') {
+      page = 'Dozentenbereich (Admin)';
+      area = 'Konto & Anmeldung';
+      activity = 'Öffnet den Dozentenbereich';
+    } else if (route.view === 'learning-center') {
+      level = route.initialLevel || learningCenterProgress.lastLevel || 'A1';
+      page = `Deutsch-Lernzentrum · ${level}`;
+      area = 'Deutsch-Lernzentrum';
+      activity = `Lernt gerade Deutsch ${level}`;
+      courseTopic = `Deutsch-Lernzentrum ${level}`;
+    } else if (route.view === 'exam-center') {
+      level = route.initialLevel || 'B1';
+      provider = route.initialProvider;
+      page = provider
+        ? `Prüfungszentrum · ${providerLabel(provider)} ${level}`
+        : `Prüfungszentrum · ${level}`;
+      area = 'Prüfungszentrum';
+      activity = provider
+        ? `Öffnet ${providerLabel(provider)}-Prüfungsvorbereitung (${level})`
+        : `Bearbeitet gerade eine ${level}-Prüfung`;
+    } else if (route.view === 'deutschland-center') {
+      page = 'Deutschland-Zentrum';
+      area = 'Deutschland-Zentrum';
+      activity = 'Liest gerade einen Deutschland-Artikel';
+      deutschlandSection = route.initialSection || 'Deutschland-Nachrichten';
+    } else if (route.view === 'provider-select') {
+      level = route.level;
+      page = `Prüfungswahl · ${route.level}`;
+      area = 'Prüfungszentrum';
+      activity = `Wählt Prüfungsanbieter für ${route.level}`;
+    } else if (route.view === 'provider-workspace') {
+      level = route.level;
+      provider = route.provider;
+      page = `${providerLabel(route.provider)} Prüfungsvorbereitung ${route.level}`;
+      area = 'Prüfungszentrum';
+      activity = `Öffnet ${providerLabel(route.provider)}-Prüfungsvorbereitung`;
+    } else if (route.view === 'prep') {
+      level = route.level;
+      provider = preferredProvider;
+      page = `Online-Kurse · ${route.level} (${route.tab})`;
+      area = 'Online-Kurse';
+      activity = `Öffnet Online-Kurse (${route.level})`;
+      courseTopic = `Prüfungskurs ${route.level}`;
+    } else if (route.view === 'catalog') {
+      level = route.level;
+      provider = 'telc';
+      page = `telc Prüfungsvorbereitung ${route.level}`;
+      area = 'Prüfungszentrum';
+      activity = `Öffnet telc-Prüfungsvorbereitung`;
+    } else if (route.view === 'exercise') {
+      level = route.level;
+      page = `Übung ${route.level}`;
+      area = 'Prüfungszentrum';
+      activity = `Bearbeitet gerade eine ${route.level}-Prüfung`;
+    }
+
+    activeMonitoringContextRef.current = { page, area, activity, level, provider };
     initialVisitRecordedRef.current = true;
-    const initialLabel =
-      route.view === 'provider-select'
-        ? `Anbieterwahl ${route.level}`
-        : route.view === 'provider-workspace'
-          ? `${route.provider.toUpperCase()} ${route.level}`
-          : route.view === 'prep'
-            ? `Prüfungsvorbereitung ${route.level}`
-            : route.view === 'catalog'
-              ? `Katalog ${route.level}`
-              : route.view === 'exercise'
-                ? `Übung ${route.level}`
-                : route.view === 'learning-center'
-                  ? 'Deutsch-Lernzentrum'
-                  : route.view === 'exam-center'
-                    ? 'Prüfungszentrum A1–C2'
-                    : route.view === 'deutschland-center'
-                      ? 'Deutschland-Zentrum'
-                      : 'Startseite';
-    void recordWebsiteVisit(initialLabel, null)
-      .then((summary) => {
-        setVisitorSummary({
-          totalVisits: summary.totalVisits,
-          uniqueVisitors: summary.uniqueVisitors,
-          todayVisits: summary.todayVisits,
-        });
-      })
-      .catch(() => {});
+
+    void trackLiveMonitoringEvent({
+      kind: 'pageview',
+      page,
+      area,
+      activity,
+      level,
+      provider,
+      courseTopic,
+      deutschlandSection,
+    }).then((summary) => {
+      if (summary) {
+        setVisitorSummary(summary);
+      } else {
+        void fetchPublicVisitorSummary()
+          .then((fallbackSummary) => setVisitorSummary(fallbackSummary))
+          .catch(() => {});
+      }
+    });
+  }, [route, currentUser?.id]);
+
+  // Listen for fine-grained sub-navigation activity events & privacy modal open
+  useEffect(() => {
+    const handleCustomActivity = (ev: Event) => {
+      const detail = (ev as CustomEvent<ActivityBroadcastDetail>).detail;
+      if (!detail || !detail.page) return;
+      activeMonitoringContextRef.current = {
+        page: detail.page,
+        area: detail.area ?? activeMonitoringContextRef.current.area,
+        activity: detail.activity,
+        level: detail.level,
+        provider: detail.provider,
+      };
+      void trackLiveMonitoringEvent({
+        kind: detail.kind ?? 'activity',
+        page: detail.page,
+        area: detail.area,
+        activity: detail.activity,
+        level: detail.level,
+        provider: detail.provider,
+        courseTopic: detail.courseTopic,
+        deutschlandSection: detail.deutschlandSection,
+      }).then((summary) => {
+        if (summary) setVisitorSummary(summary);
+      });
+    };
+
+    const handleOpenPrivacy = () => setPrivacyNoticeOpen(true);
+
+    window.addEventListener('gogermany:activity', handleCustomActivity);
+    window.addEventListener('gogermany:open-privacy-notice', handleOpenPrivacy);
+
+    // Visibility-aware heartbeat every 30s so active sessions remain accurately online
+    const heartbeatTimer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void sendLiveHeartbeat(activeMonitoringContextRef.current);
+      }
+    }, 30_000);
+
+    const handlePageHide = () => {
+      sendLiveLeaveBeacon(activeMonitoringContextRef.current.page);
+    };
+    window.addEventListener('pagehide', handlePageHide);
+
+    return () => {
+      window.removeEventListener('gogermany:activity', handleCustomActivity);
+      window.removeEventListener('gogermany:open-privacy-notice', handleOpenPrivacy);
+      window.removeEventListener('pagehide', handlePageHide);
+      window.clearInterval(heartbeatTimer);
+    };
   }, []);
 
   const applyAuthenticatedSession = (session: HydratedFirebaseSession) => {
@@ -582,6 +712,12 @@ export default function App() {
     setAuthStatusNotice(null);
     setAuthModalMode(mode);
     setAuthModalOpen(true);
+    void trackLiveMonitoringEvent({
+      kind: mode === 'register' ? 'register' : 'login',
+      page: mode === 'register' ? 'Registrierung' : 'Anmeldung',
+      area: 'Konto & Anmeldung',
+      activity: mode === 'register' ? 'Registriert sich gerade' : 'Meldet sich an',
+    });
   };
 
   const handleLogout = () => {
@@ -1641,6 +1777,10 @@ export default function App() {
 
       <FloatingWhatsAppButton />
       <ContactAdminModal />
+      <PrivacyConsentNotice
+        forceOpen={privacyNoticeOpen}
+        onCloseForceOpen={() => setPrivacyNoticeOpen(false)}
+      />
     </ContactProvider>
   );
 }

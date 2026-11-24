@@ -1,4 +1,4 @@
-import { Check, Copy, Eye, FolderLock, Mail, Phone, Settings2, Users } from 'lucide-react';
+import { Check, Copy, Eye, FolderLock, Mail, Phone, Settings2, ShieldCheck, Users } from 'lucide-react';
 import { useState } from 'react';
 import { useContact } from '../context/ContactContext';
 import type { PublicVisitorSummary } from '../types/account';
@@ -236,6 +236,21 @@ export function FooterVisitorBar({
                 </span>
               </span>
             </div>
+
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new CustomEvent('gogermany:open-privacy-notice'))}
+              data-testid="footer-privacy-btn"
+              title="Datenschutz- und Analyse-Einstellungen öffnen"
+              className={
+                isDark
+                  ? 'inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.06] px-3 py-2 text-xs font-semibold text-slate-200 transition-colors hover:border-white/30 hover:text-white'
+                  : 'inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 transition-colors hover:border-[#162647]/40 hover:text-[#162647]'
+              }
+            >
+              <ShieldCheck className="h-3.5 w-3.5 opacity-80" aria-hidden="true" />
+              <span>Datenschutz</span>
+            </button>
 
             <button
               type="button"

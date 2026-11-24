@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   Award,
@@ -53,6 +53,7 @@ import {
   computeLearningCenterAnalytics,
 } from '../../utils/learningCenterQuiz';
 import { searchLearningCenterGlobally } from '../../utils/learningCenterSearch';
+import { emitLiveActivity } from '../../utils/liveMonitoringClient';
 import { FooterVisitorBar } from '../FooterVisitorBar';
 import { UserProfileBar } from '../UserProfileBar';
 import { ExamProvidersHubView } from './ExamProvidersHubView';
@@ -231,6 +232,24 @@ export function LearningCenterScreen({
   const [globalQuery, setGlobalQuery] = useState('');
   const [globalFocused, setGlobalFocused] = useState(false);
   const [sidebarFilter, setSidebarFilter] = useState('');
+
+  useEffect(() => {
+    const catMeta = LEARNING_CENTER_CATEGORIES.find((c) => c.id === activePanel);
+    const topicLabel =
+      activePanel === 'progress'
+        ? 'Lernfortschritt'
+        : activePanel === 'academy-tools'
+          ? 'Akademie-Werkzeuge'
+          : catMeta?.labelDe ?? String(activePanel);
+    emitLiveActivity({
+      kind: 'activity',
+      page: `Deutsch-Lernzentrum · ${level} · ${topicLabel}`,
+      area: 'Deutsch-Lernzentrum',
+      activity: `Lernt gerade Deutsch ${level} (${topicLabel})`,
+      level,
+      courseTopic: `${topicLabel} (${level})`,
+    });
+  }, [level, activePanel]);
 
   const analytics = computeLearningCenterAnalytics(progress);
   const activeLevelSummary =
