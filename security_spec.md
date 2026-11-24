@@ -31,3 +31,9 @@
 14. **Immutable Field Tampering**: `UPDATE /users/uid_student_1` altering `createdAt` or `email`.
 15. **Value Poisoning / Resource Exhaustion**: `UPDATE /users/uid_student_1` setting `name` to a 500-character string or `allowedLevels` to `['HACK']` / > 6 items.
 16. **Student Modifying Lecturer-Only Fields**: `UPDATE /users/uid_student_1` by active owner trying to modify `status`, `allowedLevels`, or `notes`.
+17. **Unauthenticated Chatbot Knowledge Read**: `GET` or `LIST /chatbot_knowledge` with `auth = null`.
+18. **Student Mutating Chatbot Knowledge**: `CREATE`, `UPDATE`, or `DELETE /chatbot_knowledge/entry_1` as `uid_student_1` (`role: 'teilnehmer'`).
+19. **Student Reading Unpublished Knowledge Draft**: `GET /chatbot_knowledge/draft_1` with `published == false` as `uid_student_1`.
+20. **Student Reading FAQ Analytics**: `GET` or `LIST /chatbot_faq_logs` as `uid_student_1` (only `isDozent()` may read/list/delete FAQ logs).
+21. **Spoofed UID in FAQ Log**: `CREATE /chatbot_faq_logs/log_1` by `uid_student_1` with `incoming().uid = 'uid_student_2'`.
+22. **Oversized or Client-Timestamped FAQ Log**: `CREATE /chatbot_faq_logs/log_1` with `questionPreview` > 200 chars or `createdAt != request.time`, or attempting `UPDATE` on an existing FAQ log.

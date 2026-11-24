@@ -92,6 +92,7 @@ interface LearningCenterScreenProps {
     category: LearningCenterCategory
   ) => void;
   onOpenRegister?: () => void;
+  onOpenLogin?: () => void;
   onOpenProfile?: () => void;
   onOpenAdminFolder?: () => void;
   onLogout?: () => void;
@@ -208,6 +209,7 @@ export function LearningCenterScreen({
   onCompleteQuiz,
   onUpdatePreferences,
   onOpenRegister,
+  onOpenLogin,
   onOpenProfile,
   onOpenAdminFolder,
   onLogout,
@@ -378,7 +380,7 @@ export function LearningCenterScreen({
                 }`}
               >
                 <Sparkles className="h-3.5 w-3.5" />
-                <span className="hidden md:inline">KI-Assistent</span>
+                <span className="hidden md:inline">GoGermany Lernassistent</span>
               </button>
 
               {onOpenRegister && (
@@ -459,7 +461,7 @@ export function LearningCenterScreen({
                   >
                     {globalResults.length === 0 ? (
                       <div className="p-3 text-xs text-slate-600">
-                        Keine Treffer für „{globalQuery}“. Tipp: Frag den KI-Deutschassistenten (Bereich 30).
+                        Keine Treffer für „{globalQuery}“. Tipp: Frag den GoGermany Lernassistenten (Bereich 30).
                       </div>
                     ) : (
                       globalResults.map((res) => (
@@ -763,6 +765,9 @@ export function LearningCenterScreen({
                   level={level}
                   displayMode={displayMode}
                   progress={progress}
+                  currentUser={currentUser}
+                  onOpenLogin={onOpenLogin}
+                  onOpenRegister={onOpenRegister}
                   onJumpTo={(targetLevel, targetCategory, itemId) => {
                     setLevel(targetLevel);
                     handleSelectCategory(targetCategory, itemId);

@@ -160,7 +160,7 @@ export const LEARNING_CENTER_CATEGORIES: LearningCenterCategoryMeta[] = [
   { id: 'umgangssprache', number: 27, group: 'sprachbausteine', labelDe: 'Umgangssprache und Alltagssprache', labelAr: 'اللغة اليومية والشارع', shortDe: 'Umgangssprache' },
   { id: 'landeskunde', number: 28, group: 'deutschland-karriere', labelDe: 'Landeskunde Deutschland', labelAr: 'ثقافة ومجتمع ألمانيا', shortDe: 'Landeskunde' },
   { id: 'aussprachetraining', number: 29, group: 'training-ki', labelDe: 'Aussprachetraining', labelAr: 'تدريب النطق العملي', shortDe: 'Aussprachetraining' },
-  { id: 'ai-tutor', number: 30, group: 'training-ki', labelDe: 'KI-Deutschassistent', labelAr: 'مساعد الألمانية الذكي', shortDe: 'KI-Assistent' },
+  { id: 'ai-tutor', number: 30, group: 'training-ki', labelDe: 'GoGermany Lernassistent', labelAr: 'مساعد التعلم GoGermany', shortDe: 'Lernassistent' },
 ];
 
 export const QUIZ_MODE_OPTIONS: {

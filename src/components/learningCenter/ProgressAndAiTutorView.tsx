@@ -7,6 +7,8 @@ import {
   CheckCircle2,
   Edit3,
   Loader2,
+  Lock,
+  LogIn,
   MessageCircleQuestion,
   Sparkles,
   Star,
@@ -14,9 +16,11 @@ import {
   Target,
   Trash2,
   TrendingUp,
+  UserPlus,
   Volume2,
   XCircle,
 } from 'lucide-react';
+import type { UserProfile } from '../../types/account';
 import type {
   AiTutorAskResponse,
   AiTutorCorrectionResponse,
@@ -54,6 +58,9 @@ interface ProgressAndAiTutorViewProps {
   onToggleFavorite: (itemId: string) => void;
   onSaveNote: (itemId: string, note: string) => void;
   onUpdateLearningGoals: (goals: Partial<PersonalLearningGoal>) => void;
+  currentUser?: UserProfile | null;
+  onOpenLogin?: () => void;
+  onOpenRegister?: () => void;
 }
 
 type AiAssistantTab = 'ask' | 'explain' | 'correct' | 'exercises';
@@ -109,6 +116,9 @@ export function ProgressAndAiTutorView({
   onToggleFavorite,
   onSaveNote,
   onUpdateLearningGoals,
+  currentUser = null,
+  onOpenLogin,
+  onOpenRegister,
 }: ProgressAndAiTutorViewProps) {
   const analytics = computeLearningCenterAnalytics(progress);
   const showDe = displayMode === 'both' || displayMode === 'de';
@@ -602,7 +612,82 @@ export function ProgressAndAiTutorView({
     );
   }
 
-  /* -------------------- 30. KI-DEUTSCHASSISTENT A1–C2 (4 MODI) -------------------- */
+  /* -------------------- 30. KI-DEUTSCHASSISTENT A1–C2 (4 MODI · NUR NACH ANMELDUNG) -------------------- */
+  if (!currentUser) {
+    return (
+      <section
+        data-testid="lc-ai-tutor-login-gate"
+        className="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-xs"
+      >
+        <div className="bg-gradient-to-r from-[#0B1426] via-[#162647] to-[#1E335E] px-6 py-6 text-white">
+          <div className="inline-flex items-center gap-2 rounded-lg bg-[#FBBF24]/15 px-3 py-1 text-xs font-bold text-[#FBBF24]">
+            <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>30. GoGermany Lernassistent · Erst nach Anmeldung</span>
+          </div>
+          <h2 className="mt-3 font-display text-xl font-bold text-white">
+            GoGermany Lernassistent
+          </h2>
+          <p className="mt-1 text-xs text-slate-200 max-w-2xl leading-relaxed">
+            Der personalisierte GoGermany Lernassistent analysiert dein Sprachniveau, erklärt Grammatik auf Deutsch, Arabisch &amp; Darija, korrigiert deine Texte und erstellt passende Übungen. Aus Datenschutz- und Sicherheitsgründen ist der Lernassistent erst nach der Anmeldung zugänglich.
+          </p>
+          <p
+            dir="rtl"
+            lang="ar"
+            className="mt-2 text-right text-xs text-[#FBBF24]/95 leading-relaxed"
+          >
+            مساعد GoGermany الذكي متاح فقط بعد تسجيل الدخول وموافقة الأستاذ خالد، ليرتبط بمستواك وتقدمك التعليمي بشكل آمن. جميع أقسام مركز تعلم الألمانية الأخرى (1–29) تبقى مفتوحة للجميع.
+          </p>
+        </div>
+
+        <div className="p-6 space-y-5">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-1">
+              <p className="text-xs font-bold text-[#162647]">
+                Personalisiert auf dein Niveau (A1–C1)
+              </p>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Antworten, Übungen, Prüfungssimulationen (telc, Goethe, ÖSD) und Lernpläne passen sich automatisch deinem Lernprofil an.
+              </p>
+            </div>
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-1">
+              <p className="text-xs font-bold text-[#162647]">
+                5 Sprachen &amp; Textkorrektur
+              </p>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Deutsch, العربية, الدارجة المغربية (Darija), Français und English — inklusive Grammatikerklärungen &amp; Musterlösungen.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            {onOpenLogin && (
+              <button
+                type="button"
+                data-testid="lc-ai-gate-login-btn"
+                onClick={onOpenLogin}
+                className="inline-flex items-center gap-2 rounded-xl bg-[#162647] px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-[#1E335E]"
+              >
+                <LogIn className="h-4 w-4 text-[#FBBF24]" aria-hidden="true" />
+                <span>Jetzt anmelden</span>
+              </button>
+            )}
+            {onOpenRegister && (
+              <button
+                type="button"
+                data-testid="lc-ai-gate-register-btn"
+                onClick={onOpenRegister}
+                className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-[#162647] transition-colors hover:bg-slate-50"
+              >
+                <UserPlus className="h-4 w-4 text-[#C81E1E]" aria-hidden="true" />
+                <span>Kostenlos registrieren</span>
+              </button>
+            )}
+          </div>
+        </div>
+      </section>
+    );
+  }
+
   const handleAsk = async () => {
     const clean = aiQuestion.trim();
     if (clean.length < 3) return;
@@ -615,7 +700,7 @@ export function ProgressAndAiTutorView({
       setAiError(
         err instanceof Error
           ? err.message
-          : 'Der KI-Deutschassistent ist momentan nicht erreichbar.'
+          : 'Der GoGermany Lernassistent ist momentan nicht erreichbar.'
       );
     } finally {
       setAiLoading(null);
@@ -634,7 +719,7 @@ export function ProgressAndAiTutorView({
       setAiError(
         err instanceof Error
           ? err.message
-          : 'Der KI-Deutschassistent ist momentan nicht erreichbar.'
+          : 'Der GoGermany Lernassistent ist momentan nicht erreichbar.'
       );
     } finally {
       setAiLoading(null);
@@ -689,7 +774,7 @@ export function ProgressAndAiTutorView({
           </div>
           <div className="space-y-1">
             <h2 className="text-base sm:text-lg font-bold text-slate-950">
-              30. KI-Deutschassistent (DE · العربية الفصحى · الدارجة) · Niveau {level}
+              30. GoGermany Lernassistent (DE · العربية الفصحى · الدارجة) · Niveau {level}
             </h2>
             <p className="text-xs text-slate-600 leading-relaxed">
               Stelle jede Frage zu Grammatik, Wortschatz, Prüfungen, E-Mails oder Lernplänen, lasse deine deutschen Sätze und Texte korrigieren oder erstelle sofort neue Übungsaufgaben für A1–C2.
@@ -790,7 +875,7 @@ export function ProgressAndAiTutorView({
                 value={aiTopic}
                 onChange={(e) => setAiTopic(e.target.value)}
                 placeholder="z. B. Dativ vs. Akkusativ, Konjunktiv II, Funktionsverbgefüge..."
-                aria-label="Thema für den KI-Deutschassistenten"
+                aria-label="Thema für den GoGermany Lernassistenten"
                 className="flex-1 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 focus:border-[#0B1426] focus:outline-none"
               />
               {aiTab === 'explain' ? (

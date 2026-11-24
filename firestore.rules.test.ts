@@ -98,3 +98,46 @@ test('firestore.rules and firebase-blueprint.json enforce admin-only ContactSett
     '#/entities/ContactSettings'
   );
 });
+
+test('firestore.rules and firebase-blueprint.json enforce RBAC and validation on chatbot_knowledge and chatbot_faq_logs', () => {
+  const rules = fs.readFileSync(RULES_PATH, 'utf8');
+  assert.match(rules, /function isValidChatbotKnowledge\(data\)/);
+  assert.match(rules, /match \/chatbot_knowledge\/\{entryId\}/);
+  assert.match(
+    rules,
+    /allow get, list: if isDozent\(\) \|\| \(isVerifiedEmail\(\) && resource\.data\.published == true\);/
+  );
+  assert.match(rules, /allow create: if isDozent\(\)[\s\S]*isValidChatbotKnowledge\(incoming\(\)\)/);
+  assert.match(rules, /allow delete: if isDozent\(\) && isValidId\(entryId\);/);
+
+  assert.match(rules, /function isValidChatbotFaqLog\(data\)/);
+  assert.match(rules, /match \/chatbot_faq_logs\/\{logId\}/);
+  assert.match(rules, /allow get, list: if isDozent\(\);/);
+  assert.match(rules, /incoming\(\)\.uid == request\.auth\.uid/);
+  assert.match(rules, /allow update: if false;/);
+  assert.match(rules, /allow delete: if isDozent\(\) && isValidId\(logId\);/);
+
+  const blueprint = JSON.parse(fs.readFileSync(BLUEPRINT_PATH, 'utf8')) as {
+    entities: {
+      ChatbotKnowledgeEntry?: { required: string[]; properties: Record<string, { maxLength?: number }> };
+      ChatbotFaqLog?: { required: string[]; properties: Record<string, { maxLength?: number }> };
+    };
+    firestore: Record<string, { schema: { $ref: string } }>;
+  };
+
+  assert.ok(blueprint.entities.ChatbotKnowledgeEntry);
+  assert.equal(blueprint.entities.ChatbotKnowledgeEntry.properties.title.maxLength, 140);
+  assert.equal(blueprint.entities.ChatbotKnowledgeEntry.properties.content.maxLength, 4000);
+  assert.equal(
+    blueprint.firestore['/chatbot_knowledge/{entryId}'].schema.$ref,
+    '#/entities/ChatbotKnowledgeEntry'
+  );
+
+  assert.ok(blueprint.entities.ChatbotFaqLog);
+  assert.equal(blueprint.entities.ChatbotFaqLog.properties.questionPreview.maxLength, 200);
+  assert.equal(
+    blueprint.firestore['/chatbot_faq_logs/{logId}'].schema.$ref,
+    '#/entities/ChatbotFaqLog'
+  );
+});
+

@@ -16,6 +16,7 @@ import {
   RotateCcw,
   Save,
   Search,
+  Sparkles,
   Trash2,
   Unlock,
   Upload,
@@ -62,8 +63,9 @@ import {
   AdminLessonsTab,
   AdminStudentAssignmentsCard,
 } from './admin/AdminCmsAndAudioPanel';
+import { AdminChatbotPanel } from './admin/AdminChatbotPanel';
 
-export type AdminFolderTab = 'students' | 'lessons' | 'audio' | 'activity';
+export type AdminFolderTab = 'students' | 'chatbot' | 'lessons' | 'audio' | 'activity';
 
 interface AdminFolderScreenProps {
   token?: string | null;
@@ -751,6 +753,21 @@ export function AdminFolderScreen({
                 <Users className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Teilnehmer ({students.length})</span>
               </button>
+              <button
+                type="button"
+                role="tab"
+                data-testid="admin-tab-chatbot"
+                aria-selected={activeTab === 'chatbot'}
+                onClick={() => setActiveTab('chatbot')}
+                className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-bold transition-colors whitespace-nowrap ${
+                  activeTab === 'chatbot'
+                    ? 'bg-emerald-600 text-white shadow-sm'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>GoGermany Lernassistent &amp; FAQ</span>
+              </button>
               {hasServerCmsToken && (
                 <>
                   <button
@@ -1125,7 +1142,11 @@ export function AdminFolderScreen({
           </div>
         )}
 
-        {activeTab === 'lessons' && token ? (
+        {activeTab === 'chatbot' ? (
+          <section className="mt-6 overflow-hidden rounded-xl border border-slate-200 bg-white">
+            <AdminChatbotPanel />
+          </section>
+        ) : activeTab === 'lessons' && token ? (
           <AdminLessonsTab token={token} />
         ) : activeTab === 'audio' && token ? (
           <AdminAudioTab token={token} />

@@ -163,6 +163,98 @@
         }
       },
       "required": ["name", "phone", "email", "whatsapp", "telegram", "instagram", "updatedAt"]
+    },
+    "ChatbotKnowledgeEntry": {
+      "title": "ChatbotKnowledgeEntry",
+      "description": "Custom GoGermany AI Assistant knowledge base article authored by Prof. Khalid.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140,
+          "description": "Short topic headline for the AI Assistant."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["grammatik", "pruefung", "ausbildung", "kurse", "alltag", "faq", "sonstiges"],
+          "description": "Topic category for grouping knowledge entries."
+        },
+        "level": {
+          "type": "string",
+          "enum": ["ALL", "A1", "A2", "B1", "B2", "C1", "C2"],
+          "description": "Target CEFR level or ALL."
+        },
+        "content": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 4000,
+          "description": "Authoritative GoGermany explanation, course info, or exam advice."
+        },
+        "published": {
+          "type": "boolean",
+          "description": "Whether the AI Assistant should actively use this entry."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest update."
+        },
+        "updatedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the lecturer who created or edited the entry."
+        }
+      },
+      "required": ["title", "category", "level", "content", "published", "createdAt", "updatedAt", "updatedByUid"]
+    },
+    "ChatbotFaqLog": {
+      "title": "ChatbotFaqLog",
+      "description": "Categorized student question log for Prof. Khalid's FAQ analytics dashboard.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Authenticated learner UID who asked the question."
+        },
+        "topic": {
+          "type": "string",
+          "enum": ["grammatik", "wortschatz", "pruefung", "schreiben", "sprechen", "ausbildung", "lernplan", "kurse", "sonstiges"],
+          "description": "Automatically classified FAQ topic."
+        },
+        "level": {
+          "type": "string",
+          "enum": ["ALL", "A1", "A2", "B1", "B2", "C1", "C2"],
+          "description": "Learner CEFR level context."
+        },
+        "language": {
+          "type": "string",
+          "enum": ["de", "ar", "darija", "fr", "en"],
+          "description": "Detected question language."
+        },
+        "questionPreview": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 200,
+          "description": "Sanitized short question snippet (max 200 chars, PII scrubbed)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the question was asked."
+        }
+      },
+      "required": ["uid", "topic", "level", "language", "questionPreview", "createdAt"]
     }
   },
   "firestore": {
@@ -173,6 +265,14 @@
     "/site_settings/{docId}": {
       "schema": { "$ref": "#/entities/ContactSettings" },
       "description": "Public GoGermany site settings (docId 'contact') readable by all visitors and writable only by verified allowlisted administrators."
+    },
+    "/chatbot_knowledge/{entryId}": {
+      "schema": { "$ref": "#/entities/ChatbotKnowledgeEntry" },
+      "description": "Custom GoGermany AI Assistant knowledge base authored by lecturers and read for signed-in learners."
+    },
+    "/chatbot_faq_logs/{logId}": {
+      "schema": { "$ref": "#/entities/ChatbotFaqLog" },
+      "description": "Categorized AI Assistant FAQ analytics entries written by verified signed-in users and readable/deletable exclusively by lecturers."
     }
   }
 }

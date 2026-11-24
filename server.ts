@@ -47,9 +47,28 @@ import {
   generateBilingualExplanation,
   generateExtraBilingualExercises,
 } from './server/learningCenterAi.ts';
+import {
+  computePersonalizedProfileSnapshot,
+  fetchOwnFirestoreUserProfile,
+  fetchPublishedChatbotKnowledge,
+  formatKnowledgeBaseForPrompt,
+  formatPersonalizedProfileForPrompt,
+  logChatbotFaqQuery,
+  verifyFirebaseIdToken,
+  type ExerciseMetadataLite,
+  type ServerStudentProfileDoc,
+} from './server/firebaseServerAuth.ts';
+import { ALL_EXERCISES } from './src/data/exercises.ts';
 import type { StudentRecord, UserProfile } from './src/types/account.ts';
 import type { ExamLevel, ExamProvider, PrepLevel } from './src/types/exam.ts';
 import { isLevelReleased } from './src/utils/examLogic.ts';
+
+const EXERCISE_META_LITE: ExerciseMetadataLite[] = ALL_EXERCISES.map((ex) => ({
+  id: ex.id,
+  level: ex.level,
+  category: ex.category,
+  title: ex.title,
+}));
 
 interface AuthenticatedRequest extends Request {
   auth?: AuthTokenPayload;
@@ -441,10 +460,173 @@ async function createApp(): Promise<express.Express> {
     }
   });
 
-  // Server-side GoGermany-Assistent powered by Gemini (auto-enriched with student learning state)
+  type VerifiedAiUserResolution =
+    | {
+        ok: true;
+        uid: string;
+        firebaseIdToken: string | null;
+        profileDoc: ServerStudentProfileDoc;
+      }
+    | {
+        ok: false;
+        status: number;
+        error: string;
+      };
+
+  async function resolveVerifiedAiUser(req: Request): Promise<VerifiedAiUserResolution> {
+    const token = extractBearerToken(req);
+    if (!token) {
+      return {
+        ok: false,
+        status: 401,
+        error:
+          'Der personalisierte GoGermany KI-Lernassistent ist erst nach der Anmeldung zugänglich. Bitte melde dich zuerst an.',
+      };
+    }
+
+    // 1. Primary path: Firebase Auth RS256 ID Token + own /users/{uid} Firestore document
+    try {
+      const verified = await verifyFirebaseIdToken(token);
+      if (verified) {
+        const doc = await fetchOwnFirestoreUserProfile(token, verified.uid);
+        if (doc) {
+          const isAllowed =
+            doc.role === 'dozent' || verified.isDozentEmail || doc.status === 'active';
+          if (!isAllowed) {
+            return {
+              ok: false,
+              status: 403,
+              error:
+                'Dein Benutzerkonto wartet noch auf Bestätigung und Freigabe durch den Admin (Prof. Khalid).',
+            };
+          }
+          return {
+            ok: true,
+            uid: verified.uid,
+            firebaseIdToken: token,
+            profileDoc: doc,
+          };
+        }
+
+        if (verified.isDozentEmail) {
+          return {
+            ok: true,
+            uid: verified.uid,
+            firebaseIdToken: token,
+            profileDoc: {
+              uid: verified.uid,
+              name: verified.name || 'Prof. Khalid',
+              email: verified.email,
+              role: 'dozent',
+              status: 'active',
+              targetLevel: 'C1',
+              allowedLevels: ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'],
+              preferredProvider: 'telc',
+              uiLanguage: 'de',
+              progressMap: {},
+              vocabMastery: {},
+              writingEvaluations: [],
+              speakingEvaluations: [],
+              simulationHistory: [],
+              assignments: [],
+            },
+          };
+        }
+
+        return {
+          ok: false,
+          status: 403,
+          error:
+            'Für dieses Konto liegt noch keine bestätigte GoGermany-Registrierung vor. Bitte registriere dich zuerst.',
+        };
+      }
+    } catch (err) {
+      console.error('[GoGermany-AI-Auth] Firebase verification error:', err);
+    }
+
+    // 2. Fallback: legacy server HMAC session token
+    const sessionPayload = verifyToken(token, SESSION_SECRET);
+    if (sessionPayload) {
+      if (sessionPayload.role === 'admin') {
+        return {
+          ok: true,
+          uid: sessionPayload.sub,
+          firebaseIdToken: null,
+          profileDoc: {
+            uid: sessionPayload.sub,
+            name: 'Prof. Khalid',
+            email: sessionPayload.email,
+            role: 'dozent',
+            status: 'active',
+            targetLevel: 'C1',
+            allowedLevels: ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'],
+            preferredProvider: 'telc',
+            uiLanguage: 'de',
+            progressMap: {},
+            vocabMastery: {},
+            writingEvaluations: [],
+            speakingEvaluations: [],
+            simulationHistory: [],
+            assignments: [],
+          },
+        };
+      }
+      const student = store.getStudentById(sessionPayload.sub);
+      if (student && student.status === 'active') {
+        return {
+          ok: true,
+          uid: student.id,
+          firebaseIdToken: null,
+          profileDoc: {
+            uid: student.id,
+            name: student.fullName,
+            email: student.email,
+            role: 'teilnehmer',
+            status: 'active',
+            targetLevel: student.targetLevel,
+            allowedLevels: student.allowedLevels ?? [],
+            preferredProvider: student.preferredProvider ?? 'telc',
+            uiLanguage: student.uiLanguage ?? 'de',
+            progressMap: student.progressMap ?? {},
+            vocabMastery: student.vocabMastery ?? {},
+            writingEvaluations: student.writingEvaluations ?? [],
+            speakingEvaluations: student.speakingEvaluations ?? [],
+            simulationHistory: student.simulationHistory ?? [],
+            assignments: student.assignments ?? [],
+          },
+        };
+      }
+    }
+
+    return {
+      ok: false,
+      status: 401,
+      error:
+        'Deine Sitzung ist abgelaufen oder ungültig. Bitte melde dich erneut an, um den KI-Lernassistenten zu nutzen.',
+    };
+  }
+
+  // Personalized AI profile snapshot for the signed-in student (server-verified own data only)
+  app.get('/api/ai-assistant/profile-summary', async (req, res) => {
+    const authRes = await resolveVerifiedAiUser(req);
+    if (!authRes.ok) {
+      res.status(authRes.status).json({ error: authRes.error });
+      return;
+    }
+    const snapshot = computePersonalizedProfileSnapshot(authRes.profileDoc, EXERCISE_META_LITE);
+    res.json({ snapshot });
+  });
+
+  // Server-side GoGermany Personalized AI Learning Assistant (strictly gated behind sign-in)
   app.post('/api/ai-assistant', async (req, res) => {
-    const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
-    const limit = assistantRateLimiter.check(clientIp);
+    const authRes = await resolveVerifiedAiUser(req);
+    if (!authRes.ok) {
+      res.status(authRes.status).json({ error: authRes.error });
+      return;
+    }
+
+    const rateKey = `${authRes.uid}:${req.ip || req.socket.remoteAddress || 'unknown'}`;
+    const limit = assistantRateLimiter.check(rateKey);
     if (!limit.allowed) {
       res.setHeader('Retry-After', String(limit.retryAfterSeconds));
       res.status(429).json({
@@ -465,19 +647,37 @@ async function createApp(): Promise<express.Express> {
       req.body?.context && typeof req.body.context === 'object'
         ? (req.body.context as AssistantContext)
         : {};
-    const authStudent = resolveOptionalAuthStudent(req);
+
+    const snapshot = computePersonalizedProfileSnapshot(authRes.profileDoc, EXERCISE_META_LITE);
+    const personalizedProfileText = formatPersonalizedProfileForPrompt(snapshot);
+    const knowledgeItems = authRes.firebaseIdToken
+      ? await fetchPublishedChatbotKnowledge(authRes.firebaseIdToken)
+      : [];
+    const knowledgeBaseText = formatKnowledgeBaseForPrompt(knowledgeItems);
+
     const mergedContext: AssistantContext = {
-      ...incomingCtx,
-      level: incomingCtx.level || authStudent?.targetLevel,
-      provider: incomingCtx.provider || authStudent?.preferredProvider,
-      studentSummary:
-        incomingCtx.studentSummary ||
-        (authStudent ? buildServerStudentContextSummary(authStudent) : undefined),
+      level: incomingCtx.level || snapshot.level,
+      provider: incomingCtx.provider || snapshot.preferredProvider,
+      category: incomingCtx.category,
+      exerciseTitle: incomingCtx.exerciseTitle,
+      personalizedProfileText,
+      knowledgeBaseText: knowledgeBaseText || undefined,
     };
 
     try {
       const reply = await generateAssistantReply(sanitizedMessages, mergedContext);
-      res.json({ reply });
+
+      // Best-effort anonymized FAQ analytics logging for Prof. Khalid's dashboard
+      if (authRes.firebaseIdToken) {
+        const lastUserMessage = sanitizedMessages[sanitizedMessages.length - 1]?.text || '';
+        void logChatbotFaqQuery(authRes.firebaseIdToken, {
+          uid: authRes.uid,
+          question: lastUserMessage,
+          level: mergedContext.level || snapshot.level,
+        });
+      }
+
+      res.json({ reply, snapshot });
     } catch (err) {
       if (err instanceof AssistantApiError) {
         res.status(err.status).json({ error: err.message });
@@ -489,10 +689,16 @@ async function createApp(): Promise<express.Express> {
     }
   });
 
-  // Bilingual Gemini Learning Center Tutor (A1–C2: Explain, Exercises, Ask, Text Correction)
+  // Bilingual Gemini Learning Center Tutor (A1–C2: Explain, Exercises, Ask, Text Correction — strictly requires sign-in)
   app.post('/api/learning-center/ai-tutor', async (req, res) => {
-    const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
-    const limit = assistantRateLimiter.check(clientIp);
+    const authRes = await resolveVerifiedAiUser(req);
+    if (!authRes.ok) {
+      res.status(authRes.status).json({ error: authRes.error });
+      return;
+    }
+
+    const rateKey = `${authRes.uid}:${req.ip || req.socket.remoteAddress || 'unknown'}`;
+    const limit = assistantRateLimiter.check(rateKey);
     if (!limit.allowed) {
       res.setHeader('Retry-After', String(limit.retryAfterSeconds));
       res.status(429).json({
@@ -506,7 +712,7 @@ async function createApp(): Promise<express.Express> {
       body.action === 'exercises' || body.action === 'ask' || body.action === 'correct'
         ? body.action
         : 'explain';
-    const rawLevel = typeof body.level === 'string' ? body.level.toUpperCase() : 'B1';
+    const rawLevel = typeof body.level === 'string' ? body.level.toUpperCase() : authRes.profileDoc.targetLevel;
     const validLcLevels = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'] as const;
     const level = (
       validLcLevels.includes(rawLevel as (typeof validLcLevels)[number]) ? rawLevel : 'B1'

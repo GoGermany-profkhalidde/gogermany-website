@@ -288,14 +288,29 @@ export function recordQuizAttempt(
   };
 }
 
+async function getAiTutorAuthHeaders(): Promise<Record<string, string>> {
+  const { getFreshFirebaseIdToken } = await import('./firebaseTokenHelper');
+  const token = await getFreshFirebaseIdToken();
+  if (!token) {
+    throw new Error(
+      'Der GoGermany Lernassistent ist erst nach der Anmeldung zugänglich. Bitte melde dich zuerst an.'
+    );
+  }
+  return {
+    'Content-Type': 'application/json',
+    Authorization: `Bearer ${token}`,
+  };
+}
+
 export async function requestLearningCenterAiExplain(payload: {
   level: LearningCenterLevel;
   topic: string;
 }): Promise<{ explanation: AiTutorExplainResponse }> {
+  const headers = await getAiTutorAuthHeaders();
   const res = await fetch(resolveApiUrl('/api/learning-center/ai-tutor'), {
     method: 'POST',
     credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
+    headers,
     body: JSON.stringify({
       action: 'explain',
       level: payload.level,
@@ -310,10 +325,11 @@ export async function requestLearningCenterAiExercises(payload: {
   topic: string;
   count?: number;
 }): Promise<{ exercises: AiTutorGeneratedExercise[] }> {
+  const headers = await getAiTutorAuthHeaders();
   const res = await fetch(resolveApiUrl('/api/learning-center/ai-tutor'), {
     method: 'POST',
     credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
+    headers,
     body: JSON.stringify({
       action: 'exercises',
       level: payload.level,
@@ -328,10 +344,11 @@ export async function requestLearningCenterAiAsk(payload: {
   level: LearningCenterLevel;
   question: string;
 }): Promise<{ answer: AiTutorAskResponse }> {
+  const headers = await getAiTutorAuthHeaders();
   const res = await fetch(resolveApiUrl('/api/learning-center/ai-tutor'), {
     method: 'POST',
     credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
+    headers,
     body: JSON.stringify({
       action: 'ask',
       level: payload.level,
@@ -345,10 +362,11 @@ export async function requestLearningCenterAiCorrection(payload: {
   level: LearningCenterLevel;
   text: string;
 }): Promise<{ correction: AiTutorCorrectionResponse }> {
+  const headers = await getAiTutorAuthHeaders();
   const res = await fetch(resolveApiUrl('/api/learning-center/ai-tutor'), {
     method: 'POST',
     credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
+    headers,
     body: JSON.stringify({
       action: 'correct',
       level: payload.level,

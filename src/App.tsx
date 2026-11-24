@@ -11,6 +11,7 @@ import {
 } from './components/AuthModal';
 import { CatalogScreen } from './components/CatalogScreen';
 import { FooterVisitorBar } from './components/FooterVisitorBar';
+import { GoGermanyAssistant } from './components/GoGermanyAssistant';
 import { NotificationPopover } from './components/NotificationPopover';
 import { ProviderSelectionScreen } from './components/ProviderSelectionScreen';
 import { ProviderWorkspaceScreen } from './components/ProviderWorkspaceScreen';
@@ -988,6 +989,7 @@ export default function App() {
           onCompleteQuiz={handleCompleteLcQuiz}
           onUpdatePreferences={handleUpdateLcPreferences}
           onOpenRegister={() => openAuthModal('register')}
+          onOpenLogin={() => openAuthModal('login')}
           onOpenProfile={() => setProfileModalOpen(true)}
           onOpenAdminFolder={handleOpenAdminFolder}
           onLogout={handleLogout}
@@ -1443,6 +1445,48 @@ export default function App() {
         onSaveProfile={handleSaveOwnProfile}
         onOpenAdminFolder={handleOpenAdminFolder}
         onLogout={handleLogout}
+      />
+
+      <GoGermanyAssistant
+        currentUser={currentUser}
+        pageContext={
+          route.view === 'exercise' && activeExercise
+            ? {
+                level: activeExercise.level,
+                provider: preferredProvider,
+                category: activeExercise.category,
+                exerciseTitle: activeExercise.title,
+              }
+            : route.view === 'prep'
+              ? {
+                  level: route.level,
+                  provider: preferredProvider,
+                  category: route.tab,
+                }
+              : route.view === 'catalog' || route.view === 'provider-select'
+                ? {
+                    level: route.level,
+                    provider: preferredProvider,
+                  }
+                : route.view === 'provider-workspace'
+                  ? {
+                      level: route.level,
+                      provider: route.provider,
+                    }
+                  : route.view === 'learning-center'
+                    ? {
+                        level: route.initialLevel || currentUser?.targetLevel,
+                        category: 'Deutsch-Lernzentrum',
+                      }
+                    : currentUser
+                      ? {
+                          level: currentUser.targetLevel,
+                          provider: currentUser.preferredProvider || preferredProvider,
+                        }
+                      : undefined
+        }
+        onOpenLogin={() => openAuthModal('login')}
+        onOpenRegister={() => openAuthModal('register')}
       />
 
       <FloatingWhatsAppButton />

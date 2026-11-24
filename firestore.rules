@@ -333,5 +333,115 @@ service cloud.firestore {
 
       allow delete: if false;
     }
+
+    // Standalone Validation Blueprint for /chatbot_knowledge/{entryId}
+    function isValidChatbotKnowledge(data) {
+      return data.keys().hasAll([
+          'title',
+          'category',
+          'level',
+          'content',
+          'published',
+          'createdAt',
+          'updatedAt',
+          'updatedByUid'
+        ])
+        && data.keys().hasOnly([
+          'title',
+          'category',
+          'level',
+          'content',
+          'published',
+          'createdAt',
+          'updatedAt',
+          'updatedByUid'
+        ])
+        && data.title is string
+        && data.title.size() >= 2
+        && data.title.size() <= 140
+        && data.category in ['grammatik', 'pruefung', 'ausbildung', 'kurse', 'alltag', 'faq', 'sonstiges']
+        && data.level in ['ALL', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2']
+        && data.content is string
+        && data.content.size() >= 10
+        && data.content.size() <= 4000
+        && data.published is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && isValidId(data.updatedByUid);
+    }
+
+    match /chatbot_knowledge/{entryId} {
+      // Signed-in email-verified learners may read published knowledge entries; lecturers may read all
+      allow get, list: if isDozent() || (isVerifiedEmail() && resource.data.published == true);
+
+      // Only verified allowlisted lecturers (Prof. Khalid) may author, edit, or delete chatbot knowledge
+      allow create: if isDozent()
+        && isValidId(entryId)
+        && isValidChatbotKnowledge(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && incoming().updatedByUid == request.auth.uid;
+
+      allow update: if isDozent()
+        && isValidId(entryId)
+        && isValidChatbotKnowledge(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().updatedByUid == request.auth.uid
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title',
+          'category',
+          'level',
+          'content',
+          'published',
+          'updatedAt',
+          'updatedByUid'
+        ]);
+
+      allow delete: if isDozent() && isValidId(entryId);
+    }
+
+    // Standalone Validation Blueprint for /chatbot_faq_logs/{logId}
+    function isValidChatbotFaqLog(data) {
+      return data.keys().hasAll([
+          'uid',
+          'topic',
+          'level',
+          'language',
+          'questionPreview',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'topic',
+          'level',
+          'language',
+          'questionPreview',
+          'createdAt'
+        ])
+        && isValidId(data.uid)
+        && data.topic in ['grammatik', 'wortschatz', 'pruefung', 'schreiben', 'sprechen', 'ausbildung', 'lernplan', 'kurse', 'sonstiges']
+        && data.level in ['ALL', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2']
+        && data.language in ['de', 'ar', 'darija', 'fr', 'en']
+        && data.questionPreview is string
+        && data.questionPreview.size() >= 2
+        && data.questionPreview.size() <= 200
+        && data.createdAt is timestamp;
+    }
+
+    match /chatbot_faq_logs/{logId} {
+      // Only verified allowlisted lecturers may inspect or delete FAQ analytics logs
+      allow get, list: if isDozent();
+
+      // Verified signed-in users may append only their own server-timestamped FAQ analytics record
+      allow create: if isVerifiedEmail()
+        && isValidId(logId)
+        && isValidChatbotFaqLog(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().createdAt == request.time;
+
+      allow update: if false;
+      allow delete: if isDozent() && isValidId(logId);
+    }
   }
 }

@@ -12,6 +12,7 @@ import {
 import {
   ASSISTANT_GREETING_SECTIONS,
   detectMessageDirection,
+  getLevelQuickPrompts,
   parseAssistantBlocks,
 } from '../src/utils/aiAssistantClient';
 
@@ -26,17 +27,17 @@ test('GOGERMANY_ASSISTANT_SYSTEM_PROMPT includes all required identity, language
   assert.match(GOGERMANY_ASSISTANT_SYSTEM_PROMPT, /ÖSD/);
   assert.match(GOGERMANY_ASSISTANT_SYSTEM_PROMPT, /Präsenzunterricht in Fès/);
   assert.match(GOGERMANY_ASSISTANT_SYSTEM_PROMPT, /Erfinde keine Preise/);
-  assert.match(GOGERMANY_ASSISTANT_SYSTEM_PROMPT, /Erfinde keine aktuellen Visabestimmungen/);
+  assert.match(GOGERMANY_ASSISTANT_SYSTEM_PROMPT, /GoGermany – Deutsch lernen\. Chancen entdecken\. Zukunft gestalten\./);
+  assert.match(GOGERMANY_ASSISTANT_SYSTEM_PROMPT, /Erfinde NIEMALS Prüfungsergebnisse/);
   assert.match(GOGERMANY_GREETING, /Hallo und herzlich willkommen bei GoGermany!/);
+  assert.match(GOGERMANY_GREETING, /Ich bin dein virtueller Deutsch-Assistent\./);
   assert.match(GOGERMANY_GREETING, /مرحباً وأهلاً بك في GoGermany!/);
   assert.match(GOGERMANY_GREETING, /Hello and welcome to GoGermany!/);
   assert.deepEqual(
     ASSISTANT_GREETING_SECTIONS.map((s) => `${s.lang}:${s.dir}`),
     ['de:ltr', 'ar:rtl', 'en:ltr']
   );
-  for (const section of ASSISTANT_GREETING_SECTIONS) {
-    assert.doesNotMatch(section.body, /virtueller Deutsch-Assistent|مساعدك الافتراضي|virtual German assistant/i);
-  }
+  assert.match(ASSISTANT_GREETING_SECTIONS[0].body, /virtueller Deutsch-Assistent/i);
 });
 
 test('sanitizeChatHistory strips invalid entries, merges consecutive same-role turns, and enforces trailing user message', () => {
@@ -173,3 +174,25 @@ test('resolveApiUrl and parseJson handle VITE_API_BASE_URL and non-JSON 404 stat
   });
   await assert.rejects(() => parseJson(json401), /Falsches Passwort/);
 });
+
+test('buildContextHint appends personalized student profile & knowledge base and getLevelQuickPrompts adapts to CEFR A1-C1', () => {
+  const hint = buildContextHint({
+    level: 'B2',
+    personalizedProfileText: '[PERSONALISIERTES SCHÜLERPROFIL]\n- Name: Karim',
+    knowledgeBaseText: '[WISSENSDATENBANK]\n1. Präsenzkurse in Fès',
+  });
+  assert.match(hint, /Name: Karim/);
+  assert.match(hint, /Präsenzkurse in Fès/);
+
+  const a1Prompts = getLevelQuickPrompts('A1', 0);
+  assert.ok(a1Prompts.some((p) => p.label.includes('A1')));
+  assert.ok(!a1Prompts.some((p) => p.id === 'homework'));
+
+  const b2WithHw = getLevelQuickPrompts('B2', 2);
+  assert.ok(b2WithHw.some((p) => p.label.includes('B2 Prüfungssimulation')));
+  assert.ok(b2WithHw.some((p) => p.id === 'homework' && p.label.includes('(2)')));
+
+  const c1Prompts = getLevelQuickPrompts('C1', 0);
+  assert.ok(c1Prompts.some((p) => p.label.includes('C1 akademisches Training')));
+});
+

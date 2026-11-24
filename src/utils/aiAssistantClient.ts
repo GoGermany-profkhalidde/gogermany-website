@@ -23,33 +23,134 @@ export interface GreetingSection {
   body: string;
 }
 
+export interface PersonalizedAiSnapshot {
+  studentName: string;
+  role: 'teilnehmer' | 'dozent';
+  level: 'A1' | 'A2' | 'B1' | 'B2' | 'C1';
+  allowedLevels: string[];
+  preferredProvider: 'telc' | 'goethe' | 'oesd';
+  courseLabel: string;
+  completedCount: number;
+  totalLevelExercises: number;
+  progressPercent: number;
+  completedLessonTitles: string[];
+  openLessonTitles: string[];
+  examResults: string[];
+  strengths: string[];
+  weaknesses: string[];
+  openAssignments: Array<{
+    title: string;
+    level: string;
+    module: string;
+    dueDate?: string;
+    instructions?: string;
+  }>;
+  completedAssignmentsCount: number;
+  knownVocabCount: number;
+  reviewVocabCount: number;
+}
+
+export interface AssistantQuickAction {
+  id: string;
+  label: string;
+  prompt: string;
+}
+
+export const GOGERMANY_MOTTO =
+  'GoGermany – Deutsch lernen. Chancen entdecken. Zukunft gestalten.';
+
 export const ASSISTANT_GREETING_SECTIONS: GreetingSection[] = [
   {
     lang: 'de',
     label: 'Deutsch',
     dir: 'ltr',
     headline: 'Hallo und herzlich willkommen bei GoGermany!\u00A0👋',
-    body: 'Wie kann ich dir helfen? Frag mich gerne zu Deutschlernen, Grammatik, Prüfungen, Ausbildung und Deutschland.',
+    body: 'Ich bin dein virtueller Deutsch-Assistent. Wie kann ich dir helfen? Du kannst mich alles über Deutschlernen, Grammatik, Prüfungen, Ausbildung und Deutschland fragen. Ich kann mit dir auf Deutsch, Arabisch, Darija, Französisch oder Englisch sprechen.',
   },
   {
     lang: 'ar',
-    label: 'العربية',
+    label: 'العربية / الدارجة',
     dir: 'rtl',
     headline: 'مرحباً وأهلاً بك في GoGermany!\u00A0👋',
-    body: 'كيف يمكنني مساعدتك؟ يمكنك سؤالي عن تعلم الألمانية، القواعد، الامتحانات، التدريب المهني وألمانيا (بالعربية أو الدارجة).',
+    body: 'أنا مساعدك الافتراضي لتعلم اللغة الألمانية. كيف يمكنني مساعدتك؟ يمكنك سؤالي عن القواعد، الامتحانات، خطة الدراسة، التدريب المهني وألمانيا بالعربية الفصحى أو الدارجة المغربية.',
   },
   {
     lang: 'en',
-    label: 'English',
+    label: 'English / Français',
     dir: 'ltr',
     headline: 'Hello and welcome to GoGermany!\u00A0👋',
-    body: 'How can I help you? Feel free to ask about learning German, grammar, exams, Ausbildung, and Germany.',
+    body: 'I am your personalized virtual German assistant. Ask me about German learning, grammar, exams (telc, Goethe, ÖSD), your study progress, Ausbildung, or Germany.',
   },
 ];
 
 export const ASSISTANT_GREETING = ASSISTANT_GREETING_SECTIONS.map(
   (s) => `${s.headline}\n${s.body}`
 ).join('\n\n');
+
+export function getLevelQuickPrompts(
+  level: string = 'B1',
+  openHomeworkCount = 0
+): AssistantQuickAction[] {
+  const lvl = (level || 'B1').toUpperCase();
+  const base: AssistantQuickAction[] = [
+    {
+      id: 'progress',
+      label: 'Lernfortschritt & Schwächen',
+      prompt:
+        'Zeige mir meinen aktuellen Lernfortschritt, identifiziere meine Schwächen und schlage passende Wiederholungsübungen vor.',
+    },
+    {
+      id: 'plan',
+      label: `Lernplan ${lvl}`,
+      prompt: `Erstelle mir einen individuellen 7-Tage-Lernplan für mein Niveau ${lvl} basierend auf meinem aktuellen Stand.`,
+    },
+  ];
+
+  if (openHomeworkCount > 0) {
+    base.push({
+      id: 'homework',
+      label: `Hausaufgaben (${openHomeworkCount})`,
+      prompt:
+        'Welche offenen Hausaufgaben von Prof. Khalid habe ich aktuell, und wie gehe ich sie am besten an?',
+    });
+  }
+
+  const levelSpecific: Record<string, AssistantQuickAction> = {
+    A1: {
+      id: 'level-task',
+      label: 'A1 einfache Übung',
+      prompt:
+        'Erkläre mir eine wichtige A1-Grundregel einfach und gib mir 3 leichte Übungssätze zum Mitmachen.',
+    },
+    A2: {
+      id: 'level-task',
+      label: 'A2 Grammatik & Wortschatz',
+      prompt:
+        'Gib mir eine passende A2-Grammatik- und Wortschatzübung für den Alltag mit Lösungen.',
+    },
+    B1: {
+      id: 'level-task',
+      label: 'B1 Schreiben & Sprechen',
+      prompt:
+        'Trainiere mit mir eine B1-Aufgabe für Schreiben oder Sprechen (telc/Goethe/ÖSD) und gib mir konkrete Tipps.',
+    },
+    B2: {
+      id: 'level-task',
+      label: 'B2 Prüfungssimulation',
+      prompt:
+        'Starte mit mir eine anspruchsvolle B2-Prüfungssimulation (telc, Goethe oder ÖSD) mit anschließender Bewertung.',
+    },
+    C1: {
+      id: 'level-task',
+      label: 'C1 akademisches Training',
+      prompt:
+        'Gib mir ein anspruchsvolles C1-Diskussionsthema oder eine akademische Grammatikübung (z. B. Nominalstil/Konjunktiv I).',
+    },
+  };
+
+  base.push(levelSpecific[lvl] || levelSpecific.B1);
+  return base;
+}
 
 export function detectMessageDirection(text: string): 'rtl' | 'ltr' {
   const arabicMatches = text.match(/[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/g);
@@ -138,11 +239,33 @@ export function parseAssistantBlocks(rawText: string): FormattedBlock[] {
   return blocks;
 }
 
+export async function fetchPersonalizedAiProfile(
+  authToken: string
+): Promise<PersonalizedAiSnapshot | null> {
+  try {
+    const res = await fetch(resolveApiUrl('/api/ai-assistant/profile-summary'), {
+      method: 'GET',
+      credentials: 'include',
+      headers: {
+        Authorization: `Bearer ${authToken}`,
+        Accept: 'application/json',
+      },
+    });
+    if (!res.ok) return null;
+    const data = (await res.json().catch(() => null)) as {
+      snapshot?: PersonalizedAiSnapshot;
+    } | null;
+    return data?.snapshot ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export async function sendAssistantMessage(
   messages: Array<{ role: 'user' | 'model'; text: string }>,
   context?: AssistantPageContext,
   authToken?: string | null
-): Promise<string> {
+): Promise<{ reply: string; snapshot?: PersonalizedAiSnapshot }> {
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
   };
@@ -183,7 +306,7 @@ export async function sendAssistantMessage(
   const isJson = contentType.includes('application/json');
   const data = (
     isJson ? await response.json().catch(() => null) : null
-  ) as { reply?: string; error?: string } | null;
+  ) as { reply?: string; snapshot?: PersonalizedAiSnapshot; error?: string } | null;
 
   if (!isJson && (response.status === 404 || response.status === 405 || response.ok)) {
     throw new Error(
@@ -202,5 +325,5 @@ export async function sendAssistantMessage(
     throw new Error('Keine Antwort vom GoGermany-Assistenten erhalten.');
   }
 
-  return data.reply;
+  return { reply: data.reply, snapshot: data.snapshot };
 }
