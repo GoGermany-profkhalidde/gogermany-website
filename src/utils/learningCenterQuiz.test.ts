@@ -42,8 +42,8 @@ import {
 } from './learningCenterStorage';
 import type { QuizQuestion } from '../types/learningCenter';
 
-test('all 30 main categories and all 6 CEFR levels (A1-C2) are registered and populated with DE+AR content', () => {
-  assert.equal(LEARNING_CENTER_CATEGORIES.length, 30);
+test('all 29 main categories and all 6 CEFR levels (A1-C2) are registered and populated with DE+AR content', () => {
+  assert.equal(LEARNING_CENTER_CATEGORIES.length, 29);
   assert.deepEqual(LEARNING_CENTER_LEVELS, ['A1', 'A2', 'B1', 'B2', 'C1', 'C2']);
 
   for (const level of LEARNING_CENTER_LEVELS) {

@@ -114,7 +114,7 @@ export const LEARNING_CENTER_NAV_GROUPS: LearningCenterNavGroup[] = [
   { id: 'fertigkeiten', titleDe: 'Fertigkeiten & Kommunikation', titleAr: 'المهارات الأربع والتواصل' },
   { id: 'pruefungen', titleDe: 'Prüfungen A1–C2', titleAr: 'التحضير للامتحانات A1–C2' },
   { id: 'deutschland-karriere', titleDe: 'Deutschland, Beruf & Studium', titleAr: 'الحياة والعمل والدراسة في ألمانيا' },
-  { id: 'training-ki', titleDe: 'Training, Analyse & KI', titleAr: 'التدريب والتصحيح والذكاء الاصطناعي' },
+  { id: 'training-ki', titleDe: 'Training & Analyse', titleAr: 'التدريب والتصحيح' },
 ];
 
 export interface LearningCenterCategoryMeta {
@@ -160,7 +160,6 @@ export const LEARNING_CENTER_CATEGORIES: LearningCenterCategoryMeta[] = [
   { id: 'umgangssprache', number: 27, group: 'sprachbausteine', labelDe: 'Umgangssprache und Alltagssprache', labelAr: 'اللغة اليومية والشارع', shortDe: 'Umgangssprache' },
   { id: 'landeskunde', number: 28, group: 'deutschland-karriere', labelDe: 'Landeskunde Deutschland', labelAr: 'ثقافة ومجتمع ألمانيا', shortDe: 'Landeskunde' },
   { id: 'aussprachetraining', number: 29, group: 'training-ki', labelDe: 'Aussprachetraining', labelAr: 'تدريب النطق العملي', shortDe: 'Aussprachetraining' },
-  { id: 'ai-tutor', number: 30, group: 'training-ki', labelDe: 'GoGermany Lernassistent', labelAr: 'مساعد التعلم GoGermany', shortDe: 'Lernassistent' },
 ];
 
 export const QUIZ_MODE_OPTIONS: {

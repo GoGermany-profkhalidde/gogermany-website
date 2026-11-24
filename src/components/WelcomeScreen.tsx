@@ -316,8 +316,8 @@ export function WelcomeScreen({
 
             <p className="mx-auto max-w-2xl text-sm sm:text-base leading-relaxed text-slate-300">
               {lang === 'ar'
-                ? 'مركز تعلم اللغة الألمانية (30 قسماً) مفتوح مجاناً للجميع. أما المستويات اللغوية والامتحانات من A1 إلى C2 فيتم فتحها بعد التسجيل وموافقة الأستاذ خالد.'
-                : 'Das Deutsch-Lernzentrum (30 Bereiche) ist für alle frei zugänglich. Die Sprachniveaus A1 bis C2 (telc, Goethe & ÖSD) werden nach Registrierung und Freigabe durch Prof. Khalid geöffnet.'}
+                ? 'مركز تعلم اللغة الألمانية (29 قسماً) مفتوح مجاناً للجميع. أما المستويات اللغوية والامتحانات من A1 إلى C2 فيتم فتحها بعد التسجيل وموافقة الأستاذ خالد.'
+                : 'Das Deutsch-Lernzentrum (29 Bereiche) ist für alle frei zugänglich. Die Sprachniveaus A1 bis C2 (telc, Goethe & ÖSD) werden nach Registrierung und Freigabe durch Prof. Khalid geöffnet.'}
             </p>
 
             <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
@@ -330,8 +330,8 @@ export function WelcomeScreen({
                 <BookOpen className="h-4 w-4 text-[#FBBF24]" aria-hidden="true" />
                 <span>
                   {lang === 'ar'
-                    ? 'افتح مركز تعلم الألمانية (30 قسماً · A1–C2)'
-                    : 'Deutsch-Lernzentrum öffnen (30 Bereiche · A1–C2)'}
+                    ? 'افتح مركز تعلم الألمانية (29 قسماً · A1–C2)'
+                    : 'Deutsch-Lernzentrum öffnen (29 Bereiche · A1–C2)'}
                 </span>
                 <ArrowIcon className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -474,8 +474,8 @@ export function WelcomeScreen({
                             {item.examLevel
                               ? `${stats.totalExercises} ${lang === 'ar' ? 'وحدة' : 'Module'}`
                               : lang === 'ar'
-                                ? '30 قسماً'
-                                : '30 Bereiche'}
+                                ? '29 قسماً'
+                                : '29 Bereiche'}
                           </span>
                         )}
                       </div>

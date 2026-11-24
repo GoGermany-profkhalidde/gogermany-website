@@ -30,7 +30,6 @@ import {
   Repeat,
   Scale,
   Search,
-  Sparkles,
   UserCheck,
   Volume2,
   X,
@@ -183,8 +182,6 @@ function getCategoryIcon(id: LearningCenterCategory) {
       return MessageSquare;
     case 'landeskunde':
       return Globe2;
-    case 'ai-tutor':
-      return Sparkles;
     case 'praepositionen':
       return Compass;
     case 'satzbau':
@@ -218,8 +215,9 @@ export function LearningCenterScreen({
   const [level, setLevel] = useState<LearningCenterLevel>(
     initialLevel ?? progress.lastLevel ?? 'A1'
   );
+  const resolvedInitialCategory = initialCategory ?? progress.lastCategory ?? 'grammatik';
   const [activePanel, setActivePanel] = useState<ActivePanel>(
-    initialCategory ?? progress.lastCategory ?? 'grammatik'
+    resolvedInitialCategory === 'ai-tutor' ? 'grammatik' : resolvedInitialCategory
   );
   const [highlightedItemId, setHighlightedItemId] = useState<string | null>(null);
   const [quizPresetMode, setQuizPresetMode] = useState<QuizModeFilter>('mixed');
@@ -325,7 +323,7 @@ export function LearningCenterScreen({
               </div>
             </div>
 
-            {/* Right Controls: Display Mode + Lernbibliothek + KI-Assistent + Mobile Menu */}
+            {/* Right Controls: Display Mode + Lernbibliothek + Mobile Menu */}
             <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
               <div
                 role="group"
@@ -369,20 +367,6 @@ export function LearningCenterScreen({
                 <span className="hidden md:inline">Lernbibliothek</span>
               </button>
 
-              <button
-                type="button"
-                data-testid="open-ai-tutor-tab-btn"
-                onClick={() => handleSelectCategory('ai-tutor')}
-                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition whitespace-nowrap shrink-0 ${
-                  activePanel === 'ai-tutor'
-                    ? 'border-[#FBBF24] bg-[#FBBF24] text-[#0B1426]'
-                    : 'border-white/15 bg-white/[0.06] text-slate-100 hover:border-[#FBBF24]/60'
-                }`}
-              >
-                <Sparkles className="h-3.5 w-3.5" />
-                <span className="hidden md:inline">GoGermany Lernassistent</span>
-              </button>
-
               {onOpenRegister && (
                 <UserProfileBar
                   currentUser={currentUser}
@@ -397,7 +381,7 @@ export function LearningCenterScreen({
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen((o) => !o)}
-                aria-label="Alle 30 Bereiche öffnen"
+                aria-label="Alle 29 Bereiche öffnen"
                 data-testid="mobile-categories-toggle"
                 className="inline-flex lg:hidden items-center justify-center rounded-lg border border-white/15 bg-white/[0.06] p-1.5 text-white"
               >
@@ -449,8 +433,8 @@ export function LearningCenterScreen({
                   onFocus={() => setGlobalFocused(true)}
                   onBlur={() => window.setTimeout(() => setGlobalFocused(false), 180)}
                   onChange={(e) => setGlobalQuery(e.target.value)}
-                  placeholder="Alle 30 Bereiche durchsuchen (DE / العربية / Darija)..."
-                  aria-label="Alle 30 Bereiche des Deutsch-Lernzentrums durchsuchen"
+                  placeholder="Alle 29 Bereiche durchsuchen (DE / العربية / Darija)..."
+                  aria-label="Alle 29 Bereiche des Deutsch-Lernzentrums durchsuchen"
                   className="w-full rounded-lg border border-white/15 bg-white/10 py-1.5 pl-8 pr-3 text-xs text-white placeholder:text-slate-300 focus:border-[#FBBF24] focus:bg-[#0B1426] focus:outline-none"
                 />
 
@@ -461,7 +445,7 @@ export function LearningCenterScreen({
                   >
                     {globalResults.length === 0 ? (
                       <div className="p-3 text-xs text-slate-600">
-                        Keine Treffer für „{globalQuery}“. Tipp: Frag den GoGermany Lernassistenten (Bereich 30).
+                        Keine Treffer für „{globalQuery}“. Bitte versuche einen anderen Suchbegriff oder ein anderes Niveau (A1–C2).
                       </div>
                     ) : (
                       globalResults.map((res) => (
@@ -533,11 +517,11 @@ export function LearningCenterScreen({
               type="search"
               value={sidebarFilter}
               onChange={(e) => setSidebarFilter(e.target.value)}
-              placeholder="Bereich 1–30 filtern..."
+              placeholder="Bereich 1–29 filtern..."
               className="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-1.5 text-xs text-slate-900"
             />
 
-            <nav aria-label="30 Lernbereiche mobil" className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+            <nav aria-label="29 Lernbereiche mobil" className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
               {filteredCategories.map((cat) => {
                 const Icon = getCategoryIcon(cat.id);
                 const active = activePanel === cat.id;
@@ -574,19 +558,19 @@ export function LearningCenterScreen({
           </div>
         )}
 
-        {/* Main 2-Column Workspace: Left 30-Area Navigation + Right Content Canvas */}
+        {/* Main 2-Column Workspace: Left 29-Area Navigation + Right Content Canvas */}
         <div className="mx-auto max-w-7xl px-3 py-6 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start">
-            {/* Desktop Left Sidebar — All 30 Areas Grouped */}
+            {/* Desktop Left Sidebar — All 29 Areas Grouped */}
             <aside className="hidden lg:block lg:col-span-3 sticky top-32">
               <nav
-                aria-label="30 Lernbereiche des Deutsch-Lernzentrums"
+                aria-label="29 Lernbereiche des Deutsch-Lernzentrums"
                 className="rounded-2xl border border-slate-200 bg-white p-2.5 space-y-2 max-h-[calc(100vh-9rem)] overflow-y-auto"
               >
                 <div className="px-2 py-1.5 border-b border-slate-100 space-y-2">
                   <div>
                     <p className="text-xs font-bold text-slate-900">
-                      30 Lernbereiche · A1–C2 offen
+                      29 Lernbereiche · A1–C2 offen
                     </p>
                     <p dir="rtl" lang="ar" className="text-[11px] text-slate-500">
                       جميع الأقسام مفتوحة بالكامل لكل الطلاب
@@ -745,7 +729,6 @@ export function LearningCenterScreen({
                   onToggleComplete={onToggleCompletedTopic}
                   onToggleFavorite={onToggleFavorite}
                   onSaveNote={onSaveNote}
-                  onOpenAiTutor={() => handleSelectCategory('ai-tutor')}
                 />
               )}
 
@@ -759,9 +742,9 @@ export function LearningCenterScreen({
                 />
               )}
 
-              {(activePanel === 'progress' || activePanel === 'ai-tutor') && (
+              {activePanel === 'progress' && (
                 <ProgressAndAiTutorView
-                  mode={activePanel}
+                  mode="progress"
                   level={level}
                   displayMode={displayMode}
                   progress={progress}

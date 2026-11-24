@@ -8,7 +8,6 @@ import {
   MessageSquare,
   Play,
   RotateCcw,
-  Sparkles,
   Square,
   Star,
   StickyNote,
@@ -43,7 +42,6 @@ interface SpecializedHubViewProps {
   onToggleComplete: (topicId: string) => void;
   onToggleFavorite: (itemId: string) => void;
   onSaveNote: (itemId: string, note: string) => void;
-  onOpenAiTutor: () => void;
 }
 
 const CATEGORY_HEADER: Record<SpecializedHubCategory, { de: string; ar: string }> = {
@@ -77,7 +75,6 @@ export function SpecializedHubView({
   onToggleComplete,
   onToggleFavorite,
   onSaveNote,
-  onOpenAiTutor,
 }: SpecializedHubViewProps) {
   const showDe = displayMode === 'both' || displayMode === 'de';
   const showAr = displayMode === 'both' || displayMode === 'ar';
@@ -160,17 +157,6 @@ export function SpecializedHubView({
                   صحّح الجمل الألمانية الخاطئة بنفسك واحصل على تقييم فوري مع الشرح بالألمانية والفصحى والدارجة المغربية
                 </p>
               )}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={onOpenAiTutor}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B1426] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#162647]"
-              >
-                <Sparkles className="h-3.5 w-3.5 text-[#FBBF24]" />
-                <span>Eigenen Text mit KI korrigieren</span>
-              </button>
             </div>
           </div>
 
