@@ -139,9 +139,11 @@ let cachedCerts: { certs: Record<string, string>; expiresAt: number } | null = n
 export function loadFirebaseRuntimeConfig(): FirebaseRuntimeConfig {
   if (cachedConfig) return cachedConfig;
 
+  const currentDir = path.dirname(fileURLToPath(import.meta.url));
   const candidates = [
     path.resolve(process.cwd(), 'firebase-applet-config.json'),
-    path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'firebase-applet-config.json'),
+    path.resolve(currentDir, 'firebase-applet-config.json'),
+    path.resolve(currentDir, '..', 'firebase-applet-config.json'),
   ];
 
   for (const filePath of candidates) {

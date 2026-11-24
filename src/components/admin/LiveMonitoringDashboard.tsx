@@ -364,16 +364,17 @@ export function LiveMonitoringDashboard({
       },
     });
 
-    // Periodic reconciliation fallback every 20s so idle/expired sessions stay exact even when no new events fire
+    // Periodic reconciliation & live-polling fallback so updates always arrive even behind buffering proxies
     const reconcile = window.setInterval(() => {
       void fetchLiveMonitoringSnapshot(legacyToken)
         .then((fresh) => {
           if (!active) return;
           setSnapshot(fresh);
+          setError(null);
           onOnlineCountChange?.(fresh.summary.currentlyOnline);
         })
         .catch(() => {});
-    }, 20_000);
+    }, 6_000);
 
     return () => {
       active = false;
@@ -502,7 +503,7 @@ export function LiveMonitoringDashboard({
               <span
                 data-testid="live-stream-badge"
                 className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-0.5 text-[11px] font-bold ${
-                  streamState === 'connected'
+                  streamState === 'connected' || (snapshot && !error)
                     ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
                     : streamState === 'error'
                       ? 'border-red-200 bg-red-50 text-[#C81E1E]'
@@ -511,7 +512,7 @@ export function LiveMonitoringDashboard({
               >
                 <span
                   className={`h-2 w-2 rounded-full ${
-                    streamState === 'connected'
+                    streamState === 'connected' || (snapshot && !error)
                       ? 'bg-[#16A34A] animate-pulse'
                       : streamState === 'error'
                         ? 'bg-[#C81E1E]'
@@ -522,9 +523,11 @@ export function LiveMonitoringDashboard({
                 <span>
                   {streamState === 'connected'
                     ? 'Echtzeit verbunden'
-                    : streamState === 'error'
-                      ? 'Stream getrennt'
-                      : 'Verbinde...'}
+                    : snapshot && !error
+                      ? 'Live-Aktualisierung aktiv'
+                      : streamState === 'error'
+                        ? 'Stream getrennt'
+                        : 'Verbinde...'}
                 </span>
               </span>
             </div>

@@ -6,10 +6,9 @@ import type {
   MonitoringSettings,
   TrackMonitoringPayload,
 } from '../types/liveMonitoring';
-import { getOrCreateVisitorId } from './apiClient';
+import { getOrCreateVisitorId, resolveApiUrl } from './apiClient';
 import { getFreshFirebaseIdToken } from './firebaseTokenHelper';
 
-const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '');
 const SESSION_ID_KEY = 'gogermany-live-session-id-v1';
 export const ANALYTICS_CONSENT_STORAGE_KEY = 'gogermany-analytics-consent-v1';
 
@@ -92,11 +91,14 @@ function getClientLocaleMeta(): { timezone?: string; language?: string } {
   };
 }
 
-async function resolveOptionalBearerToken(overrideToken?: string | null): Promise<string | null> {
+async function resolveOptionalBearerToken(
+  overrideToken?: string | null,
+  forceRefresh = false
+): Promise<string | null> {
   if (overrideToken && overrideToken.trim()) {
     return overrideToken.trim();
   }
-  return getFreshFirebaseIdToken(false);
+  return getFreshFirebaseIdToken(forceRefresh);
 }
 
 export async function trackLiveMonitoringEvent(
@@ -117,8 +119,9 @@ export async function trackLiveMonitoringEvent(
   }
 
   try {
-    const res = await fetch(`${API_BASE}/api/monitoring/event`, {
+    const res = await fetch(resolveApiUrl('/api/monitoring/event'), {
       method: 'POST',
+      credentials: 'include',
       headers,
       body: JSON.stringify({
         visitorId,
@@ -161,8 +164,9 @@ export async function sendLiveHeartbeat(
   }
 
   try {
-    await fetch(`${API_BASE}/api/monitoring/heartbeat`, {
+    await fetch(resolveApiUrl('/api/monitoring/heartbeat'), {
       method: 'POST',
+      credentials: 'include',
       headers,
       body: JSON.stringify({
         visitorId,
@@ -187,7 +191,7 @@ export function sendLiveLeaveBeacon(page: string): void {
     page,
   });
 
-  const url = `${API_BASE}/api/monitoring/leave`;
+  const url = resolveApiUrl('/api/monitoring/leave');
   try {
     if (typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
       const blob = new Blob([body], { type: 'application/json' });
@@ -196,6 +200,7 @@ export function sendLiveLeaveBeacon(page: string): void {
     }
     void fetch(url, {
       method: 'POST',
+      credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       body,
       keepalive: true,
@@ -209,10 +214,13 @@ export function sendLiveLeaveBeacon(page: string): void {
  * ADMIN-ONLY LIVE MONITORING API & REAL-TIME SSE STREAM
  * ============================================================================ */
 
-async function getAdminAuthHeaders(legacyToken?: string | null): Promise<Record<string, string>> {
-  const token = await resolveOptionalBearerToken(legacyToken);
+async function getAdminAuthHeaders(
+  legacyToken?: string | null,
+  forceRefresh = false
+): Promise<Record<string, string>> {
+  const token = await resolveOptionalBearerToken(legacyToken, forceRefresh);
   if (!token) {
-    throw new Error('Admin-Sitzung nicht gefunden. Bitte erneut anmelden.');
+    throw new Error('Admin-Sitzung nicht gefunden. Bitte erneut als Prof. Khalid anmelden.');
   }
   return {
     Authorization: `Bearer ${token}`,
@@ -220,21 +228,54 @@ async function getAdminAuthHeaders(legacyToken?: string | null): Promise<Record<
   };
 }
 
+async function adminMonitoringFetch(
+  apiPath: string,
+  init: RequestInit,
+  legacyToken?: string | null
+): Promise<Response> {
+  const url = resolveApiUrl(apiPath);
+  const headers = await getAdminAuthHeaders(legacyToken, false);
+  let res = await fetch(url, {
+    credentials: 'include',
+    cache: 'no-store',
+    ...init,
+    headers: {
+      ...headers,
+      ...(init.headers as Record<string, string> | undefined),
+    },
+  });
+
+  // If Firebase token just expired, force-refresh once and retry seamlessly
+  if (res.status === 401 && !legacyToken) {
+    const refreshedHeaders = await getAdminAuthHeaders(null, true);
+    res = await fetch(url, {
+      credentials: 'include',
+      cache: 'no-store',
+      ...init,
+      headers: {
+        ...refreshedHeaders,
+        ...(init.headers as Record<string, string> | undefined),
+      },
+    });
+  }
+
+  return res;
+}
+
 export async function fetchLiveMonitoringSnapshot(
   legacyToken?: string | null
 ): Promise<LiveMonitoringSnapshot> {
-  const headers = await getAdminAuthHeaders(legacyToken);
-  const res = await fetch(`${API_BASE}/api/admin/live-monitoring`, {
-    method: 'GET',
-    headers,
-    cache: 'no-store',
-  });
+  const res = await adminMonitoringFetch(
+    '/api/admin/live-monitoring',
+    { method: 'GET' },
+    legacyToken
+  );
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     throw new Error(
       typeof data.error === 'string'
         ? data.error
-        : 'Live-Monitoring-Daten konnten nicht geladen werden.'
+        : `Live-Monitoring-Daten konnten nicht geladen werden (HTTP ${res.status}).`
     );
   }
   return data as LiveMonitoringSnapshot;
@@ -244,18 +285,20 @@ export async function updateLiveMonitoringSettings(
   settings: Partial<MonitoringSettings>,
   legacyToken?: string | null
 ): Promise<MonitoringSettings> {
-  const headers = await getAdminAuthHeaders(legacyToken);
-  const res = await fetch(`${API_BASE}/api/admin/live-monitoring/settings`, {
-    method: 'PATCH',
-    headers,
-    body: JSON.stringify(settings),
-  });
+  const res = await adminMonitoringFetch(
+    '/api/admin/live-monitoring/settings',
+    {
+      method: 'PATCH',
+      body: JSON.stringify(settings),
+    },
+    legacyToken
+  );
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     throw new Error(
       typeof data.error === 'string'
         ? data.error
-        : 'Monitoring-Einstellungen konnten nicht gespeichert werden.'
+        : `Monitoring-Einstellungen konnten nicht gespeichert werden (HTTP ${res.status}).`
     );
   }
   return (data.settings ?? data) as MonitoringSettings;
@@ -264,17 +307,17 @@ export async function updateLiveMonitoringSettings(
 export async function clearLiveMonitoringLogs(
   legacyToken?: string | null
 ): Promise<LiveMonitoringSnapshot> {
-  const headers = await getAdminAuthHeaders(legacyToken);
-  const res = await fetch(`${API_BASE}/api/admin/live-monitoring/logs`, {
-    method: 'DELETE',
-    headers,
-  });
+  const res = await adminMonitoringFetch(
+    '/api/admin/live-monitoring/logs',
+    { method: 'DELETE' },
+    legacyToken
+  );
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     throw new Error(
       typeof data.error === 'string'
         ? data.error
-        : 'Aktivitätsprotokoll konnte nicht geleert werden.'
+        : `Aktivitätsprotokoll konnte nicht geleert werden (HTTP ${res.status}).`
     );
   }
   return data as LiveMonitoringSnapshot;
@@ -297,12 +340,12 @@ export function subscribeLiveMonitoringStream(options: {
   let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   let reconnectAttempts = 0;
 
-  const connect = async () => {
+  const connect = async (forceRefreshToken = false) => {
     if (closed) return;
     options.onStatusChange?.(reconnectAttempts === 0 ? 'connecting' : 'reconnecting');
 
     try {
-      const token = await resolveOptionalBearerToken(options.legacyToken);
+      const token = await resolveOptionalBearerToken(options.legacyToken, forceRefreshToken);
       if (!token) {
         options.onStatusChange?.('error');
         options.onError?.('Kein gültiges Admin-Token für den Echtzeit-Stream gefunden.');
@@ -310,8 +353,9 @@ export function subscribeLiveMonitoringStream(options: {
       }
 
       controller = new AbortController();
-      const res = await fetch(`${API_BASE}/api/admin/live-monitoring/stream`, {
+      const res = await fetch(resolveApiUrl('/api/admin/live-monitoring/stream'), {
         method: 'GET',
+        credentials: 'include',
         headers: {
           Authorization: `Bearer ${token}`,
           Accept: 'text/event-stream',
@@ -319,6 +363,11 @@ export function subscribeLiveMonitoringStream(options: {
         signal: controller.signal,
         cache: 'no-store',
       });
+
+      if (res.status === 401 && !forceRefreshToken && !options.legacyToken) {
+        void connect(true);
+        return;
+      }
 
       if (res.status === 401 || res.status === 403) {
         options.onStatusChange?.('error');
@@ -382,12 +431,12 @@ export function subscribeLiveMonitoringStream(options: {
       options.onStatusChange?.('reconnecting');
       const delayMs = Math.min(15_000, 1500 * Math.pow(1.5, Math.min(reconnectAttempts, 6)));
       reconnectTimer = setTimeout(() => {
-        void connect();
+        void connect(false);
       }, delayMs);
     }
   };
 
-  void connect();
+  void connect(false);
 
   return () => {
     closed = true;

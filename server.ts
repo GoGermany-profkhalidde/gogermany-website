@@ -177,10 +177,14 @@ function buildAllowedCorsOrigins(): Set<string> {
 
 const ALLOWED_CORS_ORIGINS = buildAllowedCorsOrigins();
 
+const RUN_APP_ORIGIN_PATTERN =
+  /^https:\/\/[a-z0-9-]+\.[a-z0-9-]+\.run\.app$/i;
+
 function isAllowedCorsOrigin(origin?: string): boolean {
   if (!origin) return true;
   if (ALLOWED_CORS_ORIGINS.has(origin)) return true;
   if (GITHUB_PAGES_ORIGIN_PATTERN.test(origin)) return true;
+  if (RUN_APP_ORIGIN_PATTERN.test(origin)) return true;
   return false;
 }
 
@@ -393,8 +397,8 @@ async function requireAnyVerifiedAdmin(
       });
       return;
     }
-  } catch {
-    // Fall through to legacy HMAC admin token
+  } catch (err) {
+    console.error('[LiveMonitoring] Firebase admin token verification error:', err);
   }
 
   // 2. Legacy HMAC admin token

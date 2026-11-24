@@ -280,3 +280,27 @@ test('LiveMonitoringStore persists state to disk, broadcasts to subscribers, upd
 
   fs.rmSync(dir, { recursive: true, force: true });
 });
+
+test('resolveApiUrl routes live monitoring endpoints to same-origin on *.run.app and localhost', async () => {
+  const { resolveApiUrl } = await import('../src/utils/apiClient.ts');
+  assert.equal(
+    resolveApiUrl(
+      '/api/admin/live-monitoring',
+      undefined,
+      'ais-dev-ietknnspu5dwnryi7vvqrw-678630514450.europe-west3.run.app'
+    ),
+    '/api/admin/live-monitoring'
+  );
+  assert.equal(
+    resolveApiUrl(
+      '/api/admin/live-monitoring/stream',
+      undefined,
+      'ais-pre-ietknnspu5dwnryi7vvqrw-678630514450.europe-west3.run.app'
+    ),
+    '/api/admin/live-monitoring/stream'
+  );
+  assert.equal(
+    resolveApiUrl('/api/monitoring/event', undefined, 'localhost'),
+    '/api/monitoring/event'
+  );
+});

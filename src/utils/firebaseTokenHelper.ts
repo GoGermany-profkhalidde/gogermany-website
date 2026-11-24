@@ -6,6 +6,9 @@ import { auth } from '../firebase';
  */
 export async function getFreshFirebaseIdToken(forceRefresh = false): Promise<string | null> {
   try {
+    if (typeof auth.authStateReady === 'function') {
+      await auth.authStateReady();
+    }
     const user = auth.currentUser;
     if (!user) return null;
     return await user.getIdToken(forceRefresh);
