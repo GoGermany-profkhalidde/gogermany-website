@@ -19,7 +19,11 @@ import { WelcomeScreen } from './components/WelcomeScreen';
 import { ContactAdminModal } from './components/contact/ContactAdminModal';
 import { FloatingWhatsAppButton } from './components/contact/FloatingWhatsAppButton';
 import { LearningCenterScreen } from './components/learningCenter/LearningCenterScreen';
+import { ExamCenterScreen } from './components/examCenter/ExamCenterScreen';
+import { DeutschlandCenterScreen } from './components/deutschland/DeutschlandCenterScreen';
 import { ContactProvider } from './context/ContactContext';
+import type { DeutschlandSectionId } from './types/deutschlandCenter';
+import type { ExamCenterLevel, ExamCenterProvider } from './types/examCenter';
 import { auth } from './firebase';
 import { GrammatikView } from './components/exercises/GrammatikView';
 import { HoerenView } from './components/exercises/HoerenView';
@@ -133,15 +137,64 @@ type ViewState =
       view: 'learning-center';
       initialLevel?: LearningCenterLevel;
       initialCategory?: LearningCenterCategory;
+    }
+  | {
+      view: 'exam-center';
+      initialLevel?: ExamCenterLevel;
+      initialProvider?: ExamCenterProvider;
+    }
+  | {
+      view: 'deutschland-center';
+      initialSection?: DeutschlandSectionId;
     };
 
 function isExamLevel(val: string | null): val is ExamLevel {
   return val === 'A1' || val === 'A2' || val === 'B1' || val === 'B2' || val === 'C1';
 }
 
+function isExamCenterLevel(val: string | null): val is ExamCenterLevel {
+  return (
+    val === 'A1' ||
+    val === 'A2' ||
+    val === 'B1' ||
+    val === 'B2' ||
+    val === 'C1' ||
+    val === 'C2'
+  );
+}
+
+function isExamCenterProvider(val: string | null): val is ExamCenterProvider {
+  return val === 'goethe' || val === 'telc' || val === 'oesd';
+}
+
+function isDeutschlandSectionId(val: string | null): val is DeutschlandSectionId {
+  return (
+    val === 'news' ||
+    val === 'ausbildung' ||
+    val === 'arbeit' ||
+    val === 'studium' ||
+    val === 'visum' ||
+    val === 'bewerbung' ||
+    val === 'motivation' ||
+    val === 'anerkennung' ||
+    val === 'chancenkarte' ||
+    val === 'leben' ||
+    val === 'behoerden' ||
+    val === 'assistent' ||
+    val === 'service' ||
+    val === 'dashboard'
+  );
+}
+
 function getInitialRequestedLevel(): ExamLevel | null {
   if (typeof window !== 'undefined') {
     const params = new URLSearchParams(window.location.search);
+    if (
+      params.get('view') === 'exam-center' ||
+      params.get('view') === 'deutschland-center'
+    ) {
+      return null;
+    }
     if (params.get('autostart') === '1') {
       return 'B2';
     }
@@ -154,6 +207,27 @@ function getInitialRequestedLevel(): ExamLevel | null {
 }
 
 function getInitialView(): ViewState {
+  if (typeof window !== 'undefined') {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('view') === 'exam-center') {
+      const levelParam = params.get('level')?.toUpperCase() || null;
+      const providerParam = params.get('provider')?.toLowerCase() || null;
+      return {
+        view: 'exam-center',
+        initialLevel: isExamCenterLevel(levelParam) ? levelParam : 'B1',
+        initialProvider: isExamCenterProvider(providerParam) ? providerParam : undefined,
+      };
+    }
+    if (params.get('view') === 'deutschland-center') {
+      const sectionParam = params.get('section')?.toLowerCase() || null;
+      return {
+        view: 'deutschland-center',
+        initialSection: isDeutschlandSectionId(sectionParam)
+          ? sectionParam
+          : 'news',
+      };
+    }
+  }
   const requested = getInitialRequestedLevel();
   if (requested) {
     return { view: 'provider-select', level: requested };
@@ -347,7 +421,11 @@ export default function App() {
                 ? `Übung ${route.level}`
                 : route.view === 'learning-center'
                   ? 'Deutsch-Lernzentrum'
-                  : 'Startseite';
+                  : route.view === 'exam-center'
+                    ? 'Prüfungszentrum A1–C2'
+                    : route.view === 'deutschland-center'
+                      ? 'Deutschland-Zentrum'
+                      : 'Startseite';
     void recordWebsiteVisit(initialLabel, null)
       .then((summary) => {
         setVisitorSummary({
@@ -885,6 +963,26 @@ export default function App() {
     setRoute({ view: 'learning-center', initialLevel, initialCategory });
   };
 
+  const handleOpenExamCenter = (
+    initialLevel?: ExamCenterLevel,
+    initialProvider?: ExamCenterProvider
+  ) => {
+    setLockedLevelNotice(null);
+    setRoute({
+      view: 'exam-center',
+      initialLevel: initialLevel || 'B1',
+      initialProvider,
+    });
+  };
+
+  const handleOpenDeutschlandCenter = (initialSection?: DeutschlandSectionId) => {
+    setLockedLevelNotice(null);
+    setRoute({
+      view: 'deutschland-center',
+      initialSection: initialSection || 'news',
+    });
+  };
+
   const handleToggleLcTopic = (topicId: string) => {
     setLearningCenterProgress((prev) => toggleCompletedTopic(prev, topicId));
   };
@@ -987,12 +1085,38 @@ export default function App() {
           onUpdateLearningGoals={handleUpdateLcGoals}
           onCompleteQuiz={handleCompleteLcQuiz}
           onUpdatePreferences={handleUpdateLcPreferences}
+          onOpenExamCenter={(lvl) => handleOpenExamCenter(lvl)}
           onOpenRegister={() => openAuthModal('register')}
           onOpenLogin={() => openAuthModal('login')}
           onOpenProfile={() => setProfileModalOpen(true)}
           onOpenAdminFolder={handleOpenAdminFolder}
           onLogout={handleLogout}
           onBackToGoGermany={() => setRoute({ view: 'welcome' })}
+        />
+      )}
+
+      {/* GoGermany Professionelles Deutsch-Prüfungszentrum A1–C2 (Goethe · telc · ÖSD) */}
+      {route.view === 'exam-center' && (
+        <ExamCenterScreen
+          onBack={() => setRoute({ view: 'welcome' })}
+          initialLevel={route.initialLevel || 'B1'}
+          initialProvider={route.initialProvider}
+          studentUid={currentUser?.id}
+          studentName={currentUser?.fullName}
+          isAdmin={isDozentUser}
+          onOpenAdminPanel={handleOpenAdminFolder}
+          onOpenLearningCenter={(lvl) => handleOpenLearningCenter(lvl)}
+        />
+      )}
+
+      {/* GoGermany Deutschland-Zentrum (Ausbildung · Arbeit · Studium · Visum · Bewerbungen · Nachrichten) */}
+      {route.view === 'deutschland-center' && (
+        <DeutschlandCenterScreen
+          initialSection={route.initialSection}
+          currentUser={currentUser}
+          isAdmin={isDozentUser}
+          onBackHome={() => setRoute({ view: 'welcome' })}
+          onOpenAdminPanel={handleOpenAdminFolder}
         />
       )}
 
@@ -1227,6 +1351,8 @@ export default function App() {
           onOpenC2Level={handleOpenC2Level}
           onSelectExtraLevel={(lvl) => handleSelectLevel(lvl, true)}
           onOpenLearningCenter={(lvl) => handleOpenLearningCenter(lvl)}
+          onOpenExamCenter={(lvl) => handleOpenExamCenter(lvl)}
+          onOpenDeutschlandCenter={(sec) => handleOpenDeutschlandCenter(sec)}
           onOpenRegister={() => openAuthModal('register')}
           onOpenLogin={() => openAuthModal('login')}
           onOpenProfile={() => setProfileModalOpen(true)}

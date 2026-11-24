@@ -141,3 +141,69 @@ test('firestore.rules and firebase-blueprint.json enforce RBAC and validation on
   );
 });
 
+test('firestore.rules and firebase-blueprint.json enforce strict Goethe/telc/ÖSD RBAC on exam_center_exams and exam_center_attempts', () => {
+  const rules = fs.readFileSync(RULES_PATH, 'utf8');
+  assert.match(rules, /function isValidExamCenterExam\(data, examId\)/);
+  assert.match(rules, /data\.provider in \['goethe', 'telc', 'oesd'\]/);
+  assert.match(rules, /match \/exam_center_exams\/\{examId\}/);
+  assert.match(rules, /allow get, list: if isDozent\(\) \|\| resource\.data\.published == true;/);
+  assert.match(rules, /allow create: if isDozent\(\)[\s\S]*isValidExamCenterExam\(incoming\(\), examId\)/);
+  assert.match(rules, /allow delete: if isDozent\(\) && isValidId\(examId\);/);
+
+  assert.match(rules, /function isValidExamCenterAttempt\(data\)/);
+  assert.match(rules, /match \/exam_center_attempts\/\{attemptId\}/);
+  assert.match(rules, /allow get, list: if isDozent\(\) \|\| \(isSignedIn\(\) && resource\.data\.uid == request\.auth\.uid\);/);
+  assert.match(rules, /allow create: if isVerifiedEmail\(\)[\s\S]*isValidExamCenterAttempt\(incoming\(\)\)/);
+  assert.match(rules, /allow update: if false;/);
+
+  const blueprint = JSON.parse(fs.readFileSync(BLUEPRINT_PATH, 'utf8')) as {
+    entities: {
+      ExamCenterCustomExam?: { properties: { provider: { enum: string[] } } };
+      ExamCenterAttempt?: { properties: { provider: { enum: string[] } } };
+    };
+    firestore: Record<string, { schema: { $ref: string } }>;
+  };
+  assert.deepEqual(blueprint.entities.ExamCenterCustomExam?.properties.provider.enum, ['goethe', 'telc', 'oesd']);
+  assert.deepEqual(blueprint.entities.ExamCenterAttempt?.properties.provider.enum, ['goethe', 'telc', 'oesd']);
+  assert.equal(blueprint.firestore['/exam_center_exams/{examId}'].schema.$ref, '#/entities/ExamCenterCustomExam');
+  assert.equal(blueprint.firestore['/exam_center_attempts/{attemptId}'].schema.$ref, '#/entities/ExamCenterAttempt');
+});
+
+test('firestore.rules and firebase-blueprint.json enforce RBAC & PII isolation on Deutschland-Zentrum collections', () => {
+  const rules = fs.readFileSync(RULES_PATH, 'utf8');
+  assert.match(rules, /function isValidDeutschlandCmsItem\(data, itemId\)/);
+  assert.match(rules, /match \/deutschland_cms\/\{itemId\}/);
+  assert.match(rules, /allow get, list: if isDozent\(\) \|\| resource\.data\.published == true;/);
+  assert.match(rules, /data\.sourceUrl\.matches\('\^https\?:\/\/\.\*'\)/);
+
+  assert.match(rules, /function isValidDeutschlandWorkspace\(data, uid\)/);
+  assert.match(rules, /match \/deutschland_user_workspaces\/\{uid\}/);
+  assert.match(rules, /allow get: if isSignedIn\(\) && isValidId\(uid\) && \(isOwner\(uid\) \|\| isDozent\(\)\);/);
+
+  assert.match(rules, /function isValidDeutschlandServiceInquiry\(data, inquiryId\)/);
+  assert.match(rules, /match \/deutschland_service_inquiries\/\{inquiryId\}/);
+  assert.match(rules, /data\.privacyAccepted == true/);
+  assert.match(rules, /incoming\(\)\.status == 'neu'/);
+
+  const blueprint = JSON.parse(fs.readFileSync(BLUEPRINT_PATH, 'utf8')) as {
+    entities: {
+      DeutschlandCmsItem?: { required: string[] };
+      DeutschlandUserWorkspace?: { required: string[] };
+      DeutschlandServiceInquiry?: { required: string[] };
+    };
+    firestore: Record<string, { schema: { $ref: string } }>;
+  };
+
+  assert.ok(blueprint.entities.DeutschlandCmsItem);
+  assert.ok(blueprint.entities.DeutschlandUserWorkspace);
+  assert.ok(blueprint.entities.DeutschlandServiceInquiry);
+  assert.equal(blueprint.firestore['/deutschland_cms/{itemId}'].schema.$ref, '#/entities/DeutschlandCmsItem');
+  assert.equal(
+    blueprint.firestore['/deutschland_user_workspaces/{uid}'].schema.$ref,
+    '#/entities/DeutschlandUserWorkspace'
+  );
+  assert.equal(
+    blueprint.firestore['/deutschland_service_inquiries/{inquiryId}'].schema.$ref,
+    '#/entities/DeutschlandServiceInquiry'
+  );
+});

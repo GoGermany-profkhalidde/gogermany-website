@@ -48,6 +48,29 @@ import {
   generateExtraBilingualExercises,
 } from './server/learningCenterAi.ts';
 import {
+  evaluateExamCenterSpeaking,
+  evaluateExamCenterWriting,
+  generateExamCenterExtraExercises,
+  generateExamCenterStudyPlan,
+  runExamCenterSpeakingTurn,
+} from './server/examCenterAi.ts';
+import {
+  askDeutschlandAssistant,
+  fetchOfficialGermanNews,
+  generateApplicationDocumentWithAi,
+  proofreadDocumentWithAi,
+  summarizeNewsWithAi,
+} from './server/deutschlandService.ts';
+import type {
+  ApplicationDocumentType,
+  DeutschlandLang,
+} from './src/types/deutschlandCenter.ts';
+import type {
+  ExamCenterLevel,
+  ExamCenterProvider,
+  ExamCenterSkill,
+} from './src/types/examCenter.ts';
+import {
   computePersonalizedProfileSnapshot,
   fetchOwnFirestoreUserProfile,
   fetchPublishedChatbotKnowledge,
@@ -366,6 +389,8 @@ async function createApp(): Promise<express.Express> {
   // Apply larger JSON body parser specifically to audio upload & speaking voice turn routes
   app.use('/api/admin/audio', largeBodyJson);
   app.use('/api/ai/speaking-turn', largeBodyJson);
+  app.use('/api/exam-center/speaking-turn', largeBodyJson);
+  app.use('/api/exam-center/upload-media', largeBodyJson);
   app.use(express.json({ limit: '1mb' }));
 
   app.get('/api/health', (_req, res) => {
@@ -965,6 +990,492 @@ async function createApp(): Promise<express.Express> {
       res.status(502).json({
         error: 'Das mündliche KI-Feedback konnte gerade nicht erstellt werden.',
       });
+    }
+  });
+
+  /* ============================================================================
+   * GO GERMANY PRÜFUNGSZENTRUM A1–C2 (Goethe · telc · ÖSD) API ROUTES
+   * ============================================================================ */
+  const EXAM_CENTER_MEDIA_DIR = path.join(DATA_DIR, 'exam-center-media');
+  const VALID_EC_LEVELS = new Set<ExamCenterLevel>(['A1', 'A2', 'B1', 'B2', 'C1', 'C2']);
+  const VALID_EC_PROVIDERS = new Set<ExamCenterProvider>(['goethe', 'telc', 'oesd']);
+  const VALID_EC_SKILLS = new Set<ExamCenterSkill>([
+    'lesen',
+    'sprachbausteine',
+    'hoeren',
+    'schreiben',
+    'sprechen',
+  ]);
+  const ALLOWED_EC_MEDIA_MIMES: Record<string, string> = {
+    'audio/mpeg': 'mp3',
+    'audio/mp3': 'mp3',
+    'audio/wav': 'wav',
+    'audio/x-wav': 'wav',
+    'audio/ogg': 'ogg',
+    'audio/webm': 'webm',
+    'audio/mp4': 'm4a',
+    'image/png': 'png',
+    'image/jpeg': 'jpg',
+    'image/webp': 'webp',
+  };
+
+  const toEcLevel = (v: unknown): ExamCenterLevel => {
+    const s = typeof v === 'string' ? v.toUpperCase() : 'B1';
+    return VALID_EC_LEVELS.has(s as ExamCenterLevel) ? (s as ExamCenterLevel) : 'B1';
+  };
+  const toEcProvider = (v: unknown): ExamCenterProvider => {
+    const s = typeof v === 'string' ? v.toLowerCase() : 'goethe';
+    return VALID_EC_PROVIDERS.has(s as ExamCenterProvider)
+      ? (s as ExamCenterProvider)
+      : 'goethe';
+  };
+  const toEcSkill = (v: unknown): ExamCenterSkill => {
+    const s = typeof v === 'string' ? v.toLowerCase() : 'lesen';
+    return VALID_EC_SKILLS.has(s as ExamCenterSkill) ? (s as ExamCenterSkill) : 'lesen';
+  };
+
+  app.post('/api/exam-center/evaluate-writing', async (req, res) => {
+    const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+    const limit = aiExamRateLimiter.check(clientIp);
+    if (!limit.allowed) {
+      res.setHeader('Retry-After', String(limit.retryAfterSeconds));
+      res.status(429).json({
+        error: `Zu viele Anfragen. Bitte warten Sie ${limit.retryAfterSeconds} Sekunden.`,
+      });
+      return;
+    }
+
+    const body = req.body ?? {};
+    const studentText = typeof body.studentText === 'string' ? body.studentText.trim() : '';
+    if (studentText.length < 15) {
+      res.status(400).json({
+        error: 'Bitte schreiben Sie mindestens ein paar Sätze (mind. 15 Zeichen) für die KI-Auswertung.',
+      });
+      return;
+    }
+    if (studentText.length > 10000) {
+      res.status(400).json({ error: 'Der Text überschreitet die maximale Länge von 10.000 Zeichen.' });
+      return;
+    }
+
+    try {
+      const evaluation = await evaluateExamCenterWriting({
+        level: toEcLevel(body.level),
+        provider: toEcProvider(body.provider),
+        formatName: String(body.formatName || '').slice(0, 140),
+        taskTitle: String(body.taskTitle || 'Schreibaufgabe').slice(0, 160),
+        situation: String(body.situation || '').slice(0, 800),
+        instructions: String(body.instructions || '').slice(0, 800),
+        contentPoints: Array.isArray(body.contentPoints)
+          ? body.contentPoints.slice(0, 8).map((p: unknown) => String(p).slice(0, 220))
+          : [],
+        register: String(body.register || 'halbformell').slice(0, 40),
+        minWords: Math.max(20, Math.min(600, Number(body.minWords) || 80)),
+        studentText,
+      });
+      res.json({ evaluation });
+    } catch (err) {
+      if (err instanceof AssistantApiError) {
+        res.status(err.status).json({ error: err.message });
+        return;
+      }
+      res.status(502).json({ error: 'Die KI-Schreibbewertung konnte gerade nicht geladen werden.' });
+    }
+  });
+
+  app.post('/api/exam-center/speaking-turn', async (req, res) => {
+    const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+    const limit = aiExamRateLimiter.check(clientIp);
+    if (!limit.allowed) {
+      res.setHeader('Retry-After', String(limit.retryAfterSeconds));
+      res.status(429).json({
+        error: `Zu viele Anfragen. Bitte warten Sie ${limit.retryAfterSeconds} Sekunden.`,
+      });
+      return;
+    }
+
+    const body = req.body ?? {};
+    try {
+      const result = await runExamCenterSpeakingTurn({
+        level: toEcLevel(body.level),
+        provider: toEcProvider(body.provider),
+        formatName: String(body.formatName || '').slice(0, 140),
+        topic: String(body.topic || 'Prüfungsgespräch').slice(0, 200),
+        phaseTitle: String(body.phaseTitle || 'Mündliche Prüfung').slice(0, 140),
+        phaseDescription: String(body.phaseDescription || '').slice(0, 400),
+        history: Array.isArray(body.history) ? body.history.slice(-14) : [],
+        studentText: typeof body.studentText === 'string' ? body.studentText.slice(0, 2500) : undefined,
+        audioBase64: typeof body.audioBase64 === 'string' ? body.audioBase64 : undefined,
+        audioMimeType: typeof body.audioMimeType === 'string' ? body.audioMimeType : undefined,
+        withVoiceReply: Boolean(body.withVoiceReply),
+        ttsCacheDir: store.ttsCacheDir,
+      });
+      res.json(result);
+    } catch (err) {
+      if (err instanceof AssistantApiError) {
+        res.status(err.status).json({ error: err.message });
+        return;
+      }
+      res.status(502).json({ error: 'Der KI-Prüfer konnte gerade nicht antworten.' });
+    }
+  });
+
+  app.post('/api/exam-center/evaluate-speaking', async (req, res) => {
+    const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+    const limit = aiExamRateLimiter.check(clientIp);
+    if (!limit.allowed) {
+      res.setHeader('Retry-After', String(limit.retryAfterSeconds));
+      res.status(429).json({
+        error: `Zu viele Anfragen. Bitte warten Sie ${limit.retryAfterSeconds} Sekunden.`,
+      });
+      return;
+    }
+
+    const body = req.body ?? {};
+    try {
+      const feedback = await evaluateExamCenterSpeaking({
+        level: toEcLevel(body.level),
+        provider: toEcProvider(body.provider),
+        formatName: String(body.formatName || '').slice(0, 140),
+        topic: String(body.topic || 'Mündliche Prüfung').slice(0, 200),
+        dialogue: Array.isArray(body.dialogue) ? body.dialogue.slice(-24) : [],
+      });
+      res.json({ feedback });
+    } catch (err) {
+      if (err instanceof AssistantApiError) {
+        res.status(err.status).json({ error: err.message });
+        return;
+      }
+      res.status(502).json({ error: 'Die mündliche KI-Auswertung ist gerade nicht erreichbar.' });
+    }
+  });
+
+  app.post('/api/exam-center/extra-exercises', async (req, res) => {
+    const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+    const limit = aiExamRateLimiter.check(clientIp);
+    if (!limit.allowed) {
+      res.setHeader('Retry-After', String(limit.retryAfterSeconds));
+      res.status(429).json({
+        error: `Zu viele Anfragen. Bitte warten Sie ${limit.retryAfterSeconds} Sekunden.`,
+      });
+      return;
+    }
+
+    const body = req.body ?? {};
+    try {
+      const data = await generateExamCenterExtraExercises({
+        level: toEcLevel(body.level),
+        provider: toEcProvider(body.provider),
+        skill: toEcSkill(body.skill),
+        theme: String(body.theme || 'Alltag & Prüfungsvorbereitung').slice(0, 160),
+        weakTopics: Array.isArray(body.weakTopics)
+          ? body.weakTopics.slice(0, 6).map((t: unknown) => String(t).slice(0, 120))
+          : undefined,
+      });
+      res.json(data);
+    } catch (err) {
+      if (err instanceof AssistantApiError) {
+        res.status(err.status).json({ error: err.message });
+        return;
+      }
+      res.status(502).json({ error: 'Zusätzliche Übungen konnten gerade nicht generiert werden.' });
+    }
+  });
+
+  app.post('/api/exam-center/study-plan', async (req, res) => {
+    const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+    const limit = aiExamRateLimiter.check(clientIp);
+    if (!limit.allowed) {
+      res.setHeader('Retry-After', String(limit.retryAfterSeconds));
+      res.status(429).json({
+        error: `Zu viele Anfragen. Bitte warten Sie ${limit.retryAfterSeconds} Sekunden.`,
+      });
+      return;
+    }
+
+    const body = req.body ?? {};
+    try {
+      const plan = await generateExamCenterStudyPlan({
+        level: toEcLevel(body.level),
+        provider: toEcProvider(body.provider),
+        totalAttempts: Math.max(0, Number(body.totalAttempts) || 0),
+        passRatePercent: Math.max(0, Math.min(100, Number(body.passRatePercent) || 0)),
+        weakSkills: Array.isArray(body.weakSkills)
+          ? body.weakSkills.slice(0, 5).map((s: unknown) => String(s).slice(0, 60))
+          : [],
+        strongSkills: Array.isArray(body.strongSkills)
+          ? body.strongSkills.slice(0, 5).map((s: unknown) => String(s).slice(0, 60))
+          : [],
+      });
+      res.json({ plan });
+    } catch (err) {
+      if (err instanceof AssistantApiError) {
+        res.status(err.status).json({ error: err.message });
+        return;
+      }
+      res.status(502).json({ error: 'Der KI-Lernplan konnte gerade nicht erstellt werden.' });
+    }
+  });
+
+  // Admin-only safe upload for Exam Center audio & image files (never stores huge base64 blobs in Firestore)
+  app.post('/api/exam-center/upload-media', async (req, res) => {
+    const token = extractBearerToken(req);
+    if (!token) {
+      res.status(401).json({ error: 'Admin-Anmeldung erforderlich.' });
+      return;
+    }
+    let isAuthorizedAdmin = false;
+    try {
+      const fb = await verifyFirebaseIdToken(token);
+      if (fb?.isDozentEmail) isAuthorizedAdmin = true;
+    } catch {
+      // Fall through to legacy HMAC token check
+    }
+    if (!isAuthorizedAdmin) {
+      const legacy = verifyToken(token, SESSION_SECRET);
+      if (legacy?.role === 'admin') isAuthorizedAdmin = true;
+    }
+    if (!isAuthorizedAdmin) {
+      res.status(403).json({ error: 'Nur für Prof. Khalid (Admin) erlaubt.' });
+      return;
+    }
+
+    const mimeType = typeof req.body?.mimeType === 'string' ? req.body.mimeType.toLowerCase().trim() : '';
+    const dataBase64 = typeof req.body?.dataBase64 === 'string' ? req.body.dataBase64.trim() : '';
+    const ext = ALLOWED_EC_MEDIA_MIMES[mimeType];
+    if (!ext) {
+      res.status(400).json({
+        error: 'Ungültiges Dateiformat. Erlaubt sind MP3, WAV, OGG, WebM, M4A, PNG, JPG und WebP.',
+      });
+      return;
+    }
+    const cleanBase64 = dataBase64.replace(/^data:[^;]+;base64,/, '');
+    const buffer = Buffer.from(cleanBase64, 'base64');
+    if (buffer.length === 0 || buffer.length > 8 * 1024 * 1024) {
+      res.status(400).json({ error: 'Die Datei darf maximal 8 MB groß sein.' });
+      return;
+    }
+
+    fs.mkdirSync(EXAM_CENTER_MEDIA_DIR, { recursive: true });
+    const filename = `ec-${Date.now()}-${crypto.randomBytes(6).toString('hex')}.${ext}`;
+    fs.writeFileSync(path.join(EXAM_CENTER_MEDIA_DIR, filename), buffer);
+    res.status(201).json({
+      url: `/api/exam-center/media/${filename}`,
+      mimeType,
+      sizeBytes: buffer.length,
+    });
+  });
+
+  app.get('/api/exam-center/media/:filename', (req, res) => {
+    const filename = typeof req.params.filename === 'string' ? req.params.filename : '';
+    if (!/^ec-\d+-[a-f0-9]{12}\.(mp3|wav|ogg|webm|m4a|png|jpg|webp)$/.test(filename)) {
+      res.status(400).json({ error: 'Ungültiger Dateiname.' });
+      return;
+    }
+    const fullPath = path.join(EXAM_CENTER_MEDIA_DIR, filename);
+    if (!fs.existsSync(fullPath)) {
+      res.status(404).json({ error: 'Mediendatei nicht gefunden.' });
+      return;
+    }
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+    res.sendFile(fullPath);
+  });
+
+  /* ============================================================================
+   * GO GERMANY DEUTSCHLAND-ZENTRUM API ROUTES
+   * ============================================================================ */
+  const VALID_DE_LANGS = new Set<DeutschlandLang>(['de', 'ar', 'fr', 'en']);
+  const toDeLang = (val: unknown): DeutschlandLang => {
+    const s = typeof val === 'string' ? val.toLowerCase() : 'de';
+    return VALID_DE_LANGS.has(s as DeutschlandLang) ? (s as DeutschlandLang) : 'de';
+  };
+
+  app.get('/api/deutschland/news', async (req, res) => {
+    try {
+      const force = req.query.refresh === '1';
+      const data = await fetchOfficialGermanNews(force);
+      res.json(data);
+    } catch {
+      res.status(502).json({
+        error: 'Deutschland-Nachrichten konnten gerade nicht aktualisiert werden.',
+      });
+    }
+  });
+
+  app.post('/api/deutschland/news-summary', async (req, res) => {
+    const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+    const limit = assistantRateLimiter.check(`de-news:${clientIp}`);
+    if (!limit.allowed) {
+      res.setHeader('Retry-After', String(limit.retryAfterSeconds));
+      res.status(429).json({
+        error: `Zu viele Anfragen. Bitte warten Sie ${limit.retryAfterSeconds} Sekunden.`,
+      });
+      return;
+    }
+
+    const title = typeof req.body?.title === 'string' ? req.body.title.trim().slice(0, 240) : '';
+    const summary = typeof req.body?.summary === 'string' ? req.body.summary.trim().slice(0, 1200) : '';
+    const sourceName = typeof req.body?.sourceName === 'string' ? req.body.sourceName.trim().slice(0, 120) : 'Offizielle Quelle';
+    if (title.length < 4) {
+      res.status(400).json({ error: 'Ungültiger Nachrichtentitel.' });
+      return;
+    }
+
+    try {
+      const result = await summarizeNewsWithAi({
+        title,
+        summary,
+        sourceName,
+        lang: toDeLang(req.body?.lang),
+      });
+      res.json(result);
+    } catch (err) {
+      if (err instanceof AssistantApiError) {
+        res.status(err.status).json({ error: err.message });
+        return;
+      }
+      res.status(502).json({ error: 'KI-Zusammenfassung konnte nicht erzeugt werden.' });
+    }
+  });
+
+  app.post('/api/deutschland/generate-document', async (req, res) => {
+    const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+    const limit = aiExamRateLimiter.check(`de-doc:${clientIp}`);
+    if (!limit.allowed) {
+      res.setHeader('Retry-After', String(limit.retryAfterSeconds));
+      res.status(429).json({
+        error: `Zu viele Dokumentenanfragen. Bitte warten Sie ${limit.retryAfterSeconds} Sekunden.`,
+      });
+      return;
+    }
+
+    const body = req.body ?? {};
+    const docType = (typeof body.docType === 'string' ? body.docType : 'lebenslauf-tabellarisch') as ApplicationDocumentType;
+    const rawProfile = body.profile && typeof body.profile === 'object' ? body.profile : {};
+    const cleanField = (v: unknown, max = 1600): string =>
+      typeof v === 'string' ? v.trim().slice(0, max) : '';
+
+    const fullName = cleanField(rawProfile.fullName, 120);
+    const targetPosition = cleanField(rawProfile.targetPosition, 160);
+    if (fullName.length < 2 || targetPosition.length < 2) {
+      res.status(400).json({
+        error: 'Bitte gib mindestens deinen Namen und dein Ziel (Ausbildungsberuf, Stelle, Studiengang oder Visumszweck) ein.',
+      });
+      return;
+    }
+
+    try {
+      const generated = await generateApplicationDocumentWithAi({
+        docType,
+        lang: toDeLang(body.lang),
+        profile: {
+          fullName,
+          email: cleanField(rawProfile.email, 160),
+          phone: cleanField(rawProfile.phone, 60),
+          cityCountry: cleanField(rawProfile.cityCountry, 120),
+          birthDate: cleanField(rawProfile.birthDate, 40),
+          nationality: cleanField(rawProfile.nationality, 80),
+          targetPosition,
+          targetOrganization: cleanField(rawProfile.targetOrganization, 160),
+          germanLevel: cleanField(rawProfile.germanLevel, 60),
+          otherLanguages: cleanField(rawProfile.otherLanguages, 160),
+          education: cleanField(rawProfile.education, 1600),
+          experience: cleanField(rawProfile.experience, 1600),
+          skills: cleanField(rawProfile.skills, 1000),
+          motivationPoints: cleanField(rawProfile.motivationPoints, 1600),
+          jobAdText: cleanField(rawProfile.jobAdText, 2400),
+        },
+      });
+      res.json(generated);
+    } catch (err) {
+      if (err instanceof AssistantApiError) {
+        res.status(err.status).json({ error: err.message });
+        return;
+      }
+      res.status(502).json({ error: 'Dokument konnte gerade nicht generiert werden.' });
+    }
+  });
+
+  app.post('/api/deutschland/proofread-document', async (req, res) => {
+    const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+    const limit = aiExamRateLimiter.check(`de-proof:${clientIp}`);
+    if (!limit.allowed) {
+      res.setHeader('Retry-After', String(limit.retryAfterSeconds));
+      res.status(429).json({
+        error: `Zu viele Prüfanfragen. Bitte warten Sie ${limit.retryAfterSeconds} Sekunden.`,
+      });
+      return;
+    }
+
+    const content = typeof req.body?.content === 'string' ? req.body.content.trim() : '';
+    const docType = typeof req.body?.docType === 'string' ? req.body.docType.slice(0, 80) : 'Bewerbungsdokument';
+    if (content.length < 25) {
+      res.status(400).json({ error: 'Bitte gib mindestens 25 Zeichen für die Grammatik- und Stilprüfung ein.' });
+      return;
+    }
+
+    try {
+      const result = await proofreadDocumentWithAi({ content: content.slice(0, 8000), docType });
+      res.json(result);
+    } catch (err) {
+      if (err instanceof AssistantApiError) {
+        res.status(err.status).json({ error: err.message });
+        return;
+      }
+      res.status(502).json({ error: 'Die Sprachprüfung konnte gerade nicht durchgeführt werden.' });
+    }
+  });
+
+  app.post('/api/deutschland/assistant', async (req, res) => {
+    const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+    const limit = assistantRateLimiter.check(`de-assist:${clientIp}`);
+    if (!limit.allowed) {
+      res.setHeader('Retry-After', String(limit.retryAfterSeconds));
+      res.status(429).json({
+        error: `Zu viele Anfragen. Bitte warten Sie ${limit.retryAfterSeconds} Sekunden.`,
+      });
+      return;
+    }
+
+    const question = typeof req.body?.question === 'string' ? req.body.question.trim() : '';
+    if (question.length < 3 || question.length > 2000) {
+      res.status(400).json({ error: 'Bitte stelle eine konkrete Frage (3 bis 2.000 Zeichen).' });
+      return;
+    }
+
+    const rawHistory = Array.isArray(req.body?.history) ? req.body.history : [];
+    const history = rawHistory
+      .slice(-8)
+      .filter((m: unknown): m is { role: 'user' | 'model'; text: string } => {
+        if (!m || typeof m !== 'object') return false;
+        const rec = m as Record<string, unknown>;
+        return (rec.role === 'user' || rec.role === 'model') && typeof rec.text === 'string';
+      })
+      .map((m: { role: 'user' | 'model'; text: string }) => ({
+        role: m.role,
+        text: m.text.slice(0, 1800),
+      }));
+
+    const ctxRaw = req.body?.userContext && typeof req.body.userContext === 'object' ? req.body.userContext : {};
+    try {
+      const result = await askDeutschlandAssistant({
+        question,
+        history,
+        userContext: {
+          goal: typeof ctxRaw.goal === 'string' ? ctxRaw.goal.slice(0, 60) : undefined,
+          originCountry: typeof ctxRaw.originCountry === 'string' ? ctxRaw.originCountry.slice(0, 60) : undefined,
+          germanLevel: typeof ctxRaw.germanLevel === 'string' ? ctxRaw.germanLevel.slice(0, 12) : undefined,
+        },
+        lang: toDeLang(req.body?.lang),
+      });
+      res.json(result);
+    } catch (err) {
+      if (err instanceof AssistantApiError) {
+        res.status(err.status).json({ error: err.message });
+        return;
+      }
+      res.status(502).json({ error: 'Der Persönliche Deutschland-Assistent konnte gerade nicht antworten.' });
     }
   });
 

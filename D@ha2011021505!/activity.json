@@ -1,5 +1,5 @@
 {
-  "totalVisits": 27,
+  "totalVisits": 36,
   "totalLogins": 0,
   "uniqueVisitorIds": [
     "vis_6427c579186f40a8",
@@ -25,13 +25,93 @@
     "vis_c5c899c8e3f54691",
     "vis_327d2db00810438c",
     "vis_657f45c815984ad7",
-    "vis_fa2edb3ea86e4348"
+    "vis_fa2edb3ea86e4348",
+    "vis_8612c9edfb594c82",
+    "vis_c21c8e8e980741ae",
+    "vis_f7c2ab0e53914a54",
+    "vis_9266b56fd1384536",
+    "vis_7eea12e5329d46a4",
+    "vis_2ef4de4316b34e39",
+    "vis_8092e642711146d8",
+    "vis_d31885ddd6d246e8"
   ],
   "dailyCounts": {
     "2026-11-23": 21,
-    "2026-11-24": 6
+    "2026-11-24": 15
   },
   "events": [
+    {
+      "id": "act_218f0d4bb126",
+      "type": "visit",
+      "visitorId": "vis_d31885ddd6d246e8",
+      "page": "Startseite",
+      "deviceLabel": "Desktop · Chrome",
+      "timestamp": "2026-11-24T14:43:06.872Z"
+    },
+    {
+      "id": "act_7af52dcb3c01",
+      "type": "visit",
+      "visitorId": "vis_8092e642711146d8",
+      "page": "Startseite",
+      "deviceLabel": "Desktop · Chrome",
+      "timestamp": "2026-11-24T14:41:06.747Z"
+    },
+    {
+      "id": "act_2ffe84947110",
+      "type": "visit",
+      "visitorId": "vis_2ef4de4316b34e39",
+      "page": "Deutschland-Zentrum",
+      "deviceLabel": "Desktop · Chrome",
+      "timestamp": "2026-11-24T13:16:42.235Z"
+    },
+    {
+      "id": "act_8023603d8a73",
+      "type": "visit",
+      "visitorId": "vis_2ef4de4316b34e39",
+      "page": "Startseite",
+      "deviceLabel": "Desktop · Chrome",
+      "timestamp": "2026-11-24T13:15:59.454Z"
+    },
+    {
+      "id": "act_2226ff10b521",
+      "type": "visit",
+      "visitorId": "vis_7eea12e5329d46a4",
+      "page": "Startseite",
+      "deviceLabel": "Desktop · Chrome",
+      "timestamp": "2026-11-24T13:13:58.624Z"
+    },
+    {
+      "id": "act_f6032b4622a1",
+      "type": "visit",
+      "visitorId": "vis_9266b56fd1384536",
+      "page": "Prüfungszentrum A1–C2",
+      "deviceLabel": "Desktop · Chrome",
+      "timestamp": "2026-11-24T12:39:44.906Z"
+    },
+    {
+      "id": "act_a0554a8bd8bd",
+      "type": "visit",
+      "visitorId": "vis_f7c2ab0e53914a54",
+      "page": "Prüfungszentrum A1–C2",
+      "deviceLabel": "Desktop · Chrome",
+      "timestamp": "2026-11-24T12:37:50.625Z"
+    },
+    {
+      "id": "act_3ade91077cf5",
+      "type": "visit",
+      "visitorId": "vis_c21c8e8e980741ae",
+      "page": "Prüfungszentrum A1–C2",
+      "deviceLabel": "Desktop · Chrome",
+      "timestamp": "2026-11-24T12:37:10.440Z"
+    },
+    {
+      "id": "act_5efe4c3f562a",
+      "type": "visit",
+      "visitorId": "vis_8612c9edfb594c82",
+      "page": "Startseite",
+      "deviceLabel": "Desktop · Chrome",
+      "timestamp": "2026-11-24T12:36:19.357Z"
+    },
     {
       "id": "act_843fe5fb2379",
       "type": "visit",

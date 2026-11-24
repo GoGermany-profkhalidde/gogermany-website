@@ -4,8 +4,10 @@ import {
   Bell,
   BookOpen,
   CheckCircle2,
+  Compass,
   FolderLock,
   Globe,
+  GraduationCap,
   Lock,
   LogIn,
   Phone,
@@ -26,6 +28,7 @@ import { FooterVisitorBar } from './FooterVisitorBar';
 import { UserProfileBar } from './UserProfileBar';
 import { ContactSection } from './contact/ContactSection';
 
+import type { DeutschlandSectionId } from '../types/deutschlandCenter';
 import type { LearningCenterLevel } from '../types/learningCenter';
 
 interface WelcomeScreenProps {
@@ -42,6 +45,8 @@ interface WelcomeScreenProps {
   onOpenC2Level?: () => void;
   onSelectExtraLevel: (level: ExamLevel) => void;
   onOpenLearningCenter: (level?: LearningCenterLevel) => void;
+  onOpenExamCenter?: (level?: LearningCenterLevel) => void;
+  onOpenDeutschlandCenter?: (section?: DeutschlandSectionId) => void;
   onOpenRegister: () => void;
   onOpenLogin: () => void;
   onOpenProfile: () => void;
@@ -129,6 +134,8 @@ export function WelcomeScreen({
   onOpenC2Level,
   onSelectExtraLevel,
   onOpenLearningCenter,
+  onOpenExamCenter,
+  onOpenDeutschlandCenter,
   onOpenRegister,
   onOpenLogin,
   onOpenProfile,
@@ -165,14 +172,14 @@ export function WelcomeScreen({
       <div>
         {/* Deep Midnight Navy Top Bar matching GoGermany Brand Reference */}
         <header className="sticky top-0 z-30 border-b border-white/10 bg-[#0B1426]/95 backdrop-blur-md">
-          <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-3 sm:gap-4 sm:px-6 sm:py-3.5 lg:px-8">
-            <div className="min-w-0 shrink">
-              <BrandLogo variant="dark" showSubtitle size="sm" />
+          <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-3 px-3 py-3 sm:gap-4 sm:px-6 sm:py-3.5 lg:px-8">
+            <div className="shrink-0">
+              <BrandLogo variant="dark" showSubtitle={false} size="sm" />
             </div>
 
             <nav
               aria-label="Niveaus A1 bis C2"
-              className="hidden items-center gap-4 text-xs font-semibold tracking-wide text-slate-200 lg:flex"
+              className="hidden items-center gap-2 text-xs font-semibold tracking-wide text-slate-200 xl:gap-3 lg:flex"
             >
               {LEVEL_META.map((item) => {
                 const locked = !isLevelUnlocked(item.level);
@@ -201,7 +208,31 @@ export function WelcomeScreen({
                 );
               })}
 
-              <span aria-hidden="true" className="h-4 w-px bg-white/15" />
+              <span aria-hidden="true" className="h-4 w-px bg-white/15 shrink-0" />
+
+              {onOpenExamCenter && (
+                <button
+                  type="button"
+                  data-testid="nav-exam-center-btn"
+                  onClick={() => onOpenExamCenter('B1')}
+                  className="inline-flex items-center gap-1.5 text-[#FBBF24] transition-colors hover:text-amber-200 whitespace-nowrap shrink-0"
+                >
+                  <GraduationCap className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>{lang === 'ar' ? 'الامتحانات' : 'Prüfungszentrum'}</span>
+                </button>
+              )}
+
+              {onOpenDeutschlandCenter && (
+                <button
+                  type="button"
+                  data-testid="nav-deutschland-center-btn"
+                  onClick={() => onOpenDeutschlandCenter('news')}
+                  className="inline-flex items-center gap-1.5 text-emerald-300 transition-colors hover:text-emerald-200 whitespace-nowrap shrink-0"
+                >
+                  <Compass className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>{lang === 'ar' ? 'مركز ألمانيا' : 'Deutschland-Zentrum'}</span>
+                </button>
+              )}
 
               <a
                 href="#kontakt"
@@ -213,9 +244,9 @@ export function WelcomeScreen({
                     target.scrollIntoView({ behavior: 'smooth', block: 'start' });
                   }
                 }}
-                className="inline-flex items-center gap-1.5 text-slate-100 transition-colors hover:text-[#FBBF24] whitespace-nowrap shrink-0"
+                className="hidden xl:inline-flex items-center gap-1.5 text-slate-100 transition-colors hover:text-[#FBBF24] whitespace-nowrap shrink-0"
               >
-                <Phone className="h-3.5 w-3.5 text-[#FBBF24]" aria-hidden="true" />
+                <Phone className="h-3.5 w-3.5 text-[#FBBF24] shrink-0" aria-hidden="true" />
                 <span>{lang === 'ar' ? 'تواصل معنا' : 'Kontakt'}</span>
               </a>
             </nav>
@@ -335,6 +366,40 @@ export function WelcomeScreen({
                 </span>
                 <ArrowIcon className="h-4 w-4" aria-hidden="true" />
               </button>
+
+              {onOpenExamCenter && (
+                <button
+                  type="button"
+                  data-testid="hero-open-exam-center-btn"
+                  onClick={() => onOpenExamCenter('B1')}
+                  className="inline-flex items-center gap-2 rounded-xl border border-[#FBBF24]/70 bg-[#FBBF24] px-5 py-2.5 text-xs sm:text-sm font-extrabold text-[#0B1426] shadow-md transition-colors hover:bg-[#FDE047]"
+                >
+                  <GraduationCap className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>
+                    {lang === 'ar'
+                      ? 'مركز الامتحانات A1–C2 (Goethe · telc · ÖSD)'
+                      : 'Prüfungszentrum A1–C2 (Goethe · telc · ÖSD)'}
+                  </span>
+                  <ArrowIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                </button>
+              )}
+
+              {onOpenDeutschlandCenter && (
+                <button
+                  type="button"
+                  data-testid="hero-open-deutschland-center-btn"
+                  onClick={() => onOpenDeutschlandCenter('news')}
+                  className="inline-flex items-center gap-2 rounded-xl border border-emerald-400/50 bg-emerald-600 px-5 py-2.5 text-xs sm:text-sm font-extrabold text-white shadow-md transition-colors hover:bg-emerald-500"
+                >
+                  <Compass className="h-4 w-4 shrink-0 text-emerald-100" aria-hidden="true" />
+                  <span>
+                    {lang === 'ar'
+                      ? 'مركز ألمانيا (التدريب المهني · العمل · الدراسة · الفيزا)'
+                      : 'DEUTSCHLAND-ZENTRUM (Ausbildung · Arbeit · Studium · Visum)'}
+                  </span>
+                  <ArrowIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                </button>
+              )}
 
               <a
                 href="#kontakt"

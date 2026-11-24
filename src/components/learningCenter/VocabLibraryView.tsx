@@ -2,8 +2,14 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   Bookmark,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   ClipboardCheck,
+  Layers,
+  List,
+  RotateCw,
   Search,
+  Sparkles,
   Star,
   Volume2,
 } from 'lucide-react';
@@ -14,6 +20,10 @@ import type {
   VocabThemeId,
 } from '../../types/learningCenter';
 import { ALL_VOCAB_ENTRIES } from '../../utils/learningCenterQuiz';
+import {
+  checkArticleChoice,
+  filterNounEntriesForArticleTrainer,
+} from '../../utils/learningProEngine';
 import { speakGermanText } from './LearningCenterSpeech';
 
 interface VocabLibraryViewProps {
@@ -67,10 +77,19 @@ export function VocabLibraryView({
   const [includeAllLevelsForTheme, setIncludeAllLevelsForTheme] = useState(
     mode === 'woerterbuch'
   );
+  const [viewMode, setViewMode] = useState<'list' | 'flashcards' | 'articles'>('list');
+  const [flashIdx, setFlashIdx] = useState(0);
+  const [flashFlipped, setFlashFlipped] = useState(false);
+  const [articleIdx, setArticleIdx] = useState(0);
+  const [articlePicked, setArticlePicked] = useState<'der' | 'die' | 'das' | null>(null);
+  const [articleStats, setArticleStats] = useState({ correct: 0, total: 0, streak: 0 });
 
   useEffect(() => {
     setIncludeAllLevelsForTheme(mode === 'woerterbuch');
     setSelectedLetter('ALLE');
+    if (mode === 'woerterbuch') {
+      setViewMode('list');
+    }
   }, [mode]);
 
   const showDe = displayMode === 'both' || displayMode === 'de';
@@ -129,6 +148,16 @@ export function VocabLibraryView({
     [level]
   );
 
+  const nounEntries = useMemo(
+    () => filterNounEntriesForArticleTrainer(filteredEntries.length > 0 ? filteredEntries : levelEntries),
+    [filteredEntries, levelEntries]
+  );
+
+  const currentFlashCard =
+    filteredEntries.length > 0 ? filteredEntries[flashIdx % filteredEntries.length] : null;
+  const currentArticleNoun =
+    nounEntries.length > 0 ? nounEntries[articleIdx % nounEntries.length] : null;
+
   const isDictionary = mode === 'woerterbuch';
 
   return (
@@ -142,17 +171,57 @@ export function VocabLibraryView({
                 ? `Deutsch-Arabisches Wörterbuch A–Z (${ALL_VOCAB_ENTRIES.length} Einträge · A1–C2)`
                 : `Thematische Wortschatzbibliothek · Niveau ${level}`}
             </h2>
-            <p className="text-xs text-slate-600 mt-0.5">
+            <p className="text-xs text-slate-600 mt-0.5 tabular-nums">
               {isDictionary
                 ? 'Suche auf Deutsch, Hocharabisch oder marokkanischer Darija · mit Artikel, Plural, Beispielsatz & Audio'
-                : `${levelLearnedCount} von ${levelTotalCount} Wörtern auf ${level} gelernt · 18 Themenbereiche (A1–C2)`}
+                : `${levelLearnedCount} von ${levelTotalCount} Wörtern auf ${level} gelernt · ${ALL_VOCAB_ENTRIES.length} Einträge gesamt (A1–C2)`}
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Interactive Mode Switcher: Wortliste | Karteikarten | Artikel-Trainer */}
+            <div
+              role="tablist"
+              aria-label="Wortschatz-Ansichtsmodus"
+              className="inline-flex items-center rounded-lg border border-slate-200 bg-slate-50 p-0.5"
+            >
+              {(
+                [
+                  { id: 'list', label: 'Wortliste', icon: List },
+                  { id: 'flashcards', label: 'Karteikarten', icon: Layers },
+                  { id: 'articles', label: 'der/die/das', icon: Sparkles },
+                ] as const
+              ).map((tab) => {
+                const Icon = tab.icon;
+                const active = viewMode === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    data-testid={`vocab-mode-${tab.id}`}
+                    onClick={() => {
+                      setViewMode(tab.id);
+                      setFlashFlipped(false);
+                      setArticlePicked(null);
+                    }}
+                    className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-xs font-bold transition whitespace-nowrap cursor-pointer ${
+                      active
+                        ? 'bg-[#0B1426] text-white'
+                        : 'text-slate-700 hover:text-[#0B1426]'
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5" />
+                    <span>{tab.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
             <button
               type="button"
               onClick={onStartVocabQuiz}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#C81E1E]/25 bg-[#C81E1E]/5 px-3 py-1.5 text-xs font-semibold text-[#C81E1E] hover:bg-[#C81E1E] hover:text-white transition whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#C81E1E]/25 bg-[#C81E1E]/5 px-3 py-1.5 text-xs font-semibold text-[#C81E1E] hover:bg-[#C81E1E] hover:text-white transition whitespace-nowrap shrink-0 cursor-pointer"
             >
               <ClipboardCheck className="h-3.5 w-3.5" />
               <span>Wortschatztest {level}</span>
@@ -287,8 +356,311 @@ export function VocabLibraryView({
         </div>
       </section>
 
-      {/* Vocab Cards Grid */}
-      {filteredEntries.length === 0 ? (
+      {/* MODE 2: INTERACTIVE FLASHCARDS (KARTEIKARTEN) */}
+      {viewMode === 'flashcards' && (
+        <section
+          data-testid="vocab-flashcards-panel"
+          className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-7 space-y-5"
+        >
+          {!currentFlashCard ? (
+            <p className="text-sm text-slate-600 text-center py-6">
+              Keine Wörter im aktuellen Filter für Karteikarten gefunden.
+            </p>
+          ) : (
+            <>
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+                <span className="font-bold text-[#0B1426] tabular-nums">
+                  Karteikarte {(flashIdx % filteredEntries.length) + 1} von {filteredEntries.length} · Niveau {currentFlashCard.level}
+                </span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    speakGermanText(
+                      `${currentFlashCard.article ? `${currentFlashCard.article} ` : ''}${currentFlashCard.word}. ${currentFlashCard.exampleDe}`
+                    )
+                  }
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-700 hover:border-[#0B1426] cursor-pointer"
+                >
+                  <Volume2 className="h-3.5 w-3.5" />
+                  <span>Aussprache anhören</span>
+                </button>
+              </div>
+
+              <button
+                type="button"
+                data-testid="flashcard-flip-surface"
+                onClick={() => setFlashFlipped((f) => !f)}
+                className="w-full min-h-56 rounded-2xl border-2 border-slate-200 bg-[#F8FAFC] hover:border-[#0B1426] p-6 sm:p-8 text-center flex flex-col items-center justify-center gap-3 transition cursor-pointer"
+              >
+                {!flashFlipped ? (
+                  <>
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                      Vorderseite (Deutsch) · Tippen zum Umdrehen
+                    </span>
+                    <div className="flex items-baseline justify-center gap-2 flex-wrap">
+                      {currentFlashCard.article && (
+                        <span
+                          className={`rounded border px-2 py-0.5 text-base font-extrabold ${getArticleColor(
+                            currentFlashCard.article
+                          )}`}
+                        >
+                          {currentFlashCard.article}
+                        </span>
+                      )}
+                      <span className="text-2xl sm:text-3xl font-extrabold text-[#0B1426]">
+                        {currentFlashCard.word}
+                      </span>
+                    </div>
+                    {currentFlashCard.plural && (
+                      <span className="text-xs text-slate-500">
+                        Plural: {currentFlashCard.plural}
+                      </span>
+                    )}
+                    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#C81E1E] pt-2">
+                      <RotateCw className="h-3.5 w-3.5" />
+                      Übersetzung &amp; Beispiel aufdecken
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">
+                      Rückseite (Bedeutung &amp; Beispiel)
+                    </span>
+                    <p dir="rtl" lang="ar" className="text-2xl sm:text-3xl font-extrabold text-[#0B1426]">
+                      {currentFlashCard.arTranslation}
+                    </p>
+                    {currentFlashCard.darijaTranslation && (
+                      <p dir="rtl" lang="ar" className="text-sm font-bold text-amber-800">
+                        بالدارجة: {currentFlashCard.darijaTranslation}
+                      </p>
+                    )}
+                    <div className="max-w-xl space-y-1 pt-2 border-t border-slate-200 w-full">
+                      <p className="text-sm font-semibold text-slate-900">
+                        {currentFlashCard.exampleDe}
+                      </p>
+                      <p dir="rtl" lang="ar" className="text-xs text-slate-600">
+                        {currentFlashCard.exampleAr}
+                      </p>
+                    </div>
+                  </>
+                )}
+              </button>
+
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => onToggleLearned(currentFlashCard.id)}
+                    className={`inline-flex items-center gap-1.5 rounded-xl border px-4 py-2 text-xs font-bold transition cursor-pointer ${
+                      learnedWordIds.includes(currentFlashCard.id)
+                        ? 'border-emerald-400 bg-emerald-50 text-emerald-900'
+                        : 'border-slate-300 bg-white text-slate-700 hover:border-emerald-500'
+                    }`}
+                  >
+                    <CheckCircle2 className="h-4 w-4" />
+                    <span>
+                      {learnedWordIds.includes(currentFlashCard.id)
+                        ? 'Kann ich sicher!'
+                        : 'Als gelernt markieren'}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onToggleReview(currentFlashCard.id)}
+                    className={`inline-flex items-center gap-1.5 rounded-xl border px-4 py-2 text-xs font-bold transition cursor-pointer ${
+                      reviewWordIds.includes(currentFlashCard.id)
+                        ? 'border-amber-400 bg-amber-50 text-amber-900'
+                        : 'border-slate-300 bg-white text-slate-700 hover:border-amber-500'
+                    }`}
+                  >
+                    <Bookmark className="h-4 w-4" />
+                    <span>Später wiederholen</span>
+                  </button>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFlashFlipped(false);
+                      setFlashIdx(
+                        (i) => (i - 1 + filteredEntries.length) % filteredEntries.length
+                      );
+                    }}
+                    className="inline-flex items-center gap-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                    Zurück
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFlashFlipped(false);
+                      setFlashIdx((i) => (i + 1) % filteredEntries.length);
+                    }}
+                    className="inline-flex items-center gap-1 rounded-xl bg-[#0B1426] px-4 py-2 text-xs font-bold text-white hover:bg-slate-800 cursor-pointer"
+                  >
+                    Nächste Karte
+                    <ChevronRight className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+            </>
+          )}
+        </section>
+      )}
+
+      {/* MODE 3: DER / DIE / DAS ARTICLE TRAINER */}
+      {viewMode === 'articles' && (
+        <section
+          data-testid="vocab-article-trainer-panel"
+          className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-7 space-y-5"
+        >
+          {!currentArticleNoun ? (
+            <p className="text-sm text-slate-600 text-center py-6">
+              Keine Nomen mit Artikel in diesem Filter gefunden. Aktiviere „Alle Niveaus A1–C2 anzeigen“.
+            </p>
+          ) : (
+            <>
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+                <div>
+                  <p className="text-xs font-extrabold uppercase tracking-wider text-[#C81E1E]">
+                    Artikel-Schnelltrainer · der / die / das
+                  </p>
+                  <p className="text-xs text-slate-600 tabular-nums mt-0.5">
+                    Nomen {(articleIdx % nounEntries.length) + 1} von {nounEntries.length} · Niveau {currentArticleNoun.level}
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-4 text-xs font-bold tabular-nums text-slate-700">
+                  <span>
+                    Treffer:{' '}
+                    <strong className="text-emerald-700">
+                      {articleStats.correct}/{articleStats.total}
+                    </strong>
+                  </span>
+                  <span>
+                    Serie: <strong className="text-[#C81E1E]">{articleStats.streak}</strong>
+                  </span>
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-slate-200 bg-[#F8FAFC] p-6 text-center space-y-2">
+                <p className="text-xs font-bold text-slate-500">Welcher bestimmte Artikel passt?</p>
+                <p className="text-3xl font-extrabold text-[#0B1426]">
+                  {articlePicked ? (
+                    <span
+                      className={`mr-2 rounded border px-2 py-0.5 text-xl ${getArticleColor(
+                        currentArticleNoun.article
+                      )}`}
+                    >
+                      {currentArticleNoun.article}
+                    </span>
+                  ) : (
+                    <span className="mr-2 text-slate-300">___</span>
+                  )}
+                  {currentArticleNoun.word}
+                </p>
+                {showAr && (
+                  <p dir="rtl" lang="ar" className="text-base font-bold text-slate-700">
+                    {currentArticleNoun.arTranslation}
+                    {currentArticleNoun.darijaTranslation
+                      ? ` · ${currentArticleNoun.darijaTranslation}`
+                      : ''}
+                  </p>
+                )}
+              </div>
+
+              <div className="grid grid-cols-3 gap-3">
+                {(['der', 'die', 'das'] as const).map((art) => {
+                  const isRight = currentArticleNoun.article === art;
+                  const isChosen = articlePicked === art;
+                  let colorCls =
+                    art === 'der'
+                      ? 'border-blue-200 bg-blue-50/70 text-blue-900 hover:border-blue-500'
+                      : art === 'die'
+                        ? 'border-rose-200 bg-rose-50/70 text-rose-900 hover:border-rose-500'
+                        : 'border-emerald-200 bg-emerald-50/70 text-emerald-900 hover:border-emerald-500';
+
+                  if (articlePicked) {
+                    if (isRight) {
+                      colorCls = 'border-emerald-600 bg-emerald-600 text-white';
+                    } else if (isChosen && !isRight) {
+                      colorCls = 'border-rose-600 bg-rose-600 text-white';
+                    } else {
+                      colorCls = 'border-slate-200 bg-slate-50 text-slate-400';
+                    }
+                  }
+
+                  return (
+                    <button
+                      key={art}
+                      type="button"
+                      disabled={articlePicked !== null}
+                      data-testid={`article-btn-${art}`}
+                      onClick={() => {
+                        if (articlePicked !== null) return;
+                        setArticlePicked(art);
+                        const ok = checkArticleChoice(currentArticleNoun, art);
+                        setArticleStats((prev) => ({
+                          correct: prev.correct + (ok ? 1 : 0),
+                          total: prev.total + 1,
+                          streak: ok ? prev.streak + 1 : 0,
+                        }));
+                      }}
+                      className={`rounded-xl border-2 py-4 text-lg font-extrabold transition cursor-pointer ${colorCls}`}
+                    >
+                      {art}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {articlePicked && (
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 flex flex-wrap items-center justify-between gap-3">
+                  <div className="space-y-1">
+                    <p className="text-sm font-extrabold text-[#0B1426]">
+                      {checkArticleChoice(currentArticleNoun, articlePicked)
+                        ? `Richtig! ${currentArticleNoun.article} ${currentArticleNoun.word}`
+                        : `Korrekt ist: ${currentArticleNoun.article} ${currentArticleNoun.word}`}
+                      {currentArticleNoun.plural ? ` (Plural: ${currentArticleNoun.plural})` : ''}
+                    </p>
+                    <p className="text-xs text-slate-700">{currentArticleNoun.exampleDe}</p>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        speakGermanText(
+                          `${currentArticleNoun.article} ${currentArticleNoun.word}. ${currentArticleNoun.exampleDe}`
+                        )
+                      }
+                      className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-700 cursor-pointer"
+                    >
+                      <Volume2 className="h-3.5 w-3.5" />
+                      <span>Hören</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setArticlePicked(null);
+                        setArticleIdx((i) => (i + 1) % nounEntries.length);
+                      }}
+                      className="rounded-lg bg-[#0B1426] px-4 py-2 text-xs font-bold text-white hover:bg-slate-800 cursor-pointer"
+                    >
+                      Nächstes Nomen
+                    </button>
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+        </section>
+      )}
+
+      {/* MODE 1: Vocab Cards Grid */}
+      {viewMode === 'list' && (filteredEntries.length === 0 ? (
         <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center space-y-2">
           <p className="text-sm font-semibold text-slate-800">
             Keine Einträge für diese Filterkombination gefunden.
@@ -470,7 +842,7 @@ export function VocabLibraryView({
             );
           })}
         </div>
-      )}
+      ))}
     </div>
   );
 }

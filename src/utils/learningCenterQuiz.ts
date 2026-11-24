@@ -25,6 +25,11 @@ import {
   DIALOGUE_ROLEPLAY_ITEMS,
   SPECIALIZED_MODULE_ENTRIES,
 } from '../data/learningCenter/specializedModulesData';
+import {
+  PRO_GRAMMAR_TOPICS,
+  PRO_QUIZ_QUESTIONS,
+  PRO_VOCAB_ENTRIES,
+} from '../data/learningCenter/proExpansionData';
 import type {
   GrammarTopic,
   IdiomEntry,
@@ -64,6 +69,7 @@ export const ALL_GRAMMAR_TOPICS: GrammarTopic[] = [
         }
       : topic;
   }),
+  ...PRO_GRAMMAR_TOPICS,
   ...C2_GRAMMAR_TOPICS,
 ];
 
@@ -72,6 +78,7 @@ export const ALL_VOCAB_ENTRIES: VocabEntry[] = [
     ...v,
     darijaTranslation: v.darijaTranslation ?? VOCAB_DARIJA_HINTS[v.id],
   })),
+  ...PRO_VOCAB_ENTRIES,
   ...C2_VOCAB_ENTRIES,
 ];
 
@@ -93,6 +100,7 @@ export const ALL_SKILL_LESSONS: SkillLesson[] = [...SKILL_LESSONS, ...C2_SKILL_L
 
 export const ALL_QUIZ_BANK_QUESTIONS: QuizQuestion[] = [
   ...QUIZ_BANK_QUESTIONS,
+  ...PRO_QUIZ_QUESTIONS,
   ...C2_QUIZ_BANK_QUESTIONS,
 ];
 

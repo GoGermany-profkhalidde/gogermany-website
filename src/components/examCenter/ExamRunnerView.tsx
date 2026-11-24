@@ -1,0 +1,816 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  ArrowLeft,
+  Clock,
+  CheckCircle2,
+  XCircle,
+  Bookmark,
+  BookmarkCheck,
+  RotateCcw,
+  Sparkles,
+  Loader2,
+  Type,
+  Award,
+  BookOpen,
+  Headphones,
+  PenTool,
+  Mic,
+  Puzzle,
+} from 'lucide-react';
+import type {
+  ExamCenterAttemptRecord,
+  ExamCenterMode,
+  ExamCenterModelExam,
+  ExamCenterQuestion,
+  ExamCenterSkill,
+  ExamEvaluationVerdict,
+  ExamFormatDefinition,
+  FontSizeScale,
+  SavedExamQuestionBookmark,
+  TextHighlight,
+} from '../../types/examCenter';
+import { PROVIDER_META } from '../../data/examCenter/formatsCatalog';
+import { evaluateExamSubmission } from '../../utils/examCenterEngine';
+import {
+  getFontScaleClasses,
+  loadExamHighlights,
+  requestExamCenterExtraExercises,
+  saveExamHighlights,
+} from '../../utils/examCenterStorage';
+import { HighlightableReadingPassage } from './HighlightableReadingPassage';
+import { PedagogicalExplanationCard } from './PedagogicalExplanationCard';
+import { ExamListeningAudioPlayer } from './ExamListeningAudioPlayer';
+import { ExamWritingPanel } from './ExamWritingPanel';
+import { ExamSpeakingPanel } from './ExamSpeakingPanel';
+
+interface ExamRunnerViewProps {
+  exam: ExamCenterModelExam;
+  format: ExamFormatDefinition;
+  mode: ExamCenterMode;
+  fontSizeScale: FontSizeScale;
+  onFontSizeChange: (scale: FontSizeScale) => void;
+  bookmarks: SavedExamQuestionBookmark[];
+  onToggleBookmark: (bm: SavedExamQuestionBookmark) => void;
+  studentUid?: string;
+  studentName?: string;
+  onAttemptSaved: (attempt: ExamCenterAttemptRecord) => void;
+  onBack: () => void;
+}
+
+const SKILL_META: Record<ExamCenterSkill, { label: string; icon: React.ReactNode }> = {
+  lesen: { label: 'Lesen', icon: <BookOpen className="w-4 h-4" /> },
+  sprachbausteine: { label: 'Sprachbausteine', icon: <Puzzle className="w-4 h-4" /> },
+  hoeren: { label: 'Hören', icon: <Headphones className="w-4 h-4" /> },
+  schreiben: { label: 'Schreiben', icon: <PenTool className="w-4 h-4" /> },
+  sprechen: { label: 'Sprechen', icon: <Mic className="w-4 h-4" /> },
+};
+
+const FONT_SCALES: { value: FontSizeScale; label: string }[] = [
+  { value: 'normal', label: 'Normal' },
+  { value: 'large', label: 'Groß' },
+  { value: 'xlarge', label: 'Sehr groß' },
+  { value: 'xxlarge', label: 'Extra groß' },
+];
+
+export const ExamRunnerView: React.FC<ExamRunnerViewProps> = ({
+  exam,
+  format,
+  mode,
+  fontSizeScale,
+  onFontSizeChange,
+  bookmarks,
+  onToggleBookmark,
+  studentUid,
+  studentName,
+  onAttemptSaved,
+  onBack,
+}) => {
+  const [activeSkill, setActiveSkill] = useState<ExamCenterSkill>(
+    exam.sections[0]?.skill || 'lesen'
+  );
+  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [writingDrafts, setWritingDrafts] = useState<Record<string, string>>({});
+  const [writingAiScorePct, setWritingAiScorePct] = useState<number | null>(null);
+  const [speakingAiScorePct, setSpeakingAiScorePct] = useState<number | null>(null);
+  const [highlights, setHighlights] = useState<TextHighlight[]>(() =>
+    loadExamHighlights(exam.id)
+  );
+  const [isSubmitted, setIsSubmitted] = useState(false);
+  const [verdict, setVerdict] = useState<ExamEvaluationVerdict | null>(null);
+  const [onlyWrongFilter, setOnlyWrongFilter] = useState(false);
+  const [startedAtMs] = useState<number>(() => Date.now());
+  const [remainingSeconds, setRemainingSeconds] = useState<number>(
+    Math.max(10, exam.estimatedMinutes) * 60
+  );
+
+  // Training mode: AI extra exercises state
+  const [generatingExtra, setGeneratingExtra] = useState(false);
+  const [extraError, setExtraError] = useState<string | null>(null);
+  const [extraBlock, setExtraBlock] = useState<{
+    passageTitle: string;
+    passageText: string;
+    questions: ExamCenterQuestion[];
+  } | null>(null);
+  const [extraAnswers, setExtraAnswers] = useState<Record<string, string>>({});
+
+  const providerMeta = PROVIDER_META[exam.provider];
+  const fontClasses = getFontScaleClasses(fontSizeScale);
+  const activeSection =
+    exam.sections.find((s) => s.skill === activeSkill) || exam.sections[0];
+
+  // Persist student text highlights across task switches & post-submission
+  const handleHighlightsChange = (next: TextHighlight[]) => {
+    setHighlights(next);
+    saveExamHighlights(exam.id, next);
+  };
+
+  // Countdown timer strictly in Modus A (Realistische Prüfung)
+  useEffect(() => {
+    if (mode !== 'exam' || isSubmitted) return;
+    const timer = window.setInterval(() => {
+      setRemainingSeconds((prev) => (prev > 0 ? prev - 1 : 0));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [mode, isSubmitted]);
+
+  const formatTimer = (sec: number) => {
+    const h = Math.floor(sec / 3600);
+    const m = Math.floor((sec % 3600) / 60);
+    const s = sec % 60;
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
+  };
+
+  const allQuestions = useMemo(
+    () => exam.sections.flatMap((s) => s.questions || []),
+    [exam.sections]
+  );
+
+  const answeredCount = useMemo(
+    () => allQuestions.filter((q) => Boolean(answers[q.id])).length,
+    [allQuestions, answers]
+  );
+
+  const handleSelectAnswer = (questionId: string, optionKey: string) => {
+    if (mode === 'exam' && isSubmitted) return;
+    setAnswers((prev) => ({ ...prev, [questionId]: optionKey }));
+  };
+
+  const handleSubmitExam = () => {
+    const evaluated = evaluateExamSubmission({
+      exam,
+      format,
+      answers,
+      writingScorePercent: writingAiScorePct,
+      speakingScorePercent: speakingAiScorePct,
+    });
+    setVerdict(evaluated);
+    setIsSubmitted(true);
+
+    const sectionScores: Record<ExamCenterSkill, number | null> = {
+      lesen: null,
+      sprachbausteine: null,
+      hoeren: null,
+      schreiben: null,
+      sprechen: null,
+    };
+    const weakSkills: ExamCenterSkill[] = [];
+    for (const s of evaluated.sectionSummaries) {
+      sectionScores[s.skill] = s.percentage;
+      if (s.percentage < 60) weakSkills.push(s.skill);
+    }
+
+    const attempt: ExamCenterAttemptRecord = {
+      id: `att_${exam.id}_${Date.now()}`,
+      uid: studentUid,
+      studentName,
+      examId: exam.id,
+      examTitle: exam.title,
+      formatId: exam.formatId,
+      provider: exam.provider,
+      level: exam.level,
+      mode,
+      completedAt: new Date().toISOString(),
+      durationSeconds: Math.max(10, Math.round((Date.now() - startedAtMs) / 1000)),
+      totalEarned: evaluated.totalEarned,
+      totalMax: evaluated.totalMax,
+      overallPercentage: evaluated.overallPercentage,
+      passed: evaluated.passed,
+      correctCount: evaluated.correctCount,
+      wrongCount: evaluated.wrongCount,
+      sectionScores,
+      weakSkills,
+      wrongQuestionIds: evaluated.wrongQuestionIds,
+      savedHighlights: highlights,
+    };
+    onAttemptSaved(attempt);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleRetryWrongAnswers = () => {
+    if (!verdict || verdict.wrongQuestionIds.length === 0) return;
+    const nextAnswers = { ...answers };
+    for (const qId of verdict.wrongQuestionIds) {
+      delete nextAnswers[qId];
+    }
+    setAnswers(nextAnswers);
+    setIsSubmitted(false);
+    setOnlyWrongFilter(true);
+    setVerdict(null);
+  };
+
+  const handleGenerateExtra = async () => {
+    setExtraError(null);
+    setGeneratingExtra(true);
+    try {
+      const missedTopics = allQuestions
+        .filter((q) => answers[q.id] && answers[q.id] !== q.correctKey)
+        .map((q) => q.prompt.slice(0, 70));
+      const data = await requestExamCenterExtraExercises({
+        level: exam.level,
+        provider: exam.provider,
+        skill: activeSkill === 'schreiben' || activeSkill === 'sprechen' ? 'lesen' : activeSkill,
+        theme: exam.theme,
+        weakTopics: missedTopics,
+      });
+      setExtraBlock(data);
+      setExtraAnswers({});
+    } catch (err) {
+      setExtraError(err instanceof Error ? err.message : 'Zusatzübungen fehlgeschlagen.');
+    } finally {
+      setGeneratingExtra(false);
+    }
+  };
+
+  const showExplanationsForQuestion = (q: ExamCenterQuestion): boolean => {
+    if (isSubmitted) return true;
+    if (mode === 'training' && Boolean(answers[q.id])) return true;
+    return false;
+  };
+
+  const sectionQuestions = useMemo(() => {
+    const list = activeSection?.questions || [];
+    if (!onlyWrongFilter) return list;
+    return list.filter((q) => answers[q.id] !== q.correctKey);
+  }, [activeSection, onlyWrongFilter, answers]);
+
+  return (
+    <div className="min-h-screen bg-[#F8FAFC] pb-16">
+      {/* Sticky Provider-Authentic Exam Top Bar */}
+      <div className="sticky top-0 z-30 bg-[#0B1426] text-white border-b border-white/10 shadow-md">
+        <div
+          className="h-1.5 w-full"
+          style={{ backgroundColor: providerMeta.accentHex }}
+        />
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={onBack}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs sm:text-sm font-bold transition cursor-pointer shrink-0"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              Übersicht
+            </button>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[11px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-white/15 text-amber-300">
+                  {providerMeta.shortName} · {exam.level}
+                </span>
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-300">
+                  {mode === 'exam' ? 'Modus A · Realistische Prüfung' : 'Modus B · Trainingsmodus'}
+                </span>
+              </div>
+              <h1 className="text-sm sm:text-base font-bold truncate mt-0.5">
+                {exam.title}
+              </h1>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            {/* Font Size Switcher */}
+            <div
+              className="inline-flex items-center gap-1 bg-white/10 rounded-xl p-1 border border-white/15"
+              role="group"
+              aria-label="Schriftgröße anpassen"
+            >
+              <Type className="w-3.5 h-3.5 text-amber-300 ml-1.5 mr-0.5 hidden sm:block" />
+              {FONT_SCALES.map((fs) => (
+                <button
+                  key={fs.value}
+                  type="button"
+                  onClick={() => onFontSizeChange(fs.value)}
+                  className={`px-2 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer ${
+                    fontSizeScale === fs.value
+                      ? 'bg-amber-400 text-[#0B1426]'
+                      : 'text-slate-200 hover:bg-white/10'
+                  }`}
+                >
+                  {fs.label}
+                </button>
+              ))}
+            </div>
+
+            {/* Countdown Timer in Exam Mode */}
+            {mode === 'exam' && (
+              <div
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-mono text-sm font-bold border ${
+                  remainingSeconds < 300
+                    ? 'bg-rose-600/30 border-rose-400 text-rose-100'
+                    : 'bg-white/10 border-white/20 text-white'
+                }`}
+              >
+                <Clock className="w-4 h-4 text-amber-300" />
+                {formatTimer(remainingSeconds)}
+              </div>
+            )}
+
+            {/* Submit Button */}
+            {!isSubmitted && (
+              <button
+                type="button"
+                onClick={handleSubmitExam}
+                className="px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-[#C81E1E] hover:bg-red-700 text-white transition cursor-pointer"
+              >
+                Prüfung abgeben & auswerten
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-6 space-y-6">
+        {/* Post-Submission Verdict Dashboard */}
+        {isSubmitted && verdict && (
+          <section
+            className={`rounded-2xl border-2 overflow-hidden shadow-sm ${
+              verdict.passed
+                ? 'border-emerald-400 bg-white'
+                : 'border-rose-300 bg-white'
+            }`}
+          >
+            <div
+              className={`px-6 py-5 flex flex-wrap items-center justify-between gap-4 ${
+                verdict.passed ? 'bg-emerald-900 text-white' : 'bg-rose-900 text-white'
+              }`}
+            >
+              <div className="space-y-1">
+                <p className="text-xs font-bold uppercase tracking-wider text-amber-300">
+                  Offizielle Auswertung nach {format.officialName}
+                </p>
+                <h2 className="text-2xl sm:text-3xl font-extrabold flex items-center gap-2.5">
+                  <Award className="w-7 h-7 text-amber-300 shrink-0" />
+                  {verdict.verdictLabelDe} ({verdict.overallPercentage} %)
+                </h2>
+                <p dir="rtl" className="text-sm text-white/90">
+                  {verdict.verdictLabelAr}
+                </p>
+              </div>
+
+              <div className="flex flex-wrap gap-3 text-center">
+                <div className="px-4 py-2.5 rounded-xl bg-white/10 border border-white/20">
+                  <p className="text-xs text-white/80">Punkte</p>
+                  <p className="text-xl font-extrabold">
+                    {verdict.totalEarned} / {verdict.totalMax}
+                  </p>
+                </div>
+                <div className="px-4 py-2.5 rounded-xl bg-emerald-500/20 border border-emerald-300/30">
+                  <p className="text-xs text-emerald-100">Richtig</p>
+                  <p className="text-xl font-extrabold">{verdict.correctCount}</p>
+                </div>
+                <div className="px-4 py-2.5 rounded-xl bg-rose-500/20 border border-rose-300/30">
+                  <p className="text-xs text-rose-100">Falsch</p>
+                  <p className="text-xl font-extrabold">{verdict.wrongCount}</p>
+                </div>
+              </div>
+            </div>
+
+            <div className="p-6 space-y-5">
+              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-800 space-y-1">
+                <p>
+                  <strong>Angewendete Bestehensregel:</strong> {verdict.ruleAppliedDe}
+                </p>
+                <p dir="rtl" className="text-slate-600">
+                  {verdict.ruleAppliedAr}
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                {verdict.sectionSummaries.map((s) => (
+                  <div
+                    key={s.skill}
+                    className={`p-4 rounded-xl border ${
+                      s.passed
+                        ? 'bg-emerald-50/60 border-emerald-200'
+                        : 'bg-rose-50/60 border-rose-200'
+                    }`}
+                  >
+                    <p className="text-xs font-bold uppercase text-slate-600">
+                      {SKILL_META[s.skill].label}
+                    </p>
+                    <p className="text-2xl font-extrabold text-[#0B1426] mt-1">
+                      {s.percentage} %
+                    </p>
+                    <p className="text-xs text-slate-600 mt-0.5">
+                      {s.earnedPoints}/{s.maxPoints} Pkt. · {s.passed ? 'Bestanden' : 'Unter 60 %'}
+                    </p>
+                  </div>
+                ))}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                {verdict.wrongQuestionIds.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleRetryWrongAnswers}
+                    className="inline-flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-bold bg-[#0B1426] text-white hover:bg-slate-800 cursor-pointer"
+                  >
+                    <RotateCcw className="w-4 h-4 text-amber-300" />
+                    Falsche Antworten wiederholen ({verdict.wrongQuestionIds.length})
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  disabled={generatingExtra}
+                  onClick={handleGenerateExtra}
+                  className="inline-flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-bold bg-amber-400 text-[#0B1426] hover:bg-amber-300 disabled:opacity-50 cursor-pointer"
+                >
+                  {generatingExtra ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <Sparkles className="w-4 h-4" />
+                  )}
+                  KI-Zusatzübungen zu diesem Thema generieren
+                </button>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* Section Tabs (Preserving Authentic Provider Sections — e.g. Sprachbausteine only on telc/ÖSD C1) */}
+        <div className="bg-white border border-slate-200 rounded-2xl p-2.5 shadow-xs flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap gap-1.5">
+            {exam.sections.map((sec) => {
+              const isActive = sec.skill === activeSection.skill;
+              const secQCount = sec.questions?.length || 0;
+              const secDone =
+                secQCount > 0
+                  ? (sec.questions || []).filter((q) => Boolean(answers[q.id])).length
+                  : 0;
+              return (
+                <button
+                  key={sec.id}
+                  type="button"
+                  onClick={() => setActiveSkill(sec.skill)}
+                  className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition cursor-pointer ${
+                    isActive
+                      ? 'bg-[#0B1426] text-white shadow-xs'
+                      : 'text-slate-700 hover:bg-slate-100'
+                  }`}
+                >
+                  {SKILL_META[sec.skill].icon}
+                  <span>{SKILL_META[sec.skill].label}</span>
+                  {secQCount > 0 && (
+                    <span
+                      className={`text-xs px-1.5 py-0.5 rounded-md ${
+                        isActive ? 'bg-white/20 text-amber-200' : 'bg-slate-200 text-slate-700'
+                      }`}
+                    >
+                      {secDone}/{secQCount}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="text-xs font-semibold text-slate-600 px-2">
+            Beantwortete Aufgaben: <strong className="text-[#0B1426]">{answeredCount}/{allQuestions.length}</strong>
+          </div>
+        </div>
+
+        {/* Section Banner */}
+        <div className="bg-white border border-slate-200 rounded-2xl px-5 py-4 sm:px-7 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-lg sm:text-xl font-bold text-[#0B1426]">
+              {activeSection.title}
+            </h2>
+            <p className="text-sm text-slate-600">{activeSection.subtitle}</p>
+          </div>
+          <div className="text-xs font-bold text-slate-700 bg-slate-100 border border-slate-200 px-3 py-1.5 rounded-lg">
+            Richtzeit: {activeSection.durationMinutes} Min. · max. {activeSection.maxPoints} Pkt. · Bestanden ab {activeSection.passingPoints} Pkt.
+          </div>
+        </div>
+
+        {/* Active Section Body: LESEN / SPRACHBAUSTEINE / HÖREN */}
+        {(activeSection.skill === 'lesen' ||
+          activeSection.skill === 'sprachbausteine' ||
+          activeSection.skill === 'hoeren') && (
+          <div className="space-y-8">
+            {(activeSection.passages || []).map((passage) => {
+              const passageQuestions = sectionQuestions.filter(
+                (q) => q.passageId === passage.id
+              );
+              const evidenceQuotes = passageQuestions
+                .filter((q) => showExplanationsForQuestion(q) && q.explanation.evidenceQuote)
+                .map((q) => ({
+                  questionNumber: q.number,
+                  quote: q.explanation.evidenceQuote,
+                }));
+
+              return (
+                <div key={passage.id} className="space-y-5">
+                  {activeSection.skill === 'hoeren' ? (
+                    <ExamListeningAudioPlayer
+                      passage={passage}
+                      mode={mode}
+                      isSubmitted={isSubmitted}
+                      fontSizeScale={fontSizeScale}
+                    />
+                  ) : (
+                    <HighlightableReadingPassage
+                      passage={passage}
+                      highlights={highlights}
+                      onHighlightsChange={handleHighlightsChange}
+                      fontSizeScale={fontSizeScale}
+                      evidenceQuotes={evidenceQuotes}
+                    />
+                  )}
+
+                  {/* Questions linked to this passage */}
+                  <div className="space-y-5">
+                    {passageQuestions.map((q) => {
+                      const chosen = answers[q.id];
+                      const revealed = showExplanationsForQuestion(q);
+                      const isCorrect =
+                        Boolean(chosen) &&
+                        chosen.toLowerCase() === q.correctKey.toLowerCase();
+                      const bookmarkId = `${exam.id}:${q.id}`;
+                      const isBookmarked = bookmarks.some((b) => b.id === bookmarkId);
+                      const correctOpt = q.options.find(
+                        (o) => o.key.toLowerCase() === q.correctKey.toLowerCase()
+                      );
+
+                      return (
+                        <div
+                          key={q.id}
+                          className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-7 shadow-xs"
+                        >
+                          <div className="flex items-start justify-between gap-3 mb-4">
+                            <div className="space-y-1">
+                              <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                                Aufgabe {q.number} · {q.points} Punkte
+                              </span>
+                              <h4
+                                className={`font-bold text-[#0B1426] ${fontClasses.questionPrompt}`}
+                              >
+                                {q.prompt}
+                              </h4>
+                            </div>
+
+                            <button
+                              type="button"
+                              onClick={() =>
+                                onToggleBookmark({
+                                  id: bookmarkId,
+                                  examId: exam.id,
+                                  examTitle: exam.title,
+                                  provider: exam.provider,
+                                  level: exam.level,
+                                  questionId: q.id,
+                                  prompt: q.prompt,
+                                  correctAnswerLabel: correctOpt
+                                    ? `${correctOpt.key.toUpperCase()}) ${correctOpt.label}`
+                                    : q.correctKey,
+                                  savedAt: new Date().toISOString(),
+                                })
+                              }
+                              aria-label="Aufgabe speichern"
+                              className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border transition shrink-0 cursor-pointer ${
+                                isBookmarked
+                                  ? 'bg-amber-50 border-amber-400 text-amber-900'
+                                  : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                              }`}
+                            >
+                              {isBookmarked ? (
+                                <BookmarkCheck className="w-4 h-4 text-amber-600" />
+                              ) : (
+                                <Bookmark className="w-4 h-4" />
+                              )}
+                              {isBookmarked ? 'Gespeichert' : 'Merken'}
+                            </button>
+                          </div>
+
+                          <div className="space-y-2.5">
+                            {q.options.map((opt) => {
+                              const isSelected = chosen === opt.key;
+                              const isOptCorrect =
+                                opt.key.toLowerCase() === q.correctKey.toLowerCase();
+
+                              let styleClass =
+                                'border-slate-200 bg-white hover:bg-slate-50 text-slate-900';
+                              if (revealed) {
+                                if (isOptCorrect) {
+                                  styleClass =
+                                    'border-emerald-500 bg-emerald-50 text-emerald-950 ring-1 ring-emerald-500';
+                                } else if (isSelected && !isOptCorrect) {
+                                  styleClass =
+                                    'border-rose-500 bg-rose-50 text-rose-950 ring-1 ring-rose-500';
+                                }
+                              } else if (isSelected) {
+                                styleClass =
+                                  'border-[#0B1426] bg-[#0B1426]/5 text-[#0B1426] ring-1 ring-[#0B1426]';
+                              }
+
+                              return (
+                                <button
+                                  key={opt.key}
+                                  type="button"
+                                  onClick={() => handleSelectAnswer(q.id, opt.key)}
+                                  className={`w-full text-left px-4 py-3.5 rounded-xl border-2 transition flex items-center justify-between gap-3 cursor-pointer ${styleClass} ${fontClasses.optionText}`}
+                                >
+                                  <span className="flex items-start gap-3">
+                                    <span className="w-7 h-7 rounded-lg bg-slate-100 border border-slate-300 text-slate-900 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5 uppercase">
+                                      {opt.key}
+                                    </span>
+                                    <span className="font-medium">{opt.label}</span>
+                                  </span>
+
+                                  {revealed && isOptCorrect && (
+                                    <CheckCircle2 className="w-5 h-5 text-emerald-700 shrink-0" />
+                                  )}
+                                  {revealed && isSelected && !isOptCorrect && (
+                                    <XCircle className="w-5 h-5 text-rose-700 shrink-0" />
+                                  )}
+                                </button>
+                              );
+                            })}
+                          </div>
+
+                          {/* 10-Point Pedagogical Explanation + Arabic Toggle */}
+                          {revealed && (
+                            <PedagogicalExplanationCard
+                              question={q}
+                              studentAnswerKey={chosen}
+                              fontSizeScale={fontSizeScale}
+                            />
+                          )}
+
+                          {revealed && !isCorrect && mode === 'training' && (
+                            <p className="text-xs text-slate-500 mt-2">
+                              Tipp: Schauen Sie oben im Lesetext auf die grün hervorgehobene Textstelle („Beleg #{q.number}“).
+                            </p>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Active Section Body: SCHREIBEN */}
+        {activeSection.skill === 'schreiben' && (
+          <div className="space-y-6">
+            {(activeSection.writingTasks || []).map((wt) => (
+              <ExamWritingPanel
+                key={wt.id}
+                task={wt}
+                level={exam.level}
+                provider={exam.provider}
+                formatName={format.officialName}
+                mode={mode}
+                isSubmitted={isSubmitted}
+                fontSizeScale={fontSizeScale}
+                value={writingDrafts[wt.id] || ''}
+                onChange={(txt) =>
+                  setWritingDrafts((prev) => ({ ...prev, [wt.id]: txt }))
+                }
+                onScoreUpdate={(pct) => setWritingAiScorePct(pct)}
+              />
+            ))}
+          </div>
+        )}
+
+        {/* Active Section Body: SPRECHEN */}
+        {activeSection.skill === 'sprechen' && activeSection.speakingTask && (
+          <ExamSpeakingPanel
+            task={activeSection.speakingTask}
+            level={exam.level}
+            provider={exam.provider}
+            formatName={format.officialName}
+            mode={mode}
+            isSubmitted={isSubmitted}
+            fontSizeScale={fontSizeScale}
+            onScoreUpdate={(pct) => setSpeakingAiScorePct(pct)}
+          />
+        )}
+
+        {/* Training Mode Extra AI Exercises Generator */}
+        {(mode === 'training' || isSubmitted) && (
+          <section className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-7 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 className="font-bold text-lg text-[#0B1426]">
+                  Zusätzliche KI-Übungen ({format.shortName})
+                </h3>
+                <p className="text-sm text-slate-600">
+                  Generieren Sie frische Prüfungsaufgaben passend zu Ihrem Niveau und Ihren Fehlerschwerpunkten.
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={generatingExtra}
+                onClick={handleGenerateExtra}
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl font-bold text-sm bg-[#0B1426] text-white hover:bg-slate-800 disabled:opacity-50 cursor-pointer"
+              >
+                {generatingExtra ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Sparkles className="w-4 h-4 text-amber-300" />
+                )}
+                {generatingExtra ? 'Übungen werden erstellt…' : 'Zusätzliche Übungen generieren'}
+              </button>
+            </div>
+
+            {extraError && (
+              <p className="text-sm text-rose-700 bg-rose-50 border border-rose-200 rounded-xl p-3">
+                {extraError}
+              </p>
+            )}
+
+            {extraBlock && (
+              <div className="space-y-5 pt-2 border-t border-slate-200">
+                <div className="p-5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                  <p className="text-xs font-bold uppercase text-amber-700">
+                    KI-Trainingspassage · {format.shortName}
+                  </p>
+                  <h4 className="font-bold text-xl text-[#0B1426]">{extraBlock.passageTitle}</h4>
+                  <p className={`text-slate-900 ${fontClasses.readingBody}`}>
+                    {extraBlock.passageText}
+                  </p>
+                </div>
+
+                {extraBlock.questions.map((eq) => {
+                  const chosen = extraAnswers[eq.id];
+                  return (
+                    <div key={eq.id} className="p-5 rounded-xl border border-slate-200 bg-white space-y-3">
+                      <h5 className={`font-bold text-[#0B1426] ${fontClasses.questionPrompt}`}>
+                        Zusatzaufgabe {eq.number}: {eq.prompt}
+                      </h5>
+                      <div className="space-y-2">
+                        {eq.options.map((opt) => (
+                          <button
+                            key={opt.key}
+                            type="button"
+                            onClick={() =>
+                              setExtraAnswers((prev) => ({ ...prev, [eq.id]: opt.key }))
+                            }
+                            className={`w-full text-left px-4 py-3 rounded-xl border-2 transition cursor-pointer ${
+                              chosen
+                                ? opt.key === eq.correctKey
+                                  ? 'border-emerald-500 bg-emerald-50 text-emerald-950'
+                                  : chosen === opt.key
+                                    ? 'border-rose-500 bg-rose-50 text-rose-950'
+                                    : 'border-slate-200 bg-white text-slate-700'
+                                : 'border-slate-200 hover:bg-slate-50 text-slate-900'
+                            } ${fontClasses.optionText}`}
+                          >
+                            <strong className="uppercase mr-2">{opt.key})</strong> {opt.label}
+                          </button>
+                        ))}
+                      </div>
+                      {chosen && (
+                        <PedagogicalExplanationCard
+                          question={eq}
+                          studentAnswerKey={chosen}
+                          fontSizeScale={fontSizeScale}
+                        />
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* Bottom Submit CTA */}
+        {!isSubmitted && (
+          <div className="flex justify-end pt-2">
+            <button
+              type="button"
+              onClick={handleSubmitExam}
+              className="px-7 py-4 rounded-2xl text-base font-extrabold bg-[#C81E1E] hover:bg-red-700 text-white shadow-md transition cursor-pointer"
+            >
+              Prüfung jetzt abgeben & automatisch auswerten
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};

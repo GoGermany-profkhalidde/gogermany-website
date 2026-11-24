@@ -443,5 +443,450 @@ service cloud.firestore {
       allow update: if false;
       allow delete: if isDozent() && isValidId(logId);
     }
+
+    // Standalone Validation Blueprint for /exam_center_exams/{examId}
+    function isValidExamCenterExam(data, examId) {
+      return data.keys().hasAll([
+          'id',
+          'formatId',
+          'provider',
+          'level',
+          'title',
+          'published',
+          'sectionsJson',
+          'createdByUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'formatId',
+          'provider',
+          'level',
+          'title',
+          'subtitle',
+          'theme',
+          'difficulty',
+          'category',
+          'estimatedMinutes',
+          'published',
+          'sectionsJson',
+          'createdByUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == examId
+        && data.formatId is string
+        && data.formatId.size() >= 3
+        && data.formatId.size() <= 64
+        && data.provider in ['goethe', 'telc', 'oesd']
+        && data.level in ['A1', 'A2', 'B1', 'B2', 'C1', 'C2']
+        && data.title is string
+        && data.title.size() >= 3
+        && data.title.size() <= 160
+        && isOptionalString(data, 'subtitle', 240)
+        && isOptionalString(data, 'theme', 120)
+        && (!('difficulty' in data) || data.difficulty in ['Einstieg', 'Standard', 'Anspruchsvoll'])
+        && isOptionalString(data, 'category', 80)
+        && (!('estimatedMinutes' in data) || (data.estimatedMinutes is number && data.estimatedMinutes >= 5 && data.estimatedMinutes <= 400))
+        && data.published is bool
+        && data.sectionsJson is string
+        && data.sectionsJson.size() >= 2
+        && data.sectionsJson.size() <= 250000
+        && isValidId(data.createdByUid)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /exam_center_exams/{examId} {
+      // Published custom exams are readable by all learners; unpublished drafts are visible only to lecturers
+      allow get, list: if isDozent() || resource.data.published == true;
+
+      // Only verified allowlisted lecturers (Prof. Khalid) may create, edit, publish, or delete custom exams
+      allow create: if isDozent()
+        && isValidId(examId)
+        && isValidExamCenterExam(incoming(), examId)
+        && incoming().createdByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isDozent()
+        && isValidId(examId)
+        && isValidExamCenterExam(incoming(), examId)
+        && incoming().id == existing().id
+        && incoming().createdByUid == existing().createdByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'formatId',
+          'provider',
+          'level',
+          'title',
+          'subtitle',
+          'theme',
+          'difficulty',
+          'category',
+          'estimatedMinutes',
+          'published',
+          'sectionsJson',
+          'updatedAt'
+        ]);
+
+      allow delete: if isDozent() && isValidId(examId);
+    }
+
+    // Standalone Validation Blueprint for /exam_center_attempts/{attemptId}
+    function isValidExamCenterAttempt(data) {
+      return data.keys().hasAll([
+          'uid',
+          'examId',
+          'examTitle',
+          'formatId',
+          'provider',
+          'level',
+          'mode',
+          'durationSeconds',
+          'totalEarned',
+          'totalMax',
+          'overallPercentage',
+          'passed',
+          'correctCount',
+          'wrongCount',
+          'completedAt',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'studentName',
+          'examId',
+          'examTitle',
+          'formatId',
+          'provider',
+          'level',
+          'mode',
+          'durationSeconds',
+          'totalEarned',
+          'totalMax',
+          'overallPercentage',
+          'passed',
+          'correctCount',
+          'wrongCount',
+          'weakSkills',
+          'sectionScores',
+          'completedAt',
+          'createdAt'
+        ])
+        && isValidId(data.uid)
+        && isOptionalString(data, 'studentName', 120)
+        && data.examId is string
+        && data.examId.size() >= 1
+        && data.examId.size() <= 128
+        && data.examTitle is string
+        && data.examTitle.size() >= 1
+        && data.examTitle.size() <= 160
+        && data.formatId is string
+        && data.formatId.size() >= 2
+        && data.formatId.size() <= 64
+        && data.provider in ['goethe', 'telc', 'oesd']
+        && data.level in ['A1', 'A2', 'B1', 'B2', 'C1', 'C2']
+        && data.mode in ['exam', 'training']
+        && data.durationSeconds is number
+        && data.durationSeconds >= 0
+        && data.durationSeconds <= 86400
+        && data.totalEarned is number
+        && data.totalEarned >= 0
+        && data.totalEarned <= 1000
+        && data.totalMax is number
+        && data.totalMax >= 0
+        && data.totalMax <= 1000
+        && data.overallPercentage is number
+        && data.overallPercentage >= 0
+        && data.overallPercentage <= 100
+        && data.passed is bool
+        && data.correctCount is number
+        && data.correctCount >= 0
+        && data.correctCount <= 500
+        && data.wrongCount is number
+        && data.wrongCount >= 0
+        && data.wrongCount <= 500
+        && (!('weakSkills' in data) || (data.weakSkills is list && data.weakSkills.size() <= 5))
+        && isOptionalMap(data, 'sectionScores', 10)
+        && data.completedAt is string
+        && data.completedAt.size() >= 4
+        && data.completedAt.size() <= 40
+        && data.createdAt is timestamp;
+    }
+
+    match /exam_center_attempts/{attemptId} {
+      // Learners may only read their own attempts; allowlisted lecturers may read all for analytics
+      allow get, list: if isDozent() || (isSignedIn() && resource.data.uid == request.auth.uid);
+
+      // Verified signed-in learners may append only their own server-timestamped attempt
+      allow create: if isVerifiedEmail()
+        && isValidId(attemptId)
+        && isValidExamCenterAttempt(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().createdAt == request.time;
+
+      allow update: if false;
+      allow delete: if isDozent() && isValidId(attemptId);
+    }
+
+    // Standalone Validation Blueprint for /deutschland_cms/{itemId}
+    function isValidDeutschlandCmsItem(data, itemId) {
+      return data.keys().hasAll([
+          'id',
+          'kind',
+          'title',
+          'category',
+          'summaryDe',
+          'published',
+          'createdByUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'kind',
+          'title',
+          'titleAr',
+          'category',
+          'summaryDe',
+          'summaryAr',
+          'sourceName',
+          'sourceUrl',
+          'priceOrMeta',
+          'published',
+          'payloadJson',
+          'createdByUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == itemId
+        && data.kind in ['news', 'ausbildung', 'job', 'studium', 'visum', 'service', 'template']
+        && data.title is string
+        && data.title.size() >= 3
+        && data.title.size() <= 180
+        && isOptionalString(data, 'titleAr', 180)
+        && data.category is string
+        && data.category.size() >= 2
+        && data.category.size() <= 80
+        && data.summaryDe is string
+        && data.summaryDe.size() >= 5
+        && data.summaryDe.size() <= 4000
+        && isOptionalString(data, 'summaryAr', 4000)
+        && isOptionalString(data, 'sourceName', 120)
+        && (
+          !('sourceUrl' in data)
+          || data.sourceUrl == ''
+          || (
+            data.sourceUrl is string
+            && data.sourceUrl.size() <= 512
+            && data.sourceUrl.matches('^https?://.*')
+          )
+        )
+        && isOptionalString(data, 'priceOrMeta', 160)
+        && data.published is bool
+        && isOptionalString(data, 'payloadJson', 40000)
+        && isValidId(data.createdByUid)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /deutschland_cms/{itemId} {
+      // Published CMS items are readable by all visitors; unpublished drafts only by allowlisted lecturers
+      allow get, list: if isDozent() || resource.data.published == true;
+
+      allow create: if isDozent()
+        && isValidId(itemId)
+        && isValidDeutschlandCmsItem(incoming(), itemId)
+        && incoming().createdByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isDozent()
+        && isValidId(itemId)
+        && isValidDeutschlandCmsItem(incoming(), itemId)
+        && incoming().id == existing().id
+        && incoming().createdByUid == existing().createdByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'kind',
+          'title',
+          'titleAr',
+          'category',
+          'summaryDe',
+          'summaryAr',
+          'sourceName',
+          'sourceUrl',
+          'priceOrMeta',
+          'published',
+          'payloadJson',
+          'updatedAt'
+        ]);
+
+      allow delete: if isDozent() && isValidId(itemId);
+    }
+
+    // Standalone Validation Blueprint for /deutschland_user_workspaces/{uid}
+    function isValidDeutschlandWorkspace(data, uid) {
+      return data.keys().hasAll([
+          'uid',
+          'goal',
+          'germanLevel',
+          'stateJson',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'goal',
+          'originCountry',
+          'germanLevel',
+          'stateJson',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == uid
+        && data.goal in ['Ausbildung', 'Arbeit', 'Studium', 'Chancenkarte', 'Anerkennung', 'Familiennachzug']
+        && isOptionalString(data, 'originCountry', 80)
+        && data.germanLevel in ['A1', 'A2', 'B1', 'B2', 'C1', 'C2']
+        && data.stateJson is string
+        && data.stateJson.size() >= 2
+        && data.stateJson.size() <= 160000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /deutschland_user_workspaces/{uid} {
+      // Strict PII isolation: only the owner or allowlisted lecturers may read a workspace
+      allow get: if isSignedIn() && isValidId(uid) && (isOwner(uid) || isDozent());
+      allow list: if isDozent();
+
+      allow create: if isVerifiedEmail()
+        && isValidId(uid)
+        && isOwner(uid)
+        && isValidDeutschlandWorkspace(incoming(), uid)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedEmail()
+        && isValidId(uid)
+        && isOwner(uid)
+        && isValidDeutschlandWorkspace(incoming(), uid)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'goal',
+          'originCountry',
+          'germanLevel',
+          'stateJson',
+          'updatedAt'
+        ]);
+
+      allow delete: if (isVerifiedEmail() && isOwner(uid)) || isDozent();
+    }
+
+    // Standalone Validation Blueprint for /deutschland_service_inquiries/{inquiryId}
+    function isValidDeutschlandServiceInquiry(data, inquiryId) {
+      return data.keys().hasAll([
+          'id',
+          'serviceId',
+          'serviceTitle',
+          'fullName',
+          'email',
+          'phoneOrWhatsapp',
+          'message',
+          'privacyAccepted',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'uid',
+          'serviceId',
+          'serviceTitle',
+          'fullName',
+          'email',
+          'phoneOrWhatsapp',
+          'country',
+          'germanLevel',
+          'preferredDate',
+          'message',
+          'privacyAccepted',
+          'status',
+          'adminNote',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == inquiryId
+        && (!('uid' in data) || data.uid == '' || isValidId(data.uid))
+        && data.serviceId is string
+        && data.serviceId.size() >= 2
+        && data.serviceId.size() <= 80
+        && data.serviceTitle is string
+        && data.serviceTitle.size() >= 2
+        && data.serviceTitle.size() <= 180
+        && data.fullName is string
+        && data.fullName.size() >= 2
+        && data.fullName.size() <= 120
+        && data.email is string
+        && data.email.size() >= 3
+        && data.email.size() <= 254
+        && data.phoneOrWhatsapp is string
+        && data.phoneOrWhatsapp.size() >= 4
+        && data.phoneOrWhatsapp.size() <= 40
+        && isOptionalString(data, 'country', 80)
+        && isOptionalString(data, 'germanLevel', 32)
+        && isOptionalString(data, 'preferredDate', 40)
+        && data.message is string
+        && data.message.size() >= 5
+        && data.message.size() <= 3000
+        && data.privacyAccepted == true
+        && data.status in ['neu', 'in_bearbeitung', 'termin_bestaetigt', 'abgeschlossen']
+        && isOptionalString(data, 'adminNote', 2000)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /deutschland_service_inquiries/{inquiryId} {
+      // Strict PII isolation: only allowlisted lecturers or the authenticated owner may read inquiries
+      allow get, list: if isDozent() || (isSignedIn() && resource.data.uid == request.auth.uid);
+
+      // Signed-in users (verified email) may submit consultation inquiries bound to their own UID;
+      // status must start as 'neu' and privacyAccepted must be true.
+      allow create: if isVerifiedEmail()
+        && isValidId(inquiryId)
+        && isValidDeutschlandServiceInquiry(incoming(), inquiryId)
+        && ('uid' in incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().status == 'neu'
+        && (!('adminNote' in incoming()) || incoming().adminNote == '')
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      // Only allowlisted lecturers (Prof. Khalid) may update inquiry status/notes or delete inquiries
+      allow update: if isDozent()
+        && isValidId(inquiryId)
+        && isValidDeutschlandServiceInquiry(incoming(), inquiryId)
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'status',
+          'adminNote',
+          'updatedAt'
+        ]);
+
+      allow delete: if isDozent() && isValidId(inquiryId);
+    }
   }
 }
+

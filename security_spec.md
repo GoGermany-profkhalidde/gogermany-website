@@ -37,3 +37,8 @@
 20. **Student Reading FAQ Analytics**: `GET` or `LIST /chatbot_faq_logs` as `uid_student_1` (only `isDozent()` may read/list/delete FAQ logs).
 21. **Spoofed UID in FAQ Log**: `CREATE /chatbot_faq_logs/log_1` by `uid_student_1` with `incoming().uid = 'uid_student_2'`.
 22. **Oversized or Client-Timestamped FAQ Log**: `CREATE /chatbot_faq_logs/log_1` with `questionPreview` > 200 chars or `createdAt != request.time`, or attempting `UPDATE` on an existing FAQ log.
+23. **Student Authoring/Deleting Custom Exams**: `CREATE`, `UPDATE`, or `DELETE /exam_center_exams/exam_1` as `uid_student_1` (strictly restricted to `isDozent()`).
+24. **Unpublished Exam Leak**: `GET` or `LIST /exam_center_exams/draft_1` with `published == false` by non-dozent user.
+25. **Cross-User Exam Attempt Read**: `GET /exam_center_attempts/attempt_other` as `uid_student_1` where `resource.data.uid == 'uid_student_2'`.
+26. **Exam Attempt Tampering / Spoofed UID**: `CREATE /exam_center_attempts/att_1` with `incoming().uid != request.auth.uid`, invalid provider (`'testdaf'`), or `UPDATE` on an existing immutable attempt.
+

@@ -66,6 +66,7 @@ import {
   type SpecializedHubCategory,
 } from './SpecializedHubView';
 import { VocabLibraryView } from './VocabLibraryView';
+import { InteractiveAcademyToolsView } from './InteractiveAcademyToolsView';
 
 interface LearningCenterScreenProps {
   initialLevel?: LearningCenterLevel;
@@ -90,6 +91,7 @@ interface LearningCenterScreenProps {
     level: LearningCenterLevel,
     category: LearningCenterCategory
   ) => void;
+  onOpenExamCenter?: (level: LearningCenterLevel) => void;
   onOpenRegister?: () => void;
   onOpenLogin?: () => void;
   onOpenProfile?: () => void;
@@ -98,7 +100,7 @@ interface LearningCenterScreenProps {
   onBackToGoGermany: () => void;
 }
 
-type ActivePanel = LearningCenterCategory | 'progress';
+type ActivePanel = LearningCenterCategory | 'progress' | 'academy-tools';
 
 const LEVEL_DESCRIPTIONS: Record<LearningCenterLevel, { de: string; ar: string }> = {
   A1: { de: 'Anfänger', ar: 'مبتدئ' },
@@ -205,6 +207,7 @@ export function LearningCenterScreen({
   onUpdateLearningGoals,
   onCompleteQuiz,
   onUpdatePreferences,
+  onOpenExamCenter,
   onOpenRegister,
   onOpenLogin,
   onOpenProfile,
@@ -252,7 +255,7 @@ export function LearningCenterScreen({
   const handleSelectLevel = (nextLevel: LearningCenterLevel) => {
     setLevel(nextLevel);
     setHighlightedItemId(null);
-    if (activePanel !== 'progress') {
+    if (activePanel !== 'progress' && activePanel !== 'academy-tools') {
       onUpdatePreferences(nextLevel, activePanel);
     }
   };
@@ -261,7 +264,7 @@ export function LearningCenterScreen({
     setActivePanel(cat);
     setHighlightedItemId(itemId ?? null);
     setMobileMenuOpen(false);
-    if (cat !== 'progress') {
+    if (cat !== 'progress' && cat !== 'academy-tools') {
       onUpdatePreferences(level, cat);
     }
   };
@@ -289,6 +292,7 @@ export function LearningCenterScreen({
 
   const isSpecializedHub =
     activePanel !== 'progress' &&
+    activePanel !== 'academy-tools' &&
     SPECIALIZED_SET.has(activePanel as SpecializedHubCategory);
 
   return (
@@ -316,7 +320,7 @@ export function LearningCenterScreen({
                 <h1 className="text-sm sm:text-base font-bold text-white truncate">
                   <span className="sm:hidden">Lernzentrum A1–C2</span>
                   <span className="hidden sm:inline">Deutsch-Lernzentrum A1–C2</span>{' '}
-                  <span className="text-[#FBBF24] font-semibold hidden md:inline">
+                  <span className="text-[#FBBF24] font-semibold hidden 2xl:inline">
                     | مركز تعلم اللغة الألمانية
                   </span>
                 </h1>
@@ -355,9 +359,35 @@ export function LearningCenterScreen({
 
               <button
                 type="button"
+                data-testid="lc-open-academy-tools-btn"
+                onClick={() => handleSelectCategory('academy-tools')}
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition whitespace-nowrap shrink-0 cursor-pointer ${
+                  activePanel === 'academy-tools'
+                    ? 'border-[#C81E1E] bg-[#C81E1E] text-white'
+                    : 'border-white/15 bg-white/[0.06] text-slate-100 hover:border-[#FBBF24]/60'
+                }`}
+              >
+                <Compass className="h-3.5 w-3.5 text-[#FBBF24]" />
+                <span className="hidden md:inline">Einstufung &amp; Trainer</span>
+              </button>
+
+              {onOpenExamCenter && (
+                <button
+                  type="button"
+                  data-testid="lc-open-exam-center-btn"
+                  onClick={() => onOpenExamCenter(level)}
+                  className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-[#FBBF24]/50 bg-[#FBBF24]/15 px-2.5 py-1.5 text-xs font-bold text-[#FBBF24] hover:bg-[#FBBF24] hover:text-[#0B1426] transition whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <GraduationCap className="h-3.5 w-3.5" />
+                  <span className="hidden xl:inline">Prüfungszentrum</span>
+                </button>
+              )}
+
+              <button
+                type="button"
                 data-testid="open-progress-tab-btn"
                 onClick={() => handleSelectCategory('progress')}
-                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition whitespace-nowrap shrink-0 ${
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition whitespace-nowrap shrink-0 cursor-pointer ${
                   activePanel === 'progress'
                     ? 'border-[#FBBF24] bg-[#FBBF24] text-[#0B1426]'
                     : 'border-white/15 bg-white/[0.06] text-slate-100 hover:border-[#FBBF24]/60'
@@ -513,6 +543,34 @@ export function LearningCenterScreen({
               </div>
             </div>
 
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => handleSelectCategory('academy-tools')}
+                className={`inline-flex items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-bold transition ${
+                  activePanel === 'academy-tools'
+                    ? 'border-[#C81E1E] bg-[#C81E1E] text-white'
+                    : 'border-slate-200 bg-slate-50 text-[#0B1426]'
+                }`}
+              >
+                <Compass className="h-3.5 w-3.5" />
+                <span>Einstufung &amp; Trainer</span>
+              </button>
+              {onOpenExamCenter && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    onOpenExamCenter(level);
+                  }}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-bold text-[#0B1426]"
+                >
+                  <GraduationCap className="h-3.5 w-3.5 text-[#C81E1E]" />
+                  <span>Prüfungszentrum</span>
+                </button>
+              )}
+            </div>
+
             <input
               type="search"
               value={sidebarFilter}
@@ -584,6 +642,22 @@ export function LearningCenterScreen({
                     aria-label="Lernbereiche filtern"
                     className="w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#0B1426] focus:bg-white focus:outline-none"
                   />
+                  <button
+                    type="button"
+                    data-testid="lc-sidebar-academy-tools-btn"
+                    onClick={() => handleSelectCategory('academy-tools')}
+                    className={`w-full rounded-xl px-2.5 py-2 text-left text-xs font-bold transition flex items-center justify-between gap-2 cursor-pointer ${
+                      activePanel === 'academy-tools'
+                        ? 'bg-[#C81E1E] text-white'
+                        : 'bg-[#0B1426] text-white hover:bg-slate-800'
+                    }`}
+                  >
+                    <span className="inline-flex items-center gap-2 min-w-0">
+                      <Compass className="h-3.5 w-3.5 text-[#FBBF24] shrink-0" />
+                      <span className="truncate">Einstufungstest &amp; Trainer</span>
+                    </span>
+                    <span className="text-[10px] font-extrabold text-[#FBBF24] shrink-0">PRO</span>
+                  </button>
                 </div>
 
                 {LEARNING_CENTER_NAV_GROUPS.map((group) => {
@@ -739,6 +813,18 @@ export function LearningCenterScreen({
                   displayMode={displayMode}
                   seenQuestionIds={progress.seenQuestionIds}
                   onCompleteQuiz={onCompleteQuiz}
+                />
+              )}
+
+              {activePanel === 'academy-tools' && (
+                <InteractiveAcademyToolsView
+                  level={level}
+                  displayMode={displayMode}
+                  onApplyLevel={(recommended) => {
+                    setLevel(recommended);
+                    handleSelectCategory('grammatik');
+                  }}
+                  onOpenExamCenter={onOpenExamCenter}
                 />
               )}
 
