@@ -407,4 +407,72 @@ test('resolveMultilingualTrapNote provides FR and Darija trap explanations', asy
   assert.ok(notes.darija.length > 5);
 });
 
+test('ALL_FULL_SIMULATIONS contains all 17 complete 5-section exams including all 11 new A1-B2 model tests', async () => {
+  const { ALL_FULL_SIMULATIONS } = await import('../data/examCenter/examsLibrary');
+  assert.equal(ALL_FULL_SIMULATIONS.length, 17);
+
+  const ids = new Set(ALL_FULL_SIMULATIONS.map((e) => e.id));
+  const expectedNewIds = [
+    'telc-b2-sim-pflege',
+    'telc-b2-sim-studium',
+    'telc-b2-sim-beruf',
+    'telc-b1-sim-ausbildung',
+    'telc-b1-sim-wohnen',
+    'goethe-b1-sim-alltag',
+    'goethe-b2-sim-karriere',
+    'goethe-a1-sim-familie',
+    'telc-a1-sim-start',
+    'telc-a2-sim-alltag',
+    'goethe-a2-sim-start',
+  ];
+  for (const id of expectedNewIds) {
+    assert.ok(ids.has(id), `Missing expected full simulation ${id}`);
+  }
+
+  for (const sim of ALL_FULL_SIMULATIONS) {
+    assert.equal(sim.isFullSimulation, true, `Expected isFullSimulation=true on ${sim.id}`);
+    assert.deepEqual(
+      sim.sections.map((s) => s.skill),
+      ['lesen', 'sprachbausteine', 'hoeren', 'schreiben', 'sprechen'],
+      `Expected all 5 sections in ${sim.id}`
+    );
+
+    const lesen = sim.sections.find((s) => s.skill === 'lesen')!;
+    assert.equal(lesen.passages?.length, 3, `Expected 3 Lesen passages in ${sim.id}`);
+
+    const hoeren = sim.sections.find((s) => s.skill === 'hoeren')!;
+    assert.equal(hoeren.passages?.length, 3, `Expected 3 Hören passages in ${sim.id}`);
+    for (const p of hoeren.passages || []) {
+      assert.ok((p.transcript?.length || 0) >= 1, `Missing transcript in ${sim.id}/${p.id}`);
+    }
+
+    const schreiben = sim.sections.find((s) => s.skill === 'schreiben')!;
+    const wt = schreiben.writingTasks?.[0];
+    assert.ok(wt, `Missing writing task in ${sim.id}`);
+    assert.ok((wt.checklistItems?.length || 0) >= 3, `Missing checklistItems in ${sim.id}`);
+    assert.ok((wt.redemittel?.length || 0) >= 3, `Missing redemittel in ${sim.id}`);
+    assert.ok(wt.modelSolution.length > 40, `Missing modelSolution in ${sim.id}`);
+
+    const sprechen = sim.sections.find((s) => s.skill === 'sprechen')!;
+    const st = sprechen.speakingTask;
+    assert.ok(st, `Missing speaking task in ${sim.id}`);
+    assert.equal(st.phases.length, 3, `Expected 3 speaking phases in ${sim.id}`);
+    for (const ph of st.phases) {
+      assert.ok(
+        (ph.sampleDialogue?.length || 0) >= 3,
+        `Missing sampleDialogue in ${sim.id} phase ${ph.phaseNumber}`
+      );
+      for (const turn of ph.sampleDialogue || []) {
+        assert.ok(turn.speaker.length > 0, `Empty speaker in ${sim.id} phase ${ph.phaseNumber}`);
+        assert.ok(turn.text.length > 5, `Empty text in ${sim.id} phase ${ph.phaseNumber}`);
+      }
+      assert.ok(
+        (ph.redemittel?.length || 0) >= 3,
+        `Missing redemittel in ${sim.id} phase ${ph.phaseNumber}`
+      );
+    }
+  }
+});
+
+
 

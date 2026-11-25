@@ -35,7 +35,7 @@ import {
   PROVIDER_META,
 } from '../../data/examCenter/formatsCatalog';
 import {
-  FLAGSHIP_FULL_SIMULATIONS,
+  ALL_FULL_SIMULATIONS,
   getAllExamCenterExams,
   getExamById,
   getExamsForLevelAndProvider,
@@ -97,6 +97,7 @@ export const ExamCenterScreen: React.FC<ExamCenterScreenProps> = ({
   const [bookmarks, setBookmarks] = useState<SavedExamQuestionBookmark[]>(() =>
     loadSavedQuestionBookmarks()
   );
+  const [fullSimScope, setFullSimScope] = useState<'level' | 'all'>('level');
 
   // Active exam runner session
   const [activeSession, setActiveSession] = useState<{
@@ -164,6 +165,26 @@ export const ExamCenterScreen: React.FC<ExamCenterScreenProps> = ({
     () => getExamsForLevelAndProvider(allExams, selectedLevel, selectedProvider),
     [allExams, selectedLevel, selectedProvider]
   );
+
+  const levelFullSimulations = useMemo(
+    () =>
+      ALL_FULL_SIMULATIONS.filter((sim) => {
+        const matchesLevel = sim.level === selectedLevel;
+        const matchesProvider =
+          selectedProvider === 'all' || sim.provider === selectedProvider;
+        return matchesLevel && matchesProvider;
+      }),
+    [selectedLevel, selectedProvider]
+  );
+
+  const displayedFullSimulations = useMemo(() => {
+    if (fullSimScope === 'all') {
+      return selectedProvider === 'all'
+        ? ALL_FULL_SIMULATIONS
+        : ALL_FULL_SIMULATIONS.filter((sim) => sim.provider === selectedProvider);
+    }
+    return levelFullSimulations.length > 0 ? levelFullSimulations : ALL_FULL_SIMULATIONS;
+  }, [fullSimScope, levelFullSimulations, selectedProvider]);
 
   const handleAttemptSaved = (attempt: ExamCenterAttemptRecord) => {
     void saveStudentAttempt(attempt).then(setAttempts);
@@ -465,7 +486,7 @@ export const ExamCenterScreen: React.FC<ExamCenterScreenProps> = ({
               </div>
             </section>
 
-            {/* FLAGSHIP: 6 IMMEDIATELY PLAYABLE COMPLETE SIMULATIONS (A1-C2) */}
+            {/* COMPLETE 5-SECTION MODEL SIMULATIONS (A1-C2) */}
             <section
               data-testid="flagship-simulations-section"
               className="space-y-4"
@@ -476,21 +497,54 @@ export const ExamCenterScreen: React.FC<ExamCenterScreenProps> = ({
                     Sofort startbar · Alle 5 Prüfungsteile · A1 bis C2
                   </p>
                   <h2 className="text-2xl font-extrabold text-[#0B1426] mt-0.5">
-                    6 Komplette Modellprüfungen (telc · Goethe · ÖSD)
+                    {ALL_FULL_SIMULATIONS.length} Komplette Modellprüfungen (telc · Goethe · ÖSD)
                   </h2>
                   <p className="text-sm text-slate-600 mt-0.5">
-                    Wähle pro Niveau zwischen kompletter Prüfungssimulation mit Countdown-Timer oder direktem Einzeltraining nach Prüfungsteil.
+                    Starte direkt eine realistische Komplett-Simulation mit Countdown-Timer oder übe gezielt einzelne Prüfungsteile (Lesen, Sprachbausteine, Hören, Schreiben &amp; Sprechen).
                   </p>
                 </div>
-                <span className="text-xs font-bold text-[#0B1426] bg-amber-100 border border-amber-300 px-3 py-1.5 rounded-lg whitespace-nowrap">
-                  Lesen · Sprachbausteine · Hören · Schreiben · Sprechen
-                </span>
+
+                <div className="inline-flex items-center gap-1.5 bg-white border border-slate-200 rounded-xl p-1 shadow-xs">
+                  <button
+                    type="button"
+                    data-testid="full-sims-scope-level"
+                    onClick={() => setFullSimScope('level')}
+                    className={`px-3.5 py-2 rounded-lg text-xs font-extrabold transition cursor-pointer whitespace-nowrap ${
+                      fullSimScope === 'level'
+                        ? 'bg-[#0B1426] text-white'
+                        : 'text-slate-700 hover:bg-slate-100'
+                    }`}
+                  >
+                    Niveau {selectedLevel} ({levelFullSimulations.length})
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="full-sims-scope-all"
+                    onClick={() => setFullSimScope('all')}
+                    className={`px-3.5 py-2 rounded-lg text-xs font-extrabold transition cursor-pointer whitespace-nowrap ${
+                      fullSimScope === 'all'
+                        ? 'bg-[#0B1426] text-white'
+                        : 'text-slate-700 hover:bg-slate-100'
+                    }`}
+                  >
+                    Alle A1–C2 ({ALL_FULL_SIMULATIONS.length})
+                  </button>
+                </div>
               </div>
 
+              {fullSimScope === 'level' && levelFullSimulations.length === 0 && (
+                <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs font-semibold text-amber-950">
+                  Für {selectedLevel} + {selectedProvider.toUpperCase()} zeigen wir alle verfügbaren Komplett-Simulationen. Wähle „Alle 3 Anbieter“ oder nutze die Format-Karten unten.
+                </div>
+              )}
+
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-                {FLAGSHIP_FULL_SIMULATIONS.map((sim) => {
+                {displayedFullSimulations.map((sim) => {
                   const meta = PROVIDER_META[sim.provider];
                   const isHighlighted = sim.level === selectedLevel;
+                  const writingFocus = sim.sections
+                    .find((s) => s.skill === 'schreiben')
+                    ?.writingTasks?.[0]?.partLabel;
                   const skillChips: {
                     skill: ExamCenterSkill;
                     label: string;
@@ -541,6 +595,11 @@ export const ExamCenterScreen: React.FC<ExamCenterScreenProps> = ({
                             <p className="text-xs text-slate-600 mt-1 line-clamp-2">
                               {sim.theme}
                             </p>
+                            {writingFocus && (
+                              <p className="text-[11px] font-bold text-emerald-800 mt-2">
+                                Schreibfokus: {writingFocus}
+                              </p>
+                            )}
                           </div>
                         </div>
                       </div>

@@ -11,6 +11,9 @@ import { EXAMS_PRO_SET } from './examsProSet';
 import { EXAMS_FULL_SIM_A1_A2 } from './examsFullSimA1A2';
 import { EXAMS_FULL_SIM_B1_B2 } from './examsFullSimB1B2';
 import { EXAMS_FULL_SIM_C1_C2 } from './examsFullSimC1C2';
+import { EXAMS_FULL_SIM_A1_A2_EXTRA } from './examsFullSimA1A2Extra';
+import { EXAMS_FULL_SIM_B1_B2_EXTRA } from './examsFullSimB1B2Extra';
+import { EXAMS_FULL_SIM_TELC_B2_EXTRA } from './examsFullSimTelcB2Extra';
 import { getFormatById } from './formatsCatalog';
 
 export const FLAGSHIP_FULL_SIMULATIONS: ExamCenterModelExam[] = [
@@ -19,8 +22,15 @@ export const FLAGSHIP_FULL_SIMULATIONS: ExamCenterModelExam[] = [
   ...EXAMS_FULL_SIM_C1_C2,
 ];
 
-export const BUILT_IN_EXAMS: ExamCenterModelExam[] = [
+export const ALL_FULL_SIMULATIONS: ExamCenterModelExam[] = [
   ...FLAGSHIP_FULL_SIMULATIONS,
+  ...EXAMS_FULL_SIM_A1_A2_EXTRA,
+  ...EXAMS_FULL_SIM_B1_B2_EXTRA,
+  ...EXAMS_FULL_SIM_TELC_B2_EXTRA,
+];
+
+export const BUILT_IN_EXAMS: ExamCenterModelExam[] = [
+  ...ALL_FULL_SIMULATIONS,
   ...EXAMS_A1_A2,
   ...EXAMS_B1_B2,
   ...EXAMS_C1_C2,
