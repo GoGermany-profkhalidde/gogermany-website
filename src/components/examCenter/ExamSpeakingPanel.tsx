@@ -84,19 +84,69 @@ export const ExamSpeakingPanel: React.FC<ExamSpeakingPanelProps> = ({
   const [evaluating, setEvaluating] = useState(false);
   const [feedback, setFeedback] = useState<SpeakingFeedback | null>(null);
   const [showArabic, setShowArabic] = useState(false);
-  const [showSample, setShowSample] = useState(false);
+  const [showSample, setShowSample] = useState(true);
+  const [isPlayingSample, setIsPlayingSample] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
+  const sampleCancelRef = useRef(false);
   const fontClasses = getFontScaleClasses(fontSizeScale);
   const canViewHelps = mode === 'training' || isSubmitted;
 
   useEffect(() => {
+    sampleCancelRef.current = true;
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    setIsPlayingSample(false);
     setDialogue([{ role: 'examiner', text: phase.examinerOpening }]);
     setFeedback(null);
     setErrorMsg(null);
+    return () => {
+      sampleCancelRef.current = true;
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
   }, [phase.phaseNumber, phase.examinerOpening]);
+
+  const handleTogglePlaySampleDialogue = () => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    if (isPlayingSample) {
+      sampleCancelRef.current = true;
+      window.speechSynthesis.cancel();
+      setIsPlayingSample(false);
+      return;
+    }
+
+    const turns =
+      phase.sampleDialogue && phase.sampleDialogue.length > 0
+        ? phase.sampleDialogue
+        : [{ speaker: 'Musterantwort', text: phase.sampleAnswer }];
+
+    window.speechSynthesis.cancel();
+    sampleCancelRef.current = false;
+    setIsPlayingSample(true);
+
+    const speakStep = (idx: number) => {
+      if (sampleCancelRef.current || idx >= turns.length) {
+        setIsPlayingSample(false);
+        return;
+      }
+      const utter = new SpeechSynthesisUtterance(turns[idx].text);
+      utter.lang = 'de-DE';
+      utter.rate = 0.94;
+      utter.pitch = idx % 2 === 0 ? 1.0 : 1.08;
+      utter.onend = () => {
+        if (!sampleCancelRef.current) speakStep(idx + 1);
+      };
+      utter.onerror = () => setIsPlayingSample(false);
+      window.speechSynthesis.speak(utter);
+    };
+
+    speakStep(0);
+  };
 
   const playBase64Audio = (base64: string, mimeType: string) => {
     try {
@@ -230,7 +280,7 @@ export const ExamSpeakingPanel: React.FC<ExamSpeakingPanelProps> = ({
 
   return (
     <div className="space-y-6">
-      {/* Phase Selector & Instructions */}
+      {/* Phase Selector & Authentic Prüfungskarten (Teil 1, 2, 3) */}
       <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
         <div className="px-5 py-4 sm:px-7 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -246,69 +296,128 @@ export const ExamSpeakingPanel: React.FC<ExamSpeakingPanelProps> = ({
                 key={p.phaseNumber}
                 type="button"
                 onClick={() => setActivePhaseIdx(idx)}
-                className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition cursor-pointer ${
+                className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition cursor-pointer whitespace-nowrap ${
                   idx === activePhaseIdx
                     ? 'bg-[#0B1426] text-white border-[#0B1426]'
                     : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
                 }`}
               >
-                Phase {p.phaseNumber}: {p.durationMinutes} Min.
+                Teil {p.phaseNumber} ({p.durationMinutes} Min.)
               </button>
             ))}
           </div>
         </div>
 
+        {/* Active Prüfungskarte */}
         <div className={`p-5 sm:px-7 space-y-4 ${fontClasses.optionText}`}>
-          <h4 className="font-bold text-[#0B1426] text-lg">{phase.title}</h4>
-          <p className="text-slate-800">{phase.description}</p>
-          <div className="flex flex-wrap gap-2">
-            {phase.prompts.map((pr, idx) => (
-              <span
-                key={idx}
-                className="text-sm font-medium bg-slate-100 text-slate-800 border border-slate-200 px-3 py-1.5 rounded-lg"
-              >
-                {idx + 1}. {pr}
+          <div className="rounded-xl border-2 border-[#0B1426]/15 bg-slate-50/70 p-4 sm:p-5 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs font-extrabold uppercase tracking-wider text-[#C81E1E]">
+                Prüfungskarte · Teil {phase.phaseNumber}
+              </p>
+              <span className="text-xs font-bold text-slate-600 tabular-nums">
+                Richtzeit: ca. {phase.durationMinutes} Minuten
               </span>
-            ))}
+            </div>
+            <h4 className="font-bold text-[#0B1426] text-lg">{phase.title}</h4>
+            <p className="text-slate-800">{phase.description}</p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+              {phase.prompts.map((pr, idx) => (
+                <div
+                  key={idx}
+                  className="text-sm font-medium bg-white text-slate-900 border border-slate-200 px-3.5 py-2.5 rounded-lg flex items-start gap-2"
+                >
+                  <span className="w-5 h-5 rounded-full bg-[#0B1426] text-white text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">
+                    {idx + 1}
+                  </span>
+                  <span>{pr}</span>
+                </div>
+              ))}
+            </div>
           </div>
 
           {canViewHelps && (
-            <div className="pt-2 flex flex-wrap gap-2.5">
+            <div className="pt-1 flex flex-wrap gap-2.5">
               <button
                 type="button"
                 onClick={() => setShowSample((v) => !v)}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-white border border-slate-300 text-slate-800 hover:bg-slate-50 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-white border border-slate-300 text-slate-800 hover:bg-slate-50 cursor-pointer whitespace-nowrap"
               >
                 <BookOpen className="w-4 h-4 text-emerald-700" />
-                {showSample ? 'Musterantwort & Redemittel ausblenden' : 'Musterantwort & Redemittel anzeigen'}
+                {showSample
+                  ? 'Beispieldialog & Redemittel ausblenden'
+                  : 'Beispieldialog & Redemittel anzeigen'}
+              </button>
+              <button
+                type="button"
+                onClick={handleTogglePlaySampleDialogue}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-[#0B1426] text-white hover:bg-slate-800 cursor-pointer whitespace-nowrap"
+              >
+                <Volume2 className="w-4 h-4 text-amber-300" />
+                {isPlayingSample ? 'Wiedergabe stoppen' : 'Beispieldialog anhören (de-DE)'}
               </button>
               <button
                 type="button"
                 onClick={() => setShowArabic((v) => !v)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-white border border-slate-300 text-[#0B1426] hover:bg-slate-50 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-white border border-slate-300 text-[#0B1426] hover:bg-slate-50 cursor-pointer whitespace-nowrap"
               >
                 <Languages className="w-4 h-4" />
-                {showArabic ? 'Arabisch ausblenden' : 'Erklärung auf Arabisch anzeigen'}
+                {showArabic ? 'Arabisch ausblenden' : 'Kriterien auf Arabisch'}
               </button>
             </div>
           )}
 
           {canViewHelps && showSample && (
-            <div className="mt-3 p-4 rounded-xl bg-emerald-50/70 border border-emerald-200 space-y-3">
-              <div>
-                <p className="text-xs font-bold uppercase text-emerald-900 mb-1">Musterantwort</p>
-                <p className="text-slate-900">{phase.sampleAnswer}</p>
-              </div>
-              <div>
-                <p className="text-xs font-bold uppercase text-emerald-900 mb-1.5">Nützliche Redemittel</p>
-                <div className="flex flex-wrap gap-2">
-                  {phase.redemittel.map((r, i) => (
-                    <span key={i} className="text-xs font-semibold bg-white border border-emerald-300 text-emerald-950 px-2.5 py-1 rounded-md">
-                      {r}
-                    </span>
-                  ))}
+            <div className="mt-2 p-4 sm:p-5 rounded-xl bg-emerald-50/70 border border-emerald-200 space-y-4">
+              {phase.sampleDialogue && phase.sampleDialogue.length > 0 ? (
+                <div className="space-y-2.5">
+                  <p className="text-xs font-extrabold uppercase tracking-wider text-emerald-900">
+                    Realistischer Beispieldialog (Teil {phase.phaseNumber})
+                  </p>
+                  <div className="space-y-2">
+                    {phase.sampleDialogue.map((turn, idx) => (
+                      <div
+                        key={idx}
+                        className="rounded-xl bg-white border border-emerald-200 px-3.5 py-2.5 text-sm text-slate-900"
+                      >
+                        <strong className="text-[#0B1426]">{turn.speaker}:</strong> {turn.text}
+                      </div>
+                    ))}
+                  </div>
                 </div>
+              ) : (
+                <div>
+                  <p className="text-xs font-bold uppercase text-emerald-900 mb-1">Musterantwort</p>
+                  <p className="text-slate-900">{phase.sampleAnswer}</p>
+                </div>
+              )}
+
+              <div>
+                <p className="text-xs font-extrabold uppercase tracking-wider text-emerald-900 mb-2">
+                  Prüfungs-Redemittel für Teil {phase.phaseNumber}
+                </p>
+                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {phase.redemittel.map((r, i) => (
+                    <li
+                      key={i}
+                      className="text-xs sm:text-sm font-medium bg-white border border-emerald-200 text-emerald-950 px-3 py-2 rounded-lg"
+                    >
+                      „{r}“
+                    </li>
+                  ))}
+                </ul>
               </div>
+
+              {showArabic && task.criteriaNotesAr.length > 0 && (
+                <div dir="rtl" className="p-3.5 rounded-xl bg-sky-50 border border-sky-200 space-y-1">
+                  <p className="text-xs font-bold text-sky-900">معايير تقييم المحادثة الرسمية:</p>
+                  <ul className="list-disc pr-5 text-xs sm:text-sm text-sky-950 space-y-1">
+                    {task.criteriaNotesAr.map((note, idx) => (
+                      <li key={idx}>{note}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </div>
           )}
         </div>

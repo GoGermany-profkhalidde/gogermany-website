@@ -6,6 +6,8 @@ import {
   ChevronRight,
   Headphones,
   Layers,
+  Mic,
+  PenTool,
   RotateCcw,
 } from 'lucide-react';
 import type {
@@ -15,13 +17,15 @@ import type {
   FontSizeScale,
   TextHighlight,
 } from '../../types/examCenter';
-import { PROVIDER_META } from '../../data/examCenter/formatsCatalog';
+import { getFormatById, PROVIDER_META } from '../../data/examCenter/formatsCatalog';
 import { buildExamSkillDrillItems } from '../../utils/learningProEngine';
 import { ExamListeningAudioPlayer } from './ExamListeningAudioPlayer';
 import { HighlightableReadingPassage } from './HighlightableReadingPassage';
 import { PedagogicalExplanationCard } from './PedagogicalExplanationCard';
+import { ExamWritingPanel } from './ExamWritingPanel';
+import { ExamSpeakingPanel } from './ExamSpeakingPanel';
 
-type DrillSkill = 'lesen' | 'sprachbausteine' | 'hoeren';
+type DrillSkill = 'lesen' | 'sprachbausteine' | 'hoeren' | 'schreiben' | 'sprechen';
 
 interface ExamSkillDrillViewProps {
   allExams: ExamCenterModelExam[];
@@ -47,14 +51,63 @@ export const ExamSkillDrillView: React.FC<ExamSkillDrillViewProps> = ({
   const [selectedChoice, setSelectedChoice] = useState<string | null>(null);
   const [isChecked, setIsChecked] = useState(false);
   const [highlights, setHighlights] = useState<TextHighlight[]>([]);
+  const [writingDrafts, setWritingDrafts] = useState<Record<string, string>>({});
   const [sessionScore, setSessionScore] = useState<{ correct: number; answered: number }>({
     correct: 0,
     answered: 0,
   });
 
+  const objectiveSkill =
+    activeSkill === 'lesen' || activeSkill === 'sprachbausteine' || activeSkill === 'hoeren'
+      ? activeSkill
+      : null;
+
   const drillItems = useMemo(
-    () => buildExamSkillDrillItems(allExams, selectedLevel, selectedProvider, activeSkill),
-    [allExams, selectedLevel, selectedProvider, activeSkill]
+    () =>
+      objectiveSkill
+        ? buildExamSkillDrillItems(allExams, selectedLevel, selectedProvider, objectiveSkill)
+        : [],
+    [allExams, selectedLevel, selectedProvider, objectiveSkill]
+  );
+
+  const filteredExams = useMemo(
+    () =>
+      allExams.filter(
+        (ex) =>
+          ex.level === selectedLevel &&
+          (selectedProvider === 'all' || ex.provider === selectedProvider)
+      ),
+    [allExams, selectedLevel, selectedProvider]
+  );
+
+  const writingDrillItems = useMemo(
+    () =>
+      filteredExams.flatMap((ex) =>
+        ex.sections
+          .filter((s) => s.skill === 'schreiben')
+          .flatMap((s) =>
+            (s.writingTasks || []).map((task) => ({
+              exam: ex,
+              sectionTitle: s.title,
+              task,
+            }))
+          )
+      ),
+    [filteredExams]
+  );
+
+  const speakingDrillItems = useMemo(
+    () =>
+      filteredExams.flatMap((ex) =>
+        ex.sections
+          .filter((s) => s.skill === 'sprechen' && Boolean(s.speakingTask))
+          .map((s) => ({
+            exam: ex,
+            sectionTitle: s.title,
+            task: s.speakingTask!,
+          }))
+      ),
+    [filteredExams]
   );
 
   // Also check if Sprachbausteine exists for telc on this level when another provider is filtered
@@ -65,6 +118,12 @@ export const ExamSkillDrillView: React.FC<ExamSkillDrillViewProps> = ({
 
   const safeIdx = drillItems.length > 0 ? currentIndex % drillItems.length : 0;
   const currentDrill = drillItems[safeIdx];
+  const safeWritingIdx =
+    writingDrillItems.length > 0 ? currentIndex % writingDrillItems.length : 0;
+  const currentWritingDrill = writingDrillItems[safeWritingIdx];
+  const safeSpeakingIdx =
+    speakingDrillItems.length > 0 ? currentIndex % speakingDrillItems.length : 0;
+  const currentSpeakingDrill = speakingDrillItems[safeSpeakingIdx];
 
   const handleResetQuestionState = (nextIndex: number) => {
     setCurrentIndex(nextIndex);
@@ -103,10 +162,10 @@ export const ExamSkillDrillView: React.FC<ExamSkillDrillViewProps> = ({
               Gezieltes Prüfungsteil-Training · Sofort-Feedback &amp; 10-Punkte-Erklärung
             </p>
             <h2 className="text-xl sm:text-2xl font-extrabold text-[#0B1426] mt-0.5">
-              Einzelne Fertigkeiten gezielt trainieren (Lesen · Sprachbausteine · Hören)
+              Einzeltraining nach Prüfungsteil (Lesen · Sprachbausteine · Hören · Schreiben · Sprechen)
             </h2>
             <p className="text-sm text-slate-600 mt-1">
-              Trainiere echte Originalformat-Aufgaben aus allen {allExams.length} GoGermany-Modelltests ohne Zeitdruck — mit Textmarker, Hör-Transkript und zweisprachiger DE/AR-Erklärung nach jeder Frage.
+              Trainiere echte Originalformat-Aufgaben aus allen {allExams.length} GoGermany-Modelltests ohne Zeitdruck — mit Textmarker, deutscher Sprachausgabe, Checklisten, Redemitteln und mehrsprachigen Erklärungen.
             </p>
           </div>
 
@@ -122,13 +181,15 @@ export const ExamSkillDrillView: React.FC<ExamSkillDrillViewProps> = ({
         </div>
 
         {/* Filter Row: Skill + Level + Provider */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 pt-3 border-t border-slate-100">
-          <div className="lg:col-span-5 flex flex-wrap gap-2">
+        <div className="space-y-3 pt-3 border-t border-slate-100">
+          <div className="flex flex-wrap gap-2">
             {(
               [
                 { id: 'lesen', label: 'Lesen', icon: BookOpen },
-                { id: 'sprachbausteine', label: 'Sprachbausteine (telc)', icon: Layers },
+                { id: 'sprachbausteine', label: 'Sprachbausteine', icon: Layers },
                 { id: 'hoeren', label: 'Hören', icon: Headphones },
+                { id: 'schreiben', label: 'Schreiben', icon: PenTool },
+                { id: 'sprechen', label: 'Sprechen', icon: Mic },
               ] as const
             ).map((s) => {
               const Icon = s.icon;
@@ -139,7 +200,7 @@ export const ExamSkillDrillView: React.FC<ExamSkillDrillViewProps> = ({
                   type="button"
                   data-testid={`drill-skill-${s.id}`}
                   onClick={() => handleSwitchSkill(s.id)}
-                  className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-extrabold border transition cursor-pointer ${
+                  className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-extrabold border transition cursor-pointer whitespace-nowrap shrink-0 ${
                     active
                       ? 'bg-[#0B1426] text-white border-[#0B1426]'
                       : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
@@ -152,7 +213,8 @@ export const ExamSkillDrillView: React.FC<ExamSkillDrillViewProps> = ({
             })}
           </div>
 
-          <div className="lg:col-span-4 flex flex-wrap items-center gap-1.5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-1.5">
             {LEVELS.map((lvl) => (
               <button
                 key={lvl}
@@ -172,30 +234,177 @@ export const ExamSkillDrillView: React.FC<ExamSkillDrillViewProps> = ({
             ))}
           </div>
 
-          <div className="lg:col-span-3 flex flex-wrap items-center gap-1.5 lg:justify-end">
-            {(['all', 'goethe', 'telc', 'oesd'] as const).map((prov) => (
-              <button
-                key={prov}
-                type="button"
-                onClick={() => {
-                  onSelectProvider(prov);
-                  handleResetQuestionState(0);
-                }}
-                className={`rounded-lg px-2.5 py-1.5 text-xs font-bold border transition cursor-pointer ${
-                  selectedProvider === prov
-                    ? 'bg-[#0B1426] text-white border-[#0B1426]'
-                    : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
-                }`}
-              >
-                {prov === 'all' ? 'Alle' : PROVIDER_META[prov].shortName}
-              </button>
-            ))}
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(['all', 'goethe', 'telc', 'oesd'] as const).map((prov) => (
+                <button
+                  key={prov}
+                  type="button"
+                  onClick={() => {
+                    onSelectProvider(prov);
+                    handleResetQuestionState(0);
+                  }}
+                  className={`rounded-lg px-2.5 py-1.5 text-xs font-bold border transition cursor-pointer whitespace-nowrap shrink-0 ${
+                    selectedProvider === prov
+                      ? 'bg-[#0B1426] text-white border-[#0B1426]'
+                      : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                  }`}
+                >
+                  {prov === 'all' ? 'Alle' : PROVIDER_META[prov].shortName}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       </section>
 
-      {/* Empty State / Provider Guidance */}
-      {drillItems.length === 0 ? (
+      {/* SCHREIBEN Einzeltraining */}
+      {activeSkill === 'schreiben' ? (
+        currentWritingDrill ? (
+          <div className="space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3">
+              <div className="text-xs text-slate-700">
+                <span className="font-extrabold text-[#0B1426] tabular-nums">
+                  Schreibaufgabe {safeWritingIdx + 1} von {writingDrillItems.length}
+                </span>{' '}
+                · {PROVIDER_META[currentWritingDrill.exam.provider].name} ·{' '}
+                {currentWritingDrill.exam.title} ·{' '}
+                <span className="font-semibold">{currentWritingDrill.sectionTitle}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    handleResetQuestionState(
+                      (safeWritingIdx - 1 + writingDrillItems.length) % writingDrillItems.length
+                    )
+                  }
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100 cursor-pointer"
+                >
+                  <ChevronLeft className="h-3.5 w-3.5" />
+                  Zurück
+                </button>
+                <button
+                  type="button"
+                  data-testid="drill-next-btn"
+                  onClick={() =>
+                    handleResetQuestionState((safeWritingIdx + 1) % writingDrillItems.length)
+                  }
+                  className="inline-flex items-center gap-1 rounded-lg bg-[#0B1426] px-3 py-1.5 text-xs font-bold text-white hover:bg-slate-800 cursor-pointer"
+                >
+                  Nächste Aufgabe
+                  <ChevronRight className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </div>
+
+            <ExamWritingPanel
+              task={currentWritingDrill.task}
+              level={currentWritingDrill.exam.level}
+              provider={currentWritingDrill.exam.provider}
+              formatName={
+                getFormatById(currentWritingDrill.exam.formatId)?.officialName ||
+                currentWritingDrill.exam.title
+              }
+              mode="training"
+              isSubmitted={false}
+              fontSizeScale={fontSizeScale}
+              value={writingDrafts[currentWritingDrill.task.id] || ''}
+              onChange={(txt) =>
+                setWritingDrafts((prev) => ({
+                  ...prev,
+                  [currentWritingDrill.task.id]: txt,
+                }))
+              }
+            />
+          </div>
+        ) : (
+          <section className="rounded-2xl border border-slate-200 bg-white p-8 text-center space-y-3">
+            <p className="text-base font-extrabold text-[#0B1426]">
+              Für diesen Filter wurden keine Schreibaufgaben gefunden.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                onSelectProvider('all');
+                handleResetQuestionState(0);
+              }}
+              className="rounded-xl bg-[#0B1426] px-4 py-2.5 text-xs font-extrabold text-white hover:bg-slate-800 cursor-pointer"
+            >
+              Alle 3 Anbieter für {selectedLevel} anzeigen
+            </button>
+          </section>
+        )
+      ) : activeSkill === 'sprechen' ? (
+        currentSpeakingDrill ? (
+          <div className="space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3">
+              <div className="text-xs text-slate-700">
+                <span className="font-extrabold text-[#0B1426] tabular-nums">
+                  Sprechprüfung {safeSpeakingIdx + 1} von {speakingDrillItems.length}
+                </span>{' '}
+                · {PROVIDER_META[currentSpeakingDrill.exam.provider].name} ·{' '}
+                {currentSpeakingDrill.exam.title} ·{' '}
+                <span className="font-semibold">{currentSpeakingDrill.sectionTitle}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    handleResetQuestionState(
+                      (safeSpeakingIdx - 1 + speakingDrillItems.length) %
+                        speakingDrillItems.length
+                    )
+                  }
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100 cursor-pointer"
+                >
+                  <ChevronLeft className="h-3.5 w-3.5" />
+                  Zurück
+                </button>
+                <button
+                  type="button"
+                  data-testid="drill-next-btn"
+                  onClick={() =>
+                    handleResetQuestionState((safeSpeakingIdx + 1) % speakingDrillItems.length)
+                  }
+                  className="inline-flex items-center gap-1 rounded-lg bg-[#0B1426] px-3 py-1.5 text-xs font-bold text-white hover:bg-slate-800 cursor-pointer"
+                >
+                  Nächste Prüfung
+                  <ChevronRight className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </div>
+
+            <ExamSpeakingPanel
+              task={currentSpeakingDrill.task}
+              level={currentSpeakingDrill.exam.level}
+              provider={currentSpeakingDrill.exam.provider}
+              formatName={
+                getFormatById(currentSpeakingDrill.exam.formatId)?.officialName ||
+                currentSpeakingDrill.exam.title
+              }
+              mode="training"
+              isSubmitted={false}
+              fontSizeScale={fontSizeScale}
+            />
+          </div>
+        ) : (
+          <section className="rounded-2xl border border-slate-200 bg-white p-8 text-center space-y-3">
+            <p className="text-base font-extrabold text-[#0B1426]">
+              Für diesen Filter wurden keine Sprechaufgaben gefunden.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                onSelectProvider('all');
+                handleResetQuestionState(0);
+              }}
+              className="rounded-xl bg-[#0B1426] px-4 py-2.5 text-xs font-extrabold text-white hover:bg-slate-800 cursor-pointer"
+            >
+              Alle 3 Anbieter für {selectedLevel} anzeigen
+            </button>
+          </section>
+        )
+      ) : drillItems.length === 0 ? (
         <section className="rounded-2xl border border-slate-200 bg-white p-8 text-center space-y-3">
           <p className="text-base font-extrabold text-[#0B1426]">
             {activeSkill === 'sprachbausteine'

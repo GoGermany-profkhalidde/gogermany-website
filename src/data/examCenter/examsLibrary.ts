@@ -8,9 +8,19 @@ import { EXAMS_B1_B2 } from './examsB1B2';
 import { EXAMS_C1_C2 } from './examsC1C2';
 import { EXAMS_MORE_MODELS } from './examsMoreModels';
 import { EXAMS_PRO_SET } from './examsProSet';
+import { EXAMS_FULL_SIM_A1_A2 } from './examsFullSimA1A2';
+import { EXAMS_FULL_SIM_B1_B2 } from './examsFullSimB1B2';
+import { EXAMS_FULL_SIM_C1_C2 } from './examsFullSimC1C2';
 import { getFormatById } from './formatsCatalog';
 
+export const FLAGSHIP_FULL_SIMULATIONS: ExamCenterModelExam[] = [
+  ...EXAMS_FULL_SIM_A1_A2,
+  ...EXAMS_FULL_SIM_B1_B2,
+  ...EXAMS_FULL_SIM_C1_C2,
+];
+
 export const BUILT_IN_EXAMS: ExamCenterModelExam[] = [
+  ...FLAGSHIP_FULL_SIMULATIONS,
   ...EXAMS_A1_A2,
   ...EXAMS_B1_B2,
   ...EXAMS_C1_C2,

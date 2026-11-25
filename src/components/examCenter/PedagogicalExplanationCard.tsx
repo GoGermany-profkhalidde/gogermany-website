@@ -10,6 +10,7 @@ import {
   Quote,
 } from 'lucide-react';
 import type { ExamCenterQuestion, FontSizeScale } from '../../types/examCenter';
+import { resolveMultilingualTrapNote } from '../../utils/examCenterEngine';
 import { getFontScaleClasses } from '../../utils/examCenterStorage';
 
 interface PedagogicalExplanationCardProps {
@@ -18,12 +19,14 @@ interface PedagogicalExplanationCardProps {
   fontSizeScale: FontSizeScale;
 }
 
+type SupportLang = 'de' | 'ar' | 'fr' | 'darija';
+
 export const PedagogicalExplanationCard: React.FC<PedagogicalExplanationCardProps> = ({
   question,
   studentAnswerKey,
   fontSizeScale,
 }) => {
-  const [showArabic, setShowArabic] = useState(false);
+  const [supportLang, setSupportLang] = useState<SupportLang>('de');
   const fontClasses = getFontScaleClasses(fontSizeScale);
 
   const isCorrect = Boolean(
@@ -39,6 +42,8 @@ export const PedagogicalExplanationCard: React.FC<PedagogicalExplanationCardProp
   );
 
   const expl = question.explanation;
+  const multilingualTraps = resolveMultilingualTrapNote(question);
+  const showArabic = supportLang === 'ar';
 
   return (
     <div
@@ -46,7 +51,7 @@ export const PedagogicalExplanationCard: React.FC<PedagogicalExplanationCardProp
         isCorrect ? 'border-emerald-300 bg-emerald-50/40' : 'border-rose-300 bg-rose-50/40'
       }`}
     >
-      {/* Top Verdict Banner + Arabic Explanation Toggle */}
+      {/* Top Verdict Banner + Multilingual Support Selector (DE | العربية | Français | الدارجة) */}
       <div
         className={`px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 border-b ${
           isCorrect
@@ -60,25 +65,66 @@ export const PedagogicalExplanationCard: React.FC<PedagogicalExplanationCardProp
           ) : (
             <XCircle className="w-5 h-5 text-rose-700 shrink-0" />
           )}
-          <span>
+          <span className="tabular-nums">
             Aufgabe {question.number}: {isCorrect ? 'Richtig gelöst' : 'Leider falsch'}{' '}
             ({isCorrect ? question.points : 0}/{question.points} Punkte)
           </span>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setShowArabic((prev) => !prev)}
-          className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-bold border transition cursor-pointer ${
-            showArabic
-              ? 'bg-[#0B1426] text-white border-[#0B1426]'
-              : 'bg-white text-[#0B1426] border-slate-300 hover:bg-slate-50'
-          }`}
+        <div
+          className="inline-flex flex-wrap items-center gap-1 bg-white/90 rounded-xl p-1 border border-slate-300"
+          role="group"
+          aria-label="Erklärungssprache wählen"
         >
-          <Languages className="w-4 h-4" />
-          {showArabic ? 'Arabische Erklärung ausblenden' : 'Erklärung auf Arabisch anzeigen'}
-        </button>
+          <Languages className="w-3.5 h-3.5 text-slate-600 ml-1.5 mr-0.5 shrink-0" />
+          {(
+            [
+              { id: 'de', label: 'Deutsch' },
+              { id: 'ar', label: 'العربية' },
+              { id: 'fr', label: 'Français' },
+              { id: 'darija', label: 'الدارجة' },
+            ] as const
+          ).map((lang) => (
+            <button
+              key={lang.id}
+              type="button"
+              onClick={() => setSupportLang(lang.id)}
+              className={`px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer whitespace-nowrap ${
+                supportLang === lang.id
+                  ? 'bg-[#0B1426] text-white'
+                  : 'text-slate-700 hover:bg-slate-100'
+              }`}
+            >
+              {lang.label}
+            </button>
+          ))}
+        </div>
       </div>
+
+      {/* Dedicated Multilingual Grammar/Vocab Trap Banner when Français or Darija is active */}
+      {(supportLang === 'fr' || supportLang === 'darija') && (
+        <div className="px-5 sm:px-6 py-4 bg-amber-50/90 border-b border-amber-200">
+          {supportLang === 'fr' ? (
+            <div className="space-y-1">
+              <p className="text-xs font-extrabold uppercase tracking-wider text-amber-900">
+                Explication rapide · Piège de grammaire / vocabulaire (Français)
+              </p>
+              <p className="text-sm sm:text-base font-medium text-slate-900 leading-relaxed">
+                {multilingualTraps.fr}
+              </p>
+            </div>
+          ) : (
+            <div dir="rtl" className="space-y-1">
+              <p className="text-xs font-extrabold text-amber-900">
+                شرح مختصر بالدارجة المغربية · رد البال من فخ القواعد والمفردات
+              </p>
+              <p className="text-sm sm:text-base font-semibold text-slate-900 leading-relaxed">
+                {multilingualTraps.darija}
+              </p>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* 10-Point Structured Pedagogical Breakdown */}
       <div className={`p-5 sm:p-6 space-y-4 bg-white ${fontClasses.optionText}`}>
@@ -126,7 +172,10 @@ export const PedagogicalExplanationCard: React.FC<PedagogicalExplanationCardProp
           </p>
           <p className="text-slate-900">{expl.reasonCorrectDe}</p>
           {showArabic && (
-            <p dir="rtl" className="text-slate-800 bg-emerald-50/70 p-3 rounded-lg border border-emerald-200 leading-relaxed">
+            <p
+              dir="rtl"
+              className="text-slate-800 bg-emerald-50/70 p-3 rounded-lg border border-emerald-200 leading-relaxed"
+            >
               {expl.reasonCorrectAr}
             </p>
           )}
@@ -140,7 +189,10 @@ export const PedagogicalExplanationCard: React.FC<PedagogicalExplanationCardProp
           </p>
           <p className="text-slate-900">{expl.whyOthersWrongDe}</p>
           {showArabic && (
-            <p dir="rtl" className="text-slate-800 bg-rose-50/70 p-3 rounded-lg border border-rose-200 leading-relaxed">
+            <p
+              dir="rtl"
+              className="text-slate-800 bg-rose-50/70 p-3 rounded-lg border border-rose-200 leading-relaxed"
+            >
               {expl.whyOthersWrongAr}
             </p>
           )}
@@ -164,7 +216,7 @@ export const PedagogicalExplanationCard: React.FC<PedagogicalExplanationCardProp
           <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
             <p className="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
               <BookOpen className="w-4 h-4 text-sky-700" />
-              7. Wichtige & schwierige Wörter
+              7. Wichtige &amp; schwierige Wörter
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               {expl.difficultWords.map((item, idx) => (
@@ -174,7 +226,7 @@ export const PedagogicalExplanationCard: React.FC<PedagogicalExplanationCardProp
                 >
                   <span className="font-bold text-[#0B1426]">{item.word}</span>
                   <span className="text-sm text-slate-700">{item.de}</span>
-                  {showArabic && (
+                  {(showArabic || supportLang === 'darija') && (
                     <span dir="rtl" className="text-sm font-semibold text-sky-900">
                       {item.ar}
                     </span>

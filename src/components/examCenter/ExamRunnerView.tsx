@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   Clock,
@@ -16,6 +16,7 @@ import {
   PenTool,
   Mic,
   Puzzle,
+  AlertTriangle,
 } from 'lucide-react';
 import type {
   ExamCenterAttemptRecord,
@@ -47,6 +48,7 @@ interface ExamRunnerViewProps {
   exam: ExamCenterModelExam;
   format: ExamFormatDefinition;
   mode: ExamCenterMode;
+  initialSkill?: ExamCenterSkill;
   fontSizeScale: FontSizeScale;
   onFontSizeChange: (scale: FontSizeScale) => void;
   bookmarks: SavedExamQuestionBookmark[];
@@ -76,6 +78,7 @@ export const ExamRunnerView: React.FC<ExamRunnerViewProps> = ({
   exam,
   format,
   mode,
+  initialSkill,
   fontSizeScale,
   onFontSizeChange,
   bookmarks,
@@ -85,9 +88,12 @@ export const ExamRunnerView: React.FC<ExamRunnerViewProps> = ({
   onAttemptSaved,
   onBack,
 }) => {
-  const [activeSkill, setActiveSkill] = useState<ExamCenterSkill>(
-    exam.sections[0]?.skill || 'lesen'
-  );
+  const [activeSkill, setActiveSkill] = useState<ExamCenterSkill>(() => {
+    if (initialSkill && exam.sections.some((s) => s.skill === initialSkill)) {
+      return initialSkill;
+    }
+    return exam.sections[0]?.skill || 'lesen';
+  });
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [writingDrafts, setWritingDrafts] = useState<Record<string, string>>({});
   const [writingAiScorePct, setWritingAiScorePct] = useState<number | null>(null);
@@ -97,7 +103,9 @@ export const ExamRunnerView: React.FC<ExamRunnerViewProps> = ({
   );
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [verdict, setVerdict] = useState<ExamEvaluationVerdict | null>(null);
-  const [onlyWrongFilter, setOnlyWrongFilter] = useState(false);
+  const [retryQuestionIds, setRetryQuestionIds] = useState<string[] | null>(null);
+  const [autoSubmittedOnTimeout, setAutoSubmittedOnTimeout] = useState(false);
+  const timeoutSubmittedRef = useRef(false);
   const [startedAtMs] = useState<number>(() => Date.now());
   const [remainingSeconds, setRemainingSeconds] = useState<number>(
     Math.max(10, exam.estimatedMinutes) * 60
@@ -166,6 +174,7 @@ export const ExamRunnerView: React.FC<ExamRunnerViewProps> = ({
     });
     setVerdict(evaluated);
     setIsSubmitted(true);
+    setRetryQuestionIds(null);
 
     const sectionScores: Record<ExamCenterSkill, number | null> = {
       lesen: null,
@@ -207,16 +216,43 @@ export const ExamRunnerView: React.FC<ExamRunnerViewProps> = ({
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const submitHandlerRef = useRef(handleSubmitExam);
+  submitHandlerRef.current = handleSubmitExam;
+
+  // Auto-submit once when exam timer reaches 00:00
+  useEffect(() => {
+    if (
+      mode === 'exam' &&
+      !isSubmitted &&
+      remainingSeconds === 0 &&
+      !timeoutSubmittedRef.current
+    ) {
+      timeoutSubmittedRef.current = true;
+      setAutoSubmittedOnTimeout(true);
+      submitHandlerRef.current();
+    }
+  }, [mode, isSubmitted, remainingSeconds]);
+
   const handleRetryWrongAnswers = () => {
     if (!verdict || verdict.wrongQuestionIds.length === 0) return;
+    const wrongIds = [...verdict.wrongQuestionIds];
     const nextAnswers = { ...answers };
-    for (const qId of verdict.wrongQuestionIds) {
+    for (const qId of wrongIds) {
       delete nextAnswers[qId];
     }
     setAnswers(nextAnswers);
+    setRetryQuestionIds(wrongIds);
     setIsSubmitted(false);
-    setOnlyWrongFilter(true);
     setVerdict(null);
+    setAutoSubmittedOnTimeout(false);
+    timeoutSubmittedRef.current = false;
+
+    const firstSectionWithWrong = exam.sections.find((sec) =>
+      (sec.questions || []).some((q) => wrongIds.includes(q.id))
+    );
+    if (firstSectionWithWrong) {
+      setActiveSkill(firstSectionWithWrong.skill);
+    }
   };
 
   const handleGenerateExtra = async () => {
@@ -250,9 +286,18 @@ export const ExamRunnerView: React.FC<ExamRunnerViewProps> = ({
 
   const sectionQuestions = useMemo(() => {
     const list = activeSection?.questions || [];
-    if (!onlyWrongFilter) return list;
-    return list.filter((q) => answers[q.id] !== q.correctKey);
-  }, [activeSection, onlyWrongFilter, answers]);
+    if (!retryQuestionIds) return list;
+    const retrySet = new Set(retryQuestionIds);
+    return list.filter((q) => retrySet.has(q.id));
+  }, [activeSection, retryQuestionIds]);
+
+  const retrySections = useMemo(() => {
+    if (!retryQuestionIds) return [];
+    const retrySet = new Set(retryQuestionIds);
+    return exam.sections.filter((sec) =>
+      (sec.questions || []).some((q) => retrySet.has(q.id))
+    );
+  }, [exam.sections, retryQuestionIds]);
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] pb-16">
@@ -278,7 +323,9 @@ export const ExamRunnerView: React.FC<ExamRunnerViewProps> = ({
                   {providerMeta.shortName} · {exam.level}
                 </span>
                 <span className="text-[11px] font-bold uppercase tracking-wider text-slate-300">
-                  {mode === 'exam' ? 'Modus A · Realistische Prüfung' : 'Modus B · Trainingsmodus'}
+                  {mode === 'exam'
+                    ? 'Komplette Prüfungssimulation'
+                    : 'Einzeltraining · Ohne Zeitdruck'}
                 </span>
               </div>
               <h1 className="text-sm sm:text-base font-bold truncate mt-0.5">
@@ -300,7 +347,7 @@ export const ExamRunnerView: React.FC<ExamRunnerViewProps> = ({
                   key={fs.value}
                   type="button"
                   onClick={() => onFontSizeChange(fs.value)}
-                  className={`px-2 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer ${
+                  className={`px-2 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer whitespace-nowrap shrink-0 ${
                     fontSizeScale === fs.value
                       ? 'bg-amber-400 text-[#0B1426]'
                       : 'text-slate-200 hover:bg-white/10'
@@ -314,7 +361,8 @@ export const ExamRunnerView: React.FC<ExamRunnerViewProps> = ({
             {/* Countdown Timer in Exam Mode */}
             {mode === 'exam' && (
               <div
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-mono text-sm font-bold border ${
+                data-testid="exam-countdown-timer"
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-mono tabular-nums text-sm font-bold border whitespace-nowrap shrink-0 ${
                   remainingSeconds < 300
                     ? 'bg-rose-600/30 border-rose-400 text-rose-100'
                     : 'bg-white/10 border-white/20 text-white'
@@ -329,8 +377,9 @@ export const ExamRunnerView: React.FC<ExamRunnerViewProps> = ({
             {!isSubmitted && (
               <button
                 type="button"
+                data-testid="exam-submit-top-btn"
                 onClick={handleSubmitExam}
-                className="px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-[#C81E1E] hover:bg-red-700 text-white transition cursor-pointer"
+                className="px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-[#C81E1E] hover:bg-red-700 text-white transition cursor-pointer whitespace-nowrap shrink-0"
               >
                 Prüfung abgeben & auswerten
               </button>
@@ -343,31 +392,52 @@ export const ExamRunnerView: React.FC<ExamRunnerViewProps> = ({
         {/* Post-Submission Verdict Dashboard */}
         {isSubmitted && verdict && (
           <section
+            data-testid="exam-verdict-dashboard"
             className={`rounded-2xl border-2 overflow-hidden shadow-sm ${
               verdict.passed
                 ? 'border-emerald-400 bg-white'
                 : 'border-rose-300 bg-white'
             }`}
           >
+            {autoSubmittedOnTimeout && (
+              <div className="px-6 py-2.5 bg-amber-100 border-b border-amber-300 text-amber-950 text-xs font-bold flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 shrink-0 text-amber-700" />
+                <span>
+                  Zeit abgelaufen (00:00) – Ihre Prüfung wurde automatisch abgegeben und ausgewertet.
+                </span>
+              </div>
+            )}
+
             <div
               className={`px-6 py-5 flex flex-wrap items-center justify-between gap-4 ${
                 verdict.passed ? 'bg-emerald-900 text-white' : 'bg-rose-900 text-white'
               }`}
             >
-              <div className="space-y-1">
-                <p className="text-xs font-bold uppercase tracking-wider text-amber-300">
-                  Offizielle Auswertung nach {format.officialName}
-                </p>
-                <h2 className="text-2xl sm:text-3xl font-extrabold flex items-center gap-2.5">
+              <div className="space-y-1.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="text-xs font-bold uppercase tracking-wider text-amber-300">
+                    Offizielle Auswertung nach {format.officialName}
+                  </p>
+                  <span
+                    data-testid="exam-grade-badge"
+                    className="text-xs font-extrabold px-2.5 py-0.5 rounded-md bg-amber-400 text-[#0B1426]"
+                  >
+                    Note: {verdict.gradeLabelDe}
+                  </span>
+                  <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-white/15 text-white">
+                    Bestanden ab 60 %
+                  </span>
+                </div>
+                <h2 className="text-2xl sm:text-3xl font-extrabold flex items-center gap-2.5 tabular-nums">
                   <Award className="w-7 h-7 text-amber-300 shrink-0" />
                   {verdict.verdictLabelDe} ({verdict.overallPercentage} %)
                 </h2>
                 <p dir="rtl" className="text-sm text-white/90">
-                  {verdict.verdictLabelAr}
+                  {verdict.verdictLabelAr} · التقدير: {verdict.gradeLabelAr}
                 </p>
               </div>
 
-              <div className="flex flex-wrap gap-3 text-center">
+              <div className="flex flex-wrap gap-3 text-center tabular-nums">
                 <div className="px-4 py-2.5 rounded-xl bg-white/10 border border-white/20">
                   <p className="text-xs text-white/80">Punkte</p>
                   <p className="text-xl font-extrabold">
@@ -386,6 +456,29 @@ export const ExamRunnerView: React.FC<ExamRunnerViewProps> = ({
             </div>
 
             <div className="p-6 space-y-5">
+              {/* Visual Pass Threshold Bar (60%) */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between text-xs font-bold text-slate-700 tabular-nums">
+                  <span>Gesamtleistung: {verdict.overallPercentage} % ({verdict.gradeLabelDe})</span>
+                  <span className={verdict.passed ? 'text-emerald-700' : 'text-rose-700'}>
+                    Bestehensgrenze: 60 %
+                  </span>
+                </div>
+                <div className="relative h-3 rounded-full bg-slate-200 overflow-hidden">
+                  <div
+                    className={`h-full rounded-full transition-all ${
+                      verdict.passed ? 'bg-emerald-600' : 'bg-rose-600'
+                    }`}
+                    style={{ width: `${Math.min(100, Math.max(0, verdict.overallPercentage))}%` }}
+                  />
+                  <div
+                    className="absolute top-0 bottom-0 w-0.5 bg-[#0B1426]"
+                    style={{ left: '60%' }}
+                    title="Bestehensgrenze 60 %"
+                  />
+                </div>
+              </div>
+
               <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-800 space-y-1">
                 <p>
                   <strong>Angewendete Bestehensregel:</strong> {verdict.ruleAppliedDe}
@@ -408,10 +501,10 @@ export const ExamRunnerView: React.FC<ExamRunnerViewProps> = ({
                     <p className="text-xs font-bold uppercase text-slate-600">
                       {SKILL_META[s.skill].label}
                     </p>
-                    <p className="text-2xl font-extrabold text-[#0B1426] mt-1">
+                    <p className="text-2xl font-extrabold text-[#0B1426] mt-1 tabular-nums">
                       {s.percentage} %
                     </p>
-                    <p className="text-xs text-slate-600 mt-0.5">
+                    <p className="text-xs text-slate-600 mt-0.5 tabular-nums">
                       {s.earnedPoints}/{s.maxPoints} Pkt. · {s.passed ? 'Bestanden' : 'Unter 60 %'}
                     </p>
                   </div>
@@ -422,8 +515,9 @@ export const ExamRunnerView: React.FC<ExamRunnerViewProps> = ({
                 {verdict.wrongQuestionIds.length > 0 && (
                   <button
                     type="button"
+                    data-testid="exam-retry-wrong-btn"
                     onClick={handleRetryWrongAnswers}
-                    className="inline-flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-bold bg-[#0B1426] text-white hover:bg-slate-800 cursor-pointer"
+                    className="inline-flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-bold bg-[#0B1426] text-white hover:bg-slate-800 cursor-pointer whitespace-nowrap shrink-0"
                   >
                     <RotateCcw className="w-4 h-4 text-amber-300" />
                     Falsche Antworten wiederholen ({verdict.wrongQuestionIds.length})
@@ -434,7 +528,7 @@ export const ExamRunnerView: React.FC<ExamRunnerViewProps> = ({
                   type="button"
                   disabled={generatingExtra}
                   onClick={handleGenerateExtra}
-                  className="inline-flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-bold bg-amber-400 text-[#0B1426] hover:bg-amber-300 disabled:opacity-50 cursor-pointer"
+                  className="inline-flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-bold bg-amber-400 text-[#0B1426] hover:bg-amber-300 disabled:opacity-50 cursor-pointer whitespace-nowrap shrink-0"
                 >
                   {generatingExtra ? (
                     <Loader2 className="w-4 h-4 animate-spin" />
@@ -448,7 +542,31 @@ export const ExamRunnerView: React.FC<ExamRunnerViewProps> = ({
           </section>
         )}
 
-        {/* Section Tabs (Preserving Authentic Provider Sections — e.g. Sprachbausteine only on telc/ÖSD C1) */}
+        {/* Active Wrong-Only Retry Banner */}
+        {retryQuestionIds && !isSubmitted && (
+          <div
+            data-testid="exam-retry-banner"
+            className="rounded-2xl border-2 border-amber-400 bg-amber-50 px-5 py-3.5 flex flex-wrap items-center justify-between gap-3"
+          >
+            <div className="text-sm text-amber-950">
+              <p className="font-extrabold">
+                Wiederholungsmodus aktiv · {retryQuestionIds.length} falsche Aufgaben gezielt neu lösen
+              </p>
+              <p className="text-xs text-amber-900 mt-0.5">
+                Deine ausgewählten Antworten bleiben sichtbar, bis du die Prüfung erneut abgibst und auswertest.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setRetryQuestionIds(null)}
+              className="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-white border border-amber-400 text-amber-950 hover:bg-amber-100 transition cursor-pointer whitespace-nowrap shrink-0"
+            >
+              Alle Aufgaben zeigen
+            </button>
+          </div>
+        )}
+
+        {/* Section Tabs */}
         <div className="bg-white border border-slate-200 rounded-2xl p-2.5 shadow-xs flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap gap-1.5">
             {exam.sections.map((sec) => {
@@ -462,8 +580,9 @@ export const ExamRunnerView: React.FC<ExamRunnerViewProps> = ({
                 <button
                   key={sec.id}
                   type="button"
+                  data-testid={`exam-section-tab-${sec.skill}`}
                   onClick={() => setActiveSkill(sec.skill)}
-                  className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition cursor-pointer ${
+                  className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition cursor-pointer whitespace-nowrap shrink-0 ${
                     isActive
                       ? 'bg-[#0B1426] text-white shadow-xs'
                       : 'text-slate-700 hover:bg-slate-100'
@@ -473,7 +592,7 @@ export const ExamRunnerView: React.FC<ExamRunnerViewProps> = ({
                   <span>{SKILL_META[sec.skill].label}</span>
                   {secQCount > 0 && (
                     <span
-                      className={`text-xs px-1.5 py-0.5 rounded-md ${
+                      className={`text-xs px-1.5 py-0.5 rounded-md tabular-nums ${
                         isActive ? 'bg-white/20 text-amber-200' : 'bg-slate-200 text-slate-700'
                       }`}
                     >
@@ -485,7 +604,7 @@ export const ExamRunnerView: React.FC<ExamRunnerViewProps> = ({
             })}
           </div>
 
-          <div className="text-xs font-semibold text-slate-600 px-2">
+          <div className="text-xs font-semibold text-slate-600 px-2 tabular-nums">
             Beantwortete Aufgaben: <strong className="text-[#0B1426]">{answeredCount}/{allQuestions.length}</strong>
           </div>
         </div>
@@ -508,10 +627,40 @@ export const ExamRunnerView: React.FC<ExamRunnerViewProps> = ({
           activeSection.skill === 'sprachbausteine' ||
           activeSection.skill === 'hoeren') && (
           <div className="space-y-8">
+            {retryQuestionIds && sectionQuestions.length === 0 && (
+              <div className="rounded-2xl border border-slate-200 bg-white p-6 text-center space-y-3">
+                <p className="text-sm font-bold text-[#0B1426]">
+                  In diesem Prüfungsteil ({SKILL_META[activeSection.skill].label}) waren alle Aufgaben richtig.
+                </p>
+                <div className="flex flex-wrap justify-center gap-2">
+                  {retrySections.map((rs) => (
+                    <button
+                      key={rs.id}
+                      type="button"
+                      onClick={() => setActiveSkill(rs.skill)}
+                      className="px-4 py-2 rounded-xl text-xs font-extrabold bg-[#0B1426] text-white hover:bg-slate-800 transition cursor-pointer"
+                    >
+                      Zu {SKILL_META[rs.skill].label} wechseln
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => setRetryQuestionIds(null)}
+                    className="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-800 hover:bg-slate-200 transition cursor-pointer"
+                  >
+                    Alle Aufgaben anzeigen
+                  </button>
+                </div>
+              </div>
+            )}
+
             {(activeSection.passages || []).map((passage) => {
               const passageQuestions = sectionQuestions.filter(
                 (q) => q.passageId === passage.id
               );
+              if (retryQuestionIds && passageQuestions.length === 0) {
+                return null;
+              }
               const evidenceQuotes = passageQuestions
                 .filter((q) => showExplanationsForQuestion(q) && q.explanation.evidenceQuote)
                 .map((q) => ({

@@ -5,6 +5,7 @@ import type {
   ExamCenterSkill,
   ExamEvaluationVerdict,
   ExamFormatDefinition,
+  ExamGradeLabelDe,
   HighlightColor,
   SectionResultSummary,
   StudentExamDashboardStats,
@@ -18,6 +19,61 @@ export const SKILL_LABELS: Record<ExamCenterSkill, { de: string; ar: string }> =
   schreiben: { de: 'Schreiben', ar: 'الكتابة' },
   sprechen: { de: 'Sprechen', ar: 'التحدث' },
 };
+
+/**
+ * Computes the official telc/Goethe/ÖSD grade tier (Bestanden ab 60 %):
+ * 90–100%: Sehr gut | 80–89%: Gut | 70–79%: Befriedigend | 60–69%: Ausreichend | <60% or failed rule: Nicht bestanden
+ */
+export function computeExamGrade(
+  passed: boolean,
+  overallPercentage: number
+): { gradeLabelDe: ExamGradeLabelDe; gradeLabelAr: string } {
+  if (!passed || overallPercentage < 60) {
+    return { gradeLabelDe: 'Nicht bestanden', gradeLabelAr: 'غير ناجح (أقل من 60%)' };
+  }
+  if (overallPercentage >= 90) {
+    return { gradeLabelDe: 'Sehr gut', gradeLabelAr: 'ممتاز' };
+  }
+  if (overallPercentage >= 80) {
+    return { gradeLabelDe: 'Gut', gradeLabelAr: 'جيد جداً' };
+  }
+  if (overallPercentage >= 70) {
+    return { gradeLabelDe: 'Befriedigend', gradeLabelAr: 'جيد' };
+  }
+  return { gradeLabelDe: 'Ausreichend', gradeLabelAr: 'مقبول (ناجح)' };
+}
+
+/**
+ * Returns concise French & Moroccan Darija grammar/vocabulary trap notes for any exam question.
+ * Uses bespoke notes when authored on the question, and falls back deterministically to structured
+ * trap summaries derived from the question's grammar rule and difficult words.
+ */
+export function resolveMultilingualTrapNote(question: ExamCenterQuestion): {
+  fr: string;
+  darija: string;
+} {
+  const expl = question.explanation;
+  const correctOpt = question.options.find(
+    (o) => o.key.toLowerCase() === question.correctKey.toLowerCase()
+  );
+  const answerLabel = correctOpt
+    ? `${correctOpt.key.toUpperCase()}) ${correctOpt.label}`
+    : question.correctKey.toUpperCase();
+  const keyWords = expl.difficultWords
+    .slice(0, 2)
+    .map((w) => `${w.word} (${w.ar})`)
+    .join(' · ');
+
+  const fr =
+    expl.trapNoteFr?.trim() ||
+    `Réponse exacte : ${answerLabel}. Point clé : ${expl.grammarRuleDe} Attention au piège : ${expl.typicalMistakeDe}`;
+
+  const darija =
+    expl.trapNoteDarija?.trim() ||
+    `الجواب الصحيح هو ${answerLabel}. رد البال للفخ فهاد السؤال: ${expl.typicalMistakeAr}${keyWords ? ` — كلمات مفتاحية: ${keyWords}.` : ''}`;
+
+  return { fr, darija };
+}
 
 /**
  * Normalizes a text snippet for robust evidence matching inside reading/transcript passages.
@@ -315,15 +371,13 @@ export function evaluateExamSubmission(params: {
     passed = overallPercentage >= 60;
   }
 
+  const { gradeLabelDe, gradeLabelAr } = computeExamGrade(passed, overallPercentage);
+
   const verdictLabelDe = passed
-    ? overallPercentage >= 90
-      ? 'Sehr gut bestanden'
-      : overallPercentage >= 80
-        ? 'Gut bestanden'
-        : overallPercentage >= 70
-          ? 'Befriedigend bestanden'
-          : 'Bestanden'
-    : 'Noch nicht bestanden (unter 60 %)';
+    ? gradeLabelDe === 'Ausreichend'
+      ? 'Ausreichend (Bestanden)'
+      : `${gradeLabelDe} bestanden`
+    : 'Nicht bestanden (unter 60 %)';
 
   const verdictLabelAr = passed
     ? overallPercentage >= 90
@@ -332,7 +386,7 @@ export function evaluateExamSubmission(params: {
         ? 'ناجح بتقدير جيد جداً'
         : overallPercentage >= 70
           ? 'ناجح بتقدير جيد'
-          : 'ناجح (مقبول)'
+          : 'ناجح بتقدير مقبول'
     : 'لم يجتز بعد (أقل من 60%)';
 
   return {
@@ -340,6 +394,8 @@ export function evaluateExamSubmission(params: {
     totalMax,
     overallPercentage,
     passed,
+    gradeLabelDe,
+    gradeLabelAr,
     verdictLabelDe,
     verdictLabelAr,
     ruleAppliedDe,

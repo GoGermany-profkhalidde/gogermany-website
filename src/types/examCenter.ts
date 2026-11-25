@@ -53,6 +53,9 @@ export interface PedagogicalExplanation {
   /** 10. Zusätzlicher Lerntipp */
   studyTipDe: string;
   studyTipAr: string;
+  /** Optionale Kurzerklärung zu Grammatik-/Wortschatzfallen auf Französisch & Darija */
+  trapNoteFr?: string;
+  trapNoteDarija?: string;
 }
 
 export interface ExamCenterOption {
@@ -101,8 +104,17 @@ export interface ExamCenterWritingTask {
   maxPoints: number;
   criteriaNotesDe: string[];
   criteriaNotesAr: string[];
+  /** Optionale Redemittel-Hilfe für den Schreibteil */
+  redemittel?: string[];
+  /** Optionale interaktive Bewertungs-Checkliste */
+  checklistItems?: string[];
   modelSolution: string;
   imageUrl?: string;
+}
+
+export interface ExamCenterSpeakingDialogueTurn {
+  speaker: string;
+  text: string;
 }
 
 export interface ExamCenterSpeakingPhase {
@@ -113,6 +125,8 @@ export interface ExamCenterSpeakingPhase {
   prompts: string[];
   examinerOpening: string;
   sampleAnswer: string;
+  /** Optionaler ausformulierter Beispieldialog (Prüfer / Partner A & B) */
+  sampleDialogue?: ExamCenterSpeakingDialogueTurn[];
   redemittel: string[];
 }
 
@@ -186,6 +200,8 @@ export interface ExamCenterModelExam {
   category: string;
   estimatedMinutes: number;
   published: boolean;
+  /** Markiert vollständige 5-teilige Original-Simulationen (Lesen T1-3, Sprachbausteine, Hören T1-3, Schreiben, Sprechen T1-3) */
+  isFullSimulation?: boolean;
   isCustomAdminExam?: boolean;
   createdBy?: string;
   updatedAt?: string;
@@ -202,11 +218,20 @@ export interface SectionResultSummary {
   passed: boolean;
 }
 
+export type ExamGradeLabelDe =
+  | 'Sehr gut'
+  | 'Gut'
+  | 'Befriedigend'
+  | 'Ausreichend'
+  | 'Nicht bestanden';
+
 export interface ExamEvaluationVerdict {
   totalEarned: number;
   totalMax: number;
   overallPercentage: number;
   passed: boolean;
+  gradeLabelDe: ExamGradeLabelDe;
+  gradeLabelAr: string;
   verdictLabelDe: string;
   verdictLabelAr: string;
   ruleAppliedDe: string;

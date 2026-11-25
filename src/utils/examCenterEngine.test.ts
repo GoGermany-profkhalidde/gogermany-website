@@ -9,10 +9,12 @@ import {
 import {
   addTextHighlight,
   buildAnnotatedTextSegments,
+  computeExamGrade,
   computeStudentExamDashboard,
   evaluateExamSubmission,
   findQuoteRangeInText,
   removeTextHighlight,
+  resolveMultilingualTrapNote,
 } from './examCenterEngine';
 import type { ExamCenterAttemptRecord, ExamCenterModelExam } from '../types/examCenter';
 
@@ -334,4 +336,75 @@ test('BUILT_IN_EXAMS covers all 18 official formats (A1-C2, Goethe/telc/ÖSD) wi
     }
   }
 });
+
+test('FLAGSHIP_FULL_SIMULATIONS includes 6 complete A1-C2 exams across Goethe, telc, and ÖSD with all 5 sections', async () => {
+  const { FLAGSHIP_FULL_SIMULATIONS } = await import('../data/examCenter/examsLibrary');
+  assert.equal(FLAGSHIP_FULL_SIMULATIONS.length, 6);
+
+  const levels = FLAGSHIP_FULL_SIMULATIONS.map((e) => e.level);
+  assert.deepEqual(levels, ['A1', 'A2', 'B1', 'B2', 'C1', 'C2']);
+
+  const providers = new Set(FLAGSHIP_FULL_SIMULATIONS.map((e) => e.provider));
+  assert.deepEqual(Array.from(providers).sort(), ['goethe', 'oesd', 'telc']);
+
+  for (const sim of FLAGSHIP_FULL_SIMULATIONS) {
+    assert.equal(sim.isFullSimulation, true, `Expected isFullSimulation=true on ${sim.id}`);
+    const skills = sim.sections.map((s) => s.skill);
+    assert.deepEqual(
+      skills,
+      ['lesen', 'sprachbausteine', 'hoeren', 'schreiben', 'sprechen'],
+      `Expected all 5 sections in ${sim.id}`
+    );
+
+    const lesen = sim.sections.find((s) => s.skill === 'lesen')!;
+    assert.equal(lesen.passages?.length, 3, `Expected 3 Lesen passages in ${sim.id}`);
+
+    const hoeren = sim.sections.find((s) => s.skill === 'hoeren')!;
+    assert.equal(hoeren.passages?.length, 3, `Expected 3 Hören passages in ${sim.id}`);
+    for (const p of hoeren.passages || []) {
+      assert.ok((p.transcript?.length || 0) >= 1, `Missing structured transcript in ${sim.id}/${p.id}`);
+    }
+
+    const schreiben = sim.sections.find((s) => s.skill === 'schreiben')!;
+    const wt = schreiben.writingTasks?.[0];
+    assert.ok(wt, `Missing writing task in ${sim.id}`);
+    assert.ok((wt.checklistItems?.length || 0) >= 3, `Missing checklistItems in ${sim.id}`);
+    assert.ok((wt.redemittel?.length || 0) >= 3, `Missing redemittel in ${sim.id}`);
+    assert.ok(wt.modelSolution.length > 40, `Missing modelSolution in ${sim.id}`);
+
+    const sprechen = sim.sections.find((s) => s.skill === 'sprechen')!;
+    const st = sprechen.speakingTask;
+    assert.ok(st, `Missing speaking task in ${sim.id}`);
+    assert.equal(st.phases.length, 3, `Expected 3 speaking phases in ${sim.id}`);
+    for (const ph of st.phases) {
+      assert.ok(
+        (ph.sampleDialogue?.length || 0) >= 3,
+        `Missing sampleDialogue in ${sim.id} phase ${ph.phaseNumber}`
+      );
+      assert.ok(
+        (ph.redemittel?.length || 0) >= 3,
+        `Missing redemittel in ${sim.id} phase ${ph.phaseNumber}`
+      );
+    }
+  }
+});
+
+test('computeExamGrade returns official CEFR grade tiers and respects failed status', () => {
+  assert.equal(computeExamGrade(true, 95).gradeLabelDe, 'Sehr gut');
+  assert.equal(computeExamGrade(true, 90).gradeLabelDe, 'Sehr gut');
+  assert.equal(computeExamGrade(true, 85).gradeLabelDe, 'Gut');
+  assert.equal(computeExamGrade(true, 74).gradeLabelDe, 'Befriedigend');
+  assert.equal(computeExamGrade(true, 60).gradeLabelDe, 'Ausreichend');
+  assert.equal(computeExamGrade(true, 59).gradeLabelDe, 'Nicht bestanden');
+  assert.equal(computeExamGrade(false, 78).gradeLabelDe, 'Nicht bestanden');
+});
+
+test('resolveMultilingualTrapNote provides FR and Darija trap explanations', async () => {
+  const { FLAGSHIP_FULL_SIMULATIONS } = await import('../data/examCenter/examsLibrary');
+  const sampleQ = FLAGSHIP_FULL_SIMULATIONS[2].sections[0].questions![0];
+  const notes = resolveMultilingualTrapNote(sampleQ);
+  assert.ok(notes.fr.length > 5);
+  assert.ok(notes.darija.length > 5);
+});
+
 
