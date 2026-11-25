@@ -10,6 +10,8 @@ import type {
   WritingAiEvaluation,
 } from './exam';
 
+import type { VipStatus } from './vip';
+
 export type AccountRole = 'student' | 'admin';
 export type FirestoreUserRole = 'teilnehmer' | 'dozent';
 export type AccountStatus = 'pending' | 'active' | 'paused' | 'rejected' | 'deleted';
@@ -36,6 +38,7 @@ export interface UserProfile {
   allowedLevels?: LanguageLevelCode[];
   allowLearningCenter?: boolean;
   allowExamCenter?: boolean;
+  vipStatus?: VipStatus;
   createdAt: string;
   updatedAt: string;
   lastLoginAt?: string;

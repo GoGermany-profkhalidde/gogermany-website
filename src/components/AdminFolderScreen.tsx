@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   Clock,
   Compass,
+  Crown,
   Download,
   Eye,
   FileText,
@@ -74,10 +75,12 @@ import {
 import { AdminDeutschlandPanel } from './admin/AdminDeutschlandPanel';
 import { AdminExamCenterPanel } from './admin/AdminExamCenterPanel';
 import { AdminLearningCenterPanel } from './admin/AdminLearningCenterPanel';
+import { AdminVipPanel } from './admin/AdminVipPanel';
 import { LiveMonitoringDashboard } from './admin/LiveMonitoringDashboard';
 
 export type AdminFolderTab =
   | 'students'
+  | 'vip'
   | 'learning-center-cms'
   | 'exam-center'
   | 'deutschland-center'
@@ -842,6 +845,21 @@ export function AdminFolderScreen({
               <button
                 type="button"
                 role="tab"
+                data-testid="admin-tab-vip"
+                aria-selected={activeTab === 'vip'}
+                onClick={() => setActiveTab('vip')}
+                className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-bold transition-colors whitespace-nowrap ${
+                  activeTab === 'vip'
+                    ? 'bg-[#0B1426] text-[#FBBF24] shadow-sm ring-1 ring-[#FBBF24]/60'
+                    : 'text-amber-800 hover:bg-amber-50 hover:text-amber-950'
+                }`}
+              >
+                <Crown className="h-3.5 w-3.5 text-[#D97706]" aria-hidden="true" />
+                <span>VIP-Anfragen &amp; Freischaltung</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
                 data-testid="admin-tab-learning-center-cms"
                 aria-selected={activeTab === 'learning-center-cms'}
                 onClick={() => setActiveTab('learning-center-cms')}
@@ -1226,7 +1244,16 @@ export function AdminFolderScreen({
           </div>
         )}
 
-        {activeTab === 'learning-center-cms' ? (
+        {activeTab === 'vip' ? (
+          <div className="mt-6">
+            <AdminVipPanel
+              students={students}
+              onRefreshStudents={() => {
+                void loadList();
+              }}
+            />
+          </div>
+        ) : activeTab === 'learning-center-cms' ? (
           <div className="mt-6">
             <AdminLearningCenterPanel />
           </div>

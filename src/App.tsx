@@ -21,6 +21,7 @@ import { FloatingWhatsAppButton } from './components/contact/FloatingWhatsAppBut
 import { LearningCenterScreen } from './components/learningCenter/LearningCenterScreen';
 import { ExamCenterScreen } from './components/examCenter/ExamCenterScreen';
 import { DeutschlandCenterScreen } from './components/deutschland/DeutschlandCenterScreen';
+import { VipPortalModal } from './components/vip/VipPortalModal';
 import { PrivacyConsentNotice } from './components/PrivacyConsentNotice';
 import { ContactProvider } from './context/ContactContext';
 import type { DeutschlandSectionId } from './types/deutschlandCenter';
@@ -305,6 +306,7 @@ export default function App() {
     }
   });
 
+  const [vipPortalOpen, setVipPortalOpen] = useState(false);
   const [serverDrafts, setServerDrafts] = useState<Record<string, WritingDraftEntry>>({});
   const [vocabMastery, setVocabMastery] = useState<Record<string, VocabMasteryRecord>>(() => {
     try {
@@ -842,6 +844,16 @@ export default function App() {
   const handleOpenAdminFolder = () => {
     if (!isDozentUser) return;
     setRoute({ view: 'admin' });
+  };
+
+  const handleOpenVipPortal = () => {
+    setVipPortalOpen(true);
+    void trackLiveMonitoringEvent({
+      kind: 'activity',
+      page: 'VIP Prüfungsvorbereitung B1/B2',
+      area: 'Prüfungszentrum',
+      activity: 'Öffnet VIP Prüfungsvorbereitung & Beratung',
+    });
   };
 
   const handleChangeLang = (nextLang: UiLanguage) => {
@@ -1639,6 +1651,7 @@ export default function App() {
           onOpenLearningCenter={(lvl) => handleOpenLearningCenter(lvl)}
           onOpenExamCenter={(lvl) => handleOpenExamCenter(lvl)}
           onOpenDeutschlandCenter={(sec) => handleOpenDeutschlandCenter(sec)}
+          onOpenVipPortal={handleOpenVipPortal}
           onOpenRegister={() => openAuthModal('register')}
           onOpenLogin={() => openAuthModal('login')}
           onOpenProfile={() => setProfileModalOpen(true)}
@@ -1856,6 +1869,16 @@ export default function App() {
         onSaveProfile={handleSaveOwnProfile}
         onOpenAdminFolder={handleOpenAdminFolder}
         onLogout={handleLogout}
+      />
+
+      <VipPortalModal
+        open={vipPortalOpen}
+        currentUser={currentUser}
+        onClose={() => setVipPortalOpen(false)}
+        onOpenLogin={() => openAuthModal('login')}
+        onVipStatusChanged={(nextStatus) =>
+          setCurrentUser((prev) => (prev ? { ...prev, vipStatus: nextStatus } : null))
+        }
       />
 
       <FloatingWhatsAppButton />

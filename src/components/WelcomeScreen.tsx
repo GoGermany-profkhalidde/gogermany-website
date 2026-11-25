@@ -5,6 +5,7 @@ import {
   BookOpen,
   CheckCircle2,
   Compass,
+  Crown,
   FolderLock,
   Globe,
   GraduationCap,
@@ -52,6 +53,7 @@ interface WelcomeScreenProps {
   onOpenLearningCenter: (level?: LearningCenterLevel) => void;
   onOpenExamCenter?: (level?: LearningCenterLevel) => void;
   onOpenDeutschlandCenter?: (section?: DeutschlandSectionId) => void;
+  onOpenVipPortal?: () => void;
   onOpenRegister: () => void;
   onOpenLogin: () => void;
   onOpenProfile: () => void;
@@ -141,6 +143,7 @@ export function WelcomeScreen({
   onOpenLearningCenter,
   onOpenExamCenter,
   onOpenDeutschlandCenter,
+  onOpenVipPortal,
   onOpenRegister,
   onOpenLogin,
   onOpenProfile,
@@ -356,147 +359,199 @@ export function WelcomeScreen({
           </div>
         </header>
 
-        <main className="mx-auto max-w-6xl px-4 pb-12 pt-10 sm:px-6 sm:pt-12 lg:px-8 space-y-10">
-          {/* Centered GoGermany Emblem Hero (Exact Pattern from Reference) */}
-          <section className="mx-auto max-w-3xl text-center space-y-4">
-            <div className="flex justify-center">
-              <img
-                src={LOGO_SRC}
-                alt="GoGermany – Deutsch lernen mit Prof. Khalid"
-                className="h-24 w-24 sm:h-28 sm:w-28 rounded-full object-cover ring-2 ring-[#FBBF24] shadow-[0_0_32px_rgba(251,191,36,0.28)]"
-              />
-            </div>
+        <main className="pb-12 pt-10 sm:pt-12 space-y-10">
+          {/* Centered GoGermany Emblem Hero + Right-Side VIP Prüfungsvorbereitung Card on Desktop */}
+          <div className="relative mx-auto max-w-[1380px] px-4 sm:px-6 lg:px-8">
+            <section className="mx-auto max-w-3xl text-center space-y-4">
+              <div className="flex justify-center">
+                <img
+                  src={LOGO_SRC}
+                  alt="GoGermany – Deutsch lernen mit Prof. Khalid"
+                  className="h-24 w-24 sm:h-28 sm:w-28 rounded-full object-cover ring-2 ring-[#FBBF24] shadow-[0_0_32px_rgba(251,191,36,0.28)]"
+                />
+              </div>
 
-            <p className="text-xs font-bold uppercase tracking-[0.22em] text-[#FBBF24]">
-              {lang === 'ar'
-                ? 'تعلم الألمانية مع الأستاذ خالد · التفعيل بعد تأكيد المشرف'
-                : 'DEUTSCH LERNEN MIT PROF. KHALID · FREIGABE NACH BESTÄTIGUNG'}
-            </p>
+              <p className="text-xs font-bold uppercase tracking-[0.22em] text-[#FBBF24]">
+                {lang === 'ar'
+                  ? 'تعلم الألمانية مع الأستاذ خالد · التفعيل بعد تأكيد المشرف'
+                  : 'DEUTSCH LERNEN MIT PROF. KHALID · FREIGABE NACH BESTÄTIGUNG'}
+              </p>
 
-            <h1 className="font-display text-3xl sm:text-5xl font-extrabold tracking-tight text-white leading-tight break-words">
-              {lang === 'ar' ? (
-                <>
-                  مرحباً بكم في{' '}
-                  <span className="text-[#F87171]">GO</span>
-                  <span>GERMANY</span>
-                </>
-              ) : (
-                <>
-                  Willkommen bei{' '}
-                  <span className="text-[#F87171]">GO</span>
-                  <span>GERMANY</span>
-                </>
-              )}
-            </h1>
-
-            {/* Signature German-Flag Accent Bar */}
-            <div
-              aria-hidden="true"
-              className="mx-auto h-1 w-28 rounded-full bg-gradient-to-r from-slate-700 via-[#DC2626] to-[#FBBF24]"
-            />
-
-            <p className="mx-auto max-w-2xl text-sm sm:text-base leading-relaxed text-slate-300">
-              {lang === 'ar'
-                ? 'يُفتح مركز تعلم اللغة الألمانية (30 قسماً · مكتبة المواضيع A1–C2) ومركز الامتحانات A1–C2 (Goethe · telc · ÖSD) وجميع المستويات A1–C2 بعد التسجيل وتأكيد الأستاذ خالد.'
-                : 'Das Deutsch-Lernzentrum (30 Bereiche · Themenbibliothek A1–C2), das Prüfungszentrum A1–C2 (Goethe · telc · ÖSD) sowie alle Sprachniveaus A1 bis C2 werden nach Registrierung und Bestätigung durch Prof. Khalid freigegeben.'}
-            </p>
-
-            <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
-              <button
-                type="button"
-                data-testid="hero-open-learning-center-btn"
-                data-locked={learningCenterUnlocked ? 'false' : 'true'}
-                onClick={() => onOpenLearningCenter()}
-                title={
-                  learningCenterUnlocked
-                    ? 'Deutsch-Lernzentrum öffnen'
-                    : 'Erst nach Bestätigung durch Prof. Khalid freigegeben'
-                }
-                className="inline-flex items-center gap-2 rounded-xl bg-[#C81E1E] px-5 py-2.5 text-xs sm:text-sm font-bold text-white shadow-md transition-colors hover:bg-[#DC2626]"
-              >
-                {!learningCenterUnlocked ? (
-                  <Lock className="h-4 w-4 text-[#FBBF24] shrink-0" aria-hidden="true" />
+              <h1 className="font-display text-3xl sm:text-5xl font-extrabold tracking-tight text-white leading-tight break-words">
+                {lang === 'ar' ? (
+                  <>
+                    مرحباً بكم في{' '}
+                    <span className="text-[#F87171]">GO</span>
+                    <span>GERMANY</span>
+                  </>
                 ) : (
-                  <BookOpen className="h-4 w-4 text-[#FBBF24] shrink-0" aria-hidden="true" />
+                  <>
+                    Willkommen bei{' '}
+                    <span className="text-[#F87171]">GO</span>
+                    <span>GERMANY</span>
+                  </>
                 )}
-                <span>
-                  {lang === 'ar'
-                    ? learningCenterUnlocked
-                      ? 'افتح مركز تعلم الألمانية (30 قسماً · A1–C2)'
-                      : 'مركز تعلم الألمانية (30 قسماً · بعد التأكيد)'
-                    : learningCenterUnlocked
-                      ? 'Deutsch-Lernzentrum öffnen (30 Bereiche · A1–C2)'
-                      : 'Deutsch-Lernzentrum (30 Bereiche · nach Bestätigung)'}
-                </span>
-                <ArrowIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
-              </button>
+              </h1>
 
-              {onOpenExamCenter && (
+              {/* Signature German-Flag Accent Bar */}
+              <div
+                aria-hidden="true"
+                className="mx-auto h-1 w-28 rounded-full bg-gradient-to-r from-slate-700 via-[#DC2626] to-[#FBBF24]"
+              />
+
+              <p className="mx-auto max-w-2xl text-sm sm:text-base leading-relaxed text-slate-300">
+                {lang === 'ar'
+                  ? 'يُفتح مركز تعلم اللغة الألمانية (30 قسماً · مكتبة المواضيع A1–C2) ومركز الامتحانات A1–C2 (Goethe · telc · ÖSD) وجميع المستويات A1–C2 بعد التسجيل وتأكيد الأستاذ خالد.'
+                  : 'Das Deutsch-Lernzentrum (30 Bereiche · Themenbibliothek A1–C2), das Prüfungszentrum A1–C2 (Goethe · telc · ÖSD) sowie alle Sprachniveaus A1 bis C2 werden nach Registrierung und Bestätigung durch Prof. Khalid freigegeben.'}
+              </p>
+
+              <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
                 <button
                   type="button"
-                  data-testid="hero-open-exam-center-btn"
-                  data-locked={examCenterUnlocked ? 'false' : 'true'}
-                  onClick={() => onOpenExamCenter('B1')}
+                  data-testid="hero-open-learning-center-btn"
+                  data-locked={learningCenterUnlocked ? 'false' : 'true'}
+                  onClick={() => onOpenLearningCenter()}
                   title={
-                    examCenterUnlocked
-                      ? 'Prüfungszentrum A1–C2 öffnen'
+                    learningCenterUnlocked
+                      ? 'Deutsch-Lernzentrum öffnen'
                       : 'Erst nach Bestätigung durch Prof. Khalid freigegeben'
                   }
-                  className="inline-flex items-center gap-2 rounded-xl border border-[#FBBF24]/70 bg-[#FBBF24] px-5 py-2.5 text-xs sm:text-sm font-extrabold text-[#0B1426] shadow-md transition-colors hover:bg-[#FDE047]"
+                  className="inline-flex items-center gap-2 rounded-xl bg-[#C81E1E] px-5 py-2.5 text-xs sm:text-sm font-bold text-white shadow-md transition-colors hover:bg-[#DC2626]"
                 >
-                  {!examCenterUnlocked ? (
-                    <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  {!learningCenterUnlocked ? (
+                    <Lock className="h-4 w-4 text-[#FBBF24] shrink-0" aria-hidden="true" />
                   ) : (
-                    <GraduationCap className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <BookOpen className="h-4 w-4 text-[#FBBF24] shrink-0" aria-hidden="true" />
                   )}
                   <span>
                     {lang === 'ar'
-                      ? examCenterUnlocked
-                        ? 'مركز الامتحانات A1–C2 (Goethe · telc · ÖSD)'
-                        : 'مركز الامتحانات A1–C2 (بعد التأكيد)'
-                      : examCenterUnlocked
-                        ? 'Prüfungszentrum A1–C2 (Goethe · telc · ÖSD)'
-                        : 'Prüfungszentrum A1–C2 (nach Bestätigung)'}
+                      ? learningCenterUnlocked
+                        ? 'افتح مركز تعلم الألمانية (30 قسماً · A1–C2)'
+                        : 'مركز تعلم الألمانية (30 قسماً · بعد التأكيد)'
+                      : learningCenterUnlocked
+                        ? 'Deutsch-Lernzentrum öffnen (30 Bereiche · A1–C2)'
+                        : 'Deutsch-Lernzentrum (30 Bereiche · nach Bestätigung)'}
                   </span>
                   <ArrowIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
                 </button>
-              )}
 
-              {onOpenDeutschlandCenter && (
+                {onOpenExamCenter && (
+                  <button
+                    type="button"
+                    data-testid="hero-open-exam-center-btn"
+                    data-locked={examCenterUnlocked ? 'false' : 'true'}
+                    onClick={() => onOpenExamCenter('B1')}
+                    title={
+                      examCenterUnlocked
+                        ? 'Prüfungszentrum A1–C2 öffnen'
+                        : 'Erst nach Bestätigung durch Prof. Khalid freigegeben'
+                    }
+                    className="inline-flex items-center gap-2 rounded-xl border border-[#FBBF24]/70 bg-[#FBBF24] px-5 py-2.5 text-xs sm:text-sm font-extrabold text-[#0B1426] shadow-md transition-colors hover:bg-[#FDE047]"
+                  >
+                    {!examCenterUnlocked ? (
+                      <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    ) : (
+                      <GraduationCap className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    )}
+                    <span>
+                      {lang === 'ar'
+                        ? examCenterUnlocked
+                          ? 'مركز الامتحانات A1–C2 (Goethe · telc · ÖSD)'
+                          : 'مركز الامتحانات A1–C2 (بعد التأكيد)'
+                        : examCenterUnlocked
+                          ? 'Prüfungszentrum A1–C2 (Goethe · telc · ÖSD)'
+                          : 'Prüfungszentrum A1–C2 (nach Bestätigung)'}
+                    </span>
+                    <ArrowIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  </button>
+                )}
+
+                {onOpenDeutschlandCenter && (
+                  <button
+                    type="button"
+                    data-testid="hero-open-deutschland-center-btn"
+                    onClick={() => onOpenDeutschlandCenter('news')}
+                    className="inline-flex items-center gap-2 rounded-xl border border-emerald-400/50 bg-emerald-600 px-5 py-2.5 text-xs sm:text-sm font-extrabold text-white shadow-md transition-colors hover:bg-emerald-500"
+                  >
+                    <Compass className="h-4 w-4 shrink-0 text-emerald-100" aria-hidden="true" />
+                    <span>
+                      {lang === 'ar'
+                        ? 'مركز ألمانيا (التدريب المهني · العمل · الدراسة · الفيزا)'
+                        : 'DEUTSCHLAND-ZENTRUM (Ausbildung · Arbeit · Studium · Visum)'}
+                    </span>
+                    <ArrowIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  </button>
+                )}
+
+                <a
+                  href="#kontakt"
+                  data-testid="mobile-contact-jump-link"
+                  onClick={(e) => {
+                    const target = document.getElementById('kontakt');
+                    if (target) {
+                      e.preventDefault();
+                      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.06] px-4 py-2.5 text-xs sm:text-sm font-semibold text-slate-100 transition-colors hover:border-[#FBBF24]/60 hover:text-[#FBBF24] lg:hidden"
+                >
+                  <Phone className="h-3.5 w-3.5 text-[#FBBF24]" aria-hidden="true" />
+                  <span>{lang === 'ar' ? 'تواصل معنا · Prof. Khalid' : 'Kontakt · Prof. Khalid'}</span>
+                </a>
+              </div>
+            </section>
+
+            {/* Exclusive VIP B1/B2 Card: Right side at height of "Willkommen bei GOGERMANY" on Desktop, centered below 3 buttons on Mobile */}
+            {onOpenVipPortal && (
+              <div className="mx-auto mt-6 w-full max-w-sm xl:absolute xl:right-6 xl:top-[124px] xl:mt-0 xl:w-[272px]">
                 <button
                   type="button"
-                  data-testid="hero-open-deutschland-center-btn"
-                  onClick={() => onOpenDeutschlandCenter('news')}
-                  className="inline-flex items-center gap-2 rounded-xl border border-emerald-400/50 bg-emerald-600 px-5 py-2.5 text-xs sm:text-sm font-extrabold text-white shadow-md transition-colors hover:bg-emerald-500"
+                  data-testid="hero-open-vip-portal-btn"
+                  onClick={onOpenVipPortal}
+                  className="group relative flex w-full flex-col gap-2.5 overflow-hidden rounded-2xl border border-[#FBBF24]/55 bg-gradient-to-br from-[#0F1E3A] via-[#15284E] to-[#0B1426] p-4 text-left shadow-[0_14px_38px_rgba(251,191,36,0.16)] transition-all hover:-translate-y-0.5 hover:border-[#FBBF24] hover:shadow-[0_18px_44px_rgba(251,191,36,0.28)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24]"
                 >
-                  <Compass className="h-4 w-4 shrink-0 text-emerald-100" aria-hidden="true" />
-                  <span>
-                    {lang === 'ar'
-                      ? 'مركز ألمانيا (التدريب المهني · العمل · الدراسة · الفيزا)'
-                      : 'DEUTSCHLAND-ZENTRUM (Ausbildung · Arbeit · Studium · Visum)'}
-                  </span>
-                  <ArrowIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#D97706] via-[#FBBF24] to-[#FDE68A]"
+                  />
+
+                  <div className="flex items-center justify-between gap-2 pt-0.5">
+                    <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#FBBF24]/15 text-[#FBBF24] ring-1 ring-[#FBBF24]/45 transition-transform group-hover:scale-105">
+                      <Crown className="h-5 w-5" aria-hidden="true" />
+                    </span>
+                    <span className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#FBBF24]">
+                      {currentUser?.vipStatus === 'approved' || isAdmin
+                        ? 'VIP AKTIV · B1 & B2'
+                        : 'VIP · B1 & B2'}
+                    </span>
+                  </div>
+
+                  <div className="space-y-1">
+                    <p className="font-display text-[15px] font-extrabold leading-snug text-white group-hover:text-[#FDE68A] transition-colors">
+                      VIP Prüfungsvorbereitung &amp; Beratung
+                    </p>
+                    <p className="text-xs leading-relaxed text-slate-300">
+                      Exklusive B1/B2-Vorbereitung (telc · Goethe · ÖSD) &amp; 1:1-Beratung
+                    </p>
+                  </div>
+
+                  <div className="flex items-center justify-between border-t border-white/10 pt-2 text-xs font-bold text-[#FBBF24]">
+                    <span>
+                      {lang === 'ar'
+                        ? 'افتح بوابة VIP · Prof. Khalid'
+                        : 'VIP-Portal & Anmeldung'}
+                    </span>
+                    <ArrowIcon
+                      className="h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5"
+                      aria-hidden="true"
+                    />
+                  </div>
                 </button>
-              )}
+              </div>
+            )}
+          </div>
 
-              <a
-                href="#kontakt"
-                data-testid="mobile-contact-jump-link"
-                onClick={(e) => {
-                  const target = document.getElementById('kontakt');
-                  if (target) {
-                    e.preventDefault();
-                    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                  }
-                }}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.06] px-4 py-2.5 text-xs sm:text-sm font-semibold text-slate-100 transition-colors hover:border-[#FBBF24]/60 hover:text-[#FBBF24] lg:hidden"
-              >
-                <Phone className="h-3.5 w-3.5 text-[#FBBF24]" aria-hidden="true" />
-                <span>{lang === 'ar' ? 'تواصل معنا · Prof. Khalid' : 'Kontakt · Prof. Khalid'}</span>
-              </a>
-            </div>
-          </section>
-
+          <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 space-y-10">
           {/* 6-Card Sprachniveau wählen Grid (A1–C2 gesperrt bis Admin-Freigabe) */}
           <section aria-label="Prüfungsniveaus A1 bis C2" className="space-y-4">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -883,6 +938,7 @@ export function WelcomeScreen({
 
           {/* Offizieller Kontaktbereich GoGermany – Prof. Khalid */}
           <ContactSection lang={lang} />
+          </div>
         </main>
       </div>
 

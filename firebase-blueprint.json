@@ -86,6 +86,11 @@
           "type": "boolean",
           "description": "Whether the Admin (Prof. Khalid) has confirmed and unlocked the Prüfungszentrum A1–C2 for this learner."
         },
+        "vipStatus": {
+          "type": "string",
+          "enum": ["none", "pending", "approved", "rejected"],
+          "description": "VIP B1/B2 exam preparation and private consultation unlock status controlled by Prof. Khalid."
+        },
         "notes": {
           "type": "string",
           "maxLength": 4000,
@@ -467,6 +472,52 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["totalVisits", "todayVisits", "uniqueVisitors", "todayKey", "updatedAt"]
+    },
+    "VipRequest": {
+      "title": "VipRequest",
+      "description": "VIP B1/B2 exam preparation and personal 1-on-1 consultation registration submitted by guests or learners and reviewed/approved by Prof. Khalid.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "maxLength": 128 },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "minLength": 3, "maxLength": 254 },
+        "whatsapp": { "type": "string", "minLength": 6, "maxLength": 40 },
+        "targetLevel": { "type": "string", "enum": ["B1", "B2", "B1+B2"] },
+        "targetProvider": { "type": "string", "enum": ["telc", "goethe", "oesd"] },
+        "plannedExamDate": { "type": "string", "maxLength": 40 },
+        "message": { "type": "string", "minLength": 5, "maxLength": 2000 },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "adminNote": { "type": "string", "maxLength": 2000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "fullName", "email", "whatsapp", "targetLevel", "targetProvider", "message", "status", "createdAt", "updatedAt"]
+    },
+    "VipWritingSubmission": {
+      "title": "VipWritingSubmission",
+      "description": "VIP participant B1/B2 writing task draft submitted to Prof. Khalid for personal error correction and feedback.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "studentEmail": { "type": "string", "format": "email", "minLength": 3, "maxLength": 254 },
+        "level": { "type": "string", "enum": ["B1", "B2"] },
+        "provider": { "type": "string", "enum": ["telc", "goethe", "oesd"] },
+        "topicId": { "type": "string", "enum": ["arbeit", "gesundheit", "wohnen", "umwelt", "digitalisierung", "bildung", "reisen", "konsum", "gesellschaft", "freizeit"] },
+        "topicTitle": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "taskTitle": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "draftText": { "type": "string", "minLength": 20, "maxLength": 6000 },
+        "wordCount": { "type": "number" },
+        "autoScore": { "type": "number" },
+        "status": { "type": "string", "enum": ["eingereicht", "korrigiert"] },
+        "teacherFeedback": { "type": "string", "maxLength": 4000 },
+        "teacherScore": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "uid", "studentName", "studentEmail", "level", "provider", "topicId", "topicTitle", "taskTitle", "draftText", "wordCount", "autoScore", "status", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -517,6 +568,14 @@
     "/learning_center_workspaces/{uid}": {
       "schema": { "$ref": "#/entities/LearningCenterWorkspace" },
       "description": "Private learner progress, favorites, notes, and custom vocabulary lists isolated strictly to the owner and allowlisted lecturers."
+    },
+    "/vip_requests/{requestId}": {
+      "schema": { "$ref": "#/entities/VipRequest" },
+      "description": "VIP B1/B2 exam preparation and private consultation requests submitted by learners/guests and approved/managed exclusively by Prof. Khalid."
+    },
+    "/vip_submissions/{submissionId}": {
+      "schema": { "$ref": "#/entities/VipWritingSubmission" },
+      "description": "Private VIP participant B1/B2 writing drafts submitted to Prof. Khalid for personal feedback and correction."
     }
   }
 }

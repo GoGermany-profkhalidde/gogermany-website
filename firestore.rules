@@ -109,6 +109,7 @@ service cloud.firestore {
           'allowedLevels',
           'allowLearningCenter',
           'allowExamCenter',
+          'vipStatus',
           'notes',
           'progressMap',
           'writingDrafts',
@@ -134,6 +135,7 @@ service cloud.firestore {
         && isValidAllowedLevels(data)
         && (!('allowLearningCenter' in data) || data.allowLearningCenter is bool)
         && (!('allowExamCenter' in data) || data.allowExamCenter is bool)
+        && (!('vipStatus' in data) || data.vipStatus in ['none', 'pending', 'approved', 'rejected'])
         && data.createdAt is timestamp
         && data.updatedAt is timestamp
         && (!('lastLoginAt' in data) || data.lastLoginAt is timestamp)
@@ -180,6 +182,7 @@ service cloud.firestore {
                 && (!('allowedLevels' in incoming()) || incoming().allowedLevels.size() == 0)
                 && (!('allowLearningCenter' in incoming()) || incoming().allowLearningCenter == false)
                 && (!('allowExamCenter' in incoming()) || incoming().allowExamCenter == false)
+                && (!('vipStatus' in incoming()) || incoming().vipStatus == 'none')
               )
               || (
                 incoming().role == 'dozent'
@@ -196,6 +199,7 @@ service cloud.firestore {
             && (!('allowedLevels' in incoming()) || incoming().allowedLevels.size() == 0)
             && (!('allowLearningCenter' in incoming()) || incoming().allowLearningCenter == false)
             && (!('allowExamCenter' in incoming()) || incoming().allowExamCenter == false)
+            && (!('vipStatus' in incoming()) || incoming().vipStatus == 'none')
           )
         );
 
@@ -233,6 +237,19 @@ service cloud.firestore {
               'assignments'
             ])
           )
+          // Action 1b: Approved active owner submits a VIP request (can only transition vipStatus to 'pending', never self-approve)
+          || (
+            isOwner(uid)
+            && existing().status == 'active'
+            && incoming().status == 'active'
+            && incoming().role == existing().role
+            && (!('vipStatus' in existing()) || existing().vipStatus in ['none', 'rejected'])
+            && incoming().vipStatus == 'pending'
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'vipStatus',
+              'updatedAt'
+            ])
+          )
           // Action 2: Owner promoted to 'dozent' & activated if their verified email is in the Dozent allowlist
           || (
             isOwner(uid)
@@ -250,7 +267,7 @@ service cloud.firestore {
               'loginCount'
             ])
           )
-          // Action 3: Lecturer approves/restores/pauses/rejects/soft-deletes student accounts, toggles allowedLevels and center access, and updates notes/progress/assignments
+          // Action 3: Lecturer approves/restores/pauses/rejects/soft-deletes student accounts, toggles allowedLevels, center access, VIP status, and updates notes/progress/assignments
           || (
             isDozent()
             && incoming().role == existing().role
@@ -261,6 +278,7 @@ service cloud.firestore {
               'allowedLevels',
               'allowLearningCenter',
               'allowExamCenter',
+              'vipStatus',
               'notes',
               'progressMap',
               'assignments',
@@ -1338,6 +1356,225 @@ service cloud.firestore {
 
       // Only allowlisted administrators may clear the activity log
       allow delete: if isDozent() && isValidId(visitId);
+    }
+
+    // Standalone Validation Blueprint for /vip_requests/{requestId}
+    function isValidVipRequest(data, requestId) {
+      return data.keys().hasAll([
+          'id',
+          'fullName',
+          'email',
+          'whatsapp',
+          'targetLevel',
+          'targetProvider',
+          'message',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'uid',
+          'fullName',
+          'email',
+          'whatsapp',
+          'targetLevel',
+          'targetProvider',
+          'plannedExamDate',
+          'message',
+          'status',
+          'adminNote',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == requestId
+        && (
+          !('uid' in data)
+          || data.uid == ''
+          || isValidId(data.uid)
+        )
+        && data.fullName is string
+        && data.fullName.size() >= 2
+        && data.fullName.size() <= 120
+        && data.email is string
+        && data.email.size() >= 3
+        && data.email.size() <= 254
+        && data.whatsapp is string
+        && data.whatsapp.size() >= 6
+        && data.whatsapp.size() <= 40
+        && data.targetLevel in ['B1', 'B2', 'B1+B2']
+        && data.targetProvider in ['telc', 'goethe', 'oesd']
+        && isOptionalString(data, 'plannedExamDate', 40)
+        && data.message is string
+        && data.message.size() >= 5
+        && data.message.size() <= 2000
+        && data.status in ['pending', 'approved', 'rejected']
+        && isOptionalString(data, 'adminNote', 2000)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /vip_requests/{requestId} {
+      // Strict PII isolation: only Prof. Khalid (Dozent) or the authenticated owner of the request may read
+      allow get: if isDozent()
+        || (
+          isSignedIn()
+          && isValidId(requestId)
+          && ('uid' in resource.data)
+          && resource.data.uid == request.auth.uid
+        );
+      allow list: if isDozent() || (isSignedIn() && resource.data.uid == request.auth.uid);
+
+      // Both visitors (guests) and signed-in learners may register for VIP B1/B2 preparation;
+      // status MUST start as 'pending' and adminNote must be empty.
+      allow create: if isValidId(requestId)
+        && isValidVipRequest(incoming(), requestId)
+        && incoming().status == 'pending'
+        && (!('adminNote' in incoming()) || incoming().adminNote == '')
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          (!('uid' in incoming()) || incoming().uid == '')
+          || (isSignedIn() && incoming().uid == request.auth.uid)
+        );
+
+      // Only allowlisted administrators (Prof. Khalid) may approve, reject, or annotate VIP requests
+      allow update: if isDozent()
+        && isValidId(requestId)
+        && isValidVipRequest(incoming(), requestId)
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'status',
+          'adminNote',
+          'updatedAt'
+        ]);
+
+      allow delete: if isDozent() && isValidId(requestId);
+    }
+
+    // Standalone Validation Blueprint for /vip_submissions/{submissionId}
+    function isValidVipSubmission(data, submissionId) {
+      return data.keys().hasAll([
+          'id',
+          'uid',
+          'studentName',
+          'studentEmail',
+          'level',
+          'provider',
+          'topicId',
+          'topicTitle',
+          'taskTitle',
+          'draftText',
+          'wordCount',
+          'autoScore',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'uid',
+          'studentName',
+          'studentEmail',
+          'level',
+          'provider',
+          'topicId',
+          'topicTitle',
+          'taskTitle',
+          'draftText',
+          'wordCount',
+          'autoScore',
+          'status',
+          'teacherFeedback',
+          'teacherScore',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == submissionId
+        && isValidId(data.uid)
+        && data.studentName is string
+        && data.studentName.size() >= 1
+        && data.studentName.size() <= 120
+        && data.studentEmail is string
+        && data.studentEmail.size() >= 3
+        && data.studentEmail.size() <= 254
+        && data.level in ['B1', 'B2']
+        && data.provider in ['telc', 'goethe', 'oesd']
+        && data.topicId in [
+          'arbeit',
+          'gesundheit',
+          'wohnen',
+          'umwelt',
+          'digitalisierung',
+          'bildung',
+          'reisen',
+          'konsum',
+          'gesellschaft',
+          'freizeit'
+        ]
+        && data.topicTitle is string
+        && data.topicTitle.size() >= 2
+        && data.topicTitle.size() <= 140
+        && data.taskTitle is string
+        && data.taskTitle.size() >= 2
+        && data.taskTitle.size() <= 160
+        && data.draftText is string
+        && data.draftText.size() >= 20
+        && data.draftText.size() <= 6000
+        && data.wordCount is number
+        && data.wordCount >= 0
+        && data.wordCount <= 5000
+        && data.autoScore is number
+        && data.autoScore >= 0
+        && data.autoScore <= 100
+        && data.status in ['eingereicht', 'korrigiert']
+        && isOptionalString(data, 'teacherFeedback', 4000)
+        && (!('teacherScore' in data) || (data.teacherScore is number && data.teacherScore >= 0 && data.teacherScore <= 100))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /vip_submissions/{submissionId} {
+      // Strict owner & lecturer isolation for submitted VIP writing texts
+      allow get: if isDozent()
+        || (
+          isSignedIn()
+          && isValidId(submissionId)
+          && resource.data.uid == request.auth.uid
+        );
+      allow list: if isDozent() || (isSignedIn() && resource.data.uid == request.auth.uid);
+
+      // Verified signed-in learners may submit their own VIP writing drafts for Prof. Khalid's correction
+      allow create: if isVerifiedEmail()
+        && isValidId(submissionId)
+        && isValidVipSubmission(incoming(), submissionId)
+        && incoming().uid == request.auth.uid
+        && incoming().status == 'eingereicht'
+        && (!('teacherFeedback' in incoming()) || incoming().teacherFeedback == '')
+        && !('teacherScore' in incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      // Only allowlisted administrators (Prof. Khalid) may grade and add individual correction feedback
+      allow update: if isDozent()
+        && isValidId(submissionId)
+        && isValidVipSubmission(incoming(), submissionId)
+        && incoming().id == existing().id
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'status',
+          'teacherFeedback',
+          'teacherScore',
+          'updatedAt'
+        ]);
+
+      allow delete: if isDozent() && isValidId(submissionId);
     }
   }
 }

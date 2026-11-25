@@ -18,6 +18,7 @@ import type {
   UserProfile,
   WritingDraftEntry,
 } from '../types/account';
+import type { VipStatus } from '../types/vip';
 import type {
   ExamLevel,
   ExamProvider,
@@ -476,6 +477,7 @@ export async function updateFirestoreStudentByDozent(
     allowedLevels?: LanguageLevelCode[];
     allowLearningCenter?: boolean;
     allowExamCenter?: boolean;
+    vipStatus?: VipStatus;
     notes?: string;
     progressMap?: Record<string, ExerciseProgress>;
     assignments?: StudentAssignment[];
@@ -505,6 +507,9 @@ export async function updateFirestoreStudentByDozent(
   }
   if (typeof patch.allowExamCenter === 'boolean') {
     updatePayload.allowExamCenter = patch.allowExamCenter;
+  }
+  if (patch.vipStatus) {
+    updatePayload.vipStatus = patch.vipStatus;
   }
   if (typeof patch.notes === 'string') {
     updatePayload.notes = patch.notes.slice(0, 4000);

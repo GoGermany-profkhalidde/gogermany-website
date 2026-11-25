@@ -16,6 +16,7 @@ import type {
   VocabMasteryRecord,
   WritingAiEvaluation,
 } from '../types/exam';
+import type { VipStatus } from '../types/vip';
 
 export type FirebaseUserRole = 'teilnehmer' | 'dozent';
 
@@ -339,6 +340,7 @@ export interface FirestoreUserDocumentData {
   speakingEvaluations?: SpeakingAiFeedback[];
   simulationHistory?: ExamSimulationRecord[];
   assignments?: StudentAssignment[];
+  vipStatus?: VipStatus;
 }
 
 export function normalizeAccountStatus(
@@ -511,6 +513,14 @@ export function toUserProfile(docData: FirestoreUserDocumentData): UserProfile {
       : normalizedStatus === 'active'
         ? undefined
         : false;
+  const vipStatus: VipStatus = isDozent
+    ? 'approved'
+    : docData.vipStatus === 'pending' ||
+        docData.vipStatus === 'approved' ||
+        docData.vipStatus === 'rejected' ||
+        docData.vipStatus === 'none'
+      ? docData.vipStatus
+      : 'none';
   return {
     id: docData.uid,
     fullName: sanitizeUserName(docData.name, docData.email),
@@ -525,6 +535,7 @@ export function toUserProfile(docData: FirestoreUserDocumentData): UserProfile {
     allowedLevels,
     allowLearningCenter,
     allowExamCenter,
+    vipStatus,
     createdAt: timestampToIso(docData.createdAt, nowIso),
     updatedAt: timestampToIso(docData.updatedAt, nowIso),
     lastLoginAt: docData.lastLoginAt
