@@ -59,7 +59,7 @@ export interface ServerStudentProfileDoc {
   email: string;
   role: 'teilnehmer' | 'dozent';
   status: 'pending' | 'active' | 'paused' | 'rejected' | 'deleted';
-  targetLevel: 'A1' | 'A2' | 'B1' | 'B2' | 'C1';
+  targetLevel: 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2';
   allowedLevels: string[];
   preferredProvider: 'telc' | 'goethe' | 'oesd';
   uiLanguage: 'de' | 'ar';
@@ -109,7 +109,7 @@ export interface ServerStudentProfileDoc {
 export interface PersonalizedProfileSnapshot {
   studentName: string;
   role: 'teilnehmer' | 'dozent';
-  level: 'A1' | 'A2' | 'B1' | 'B2' | 'C1';
+  level: 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2';
   allowedLevels: string[];
   preferredProvider: 'telc' | 'goethe' | 'oesd';
   courseLabel: string;
@@ -616,12 +616,13 @@ const PROVIDER_LABELS: Record<'telc' | 'goethe' | 'oesd', string> = {
   oesd: 'ÖSD',
 };
 
-const LEVEL_DIDACTIC_GUIDES: Record<'A1' | 'A2' | 'B1' | 'B2' | 'C1', string> = {
+const LEVEL_DIDACTIC_GUIDES: Record<'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2', string> = {
   A1: 'A1-Anpassung: Verwende sehr einfache, klare Sätze, kurze Erklärungen (gerne mit Arabisch/Darija-Hilfe auf Wunsch) und leichte, motivierende Mini-Übungen.',
   A2: 'A2-Anpassung: Biete strukturierte Grammatik- und Wortschatzübungen für den Alltag (Perfekt, Modalverben, Wechselpräpositionen, einfache Nebensätze).',
   B1: 'B1-Anpassung: Trainiere aktiv Schreib- und Sprechfähigkeiten (Briefe/E-Mails, Meinungsäußerung, Gemeinsam etwas planen, Konnektoren, Relativsätze).',
   B2: 'B2-Anpassung: Biete anspruchsvolle telc-, Goethe- und ÖSD-Prüfungssimulationen, präzise Fehlerkorrektur, formelle Redemittel, Passiv und Konjunktiv II.',
   C1: 'C1-Anpassung: Arbeite mit akademischen Texten, anspruchsvoller Grammatik (Nominalstil, Partizipialattribute, Konjunktiv I), Nuancen und strukturierten Diskussionsthemen.',
+  C2: 'C2-Anpassung: Trainiere nahezu muttersprachliche Präzision, Stilistik, Rhetorik, Wissenschaftssprache, idiomatische Feinheiten sowie Goethe GDS / ÖSD C2.',
 };
 
 /**

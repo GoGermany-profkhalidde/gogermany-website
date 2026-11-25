@@ -15,6 +15,8 @@ import {
   Lock,
   LogIn,
   LogOut,
+  MessageCircle,
+  Phone,
   RefreshCw,
   RotateCcw,
   Save,
@@ -39,7 +41,7 @@ import type {
   StudentRecord,
   StudentSummary,
 } from '../types/account';
-import type { ExamLevel, ExerciseProgress } from '../types/exam';
+import type { ExerciseProgress } from '../types/exam';
 import {
   clearAdminActivityLog,
   fetchAdminActivity,
@@ -55,6 +57,7 @@ import {
   getUserInitials,
   parseRestorableStudentsFromJson,
 } from '../utils/firebaseAuthHelpers';
+import { formatDisplayContactForStudent } from '../utils/studentLoginHelpers';
 import {
   ALL_CEFR_LEVELS,
   deleteFirestoreStudentByDozent,
@@ -98,7 +101,7 @@ interface AdminFolderScreenProps {
   onLogout: () => void;
 }
 
-const LEVELS: ExamLevel[] = ['A1', 'A2', 'B1', 'B2', 'C1'];
+const LEVELS: LanguageLevelCode[] = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 
 export function AdminFolderScreen({
   token = null,
@@ -138,14 +141,14 @@ export function AdminFolderScreen({
 
   // Filters
   const [search, setSearch] = useState('');
-  const [levelFilter, setLevelFilter] = useState<ExamLevel | 'alle'>('alle');
+  const [levelFilter, setLevelFilter] = useState<LanguageLevelCode | 'alle'>('alle');
   const [statusFilter, setStatusFilter] = useState<AccountStatus | 'alle'>('alle');
   const [activityFilter, setActivityFilter] = useState<'alle' | 'auth' | 'visit'>('alle');
   const [activitySearch, setActivitySearch] = useState('');
 
   // Editable form state
   const [editName, setEditName] = useState('');
-  const [editLevel, setEditLevel] = useState<ExamLevel>('A1');
+  const [editLevel, setEditLevel] = useState<LanguageLevelCode>('A1');
   const [editStatus, setEditStatus] = useState<AccountStatus>('active');
   const [editAllowedLevels, setEditAllowedLevels] = useState<LanguageLevelCode[]>([]);
   const [editAllowLearningCenter, setEditAllowLearningCenter] = useState<boolean>(false);
@@ -158,7 +161,7 @@ export function AdminFolderScreen({
   const [restoreUid, setRestoreUid] = useState('');
   const [restoreName, setRestoreName] = useState('');
   const [restoreEmail, setRestoreEmail] = useState('');
-  const [restoreLevel, setRestoreLevel] = useState<ExamLevel>('A1');
+  const [restoreLevel, setRestoreLevel] = useState<LanguageLevelCode>('A1');
   const [restoring, setRestoring] = useState(false);
   const restoreFileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -278,6 +281,8 @@ export function AdminFolderScreen({
     return (
       s.fullName.toLowerCase().includes(q) ||
       s.email.toLowerCase().includes(q) ||
+      (s.loginIdentifier ?? '').toLowerCase().includes(q) ||
+      (s.phone ?? '').toLowerCase().includes(q) ||
       s.notes.toLowerCase().includes(q)
     );
   });
@@ -600,18 +605,24 @@ export function AdminFolderScreen({
 
   // Combine Firestore student logins (users/) with real-time Firestore site_visits events
   const firestoreLoginEvents = students
-    .map((s) => ({
-      id: `fs_${s.id}`,
-      type: 'login' as ActivityEventType,
-      timestamp: s.lastLoginAt || s.updatedAt || s.createdAt,
-      visitorId: s.id,
-      userId: s.id,
-      userName: s.fullName,
-      userEmail: s.email,
-      targetLevel: s.targetLevel,
-      page: `Google-Login (${s.loginCount ?? 1}×)`,
-      deviceLabel: 'Firebase Auth · Google',
-    }))
+    .map((s) => {
+      const contact = formatDisplayContactForStudent(s);
+      const isPasswordAuth = s.authMethod === 'password' || contact.isSynthetic;
+      return {
+        id: `fs_${s.id}`,
+        type: 'login' as ActivityEventType,
+        timestamp: s.lastLoginAt || s.updatedAt || s.createdAt,
+        visitorId: s.id,
+        userId: s.id,
+        userName: s.fullName,
+        userEmail: contact.primaryLabel,
+        targetLevel: s.targetLevel,
+        page: `${isPasswordAuth ? 'Login' : 'Google-Login'} (${s.loginCount ?? 1}×)`,
+        deviceLabel: isPasswordAuth
+          ? 'Firebase Auth · Benutzername/Telefon'
+          : 'Firebase Auth · Google',
+      };
+    })
     .sort((a, b) => b.timestamp.localeCompare(a.timestamp));
 
   const firestoreVisitEvents: ActivityEntry[] = (liveSnapshot?.activityLog ?? []).map((entry) => ({
@@ -982,7 +993,7 @@ export function AdminFolderScreen({
                   <select
                     aria-label="Nach Niveau filtern"
                     value={levelFilter}
-                    onChange={(e) => setLevelFilter(e.target.value as ExamLevel | 'alle')}
+                    onChange={(e) => setLevelFilter(e.target.value as LanguageLevelCode | 'alle')}
                     className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 focus:border-[#162647] focus:outline-none"
                   >
                     <option value="alle">Alle Niveaus</option>
@@ -1071,7 +1082,7 @@ export function AdminFolderScreen({
                     type="search"
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
-                    placeholder="Name, E-Mail oder Notiz suchen..."
+                    placeholder="Name, Telefon, Benutzername oder E-Mail..."
                     className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#162647] focus:bg-white focus:outline-none"
                   />
                 </div>
@@ -1194,7 +1205,7 @@ export function AdminFolderScreen({
                       <select
                         id="restore-level-select"
                         value={restoreLevel}
-                        onChange={(e) => setRestoreLevel(e.target.value as ExamLevel)}
+                        onChange={(e) => setRestoreLevel(e.target.value as LanguageLevelCode)}
                         className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[#162647] focus:outline-none"
                       >
                         {LEVELS.map((lvl) => (
@@ -1488,6 +1499,7 @@ export function AdminFolderScreen({
                 <div className="mt-3 space-y-2">
                   {filteredStudents.map((s) => {
                     const selected = s.id === selectedId;
+                    const contact = formatDisplayContactForStudent(s);
                     return (
                       <button
                         key={s.id}
@@ -1517,7 +1529,15 @@ export function AdminFolderScreen({
                               <p className="truncate text-sm font-bold text-slate-900">
                                 {s.fullName}
                               </p>
-                              <p className="truncate text-xs text-slate-500">{s.email}</p>
+                              <p className="flex items-center gap-1 truncate text-xs text-slate-500">
+                                {contact.phoneDisplay && (
+                                  <Phone
+                                    className="h-3 w-3 shrink-0 text-emerald-600"
+                                    aria-hidden="true"
+                                  />
+                                )}
+                                <span className="truncate">{contact.primaryLabel}</span>
+                              </p>
                             </div>
                           </div>
                           <span className="font-mono text-xs font-bold text-[#162647] shrink-0">
@@ -1569,52 +1589,72 @@ export function AdminFolderScreen({
                 </div>
               ) : (
                 <div className="space-y-6">
-                  <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-4">
-                    <div className="flex items-start gap-3">
-                      {detail.photoURL ? (
-                        <img
-                          src={detail.photoURL}
-                          alt={detail.fullName}
-                          referrerPolicy="no-referrer"
-                          className="h-11 w-11 shrink-0 rounded-full border border-slate-200 object-cover"
-                        />
-                      ) : (
-                        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#162647] text-sm font-bold text-[#FBBF24]">
-                          {getUserInitials(detail.fullName)}
-                        </span>
-                      )}
-                      <div>
-                        <p className="font-mono text-xs text-slate-500">
-                          Dokument: users/{detail.id}
-                        </p>
-                        <h2 className="mt-0.5 font-display text-xl font-bold text-[#162647]">
-                          {detail.fullName}
-                        </h2>
-                        <p className="text-xs text-slate-500">
-                          {detail.email} · Erster Login:{' '}
-                          {new Date(detail.createdAt).toLocaleDateString('de-DE')}
-                          {detail.lastLoginAt
-                            ? ` · Letzter Login: ${new Date(detail.lastLoginAt).toLocaleString('de-DE')}`
-                            : ''}
-                          {typeof detail.loginCount === 'number'
-                            ? ` (${detail.loginCount}×)`
-                            : ''}
-                        </p>
-                      </div>
-                    </div>
+                  {(() => {
+                    const detailContact = formatDisplayContactForStudent(detail);
+                    return (
+                      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-4">
+                        <div className="flex items-start gap-3">
+                          {detail.photoURL ? (
+                            <img
+                              src={detail.photoURL}
+                              alt={detail.fullName}
+                              referrerPolicy="no-referrer"
+                              className="h-11 w-11 shrink-0 rounded-full border border-slate-200 object-cover"
+                            />
+                          ) : (
+                            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#162647] text-sm font-bold text-[#FBBF24]">
+                              {getUserInitials(detail.fullName)}
+                            </span>
+                          )}
+                          <div>
+                            <p className="font-mono text-xs text-slate-500">
+                              Dokument: users/{detail.id}
+                            </p>
+                            <h2 className="mt-0.5 font-display text-xl font-bold text-[#162647]">
+                              {detail.fullName}
+                            </h2>
+                            <p className="text-xs text-slate-600">
+                              <strong className="font-semibold text-[#162647]">
+                                {detailContact.primaryLabel}
+                              </strong>
+                              {' · '}Erster Login:{' '}
+                              {new Date(detail.createdAt).toLocaleDateString('de-DE')}
+                              {detail.lastLoginAt
+                                ? ` · Letzter Login: ${new Date(detail.lastLoginAt).toLocaleString('de-DE')}`
+                                : ''}
+                              {typeof detail.loginCount === 'number'
+                                ? ` (${detail.loginCount}×)`
+                                : ''}
+                            </p>
+                          </div>
+                        </div>
 
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={handleSave}
-                        disabled={saving}
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-[#162647] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#1F3560] disabled:opacity-60"
-                      >
-                        <Save className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>{saving ? 'Speichert...' : 'Änderungen speichern'}</span>
-                      </button>
-                    </div>
-                  </div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          {detailContact.whatsappHref && (
+                            <a
+                              href={detailContact.whatsappHref}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              data-testid="admin-student-whatsapp-btn"
+                              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white transition-colors hover:bg-emerald-700"
+                            >
+                              <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                              <span>WhatsApp ({detailContact.phoneDisplay})</span>
+                            </a>
+                          )}
+                          <button
+                            type="button"
+                            onClick={handleSave}
+                            disabled={saving}
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-[#162647] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#1F3560] disabled:opacity-60"
+                          >
+                            <Save className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>{saving ? 'Speichert...' : 'Änderungen speichern'}</span>
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })()}
 
                   {/* Admin Approval & Restore Action Bar for Non-Active Accounts */}
                   {detail.status !== 'active' && (
@@ -1855,12 +1895,12 @@ export function AdminFolderScreen({
                       <select
                         id="edit-student-level"
                         value={editLevel}
-                        onChange={(e) => setEditLevel(e.target.value as ExamLevel)}
+                        onChange={(e) => setEditLevel(e.target.value as LanguageLevelCode)}
                         className="mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 focus:border-[#162647] focus:bg-white focus:outline-none"
                       >
                         {LEVELS.map((lvl) => (
                           <option key={lvl} value={lvl}>
-                            TELC {lvl}
+                            Niveau {lvl}
                           </option>
                         ))}
                       </select>

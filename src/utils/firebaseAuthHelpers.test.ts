@@ -82,12 +82,18 @@ test('normalizeRegistrationPreferences enforces blueprint limits and enum fallba
     targetLevel: 'B2',
     preferredProvider: 'goethe',
     uiLanguage: 'ar',
+    loginIdentifier: '0612345678',
+    phone: '0612345678',
+    authMethod: 'password',
   });
   assert.deepEqual(valid, {
     displayName: 'Amina El Mansouri',
     targetLevel: 'B2',
     preferredProvider: 'goethe',
     uiLanguage: 'ar',
+    loginIdentifier: '0612345678',
+    phone: '0612345678',
+    authMethod: 'password',
   });
 
   const fallback = normalizeRegistrationPreferences({
@@ -100,6 +106,7 @@ test('normalizeRegistrationPreferences enforces blueprint limits and enum fallba
   assert.equal(fallback.targetLevel, 'A1');
   assert.equal(fallback.preferredProvider, 'telc');
   assert.equal(fallback.uiLanguage, 'de');
+  assert.equal(fallback.authMethod, 'google');
 });
 
 test('evaluateAccountLoginAccess enforces registration + admin approval before login', () => {

@@ -8,9 +8,10 @@ import {
   X,
 } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
-import type { UserProfile } from '../types/account';
-import type { ExamLevel, ExamProvider, UiLanguage } from '../types/exam';
+import type { LanguageLevelCode, UserProfile } from '../types/account';
+import type { ExamProvider, UiLanguage } from '../types/exam';
 import { getUserInitials } from '../utils/firebaseAuthHelpers';
+import { formatDisplayContactForStudent } from '../utils/studentLoginHelpers';
 
 interface UserProfileModalProps {
   open: boolean;
@@ -20,7 +21,7 @@ interface UserProfileModalProps {
   onClose: () => void;
   onSaveProfile: (patch: {
     fullName: string;
-    targetLevel: ExamLevel;
+    targetLevel: LanguageLevelCode;
     preferredProvider: ExamProvider;
     uiLanguage: UiLanguage;
   }) => Promise<void>;
@@ -28,7 +29,7 @@ interface UserProfileModalProps {
   onLogout: () => void;
 }
 
-const LEVELS: ExamLevel[] = ['A1', 'A2', 'B1', 'B2', 'C1'];
+const LEVELS: LanguageLevelCode[] = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 const PROVIDERS: { id: ExamProvider; label: string }[] = [
   { id: 'telc', label: 'telc' },
   { id: 'goethe', label: 'Goethe' },
@@ -46,7 +47,7 @@ export function UserProfileModal({
   onLogout,
 }: UserProfileModalProps) {
   const [fullName, setFullName] = useState('');
-  const [targetLevel, setTargetLevel] = useState<ExamLevel>('A1');
+  const [targetLevel, setTargetLevel] = useState<LanguageLevelCode>('A1');
   const [preferredProvider, setPreferredProvider] = useState<ExamProvider>('telc');
   const [preferredLang, setPreferredLang] = useState<UiLanguage>('de');
   const [saving, setSaving] = useState(false);
@@ -151,7 +152,9 @@ export function UserProfileModal({
               >
                 {isAr ? 'حسابي الشخصي' : 'Mein Benutzerkonto'}
               </h2>
-              <p className="text-xs text-slate-500 truncate">{user.email}</p>
+              <p className="text-xs text-slate-500 truncate">
+                {formatDisplayContactForStudent(user).primaryLabel}
+              </p>
             </div>
           </div>
           <button
@@ -230,7 +233,7 @@ export function UserProfileModal({
             <span className="block text-xs font-semibold text-slate-800">
               {isAr ? 'المستوى المستهدف' : 'Zielniveau'}
             </span>
-            <div className="grid grid-cols-5 gap-1.5">
+            <div className="grid grid-cols-6 gap-1.5">
               {LEVELS.map((lvl) => (
                 <button
                   key={lvl}

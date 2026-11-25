@@ -833,7 +833,7 @@ export default function App() {
 
   const handleSaveOwnProfile = async (patch: {
     fullName: string;
-    targetLevel: ExamLevel;
+    targetLevel: LanguageLevelCode;
     preferredProvider: ExamProvider;
     uiLanguage: UiLanguage;
   }) => {

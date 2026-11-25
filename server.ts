@@ -253,7 +253,7 @@ function resolveOptionalAuthUser(req: Request): {
   fullName: string;
   email: string;
   role: 'student' | 'admin';
-  targetLevel?: 'A1' | 'A2' | 'B1' | 'B2' | 'C1';
+  targetLevel?: 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2';
 } | undefined {
   const token = extractBearerToken(req);
   if (!token) return undefined;

@@ -1,6 +1,7 @@
 import type {
   AccountStatus,
   AdminActivityResponse,
+  LanguageLevelCode,
   PublicVisitorSummary,
   StudentRecord,
   StudentSummary,
@@ -329,7 +330,7 @@ export async function updateAdminStudent(
   id: string,
   patch: {
     fullName?: string;
-    targetLevel?: ExamLevel;
+    targetLevel?: LanguageLevelCode;
     status?: AccountStatus;
     notes?: string;
     progressMap?: Record<string, ExerciseProgress>;

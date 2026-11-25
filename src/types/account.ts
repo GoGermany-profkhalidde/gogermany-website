@@ -27,8 +27,11 @@ export interface UserProfile {
   id: string;
   fullName: string;
   email: string;
+  loginIdentifier?: string;
+  phone?: string;
+  authMethod?: 'password' | 'google';
   photoURL?: string;
-  targetLevel: ExamLevel;
+  targetLevel: LanguageLevelCode;
   preferredProvider?: ExamProvider;
   uiLanguage?: UiLanguage;
   role: AccountRole;
@@ -91,7 +94,7 @@ export interface ActivityEntry {
   userName?: string;
   userEmail?: string;
   userRole?: AccountRole;
-  targetLevel?: ExamLevel;
+  targetLevel?: LanguageLevelCode;
 }
 
 export interface AdminActivityResponse {

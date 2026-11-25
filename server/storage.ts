@@ -21,6 +21,7 @@ import type {
   AccountStatus,
   ActivityEntry,
   AdminActivityResponse,
+  LanguageLevelCode,
   PublicVisitorSummary,
   StudentRecord,
   StudentSummary,
@@ -264,7 +265,7 @@ export class FolderStorage {
       fullName: string;
       email: string;
       role: AccountRole;
-      targetLevel?: ExamLevel;
+      targetLevel?: LanguageLevelCode;
     };
   }): PublicVisitorSummary {
     const ledger = this.readActivityLedger();
@@ -314,7 +315,7 @@ export class FolderStorage {
     userName: string;
     userEmail: string;
     userRole: AccountRole;
-    targetLevel?: ExamLevel;
+    targetLevel?: LanguageLevelCode;
   }): void {
     const ledger = this.readActivityLedger();
     ledger.totalLogins += 1;

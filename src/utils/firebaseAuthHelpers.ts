@@ -64,31 +64,38 @@ export function sanitizePhotoUrl(photoURL?: string | null): string {
 
 export interface RegistrationPreferences {
   displayName?: string;
-  targetLevel?: ExamLevel;
+  targetLevel?: LanguageLevelCode;
   preferredProvider?: ExamProvider;
   uiLanguage?: UiLanguage;
+  loginIdentifier?: string;
+  phone?: string;
+  authMethod?: 'password' | 'google';
 }
 
 export interface NormalizedRegistrationPreferences {
   displayName: string;
-  targetLevel: ExamLevel;
+  targetLevel: LanguageLevelCode;
   preferredProvider: ExamProvider;
   uiLanguage: UiLanguage;
+  loginIdentifier: string;
+  phone: string;
+  authMethod: 'password' | 'google';
 }
 
-const VALID_TARGET_LEVELS: readonly ExamLevel[] = ['A1', 'A2', 'B1', 'B2', 'C1'];
+const VALID_TARGET_LEVELS: readonly LanguageLevelCode[] = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 const VALID_PROVIDERS: readonly ExamProvider[] = ['telc', 'goethe', 'oesd'];
 
 /**
  * Validates and bounds registration form inputs to match `firebase-blueprint.json`
- * (`User.name` maxLength 120, `targetLevel`, `preferredProvider`, `uiLanguage` enums).
+ * (`User.name` maxLength 120, `loginIdentifier` maxLength 120, `phone` maxLength 40,
+ * `targetLevel` A1–C2, `preferredProvider`, `uiLanguage` enums).
  */
 export function normalizeRegistrationPreferences(
   input?: RegistrationPreferences | null
 ): NormalizedRegistrationPreferences {
   const rawName = typeof input?.displayName === 'string' ? input.displayName : '';
   const displayName = rawName.trim().replace(/\s+/g, ' ').slice(0, 120);
-  const targetLevel: ExamLevel =
+  const targetLevel: LanguageLevelCode =
     input?.targetLevel && VALID_TARGET_LEVELS.includes(input.targetLevel)
       ? input.targetLevel
       : 'A1';
@@ -97,12 +104,25 @@ export function normalizeRegistrationPreferences(
       ? input.preferredProvider
       : 'telc';
   const uiLanguage: UiLanguage = input?.uiLanguage === 'ar' ? 'ar' : 'de';
+  const loginIdentifier =
+    typeof input?.loginIdentifier === 'string'
+      ? input.loginIdentifier.trim().replace(/\s+/g, ' ').slice(0, 120)
+      : '';
+  const phone =
+    typeof input?.phone === 'string'
+      ? input.phone.trim().replace(/\s+/g, ' ').slice(0, 40)
+      : '';
+  const authMethod: 'password' | 'google' =
+    input?.authMethod === 'password' ? 'password' : 'google';
 
   return {
     displayName,
     targetLevel,
     preferredProvider,
     uiLanguage,
+    loginIdentifier,
+    phone,
+    authMethod,
   };
 }
 
@@ -249,7 +269,7 @@ export interface RestorableStudentCandidate {
   uid: string;
   fullName: string;
   email: string;
-  targetLevel: ExamLevel;
+  targetLevel: LanguageLevelCode;
   notes: string;
 }
 
@@ -298,8 +318,10 @@ export function parseRestorableStudentsFromJson(rawJson: string): RestorableStud
           ? obj.name
           : '';
     const rawLevel = typeof obj.targetLevel === 'string' ? obj.targetLevel : 'A1';
-    const targetLevel: ExamLevel = VALID_TARGET_LEVELS.includes(rawLevel as ExamLevel)
-      ? (rawLevel as ExamLevel)
+    const targetLevel: LanguageLevelCode = VALID_TARGET_LEVELS.includes(
+      rawLevel as LanguageLevelCode
+    )
+      ? (rawLevel as LanguageLevelCode)
       : 'A1';
     const notes = typeof obj.notes === 'string' ? obj.notes.slice(0, 4000) : '';
 
@@ -319,13 +341,16 @@ export interface FirestoreUserDocumentData {
   uid: string;
   name: string;
   email: string;
+  loginIdentifier?: string;
+  phone?: string;
+  authMethod?: 'password' | 'google';
   photoURL: string;
   role: FirebaseUserRole;
   createdAt?: { toDate?: () => Date } | string | null;
   updatedAt?: { toDate?: () => Date } | string | null;
   lastLoginAt?: { toDate?: () => Date } | string | null;
   loginCount?: number;
-  targetLevel?: ExamLevel;
+  targetLevel?: LanguageLevelCode;
   preferredProvider?: ExamProvider;
   uiLanguage?: UiLanguage;
   status?: AccountStatus;
@@ -428,11 +453,11 @@ export function getAccountAccessMessage(
       return isAr
         ? {
             title: 'لم يتم التسجيل بعد',
-            body: 'لا يوجد تسجيل مسبق لهذا الحساب في Google (أو تم حذفه سابقاً). يُرجى التسجيل أولاً في تبويب «حساب جديد» ليتم وضع حسابك في قائمة الانتظار لموافقة المشرف.',
+            body: 'لا يوجد تسجيل مسبق لهذا الحساب (أو تم حذفه سابقاً). يُرجى التسجيل أولاً في تبويب «حساب جديد» ليتم وضع حسابك في قائمة الانتظار لموافقة المشرف.',
           }
         : {
             title: 'Noch keine Registrierung vorhanden',
-            body: 'Für dieses Google-Konto liegt aktuell keine aktive Registrierung vor. Bitte registriere dich zuerst im Tab „Registrieren“ – dein Konto wird dann auf „Wartend“ gesetzt und vom Admin bestätigt.',
+            body: 'Für dieses Konto liegt aktuell keine aktive Registrierung vor. Bitte registriere dich zuerst im Tab „Registrieren“ – dein Konto wird dann auf „Wartend“ gesetzt und vom Admin bestätigt.',
           };
     case 'rejected':
       return isAr
@@ -525,6 +550,18 @@ export function toUserProfile(docData: FirestoreUserDocumentData): UserProfile {
     id: docData.uid,
     fullName: sanitizeUserName(docData.name, docData.email),
     email: normalizeAuthEmail(docData.email),
+    loginIdentifier:
+      typeof docData.loginIdentifier === 'string' && docData.loginIdentifier.trim().length > 0
+        ? docData.loginIdentifier.trim().slice(0, 120)
+        : undefined,
+    phone:
+      typeof docData.phone === 'string' && docData.phone.trim().length > 0
+        ? docData.phone.trim().slice(0, 40)
+        : undefined,
+    authMethod:
+      docData.authMethod === 'password' || docData.authMethod === 'google'
+        ? docData.authMethod
+        : undefined,
     photoURL: sanitizePhotoUrl(docData.photoURL),
     firebaseRole,
     role: isDozent ? 'admin' : 'student',
@@ -592,6 +629,9 @@ export function toStudentSummary(docData: FirestoreUserDocumentData): StudentSum
     id: record.id,
     fullName: record.fullName,
     email: record.email,
+    loginIdentifier: record.loginIdentifier,
+    phone: record.phone,
+    authMethod: record.authMethod,
     photoURL: record.photoURL,
     firebaseRole: record.firebaseRole,
     targetLevel: record.targetLevel,

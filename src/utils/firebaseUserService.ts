@@ -127,40 +127,48 @@ export async function authenticateFirestoreUserWithApproval(
     mode,
   });
 
+  const displayAccountHandle = existing?.loginIdentifier || email;
+
   if (decision === 'not_registered') {
-    return { outcome: 'not_registered', email };
+    return { outcome: 'not_registered', email: displayAccountHandle };
   }
 
   if (decision === 'pending_approval') {
     return {
       outcome: 'pending_existing',
-      email,
+      email: displayAccountHandle,
       displayName: existing?.name ? sanitizeUserName(existing.name, email) : chosenName,
     };
   }
 
   if (decision === 'paused') {
-    return { outcome: 'paused', email };
+    return { outcome: 'paused', email: displayAccountHandle };
   }
 
   if (decision === 'rejected') {
-    return { outcome: 'rejected', email };
+    return { outcome: 'rejected', email: displayAccountHandle };
   }
 
   if (decision === 'deleted') {
-    return { outcome: 'deleted', email };
+    return { outcome: 'deleted', email: displayAccountHandle };
   }
 
   if (decision === 'create_pending') {
     const initialProgress = capRecordEntries(localProgressMap, 600);
-    const initialLevel: ExamLevel = normalizedPrefs?.targetLevel ?? 'A1';
+    const initialLevel: LanguageLevelCode = normalizedPrefs?.targetLevel ?? 'A1';
     const initialProvider: ExamProvider = normalizedPrefs?.preferredProvider ?? 'telc';
     const initialLang: UiLanguage = normalizedPrefs?.uiLanguage ?? 'de';
+    const loginIdentifier = normalizedPrefs?.loginIdentifier || '';
+    const phone = normalizedPrefs?.phone || '';
+    const authMethod = normalizedPrefs?.authMethod ?? 'google';
 
     const pendingDoc = {
       uid,
       name: chosenName,
       email,
+      ...(loginIdentifier ? { loginIdentifier } : {}),
+      ...(phone ? { phone } : {}),
+      authMethod,
       photoURL,
       role: 'teilnehmer' as const,
       status: 'pending' as AccountStatus,
@@ -191,7 +199,7 @@ export async function authenticateFirestoreUserWithApproval(
 
     return {
       outcome: 'pending_new',
-      email,
+      email: loginIdentifier || email,
       displayName: chosenName,
     };
   }
@@ -202,6 +210,7 @@ export async function authenticateFirestoreUserWithApproval(
       uid,
       name: chosenName,
       email,
+      authMethod: normalizedPrefs?.authMethod ?? ('google' as const),
       photoURL,
       role: computedRole,
       status: 'active' as AccountStatus,
@@ -211,7 +220,7 @@ export async function authenticateFirestoreUserWithApproval(
       updatedAt: serverTimestamp(),
       lastLoginAt: serverTimestamp(),
       loginCount: 1,
-      targetLevel: (normalizedPrefs?.targetLevel ?? 'C1') as ExamLevel,
+      targetLevel: (normalizedPrefs?.targetLevel ?? 'C1') as LanguageLevelCode,
       preferredProvider: (normalizedPrefs?.preferredProvider ?? 'telc') as ExamProvider,
       uiLanguage: (normalizedPrefs?.uiLanguage ?? 'de') as UiLanguage,
       notes: '',
@@ -340,7 +349,7 @@ export async function updateFirestoreOwnProfile(
   uid: string,
   patch: {
     fullName: string;
-    targetLevel: ExamLevel;
+    targetLevel: LanguageLevelCode;
     preferredProvider: ExamProvider;
     uiLanguage: UiLanguage;
   }
@@ -472,7 +481,7 @@ export async function updateFirestoreStudentByDozent(
   uid: string,
   patch: {
     fullName?: string;
-    targetLevel?: ExamLevel;
+    targetLevel?: LanguageLevelCode;
     status?: AccountStatus;
     allowedLevels?: LanguageLevelCode[];
     allowLearningCenter?: boolean;

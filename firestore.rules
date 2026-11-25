@@ -26,6 +26,24 @@ service cloud.firestore {
         && request.auth.token.email_verified == true;
     }
 
+    // Allows either verified-email accounts (Google/verified) OR non-admin password accounts
+    // created via username/phone + PIN/password (@student.gogermany.eu or regular email/password).
+    // Allowlisted admin emails MUST still pass isVerifiedEmail() inside isDozent() to block spoofing.
+    function isSignedInAccount() {
+      return isSignedIn()
+        && request.auth.token.email is string
+        && (
+          request.auth.token.email_verified == true
+          || (
+            request.auth.token.firebase.sign_in_provider == 'password'
+            && !(request.auth.token.email.lower() in [
+              'prof.khalid.de@gmail.com',
+              'khalid@example.com'
+            ])
+          )
+        );
+    }
+
     function isValidId(id) {
       return id is string
         && id.size() >= 1
@@ -96,6 +114,9 @@ service cloud.firestore {
           'uid',
           'name',
           'email',
+          'loginIdentifier',
+          'phone',
+          'authMethod',
           'photoURL',
           'role',
           'createdAt',
@@ -127,6 +148,9 @@ service cloud.firestore {
         && data.email is string
         && data.email.size() >= 3
         && data.email.size() <= 254
+        && isOptionalString(data, 'loginIdentifier', 120)
+        && isOptionalString(data, 'phone', 40)
+        && (!('authMethod' in data) || data.authMethod in ['password', 'google'])
         && data.photoURL is string
         && data.photoURL.size() <= 1024
         && (data.photoURL == '' || data.photoURL.matches('^https://.*'))
@@ -140,7 +164,7 @@ service cloud.firestore {
         && data.updatedAt is timestamp
         && (!('lastLoginAt' in data) || data.lastLoginAt is timestamp)
         && (!('loginCount' in data) || (data.loginCount is int && data.loginCount >= 0 && data.loginCount <= 1000000))
-        && (!('targetLevel' in data) || data.targetLevel in ['A1', 'A2', 'B1', 'B2', 'C1'])
+        && (!('targetLevel' in data) || data.targetLevel in ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'])
         && (!('preferredProvider' in data) || data.preferredProvider in ['telc', 'goethe', 'oesd'])
         && (!('uiLanguage' in data) || data.uiLanguage in ['de', 'ar'])
         && isOptionalString(data, 'notes', 4000)
@@ -164,7 +188,7 @@ service cloud.firestore {
       // - Normal learners ('teilnehmer') MUST start with status == 'pending' and empty allowedLevels until approved.
       // - Allowlisted lecturers ('dozent') start directly with status == 'active'.
       // - Allowlisted lecturers may also restore deleted learner records into status == 'pending'.
-      allow create: if isVerifiedEmail()
+      allow create: if isSignedInAccount()
         && isValidId(uid)
         && isValidUser(incoming(), uid)
         && incoming().createdAt == request.time
@@ -204,7 +228,7 @@ service cloud.firestore {
         );
 
       // Action-Based Updates: begins with validation helper, enforces immutable fields, approval status & strict affectedKeys
-      allow update: if isVerifiedEmail()
+      allow update: if isSignedInAccount()
         && isValidId(uid)
         && isValidUser(incoming(), uid)
         && incoming().uid == existing().uid
@@ -221,6 +245,7 @@ service cloud.firestore {
             && isValidLastLoginUpdate()
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'name',
+              'phone',
               'photoURL',
               'updatedAt',
               'lastLoginAt',
@@ -273,6 +298,8 @@ service cloud.firestore {
             && incoming().role == existing().role
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'name',
+              'phone',
+              'loginIdentifier',
               'targetLevel',
               'status',
               'allowedLevels',
@@ -525,8 +552,8 @@ service cloud.firestore {
     }
 
     match /chatbot_knowledge/{entryId} {
-      // Signed-in email-verified learners may read published knowledge entries; lecturers may read all
-      allow get, list: if isDozent() || (isVerifiedEmail() && resource.data.published == true);
+      // Signed-in learners may read published knowledge entries; lecturers may read all
+      allow get, list: if isDozent() || (isSignedInAccount() && resource.data.published == true);
 
       // Only verified allowlisted lecturers (Prof. Khalid) may author, edit, or delete chatbot knowledge
       allow create: if isDozent()
@@ -587,8 +614,8 @@ service cloud.firestore {
       // Only verified allowlisted lecturers may inspect or delete FAQ analytics logs
       allow get, list: if isDozent();
 
-      // Verified signed-in users may append only their own server-timestamped FAQ analytics record
-      allow create: if isVerifiedEmail()
+      // Signed-in learners may append only their own server-timestamped FAQ analytics record
+      allow create: if isSignedInAccount()
         && isValidId(logId)
         && isValidChatbotFaqLog(incoming())
         && incoming().uid == request.auth.uid
@@ -776,8 +803,8 @@ service cloud.firestore {
       // Learners may only read their own attempts; allowlisted lecturers may read all for analytics
       allow get, list: if isDozent() || (isSignedIn() && resource.data.uid == request.auth.uid);
 
-      // Verified signed-in learners may append only their own server-timestamped attempt
-      allow create: if isVerifiedEmail()
+      // Signed-in learners may append only their own server-timestamped attempt
+      allow create: if isSignedInAccount()
         && isValidId(attemptId)
         && isValidExamCenterAttempt(incoming())
         && incoming().uid == request.auth.uid
@@ -921,14 +948,14 @@ service cloud.firestore {
       allow get: if isSignedIn() && isValidId(uid) && (isOwner(uid) || isDozent());
       allow list: if isDozent();
 
-      allow create: if isVerifiedEmail()
+      allow create: if isSignedInAccount()
         && isValidId(uid)
         && isOwner(uid)
         && isValidDeutschlandWorkspace(incoming(), uid)
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
 
-      allow update: if isVerifiedEmail()
+      allow update: if isSignedInAccount()
         && isValidId(uid)
         && isOwner(uid)
         && isValidDeutschlandWorkspace(incoming(), uid)
@@ -943,7 +970,7 @@ service cloud.firestore {
           'updatedAt'
         ]);
 
-      allow delete: if (isVerifiedEmail() && isOwner(uid)) || isDozent();
+      allow delete: if (isSignedInAccount() && isOwner(uid)) || isDozent();
     }
 
     // Standalone Validation Blueprint for /deutschland_service_inquiries/{inquiryId}
@@ -1014,9 +1041,9 @@ service cloud.firestore {
       // Strict PII isolation: only allowlisted lecturers or the authenticated owner may read inquiries
       allow get, list: if isDozent() || (isSignedIn() && resource.data.uid == request.auth.uid);
 
-      // Signed-in users (verified email) may submit consultation inquiries bound to their own UID;
+      // Signed-in learners may submit consultation inquiries bound to their own UID;
       // status must start as 'neu' and privacyAccepted must be true.
-      allow create: if isVerifiedEmail()
+      allow create: if isSignedInAccount()
         && isValidId(inquiryId)
         && isValidDeutschlandServiceInquiry(incoming(), inquiryId)
         && ('uid' in incoming())
@@ -1196,14 +1223,14 @@ service cloud.firestore {
       allow get: if isSignedIn() && isValidId(uid) && (isOwner(uid) || isDozent());
       allow list: if isDozent();
 
-      allow create: if isVerifiedEmail()
+      allow create: if isSignedInAccount()
         && isValidId(uid)
         && isOwner(uid)
         && isValidLearningCenterWorkspace(incoming(), uid)
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
 
-      allow update: if isVerifiedEmail()
+      allow update: if isSignedInAccount()
         && isValidId(uid)
         && isOwner(uid)
         && isValidLearningCenterWorkspace(incoming(), uid)
@@ -1216,7 +1243,7 @@ service cloud.firestore {
           'updatedAt'
         ]);
 
-      allow delete: if (isVerifiedEmail() && isOwner(uid)) || isDozent();
+      allow delete: if (isSignedInAccount() && isOwner(uid)) || isDozent();
     }
 
     // Standalone Validation Helpers for /site_visits/{visitId}
@@ -1548,8 +1575,8 @@ service cloud.firestore {
         );
       allow list: if isDozent() || (isSignedIn() && resource.data.uid == request.auth.uid);
 
-      // Verified signed-in learners may submit their own VIP writing drafts for Prof. Khalid's correction
-      allow create: if isVerifiedEmail()
+      // Signed-in learners may submit their own VIP writing drafts for Prof. Khalid's correction
+      allow create: if isSignedInAccount()
         && isValidId(submissionId)
         && isValidVipSubmission(incoming(), submissionId)
         && incoming().uid == request.auth.uid

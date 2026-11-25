@@ -23,7 +23,22 @@
           "format": "email",
           "minLength": 3,
           "maxLength": 254,
-          "description": "Verified Google account email address."
+          "description": "Account email address (verified Google email or internal @student.gogermany.eu identifier for username/phone learners)."
+        },
+        "loginIdentifier": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Human-readable username or WhatsApp/phone number chosen by the learner for email-free sign-in."
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Optional WhatsApp or telephone number entered by the learner for direct contact by Prof. Khalid."
+        },
+        "authMethod": {
+          "type": "string",
+          "enum": ["password", "google"],
+          "description": "Authentication provider used to create the account ('password' for username/phone + PIN/password, 'google' for Google Sign-In)."
         },
         "photoURL": {
           "type": "string",
@@ -56,8 +71,8 @@
         },
         "targetLevel": {
           "type": "string",
-          "enum": ["A1", "A2", "B1", "B2", "C1"],
-          "description": "Target German CEFR level."
+          "enum": ["A1", "A2", "B1", "B2", "C1", "C2"],
+          "description": "Target German CEFR level (A1–C2)."
         },
         "preferredProvider": {
           "type": "string",
