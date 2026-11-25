@@ -316,30 +316,156 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    // Standalone Validation Blueprint for /site_settings/live_monitoring
+    function isValidLiveMonitoringSettings(data) {
+      return data.keys().hasAll([
+          'onlineThresholdSeconds',
+          'inactiveThresholdSeconds',
+          'sessionExpireSeconds',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'onlineThresholdSeconds',
+          'inactiveThresholdSeconds',
+          'sessionExpireSeconds',
+          'updatedAt'
+        ])
+        && data.onlineThresholdSeconds is number
+        && data.onlineThresholdSeconds >= 30
+        && data.onlineThresholdSeconds <= 600
+        && data.inactiveThresholdSeconds is number
+        && data.inactiveThresholdSeconds >= 60
+        && data.inactiveThresholdSeconds <= 1800
+        && data.sessionExpireSeconds is number
+        && data.sessionExpireSeconds >= 120
+        && data.sessionExpireSeconds <= 3600
+        && data.updatedAt is timestamp;
+    }
+
+    // Standalone Validation Blueprint for /site_settings/visitor_stats
+    function isValidPublicVisitorStats(data) {
+      return data.keys().hasAll([
+          'totalVisits',
+          'todayVisits',
+          'uniqueVisitors',
+          'todayKey',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'totalVisits',
+          'todayVisits',
+          'uniqueVisitors',
+          'todayKey',
+          'updatedAt'
+        ])
+        && data.totalVisits is int
+        && data.totalVisits >= 0
+        && data.totalVisits <= 100000000
+        && data.todayVisits is int
+        && data.todayVisits >= 0
+        && data.todayVisits <= 10000000
+        && data.uniqueVisitors is int
+        && data.uniqueVisitors >= 0
+        && data.uniqueVisitors <= 100000000
+        && data.todayKey is string
+        && data.todayKey.size() == 10
+        && data.todayKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSiteSettingsDoc(data, docId) {
+      return (docId == 'contact' && isValidContactSettings(data))
+        || (docId == 'live_monitoring' && isValidLiveMonitoringSettings(data))
+        || (docId == 'visitor_stats' && isValidPublicVisitorStats(data));
+    }
+
     match /site_settings/{docId} {
-      // Public official GoGermany contact info (single known document 'contact', no collection listing)
-      allow get: if docId == 'contact';
+      // Public single-document reads for 'contact' and aggregated 'visitor_stats';
+      // 'live_monitoring' thresholds are admin-only; collection listing is strictly forbidden.
+      allow get: if docId == 'contact'
+        || docId == 'visitor_stats'
+        || (docId == 'live_monitoring' && isDozent());
       allow list: if false;
 
-      // Only verified allowlisted administrators (Prof. Khalid) may create or update official contact settings
-      allow create: if isDozent()
-        && docId == 'contact'
-        && isValidContactSettings(incoming())
-        && incoming().updatedAt == request.time;
-
-      allow update: if isDozent()
-        && docId == 'contact'
-        && isValidContactSettings(incoming())
+      allow create: if isValidSiteSettingsDoc(incoming(), docId)
         && incoming().updatedAt == request.time
-        && incoming().diff(existing()).affectedKeys().hasOnly([
-          'name',
-          'phone',
-          'email',
-          'whatsapp',
-          'telegram',
-          'instagram',
-          'updatedAt'
-        ]);
+        && (
+          (isDozent() && (docId == 'contact' || docId == 'live_monitoring' || docId == 'visitor_stats'))
+          || (
+            docId == 'visitor_stats'
+            && incoming().totalVisits == 1
+            && incoming().todayVisits == 1
+            && incoming().uniqueVisitors == 1
+          )
+        );
+
+      allow update: if isValidSiteSettingsDoc(incoming(), docId)
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Admin updates official contact settings
+          (
+            isDozent()
+            && docId == 'contact'
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'name',
+              'phone',
+              'email',
+              'whatsapp',
+              'telegram',
+              'instagram',
+              'updatedAt'
+            ])
+          )
+          // Action 2: Admin updates live monitoring window settings
+          || (
+            isDozent()
+            && docId == 'live_monitoring'
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'onlineThresholdSeconds',
+              'inactiveThresholdSeconds',
+              'sessionExpireSeconds',
+              'updatedAt'
+            ])
+          )
+          // Action 3: Admin reconciles visitor stats
+          || (
+            isDozent()
+            && docId == 'visitor_stats'
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'totalVisits',
+              'todayVisits',
+              'uniqueVisitors',
+              'todayKey',
+              'updatedAt'
+            ])
+          )
+          // Action 4: Visitor monotonically increments public visit counters (+0 or +1 per session)
+          || (
+            docId == 'visitor_stats'
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'totalVisits',
+              'todayVisits',
+              'uniqueVisitors',
+              'todayKey',
+              'updatedAt'
+            ])
+            && incoming().totalVisits >= existing().totalVisits
+            && incoming().totalVisits <= existing().totalVisits + 1
+            && incoming().uniqueVisitors >= existing().uniqueVisitors
+            && incoming().uniqueVisitors <= existing().uniqueVisitors + 1
+            && (
+              (
+                incoming().todayKey == existing().todayKey
+                && incoming().todayVisits >= existing().todayVisits
+                && incoming().todayVisits <= existing().todayVisits + 1
+              )
+              || (
+                incoming().todayKey > existing().todayKey
+                && incoming().todayVisits == 1
+              )
+            )
+          )
+        );
 
       allow delete: if false;
     }
@@ -1073,6 +1199,145 @@ service cloud.firestore {
         ]);
 
       allow delete: if (isVerifiedEmail() && isOwner(uid)) || isDozent();
+    }
+
+    // Standalone Validation Helpers for /site_visits/{visitId}
+    function isValidTrackingId(id) {
+      return id is string
+        && id.size() >= 6
+        && id.size() <= 64
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidSiteVisit(data, visitId) {
+      return data.keys().hasAll([
+          'id',
+          'visitorId',
+          'sessionId',
+          'kind',
+          'page',
+          'area',
+          'activity',
+          'deviceType',
+          'browser',
+          'country',
+          'city',
+          'countryCode',
+          'isRegistered',
+          'userRole',
+          'displayLabel',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'visitorId',
+          'sessionId',
+          'kind',
+          'page',
+          'area',
+          'activity',
+          'deviceType',
+          'browser',
+          'country',
+          'city',
+          'countryCode',
+          'isRegistered',
+          'userRole',
+          'displayLabel',
+          'uid',
+          'level',
+          'provider',
+          'courseTopic',
+          'deutschlandSection',
+          'createdAt'
+        ])
+        && isValidId(data.id)
+        && data.id == visitId
+        && isValidTrackingId(data.visitorId)
+        && isValidTrackingId(data.sessionId)
+        && data.kind in ['pageview', 'activity', 'register', 'login', 'heartbeat', 'leave']
+        && data.page is string
+        && data.page.size() >= 1
+        && data.page.size() <= 96
+        && data.area in [
+          'Startseite',
+          'Deutsch-Lernzentrum',
+          'Prüfungszentrum',
+          'Deutschland-Zentrum',
+          'Online-Kurse',
+          'KI-Assistent',
+          'Konto & Anmeldung',
+          'Sonstiges'
+        ]
+        && data.activity is string
+        && data.activity.size() >= 1
+        && data.activity.size() <= 120
+        && data.deviceType in ['Smartphone', 'Tablet', 'Computer']
+        && data.browser is string
+        && data.browser.size() >= 1
+        && data.browser.size() <= 40
+        && data.country is string
+        && data.country.size() >= 1
+        && data.country.size() <= 64
+        && data.city is string
+        && data.city.size() >= 1
+        && data.city.size() <= 64
+        && data.countryCode is string
+        && data.countryCode.size() >= 2
+        && data.countryCode.size() <= 8
+        && data.countryCode.matches('^[A-Z]{2,4}$')
+        && data.isRegistered is bool
+        && data.userRole in ['guest', 'student', 'admin']
+        && data.displayLabel is string
+        && data.displayLabel.size() >= 1
+        && data.displayLabel.size() <= 48
+        && (
+          !('uid' in data)
+          || (
+            data.uid is string
+            && data.uid.size() <= 128
+            && (data.uid == '' || isValidId(data.uid))
+          )
+        )
+        && (!('level' in data) || data.level in ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'])
+        && (!('provider' in data) || data.provider in ['goethe', 'telc', 'oesd'])
+        && isOptionalString(data, 'courseTopic', 72)
+        && isOptionalString(data, 'deutschlandSection', 72)
+        && data.createdAt is timestamp;
+    }
+
+    match /site_visits/{visitId} {
+      // Strict privacy isolation: only verified allowlisted administrators (Prof. Khalid) may read, list, or clear visit logs
+      allow get: if isDozent() && isValidId(visitId);
+      allow list: if isDozent();
+
+      // Visitors (unauthenticated guests and signed-in learners/admin) may append strictly validated visit events
+      allow create: if isValidId(visitId)
+        && isValidSiteVisit(incoming(), visitId)
+        && incoming().createdAt == request.time
+        && (
+          (
+            incoming().isRegistered == false
+            && incoming().userRole == 'guest'
+            && (!('uid' in incoming()) || incoming().uid == '')
+          )
+          || (
+            isSignedIn()
+            && incoming().isRegistered == true
+            && ('uid' in incoming())
+            && incoming().uid == request.auth.uid
+            && (
+              incoming().userRole == 'student'
+              || (incoming().userRole == 'admin' && isDozent())
+            )
+          )
+        );
+
+      // Append-only immutable event stream
+      allow update: if false;
+
+      // Only allowlisted administrators may clear the activity log
+      allow delete: if isDozent() && isValidId(visitId);
     }
   }
 }

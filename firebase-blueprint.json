@@ -413,6 +413,60 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["uid", "lastLevel", "stateJson", "createdAt", "updatedAt"]
+    },
+    "SiteVisitEvent": {
+      "title": "SiteVisitEvent",
+      "description": "Privacy-safe real-time website visit, login, heartbeat, or learning/exam activity event written by visitors and monitored live exclusively by Prof. Khalid (Admin).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "visitorId": { "type": "string", "minLength": 6, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sessionId": { "type": "string", "minLength": 6, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "kind": { "type": "string", "enum": ["pageview", "activity", "register", "login", "heartbeat", "leave"] },
+        "page": { "type": "string", "minLength": 1, "maxLength": 96 },
+        "area": { "type": "string", "enum": ["Startseite", "Deutsch-Lernzentrum", "Prüfungszentrum", "Deutschland-Zentrum", "Online-Kurse", "KI-Assistent", "Konto & Anmeldung", "Sonstiges"] },
+        "activity": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "deviceType": { "type": "string", "enum": ["Smartphone", "Tablet", "Computer"] },
+        "browser": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "country": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "city": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "countryCode": { "type": "string", "minLength": 2, "maxLength": 8, "pattern": "^[A-Z]{2,4}$" },
+        "isRegistered": { "type": "boolean" },
+        "userRole": { "type": "string", "enum": ["guest", "student", "admin"] },
+        "displayLabel": { "type": "string", "minLength": 1, "maxLength": 48 },
+        "uid": { "type": "string", "maxLength": 128 },
+        "level": { "type": "string", "enum": ["A1", "A2", "B1", "B2", "C1", "C2"] },
+        "provider": { "type": "string", "enum": ["goethe", "telc", "oesd"] },
+        "courseTopic": { "type": "string", "maxLength": 72 },
+        "deutschlandSection": { "type": "string", "maxLength": 72 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "visitorId", "sessionId", "kind", "page", "area", "activity", "deviceType", "browser", "country", "city", "countryCode", "isRegistered", "userRole", "displayLabel", "createdAt"]
+    },
+    "LiveMonitoringSettings": {
+      "title": "LiveMonitoringSettings",
+      "description": "Configurable online/inactive/session-expiration thresholds for Prof. Khalid's Live-Besucher dashboard.",
+      "type": "object",
+      "properties": {
+        "onlineThresholdSeconds": { "type": "number" },
+        "inactiveThresholdSeconds": { "type": "number" },
+        "sessionExpireSeconds": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["onlineThresholdSeconds", "inactiveThresholdSeconds", "sessionExpireSeconds", "updatedAt"]
+    },
+    "PublicVisitorStats": {
+      "title": "PublicVisitorStats",
+      "description": "Aggregated privacy-safe public visitor counters (total visits, today visits, unique visitors) displayed in the footer and admin banner.",
+      "type": "object",
+      "properties": {
+        "totalVisits": { "type": "number" },
+        "todayVisits": { "type": "number" },
+        "uniqueVisitors": { "type": "number" },
+        "todayKey": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["totalVisits", "todayVisits", "uniqueVisitors", "todayKey", "updatedAt"]
     }
   },
   "firestore": {
@@ -422,7 +476,11 @@
     },
     "/site_settings/{docId}": {
       "schema": { "$ref": "#/entities/ContactSettings" },
-      "description": "Public GoGermany site settings (docId 'contact') readable by all visitors and writable only by verified allowlisted administrators."
+      "description": "GoGermany site settings documents: 'contact' (public official contact info, admin write), 'visitor_stats' (public aggregated visit counters with strict +1 transaction guard), and 'live_monitoring' (admin-only threshold settings)."
+    },
+    "/site_visits/{visitId}": {
+      "schema": { "$ref": "#/entities/SiteVisitEvent" },
+      "description": "Append-only privacy-safe real-time website visit and activity events created by visitors and read/listed/cleared exclusively by verified allowlisted administrators."
     },
     "/chatbot_knowledge/{entryId}": {
       "schema": { "$ref": "#/entities/ChatbotKnowledgeEntry" },
@@ -462,3 +520,4 @@
     }
   }
 }
+

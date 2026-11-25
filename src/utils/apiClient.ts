@@ -84,6 +84,34 @@ export function resolveApiUrl(
   return normalizedPath;
 }
 
+/**
+ * Returns true if the current origin hosts the integrated GoGermany Express server
+ * (localhost / 127.0.0.1 / *.run.app) OR an explicit valid http(s) VITE_API_BASE_URL is configured.
+ * Static hosts like GitHub Pages without VITE_API_BASE_URL return false so analytics and
+ * monitoring use Cloud Firestore directly without emitting HTTP 404 requests.
+ */
+export function hasConfiguredApiBackend(
+  baseOverride?: string,
+  hostnameOverride?: string
+): boolean {
+  const host =
+    hostnameOverride !== undefined
+      ? hostnameOverride
+      : typeof window !== 'undefined'
+        ? window.location.hostname
+        : '';
+  if (isIntegratedBackendHost(host)) {
+    return true;
+  }
+  const rawBase =
+    baseOverride !== undefined
+      ? baseOverride
+      : (import.meta as ImportMeta & { env?: Record<string, string | undefined> }).env
+          ?.VITE_API_BASE_URL || '';
+  const base = rawBase.trim().replace(/\/+$/, '');
+  return /^https?:\/\/[^/\s]+/i.test(base);
+}
+
 export const BACKEND_UNAVAILABLE_MESSAGE =
   'Der KI- und Medien-Dienst ist auf diesem Hosting momentan nicht erreichbar.';
 
@@ -126,19 +154,37 @@ function authHeaders(token?: string | null): Record<string, string> {
 }
 
 export async function fetchPublicVisitorSummary(): Promise<PublicVisitorSummary> {
-  const res = await apiFetch('/api/visits/summary');
-  return parseJson<PublicVisitorSummary>(res);
+  try {
+    const { fetchPublicVisitorSummaryFromFirestore } = await import('./liveMonitoringClient');
+    return await fetchPublicVisitorSummaryFromFirestore();
+  } catch {
+    if (!hasConfiguredApiBackend()) {
+      return { totalVisits: 0, uniqueVisitors: 0, todayVisits: 0 };
+    }
+    const res = await apiFetch('/api/visits/summary');
+    return parseJson<PublicVisitorSummary>(res);
+  }
 }
 
 export async function recordWebsiteVisit(
   page: string,
   token?: string | null
 ): Promise<PublicVisitorSummary & { visitorId: string }> {
+  const visitorId = getOrCreateVisitorId();
+  if (!hasConfiguredApiBackend()) {
+    const { trackLiveMonitoringEvent } = await import('./liveMonitoringClient');
+    const summary = (await trackLiveMonitoringEvent({ kind: 'pageview', page })) ?? {
+      totalVisits: 0,
+      uniqueVisitors: 0,
+      todayVisits: 0,
+    };
+    return { ...summary, visitorId };
+  }
   const res = await apiFetch('/api/visits', {
     method: 'POST',
     headers: authHeaders(token),
     body: JSON.stringify({
-      visitorId: getOrCreateVisitorId(),
+      visitorId,
       page,
     }),
   });
@@ -146,6 +192,9 @@ export async function recordWebsiteVisit(
 }
 
 export async function fetchPublishedLessons(): Promise<{ lessons: CustomLessonRecord[] }> {
+  if (!hasConfiguredApiBackend()) {
+    return { lessons: [] };
+  }
   const res = await apiFetch('/api/content/lessons');
   return parseJson(res);
 }

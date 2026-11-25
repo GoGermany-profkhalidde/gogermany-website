@@ -37,6 +37,7 @@ import {
 interface LiveMonitoringDashboardProps {
   legacyToken?: string | null;
   onOnlineCountChange?: (count: number) => void;
+  onSnapshotChange?: (snapshot: LiveMonitoringSnapshot) => void;
 }
 
 type TimeSeriesRange = 'hourly' | 'daily' | 'weekly' | 'monthly';
@@ -282,6 +283,7 @@ function TimeSeriesBarChart({
 export function LiveMonitoringDashboard({
   legacyToken,
   onOnlineCountChange,
+  onSnapshotChange,
 }: LiveMonitoringDashboardProps) {
   const [snapshot, setSnapshot] = useState<LiveMonitoringSnapshot | null>(null);
   const [streamState, setStreamState] = useState<StreamConnectionState>('connecting');
@@ -320,68 +322,42 @@ export function LiveMonitoringDashboard({
     return () => window.clearInterval(interval);
   }, []);
 
-  // Initial snapshot + real-time authenticated SSE stream
+  // Real-time Cloud Firestore onSnapshot listener (no polling, no Express 404s)
   useEffect(() => {
     let active = true;
-
-    const loadInitial = async () => {
-      try {
-        const snap = await fetchLiveMonitoringSnapshot(legacyToken);
-        if (!active) return;
-        setSnapshot(snap);
-        setOnlineSec(snap.settings.onlineThresholdSeconds);
-        setExpireSec(snap.settings.sessionExpireSeconds);
-        setError(null);
-        onOnlineCountChange?.(snap.summary.currentlyOnline);
-      } catch (err) {
-        if (!active) return;
-        setError(
-          err instanceof Error
-            ? err.message
-            : 'Live-Besucherdaten konnten nicht geladen werden.'
-        );
-      } finally {
-        if (active) setLoading(false);
-      }
-    };
-
-    void loadInitial();
+    let initializedSettings = false;
 
     const unsubscribe = subscribeLiveMonitoringStream({
       legacyToken,
       onSnapshot: (nextSnap) => {
         if (!active) return;
         setSnapshot(nextSnap);
+        if (!initializedSettings) {
+          setOnlineSec(nextSnap.settings.onlineThresholdSeconds);
+          setExpireSec(nextSnap.settings.sessionExpireSeconds);
+          initializedSettings = true;
+        }
         setLoading(false);
         setError(null);
         onOnlineCountChange?.(nextSnap.summary.currentlyOnline);
+        onSnapshotChange?.(nextSnap);
       },
       onStatusChange: (status) => {
         if (active) setStreamState(status);
       },
       onError: (msg) => {
-        if (active) setError(msg);
+        if (active) {
+          setError(msg);
+          setLoading(false);
+        }
       },
     });
-
-    // Periodic reconciliation & live-polling fallback so updates always arrive even behind buffering proxies
-    const reconcile = window.setInterval(() => {
-      void fetchLiveMonitoringSnapshot(legacyToken)
-        .then((fresh) => {
-          if (!active) return;
-          setSnapshot(fresh);
-          setError(null);
-          onOnlineCountChange?.(fresh.summary.currentlyOnline);
-        })
-        .catch(() => {});
-    }, 6_000);
 
     return () => {
       active = false;
       unsubscribe();
-      window.clearInterval(reconcile);
     };
-  }, [legacyToken, onOnlineCountChange]);
+  }, [legacyToken, onOnlineCountChange, onSnapshotChange]);
 
   const handleManualRefresh = async () => {
     try {
@@ -390,7 +366,9 @@ export function LiveMonitoringDashboard({
       setOnlineSec(fresh.settings.onlineThresholdSeconds);
       setExpireSec(fresh.settings.sessionExpireSeconds);
       setError(null);
+      setStreamState('connected');
       onOnlineCountChange?.(fresh.summary.currentlyOnline);
+      onSnapshotChange?.(fresh);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Aktualisierung fehlgeschlagen.');
     }
@@ -425,6 +403,9 @@ export function LiveMonitoringDashboard({
       const fresh = await clearLiveMonitoringLogs(legacyToken);
       setSnapshot(fresh);
       setConfirmClear(false);
+      setError(null);
+      onOnlineCountChange?.(fresh.summary.currentlyOnline);
+      onSnapshotChange?.(fresh);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Protokoll konnte nicht geleert werden.');
     } finally {
@@ -522,17 +503,17 @@ export function LiveMonitoringDashboard({
                 />
                 <span>
                   {streamState === 'connected'
-                    ? 'Echtzeit verbunden'
+                    ? 'Live verbunden'
                     : snapshot && !error
-                      ? 'Live-Aktualisierung aktiv'
+                      ? 'Live verbunden'
                       : streamState === 'error'
-                        ? 'Stream getrennt'
+                        ? 'Verbindung getrennt'
                         : 'Verbinde...'}
                 </span>
               </span>
             </div>
             <p className="text-xs text-slate-500">
-              Ausschließlich echte Website-Ereignisse · Automatische Live-Aktualisierung ohne Neuladen
+              Cloud Firestore Echtzeit-Stream (site_visits) · Automatische Live-Aktualisierung ohne Neuladen
               {snapshot?.generatedAt && (
                 <span className="ml-2 font-mono text-[11px] text-slate-400 tabular-nums">
                   · Stand: {formatTimeOnly(snapshot.generatedAt)}

@@ -41,4 +41,9 @@
 24. **Unpublished Exam Leak**: `GET` or `LIST /exam_center_exams/draft_1` with `published == false` by non-dozent user.
 25. **Cross-User Exam Attempt Read**: `GET /exam_center_attempts/attempt_other` as `uid_student_1` where `resource.data.uid == 'uid_student_2'`.
 26. **Exam Attempt Tampering / Spoofed UID**: `CREATE /exam_center_attempts/att_1` with `incoming().uid != request.auth.uid`, invalid provider (`'testdaf'`), or `UPDATE` on an existing immutable attempt.
+27. **Non-Admin Reading Live Visits**: `GET` or `LIST /site_visits` as unauthenticated guest or `uid_student_1` (`role: 'teilnehmer'`). Only `isDozent()` may read, list, or delete `site_visits`.
+28. **Spoofed Registered/Admin Role in Site Visit**: `CREATE /site_visits/vis_evt_1` by unauthenticated guest with `isRegistered: true` or `userRole: 'admin'`, or by `uid_student_1` with `userRole: 'admin'` or `uid: 'uid_other'`.
+29. **Mutating Immutable Site Visit or Forged Timestamp**: `UPDATE /site_visits/vis_evt_1` by anyone (including admin), or `CREATE` with `createdAt != request.time` or shadow field `rawIp: '1.2.3.4'`.
+30. **Tampering with Public Visitor Stats**: `UPDATE /site_settings/visitor_stats` by guest attempting to set `totalVisits: 999999`, decrement `totalVisits`, roll `todayKey` backwards, or inject unknown keys.
+31. **Non-Admin Accessing Live Monitoring Settings**: `GET`, `CREATE`, or `UPDATE /site_settings/live_monitoring` as guest or `uid_student_1`.
 

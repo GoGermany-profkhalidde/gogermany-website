@@ -1,3 +1,20 @@
+import { onAuthStateChanged } from 'firebase/auth';
+import {
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  limit,
+  onSnapshot,
+  orderBy,
+  query,
+  runTransaction,
+  serverTimestamp,
+  setDoc,
+  writeBatch,
+  type DocumentData,
+} from 'firebase/firestore';
+import { auth, db, handleFirestoreError, OperationType } from '../firebase';
 import type { PublicVisitorSummary } from '../types/account';
 import type {
   LiveMonitoringSnapshot,
@@ -6,13 +23,36 @@ import type {
   MonitoringSettings,
   TrackMonitoringPayload,
 } from '../types/liveMonitoring';
-import { getOrCreateVisitorId, resolveApiUrl } from './apiClient';
-import { getFreshFirebaseIdToken } from './firebaseTokenHelper';
+import { getOrCreateVisitorId } from './apiClient';
+import { isDozentEmail } from './firebaseAuthHelpers';
+import {
+  buildLiveMonitoringSnapshotFromVisits,
+  buildSanitizedSiteVisitDoc,
+  clampMonitoringSettings,
+  DEFAULT_MONITORING_SETTINGS,
+  toUtcDayKey,
+  type PersistentVisitorStats,
+  type SiteVisitRecord,
+} from './liveMonitoringAggregator';
 
 const SESSION_ID_KEY = 'gogermany-live-session-id-v1';
+const SESSION_COUNTED_KEY = 'gogermany-fs-session-counted-v1';
+const UNIQUE_VISITOR_COUNTED_KEY = 'gogermany-fs-unique-counted-v1';
 export const ANALYTICS_CONSENT_STORAGE_KEY = 'gogermany-analytics-consent-v1';
 
+const SITE_VISITS_COLLECTION = 'site_visits';
+const SITE_SETTINGS_COLLECTION = 'site_settings';
+const VISITOR_STATS_DOC_ID = 'visitor_stats';
+const LIVE_SETTINGS_DOC_ID = 'live_monitoring';
+const MAX_REALTIME_VISITS_QUERY = 600;
+
 export type AnalyticsConsentState = 'accepted' | 'declined' | 'unset';
+
+// In-memory client dedupe & throttle state to keep Firestore writes lean
+let lastTrackedEventKey = '';
+let lastTrackedEventAtMs = 0;
+let lastHeartbeatAtMs = 0;
+let sessionCountPromise: Promise<PublicVisitorSummary | null> | null = null;
 
 export function getAnalyticsConsent(): AnalyticsConsentState {
   if (typeof window === 'undefined') return 'unset';
@@ -77,7 +117,7 @@ export function emitLiveActivity(detail: ActivityBroadcastDetail): void {
   window.dispatchEvent(new CustomEvent<ActivityBroadcastDetail>('gogermany:activity', { detail }));
 }
 
-function getClientLocaleMeta(): { timezone?: string; language?: string } {
+function getClientLocaleMeta(): { timezone?: string; language?: string; userAgent?: string } {
   if (typeof window === 'undefined') return {};
   let timezone: string | undefined;
   try {
@@ -88,17 +128,243 @@ function getClientLocaleMeta(): { timezone?: string; language?: string } {
   return {
     timezone,
     language: navigator.language || undefined,
+    userAgent: navigator.userAgent || undefined,
   };
 }
 
-async function resolveOptionalBearerToken(
-  overrideToken?: string | null,
-  forceRefresh = false
-): Promise<string | null> {
-  if (overrideToken && overrideToken.trim()) {
-    return overrideToken.trim();
+function getCurrentAuthMeta(): { uid: string; displayName?: string | null; isAdmin: boolean } | null {
+  const user = auth.currentUser;
+  if (!user || !user.uid) return null;
+  const isAdmin = Boolean(user.emailVerified && isDozentEmail(user.email));
+  return {
+    uid: user.uid,
+    displayName: user.displayName,
+    isAdmin,
+  };
+}
+
+function parsePersistentVisitorStatsDoc(
+  data: DocumentData | undefined,
+  nowMs = Date.now()
+): PersistentVisitorStats | null {
+  if (!data || typeof data !== 'object') return null;
+  const todayKey =
+    typeof data.todayKey === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(data.todayKey)
+      ? data.todayKey
+      : toUtcDayKey(nowMs);
+  return {
+    totalVisits: Math.max(0, Math.trunc(Number(data.totalVisits) || 0)),
+    todayVisits: Math.max(0, Math.trunc(Number(data.todayVisits) || 0)),
+    uniqueVisitors: Math.max(0, Math.trunc(Number(data.uniqueVisitors) || 0)),
+    todayKey,
+  };
+}
+
+function toPublicVisitorSummary(
+  stats: PersistentVisitorStats | null,
+  nowMs = Date.now()
+): PublicVisitorSummary {
+  if (!stats) {
+    return { totalVisits: 0, uniqueVisitors: 0, todayVisits: 0 };
   }
-  return getFreshFirebaseIdToken(forceRefresh);
+  const currentDayKey = toUtcDayKey(nowMs);
+  return {
+    totalVisits: stats.totalVisits,
+    uniqueVisitors: stats.uniqueVisitors,
+    todayVisits: stats.todayKey === currentDayKey ? stats.todayVisits : 0,
+  };
+}
+
+function parseSiteVisitDoc(docId: string, data: DocumentData): SiteVisitRecord | null {
+  if (!data || typeof data !== 'object') return null;
+  const createdAtMs =
+    typeof data.createdAt?.toMillis === 'function'
+      ? data.createdAt.toMillis()
+      : typeof data.createdAt === 'number' && Number.isFinite(data.createdAt)
+        ? data.createdAt
+        : Date.now();
+
+  if (typeof data.visitorId !== 'string' || typeof data.sessionId !== 'string') {
+    return null;
+  }
+
+  return {
+    id: typeof data.id === 'string' ? data.id : docId,
+    visitorId: data.visitorId,
+    sessionId: data.sessionId,
+    kind: data.kind ?? 'pageview',
+    page: typeof data.page === 'string' ? data.page : 'Startseite',
+    area: data.area ?? 'Startseite',
+    activity: typeof data.activity === 'string' ? data.activity : 'Besucht GoGermany',
+    deviceType: data.deviceType ?? 'Computer',
+    browser: typeof data.browser === 'string' ? data.browser : 'Unbekannt',
+    country: typeof data.country === 'string' ? data.country : 'Nicht ermittelt',
+    city: typeof data.city === 'string' ? data.city : '—',
+    countryCode: typeof data.countryCode === 'string' ? data.countryCode : 'XX',
+    isRegistered: Boolean(data.isRegistered),
+    userRole: data.userRole === 'admin' || data.userRole === 'student' ? data.userRole : 'guest',
+    displayLabel: typeof data.displayLabel === 'string' ? data.displayLabel : 'Gast',
+    ...(typeof data.uid === 'string' && data.uid ? { uid: data.uid } : {}),
+    ...(typeof data.level === 'string' ? { level: data.level } : {}),
+    ...(data.provider === 'goethe' || data.provider === 'telc' || data.provider === 'oesd'
+      ? { provider: data.provider }
+      : {}),
+    ...(typeof data.courseTopic === 'string' ? { courseTopic: data.courseTopic } : {}),
+    ...(typeof data.deutschlandSection === 'string'
+      ? { deutschlandSection: data.deutschlandSection }
+      : {}),
+    createdAtMs,
+  };
+}
+
+function parseMonitoringSettingsDoc(data: DocumentData | undefined): MonitoringSettings {
+  if (!data || typeof data !== 'object') {
+    return { ...DEFAULT_MONITORING_SETTINGS };
+  }
+  return clampMonitoringSettings(
+    {
+      onlineThresholdSeconds:
+        typeof data.onlineThresholdSeconds === 'number' ? data.onlineThresholdSeconds : undefined,
+      inactiveThresholdSeconds:
+        typeof data.inactiveThresholdSeconds === 'number'
+          ? data.inactiveThresholdSeconds
+          : undefined,
+      sessionExpireSeconds:
+        typeof data.sessionExpireSeconds === 'number' ? data.sessionExpireSeconds : undefined,
+    },
+    DEFAULT_MONITORING_SETTINGS
+  );
+}
+
+/**
+ * Atomically increments `/site_settings/visitor_stats` once per browser session
+ * (and `uniqueVisitors` once per browser) so public and admin visit counters
+ * update in real time directly in Cloud Firestore with zero HTTP 404 errors.
+ */
+async function ensureSessionCountedInVisitorStats(): Promise<PublicVisitorSummary | null> {
+  if (typeof window === 'undefined') return null;
+
+  const alreadyCountedThisSession = (() => {
+    try {
+      return sessionStorage.getItem(SESSION_COUNTED_KEY) === '1';
+    } catch {
+      return false;
+    }
+  })();
+
+  if (alreadyCountedThisSession) {
+    return fetchPublicVisitorSummaryFromFirestore().catch(() => null);
+  }
+
+  if (sessionCountPromise) {
+    return sessionCountPromise;
+  }
+
+  const isNewUniqueVisitor = (() => {
+    try {
+      return localStorage.getItem(UNIQUE_VISITOR_COUNTED_KEY) !== '1';
+    } catch {
+      return false;
+    }
+  })();
+
+  const statsRef = doc(db, SITE_SETTINGS_COLLECTION, VISITOR_STATS_DOC_ID);
+  const clientTodayKey = toUtcDayKey(Date.now());
+
+  sessionCountPromise = runTransaction(db, async (tx) => {
+    const snap = await tx.get(statsRef);
+    if (!snap.exists()) {
+      tx.set(statsRef, {
+        totalVisits: 1,
+        todayVisits: 1,
+        uniqueVisitors: 1,
+        todayKey: clientTodayKey,
+        updatedAt: serverTimestamp(),
+      });
+      return {
+        totalVisits: 1,
+        todayVisits: 1,
+        uniqueVisitors: 1,
+      };
+    }
+
+    const prev = parsePersistentVisitorStatsDoc(snap.data()) ?? {
+      totalVisits: 0,
+      todayVisits: 0,
+      uniqueVisitors: 0,
+      todayKey: clientTodayKey,
+    };
+    const effectiveKey = clientTodayKey > prev.todayKey ? clientTodayKey : prev.todayKey;
+    const nextTotal = prev.totalVisits + 1;
+    const nextToday = effectiveKey > prev.todayKey ? 1 : prev.todayVisits + 1;
+    const nextUnique = isNewUniqueVisitor ? prev.uniqueVisitors + 1 : prev.uniqueVisitors;
+
+    tx.update(statsRef, {
+      totalVisits: nextTotal,
+      todayVisits: nextToday,
+      uniqueVisitors: nextUnique,
+      todayKey: effectiveKey,
+      updatedAt: serverTimestamp(),
+    });
+
+    return {
+      totalVisits: nextTotal,
+      todayVisits: nextToday,
+      uniqueVisitors: nextUnique,
+    };
+  })
+    .then((summary) => {
+      try {
+        sessionStorage.setItem(SESSION_COUNTED_KEY, '1');
+        if (isNewUniqueVisitor) {
+          localStorage.setItem(UNIQUE_VISITOR_COUNTED_KEY, '1');
+        }
+      } catch {
+        // Ignore storage write errors
+      }
+      return summary;
+    })
+    .catch((err) => {
+      console.warn('[LiveMonitoring] Visitor stats transaction skipped:', err);
+      return fetchPublicVisitorSummaryFromFirestore().catch(() => null);
+    })
+    .finally(() => {
+      sessionCountPromise = null;
+    });
+
+  return sessionCountPromise;
+}
+
+export async function fetchPublicVisitorSummaryFromFirestore(): Promise<PublicVisitorSummary> {
+  const statsRef = doc(db, SITE_SETTINGS_COLLECTION, VISITOR_STATS_DOC_ID);
+  const snap = await getDoc(statsRef);
+  if (!snap.exists()) {
+    return { totalVisits: 0, uniqueVisitors: 0, todayVisits: 0 };
+  }
+  return toPublicVisitorSummary(parsePersistentVisitorStatsDoc(snap.data()));
+}
+
+/**
+ * Real-time Firestore listener on `/site_settings/visitor_stats` for the public
+ * footer bar and top admin banner ("Besuche gesamt" / "Heute").
+ */
+export function subscribePublicVisitorSummary(
+  onUpdate: (summary: PublicVisitorSummary) => void
+): () => void {
+  const statsRef = doc(db, SITE_SETTINGS_COLLECTION, VISITOR_STATS_DOC_ID);
+  return onSnapshot(
+    statsRef,
+    (snap) => {
+      if (!snap.exists()) {
+        onUpdate({ totalVisits: 0, uniqueVisitors: 0, todayVisits: 0 });
+        return;
+      }
+      onUpdate(toPublicVisitorSummary(parsePersistentVisitorStatsDoc(snap.data())));
+    },
+    (err) => {
+      console.warn('[LiveMonitoring] Public visitor stats snapshot error:', err);
+    }
+  );
 }
 
 export async function trackLiveMonitoringEvent(
@@ -108,42 +374,46 @@ export async function trackLiveMonitoringEvent(
 
   const visitorId = getOrCreateVisitorId();
   const sessionId = getOrCreateLiveSessionId();
-  const { timezone, language } = getClientLocaleMeta();
-  const token = await resolveOptionalBearerToken();
+  const { timezone, language, userAgent } = getClientLocaleMeta();
+  const authUser = getCurrentAuthMeta();
 
-  const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
-  };
-  if (token) {
-    headers.Authorization = `Bearer ${token}`;
+  const dedupeKey = `${payload.kind ?? 'pageview'}|${payload.page}|${payload.activity ?? ''}|${authUser?.uid ?? 'guest'}`;
+  const nowMs = Date.now();
+  const isRapidDuplicate = dedupeKey === lastTrackedEventKey && nowMs - lastTrackedEventAtMs < 12_000;
+
+  const docData = buildSanitizedSiteVisitDoc({
+    visitorId,
+    sessionId,
+    kind: payload.kind ?? 'pageview',
+    page: payload.page,
+    area: payload.area,
+    activity: payload.activity,
+    level: payload.level,
+    provider: payload.provider,
+    courseTopic: payload.courseTopic,
+    deutschlandSection: payload.deutschlandSection,
+    userAgent,
+    timezone,
+    language,
+    authUser,
+  });
+
+  if (!isRapidDuplicate) {
+    lastTrackedEventKey = dedupeKey;
+    lastTrackedEventAtMs = nowMs;
+    try {
+      const eventRef = doc(db, SITE_VISITS_COLLECTION, docData.id);
+      await setDoc(eventRef, {
+        ...docData,
+        createdAt: serverTimestamp(),
+      });
+    } catch (err) {
+      // Non-fatal for visitor navigation; log cleanly for diagnostics
+      console.warn('[LiveMonitoring] Failed to write site_visits event:', err);
+    }
   }
 
-  try {
-    const res = await fetch(resolveApiUrl('/api/monitoring/event'), {
-      method: 'POST',
-      credentials: 'include',
-      headers,
-      body: JSON.stringify({
-        visitorId,
-        sessionId,
-        ...payload,
-        timezone,
-        language,
-      }),
-    });
-    if (!res.ok) return null;
-    const data = (await res.json()) as PublicVisitorSummary & {
-      visitorId?: string;
-      sessionId?: string;
-    };
-    return {
-      totalVisits: data.totalVisits,
-      uniqueVisitors: data.uniqueVisitors,
-      todayVisits: data.todayVisits,
-    };
-  } catch {
-    return null;
-  }
+  return ensureSessionCountedInVisitorStats();
 }
 
 export async function sendLiveHeartbeat(
@@ -151,31 +421,37 @@ export async function sendLiveHeartbeat(
 ): Promise<void> {
   if (isAnalyticsOptedOut()) return;
 
+  const nowMs = Date.now();
+  if (nowMs - lastHeartbeatAtMs < 45_000) {
+    return;
+  }
+  lastHeartbeatAtMs = nowMs;
+
   const visitorId = getOrCreateVisitorId();
   const sessionId = getOrCreateLiveSessionId();
-  const { timezone, language } = getClientLocaleMeta();
-  const token = await resolveOptionalBearerToken();
+  const { timezone, language, userAgent } = getClientLocaleMeta();
+  const authUser = getCurrentAuthMeta();
 
-  const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
-  };
-  if (token) {
-    headers.Authorization = `Bearer ${token}`;
-  }
+  const docData = buildSanitizedSiteVisitDoc({
+    visitorId,
+    sessionId,
+    kind: 'heartbeat',
+    page: current.page,
+    area: current.area,
+    activity: current.activity,
+    level: current.level,
+    provider: current.provider,
+    userAgent,
+    timezone,
+    language,
+    authUser,
+  });
 
   try {
-    await fetch(resolveApiUrl('/api/monitoring/heartbeat'), {
-      method: 'POST',
-      credentials: 'include',
-      headers,
-      body: JSON.stringify({
-        visitorId,
-        sessionId,
-        kind: 'heartbeat',
-        ...current,
-        timezone,
-        language,
-      }),
+    const eventRef = doc(db, SITE_VISITS_COLLECTION, docData.id);
+    await setDoc(eventRef, {
+      ...docData,
+      createdAt: serverTimestamp(),
     });
   } catch {
     // Heartbeat failures are non-fatal
@@ -184,150 +460,170 @@ export async function sendLiveHeartbeat(
 
 export function sendLiveLeaveBeacon(page: string): void {
   if (isAnalyticsOptedOut() || typeof window === 'undefined') return;
-  const body = JSON.stringify({
-    visitorId: getOrCreateVisitorId(),
-    sessionId: getOrCreateLiveSessionId(),
+  const visitorId = getOrCreateVisitorId();
+  const sessionId = getOrCreateLiveSessionId();
+  const { timezone, language, userAgent } = getClientLocaleMeta();
+  const authUser = getCurrentAuthMeta();
+
+  const docData = buildSanitizedSiteVisitDoc({
+    visitorId,
+    sessionId,
     kind: 'leave',
     page,
+    activity: 'Verlässt die Seite',
+    userAgent,
+    timezone,
+    language,
+    authUser,
   });
 
-  const url = resolveApiUrl('/api/monitoring/leave');
-  try {
-    if (typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
-      const blob = new Blob([body], { type: 'application/json' });
-      navigator.sendBeacon(url, blob);
-      return;
-    }
-    void fetch(url, {
-      method: 'POST',
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
-      body,
-      keepalive: true,
-    });
-  } catch {
-    // Non-fatal on tab close
-  }
+  // Fire-and-forget Firestore write on pagehide (never triggers static-host HTTP 404)
+  const eventRef = doc(db, SITE_VISITS_COLLECTION, docData.id);
+  void setDoc(eventRef, {
+    ...docData,
+    createdAt: serverTimestamp(),
+  }).catch(() => {});
 }
 
 /* ============================================================================
- * ADMIN-ONLY LIVE MONITORING API & REAL-TIME SSE STREAM
+ * ADMIN-ONLY LIVE MONITORING (100% CLOUD FIRESTORE REAL-TIME onSnapshot)
  * ============================================================================ */
 
-async function getAdminAuthHeaders(
-  legacyToken?: string | null,
-  forceRefresh = false
-): Promise<Record<string, string>> {
-  const token = await resolveOptionalBearerToken(legacyToken, forceRefresh);
-  if (!token) {
+function assertAdminAuthenticated(): void {
+  const user = auth.currentUser;
+  if (!user) {
     throw new Error('Admin-Sitzung nicht gefunden. Bitte erneut als Prof. Khalid anmelden.');
   }
-  return {
-    Authorization: `Bearer ${token}`,
-    'Content-Type': 'application/json',
-  };
+  if (!user.emailVerified || !isDozentEmail(user.email)) {
+    throw new Error('Zugriff verweigert: Nur für Prof. Khalid (Admin) freigegeben.');
+  }
 }
 
-async function adminMonitoringFetch(
-  apiPath: string,
-  init: RequestInit,
-  legacyToken?: string | null
-): Promise<Response> {
-  const url = resolveApiUrl(apiPath);
-  const headers = await getAdminAuthHeaders(legacyToken, false);
-  let res = await fetch(url, {
-    credentials: 'include',
-    cache: 'no-store',
-    ...init,
-    headers: {
-      ...headers,
-      ...(init.headers as Record<string, string> | undefined),
-    },
-  });
-
-  // If Firebase token just expired, force-refresh once and retry seamlessly
-  if (res.status === 401 && !legacyToken) {
-    const refreshedHeaders = await getAdminAuthHeaders(null, true);
-    res = await fetch(url, {
-      credentials: 'include',
-      cache: 'no-store',
-      ...init,
-      headers: {
-        ...refreshedHeaders,
-        ...(init.headers as Record<string, string> | undefined),
-      },
-    });
+function mapMonitoringFirestoreError(err: unknown, op: OperationType, path: string): Error {
+  try {
+    handleFirestoreError(err, op, path);
+  } catch {
+    // Structured FirestoreErrorInfo has been logged; return clean user-facing German error below
   }
-
-  return res;
+  const code = (err as { code?: string })?.code ?? '';
+  if (code === 'permission-denied') {
+    return new Error(
+      'Zugriff auf Live-Monitoring-Daten in Firestore verweigert. Bitte mit dem Administrator-Konto (prof.khalid.de@gmail.com) anmelden.'
+    );
+  }
+  if (code === 'unavailable' || code === 'failed-precondition') {
+    return new Error(
+      'Cloud Firestore ist momentan nicht erreichbar. Bitte prüfe deine Internetverbindung und klicke auf „Aktualisieren“.'
+    );
+  }
+  return new Error(
+    err instanceof Error && err.message
+      ? err.message
+      : 'Live-Monitoring-Daten konnten nicht aus Firestore geladen werden.'
+  );
 }
 
 export async function fetchLiveMonitoringSnapshot(
-  legacyToken?: string | null
+  _legacyToken?: string | null
 ): Promise<LiveMonitoringSnapshot> {
-  const res = await adminMonitoringFetch(
-    '/api/admin/live-monitoring',
-    { method: 'GET' },
-    legacyToken
-  );
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    throw new Error(
-      typeof data.error === 'string'
-        ? data.error
-        : `Live-Monitoring-Daten konnten nicht geladen werden (HTTP ${res.status}).`
+  assertAdminAuthenticated();
+
+  try {
+    const visitsQuery = query(
+      collection(db, SITE_VISITS_COLLECTION),
+      orderBy('createdAt', 'desc'),
+      limit(MAX_REALTIME_VISITS_QUERY)
     );
+    const [visitsSnap, settingsSnap, statsSnap] = await Promise.all([
+      getDocs(visitsQuery),
+      getDoc(doc(db, SITE_SETTINGS_COLLECTION, LIVE_SETTINGS_DOC_ID)),
+      getDoc(doc(db, SITE_SETTINGS_COLLECTION, VISITOR_STATS_DOC_ID)),
+    ]);
+
+    const visits: SiteVisitRecord[] = [];
+    visitsSnap.forEach((docSnap) => {
+      const parsed = parseSiteVisitDoc(docSnap.id, docSnap.data());
+      if (parsed) visits.push(parsed);
+    });
+
+    const settings = settingsSnap.exists()
+      ? parseMonitoringSettingsDoc(settingsSnap.data())
+      : { ...DEFAULT_MONITORING_SETTINGS };
+    const persistentStats = statsSnap.exists()
+      ? parsePersistentVisitorStatsDoc(statsSnap.data())
+      : null;
+
+    return buildLiveMonitoringSnapshotFromVisits(visits, settings, Date.now(), persistentStats);
+  } catch (err) {
+    throw mapMonitoringFirestoreError(err, OperationType.LIST, SITE_VISITS_COLLECTION);
   }
-  return data as LiveMonitoringSnapshot;
 }
 
 export async function updateLiveMonitoringSettings(
   settings: Partial<MonitoringSettings>,
-  legacyToken?: string | null
+  _legacyToken?: string | null
 ): Promise<MonitoringSettings> {
-  const res = await adminMonitoringFetch(
-    '/api/admin/live-monitoring/settings',
-    {
-      method: 'PATCH',
-      body: JSON.stringify(settings),
-    },
-    legacyToken
-  );
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    throw new Error(
-      typeof data.error === 'string'
-        ? data.error
-        : `Monitoring-Einstellungen konnten nicht gespeichert werden (HTTP ${res.status}).`
-    );
+  assertAdminAuthenticated();
+  const path = `${SITE_SETTINGS_COLLECTION}/${LIVE_SETTINGS_DOC_ID}`;
+
+  try {
+    const settingsRef = doc(db, SITE_SETTINGS_COLLECTION, LIVE_SETTINGS_DOC_ID);
+    const existingSnap = await getDoc(settingsRef);
+    const current = existingSnap.exists()
+      ? parseMonitoringSettingsDoc(existingSnap.data())
+      : { ...DEFAULT_MONITORING_SETTINGS };
+    const next = clampMonitoringSettings(settings, current);
+
+    await setDoc(settingsRef, {
+      onlineThresholdSeconds: next.onlineThresholdSeconds,
+      inactiveThresholdSeconds: next.inactiveThresholdSeconds,
+      sessionExpireSeconds: next.sessionExpireSeconds,
+      updatedAt: serverTimestamp(),
+    });
+    return next;
+  } catch (err) {
+    throw mapMonitoringFirestoreError(err, OperationType.WRITE, path);
   }
-  return (data.settings ?? data) as MonitoringSettings;
 }
 
 export async function clearLiveMonitoringLogs(
-  legacyToken?: string | null
+  _legacyToken?: string | null
 ): Promise<LiveMonitoringSnapshot> {
-  const res = await adminMonitoringFetch(
-    '/api/admin/live-monitoring/logs',
-    { method: 'DELETE' },
-    legacyToken
-  );
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    throw new Error(
-      typeof data.error === 'string'
-        ? data.error
-        : `Aktivitätsprotokoll konnte nicht geleert werden (HTTP ${res.status}).`
-    );
+  assertAdminAuthenticated();
+
+  try {
+    // Delete documents in Firestore batches (chunks of 400 to stay well under 500-op limit)
+    let hasMore = true;
+    let safetyPasses = 0;
+    while (hasMore && safetyPasses < 10) {
+      safetyPasses += 1;
+      const snap = await getDocs(
+        query(collection(db, SITE_VISITS_COLLECTION), limit(400))
+      );
+      if (snap.empty) {
+        hasMore = false;
+        break;
+      }
+      const batch = writeBatch(db);
+      snap.docs.forEach((d) => batch.delete(d.ref));
+      await batch.commit();
+      if (snap.size < 400) {
+        hasMore = false;
+      }
+    }
+
+    return await fetchLiveMonitoringSnapshot();
+  } catch (err) {
+    throw mapMonitoringFirestoreError(err, OperationType.DELETE, SITE_VISITS_COLLECTION);
   }
-  return data as LiveMonitoringSnapshot;
 }
 
 export type StreamConnectionState = 'connecting' | 'connected' | 'reconnecting' | 'error';
 
 /**
- * Authenticated Server-Sent Events (SSE) subscription using streaming fetch so the
- * Bearer token is sent safely in headers (never exposed in query strings).
+ * Real-time Cloud Firestore subscription (`onSnapshot`) for `site_visits`,
+ * `site_settings/live_monitoring`, and `site_settings/visitor_stats`.
+ * Works reliably on all hosts (including GitHub Pages) with zero Express dependencies.
  */
 export function subscribeLiveMonitoringStream(options: {
   legacyToken?: string | null;
@@ -336,111 +632,143 @@ export function subscribeLiveMonitoringStream(options: {
   onError?: (message: string) => void;
 }): () => void {
   let closed = false;
-  let controller: AbortController | null = null;
-  let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
-  let reconnectAttempts = 0;
+  let unsubVisits: (() => void) | null = null;
+  let unsubSettings: (() => void) | null = null;
+  let unsubStats: (() => void) | null = null;
+  let tickTimer: ReturnType<typeof setInterval> | null = null;
 
-  const connect = async (forceRefreshToken = false) => {
-    if (closed) return;
-    options.onStatusChange?.(reconnectAttempts === 0 ? 'connecting' : 'reconnecting');
+  let latestVisits: SiteVisitRecord[] = [];
+  let latestSettings: MonitoringSettings = { ...DEFAULT_MONITORING_SETTINGS };
+  let latestPersistentStats: PersistentVisitorStats | null = null;
+  let visitsLoaded = false;
 
-    try {
-      const token = await resolveOptionalBearerToken(options.legacyToken, forceRefreshToken);
-      if (!token) {
-        options.onStatusChange?.('error');
-        options.onError?.('Kein gültiges Admin-Token für den Echtzeit-Stream gefunden.');
-        return;
-      }
+  const emitComputedSnapshot = () => {
+    if (closed || !visitsLoaded) return;
+    const snap = buildLiveMonitoringSnapshotFromVisits(
+      latestVisits,
+      latestSettings,
+      Date.now(),
+      latestPersistentStats
+    );
+    options.onSnapshot(snap);
+  };
 
-      controller = new AbortController();
-      const res = await fetch(resolveApiUrl('/api/admin/live-monitoring/stream'), {
-        method: 'GET',
-        credentials: 'include',
-        headers: {
-          Authorization: `Bearer ${token}`,
-          Accept: 'text/event-stream',
-        },
-        signal: controller.signal,
-        cache: 'no-store',
-      });
-
-      if (res.status === 401 && !forceRefreshToken && !options.legacyToken) {
-        void connect(true);
-        return;
-      }
-
-      if (res.status === 401 || res.status === 403) {
-        options.onStatusChange?.('error');
-        const errBody = await res.json().catch(() => ({}));
-        options.onError?.(
-          typeof errBody.error === 'string'
-            ? errBody.error
-            : 'Zugriff verweigert: Nur für Prof. Khalid (Admin) freigegeben.'
-        );
-        return;
-      }
-
-      if (!res.ok || !res.body) {
-        throw new Error(`HTTP ${res.status}`);
-      }
-
-      reconnectAttempts = 0;
-      options.onStatusChange?.('connected');
-
-      const reader = res.body.getReader();
-      const decoder = new TextDecoder();
-      let buffer = '';
-
-      while (!closed) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        buffer += decoder.decode(value, { stream: true });
-
-        let sepIndex = buffer.indexOf('\n\n');
-        while (sepIndex !== -1) {
-          const rawEvent = buffer.slice(0, sepIndex);
-          buffer = buffer.slice(sepIndex + 2);
-
-          const dataLines = rawEvent
-            .split('\n')
-            .filter((line) => line.startsWith('data:'))
-            .map((line) => line.slice(5).trim());
-
-          if (dataLines.length > 0) {
-            try {
-              const parsed = JSON.parse(dataLines.join('\n')) as LiveMonitoringSnapshot;
-              if (parsed && parsed.summary && Array.isArray(parsed.activeSessions)) {
-                options.onSnapshot(parsed);
-              }
-            } catch {
-              // Ignore malformed keepalive chunk
-            }
-          }
-
-          sepIndex = buffer.indexOf('\n\n');
-        }
-      }
-    } catch (err) {
-      if (closed || (err instanceof DOMException && err.name === 'AbortError')) {
-        return;
-      }
+  const cleanupListeners = () => {
+    if (unsubVisits) {
+      unsubVisits();
+      unsubVisits = null;
     }
-
-    if (!closed) {
-      reconnectAttempts += 1;
-      options.onStatusChange?.('reconnecting');
-      const delayMs = Math.min(15_000, 1500 * Math.pow(1.5, Math.min(reconnectAttempts, 6)));
-      reconnectTimer = setTimeout(() => {
-        void connect(false);
-      }, delayMs);
+    if (unsubSettings) {
+      unsubSettings();
+      unsubSettings = null;
+    }
+    if (unsubStats) {
+      unsubStats();
+      unsubStats = null;
+    }
+    if (tickTimer) {
+      clearInterval(tickTimer);
+      tickTimer = null;
     }
   };
 
-  void connect(false);
+  const attachFirestoreListeners = () => {
+    cleanupListeners();
+    if (closed) return;
+
+    const user = auth.currentUser;
+    if (!user) {
+      options.onStatusChange?.('connecting');
+      return;
+    }
+    if (!user.emailVerified || !isDozentEmail(user.email)) {
+      options.onStatusChange?.('error');
+      options.onError?.('Zugriff verweigert: Nur für Prof. Khalid (Admin) freigegeben.');
+      return;
+    }
+
+    options.onStatusChange?.('connecting');
+
+    const visitsQuery = query(
+      collection(db, SITE_VISITS_COLLECTION),
+      orderBy('createdAt', 'desc'),
+      limit(MAX_REALTIME_VISITS_QUERY)
+    );
+
+    unsubVisits = onSnapshot(
+      visitsQuery,
+      (querySnap) => {
+        if (closed) return;
+        const nextVisits: SiteVisitRecord[] = [];
+        querySnap.forEach((docSnap) => {
+          const parsed = parseSiteVisitDoc(docSnap.id, docSnap.data());
+          if (parsed) nextVisits.push(parsed);
+        });
+        latestVisits = nextVisits;
+        visitsLoaded = true;
+        options.onStatusChange?.('connected');
+        emitComputedSnapshot();
+      },
+      (err) => {
+        if (closed) return;
+        const mapped = mapMonitoringFirestoreError(err, OperationType.LIST, SITE_VISITS_COLLECTION);
+        options.onStatusChange?.('error');
+        options.onError?.(mapped.message);
+      }
+    );
+
+    unsubSettings = onSnapshot(
+      doc(db, SITE_SETTINGS_COLLECTION, LIVE_SETTINGS_DOC_ID),
+      (docSnap) => {
+        if (closed) return;
+        latestSettings = docSnap.exists()
+          ? parseMonitoringSettingsDoc(docSnap.data())
+          : { ...DEFAULT_MONITORING_SETTINGS };
+        emitComputedSnapshot();
+      },
+      (err) => {
+        console.warn('[LiveMonitoring] Settings snapshot warning:', err);
+      }
+    );
+
+    unsubStats = onSnapshot(
+      doc(db, SITE_SETTINGS_COLLECTION, VISITOR_STATS_DOC_ID),
+      (docSnap) => {
+        if (closed) return;
+        latestPersistentStats = docSnap.exists()
+          ? parsePersistentVisitorStatsDoc(docSnap.data())
+          : null;
+        emitComputedSnapshot();
+      },
+      (err) => {
+        console.warn('[LiveMonitoring] Stats snapshot warning:', err);
+      }
+    );
+
+    // Local timer recalculates online/inactive thresholds smoothly every 15s without extra Firestore reads
+    tickTimer = setInterval(() => {
+      emitComputedSnapshot();
+    }, 15_000);
+  };
+
+  const unsubAuth = onAuthStateChanged(auth, (firebaseUser) => {
+    if (closed) return;
+    if (firebaseUser) {
+      attachFirestoreListeners();
+    } else {
+      cleanupListeners();
+      options.onStatusChange?.('error');
+      options.onError?.('Admin-Sitzung nicht gefunden. Bitte erneut als Prof. Khalid anmelden.');
+    }
+  });
+
+  if (auth.currentUser) {
+    attachFirestoreListeners();
+  }
 
   return () => {
     closed = true;
-    if (reconnectTimer) clearTimeout(reconnectTimer);
-    if (controller) controller.abort();
+    unsubAuth();
+    cleanupListeners();
   };
 }

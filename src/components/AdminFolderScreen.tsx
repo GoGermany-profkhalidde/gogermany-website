@@ -30,6 +30,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ALL_EXERCISES } from '../data/exercises';
 import type {
   AccountStatus,
+  ActivityEntry,
   ActivityEventType,
   AdminActivityResponse,
   LanguageLevelCode,
@@ -42,7 +43,13 @@ import {
   clearAdminActivityLog,
   fetchAdminActivity,
   fetchPublicVisitorSummary,
+  hasConfiguredApiBackend,
 } from '../utils/apiClient';
+import {
+  clearLiveMonitoringLogs,
+  subscribePublicVisitorSummary,
+} from '../utils/liveMonitoringClient';
+import type { LiveMonitoringSnapshot } from '../types/liveMonitoring';
 import {
   getUserInitials,
   parseRestorableStudentsFromJson,
@@ -124,6 +131,7 @@ export function AdminFolderScreen({
   const [feedback, setFeedback] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [liveOnlineCount, setLiveOnlineCount] = useState<number | null>(null);
+  const [liveSnapshot, setLiveSnapshot] = useState<LiveMonitoringSnapshot | null>(null);
 
   // Filters
   const [search, setSearch] = useState('');
@@ -182,17 +190,16 @@ export function AdminFolderScreen({
   const loadActivity = async () => {
     setLoadingActivity(true);
     try {
-      if (token) {
+      const summary = await fetchPublicVisitorSummary().catch(() => null);
+      if (summary) {
+        setPublicSummary(summary);
+      }
+      if (token && hasConfiguredApiBackend()) {
         const res = await fetchAdminActivity(token);
         setActivity(res);
-      } else {
-        const summary = await fetchPublicVisitorSummary().catch(() => null);
-        if (summary) {
-          setPublicSummary(summary);
-        }
       }
     } catch {
-      // Optional visitor metrics are non-blocking
+      // Optional legacy server metrics are non-blocking; Firestore onSnapshot handles live data
     } finally {
       setLoadingActivity(false);
     }
@@ -201,6 +208,12 @@ export function AdminFolderScreen({
   useEffect(() => {
     void loadList();
     void loadActivity();
+    const unsubStats = subscribePublicVisitorSummary((summary) => {
+      setPublicSummary(summary);
+    });
+    return () => {
+      unsubStats();
+    };
   }, [token]);
 
   useEffect(() => {
@@ -564,12 +577,15 @@ export function AdminFolderScreen({
   };
 
   const handleClearActivity = async () => {
-    if (!token) return;
     setSaving(true);
     setError(null);
     try {
-      const updated = await clearAdminActivityLog(token);
-      setActivity(updated);
+      const freshSnap = await clearLiveMonitoringLogs(token);
+      setLiveSnapshot(freshSnap);
+      if (token && hasConfiguredApiBackend()) {
+        const updated = await clearAdminActivityLog(token).catch(() => null);
+        if (updated) setActivity(updated);
+      }
       setConfirmClearLog(false);
       setFeedback('Aktivitätsprotokoll wurde geleert (Gesamtzähler bleibt erhalten).');
     } catch (err) {
@@ -579,7 +595,7 @@ export function AdminFolderScreen({
     }
   };
 
-  // Fallback login activity derived directly from Firestore student documents
+  // Combine Firestore student logins (users/) with real-time Firestore site_visits events
   const firestoreLoginEvents = students
     .map((s) => ({
       id: `fs_${s.id}`,
@@ -595,7 +611,26 @@ export function AdminFolderScreen({
     }))
     .sort((a, b) => b.timestamp.localeCompare(a.timestamp));
 
-  const effectiveEvents = activity?.events ?? firestoreLoginEvents;
+  const firestoreVisitEvents: ActivityEntry[] = (liveSnapshot?.activityLog ?? []).map((entry) => ({
+    id: `sv_${entry.id}`,
+    type: (entry.activity.toLowerCase().includes('registrier')
+      ? 'register'
+      : entry.activity.toLowerCase().includes('anmeld')
+        ? 'login'
+        : 'visit') as ActivityEventType,
+    timestamp: entry.timestamp,
+    visitorId: entry.visitorId,
+    userName: entry.visitorLabel,
+    page: `${entry.page} · ${entry.activity}`,
+    deviceLabel: `${entry.deviceType} · ${entry.country}`,
+  }));
+
+  const effectiveEvents =
+    activity?.events && activity.events.length > 0
+      ? activity.events
+      : [...firestoreVisitEvents, ...firestoreLoginEvents].sort((a, b) =>
+          b.timestamp.localeCompare(a.timestamp)
+        );
 
   const filteredEvents = effectiveEvents.filter((ev) => {
     if (activityFilter === 'auth' && ev.type === 'visit') return false;
@@ -648,10 +683,25 @@ export function AdminFolderScreen({
     }
   };
 
-  const summaryVisits = activity?.summary.totalVisits ?? publicSummary.totalVisits;
-  const summaryUnique = activity?.summary.uniqueVisitors ?? publicSummary.uniqueVisitors;
-  const summaryToday = activity?.summary.todayVisits ?? publicSummary.todayVisits;
-  const summaryLogins = activity?.summary.totalLogins ?? totalStudentLogins;
+  const summaryVisits = Math.max(
+    liveSnapshot?.summary.totalVisits ?? 0,
+    publicSummary.totalVisits,
+    activity?.summary.totalVisits ?? 0
+  );
+  const summaryUnique = Math.max(
+    liveSnapshot?.summary.uniqueVisitorsTotal ?? 0,
+    publicSummary.uniqueVisitors,
+    activity?.summary.uniqueVisitors ?? 0
+  );
+  const summaryToday = Math.max(
+    liveSnapshot?.summary.visitsToday ?? 0,
+    publicSummary.todayVisits,
+    activity?.summary.todayVisits ?? 0
+  );
+  const summaryLogins = Math.max(
+    totalStudentLogins,
+    activity?.summary.totalLogins ?? 0
+  );
 
   const formatEventBadge = (type: ActivityEventType) => {
     if (type === 'register') {
@@ -1195,6 +1245,7 @@ export function AdminFolderScreen({
             <LiveMonitoringDashboard
               legacyToken={token}
               onOnlineCountChange={setLiveOnlineCount}
+              onSnapshotChange={setLiveSnapshot}
             />
 
             <section aria-label="Besucher und Login-Protokoll" className="space-y-6">

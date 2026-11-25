@@ -80,6 +80,7 @@ import {
 import {
   sendLiveHeartbeat,
   sendLiveLeaveBeacon,
+  subscribePublicVisitorSummary,
   trackLiveMonitoringEvent,
   type ActivityBroadcastDetail,
 } from './utils/liveMonitoringClient';
@@ -638,11 +639,17 @@ export default function App() {
     };
     window.addEventListener('pagehide', handlePageHide);
 
+    // Real-time Firestore listener for public footer visitor summary (zero HTTP 404s)
+    const unsubPublicStats = subscribePublicVisitorSummary((summary) => {
+      setVisitorSummary(summary);
+    });
+
     return () => {
       window.removeEventListener('gogermany:activity', handleCustomActivity);
       window.removeEventListener('gogermany:open-privacy-notice', handleOpenPrivacy);
       window.removeEventListener('pagehide', handlePageHide);
       window.clearInterval(heartbeatTimer);
+      unsubPublicStats();
     };
   }, []);
 
