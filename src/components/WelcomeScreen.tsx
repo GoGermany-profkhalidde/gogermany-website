@@ -11,6 +11,7 @@ import {
   GraduationCap,
   Lock,
   LogIn,
+  Mic,
   Phone,
   Settings2,
   UserPlus,
@@ -53,6 +54,7 @@ interface WelcomeScreenProps {
   onOpenLearningCenter: (level?: LearningCenterLevel) => void;
   onOpenExamCenter?: (level?: LearningCenterLevel) => void;
   onOpenDeutschlandCenter?: (section?: DeutschlandSectionId) => void;
+  onOpenPronunciationTrainer?: () => void;
   onOpenVipPortal?: () => void;
   onOpenRegister: () => void;
   onOpenLogin: () => void;
@@ -143,6 +145,7 @@ export function WelcomeScreen({
   onOpenLearningCenter,
   onOpenExamCenter,
   onOpenDeutschlandCenter,
+  onOpenPronunciationTrainer,
   onOpenVipPortal,
   onOpenRegister,
   onOpenLogin,
@@ -198,14 +201,14 @@ export function WelcomeScreen({
       <div>
         {/* Deep Midnight Navy Top Bar matching GoGermany Brand Reference */}
         <header className="sticky top-0 z-30 border-b border-white/10 bg-[#0B1426]/95 backdrop-blur-md">
-          <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-3 px-3 py-3 sm:gap-4 sm:px-6 sm:py-3.5 lg:px-8">
+          <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-2 px-3 py-3 sm:gap-3 sm:px-5 sm:py-3.5 xl:px-6">
             <div className="shrink-0">
               <BrandLogo variant="dark" showSubtitle={false} size="sm" />
             </div>
 
             <nav
               aria-label="Niveaus A1 bis C2"
-              className="hidden items-center gap-2 text-xs font-semibold tracking-wide text-slate-200 xl:gap-3 lg:flex"
+              className="hidden items-center gap-1.5 text-[11px] font-semibold tracking-wide text-slate-200 xl:gap-2.5 xl:text-xs lg:flex"
             >
               {LEVEL_META.map((item) => {
                 const locked = !isLevelUnlocked(item.level);
@@ -220,14 +223,14 @@ export function WelcomeScreen({
                         ? `${item.level} — ${t(lang, 'levelLockedNotReleased')}`
                         : `${item.level} — ${t(lang, 'levelOpenNow')}`
                     }
-                    className={`inline-flex items-center gap-1 transition-colors whitespace-nowrap shrink-0 ${
+                    className={`inline-flex items-center gap-0.5 xl:gap-1 transition-colors whitespace-nowrap shrink-0 ${
                       locked
                         ? 'text-slate-400 hover:text-amber-300'
                         : 'text-slate-100 hover:text-[#FBBF24]'
                     }`}
                   >
                     {locked && (
-                      <Lock className="h-3 w-3 text-[#FBBF24]/80" aria-hidden="true" />
+                      <Lock className="h-2.5 w-2.5 xl:h-3 xl:w-3 text-[#FBBF24]/80" aria-hidden="true" />
                     )}
                     <span>{item.level}</span>
                   </button>
@@ -251,7 +254,7 @@ export function WelcomeScreen({
                         ? 'مغلق حتى تأكيد الأستاذ خالد'
                         : 'Gesperrt bis zur Bestätigung durch Prof. Khalid'
                   }
-                  className={`inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 ${
+                  className={`inline-flex items-center gap-1 transition-colors whitespace-nowrap shrink-0 ${
                     examCenterUnlocked
                       ? 'text-[#FBBF24] hover:text-amber-200'
                       : 'text-amber-300/85 hover:text-[#FBBF24]'
@@ -270,10 +273,22 @@ export function WelcomeScreen({
                   type="button"
                   data-testid="nav-deutschland-center-btn"
                   onClick={() => onOpenDeutschlandCenter('news')}
-                  className="inline-flex items-center gap-1.5 text-emerald-300 transition-colors hover:text-emerald-200 whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-1 text-emerald-300 transition-colors hover:text-emerald-200 whitespace-nowrap shrink-0"
                 >
                   <Compass className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <span>{lang === 'ar' ? 'مركز ألمانيا' : 'Deutschland-Zentrum'}</span>
+                </button>
+              )}
+
+              {onOpenPronunciationTrainer && (
+                <button
+                  type="button"
+                  data-testid="nav-pronunciation-trainer-btn"
+                  onClick={onOpenPronunciationTrainer}
+                  className="inline-flex items-center gap-1 text-sky-300 transition-colors hover:text-sky-200 whitespace-nowrap shrink-0"
+                >
+                  <Mic className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>{lang === 'ar' ? 'مدرب النطق' : 'Sprechtrainer'}</span>
                 </button>
               )}
 
@@ -287,21 +302,21 @@ export function WelcomeScreen({
                     target.scrollIntoView({ behavior: 'smooth', block: 'start' });
                   }
                 }}
-                className="hidden xl:inline-flex items-center gap-1.5 text-slate-100 transition-colors hover:text-[#FBBF24] whitespace-nowrap shrink-0"
+                className="hidden xl:inline-flex items-center gap-1 text-slate-100 transition-colors hover:text-[#FBBF24] whitespace-nowrap shrink-0"
               >
                 <Phone className="h-3.5 w-3.5 text-[#FBBF24] shrink-0" aria-hidden="true" />
                 <span>{lang === 'ar' ? 'تواصل معنا' : 'Kontakt'}</span>
               </a>
             </nav>
 
-            <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+            <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
               {/* Bilingual DE / العربية Switcher */}
               <button
                 type="button"
                 onClick={() => onChangeLang(lang === 'de' ? 'ar' : 'de')}
                 aria-label="Sprache wechseln"
                 data-testid="lang-toggle-btn"
-                className="inline-flex h-8 sm:h-9 items-center gap-1 sm:gap-1.5 rounded-lg border border-white/15 bg-white/[0.06] px-2 sm:px-3 text-xs font-bold text-slate-100 transition-colors hover:border-[#FBBF24]/60 hover:text-[#FBBF24] whitespace-nowrap shrink-0"
+                className="inline-flex h-8 sm:h-9 items-center gap-1 sm:gap-1.5 rounded-lg border border-white/15 bg-white/[0.06] px-2 sm:px-2.5 text-xs font-bold text-slate-100 transition-colors hover:border-[#FBBF24]/60 hover:text-[#FBBF24] whitespace-nowrap shrink-0"
               >
                 <Globe className="hidden sm:block h-3.5 w-3.5 text-[#FBBF24]" aria-hidden="true" />
                 <span className="sm:hidden">{lang === 'de' ? 'AR' : 'DE'}</span>
@@ -312,10 +327,11 @@ export function WelcomeScreen({
                 type="button"
                 onClick={onToggleNotifications}
                 aria-label={t(lang, 'notifications')}
-                className="relative inline-flex h-8 sm:h-9 items-center gap-1 sm:gap-1.5 rounded-lg border border-white/15 bg-white/[0.06] px-1.5 text-xs font-semibold text-slate-100 transition-colors hover:border-[#FBBF24]/60 hover:text-[#FBBF24] whitespace-nowrap shrink-0 sm:px-3"
+                title={t(lang, 'notifications')}
+                className="relative inline-flex h-8 sm:h-9 items-center gap-1 rounded-lg border border-white/15 bg-white/[0.06] px-2 text-xs font-semibold text-slate-100 transition-colors hover:border-[#FBBF24]/60 hover:text-[#FBBF24] whitespace-nowrap shrink-0 sm:px-2.5"
               >
                 <Bell className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-[#FBBF24]" aria-hidden="true" />
-                <span className="hidden md:inline">{t(lang, 'notifications')}</span>
+                <span className="hidden 2xl:inline">{t(lang, 'notifications')}</span>
                 {unreadNotifications > 0 && (
                   <span className="font-mono text-[11px] font-bold text-[#FBBF24] tabular-nums">
                     ({unreadNotifications})
@@ -334,16 +350,16 @@ export function WelcomeScreen({
                     : 'Erst nach Bestätigung durch Prof. Khalid freigegeben'
                 }
                 aria-label="Deutsch-Lernzentrum A1–C2 | مركز تعلم اللغة الألمانية"
-                className="hidden sm:inline-flex h-8 sm:h-9 items-center gap-1.5 rounded-lg border border-[#FBBF24]/60 bg-[#C81E1E] px-2 sm:px-3 text-[11px] sm:text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#DC2626] whitespace-nowrap shrink-0"
+                className="hidden sm:inline-flex h-8 sm:h-9 items-center gap-1.5 rounded-lg border border-[#FBBF24]/60 bg-[#C81E1E] px-2 sm:px-2.5 text-[11px] sm:text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#DC2626] whitespace-nowrap shrink-0"
               >
                 {!learningCenterUnlocked ? (
                   <Lock className="h-3.5 w-3.5 text-[#FBBF24] shrink-0" aria-hidden="true" />
                 ) : (
                   <BookOpen className="h-3.5 w-3.5 text-[#FBBF24] shrink-0" aria-hidden="true" />
                 )}
-                <span className="2xl:hidden">Lernzentrum A1–C2</span>
+                <span className="2xl:hidden">Lernzentrum</span>
                 <span className="hidden 2xl:inline">
-                  Deutsch-Lernzentrum A1–C2 | مركز تعلم الألمانية
+                  Lernzentrum A1–C2
                 </span>
               </button>
 
@@ -480,6 +496,18 @@ export function WelcomeScreen({
                         : 'DEUTSCHLAND-ZENTRUM (Ausbildung · Arbeit · Studium · Visum)'}
                     </span>
                     <ArrowIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  </button>
+                )}
+
+                {onOpenPronunciationTrainer && (
+                  <button
+                    type="button"
+                    data-testid="mobile-pronunciation-trainer-btn"
+                    onClick={onOpenPronunciationTrainer}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-sky-400/40 bg-sky-500/15 px-4 py-2.5 text-xs sm:text-sm font-bold text-sky-200 transition-colors hover:border-sky-300 hover:text-white lg:hidden"
+                  >
+                    <Mic className="h-3.5 w-3.5 text-sky-300" aria-hidden="true" />
+                    <span>{lang === 'ar' ? 'مدرب النطق والمحادثة' : 'Aussprache & Sprechtrainer'}</span>
                   </button>
                 )}
 

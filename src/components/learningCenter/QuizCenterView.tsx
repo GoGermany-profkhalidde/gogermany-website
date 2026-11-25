@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
   CheckCircle2,
+  Mic,
   Play,
   RefreshCw,
   RotateCcw,
@@ -36,6 +37,7 @@ interface QuizCenterViewProps {
     questions: QuizQuestion[];
     wrongQuestions: QuizQuestion[];
   }) => void;
+  onOpenPronunciationTrainer?: () => void;
 }
 
 const FORMAT_LABELS: Record<QuizQuestion['format'], { de: string; ar: string }> = {
@@ -71,6 +73,7 @@ export function QuizCenterView({
   displayMode,
   seenQuestionIds,
   onCompleteQuiz,
+  onOpenPronunciationTrainer,
 }: QuizCenterViewProps) {
   const [mode, setMode] = useState<QuizModeFilter>(initialMode);
   const [difficulty, setDifficulty] = useState<QuizDifficulty>('alle');
@@ -275,6 +278,28 @@ export function QuizCenterView({
                   </button>
                 );
               })}
+
+              {onOpenPronunciationTrainer && (
+                <button
+                  type="button"
+                  data-testid="quiz-mode-pronunciation-game"
+                  onClick={onOpenPronunciationTrainer}
+                  className="rounded-xl border border-[#FBBF24]/70 bg-[#0B1426] p-3 text-left text-white transition hover:bg-[#17284A] cursor-pointer"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span dir="ltr" className="inline-flex items-center gap-1.5 text-sm font-bold text-[#FBBF24]">
+                      <Mic className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span>Aussprache- &amp; Sprechtrainer</span>
+                    </span>
+                    <span className="text-xs font-mono font-bold text-emerald-300">45</span>
+                  </div>
+                  {showAr && (
+                    <p dir="rtl" lang="ar" className="text-xs mt-1 text-slate-200">
+                      لعبة وتدريب النطق بالميكروفون والتصحيح الفوري
+                    </p>
+                  )}
+                </button>
+              )}
             </div>
           </div>
 

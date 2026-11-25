@@ -6,6 +6,7 @@ import {
   GraduationCap,
   Layers,
   ListChecks,
+  Mic,
   Repeat,
   RotateCcw,
   Volume2,
@@ -25,13 +26,15 @@ import {
   evaluatePlacementTest,
   type PlacementResult,
 } from '../../utils/learningProEngine';
+import { PronunciationTrainerWorkspace } from '../pronunciation/PronunciationTrainerWorkspace';
 import { speakGermanText } from './LearningCenterSpeech';
 
-type ToolTab = 'placement' | 'sentence' | 'verbs';
+type ToolTab = 'placement' | 'sentence' | 'verbs' | 'pronunciation';
 
 interface InteractiveAcademyToolsViewProps {
   level: LearningCenterLevel;
   displayMode: BilingualDisplayMode;
+  userId?: string | null;
   onApplyLevel: (level: LearningCenterLevel) => void;
   onOpenExamCenter?: (level: LearningCenterLevel) => void;
 }
@@ -39,6 +42,7 @@ interface InteractiveAcademyToolsViewProps {
 export function InteractiveAcademyToolsView({
   level,
   displayMode,
+  userId = null,
   onApplyLevel,
   onOpenExamCenter,
 }: InteractiveAcademyToolsViewProps) {
@@ -224,6 +228,11 @@ export function InteractiveAcademyToolsView({
                 id: 'verbs',
                 label: `3. Verb- & Präpositions-Trainer (${VERB_TRAINER_DRILLS.length})`,
                 icon: Repeat,
+              },
+              {
+                id: 'pronunciation',
+                label: '4. Aussprache- & Sprechspiel (45 Sätze)',
+                icon: Mic,
               },
             ] as const
           ).map((tab) => {
@@ -818,6 +827,11 @@ export function InteractiveAcademyToolsView({
             </button>
           </div>
         </section>
+      )}
+
+      {/* ==================== TOOL 4: AUSSPRACHE- & SPRECHSPIEL ==================== */}
+      {activeTool === 'pronunciation' && (
+        <PronunciationTrainerWorkspace userId={userId} compact />
       )}
     </div>
   );

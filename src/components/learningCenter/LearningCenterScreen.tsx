@@ -929,6 +929,7 @@ export function LearningCenterScreen({
                   category={activePanel as SpecializedHubCategory}
                   level={level}
                   displayMode={displayMode}
+                  userId={currentUser?.id ?? null}
                   completedTopicIds={progress.completedTopicIds}
                   favoriteIds={progress.favoriteIds}
                   notesByTopicId={progress.notesByTopicId}
@@ -945,6 +946,7 @@ export function LearningCenterScreen({
                   displayMode={displayMode}
                   seenQuestionIds={progress.seenQuestionIds}
                   onCompleteQuiz={onCompleteQuiz}
+                  onOpenPronunciationTrainer={() => handleSelectCategory('aussprachetraining')}
                 />
               )}
 
@@ -952,6 +954,7 @@ export function LearningCenterScreen({
                 <InteractiveAcademyToolsView
                   level={level}
                   displayMode={displayMode}
+                  userId={currentUser?.id ?? null}
                   onApplyLevel={(recommended) => {
                     setLevel(recommended);
                     handleSelectCategory('grammatik');

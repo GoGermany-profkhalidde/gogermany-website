@@ -21,11 +21,13 @@ import { FloatingWhatsAppButton } from './components/contact/FloatingWhatsAppBut
 import { LearningCenterScreen } from './components/learningCenter/LearningCenterScreen';
 import { ExamCenterScreen } from './components/examCenter/ExamCenterScreen';
 import { DeutschlandCenterScreen } from './components/deutschland/DeutschlandCenterScreen';
+import { PronunciationTrainerScreen } from './components/pronunciation/PronunciationTrainerScreen';
 import { VipPortalModal } from './components/vip/VipPortalModal';
 import { PrivacyConsentNotice } from './components/PrivacyConsentNotice';
 import { ContactProvider } from './context/ContactContext';
 import type { DeutschlandSectionId } from './types/deutschlandCenter';
 import type { ExamCenterLevel, ExamCenterProvider } from './types/examCenter';
+import type { PronunciationCategoryId } from './types/pronunciationTrainer';
 import { auth } from './firebase';
 import { GrammatikView } from './components/exercises/GrammatikView';
 import { HoerenView } from './components/exercises/HoerenView';
@@ -166,6 +168,10 @@ type ViewState =
   | {
       view: 'deutschland-center';
       initialSection?: DeutschlandSectionId;
+    }
+  | {
+      view: 'pronunciation-trainer';
+      initialCategory?: PronunciationCategoryId | 'all';
     };
 
 function isExamLevel(val: string | null): val is ExamLevel {
@@ -222,7 +228,8 @@ function getInitialRequestedLevel(): ExamLevel | null {
     if (
       params.get('view') === 'exam-center' ||
       params.get('view') === 'learning-center' ||
-      params.get('view') === 'deutschland-center'
+      params.get('view') === 'deutschland-center' ||
+      params.get('view') === 'pronunciation-trainer'
     ) {
       return null;
     }
@@ -249,6 +256,12 @@ function getInitialView(): ViewState {
         initialSection: isDeutschlandSectionId(sectionParam)
           ? sectionParam
           : 'news',
+      };
+    }
+    if (params.get('view') === 'pronunciation-trainer') {
+      return {
+        view: 'pronunciation-trainer',
+        initialCategory: 'a1-grundlagen',
       };
     }
   }
@@ -544,6 +557,11 @@ export default function App() {
       area = 'Deutschland-Zentrum';
       activity = 'Liest gerade einen Deutschland-Artikel';
       deutschlandSection = route.initialSection || 'Deutschland-Nachrichten';
+    } else if (route.view === 'pronunciation-trainer') {
+      page = 'Aussprache & Sprechtrainer';
+      area = 'Deutsch-Lernzentrum';
+      activity = 'Trainiert Aussprache & Sprechen (Mikrofon)';
+      courseTopic = 'Aussprache & Sprechtrainer A1–B2';
     } else if (route.view === 'provider-select') {
       level = route.level;
       page = `Prüfungswahl · ${route.level}`;
@@ -1269,6 +1287,16 @@ export default function App() {
     });
   };
 
+  const handleOpenPronunciationTrainer = (
+    initialCategory?: PronunciationCategoryId | 'all'
+  ) => {
+    setLockedLevelNotice(null);
+    setRoute({
+      view: 'pronunciation-trainer',
+      initialCategory: initialCategory || 'a1-grundlagen',
+    });
+  };
+
   const handleToggleLcTopic = (topicId: string) => {
     setLearningCenterProgress((prev) => toggleCompletedTopic(prev, topicId));
   };
@@ -1413,6 +1441,24 @@ export default function App() {
           isAdmin={isDozentUser}
           onBackHome={() => setRoute({ view: 'welcome' })}
           onOpenAdminPanel={handleOpenAdminFolder}
+        />
+      )}
+
+      {/* GoGermany Interaktiver Aussprache- & Sprechtrainer (A1–B2 · Pflege · Phonetik) */}
+      {route.view === 'pronunciation-trainer' && (
+        <PronunciationTrainerScreen
+          initialCategory={route.initialCategory}
+          currentUser={currentUser}
+          visitorSummary={visitorSummary}
+          lang={uiLang}
+          onBackToHome={() => setRoute({ view: 'welcome' })}
+          onOpenLearningCenter={() => handleOpenLearningCenter()}
+          onOpenExamCenter={() => handleOpenExamCenter('B1')}
+          onOpenRegister={() => openAuthModal('register')}
+          onOpenProfile={() => setProfileModalOpen(true)}
+          onOpenAdminFolder={handleOpenAdminFolder}
+          onOpenVisitorDetails={handleOpenVisitorDetails}
+          onLogout={handleLogout}
         />
       )}
 
@@ -1651,6 +1697,7 @@ export default function App() {
           onOpenLearningCenter={(lvl) => handleOpenLearningCenter(lvl)}
           onOpenExamCenter={(lvl) => handleOpenExamCenter(lvl)}
           onOpenDeutschlandCenter={(sec) => handleOpenDeutschlandCenter(sec)}
+          onOpenPronunciationTrainer={() => handleOpenPronunciationTrainer()}
           onOpenVipPortal={handleOpenVipPortal}
           onOpenRegister={() => openAuthModal('register')}
           onOpenLogin={() => openAuthModal('login')}

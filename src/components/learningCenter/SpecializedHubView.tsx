@@ -6,6 +6,7 @@ import {
   EyeOff,
   HelpCircle,
   MessageSquare,
+  Mic,
   Play,
   RotateCcw,
   Square,
@@ -25,6 +26,7 @@ import type {
   SpecializedModuleCategory,
 } from '../../types/learningCenter';
 import { ALL_IDIOM_ENTRIES, normalizeTextAnswer } from '../../utils/learningCenterQuiz';
+import { PronunciationTrainerWorkspace } from '../pronunciation/PronunciationTrainerWorkspace';
 import { speakGermanText, stopGermanSpeech } from './LearningCenterSpeech';
 
 export type SpecializedHubCategory =
@@ -36,6 +38,7 @@ interface SpecializedHubViewProps {
   category: SpecializedHubCategory;
   level: LearningCenterLevel;
   displayMode: BilingualDisplayMode;
+  userId?: string | null;
   completedTopicIds: string[];
   favoriteIds: string[];
   notesByTopicId: Record<string, string>;
@@ -69,6 +72,7 @@ export function SpecializedHubView({
   category,
   level,
   displayMode,
+  userId = null,
   completedTopicIds,
   favoriteIds,
   notesByTopicId,
@@ -80,6 +84,9 @@ export function SpecializedHubView({
   const showAr = displayMode === 'both' || displayMode === 'ar';
 
   const [showAllLevels, setShowAllLevels] = useState(false);
+  const [pronunciationSubTab, setPronunciationSubTab] = useState<'interactive' | 'lessons'>(
+    'interactive'
+  );
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [speakingId, setSpeakingId] = useState<string | null>(null);
   const [speechRate, setSpeechRate] = useState<number>(0.95);
@@ -744,6 +751,50 @@ export function SpecializedHubView({
 
   return (
     <div className="space-y-6" data-testid={`specialized-view-${category}`}>
+      {/* Interactive Pronunciation Trainer Switcher for Area 30: Aussprachetraining */}
+      {category === 'aussprachetraining' && (
+        <div
+          role="tablist"
+          aria-label="Aussprachetraining Modus"
+          className="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-white p-2"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={pronunciationSubTab === 'interactive'}
+            data-testid="lc-pron-tab-interactive"
+            onClick={() => setPronunciationSubTab('interactive')}
+            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-extrabold transition-colors cursor-pointer ${
+              pronunciationSubTab === 'interactive'
+                ? 'bg-[#0B1426] text-[#FBBF24]'
+                : 'text-slate-700 hover:bg-slate-100'
+            }`}
+          >
+            <Mic className="h-4 w-4" aria-hidden="true" />
+            <span>Interaktiver Aussprache- &amp; Sprechtrainer (45 Sätze)</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={pronunciationSubTab === 'lessons'}
+            data-testid="lc-pron-tab-lessons"
+            onClick={() => setPronunciationSubTab('lessons')}
+            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition-colors cursor-pointer ${
+              pronunciationSubTab === 'lessons'
+                ? 'bg-[#0B1426] text-white'
+                : 'text-slate-700 hover:bg-slate-100'
+            }`}
+          >
+            <Volume2 className="h-4 w-4" aria-hidden="true" />
+            <span>Phonetik-Lektionen &amp; Regeln ({allForCategory.length})</span>
+          </button>
+        </div>
+      )}
+
+      {category === 'aussprachetraining' && pronunciationSubTab === 'interactive' ? (
+        <PronunciationTrainerWorkspace userId={userId} compact />
+      ) : (
+        <>
       {/* Header Bar */}
       <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -1269,6 +1320,8 @@ export function SpecializedHubView({
             ))}
           </div>
         </section>
+      )}
+        </>
       )}
     </div>
   );
