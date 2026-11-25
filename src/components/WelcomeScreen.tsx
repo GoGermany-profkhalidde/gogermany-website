@@ -397,8 +397,8 @@ export function WelcomeScreen({
 
             <p className="mx-auto max-w-2xl text-sm sm:text-base leading-relaxed text-slate-300">
               {lang === 'ar'
-                ? 'يُفتح مركز تعلم اللغة الألمانية (29 قسماً) ومركز الامتحانات A1–C2 (Goethe · telc · ÖSD) وجميع المستويات A1–C2 بعد التسجيل وتأكيد الأستاذ خالد.'
-                : 'Das Deutsch-Lernzentrum (29 Bereiche), das Prüfungszentrum A1–C2 (Goethe · telc · ÖSD) sowie alle Sprachniveaus A1 bis C2 werden nach Registrierung und Bestätigung durch Prof. Khalid freigegeben.'}
+                ? 'يُفتح مركز تعلم اللغة الألمانية (30 قسماً · مكتبة المواضيع A1–C2) ومركز الامتحانات A1–C2 (Goethe · telc · ÖSD) وجميع المستويات A1–C2 بعد التسجيل وتأكيد الأستاذ خالد.'
+                : 'Das Deutsch-Lernzentrum (30 Bereiche · Themenbibliothek A1–C2), das Prüfungszentrum A1–C2 (Goethe · telc · ÖSD) sowie alle Sprachniveaus A1 bis C2 werden nach Registrierung und Bestätigung durch Prof. Khalid freigegeben.'}
             </p>
 
             <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
@@ -422,11 +422,11 @@ export function WelcomeScreen({
                 <span>
                   {lang === 'ar'
                     ? learningCenterUnlocked
-                      ? 'افتح مركز تعلم الألمانية (29 قسماً · A1–C2)'
-                      : 'مركز تعلم الألمانية (29 قسماً · بعد التأكيد)'
+                      ? 'افتح مركز تعلم الألمانية (30 قسماً · A1–C2)'
+                      : 'مركز تعلم الألمانية (30 قسماً · بعد التأكيد)'
                     : learningCenterUnlocked
-                      ? 'Deutsch-Lernzentrum öffnen (29 Bereiche · A1–C2)'
-                      : 'Deutsch-Lernzentrum (29 Bereiche · nach Bestätigung)'}
+                      ? 'Deutsch-Lernzentrum öffnen (30 Bereiche · A1–C2)'
+                      : 'Deutsch-Lernzentrum (30 Bereiche · nach Bestätigung)'}
                 </span>
                 <ArrowIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
               </button>
@@ -630,8 +630,8 @@ export function WelcomeScreen({
                             {item.examLevel
                               ? `${stats.totalExercises} ${lang === 'ar' ? 'وحدة' : 'Module'}`
                               : lang === 'ar'
-                                ? '29 قسماً'
-                                : '29 Bereiche'}
+                                ? '30 قسماً'
+                                : '30 Bereiche'}
                           </span>
                         )}
                       </div>

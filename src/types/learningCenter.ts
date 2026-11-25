@@ -1,6 +1,7 @@
 export type LearningCenterLevel = 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2';
 
 export type LearningCenterCategory =
+  | 'themenbibliothek'
   | 'grammatik'
   | 'wortschatz'
   | 'verben'
@@ -56,7 +57,13 @@ export type VocabThemeId =
   | 'wissenschaft'
   | 'kommunikation'
   | 'gefuehle-charakter'
-  | 'alltag-deutschland';
+  | 'alltag-deutschland'
+  | 'behoerden'
+  | 'visum-migration'
+  | 'kultur'
+  | 'redewendungen-wortschatz'
+  | 'synonyme-antonyme'
+  | 'kollokationen';
 
 export type IdiomSubcategory =
   | 'alltagssprache'
@@ -440,12 +447,34 @@ export interface PersonalLearningGoal {
   customGoalText: string;
 }
 
+export interface CustomVocabWord {
+  id: string;
+  word: string;
+  article?: 'der' | 'die' | 'das' | '';
+  arTranslation: string;
+  exampleDe?: string;
+  level?: LearningCenterLevel;
+  addedAt: string;
+}
+
+export interface CustomVocabList {
+  id: string;
+  name: string;
+  level: LearningCenterLevel | 'ALLE';
+  words: CustomVocabWord[];
+  createdAt: string;
+}
+
+export type LearningFontScale = 'normal' | 'large' | 'xlarge';
+
 export interface LearningCenterProgress {
   completedTopicIds: string[];
   learnedWordIds: string[];
   reviewWordIds: string[];
   favoriteIds: string[];
   notesByTopicId: Record<string, string>;
+  customVocabLists: CustomVocabList[];
+  fontScale: LearningFontScale;
   learningGoals: PersonalLearningGoal;
   quizHistory: QuizAttemptRecord[];
   seenQuestionIds: string[];
@@ -516,3 +545,191 @@ export interface AiTutorAskResponse {
   studyTipDe: string;
   studyTipAr: string;
 }
+
+export interface AiTutorDialogueTurn {
+  speaker: 'assistant' | 'student';
+  textDe: string;
+  translationAr?: string;
+}
+
+export interface AiTutorDialogueResponse {
+  replyDe: string;
+  replyAr: string;
+  feedbackDe: string;
+  feedbackAr: string;
+  betterExpressionDe?: string;
+  suggestedRepliesDe: string[];
+}
+
+/* ============================== MASSIVE THEMATIC LIBRARY A1–C2 ============================== */
+
+export interface ThematicVocabItem {
+  word: string;
+  article?: 'der' | 'die' | 'das';
+  plural?: string;
+  ar: string;
+  exampleDe: string;
+  exampleAr: string;
+}
+
+export interface ThematicClozeItem {
+  id: string;
+  sentenceBefore: string;
+  sentenceAfter: string;
+  answer: string;
+  acceptedAnswers?: string[];
+  hintAr: string;
+  explanationDe: string;
+  explanationAr: string;
+}
+
+export interface ThematicTrueFalseItem {
+  id: string;
+  statementDe: string;
+  statementAr: string;
+  isTrue: boolean;
+  explanationDe: string;
+  explanationAr: string;
+}
+
+export interface ThematicRoleplayScenario {
+  titleDe: string;
+  titleAr: string;
+  contextDe: string;
+  contextAr: string;
+  roleADe: string;
+  roleAAr: string;
+  roleBDe: string;
+  roleBAr: string;
+  guidingPointsDe: string[];
+  starterPhrases: { de: string; ar: string }[];
+}
+
+export interface ThematicTopicSeed {
+  id: string;
+  level: LearningCenterLevel;
+  categoryDe: string;
+  categoryAr: string;
+  titleDe: string;
+  titleAr: string;
+  difficulty: 'leicht' | 'mittel' | 'anspruchsvoll';
+  summaryDe: string;
+  summaryAr: string;
+  goalsDe: string[];
+  goalsAr: string[];
+  grammarFocusDe: string;
+  grammarFocusAr: string;
+  grammarRuleDe: string;
+  grammarRuleAr: string;
+  grammarPattern: string;
+  vocab: [string, string, string?, string?][]; // [germanWithOptionalArticle, arabic, exampleDe?, plural?]
+  redemittel: [string, string][]; // [de, ar]
+  readingDe: string;
+  readingAr: string;
+  listeningDe: string;
+  listeningAr: string;
+  writingPromptDe: string;
+  writingPromptAr: string;
+  writingModelDe: string;
+  writingModelAr: string;
+  dialogue: [string, string, string][]; // [speaker, de, ar]
+  roleA: string;
+  roleB: string;
+  audioUrl?: string;
+  targetGroups?: string[];
+  isCustomCms?: boolean;
+}
+
+export interface ThematicTopicPackage {
+  id: string;
+  level: LearningCenterLevel;
+  categoryDe: string;
+  categoryAr: string;
+  titleDe: string;
+  titleAr: string;
+  difficulty: 'leicht' | 'mittel' | 'anspruchsvoll';
+  isCustomCms?: boolean;
+  targetGroups?: string[];
+  audioUrl?: string;
+  // 1. Beschreibung & Lernziele
+  descriptionDe: string;
+  descriptionAr: string;
+  goalsDe: string[];
+  goalsAr: string[];
+  // 2. Wortschatz DE + AR
+  vocab: ThematicVocabItem[];
+  // 3. Beispielsätze & Redemittel
+  examples: BilingualExample[];
+  redemittel: { de: string; ar: string }[];
+  // 4. Grammatik passend zum Niveau
+  grammar: {
+    titleDe: string;
+    titleAr: string;
+    pattern: string;
+    ruleDe: string;
+    ruleAr: string;
+    examples: BilingualExample[];
+  };
+  // 5. Lesetext + Verständnisfragen
+  reading: {
+    titleDe: string;
+    textDe: string;
+    textAr: string;
+    questions: InlinePracticeItem[];
+  };
+  // 6. Hörverstehen + Audio + Aufgaben
+  listening: {
+    titleDe: string;
+    scriptDe: string;
+    scriptAr: string;
+    audioUrl?: string;
+    questions: InlinePracticeItem[];
+  };
+  // 7. Schreibaufgabe + Musterlösung
+  writing: {
+    promptDe: string;
+    promptAr: string;
+    checklistDe: string[];
+    modelSolutionDe: string;
+    modelSolutionAr: string;
+  };
+  // 8. Sprechübungen & Dialoge
+  speaking: {
+    dialogue: { speaker: string; de: string; ar: string }[];
+    speakingPromptsDe: string[];
+    speakingPromptsAr: string[];
+  };
+  // 9. Rollenspiele für Partnerarbeit
+  roleplay: ThematicRoleplayScenario;
+  // 10. Multiple-Choice-Übungen
+  multipleChoice: InlinePracticeItem[];
+  // 11. Lückentexte
+  clozeExercises: ThematicClozeItem[];
+  // 12. Zuordnungsübungen
+  matchingPairs: MatchingPair[];
+  // 13. Richtig-oder-falsch-Aufgaben
+  trueFalseExercises: ThematicTrueFalseItem[];
+  // 14 & 15. Abschlusstest + Lösungen mit ausführlichen Erklärungen
+  finalTest: InlinePracticeItem[];
+}
+
+export interface LearningCenterCmsTopic {
+  id: string;
+  level: LearningCenterLevel;
+  categoryDe: string;
+  categoryAr: string;
+  titleDe: string;
+  titleAr: string;
+  difficulty: 'leicht' | 'mittel' | 'anspruchsvoll';
+  summaryDe: string;
+  summaryAr: string;
+  audioUrl?: string;
+  materialUrl?: string;
+  targetGroups: string[];
+  published: boolean;
+  payloadJson: string;
+  createdByUid: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+

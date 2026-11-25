@@ -4,7 +4,11 @@ import {
   ERROR_CORRECTION_EXERCISES,
   SPECIALIZED_MODULE_ENTRIES,
 } from '../data/learningCenter/specializedModulesData';
-import type { GlobalSearchResult, LearningCenterCategory } from '../types/learningCenter';
+import type {
+  GlobalSearchResult,
+  LearningCenterCategory,
+  LearningCenterCmsTopic,
+} from '../types/learningCenter';
 import {
   ALL_GRAMMAR_TOPICS,
   ALL_IDIOM_ENTRIES,
@@ -15,6 +19,7 @@ import {
   ALL_VOCAB_ENTRIES,
   LEARNING_CENTER_CATEGORIES,
 } from './learningCenterQuiz';
+import { BUILTIN_THEMATIC_SEEDS, getAllThematicSeeds } from './thematicPackageBuilder';
 
 function getCategoryLabel(cat: LearningCenterCategory): string {
   const found = LEARNING_CENTER_CATEGORIES.find((c) => c.id === cat);
@@ -31,12 +36,41 @@ function getCategoryLabel(cat: LearningCenterCategory): string {
  */
 export function searchLearningCenterGlobally(
   rawQuery: string,
-  maxResults = 18
+  maxResults = 24,
+  cmsTopics: LearningCenterCmsTopic[] = []
 ): GlobalSearchResult[] {
   const q = rawQuery.trim().toLowerCase();
   if (q.length < 2) return [];
 
   const results: GlobalSearchResult[] = [];
+
+  // 0. Themenbibliothek A1–C2 (inkl. Admin-CMS-Themen)
+  for (const th of getAllThematicSeeds(cmsTopics)) {
+    const haystack = [
+      th.titleDe,
+      th.titleAr,
+      th.categoryDe,
+      th.categoryAr,
+      th.summaryDe,
+      th.summaryAr,
+      th.grammarFocusDe,
+      ...th.vocab.map(([w, ar]) => `${w} ${ar}`),
+    ]
+      .join(' ')
+      .toLowerCase();
+    if (haystack.includes(q)) {
+      results.push({
+        id: `res-th-${th.id}`,
+        titleDe: th.titleDe,
+        titleAr: th.titleAr,
+        snippetDe: `${th.categoryDe} · ${th.summaryDe}`.slice(0, 120),
+        category: 'themenbibliothek',
+        categoryLabelDe: 'Themenbibliothek',
+        level: th.level,
+        itemId: th.id,
+      });
+    }
+  }
 
   // 1. Grammatik
   for (const g of ALL_GRAMMAR_TOPICS) {
@@ -308,6 +342,9 @@ export function resolveLearningItemMeta(itemId: string): {
   level: LearningCenterCategory extends string ? GlobalSearchResult['level'] : never;
   category: LearningCenterCategory;
 } | null {
+  const th = BUILTIN_THEMATIC_SEEDS.find((x) => x.id === itemId);
+  if (th) return { titleDe: th.titleDe, titleAr: th.titleAr, level: th.level, category: 'themenbibliothek' };
+
   const g = ALL_GRAMMAR_TOPICS.find((x) => x.id === itemId);
   if (g) return { titleDe: g.titleDe, titleAr: g.titleAr, level: g.level, category: 'grammatik' };
 

@@ -66,10 +66,12 @@ import {
 } from './admin/AdminCmsAndAudioPanel';
 import { AdminDeutschlandPanel } from './admin/AdminDeutschlandPanel';
 import { AdminExamCenterPanel } from './admin/AdminExamCenterPanel';
+import { AdminLearningCenterPanel } from './admin/AdminLearningCenterPanel';
 import { LiveMonitoringDashboard } from './admin/LiveMonitoringDashboard';
 
 export type AdminFolderTab =
   | 'students'
+  | 'learning-center-cms'
   | 'exam-center'
   | 'deutschland-center'
   | 'lessons'
@@ -790,6 +792,21 @@ export function AdminFolderScreen({
               <button
                 type="button"
                 role="tab"
+                data-testid="admin-tab-learning-center-cms"
+                aria-selected={activeTab === 'learning-center-cms'}
+                onClick={() => setActiveTab('learning-center-cms')}
+                className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-bold transition-colors whitespace-nowrap ${
+                  activeTab === 'learning-center-cms'
+                    ? 'bg-emerald-600 text-white shadow-sm'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Lernzentrum A1–C2</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
                 data-testid="admin-tab-exam-center"
                 aria-selected={activeTab === 'exam-center'}
                 onClick={() => setActiveTab('exam-center')}
@@ -1159,7 +1176,11 @@ export function AdminFolderScreen({
           </div>
         )}
 
-        {activeTab === 'exam-center' ? (
+        {activeTab === 'learning-center-cms' ? (
+          <div className="mt-6">
+            <AdminLearningCenterPanel />
+          </div>
+        ) : activeTab === 'exam-center' ? (
           <AdminExamCenterPanel legacyToken={token} adminEmail={adminEmail} />
         ) : activeTab === 'deutschland-center' ? (
           <div className="mt-6">

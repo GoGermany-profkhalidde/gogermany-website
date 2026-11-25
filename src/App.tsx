@@ -97,9 +97,11 @@ import {
   type DynamicTextCategory,
 } from './utils/exerciseVariants';
 import type {
+  CustomVocabList,
   LearningCenterCategory,
   LearningCenterLevel,
   LearningCenterProgress,
+  LearningFontScale,
   PersonalLearningGoal,
   QuizDifficulty,
   QuizModeFilter,
@@ -110,12 +112,18 @@ import {
   recordQuizAttempt,
   saveLearningCenterProgress,
   saveTopicNote,
+  setLearningFontScale,
   toggleCompletedTopic,
   toggleFavoriteTopic,
   toggleLearnedWord,
   toggleReviewWord,
+  updateCustomVocabLists,
   updateLearningGoals,
 } from './utils/learningCenterStorage';
+import {
+  loadLearningCenterWorkspaceFromCloud,
+  saveLearningCenterWorkspaceToCloud,
+} from './utils/learningCenterFirestore';
 
 import {
   mapFirebaseAuthError,
@@ -360,10 +368,68 @@ export default function App() {
   const [variantNotice, setVariantNotice] = useState<string | null>(null);
   const [learningCenterProgress, setLearningCenterProgress] =
     useState<LearningCenterProgress>(() => loadLearningCenterProgress());
+  const lcCloudHydratedUidRef = useRef<string | null>(null);
 
   useEffect(() => {
     saveLearningCenterProgress(learningCenterProgress);
   }, [learningCenterProgress]);
+
+  // Hydrate learning center workspace from Firestore when user signs in
+  useEffect(() => {
+    const uid = currentUser?.id;
+    if (!uid) {
+      lcCloudHydratedUidRef.current = null;
+      return;
+    }
+    if (lcCloudHydratedUidRef.current === uid) return;
+    let active = true;
+    void loadLearningCenterWorkspaceFromCloud(uid)
+      .then((cloud) => {
+        if (!active) return;
+        lcCloudHydratedUidRef.current = uid;
+        if (!cloud) return;
+        setLearningCenterProgress((prev) => ({
+          ...prev,
+          completedTopicIds: Array.from(
+            new Set([...prev.completedTopicIds, ...(cloud.completedTopicIds ?? [])])
+          ),
+          learnedWordIds: Array.from(
+            new Set([...prev.learnedWordIds, ...(cloud.learnedWordIds ?? [])])
+          ),
+          reviewWordIds: Array.from(
+            new Set([...prev.reviewWordIds, ...(cloud.reviewWordIds ?? [])])
+          ),
+          favoriteIds: Array.from(
+            new Set([...prev.favoriteIds, ...(cloud.favoriteIds ?? [])])
+          ),
+          notesByTopicId: {
+            ...(cloud.notesByTopicId ?? {}),
+            ...prev.notesByTopicId,
+          },
+          customVocabLists:
+            prev.customVocabLists && prev.customVocabLists.length > 0
+              ? prev.customVocabLists
+              : (cloud.customVocabLists ?? []),
+          fontScale: prev.fontScale || cloud.fontScale || 'normal',
+        }));
+      })
+      .catch(() => {
+        if (active) lcCloudHydratedUidRef.current = uid;
+      });
+    return () => {
+      active = false;
+    };
+  }, [currentUser?.id]);
+
+  // Debounced sync of learning center workspace back to Firestore
+  useEffect(() => {
+    const uid = currentUser?.id;
+    if (!uid || lcCloudHydratedUidRef.current !== uid) return;
+    const timer = window.setTimeout(() => {
+      void saveLearningCenterWorkspaceToCloud(uid, learningCenterProgress);
+    }, 1200);
+    return () => window.clearTimeout(timer);
+  }, [currentUser?.id, learningCenterProgress]);
 
   // Sync HTML dir/lang for RTL Arabic support
   useEffect(() => {
@@ -1208,6 +1274,14 @@ export default function App() {
     setLearningCenterProgress((prev) => updateLearningGoals(prev, goals));
   };
 
+  const handleUpdateLcCustomVocabLists = (lists: CustomVocabList[]) => {
+    setLearningCenterProgress((prev) => updateCustomVocabLists(prev, lists));
+  };
+
+  const handleChangeLcFontScale = (scale: LearningFontScale) => {
+    setLearningCenterProgress((prev) => setLearningFontScale(prev, scale));
+  };
+
   const handleCompleteLcQuiz = (payload: {
     level: LearningCenterLevel;
     mode: QuizModeFilter;
@@ -1284,6 +1358,8 @@ export default function App() {
           onToggleFavorite={handleToggleLcFavorite}
           onSaveNote={handleSaveLcNote}
           onUpdateLearningGoals={handleUpdateLcGoals}
+          onUpdateCustomVocabLists={handleUpdateLcCustomVocabLists}
+          onChangeFontScale={handleChangeLcFontScale}
           onCompleteQuiz={handleCompleteLcQuiz}
           onUpdatePreferences={handleUpdateLcPreferences}
           onOpenExamCenter={(lvl) => handleOpenExamCenter(lvl)}

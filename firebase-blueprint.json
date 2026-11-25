@@ -375,6 +375,44 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "serviceId", "serviceTitle", "fullName", "email", "phoneOrWhatsapp", "message", "privacyAccepted", "status", "createdAt", "updatedAt"]
+    },
+    "LearningCenterCmsTopic": {
+      "title": "LearningCenterCmsTopic",
+      "description": "Custom A1–C2 Deutsch-Lernzentrum thematic topic, exercises, audio/material links, and group assignment managed exclusively by Prof. Khalid (Admin).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "level": { "type": "string", "enum": ["A1", "A2", "B1", "B2", "C1", "C2"] },
+        "categoryDe": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "categoryAr": { "type": "string", "maxLength": 120 },
+        "titleDe": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "titleAr": { "type": "string", "maxLength": 160 },
+        "difficulty": { "type": "string", "enum": ["leicht", "mittel", "anspruchsvoll"] },
+        "summaryDe": { "type": "string", "minLength": 5, "maxLength": 2000 },
+        "summaryAr": { "type": "string", "maxLength": 2000 },
+        "audioUrl": { "type": "string", "maxLength": 512 },
+        "materialUrl": { "type": "string", "maxLength": 512 },
+        "targetGroups": { "type": "array", "description": "Assigned learner groups (max 15 entries)." },
+        "published": { "type": "boolean" },
+        "payloadJson": { "type": "string", "minLength": 2, "maxLength": 180000 },
+        "createdByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "level", "categoryDe", "titleDe", "difficulty", "summaryDe", "published", "payloadJson", "createdByUid", "createdAt", "updatedAt"]
+    },
+    "LearningCenterWorkspace": {
+      "title": "LearningCenterWorkspace",
+      "description": "Private learner progress, favorites, notes, quiz history, and custom vocabulary lists for the Deutsch-Lernzentrum A1–C2.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "lastLevel": { "type": "string", "enum": ["A1", "A2", "B1", "B2", "C1", "C2"] },
+        "stateJson": { "type": "string", "minLength": 2, "maxLength": 200000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "lastLevel", "stateJson", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -413,6 +451,14 @@
     "/deutschland_service_inquiries/{inquiryId}": {
       "schema": { "$ref": "#/entities/DeutschlandServiceInquiry" },
       "description": "Private consultation/service inquiries for Prof. Khalid readable only by the submitter (if signed in) or allowlisted lecturers."
+    },
+    "/learning_center_cms/{topicId}": {
+      "schema": { "$ref": "#/entities/LearningCenterCmsTopic" },
+      "description": "Published custom A1–C2 Learning Center topics, exercises, and study materials managed exclusively by Prof. Khalid."
+    },
+    "/learning_center_workspaces/{uid}": {
+      "schema": { "$ref": "#/entities/LearningCenterWorkspace" },
+      "description": "Private learner progress, favorites, notes, and custom vocabulary lists isolated strictly to the owner and allowlisted lecturers."
     }
   }
 }

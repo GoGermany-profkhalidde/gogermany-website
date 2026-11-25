@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   Bookmark,
+  BookPlus,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
@@ -16,6 +17,7 @@ import {
 import { VOCAB_THEMES } from '../../data/learningCenter/vocabData';
 import type {
   BilingualDisplayMode,
+  CustomVocabList,
   LearningCenterLevel,
   VocabThemeId,
 } from '../../types/learningCenter';
@@ -24,6 +26,7 @@ import {
   checkArticleChoice,
   filterNounEntriesForArticleTrainer,
 } from '../../utils/learningProEngine';
+import { CustomVocabListsPanel } from './CustomVocabListsPanel';
 import { speakGermanText } from './LearningCenterSpeech';
 
 interface VocabLibraryViewProps {
@@ -33,9 +36,11 @@ interface VocabLibraryViewProps {
   learnedWordIds: string[];
   reviewWordIds: string[];
   favoriteIds: string[];
+  customVocabLists?: CustomVocabList[];
   onToggleLearned: (wordId: string) => void;
   onToggleReview: (wordId: string) => void;
   onToggleFavorite: (wordId: string) => void;
+  onUpdateCustomVocabLists?: (lists: CustomVocabList[]) => void;
   onStartVocabQuiz: () => void;
 }
 
@@ -63,9 +68,11 @@ export function VocabLibraryView({
   learnedWordIds,
   reviewWordIds,
   favoriteIds,
+  customVocabLists = [],
   onToggleLearned,
   onToggleReview,
   onToggleFavorite,
+  onUpdateCustomVocabLists,
   onStartVocabQuiz,
 }: VocabLibraryViewProps) {
   const [selectedTheme, setSelectedTheme] = useState<VocabThemeId | 'alle'>('alle');
@@ -77,7 +84,7 @@ export function VocabLibraryView({
   const [includeAllLevelsForTheme, setIncludeAllLevelsForTheme] = useState(
     mode === 'woerterbuch'
   );
-  const [viewMode, setViewMode] = useState<'list' | 'flashcards' | 'articles'>('list');
+  const [viewMode, setViewMode] = useState<'list' | 'flashcards' | 'articles' | 'custom'>('list');
   const [flashIdx, setFlashIdx] = useState(0);
   const [flashFlipped, setFlashFlipped] = useState(false);
   const [articleIdx, setArticleIdx] = useState(0);
@@ -178,17 +185,20 @@ export function VocabLibraryView({
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            {/* Interactive Mode Switcher: Wortliste | Karteikarten | Artikel-Trainer */}
+            {/* Interactive Mode Switcher: Wortliste | Karteikarten | Artikel-Trainer | Eigene Listen */}
             <div
               role="tablist"
               aria-label="Wortschatz-Ansichtsmodus"
-              className="inline-flex items-center rounded-lg border border-slate-200 bg-slate-50 p-0.5"
+              className="flex flex-wrap items-center gap-0.5 rounded-lg border border-slate-200 bg-slate-50 p-0.5 max-w-full"
             >
               {(
                 [
                   { id: 'list', label: 'Wortliste', icon: List },
                   { id: 'flashcards', label: 'Karteikarten', icon: Layers },
                   { id: 'articles', label: 'der/die/das', icon: Sparkles },
+                  ...(onUpdateCustomVocabLists
+                    ? ([{ id: 'custom', label: `Eigene Listen (${customVocabLists.length})`, icon: BookPlus }] as const)
+                    : []),
                 ] as const
               ).map((tab) => {
                 const Icon = tab.icon;
@@ -229,7 +239,9 @@ export function VocabLibraryView({
           </div>
         </div>
 
-        {/* Search + Theme Select + Status Filter */}
+        {/* Search + Theme Select + Status Filter (hidden in custom lists mode) */}
+        {viewMode !== 'custom' && (
+        <>
         <div className="grid grid-cols-1 gap-3 md:grid-cols-12">
           <div className="relative md:col-span-5">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -250,7 +262,7 @@ export function VocabLibraryView({
               aria-label="Wortschatzthema auswählen"
               className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#0B1426] focus:outline-none"
             >
-              <option value="alle">Alle 18 Themenbereiche</option>
+              <option value="alle">Alle {VOCAB_THEMES.length} Themenbereiche</option>
               {VOCAB_THEMES.map((theme) => {
                 const count = levelEntries.filter((e) => e.theme === theme.id).length;
                 return (
@@ -354,7 +366,19 @@ export function VocabLibraryView({
             <span>Alle Niveaus A1–C2 anzeigen</span>
           </label>
         </div>
+        </>
+        )}
       </section>
+
+      {/* MODE 4: PERSONAL CUSTOM VOCABULARY LISTS */}
+      {viewMode === 'custom' && onUpdateCustomVocabLists && (
+        <CustomVocabListsPanel
+          lists={customVocabLists}
+          activeLevel={level}
+          displayMode={displayMode}
+          onUpdateLists={onUpdateCustomVocabLists}
+        />
+      )}
 
       {/* MODE 2: INTERACTIVE FLASHCARDS (KARTEIKARTEN) */}
       {viewMode === 'flashcards' && (

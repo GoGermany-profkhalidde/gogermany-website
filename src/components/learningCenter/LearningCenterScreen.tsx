@@ -37,10 +37,13 @@ import {
 import type { PublicVisitorSummary, UserProfile } from '../../types/account';
 import type {
   BilingualDisplayMode,
+  CustomVocabList,
   GlobalSearchResult,
   LearningCenterCategory,
+  LearningCenterCmsTopic,
   LearningCenterLevel,
   LearningCenterProgress,
+  LearningFontScale,
   PersonalLearningGoal,
   QuizDifficulty,
   QuizModeFilter,
@@ -52,6 +55,7 @@ import {
   LEARNING_CENTER_NAV_GROUPS,
   computeLearningCenterAnalytics,
 } from '../../utils/learningCenterQuiz';
+import { listPublishedLearningCenterCmsTopics } from '../../utils/learningCenterFirestore';
 import { searchLearningCenterGlobally } from '../../utils/learningCenterSearch';
 import { emitLiveActivity } from '../../utils/liveMonitoringClient';
 import { FooterVisitorBar } from '../FooterVisitorBar';
@@ -66,6 +70,7 @@ import {
   SpecializedHubView,
   type SpecializedHubCategory,
 } from './SpecializedHubView';
+import { ThematicLibraryView } from './ThematicLibraryView';
 import { VocabLibraryView } from './VocabLibraryView';
 import { InteractiveAcademyToolsView } from './InteractiveAcademyToolsView';
 
@@ -81,6 +86,8 @@ interface LearningCenterScreenProps {
   onToggleFavorite: (itemId: string) => void;
   onSaveNote: (itemId: string, note: string) => void;
   onUpdateLearningGoals: (goals: Partial<PersonalLearningGoal>) => void;
+  onUpdateCustomVocabLists?: (lists: CustomVocabList[]) => void;
+  onChangeFontScale?: (scale: LearningFontScale) => void;
   onCompleteQuiz: (payload: {
     level: LearningCenterLevel;
     mode: QuizModeFilter;
@@ -129,6 +136,8 @@ const SPECIALIZED_SET = new Set<SpecializedHubCategory>([
 
 function getCategoryIcon(id: LearningCenterCategory) {
   switch (id) {
+    case 'themenbibliothek':
+      return Layers;
     case 'grammatik':
       return BookOpen;
     case 'wortschatz':
@@ -206,6 +215,8 @@ export function LearningCenterScreen({
   onToggleFavorite,
   onSaveNote,
   onUpdateLearningGoals,
+  onUpdateCustomVocabLists,
+  onChangeFontScale,
   onCompleteQuiz,
   onUpdatePreferences,
   onOpenExamCenter,
@@ -219,19 +230,33 @@ export function LearningCenterScreen({
   const [level, setLevel] = useState<LearningCenterLevel>(
     initialLevel ?? progress.lastLevel ?? 'A1'
   );
-  const resolvedInitialCategory = initialCategory ?? progress.lastCategory ?? 'grammatik';
+  const resolvedInitialCategory =
+    initialCategory ?? progress.lastCategory ?? 'themenbibliothek';
   const [activePanel, setActivePanel] = useState<ActivePanel>(
-    resolvedInitialCategory === 'ai-tutor' ? 'grammatik' : resolvedInitialCategory
+    resolvedInitialCategory === 'ai-tutor' ? 'themenbibliothek' : resolvedInitialCategory
   );
   const [highlightedItemId, setHighlightedItemId] = useState<string | null>(null);
   const [quizPresetMode, setQuizPresetMode] = useState<QuizModeFilter>('mixed');
   const [displayMode, setDisplayMode] = useState<BilingualDisplayMode>('both');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [cmsTopics, setCmsTopics] = useState<LearningCenterCmsTopic[]>([]);
 
   // Global search + Sidebar quick filter
   const [globalQuery, setGlobalQuery] = useState('');
   const [globalFocused, setGlobalFocused] = useState(false);
   const [sidebarFilter, setSidebarFilter] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    void listPublishedLearningCenterCmsTopics()
+      .then((list) => {
+        if (active) setCmsTopics(list);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     const catMeta = LEARNING_CENTER_CATEGORIES.find((c) => c.id === activePanel);
@@ -256,9 +281,17 @@ export function LearningCenterScreen({
     analytics.levelSummaries.find((s) => s.level === level) ?? analytics.levelSummaries[0];
 
   const globalResults = useMemo(
-    () => searchLearningCenterGlobally(globalQuery, 14),
-    [globalQuery]
+    () => searchLearningCenterGlobally(globalQuery, 14, cmsTopics),
+    [globalQuery, cmsTopics]
   );
+
+  const fontScale: LearningFontScale = progress.fontScale ?? 'normal';
+  const fontScaleClass =
+    fontScale === 'xlarge'
+      ? 'text-[17px] [&_p]:text-[16px] [&_p]:leading-relaxed [&_li]:text-[16px]'
+      : fontScale === 'large'
+        ? 'text-[15.5px] [&_p]:text-[15px] [&_li]:text-[15px]'
+        : '';
 
   const filteredCategories = useMemo(() => {
     const q = sidebarFilter.trim().toLowerCase();
@@ -376,6 +409,36 @@ export function LearningCenterScreen({
                 ))}
               </div>
 
+              {onChangeFontScale && (
+                <div
+                  role="group"
+                  aria-label="Schriftgröße anpassen"
+                  className="hidden xl:flex items-center rounded-lg border border-white/15 bg-white/[0.06] p-0.5 text-[11px]"
+                >
+                  {(
+                    [
+                      { id: 'normal', label: 'A' },
+                      { id: 'large', label: 'A+' },
+                      { id: 'xlarge', label: 'A++' },
+                    ] as const
+                  ).map((sz) => (
+                    <button
+                      key={sz.id}
+                      type="button"
+                      data-testid={`font-scale-${sz.id}`}
+                      onClick={() => onChangeFontScale(sz.id)}
+                      className={`rounded-md px-2 py-1 font-bold transition ${
+                        fontScale === sz.id
+                          ? 'bg-[#FBBF24] text-[#0B1426]'
+                          : 'text-slate-200 hover:text-white'
+                      }`}
+                    >
+                      {sz.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+
               <button
                 type="button"
                 data-testid="lc-open-academy-tools-btn"
@@ -430,7 +493,7 @@ export function LearningCenterScreen({
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen((o) => !o)}
-                aria-label="Alle 29 Bereiche öffnen"
+                aria-label="Alle 30 Bereiche öffnen"
                 data-testid="mobile-categories-toggle"
                 className="inline-flex lg:hidden items-center justify-center rounded-lg border border-white/15 bg-white/[0.06] p-1.5 text-white"
               >
@@ -482,8 +545,8 @@ export function LearningCenterScreen({
                   onFocus={() => setGlobalFocused(true)}
                   onBlur={() => window.setTimeout(() => setGlobalFocused(false), 180)}
                   onChange={(e) => setGlobalQuery(e.target.value)}
-                  placeholder="Alle 29 Bereiche durchsuchen (DE / العربية / Darija)..."
-                  aria-label="Alle 29 Bereiche des Deutsch-Lernzentrums durchsuchen"
+                  placeholder="Alle 30 Bereiche durchsuchen (DE / العربية / Darija)..."
+                  aria-label="Alle 30 Bereiche des Deutsch-Lernzentrums durchsuchen"
                   className="w-full rounded-lg border border-white/15 bg-white/10 py-1.5 pl-8 pr-3 text-xs text-white placeholder:text-slate-300 focus:border-[#FBBF24] focus:bg-[#0B1426] focus:outline-none"
                 />
 
@@ -590,15 +653,43 @@ export function LearningCenterScreen({
               )}
             </div>
 
+            {onChangeFontScale && (
+              <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-100">
+                <span className="text-xs font-bold text-slate-700">Schriftgröße</span>
+                <div className="flex items-center gap-1">
+                  {(
+                    [
+                      { id: 'normal', label: 'Normal' },
+                      { id: 'large', label: 'Groß' },
+                      { id: 'xlarge', label: 'Sehr groß' },
+                    ] as const
+                  ).map((sz) => (
+                    <button
+                      key={sz.id}
+                      type="button"
+                      onClick={() => onChangeFontScale(sz.id)}
+                      className={`rounded-md border px-2 py-1 text-xs font-semibold ${
+                        fontScale === sz.id
+                          ? 'border-[#0B1426] bg-[#0B1426] text-white'
+                          : 'border-slate-200 text-slate-700'
+                      }`}
+                    >
+                      {sz.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
             <input
               type="search"
               value={sidebarFilter}
               onChange={(e) => setSidebarFilter(e.target.value)}
-              placeholder="Bereich 1–29 filtern..."
+              placeholder="Bereich 1–30 filtern..."
               className="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-1.5 text-xs text-slate-900"
             />
 
-            <nav aria-label="29 Lernbereiche mobil" className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+            <nav aria-label="30 Lernbereiche mobil" className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
               {filteredCategories.map((cat) => {
                 const Icon = getCategoryIcon(cat.id);
                 const active = activePanel === cat.id;
@@ -638,16 +729,16 @@ export function LearningCenterScreen({
         {/* Main 2-Column Workspace: Left 29-Area Navigation + Right Content Canvas */}
         <div className="mx-auto max-w-7xl px-3 py-6 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start">
-            {/* Desktop Left Sidebar — All 29 Areas Grouped */}
+            {/* Desktop Left Sidebar — All 30 Areas Grouped */}
             <aside className="hidden lg:block lg:col-span-3 sticky top-32">
               <nav
-                aria-label="29 Lernbereiche des Deutsch-Lernzentrums"
+                aria-label="30 Lernbereiche des Deutsch-Lernzentrums"
                 className="rounded-2xl border border-slate-200 bg-white p-2.5 space-y-2 max-h-[calc(100vh-9rem)] overflow-y-auto"
               >
                 <div className="px-2 py-1.5 border-b border-slate-100 space-y-2">
                   <div>
                     <p className="text-xs font-bold text-slate-900">
-                      29 Lernbereiche · A1–C2 offen
+                      30 Lernbereiche · A1–C2 offen
                     </p>
                     <p dir="rtl" lang="ar" className="text-[11px] text-slate-500">
                       جميع الأقسام مفتوحة بالكامل لكل الطلاب
@@ -731,7 +822,27 @@ export function LearningCenterScreen({
             </aside>
 
             {/* Right Main Learning Workspace */}
-            <main className="lg:col-span-9 min-w-0 pb-20">
+            <main className={`lg:col-span-9 min-w-0 pb-20 ${fontScaleClass}`}>
+              {activePanel === 'themenbibliothek' && (
+                <ThematicLibraryView
+                  level={level}
+                  displayMode={displayMode}
+                  completedTopicIds={progress.completedTopicIds}
+                  favoriteIds={progress.favoriteIds}
+                  notesByTopicId={progress.notesByTopicId}
+                  customVocabLists={progress.customVocabLists ?? []}
+                  cmsTopics={cmsTopics}
+                  isSignedIn={Boolean(currentUser)}
+                  initialTopicId={highlightedItemId}
+                  onSelectLevel={handleSelectLevel}
+                  onToggleCompleted={onToggleCompletedTopic}
+                  onToggleFavorite={onToggleFavorite}
+                  onSaveNote={onSaveNote}
+                  onUpdateCustomVocabLists={onUpdateCustomVocabLists ?? (() => {})}
+                  onOpenLogin={onOpenLogin}
+                />
+              )}
+
               {activePanel === 'grammatik' && (
                 <GrammarLibraryView
                   level={level}
@@ -756,9 +867,11 @@ export function LearningCenterScreen({
                   learnedWordIds={progress.learnedWordIds}
                   reviewWordIds={progress.reviewWordIds}
                   favoriteIds={progress.favoriteIds}
+                  customVocabLists={progress.customVocabLists ?? []}
                   onToggleLearned={onToggleLearnedWord}
                   onToggleReview={onToggleReviewWord}
                   onToggleFavorite={onToggleFavorite}
+                  onUpdateCustomVocabLists={onUpdateCustomVocabLists}
                   onStartVocabQuiz={() => openQuizWithMode('vocabulary')}
                 />
               )}

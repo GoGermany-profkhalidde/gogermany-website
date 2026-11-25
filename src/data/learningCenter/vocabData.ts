@@ -19,6 +19,12 @@ export const VOCAB_THEMES: { id: VocabThemeId; labelDe: string; labelAr: string 
   { id: 'kommunikation', labelDe: 'Kommunikation', labelAr: 'التواصل' },
   { id: 'gefuehle-charakter', labelDe: 'Gefühle und Charakter', labelAr: 'المشاعر والشخصية' },
   { id: 'alltag-deutschland', labelDe: 'Alltag in Deutschland', labelAr: 'الحياة اليومية في ألمانيا' },
+  { id: 'behoerden', labelDe: 'Behörden und Ämter', labelAr: 'الإدارات والمصالح الحكومية' },
+  { id: 'visum-migration', labelDe: 'Visum und Migration', labelAr: 'التأشيرة والهجرة والاندماج' },
+  { id: 'kultur', labelDe: 'Kultur und Kunst', labelAr: 'الثقافة والفن والتراث' },
+  { id: 'redewendungen-wortschatz', labelDe: 'Redewendungen im Wortschatz', labelAr: 'التعابير الاصطلاحية الشائعة' },
+  { id: 'synonyme-antonyme', labelDe: 'Synonyme und Antonyme', labelAr: 'المرادفات والأضداد' },
+  { id: 'kollokationen', labelDe: 'Kollokationen & Wortverbindungen', labelAr: 'المتلازمات اللفظية الدقيقة' },
 ];
 
 export const VOCAB_ENTRIES: VocabEntry[] = [

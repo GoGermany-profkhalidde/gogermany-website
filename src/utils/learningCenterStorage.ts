@@ -1,11 +1,15 @@
 import type {
   AiTutorAskResponse,
   AiTutorCorrectionResponse,
+  AiTutorDialogueResponse,
+  AiTutorDialogueTurn,
   AiTutorExplainResponse,
   AiTutorGeneratedExercise,
+  CustomVocabList,
   LearningCenterCategory,
   LearningCenterLevel,
   LearningCenterProgress,
+  LearningFontScale,
   PersonalLearningGoal,
   QuizAttemptRecord,
   QuizDifficulty,
@@ -34,12 +38,14 @@ export function createInitialLearningCenterProgress(): LearningCenterProgress {
     reviewWordIds: [],
     favoriteIds: [],
     notesByTopicId: {},
+    customVocabLists: [],
+    fontScale: 'normal',
     learningGoals: createDefaultLearningGoals(),
     quizHistory: [],
     seenQuestionIds: [],
     weakTopics: {},
     lastLevel: 'A1',
-    lastCategory: 'grammatik',
+    lastCategory: 'themenbibliothek',
     updatedAt: new Date().toISOString(),
   };
 }
@@ -75,6 +81,13 @@ export function loadLearningCenterProgress(): LearningCenterProgress {
               )
             )
           : initial.notesByTopicId,
+      customVocabLists: Array.isArray(parsed.customVocabLists)
+        ? parsed.customVocabLists.slice(0, 30)
+        : initial.customVocabLists,
+      fontScale:
+        parsed.fontScale === 'large' || parsed.fontScale === 'xlarge'
+          ? parsed.fontScale
+          : 'normal',
       learningGoals: {
         targetLevel:
           parsedGoals?.targetLevel && VALID_LEVELS.includes(parsedGoals.targetLevel)
@@ -182,6 +195,28 @@ export function updateLearningGoals(
       ...progress.learningGoals,
       ...goals,
     },
+    updatedAt: new Date().toISOString(),
+  };
+}
+
+export function setLearningFontScale(
+  progress: LearningCenterProgress,
+  fontScale: LearningFontScale
+): LearningCenterProgress {
+  return {
+    ...progress,
+    fontScale,
+    updatedAt: new Date().toISOString(),
+  };
+}
+
+export function updateCustomVocabLists(
+  progress: LearningCenterProgress,
+  customVocabLists: CustomVocabList[]
+): LearningCenterProgress {
+  return {
+    ...progress,
+    customVocabLists,
     updatedAt: new Date().toISOString(),
   };
 }
@@ -374,4 +409,26 @@ export async function requestLearningCenterAiCorrection(payload: {
     }),
   });
   return parseJson<{ correction: AiTutorCorrectionResponse }>(res);
+}
+
+export async function requestLearningCenterAiDialogue(payload: {
+  level: LearningCenterLevel;
+  topic: string;
+  studentMessage: string;
+  history: AiTutorDialogueTurn[];
+}): Promise<{ dialogue: AiTutorDialogueResponse }> {
+  const headers = await getAiTutorAuthHeaders();
+  const res = await fetch(resolveApiUrl('/api/learning-center/ai-tutor'), {
+    method: 'POST',
+    credentials: 'include',
+    headers,
+    body: JSON.stringify({
+      action: 'dialogue',
+      level: payload.level,
+      topic: payload.topic,
+      studentMessage: payload.studentMessage,
+      history: payload.history.slice(-8),
+    }),
+  });
+  return parseJson<{ dialogue: AiTutorDialogueResponse }>(res);
 }

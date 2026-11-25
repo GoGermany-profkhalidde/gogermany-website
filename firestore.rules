@@ -897,6 +897,184 @@ service cloud.firestore {
 
       allow delete: if isDozent() && isValidId(inquiryId);
     }
+
+    // Standalone Validation Blueprint for /learning_center_cms/{topicId}
+    function isValidLearningCenterCmsTopic(data, topicId) {
+      return data.keys().hasAll([
+          'id',
+          'level',
+          'categoryDe',
+          'titleDe',
+          'difficulty',
+          'summaryDe',
+          'published',
+          'payloadJson',
+          'createdByUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'level',
+          'categoryDe',
+          'categoryAr',
+          'titleDe',
+          'titleAr',
+          'difficulty',
+          'summaryDe',
+          'summaryAr',
+          'audioUrl',
+          'materialUrl',
+          'targetGroups',
+          'published',
+          'payloadJson',
+          'createdByUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == topicId
+        && data.level in ['A1', 'A2', 'B1', 'B2', 'C1', 'C2']
+        && data.categoryDe is string
+        && data.categoryDe.size() >= 2
+        && data.categoryDe.size() <= 100
+        && isOptionalString(data, 'categoryAr', 120)
+        && data.titleDe is string
+        && data.titleDe.size() >= 2
+        && data.titleDe.size() <= 160
+        && isOptionalString(data, 'titleAr', 160)
+        && data.difficulty in ['leicht', 'mittel', 'anspruchsvoll']
+        && data.summaryDe is string
+        && data.summaryDe.size() >= 5
+        && data.summaryDe.size() <= 2000
+        && isOptionalString(data, 'summaryAr', 2000)
+        && (
+          !('audioUrl' in data)
+          || data.audioUrl == ''
+          || (
+            data.audioUrl is string
+            && data.audioUrl.size() <= 512
+            && data.audioUrl.matches('^https?://.*')
+          )
+        )
+        && (
+          !('materialUrl' in data)
+          || data.materialUrl == ''
+          || (
+            data.materialUrl is string
+            && data.materialUrl.size() <= 512
+            && data.materialUrl.matches('^https?://.*')
+          )
+        )
+        && (
+          !('targetGroups' in data)
+          || (
+            data.targetGroups is list
+            && data.targetGroups.size() <= 15
+            && (data.targetGroups.size() == 0 || data.targetGroups[0] is string)
+          )
+        )
+        && data.published is bool
+        && data.payloadJson is string
+        && data.payloadJson.size() >= 2
+        && data.payloadJson.size() <= 180000
+        && isValidId(data.createdByUid)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /learning_center_cms/{topicId} {
+      // Published custom learning topics are readable by learners; unpublished drafts only by allowlisted lecturers
+      allow get, list: if isDozent() || resource.data.published == true;
+
+      allow create: if isDozent()
+        && isValidId(topicId)
+        && isValidLearningCenterCmsTopic(incoming(), topicId)
+        && incoming().createdByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isDozent()
+        && isValidId(topicId)
+        && isValidLearningCenterCmsTopic(incoming(), topicId)
+        && incoming().id == existing().id
+        && incoming().createdByUid == existing().createdByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'level',
+          'categoryDe',
+          'categoryAr',
+          'titleDe',
+          'titleAr',
+          'difficulty',
+          'summaryDe',
+          'summaryAr',
+          'audioUrl',
+          'materialUrl',
+          'targetGroups',
+          'published',
+          'payloadJson',
+          'updatedAt'
+        ]);
+
+      allow delete: if isDozent() && isValidId(topicId);
+    }
+
+    // Standalone Validation Blueprint for /learning_center_workspaces/{uid}
+    function isValidLearningCenterWorkspace(data, uid) {
+      return data.keys().hasAll([
+          'uid',
+          'lastLevel',
+          'stateJson',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'lastLevel',
+          'stateJson',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == uid
+        && data.lastLevel in ['A1', 'A2', 'B1', 'B2', 'C1', 'C2']
+        && data.stateJson is string
+        && data.stateJson.size() >= 2
+        && data.stateJson.size() <= 200000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /learning_center_workspaces/{uid} {
+      // Strict owner & lecturer isolation
+      allow get: if isSignedIn() && isValidId(uid) && (isOwner(uid) || isDozent());
+      allow list: if isDozent();
+
+      allow create: if isVerifiedEmail()
+        && isValidId(uid)
+        && isOwner(uid)
+        && isValidLearningCenterWorkspace(incoming(), uid)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedEmail()
+        && isValidId(uid)
+        && isOwner(uid)
+        && isValidLearningCenterWorkspace(incoming(), uid)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'lastLevel',
+          'stateJson',
+          'updatedAt'
+        ]);
+
+      allow delete: if (isVerifiedEmail() && isOwner(uid)) || isDozent();
+    }
   }
 }
+
 

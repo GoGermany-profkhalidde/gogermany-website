@@ -40,6 +40,12 @@ import {
   RICH_VERB_ENTRIES,
   RICH_VOCAB_ENTRIES,
 } from '../data/learningCenter/richTopicsExpansionData';
+import {
+  EXPANDED_GRAMMAR_TOPICS,
+  EXPANDED_SKILL_LESSONS,
+  EXPANDED_VOCAB_ENTRIES,
+} from '../data/learningCenter/expandedCentersData';
+import { BUILTIN_THEMATIC_SEEDS } from './thematicPackageBuilder';
 import type {
   GrammarTopic,
   IdiomEntry,
@@ -81,6 +87,7 @@ export const ALL_GRAMMAR_TOPICS: GrammarTopic[] = [
   }),
   ...PRO_GRAMMAR_TOPICS,
   ...RICH_GRAMMAR_TOPICS,
+  ...EXPANDED_GRAMMAR_TOPICS,
   ...C2_GRAMMAR_TOPICS,
 ];
 
@@ -91,6 +98,7 @@ export const ALL_VOCAB_ENTRIES: VocabEntry[] = [
   })),
   ...PRO_VOCAB_ENTRIES,
   ...RICH_VOCAB_ENTRIES,
+  ...EXPANDED_VOCAB_ENTRIES,
   ...C2_VOCAB_ENTRIES,
 ];
 
@@ -121,6 +129,7 @@ export const ALL_PREPOSITION_ENTRIES: PrepositionEntry[] = [
 export const ALL_SKILL_LESSONS: SkillLesson[] = [
   ...SKILL_LESSONS,
   ...RICH_SKILL_LESSONS,
+  ...EXPANDED_SKILL_LESSONS,
   ...C2_SKILL_LESSONS,
 ];
 
@@ -166,35 +175,36 @@ export interface LearningCenterCategoryMeta {
  * — alle direkt anklickbar, ohne Sperren und vollständig mit Inhalten bestückt.
  */
 export const LEARNING_CENTER_CATEGORIES: LearningCenterCategoryMeta[] = [
-  { id: 'grammatik', number: 1, group: 'sprachbausteine', labelDe: 'Grammatik', labelAr: 'القواعد', shortDe: 'Grammatik' },
-  { id: 'wortschatz', number: 2, group: 'sprachbausteine', labelDe: 'Wortschatz', labelAr: 'المفردات', shortDe: 'Wortschatz' },
-  { id: 'verben', number: 3, group: 'sprachbausteine', labelDe: 'Verben', labelAr: 'الأفعال', shortDe: 'Verben' },
-  { id: 'redemittel', number: 4, group: 'sprachbausteine', labelDe: 'Redemittel', labelAr: 'العبارات المهمة', shortDe: 'Redemittel' },
-  { id: 'sprechen', number: 5, group: 'fertigkeiten', labelDe: 'Sprechen', labelAr: 'المحادثة', shortDe: 'Sprechen' },
-  { id: 'schreiben', number: 6, group: 'fertigkeiten', labelDe: 'Schreiben', labelAr: 'الكتابة', shortDe: 'Schreiben' },
-  { id: 'lesen', number: 7, group: 'fertigkeiten', labelDe: 'Lesen', labelAr: 'القراءة', shortDe: 'Lesen' },
-  { id: 'hoeren', number: 8, group: 'fertigkeiten', labelDe: 'Hören', labelAr: 'الاستماع', shortDe: 'Hören' },
-  { id: 'aussprache', number: 9, group: 'fertigkeiten', labelDe: 'Aussprache', labelAr: 'النطق', shortDe: 'Aussprache' },
-  { id: 'alltag-deutschland', number: 10, group: 'deutschland-karriere', labelDe: 'Alltag in Deutschland', labelAr: 'الحياة اليومية في ألمانيا', shortDe: 'Alltag DE' },
-  { id: 'pruefungsvorbereitung', number: 11, group: 'pruefungen', labelDe: 'Prüfungsvorbereitung', labelAr: 'التحضير للامتحانات', shortDe: 'Prüfungen' },
-  { id: 'telc', number: 12, group: 'pruefungen', labelDe: 'telc', labelAr: 'امتحانات telc', shortDe: 'telc' },
-  { id: 'goethe', number: 13, group: 'pruefungen', labelDe: 'Goethe', labelAr: 'امتحانات Goethe', shortDe: 'Goethe' },
-  { id: 'oesd', number: 14, group: 'pruefungen', labelDe: 'ÖSD', labelAr: 'امتحانات ÖSD', shortDe: 'ÖSD' },
-  { id: 'ausbildung-beruf', number: 15, group: 'deutschland-karriere', labelDe: 'Ausbildung und Beruf', labelAr: 'التكوين المهني والعمل', shortDe: 'Ausbildung & Beruf' },
-  { id: 'studium-uni', number: 16, group: 'deutschland-karriere', labelDe: 'Studium und Universität', labelAr: 'الدراسة والجامعة', shortDe: 'Studium & Uni' },
-  { id: 'bewerbung-gespraech', number: 17, group: 'deutschland-karriere', labelDe: 'Bewerbung und Vorstellungsgespräch', labelAr: 'الترشح ومقابلة العمل', shortDe: 'Bewerbung' },
-  { id: 'emails-briefe', number: 18, group: 'fertigkeiten', labelDe: 'E-Mails und Briefe', labelAr: 'الرسائل والإيميلات', shortDe: 'E-Mails & Briefe' },
-  { id: 'dialoge-rollenspiele', number: 19, group: 'fertigkeiten', labelDe: 'Dialoge und Rollenspiele', labelAr: 'الحوارات ولعب الأدوار', shortDe: 'Dialoge' },
-  { id: 'diskussionen-debatten', number: 20, group: 'fertigkeiten', labelDe: 'Diskussionen und Debatten', labelAr: 'النقاشات والمناظرات', shortDe: 'Diskussionen' },
-  { id: 'quiz', number: 21, group: 'training-ki', labelDe: 'Übungen und Tests', labelAr: 'التمارين والاختبارات', shortDe: 'Übungen & Tests' },
-  { id: 'modellpruefungen', number: 22, group: 'pruefungen', labelDe: 'Modellprüfungen', labelAr: 'نماذج الامتحانات', shortDe: 'Modellprüfungen' },
-  { id: 'lernstrategien', number: 23, group: 'training-ki', labelDe: 'Lernstrategien', labelAr: 'استراتيجيات التعلم', shortDe: 'Lernstrategien' },
-  { id: 'fehlerkorrektur', number: 24, group: 'training-ki', labelDe: 'Fehlerkorrektur', labelAr: 'تصحيح الأخطاء', shortDe: 'Fehlerkorrektur' },
-  { id: 'woerterbuch', number: 25, group: 'sprachbausteine', labelDe: 'Deutsch-Arabisches Wörterbuch', labelAr: 'القاموس الألماني-العربي', shortDe: 'Wörterbuch' },
-  { id: 'redewendungen', number: 26, group: 'sprachbausteine', labelDe: 'Deutsche Redewendungen', labelAr: 'التعابير الاصطلاحية', shortDe: 'Redewendungen' },
-  { id: 'umgangssprache', number: 27, group: 'sprachbausteine', labelDe: 'Umgangssprache und Alltagssprache', labelAr: 'اللغة اليومية والشارع', shortDe: 'Umgangssprache' },
-  { id: 'landeskunde', number: 28, group: 'deutschland-karriere', labelDe: 'Landeskunde Deutschland', labelAr: 'ثقافة ومجتمع ألمانيا', shortDe: 'Landeskunde' },
-  { id: 'aussprachetraining', number: 29, group: 'training-ki', labelDe: 'Aussprachetraining', labelAr: 'تدريب النطق العملي', shortDe: 'Aussprachetraining' },
+  { id: 'themenbibliothek', number: 1, group: 'sprachbausteine', labelDe: 'Themenbibliothek A1–C2', labelAr: 'مكتبة المواضيع الشاملة A1–C2', shortDe: 'Themenbibliothek' },
+  { id: 'grammatik', number: 2, group: 'sprachbausteine', labelDe: 'Grammatik', labelAr: 'القواعد', shortDe: 'Grammatik' },
+  { id: 'wortschatz', number: 3, group: 'sprachbausteine', labelDe: 'Wortschatz', labelAr: 'المفردات', shortDe: 'Wortschatz' },
+  { id: 'verben', number: 4, group: 'sprachbausteine', labelDe: 'Verben', labelAr: 'الأفعال', shortDe: 'Verben' },
+  { id: 'redemittel', number: 5, group: 'sprachbausteine', labelDe: 'Redemittel', labelAr: 'العبارات المهمة', shortDe: 'Redemittel' },
+  { id: 'sprechen', number: 6, group: 'fertigkeiten', labelDe: 'Sprechen', labelAr: 'المحادثة', shortDe: 'Sprechen' },
+  { id: 'schreiben', number: 7, group: 'fertigkeiten', labelDe: 'Schreiben', labelAr: 'الكتابة', shortDe: 'Schreiben' },
+  { id: 'lesen', number: 8, group: 'fertigkeiten', labelDe: 'Lesen', labelAr: 'القراءة', shortDe: 'Lesen' },
+  { id: 'hoeren', number: 9, group: 'fertigkeiten', labelDe: 'Hören', labelAr: 'الاستماع', shortDe: 'Hören' },
+  { id: 'aussprache', number: 10, group: 'fertigkeiten', labelDe: 'Aussprache', labelAr: 'النطق', shortDe: 'Aussprache' },
+  { id: 'alltag-deutschland', number: 11, group: 'deutschland-karriere', labelDe: 'Alltag in Deutschland', labelAr: 'الحياة اليومية في ألمانيا', shortDe: 'Alltag DE' },
+  { id: 'pruefungsvorbereitung', number: 12, group: 'pruefungen', labelDe: 'Prüfungsvorbereitung', labelAr: 'التحضير للامتحانات', shortDe: 'Prüfungen' },
+  { id: 'telc', number: 13, group: 'pruefungen', labelDe: 'telc', labelAr: 'امتحانات telc', shortDe: 'telc' },
+  { id: 'goethe', number: 14, group: 'pruefungen', labelDe: 'Goethe', labelAr: 'امتحانات Goethe', shortDe: 'Goethe' },
+  { id: 'oesd', number: 15, group: 'pruefungen', labelDe: 'ÖSD', labelAr: 'امتحانات ÖSD', shortDe: 'ÖSD' },
+  { id: 'ausbildung-beruf', number: 16, group: 'deutschland-karriere', labelDe: 'Ausbildung und Beruf', labelAr: 'التكوين المهني والعمل', shortDe: 'Ausbildung & Beruf' },
+  { id: 'studium-uni', number: 17, group: 'deutschland-karriere', labelDe: 'Studium und Universität', labelAr: 'الدراسة والجامعة', shortDe: 'Studium & Uni' },
+  { id: 'bewerbung-gespraech', number: 18, group: 'deutschland-karriere', labelDe: 'Bewerbung und Vorstellungsgespräch', labelAr: 'الترشح ومقابلة العمل', shortDe: 'Bewerbung' },
+  { id: 'emails-briefe', number: 19, group: 'fertigkeiten', labelDe: 'E-Mails und Briefe', labelAr: 'الرسائل والإيميلات', shortDe: 'E-Mails & Briefe' },
+  { id: 'dialoge-rollenspiele', number: 20, group: 'fertigkeiten', labelDe: 'Dialoge und Rollenspiele', labelAr: 'الحوارات ولعب الأدوار', shortDe: 'Dialoge' },
+  { id: 'diskussionen-debatten', number: 21, group: 'fertigkeiten', labelDe: 'Diskussionen und Debatten', labelAr: 'النقاشات والمناظرات', shortDe: 'Diskussionen' },
+  { id: 'quiz', number: 22, group: 'training-ki', labelDe: 'Übungen und Tests', labelAr: 'التمارين والاختبارات', shortDe: 'Übungen & Tests' },
+  { id: 'modellpruefungen', number: 23, group: 'pruefungen', labelDe: 'Modellprüfungen', labelAr: 'نماذج الامتحانات', shortDe: 'Modellprüfungen' },
+  { id: 'lernstrategien', number: 24, group: 'training-ki', labelDe: 'Lernstrategien', labelAr: 'استراتيجيات التعلم', shortDe: 'Lernstrategien' },
+  { id: 'fehlerkorrektur', number: 25, group: 'training-ki', labelDe: 'Fehlerkorrektur', labelAr: 'تصحيح الأخطاء', shortDe: 'Fehlerkorrektur' },
+  { id: 'woerterbuch', number: 26, group: 'sprachbausteine', labelDe: 'Deutsch-Arabisches Wörterbuch', labelAr: 'القاموس الألماني-العربي', shortDe: 'Wörterbuch' },
+  { id: 'redewendungen', number: 27, group: 'sprachbausteine', labelDe: 'Deutsche Redewendungen', labelAr: 'التعابير الاصطلاحية', shortDe: 'Redewendungen' },
+  { id: 'umgangssprache', number: 28, group: 'sprachbausteine', labelDe: 'Umgangssprache und Alltagssprache', labelAr: 'اللغة اليومية والشارع', shortDe: 'Umgangssprache' },
+  { id: 'landeskunde', number: 29, group: 'deutschland-karriere', labelDe: 'Landeskunde Deutschland', labelAr: 'ثقافة ومجتمع ألمانيا', shortDe: 'Landeskunde' },
+  { id: 'aussprachetraining', number: 30, group: 'training-ki', labelDe: 'Aussprachetraining', labelAr: 'تدريب النطق العملي', shortDe: 'Aussprachetraining' },
 ];
 
 export const QUIZ_MODE_OPTIONS: {
@@ -640,11 +650,12 @@ export interface LearningCenterAnalytics {
 }
 
 export function getAllTopicIdsByLevel(level: LearningCenterLevel): string[] {
+  const thematicIds = BUILTIN_THEMATIC_SEEDS.filter((t) => t.level === level).map((t) => t.id);
   const grammarIds = ALL_GRAMMAR_TOPICS.filter((g) => g.level === level).map((g) => g.id);
   const skillIds = ALL_SKILL_LESSONS.filter((s) => s.level === level).map((s) => s.id);
   const specIds = SPECIALIZED_MODULE_ENTRIES.filter((m) => m.level === level).map((m) => m.id);
   const dlgIds = DIALOGUE_ROLEPLAY_ITEMS.filter((d) => d.level === level).map((d) => d.id);
-  return [...grammarIds, ...skillIds, ...specIds, ...dlgIds];
+  return [...thematicIds, ...grammarIds, ...skillIds, ...specIds, ...dlgIds];
 }
 
 export function computeLearningCenterAnalytics(

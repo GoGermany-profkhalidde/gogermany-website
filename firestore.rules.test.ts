@@ -213,3 +213,34 @@ test('firestore.rules and firebase-blueprint.json enforce RBAC & PII isolation o
     '#/entities/DeutschlandServiceInquiry'
   );
 });
+
+test('firestore.rules and firebase-blueprint.json enforce RBAC & isolation on Learning Center CMS and Workspaces', () => {
+  const rules = fs.readFileSync(RULES_PATH, 'utf8');
+  assert.match(rules, /function isValidLearningCenterCmsTopic\(data, topicId\)/);
+  assert.match(rules, /match \/learning_center_cms\/\{topicId\}/);
+  assert.match(rules, /data\.audioUrl\.matches\('\^https\?:\/\/\.\*'\)/);
+  assert.match(rules, /data\.materialUrl\.matches\('\^https\?:\/\/\.\*'\)/);
+  assert.match(rules, /data\.targetGroups\.size\(\) <= 15/);
+  assert.match(rules, /function isValidLearningCenterWorkspace\(data, uid\)/);
+  assert.match(rules, /match \/learning_center_workspaces\/\{uid\}/);
+
+  const blueprint = JSON.parse(fs.readFileSync(BLUEPRINT_PATH, 'utf8')) as {
+    entities: {
+      LearningCenterCmsTopic?: { required: string[] };
+      LearningCenterWorkspace?: { required: string[] };
+    };
+    firestore: Record<string, { schema: { $ref: string } }>;
+  };
+
+  assert.ok(blueprint.entities.LearningCenterCmsTopic);
+  assert.ok(blueprint.entities.LearningCenterWorkspace);
+  assert.equal(
+    blueprint.firestore['/learning_center_cms/{topicId}'].schema.$ref,
+    '#/entities/LearningCenterCmsTopic'
+  );
+  assert.equal(
+    blueprint.firestore['/learning_center_workspaces/{uid}'].schema.$ref,
+    '#/entities/LearningCenterWorkspace'
+  );
+});
+

@@ -3,6 +3,8 @@ import { AssistantApiError, createGeminiClient, resolveGeminiApiKey } from './ai
 import type {
   AiTutorAskResponse,
   AiTutorCorrectionResponse,
+  AiTutorDialogueResponse,
+  AiTutorDialogueTurn,
   AiTutorExplainResponse,
   AiTutorGeneratedExercise,
   LearningCenterLevel,
@@ -368,6 +370,80 @@ export async function correctGermanTextWithAi(input: {
       errors: Array.isArray(parsed.errors) ? parsed.errors : [],
       suggestedRedemittel: Array.isArray(parsed.suggestedRedemittel)
         ? parsed.suggestedRedemittel
+        : [],
+    };
+  } catch (err) {
+    throw mapTutorError(err);
+  }
+}
+
+export async function simulateTopicDialogueWithAi(input: {
+  level: LearningCenterLevel;
+  topic: string;
+  studentMessage: string;
+  history: AiTutorDialogueTurn[];
+}): Promise<AiTutorDialogueResponse> {
+  const apiKey = requireGeminiKey();
+  const ai = createGeminiClient(apiKey);
+
+  const historyText = input.history
+    .slice(-8)
+    .map((h) => `${h.speaker === 'student' ? 'Schüler' : 'Gesprächspartner'}: ${h.textDe}`)
+    .join('\n');
+
+  try {
+    const response = await ai.models.generateContent({
+      model: 'gemini-4-hydrogen',
+      contents: `Du bist ein freundlicher, realistischer Gesprächspartner und Deutschlehrer im GoGermany Lernzentrum (Deutsch lernen mit Prof. Khalid).
+Führe einen natürlichen Dialog zum Thema „${input.topic}“ exakt auf Niveau ${input.level} (GER A1–C2).
+WICHTIG: Erfinde niemals falsche Grammatikregeln oder nicht existierende Prüfungsanforderungen. Bleibe sprachlich klar, höflich und passend zum Niveau ${input.level}.
+
+Bisheriger Dialogverlauf:
+${historyText || '(Gesprächsbeginn)'}
+
+Neue Antwort des Schülers:
+„${input.studentMessage}“
+
+Aufgabe:
+1. replyDe: Antworte natürlich auf Deutsch im Dialog (2–3 Sätze, mit einer weiterführenden Frage passend zum Niveau ${input.level}).
+2. replyAr: Korrekte hocharabische Übersetzung deiner Antwort.
+3. feedbackDe: Kurzes, ermutigendes Feedback zur Schülerantwort (korrigiere eventuelle Fehler freundlich auf Deutsch).
+4. feedbackAr: Kurzes Feedback auf Hocharabisch.
+5. betterExpressionDe: Optional eine noch natürlichere Formulierung auf ${input.level}-Niveau.
+6. suggestedRepliesDe: 2–3 kurze mögliche nächste Antworten auf Deutsch als Formulierungshilfe für den Schüler.`,
+      config: {
+        thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+        responseMimeType: 'application/json',
+        responseSchema: {
+          type: Type.OBJECT,
+          properties: {
+            replyDe: { type: Type.STRING },
+            replyAr: { type: Type.STRING },
+            feedbackDe: { type: Type.STRING },
+            feedbackAr: { type: Type.STRING },
+            betterExpressionDe: { type: Type.STRING },
+            suggestedRepliesDe: {
+              type: Type.ARRAY,
+              items: { type: Type.STRING },
+            },
+          },
+          required: ['replyDe', 'replyAr', 'feedbackDe', 'feedbackAr', 'suggestedRepliesDe'],
+        },
+      },
+    });
+
+    const parsed = JSON.parse(response.text || '{}') as AiTutorDialogueResponse;
+    if (!parsed.replyDe) {
+      throw new AssistantApiError(502, 'Die Dialog-Antwort war unvollständig.');
+    }
+    return {
+      replyDe: parsed.replyDe,
+      replyAr: parsed.replyAr || '',
+      feedbackDe: parsed.feedbackDe || '',
+      feedbackAr: parsed.feedbackAr || '',
+      betterExpressionDe: parsed.betterExpressionDe || undefined,
+      suggestedRepliesDe: Array.isArray(parsed.suggestedRepliesDe)
+        ? parsed.suggestedRepliesDe.slice(0, 3)
         : [],
     };
   } catch (err) {

@@ -50,6 +50,7 @@ import {
   correctGermanTextWithAi,
   generateBilingualExplanation,
   generateExtraBilingualExercises,
+  simulateTopicDialogueWithAi,
 } from './server/learningCenterAi.ts';
 import {
   evaluateExamCenterSpeaking,
@@ -1050,7 +1051,10 @@ async function createApp(): Promise<express.Express> {
 
     const body = req.body ?? {};
     const action =
-      body.action === 'exercises' || body.action === 'ask' || body.action === 'correct'
+      body.action === 'exercises' ||
+      body.action === 'ask' ||
+      body.action === 'correct' ||
+      body.action === 'dialogue'
         ? body.action
         : 'explain';
     const rawLevel = typeof body.level === 'string' ? body.level.toUpperCase() : authRes.profileDoc.targetLevel;
@@ -1100,6 +1104,37 @@ async function createApp(): Promise<express.Express> {
         res.json({ exercises });
         return;
       }
+      if (action === 'dialogue') {
+        const studentMessage =
+          typeof body.studentMessage === 'string' ? body.studentMessage.trim() : '';
+        if (studentMessage.length < 2 || studentMessage.length > 800) {
+          res.status(400).json({
+            error: 'Bitte gib eine Dialog-Antwort zwischen 2 und 800 Zeichen ein.',
+          });
+          return;
+        }
+        const history = Array.isArray(body.history)
+          ? body.history
+              .filter(
+                (h: unknown): h is { speaker: 'assistant' | 'student'; textDe: string } =>
+                  typeof h === 'object' &&
+                  h !== null &&
+                  ((h as { speaker?: string }).speaker === 'assistant' ||
+                    (h as { speaker?: string }).speaker === 'student') &&
+                  typeof (h as { textDe?: string }).textDe === 'string'
+              )
+              .slice(-8)
+          : [];
+        const dialogue = await simulateTopicDialogueWithAi({
+          level,
+          topic,
+          studentMessage,
+          history,
+        });
+        res.json({ dialogue });
+        return;
+      }
+
       const explanation = await generateBilingualExplanation({ level, topic });
       res.json({ explanation });
     } catch (err) {
