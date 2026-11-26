@@ -198,6 +198,7 @@ const liveMonitoring = new LiveMonitoringStore(DATA_DIR, {
   },
 });
 const assistantRateLimiter = createRateLimiter(25, 60_000);
+const translateRateLimiter = createRateLimiter(80, 60_000);
 const aiExamRateLimiter = createRateLimiter(20, 60_000);
 const ttsRateLimiter = createRateLimiter(30, 60_000);
 const monitoringRateLimiter = createRateLimiter(120, 60_000);
@@ -1846,7 +1847,7 @@ async function createApp(): Promise<express.Express> {
 
   app.post('/api/translate-selection', async (req, res) => {
     const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
-    const limit = assistantRateLimiter.check(`translate:${clientIp}`);
+    const limit = translateRateLimiter.check(`translate:${clientIp}`);
     if (!limit.allowed) {
       res.setHeader('Retry-After', String(limit.retryAfterSeconds));
       res.status(429).json({

@@ -7,7 +7,7 @@ export interface SelectionTranslationResult {
   article?: string;
   grammarNoteDe?: string;
   grammarNoteAr?: string;
-  source: 'instant' | 'ai';
+  source: 'instant' | 'ai' | 'fallback';
 }
 
 export interface TooltipPosition {
@@ -16,8 +16,13 @@ export interface TooltipPosition {
   placement: 'above' | 'below';
 }
 
+export const CLOUD_RUN_TRANSLATION_ORIGIN =
+  'https://gogermany-deutsch-lernen-mit-prof-khalid-559258379333.europe-west2.run.app';
+export const SELECTION_CACHE_STORAGE_KEY = 'gogermany-selection-translation-cache-v1';
+
 const MAX_SELECTION_LENGTH = 320;
 const MIN_SELECTION_LENGTH = 2;
+const MAX_PERSISTED_CACHE_ENTRIES = 250;
 
 /**
  * Normalizes user-selected text for translation. Returns empty string if the selection
@@ -592,3 +597,140 @@ export function computeTooltipPosition(
   );
   return { top: Math.round(Math.max(margin, top)), left: Math.round(clampedLeft), placement: 'below' };
 }
+
+/**
+ * Resolves the backend URL for POST /api/translate-selection:
+ * - On local dev or Cloud Run hosts (localhost, 127.0.0.1, *.run.app), uses same-origin `/api/translate-selection`.
+ * - If an explicit valid http(s) VITE_API_BASE_URL override is provided, uses that origin.
+ * - On static hosts (e.g. gogermany.eu / GitHub Pages), automatically routes to the Cloud Run backend.
+ */
+export function resolveTranslationEndpointUrl(
+  hostnameOverride?: string,
+  apiBaseOverride?: string
+): string {
+  const host = (
+    hostnameOverride !== undefined
+      ? hostnameOverride
+      : typeof window !== 'undefined'
+        ? window.location.hostname
+        : ''
+  ).toLowerCase();
+
+  if (apiBaseOverride === undefined && (host === 'localhost' || host === '127.0.0.1' || host.endsWith('.run.app'))) {
+    return '/api/translate-selection';
+  }
+
+  const rawBase =
+    apiBaseOverride !== undefined
+      ? apiBaseOverride
+      : ((import.meta as ImportMeta & { env?: Record<string, string | undefined> }).env
+          ?.VITE_API_BASE_URL || '');
+  const trimmedBase = rawBase.trim().replace(/\/+$/, '');
+  if (/^https?:\/\/[^/\s]+/i.test(trimmedBase)) {
+    return `${trimmedBase}/api/translate-selection`;
+  }
+
+  return `${CLOUD_RUN_TRANSLATION_ORIGIN}/api/translate-selection`;
+}
+
+/**
+ * Extracts a clean translation string from a MyMemory API JSON payload and rejects
+ * quota warning strings or empty outputs.
+ */
+export function parseMyMemoryTranslation(payload: unknown): string {
+  if (!payload || typeof payload !== 'object') return '';
+  const responseData = (payload as { responseData?: { translatedText?: unknown } }).responseData;
+  const raw = typeof responseData?.translatedText === 'string' ? responseData.translatedText.trim() : '';
+  if (!raw || /MYMEMORY WARNING|QUERY LENGTH LIMIT/i.test(raw)) {
+    return '';
+  }
+  return raw;
+}
+
+export interface StorageLike {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+}
+
+function getSafeBrowserStorage(storageOverride?: StorageLike | null): StorageLike | null {
+  if (storageOverride !== undefined) return storageOverride;
+  if (typeof window === 'undefined') return null;
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+export function loadPersistedTranslationMap(
+  storageOverride?: StorageLike | null
+): Map<string, SelectionTranslationResult> {
+  const map = new Map<string, SelectionTranslationResult>();
+  const storage = getSafeBrowserStorage(storageOverride);
+  if (!storage) return map;
+
+  try {
+    const raw = storage.getItem(SELECTION_CACHE_STORAGE_KEY);
+    if (!raw) return map;
+    const parsed = JSON.parse(raw) as unknown;
+    if (!parsed || typeof parsed !== 'object') return map;
+
+    for (const [key, entry] of Object.entries(parsed as Record<string, unknown>)) {
+      if (!entry || typeof entry !== 'object') continue;
+      const item = entry as Partial<SelectionTranslationResult>;
+      if (typeof item.original === 'string' && typeof item.arabic === 'string' && item.arabic.trim()) {
+        map.set(key.toLowerCase(), {
+          original: item.original,
+          arabic: item.arabic.trim(),
+          french: typeof item.french === 'string' ? item.french : '',
+          isSingleWord: Boolean(item.isSingleWord),
+          wordType: typeof item.wordType === 'string' ? item.wordType : undefined,
+          article: typeof item.article === 'string' ? item.article : undefined,
+          grammarNoteDe: typeof item.grammarNoteDe === 'string' ? item.grammarNoteDe : undefined,
+          grammarNoteAr: typeof item.grammarNoteAr === 'string' ? item.grammarNoteAr : undefined,
+          source: item.source === 'instant' || item.source === 'fallback' ? item.source : 'ai',
+        });
+      }
+    }
+  } catch {
+    // Ignore corrupted storage entries
+  }
+
+  return map;
+}
+
+export function persistTranslationEntry(
+  cacheMap: Map<string, SelectionTranslationResult>,
+  normalizedKey: string,
+  entry: SelectionTranslationResult,
+  storageOverride?: StorageLike | null
+): void {
+  const key = normalizedKey.trim().toLowerCase();
+  if (!key || !entry.arabic.trim()) return;
+
+  // Refresh LRU order
+  if (cacheMap.has(key)) {
+    cacheMap.delete(key);
+  }
+  cacheMap.set(key, entry);
+
+  while (cacheMap.size > MAX_PERSISTED_CACHE_ENTRIES) {
+    const oldestKey = cacheMap.keys().next().value;
+    if (oldestKey === undefined) break;
+    cacheMap.delete(oldestKey);
+  }
+
+  const storage = getSafeBrowserStorage(storageOverride);
+  if (!storage) return;
+
+  try {
+    const serialized: Record<string, SelectionTranslationResult> = {};
+    for (const [k, v] of cacheMap.entries()) {
+      serialized[k] = v;
+    }
+    storage.setItem(SELECTION_CACHE_STORAGE_KEY, JSON.stringify(serialized));
+  } catch {
+    // Ignore storage quota or private-mode errors
+  }
+}
+

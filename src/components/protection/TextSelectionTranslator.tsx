@@ -1,16 +1,31 @@
-import { BookOpen, Languages, Loader2, Square, Volume2, X } from 'lucide-react';
+import { BookOpen, Globe, Languages, Loader2, Square, Volume2, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  CLOUD_RUN_TRANSLATION_ORIGIN,
   computeTooltipPosition,
   inferGermanGrammarHint,
   isSingleGermanWord,
+  loadPersistedTranslationMap,
   lookupInstantGermanEntry,
   normalizeSelectedText,
+  parseMyMemoryTranslation,
+  persistTranslationEntry,
+  resolveTranslationEndpointUrl,
   type SelectionTranslationResult,
   type TooltipPosition,
 } from '../../utils/selectionTranslatorLogic';
 
-const CLIENT_TRANSLATION_CACHE = new Map<string, SelectionTranslationResult>();
+type TranslatorStage = 'idle' | 'trigger' | 'panel';
+
+interface SelectionRectSnapshot {
+  top: number;
+  bottom: number;
+  left: number;
+  right: number;
+  width: number;
+}
+
+const MEMORY_TRANSLATION_CACHE = loadPersistedTranslationMap();
 
 function isIgnoredSelectionTarget(node: Node | null): boolean {
   if (!node) return false;
@@ -30,21 +45,90 @@ function extractSurroundingContext(range: Range): string {
   }
 }
 
+async function fetchDirectMyMemoryFallback(
+  normalized: string,
+  signal: AbortSignal
+): Promise<SelectionTranslationResult | null> {
+  try {
+    const fetchPair = async (langpair: 'de|ar' | 'de|fr'): Promise<string> => {
+      const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(
+        normalized
+      )}&langpair=${encodeURIComponent(langpair)}`;
+      const resp = await fetch(url, {
+        method: 'GET',
+        headers: { Accept: 'application/json' },
+        signal,
+      });
+      if (!resp.ok) return '';
+      const json = (await resp.json().catch(() => null)) as unknown;
+      return parseMyMemoryTranslation(json);
+    };
+
+    const [arabic, french] = await Promise.all([
+      fetchPair('de|ar'),
+      fetchPair('de|fr').catch(() => ''),
+    ]);
+
+    if (!arabic) return null;
+
+    const single = isSingleGermanWord(normalized);
+    const hint = single ? inferGermanGrammarHint(normalized) : {};
+    return {
+      original: normalized,
+      arabic,
+      french: french || normalized,
+      isSingleWord: single,
+      article: hint.article,
+      grammarNoteDe: hint.grammarNoteDe,
+      grammarNoteAr: hint.grammarNoteAr,
+      source: 'fallback',
+    };
+  } catch (err) {
+    if ((err as Error)?.name === 'AbortError') {
+      throw err;
+    }
+    return null;
+  }
+}
+
 export function TextSelectionTranslator() {
+  const [stage, setStage] = useState<TranslatorStage>('idle');
   const [selectedText, setSelectedText] = useState<string>('');
-  const [position, setPosition] = useState<TooltipPosition | null>(null);
+  const [selectedContext, setSelectedContext] = useState<string>('');
+  const [triggerPos, setTriggerPos] = useState<TooltipPosition | null>(null);
+  const [panelPos, setPanelPos] = useState<TooltipPosition | null>(null);
   const [result, setResult] = useState<SelectionTranslationResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [showFrench, setShowFrench] = useState(false);
   const [speaking, setSpeaking] = useState(false);
 
-  const popupRef = useRef<HTMLDivElement | null>(null);
+  const containerRef = useRef<HTMLDivElement | null>(null);
   const abortRef = useRef<AbortController | null>(null);
-  const debounceTimerRef = useRef<number | null>(null);
-  const lastProcessedRef = useRef<string>('');
+  const selectDebounceRef = useRef<number | null>(null);
+  const autoTranslateTimerRef = useRef<number | null>(null);
+  const stageRef = useRef<TranslatorStage>('idle');
+  const selectedTextRef = useRef<string>('');
+  const selectedContextRef = useRef<string>('');
+  const selectionRectRef = useRef<SelectionRectSnapshot | null>(null);
+
+  stageRef.current = stage;
+  selectedTextRef.current = selectedText;
+  selectedContextRef.current = selectedContext;
+
+  const clearTimers = useCallback(() => {
+    if (selectDebounceRef.current !== null) {
+      window.clearTimeout(selectDebounceRef.current);
+      selectDebounceRef.current = null;
+    }
+    if (autoTranslateTimerRef.current !== null) {
+      window.clearTimeout(autoTranslateTimerRef.current);
+      autoTranslateTimerRef.current = null;
+    }
+  }, []);
 
   const closePopup = useCallback(() => {
+    clearTimers();
     if (abortRef.current) {
       abortRef.current.abort();
       abortRef.current = null;
@@ -52,30 +136,67 @@ export function TextSelectionTranslator() {
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel();
     }
+    stageRef.current = 'idle';
+    selectedTextRef.current = '';
+    selectedContextRef.current = '';
+    selectionRectRef.current = null;
     setSpeaking(false);
+    setStage('idle');
     setSelectedText('');
-    setPosition(null);
+    setSelectedContext('');
+    setTriggerPos(null);
+    setPanelPos(null);
     setResult(null);
     setLoading(false);
     setErrorMsg(null);
-    lastProcessedRef.current = '';
-  }, []);
+  }, [clearTimers]);
 
-  const fetchTranslation = useCallback(async (normalized: string, context: string) => {
-    const cacheKey = normalized.toLowerCase();
-    const cached = CLIENT_TRANSLATION_CACHE.get(cacheKey);
-    if (cached) {
-      setResult(cached);
-      setLoading(false);
+  const executeTranslation = useCallback(
+    async (textToTranslate: string, contextText: string, rectSnapshot: SelectionRectSnapshot | null) => {
+      const normalized = textToTranslate.trim();
+      if (!normalized) return;
+
+      if (autoTranslateTimerRef.current !== null) {
+        window.clearTimeout(autoTranslateTimerRef.current);
+        autoTranslateTimerRef.current = null;
+      }
+
+      if (rectSnapshot && typeof window !== 'undefined') {
+        const tooltipWidth = Math.min(340, Math.max(260, window.innerWidth - 24));
+        const nextPanelPos = computeTooltipPosition(
+          rectSnapshot,
+          { width: window.innerWidth, height: window.innerHeight },
+          { width: tooltipWidth, height: 220 }
+        );
+        setPanelPos(nextPanelPos);
+      }
+
+      stageRef.current = 'panel';
+      setStage('panel');
       setErrorMsg(null);
-      return;
-    }
 
-    const instant = lookupInstantGermanEntry(normalized);
-    if (instant) {
-      setResult(instant);
-      CLIENT_TRANSLATION_CACHE.set(cacheKey, instant);
-    } else {
+      const cacheKey = normalized.toLowerCase();
+
+      // 1. Instant 0 ms localStorage / Map cache lookup (zero API calls)
+      const cached = MEMORY_TRANSLATION_CACHE.get(cacheKey);
+      if (cached) {
+        setResult(cached);
+        setLoading(false);
+        setErrorMsg(null);
+        return;
+      }
+
+      // 2. Instant 0 ms local DaF dictionary lookup (zero API calls for known words)
+      const instant = lookupInstantGermanEntry(normalized);
+      if (instant) {
+        persistTranslationEntry(MEMORY_TRANSLATION_CACHE, cacheKey, instant);
+        setResult(instant);
+        setLoading(false);
+        setErrorMsg(null);
+        return;
+      }
+
+      // Show immediate morphological grammar hint while fetching
       const hint = inferGermanGrammarHint(normalized);
       if (hint.grammarNoteDe || hint.article) {
         setResult({
@@ -91,78 +212,98 @@ export function TextSelectionTranslator() {
       } else {
         setResult(null);
       }
-    }
 
-    // For instant single-word dictionary hits with no multi-word context ambiguity,
-    // we already have Arabic + French + full grammar! Still enrich multi-word phrases
-    // or words not in the instant dictionary via our server-side /api/translate-selection route.
-    if (instant && isSingleGermanWord(normalized)) {
-      setLoading(false);
-      setErrorMsg(null);
-      return;
-    }
+      if (abortRef.current) {
+        abortRef.current.abort();
+      }
+      const controller = new AbortController();
+      abortRef.current = controller;
+      setLoading(true);
 
-    if (abortRef.current) {
-      abortRef.current.abort();
-    }
-    const controller = new AbortController();
-    abortRef.current = controller;
-    setLoading(true);
-    setErrorMsg(null);
-
-    try {
-      const resp = await fetch('/api/translate-selection', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: normalized, context }),
-        signal: controller.signal,
-      });
-
-      if (!resp.ok) {
-        const errBody = (await resp.json().catch(() => null)) as { error?: string } | null;
-        throw new Error(errBody?.error || 'Übersetzung momentan nicht verfügbar.');
+      // 3. Try GoGermany backend (gemini-2.5-flash + server-side MyMemory fallback)
+      const primaryUrl = resolveTranslationEndpointUrl();
+      const endpointsToTry = [primaryUrl];
+      const cloudRunFallbackUrl = `${CLOUD_RUN_TRANSLATION_ORIGIN}/api/translate-selection`;
+      if (primaryUrl !== cloudRunFallbackUrl && primaryUrl.startsWith('/')) {
+        // Keep same-origin first; only fall through to MyMemory if local route fails
       }
 
-      const data = (await resp.json()) as {
-        original: string;
-        arabic: string;
-        french: string;
-        isSingleWord: boolean;
-        wordType?: string;
-        article?: string;
-        grammarNoteDe?: string;
-        grammarNoteAr?: string;
-      };
+      let resolvedResult: SelectionTranslationResult | null = null;
 
-      const aiResult: SelectionTranslationResult = {
-        original: data.original || normalized,
-        arabic: data.arabic,
-        french: data.french,
-        isSingleWord: Boolean(data.isSingleWord),
-        wordType: data.wordType,
-        article: data.article,
-        grammarNoteDe: data.grammarNoteDe,
-        grammarNoteAr: data.grammarNoteAr,
-        source: 'ai',
-      };
+      for (const endpoint of endpointsToTry) {
+        try {
+          const resp = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ text: normalized, context: contextText }),
+            signal: controller.signal,
+          });
 
-      CLIENT_TRANSLATION_CACHE.set(cacheKey, aiResult);
-      setResult(aiResult);
-      setLoading(false);
-    } catch (err) {
-      if ((err as Error)?.name === 'AbortError') return;
-      setLoading(false);
-      if (!instant) {
+          if (!resp.ok) {
+            continue;
+          }
+
+          const data = (await resp.json()) as {
+            original?: string;
+            arabic?: string;
+            french?: string;
+            isSingleWord?: boolean;
+            wordType?: string;
+            article?: string;
+            grammarNoteDe?: string;
+            grammarNoteAr?: string;
+            provider?: 'gemini' | 'mymemory';
+          };
+
+          if (data.arabic && data.arabic.trim()) {
+            resolvedResult = {
+              original: data.original || normalized,
+              arabic: data.arabic.trim(),
+              french: (data.french || '').trim(),
+              isSingleWord:
+                typeof data.isSingleWord === 'boolean'
+                  ? data.isSingleWord
+                  : isSingleGermanWord(normalized),
+              wordType: data.wordType,
+              article: data.article,
+              grammarNoteDe: data.grammarNoteDe,
+              grammarNoteAr: data.grammarNoteAr,
+              source: data.provider === 'mymemory' ? 'fallback' : 'ai',
+            };
+            break;
+          }
+        } catch (err) {
+          if ((err as Error)?.name === 'AbortError') return;
+        }
+      }
+
+      // 4. Guaranteed automatic client-side fallback via MyMemory API if backend quota/network failed
+      if (!resolvedResult) {
+        try {
+          resolvedResult = await fetchDirectMyMemoryFallback(normalized, controller.signal);
+        } catch (err) {
+          if ((err as Error)?.name === 'AbortError') return;
+        }
+      }
+
+      if (controller.signal.aborted) return;
+
+      if (resolvedResult) {
+        persistTranslationEntry(MEMORY_TRANSLATION_CACHE, cacheKey, resolvedResult);
+        setResult(resolvedResult);
+        setLoading(false);
+        setErrorMsg(null);
+      } else {
+        setLoading(false);
         setErrorMsg(
-          err instanceof Error && err.message
-            ? err.message
-            : 'Übersetzung konnte gerade nicht geladen werden.'
+          'Übersetzung kurzzeitig nicht erreichbar. Bitte erneut klicken. / تعذر تحميل الترجمة مؤقتاً.'
         );
       }
-    }
-  }, []);
+    },
+    []
+  );
 
-  const inspectCurrentSelection = useCallback(() => {
+  const captureFinishedSelection = useCallback(() => {
     const sel = window.getSelection();
     if (!sel || sel.rangeCount === 0 || sel.isCollapsed) {
       return;
@@ -175,108 +316,139 @@ export function TextSelectionTranslator() {
       return;
     }
 
-    const normalized = normalizeSelectedText(sel.toString());
+    const rawSelection = sel.toString().trim();
+    const normalized = normalizeSelectedText(rawSelection);
     if (!normalized) return;
 
     const range = sel.getRangeAt(0);
     const rect = range.getBoundingClientRect();
     if (!rect || (rect.width === 0 && rect.height === 0)) return;
 
-    const tooltipWidth = Math.min(340, Math.max(260, window.innerWidth - 24));
-    const nextPos = computeTooltipPosition(
-      {
-        top: rect.top,
-        bottom: rect.bottom,
-        left: rect.left,
-        right: rect.right,
-        width: rect.width,
-      },
+    const rectSnapshot: SelectionRectSnapshot = {
+      top: rect.top,
+      bottom: rect.bottom,
+      left: rect.left,
+      right: rect.right,
+      width: rect.width,
+    };
+
+    const contextText = extractSurroundingContext(range);
+    const nextTriggerPos = computeTooltipPosition(
+      rectSnapshot,
       { width: window.innerWidth, height: window.innerHeight },
-      { width: tooltipWidth, height: 210 }
+      { width: 210, height: 42 }
+    );
+    const tooltipWidth = Math.min(340, Math.max(260, window.innerWidth - 24));
+    const nextPanelPos = computeTooltipPosition(
+      rectSnapshot,
+      { width: window.innerWidth, height: window.innerHeight },
+      { width: tooltipWidth, height: 220 }
     );
 
-    setPosition(nextPos);
-    setSelectedText(normalized);
+    // Save selectedText immediately in React state + refs before browser selection collapses on click
+    selectedTextRef.current = normalized;
+    selectedContextRef.current = contextText;
+    selectionRectRef.current = rectSnapshot;
+    stageRef.current = 'trigger';
 
-    if (lastProcessedRef.current !== normalized.toLowerCase()) {
-      lastProcessedRef.current = normalized.toLowerCase();
-      const context = extractSurroundingContext(range);
-      void fetchTranslation(normalized, context);
+    if (abortRef.current) {
+      abortRef.current.abort();
+      abortRef.current = null;
     }
-  }, [fetchTranslation]);
 
-  useEffect(() => {
-    const scheduleInspect = (delayMs: number) => {
-      if (debounceTimerRef.current) {
-        window.clearTimeout(debounceTimerRef.current);
+    setSelectedText(normalized);
+    setSelectedContext(contextText);
+    setTriggerPos(nextTriggerPos);
+    setPanelPos(nextPanelPos);
+    setResult(null);
+    setLoading(false);
+    setErrorMsg(null);
+    setStage('trigger');
+
+    // Start ONE single translation automatically after 400ms standstill (unless clicked earlier)
+    if (autoTranslateTimerRef.current !== null) {
+      window.clearTimeout(autoTranslateTimerRef.current);
+    }
+    autoTranslateTimerRef.current = window.setTimeout(() => {
+      autoTranslateTimerRef.current = null;
+      if (stageRef.current === 'trigger' && selectedTextRef.current === normalized) {
+        void executeTranslation(normalized, contextText, rectSnapshot);
       }
-      debounceTimerRef.current = window.setTimeout(() => {
-        inspectCurrentSelection();
+    }, 400);
+  }, [executeTranslation]);
+
+  // Mount global listeners ONCE so completing one translation never tears down or blocks the next
+  useEffect(() => {
+    const scheduleAfterSelectionEnd = (delayMs: number) => {
+      if (selectDebounceRef.current !== null) {
+        window.clearTimeout(selectDebounceRef.current);
+      }
+      selectDebounceRef.current = window.setTimeout(() => {
+        selectDebounceRef.current = null;
+        captureFinishedSelection();
       }, delayMs);
     };
 
     const handleMouseUp = (e: MouseEvent) => {
-      if (popupRef.current && popupRef.current.contains(e.target as Node)) return;
-      scheduleInspect(40);
+      if (containerRef.current && containerRef.current.contains(e.target as Node)) return;
+      scheduleAfterSelectionEnd(300);
     };
 
     const handleTouchEnd = (e: TouchEvent) => {
-      if (popupRef.current && popupRef.current.contains(e.target as Node)) return;
-      scheduleInspect(220);
-    };
-
-    const handleSelectionChange = () => {
-      const sel = window.getSelection();
-      if (!sel || sel.isCollapsed || !sel.toString().trim()) {
-        // Keep popup open if user just clicked inside the popup (e.g. toggling French or Audio)
-        return;
-      }
-      scheduleInspect(320);
+      if (containerRef.current && containerRef.current.contains(e.target as Node)) return;
+      scheduleAfterSelectionEnd(300);
     };
 
     const handleMouseDown = (e: MouseEvent) => {
-      if (popupRef.current && popupRef.current.contains(e.target as Node)) return;
-      if (selectedText) {
+      if (containerRef.current && containerRef.current.contains(e.target as Node)) return;
+      if (stageRef.current !== 'idle') {
         closePopup();
       }
     };
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      if (e.key === 'Escape' && stageRef.current !== 'idle') {
         closePopup();
       }
     };
 
     document.addEventListener('mouseup', handleMouseUp);
     document.addEventListener('touchend', handleTouchEnd, { passive: true });
-    document.addEventListener('selectionchange', handleSelectionChange);
     document.addEventListener('mousedown', handleMouseDown);
     window.addEventListener('keydown', handleKeyDown);
 
     return () => {
-      if (debounceTimerRef.current) {
-        window.clearTimeout(debounceTimerRef.current);
-      }
+      clearTimers();
       document.removeEventListener('mouseup', handleMouseUp);
       document.removeEventListener('touchend', handleTouchEnd);
-      document.removeEventListener('selectionchange', handleSelectionChange);
       document.removeEventListener('mousedown', handleMouseDown);
       window.removeEventListener('keydown', handleKeyDown);
+      if (abortRef.current) {
+        abortRef.current.abort();
+        abortRef.current = null;
+      }
       if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
         window.speechSynthesis.cancel();
       }
     };
-  }, [closePopup, inspectCurrentSelection, selectedText]);
+  }, [captureFinishedSelection, clearTimers, closePopup]);
+
+  const handleTriggerClick = () => {
+    const text = selectedText || selectedTextRef.current;
+    if (!text) return;
+    void executeTranslation(text, selectedContext || selectedContextRef.current, selectionRectRef.current);
+  };
 
   const handleSpeak = () => {
-    if (!selectedText || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    const text = selectedText || selectedTextRef.current;
+    if (!text || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
     if (speaking) {
       window.speechSynthesis.cancel();
       setSpeaking(false);
       return;
     }
     window.speechSynthesis.cancel();
-    const textToSpeak = result?.article ? `${result.article} ${selectedText}` : selectedText;
+    const textToSpeak = result?.article ? `${result.article} ${text}` : text;
     const utter = new SpeechSynthesisUtterance(textToSpeak);
     utter.lang = 'de-DE';
     utter.rate = 0.92;
@@ -289,22 +461,59 @@ export function TextSelectionTranslator() {
     window.speechSynthesis.speak(utter);
   };
 
-  if (!selectedText || !position) return null;
+  if (stage === 'idle' || !selectedText) return null;
 
+  // Stage 1: Compact floating button "🌐 Übersetzen / ترجمة" directly above selection
+  if (stage === 'trigger' && triggerPos) {
+    return (
+      <div
+        ref={containerRef}
+        data-selection-translator="true"
+        style={{
+          position: 'fixed',
+          top: `${triggerPos.top}px`,
+          left: `${triggerPos.left}px`,
+          zIndex: 99999,
+        }}
+      >
+        <button
+          type="button"
+          data-testid="selection-translate-trigger"
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={handleTriggerClick}
+          className="inline-flex items-center gap-2 rounded-full border border-[#FBBF24]/80 bg-[#0B1426] px-3.5 py-2 text-xs font-extrabold text-white shadow-[0_12px_32px_rgba(0,0,0,0.55)] ring-1 ring-white/15 transition hover:border-[#FDE047] hover:bg-[#132242]"
+        >
+          <Globe className="h-3.5 w-3.5 text-[#FBBF24]" aria-hidden="true" />
+          <span dir="ltr">Übersetzen</span>
+          <span aria-hidden="true" className="text-white/40">
+            /
+          </span>
+          <span dir="rtl" className="text-[#FDE68A]">
+            ترجمة
+          </span>
+        </button>
+      </div>
+    );
+  }
+
+  if (!panelPos) return null;
+
+  // Stage 2: Full interactive translation popup (always z-index: 99999)
   return (
     <div
-      ref={popupRef}
+      ref={containerRef}
       data-selection-translator="true"
       data-testid="selection-translator-popup"
       role="dialog"
       aria-label="Übersetzen / ترجمة"
       style={{
         position: 'fixed',
-        top: `${position.top}px`,
-        left: `${position.left}px`,
+        top: `${panelPos.top}px`,
+        left: `${panelPos.left}px`,
         width: `${Math.min(340, Math.max(260, window.innerWidth - 24))}px`,
+        zIndex: 99999,
       }}
-      className="z-[90] overflow-hidden rounded-2xl border border-[#FBBF24]/60 bg-[#0B1426] text-white shadow-[0_18px_48px_rgba(0,0,0,0.55)] ring-1 ring-white/10"
+      className="overflow-hidden rounded-2xl border border-[#FBBF24]/60 bg-[#0B1426] text-white shadow-[0_18px_48px_rgba(0,0,0,0.6)] ring-1 ring-white/10"
     >
       {/* Top German Flag Accent Strip */}
       <div
@@ -327,6 +536,7 @@ export function TextSelectionTranslator() {
           <button
             type="button"
             data-testid="translator-speak-btn"
+            onMouseDown={(e) => e.preventDefault()}
             onClick={handleSpeak}
             aria-label="Auf Deutsch vorlesen"
             title="Auf Deutsch vorlesen (de-DE)"
@@ -348,6 +558,7 @@ export function TextSelectionTranslator() {
             type="button"
             data-testid="translator-french-toggle"
             aria-pressed={showFrench}
+            onMouseDown={(e) => e.preventDefault()}
             onClick={() => setShowFrench((prev) => !prev)}
             className={`rounded-lg border px-2 py-1 text-[11px] font-bold transition ${
               showFrench
@@ -361,6 +572,7 @@ export function TextSelectionTranslator() {
           <button
             type="button"
             data-testid="translator-close-btn"
+            onMouseDown={(e) => e.preventDefault()}
             onClick={closePopup}
             aria-label="Übersetzung schließen"
             className="inline-flex h-6 w-6 items-center justify-center rounded-lg text-slate-300 transition hover:bg-white/10 hover:text-white"
@@ -380,7 +592,10 @@ export function TextSelectionTranslator() {
                 {result.article}
               </span>
             )}
-            <span className="font-display text-sm font-extrabold text-white break-words">
+            <span
+              data-testid="translator-selected-text"
+              className="font-display text-sm font-extrabold text-white break-words"
+            >
               {selectedText}
             </span>
             {result?.wordType && (
@@ -398,9 +613,18 @@ export function TextSelectionTranslator() {
             <span>Übersetze kontextgerecht… / جارٍ الترجمة…</span>
           </div>
         ) : errorMsg && !result?.arabic ? (
-          <p className="rounded-lg border border-amber-400/30 bg-amber-500/10 px-3 py-2 text-amber-200">
-            {errorMsg}
-          </p>
+          <div className="space-y-2">
+            <p className="rounded-lg border border-amber-400/30 bg-amber-500/10 px-3 py-2 text-amber-200">
+              {errorMsg}
+            </p>
+            <button
+              type="button"
+              onClick={handleTriggerClick}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#FBBF24] px-3 py-1.5 text-[11px] font-extrabold text-[#0B1426] hover:bg-[#FDE047]"
+            >
+              Erneut versuchen / إعادة المحاولة
+            </button>
+          </div>
         ) : (
           result && (
             <div className="space-y-2">
@@ -410,7 +634,7 @@ export function TextSelectionTranslator() {
                   data-testid="translator-arabic-output"
                   className="rounded-xl border border-emerald-400/35 bg-emerald-500/15 px-3 py-2 text-right"
                 >
-                  <div className="text-[10px] font-bold text-emerald-300 mb-0.5">العربية</div>
+                  <div className="mb-0.5 text-[10px] font-bold text-emerald-300">العربية</div>
                   <p className="text-sm font-extrabold leading-relaxed text-white">
                     {result.arabic}
                   </p>
@@ -423,7 +647,7 @@ export function TextSelectionTranslator() {
                   data-testid="translator-french-output"
                   className="rounded-xl border border-sky-400/30 bg-sky-500/10 px-3 py-2 text-left"
                 >
-                  <div className="text-[10px] font-bold uppercase tracking-wider text-sky-300 mb-0.5">
+                  <div className="mb-0.5 text-[10px] font-bold uppercase tracking-wider text-sky-300">
                     Français
                   </div>
                   <p className="text-xs font-semibold leading-relaxed text-slate-100">
@@ -433,7 +657,7 @@ export function TextSelectionTranslator() {
               )}
 
               {(result.grammarNoteDe || result.grammarNoteAr) && (
-                <div className="rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 space-y-1">
+                <div className="space-y-1 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2">
                   <div className="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider text-[#FBBF24]">
                     <BookOpen className="h-3 w-3" aria-hidden="true" />
                     <span>Grammatik &amp; Hinweis</span>

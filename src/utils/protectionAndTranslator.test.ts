@@ -96,3 +96,63 @@ test('evaluateProtectedKeyEvent blocks copy, cut, save, print, source, F12, and 
   assert.ok(COPYRIGHT_WARNING_AR.includes('GoGermany'));
   assert.ok(WATERMARK_TEXT.includes('Prof. Khalid'));
 });
+
+test('resolveTranslationEndpointUrl routes localhost/run.app to same-origin and gogermany.eu to Cloud Run', async () => {
+  const {
+    CLOUD_RUN_TRANSLATION_ORIGIN,
+    resolveTranslationEndpointUrl,
+    parseMyMemoryTranslation,
+    loadPersistedTranslationMap,
+    persistTranslationEntry,
+  } = await import('./selectionTranslatorLogic');
+
+  assert.equal(resolveTranslationEndpointUrl('localhost'), '/api/translate-selection');
+  assert.equal(resolveTranslationEndpointUrl('127.0.0.1'), '/api/translate-selection');
+  assert.equal(
+    resolveTranslationEndpointUrl('gogermany-deutsch-lernen-mit-prof-khalid-559258379333.europe-west2.run.app'),
+    '/api/translate-selection'
+  );
+  assert.equal(
+    resolveTranslationEndpointUrl('gogermany.eu', ''),
+    `${CLOUD_RUN_TRANSLATION_ORIGIN}/api/translate-selection`
+  );
+  assert.equal(
+    resolveTranslationEndpointUrl('www.gogermany.eu', ''),
+    `${CLOUD_RUN_TRANSLATION_ORIGIN}/api/translate-selection`
+  );
+
+  assert.equal(
+    parseMyMemoryTranslation({ responseData: { translatedText: 'التحضير للامتحان' } }),
+    'التحضير للامتحان'
+  );
+  assert.equal(
+    parseMyMemoryTranslation({ responseData: { translatedText: 'MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS' } }),
+    ''
+  );
+
+  const backing = new Map<string, string>();
+  const mockStorage = {
+    getItem: (k: string) => backing.get(k) ?? null,
+    setItem: (k: string, v: string) => {
+      backing.set(k, v);
+    },
+  };
+
+  const cache = loadPersistedTranslationMap(mockStorage);
+  persistTranslationEntry(
+    cache,
+    'Freigabe nach Bestätigung',
+    {
+      original: 'Freigabe nach Bestätigung',
+      arabic: 'التفعيل بعد التأكيد',
+      french: 'Activation après confirmation',
+      isSingleWord: false,
+      source: 'ai',
+    },
+    mockStorage
+  );
+
+  const reloaded = loadPersistedTranslationMap(mockStorage);
+  assert.equal(reloaded.get('freigabe nach bestätigung')?.arabic, 'التفعيل بعد التأكيد');
+});
+
