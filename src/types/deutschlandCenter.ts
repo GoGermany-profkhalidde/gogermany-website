@@ -1,6 +1,7 @@
 export type DeutschlandLang = 'de' | 'ar' | 'fr' | 'en';
 
 export type DeutschlandSectionId =
+  | 'karriere-hub'
   | 'news'
   | 'ausbildung'
   | 'arbeit'

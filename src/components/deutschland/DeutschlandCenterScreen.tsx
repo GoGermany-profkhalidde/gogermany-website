@@ -27,6 +27,8 @@ import {
   DEFAULT_CONSULTATION_SERVICES,
 } from '../../data/deutschland/visumAndLifeData';
 import type { UserProfile } from '../../types/account';
+import type { UiLanguage } from '../../types/exam';
+import type { HubDisplayMode } from '../../data/deutschland/karriereHubData';
 import type {
   AusbildungOccupation,
   ConsultationService,
@@ -57,6 +59,7 @@ import { AusbildungAndArbeitView } from './AusbildungAndArbeitView';
 import { BewerbungsZentrumView } from './BewerbungsZentrumView';
 import { DeutschlandAssistantView } from './DeutschlandAssistantView';
 import { DeutschlandNewsView } from './DeutschlandNewsView';
+import { DeutschlandKarriereHub } from './hub/DeutschlandKarriereHub';
 import { LebenUndBehoerdenView } from './LebenUndBehoerdenView';
 import { ServiceAndDashboardView } from './ServiceAndDashboardView';
 import { StudiumView } from './StudiumView';
@@ -64,6 +67,8 @@ import { VisumAndAnerkennungView } from './VisumAndAnerkennungView';
 
 interface DeutschlandCenterScreenProps {
   initialSection?: DeutschlandSectionId;
+  initialLang?: UiLanguage;
+  onChangeLang?: (lang: UiLanguage) => void;
   currentUser: UserProfile | null;
   isAdmin: boolean;
   onBackHome: () => void;
@@ -76,6 +81,12 @@ const NAV_ITEMS: {
   labelAr: string;
   icon: typeof Newspaper;
 }[] = [
+  {
+    id: 'karriere-hub',
+    labelDe: 'Ausbildung, Studium & Karriere (6 Tabs)',
+    labelAr: 'التكوين والدراسة والعمل (6 أقسام)',
+    icon: Compass,
+  },
   { id: 'news', labelDe: 'Deutschland-Nachrichten', labelAr: 'أخبار ألمانيا', icon: Newspaper },
   { id: 'ausbildung', labelDe: 'Ausbildung in Deutschland', labelAr: 'التكوين المهني', icon: Wrench },
   { id: 'arbeit', labelDe: 'Arbeiten in Deutschland', labelAr: 'العمل في ألمانيا', icon: Briefcase },
@@ -93,7 +104,9 @@ const NAV_ITEMS: {
 ];
 
 export function DeutschlandCenterScreen({
-  initialSection = 'news',
+  initialSection = 'karriere-hub',
+  initialLang = 'de',
+  onChangeLang,
   currentUser,
   isAdmin,
   onBackHome,
@@ -101,9 +114,28 @@ export function DeutschlandCenterScreen({
 }: DeutschlandCenterScreenProps) {
   const { contact } = useContact();
   const [section, setSection] = useState<DeutschlandSectionId>(initialSection);
-  const [lang, setLang] = useState<DeutschlandLang>('de');
+  const [displayMode, setDisplayMode] = useState<HubDisplayMode>(() =>
+    initialLang === 'ar' ? 'ar' : 'both'
+  );
+  const lang: DeutschlandLang = displayMode === 'ar' ? 'ar' : 'de';
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [prefillTarget, setPrefillTarget] = useState<string>('');
+
+  useEffect(() => {
+    setDisplayMode((prev) => {
+      if (initialLang === 'ar' && prev === 'de') return 'ar';
+      if (initialLang === 'de' && prev === 'ar') return 'both';
+      return prev;
+    });
+  }, [initialLang]);
+
+  const handleChangeDisplayMode = (nextMode: HubDisplayMode) => {
+    setDisplayMode(nextMode);
+    if (onChangeLang) {
+      if (nextMode === 'ar') onChangeLang('ar');
+      else onChangeLang('de');
+    }
+  };
 
   // Dynamic data: Live news + Admin CMS items + User workspace + Inquiries
   const [newsArticles, setNewsArticles] = useState<DeutschlandNewsArticle[]>(CURATED_OFFICIAL_NEWS);
@@ -118,6 +150,10 @@ export function DeutschlandCenterScreen({
 
   useEffect(() => {
     const activityMap: Record<DeutschlandSectionId, { activity: string; sectionLabel: string }> = {
+      'karriere-hub': {
+        activity: 'Erkundet das Deutschland-Zentrum (Ausbildung, Studium & Karriere)',
+        sectionLabel: 'Ausbildung, Studium & Karriere',
+      },
       news: { activity: 'Liest gerade einen Deutschland-Artikel', sectionLabel: 'Deutschland-Nachrichten' },
       ausbildung: { activity: 'Sucht nach einer Ausbildung', sectionLabel: 'Ausbildung in Deutschland' },
       arbeit: { activity: 'Informiert sich über Arbeit in Deutschland', sectionLabel: 'Arbeiten in Deutschland' },
@@ -352,6 +388,8 @@ export function DeutschlandCenterScreen({
             <button
               type="button"
               onClick={onBackHome}
+              aria-label="Zurück zu GoGermany Start"
+              data-testid="dz-back-home-btn"
               className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-white/15"
             >
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
@@ -374,31 +412,40 @@ export function DeutschlandCenterScreen({
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
-            {/* Compact Language Switcher DE / AR / FR / EN */}
+            {/* Bilingual Language Switcher: Deutsch & Arabisch ONLY (Zero French) */}
             <div
               className="inline-flex rounded-lg border border-white/15 bg-white/5 p-0.5 text-xs"
               role="group"
-              aria-label="Sprache wählen"
+              aria-label="Sprache wählen (Deutsch / Arabisch)"
+              data-testid="dz-header-lang-switcher"
             >
               {(
                 [
+                  { code: 'both', label: 'both' },
                   { code: 'de', label: 'DE' },
                   { code: 'ar', label: 'العربية' },
-                  { code: 'fr', label: 'FR' },
-                  { code: 'en', label: 'EN' },
                 ] as const
               ).map((item) => (
                 <button
                   key={item.code}
                   type="button"
-                  onClick={() => setLang(item.code)}
-                  className={`whitespace-nowrap rounded-md px-2 py-1 font-semibold transition ${
-                    lang === item.code
+                  data-testid={`dz-lang-${item.code}`}
+                  onClick={() => handleChangeDisplayMode(item.code)}
+                  className={`inline-flex items-center gap-1 whitespace-nowrap rounded-md px-2.5 py-1 font-semibold transition ${
+                    displayMode === item.code
                       ? 'bg-[#D4A017] text-[#0B1426]'
                       : 'text-slate-200 hover:bg-white/10'
                   }`}
                 >
-                  {item.label}
+                  {item.code === 'both' ? (
+                    <>
+                      <span dir="ltr">DE</span>
+                      <span aria-hidden="true">+</span>
+                      <span dir="rtl">عربي</span>
+                    </>
+                  ) : (
+                    <span>{item.label}</span>
+                  )}
                 </button>
               ))}
             </div>
@@ -485,7 +532,16 @@ export function DeutschlandCenterScreen({
         </div>
       )}
 
-      {/* Main Layout: Desktop Left Sidebar + Content */}
+      {/* Main Layout: Full-Width 6-Tab Hub OR Desktop Left Sidebar + Legacy Extended Sections */}
+      {section === 'karriere-hub' ? (
+        <main className="mx-auto max-w-[1400px] px-4 py-6 sm:px-6">
+          <DeutschlandKarriereHub
+            displayMode={displayMode}
+            onChangeDisplayMode={handleChangeDisplayMode}
+            onOpenLegacySection={(sec) => setSection(sec)}
+          />
+        </main>
+      ) : (
       <div className="mx-auto grid max-w-[1400px] gap-6 px-4 py-6 sm:px-6 lg:grid-cols-12">
         <aside className="hidden lg:col-span-3 lg:block">
           <nav
@@ -493,7 +549,7 @@ export function DeutschlandCenterScreen({
             className="sticky top-20 rounded-xl border border-slate-200 bg-white p-3"
           >
             <p className="px-3 pb-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              {lang === 'ar' ? 'أقسام مركز ألمانيا (14)' : 'Alle 14 Bereiche'}
+              {lang === 'ar' ? 'أقسام مركز ألمانيا (15)' : 'Alle 15 Bereiche'}
             </p>
             <ul className="space-y-1">
               {NAV_ITEMS.map((item) => {
@@ -629,6 +685,7 @@ export function DeutschlandCenterScreen({
           )}
         </main>
       </div>
+      )}
     </div>
   );
 }

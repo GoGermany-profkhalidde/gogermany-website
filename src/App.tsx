@@ -1283,7 +1283,7 @@ export default function App() {
     setLockedLevelNotice(null);
     setRoute({
       view: 'deutschland-center',
-      initialSection: initialSection || 'news',
+      initialSection: initialSection || 'karriere-hub',
     });
   };
 
@@ -1437,6 +1437,8 @@ export default function App() {
       {route.view === 'deutschland-center' && (
         <DeutschlandCenterScreen
           initialSection={route.initialSection}
+          initialLang={uiLang}
+          onChangeLang={handleChangeLang}
           currentUser={currentUser}
           isAdmin={isDozentUser}
           onBackHome={() => setRoute({ view: 'welcome' })}

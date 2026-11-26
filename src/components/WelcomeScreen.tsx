@@ -272,7 +272,7 @@ export function WelcomeScreen({
                 <button
                   type="button"
                   data-testid="nav-deutschland-center-btn"
-                  onClick={() => onOpenDeutschlandCenter('news')}
+                  onClick={() => onOpenDeutschlandCenter('karriere-hub')}
                   className="inline-flex items-center gap-1 text-emerald-300 transition-colors hover:text-emerald-200 whitespace-nowrap shrink-0"
                 >
                   <Compass className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -376,9 +376,9 @@ export function WelcomeScreen({
         </header>
 
         <main className="pb-12 pt-10 sm:pt-12 space-y-10">
-          {/* Centered GoGermany Emblem Hero + Right-Side VIP Prüfungsvorbereitung Card on Desktop */}
+          {/* Centered GoGermany Emblem Hero + Symmetrical Left Deutschland-Zentrum Card & Right VIP Card on Desktop */}
           <div className="relative mx-auto max-w-[1380px] px-4 sm:px-6 lg:px-8">
-            <section className="mx-auto max-w-3xl text-center space-y-4">
+            <section className="mx-auto max-w-3xl xl:max-w-[660px] 2xl:max-w-3xl text-center space-y-4">
               <div className="flex justify-center">
                 <img
                   src={LOGO_SRC}
@@ -486,7 +486,7 @@ export function WelcomeScreen({
                   <button
                     type="button"
                     data-testid="hero-open-deutschland-center-btn"
-                    onClick={() => onOpenDeutschlandCenter('news')}
+                    onClick={() => onOpenDeutschlandCenter('karriere-hub')}
                     className="inline-flex items-center gap-2 rounded-xl border border-emerald-400/50 bg-emerald-600 px-5 py-2.5 text-xs sm:text-sm font-extrabold text-white shadow-md transition-colors hover:bg-emerald-500"
                   >
                     <Compass className="h-4 w-4 shrink-0 text-emerald-100" aria-hidden="true" />
@@ -529,54 +529,109 @@ export function WelcomeScreen({
               </div>
             </section>
 
-            {/* Exclusive VIP B1/B2 Card: Right side at height of "Willkommen bei GOGERMANY" on Desktop, centered below 3 buttons on Mobile */}
-            {onOpenVipPortal && (
-              <div className="mx-auto mt-6 w-full max-w-sm xl:absolute xl:right-6 xl:top-[124px] xl:mt-0 xl:w-[272px]">
-                <button
-                  type="button"
-                  data-testid="hero-open-vip-portal-btn"
-                  onClick={onOpenVipPortal}
-                  className="group relative flex w-full flex-col gap-2.5 overflow-hidden rounded-2xl border border-[#FBBF24]/55 bg-gradient-to-br from-[#0F1E3A] via-[#15284E] to-[#0B1426] p-4 text-left shadow-[0_14px_38px_rgba(251,191,36,0.16)] transition-all hover:-translate-y-0.5 hover:border-[#FBBF24] hover:shadow-[0_18px_44px_rgba(251,191,36,0.28)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24]"
-                >
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#D97706] via-[#FBBF24] to-[#FDE68A]"
-                  />
-
-                  <div className="flex items-center justify-between gap-2 pt-0.5">
-                    <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#FBBF24]/15 text-[#FBBF24] ring-1 ring-[#FBBF24]/45 transition-transform group-hover:scale-105">
-                      <Crown className="h-5 w-5" aria-hidden="true" />
-                    </span>
-                    <span className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#FBBF24]">
-                      {currentUser?.vipStatus === 'approved' || isAdmin
-                        ? 'VIP AKTIV · B1 & B2'
-                        : 'VIP · B1 & B2'}
-                    </span>
-                  </div>
-
-                  <div className="space-y-1">
-                    <p className="font-display text-[15px] font-extrabold leading-snug text-white group-hover:text-[#FDE68A] transition-colors">
-                      VIP Prüfungsvorbereitung &amp; Beratung
-                    </p>
-                    <p className="text-xs leading-relaxed text-slate-300">
-                      Exklusive B1/B2-Vorbereitung (telc · Goethe · ÖSD) &amp; 1:1-Beratung
-                    </p>
-                  </div>
-
-                  <div className="flex items-center justify-between border-t border-white/10 pt-2 text-xs font-bold text-[#FBBF24]">
-                    <span>
-                      {lang === 'ar'
-                        ? 'افتح بوابة VIP · Prof. Khalid'
-                        : 'VIP-Portal & Anmeldung'}
-                    </span>
-                    <ArrowIcon
-                      className="h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5"
+            {/* Symmetrical Hero Side Cards: Left Deutschland-Zentrum Karriere Card & Right VIP Card */}
+            <div className="mx-auto mt-6 grid w-full max-w-2xl grid-cols-1 gap-4 sm:grid-cols-2 xl:contents">
+              {onOpenDeutschlandCenter && (
+                <div className="w-full xl:absolute xl:left-6 xl:top-[124px] xl:mt-0 xl:w-[272px]">
+                  <button
+                    type="button"
+                    data-testid="hero-deutschland-karriere-card"
+                    onClick={() => onOpenDeutschlandCenter('karriere-hub')}
+                    className="group relative flex h-full w-full flex-col justify-between gap-2.5 overflow-hidden rounded-2xl border border-emerald-400/65 bg-gradient-to-br from-[#0D2136] via-[#112A3E] to-[#0B1426] p-4 text-left shadow-[0_14px_38px_rgba(16,185,129,0.22)] transition-all hover:-translate-y-0.5 hover:border-[#FBBF24] hover:shadow-[0_18px_46px_rgba(16,185,129,0.34)] focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 xl:min-h-[224px]"
+                  >
+                    <div
                       aria-hidden="true"
+                      className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-emerald-400 via-teal-300 to-[#FBBF24]"
                     />
-                  </div>
-                </button>
-              </div>
-            )}
+
+                    <div className="flex items-center justify-between gap-2 pt-0.5">
+                      <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-400/15 text-emerald-300 ring-1 ring-emerald-400/50 transition-transform group-hover:scale-105">
+                        <Compass className="h-5 w-5" aria-hidden="true" />
+                      </span>
+                      <span className="text-right text-[10px] font-extrabold uppercase tracking-[0.14em] text-emerald-300">
+                        NEU · MAROKKO &amp; INTERNATIONAL
+                      </span>
+                    </div>
+
+                    <div className="space-y-1">
+                      <p className="font-display text-[15px] font-extrabold leading-snug text-white group-hover:text-emerald-200 transition-colors">
+                        Ausbildung, Studium &amp; Arbeit in Deutschland
+                      </p>
+                      <p
+                        dir="rtl"
+                        className="text-right text-xs font-bold leading-snug text-[#FDE68A]"
+                      >
+                        التكوين المهني، الدراسة والعمل في ألمانيا
+                      </p>
+                      <p className="text-xs leading-relaxed text-slate-300">
+                        Offizielle Wege, Portale, Adressen &amp; Interview-Trainer
+                      </p>
+                    </div>
+
+                    <div className="flex items-center justify-between border-t border-white/10 pt-2 text-xs font-bold text-emerald-300 group-hover:text-[#FBBF24] transition-colors">
+                      <span>
+                        {lang === 'ar'
+                          ? 'اكتشف وقدّم الآن'
+                          : 'Jetzt entdecken & bewerben'}
+                      </span>
+                      <ArrowIcon
+                        className="h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5"
+                        aria-hidden="true"
+                      />
+                    </div>
+                  </button>
+                </div>
+              )}
+
+              {/* Exclusive VIP B1/B2 Card: Right side at height of "Willkommen bei GOGERMANY" on Desktop */}
+              {onOpenVipPortal && (
+                <div className="w-full xl:absolute xl:right-6 xl:top-[124px] xl:mt-0 xl:w-[272px]">
+                  <button
+                    type="button"
+                    data-testid="hero-open-vip-portal-btn"
+                    onClick={onOpenVipPortal}
+                    className="group relative flex h-full w-full flex-col justify-between gap-2.5 overflow-hidden rounded-2xl border border-[#FBBF24]/55 bg-gradient-to-br from-[#0F1E3A] via-[#15284E] to-[#0B1426] p-4 text-left shadow-[0_14px_38px_rgba(251,191,36,0.16)] transition-all hover:-translate-y-0.5 hover:border-[#FBBF24] hover:shadow-[0_18px_44px_rgba(251,191,36,0.28)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24] xl:min-h-[224px]"
+                  >
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#D97706] via-[#FBBF24] to-[#FDE68A]"
+                    />
+
+                    <div className="flex items-center justify-between gap-2 pt-0.5">
+                      <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#FBBF24]/15 text-[#FBBF24] ring-1 ring-[#FBBF24]/45 transition-transform group-hover:scale-105">
+                        <Crown className="h-5 w-5" aria-hidden="true" />
+                      </span>
+                      <span className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#FBBF24]">
+                        {currentUser?.vipStatus === 'approved' || isAdmin
+                          ? 'VIP AKTIV · B1 & B2'
+                          : 'VIP · B1 & B2'}
+                      </span>
+                    </div>
+
+                    <div className="space-y-1">
+                      <p className="font-display text-[15px] font-extrabold leading-snug text-white group-hover:text-[#FDE68A] transition-colors">
+                        VIP Prüfungsvorbereitung &amp; Beratung
+                      </p>
+                      <p className="text-xs leading-relaxed text-slate-300">
+                        Exklusive B1/B2-Vorbereitung (telc · Goethe · ÖSD) &amp; 1:1-Beratung
+                      </p>
+                    </div>
+
+                    <div className="flex items-center justify-between border-t border-white/10 pt-2 text-xs font-bold text-[#FBBF24]">
+                      <span>
+                        {lang === 'ar'
+                          ? 'افتح بوابة VIP · Prof. Khalid'
+                          : 'VIP-Portal & Anmeldung'}
+                      </span>
+                      <ArrowIcon
+                        className="h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5"
+                        aria-hidden="true"
+                      />
+                    </div>
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
 
           <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 space-y-10">
