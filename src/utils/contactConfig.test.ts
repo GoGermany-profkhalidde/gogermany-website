@@ -18,7 +18,7 @@ test('DEFAULT_CONTACT_SETTINGS matches Prof. Khalid official data and builds exa
   assert.equal(DEFAULT_CONTACT_SETTINGS.phone, '+212607949632');
   assert.equal(DEFAULT_CONTACT_SETTINGS.email, 'prof.khalid.de@gmail.com');
   assert.equal(DEFAULT_CONTACT_SETTINGS.whatsapp, '+212607949632');
-  assert.equal(DEFAULT_CONTACT_SETTINGS.telegram, 'Prof. Khalid.de');
+  assert.equal(DEFAULT_CONTACT_SETTINGS.telegram, 'https://t.me/ProfKhalidde');
   assert.equal(DEFAULT_CONTACT_SETTINGS.instagram, 'gogermany2');
 
   assert.equal(buildTelHref(DEFAULT_CONTACT_SETTINGS.phone), 'tel:+212607949632');

@@ -66,6 +66,7 @@ import {
   proofreadDocumentWithAi,
   summarizeNewsWithAi,
 } from './server/deutschlandService.ts';
+import { translateGermanSelectionWithAi } from './server/selectionTranslateService.ts';
 import type {
   ApplicationDocumentType,
   DeutschlandLang,
@@ -1840,6 +1841,36 @@ async function createApp(): Promise<express.Express> {
         return;
       }
       res.status(502).json({ error: 'Der Persönliche Deutschland-Assistent konnte gerade nicht antworten.' });
+    }
+  });
+
+  app.post('/api/translate-selection', async (req, res) => {
+    const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+    const limit = assistantRateLimiter.check(`translate:${clientIp}`);
+    if (!limit.allowed) {
+      res.setHeader('Retry-After', String(limit.retryAfterSeconds));
+      res.status(429).json({
+        error: `Zu viele Übersetzungsanfragen. Bitte warten Sie ${limit.retryAfterSeconds} Sekunden.`,
+      });
+      return;
+    }
+
+    const text = typeof req.body?.text === 'string' ? req.body.text.trim() : '';
+    const context = typeof req.body?.context === 'string' ? req.body.context.trim().slice(0, 240) : '';
+    if (text.length < 2 || text.length > 400) {
+      res.status(400).json({ error: 'Bitte markiere ein deutsches Wort oder einen Satz (2 bis 400 Zeichen).' });
+      return;
+    }
+
+    try {
+      const translated = await translateGermanSelectionWithAi({ text, context });
+      res.json(translated);
+    } catch (err) {
+      if (err instanceof AssistantApiError) {
+        res.status(err.status).json({ error: err.message });
+        return;
+      }
+      res.status(502).json({ error: 'Übersetzung konnte momentan nicht abgerufen werden.' });
     }
   });
 

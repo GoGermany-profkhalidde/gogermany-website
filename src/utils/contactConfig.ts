@@ -12,7 +12,7 @@ export const DEFAULT_CONTACT_SETTINGS: Readonly<ContactSettings> = {
   phone: '+212607949632',
   email: 'prof.khalid.de@gmail.com',
   whatsapp: '+212607949632',
-  telegram: 'Prof. Khalid.de',
+  telegram: 'https://t.me/ProfKhalidde',
   instagram: 'gogermany2',
 };
 

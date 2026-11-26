@@ -1,5 +1,4 @@
-import { Check, Copy, Eye, FolderLock, Mail, Phone, Settings2, ShieldCheck, Users } from 'lucide-react';
-import { useState } from 'react';
+import { Eye, FolderLock, Mail, Phone, Settings2, ShieldCheck, Users } from 'lucide-react';
 import { useContact } from '../context/ContactContext';
 import type { PublicVisitorSummary } from '../types/account';
 import {
@@ -27,25 +26,17 @@ export function FooterVisitorBar({
 }: FooterVisitorBarProps) {
   const isDark = variant === 'dark';
   const { contact, openAdminModal } = useContact();
-  const [copiedTg, setCopiedTg] = useState(false);
 
   const telHref = buildTelHref(contact.phone);
   const mailtoHref = buildMailtoHref(contact.email);
   const whatsappHref = buildWhatsAppHref(contact.whatsapp);
-  const telegramHref = resolveTelegramHref(contact.telegram);
-  const instagramHref = buildInstagramHref(contact.instagram);
+  const telegramHref = resolveTelegramHref(contact.telegram) || 'https://t.me/ProfKhalidde';
+  const resolvedInstagram = buildInstagramHref(contact.instagram);
+  const instagramHref =
+    contact.instagram.trim().toLowerCase().replace(/^@/, '') === 'gogermany2'
+      ? 'https://instagram.com/gogermany2'
+      : resolvedInstagram;
   const instagramLabel = formatInstagramDisplay(contact.instagram);
-
-  const handleCopyTelegram = async () => {
-    try {
-      await navigator.clipboard.writeText(contact.telegram);
-      setCopiedTg(true);
-      window.setTimeout(() => setCopiedTg(false), 2000);
-    } catch {
-      setCopiedTg(true);
-      window.setTimeout(() => setCopiedTg(false), 2000);
-    }
-  };
 
   const linkClass = isDark
     ? 'inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1.5 text-xs font-medium text-slate-200 transition-colors hover:border-[#FBBF24]/50 hover:bg-white/[0.09] hover:text-white'
@@ -62,13 +53,14 @@ export function FooterVisitorBar({
       }
     >
       <div className="mx-auto max-w-6xl space-y-5 px-4 pb-16 pt-7 sm:px-6 sm:pb-8">
-        {/* Official Contact Details Strip (present on every page) */}
+        {/* Official Slim Contact Strip (anchor #kontakt) */}
         <div
+          id="kontakt"
           data-testid="footer-contact-bar"
           className={
             isDark
-              ? 'flex flex-col gap-3 border-b border-white/10 pb-5 lg:flex-row lg:items-center lg:justify-between'
-              : 'flex flex-col gap-3 border-b border-slate-200 pb-5 lg:flex-row lg:items-center lg:justify-between'
+              ? 'flex flex-col gap-3 border-b border-white/10 pb-5 scroll-mt-24 lg:flex-row lg:items-center lg:justify-between'
+              : 'flex flex-col gap-3 border-b border-slate-200 pb-5 scroll-mt-24 lg:flex-row lg:items-center lg:justify-between'
           }
         >
           <div className="text-xs leading-relaxed">
@@ -116,34 +108,16 @@ export function FooterVisitorBar({
               </a>
             )}
 
-            {telegramHref ? (
-              <a
-                href={telegramHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                data-testid="footer-telegram-link"
-                className={linkClass}
-              >
-                <TelegramIcon className="h-3.5 w-3.5 text-[#229ED9]" />
-                <span dir="ltr">{contact.telegram}</span>
-              </a>
-            ) : (
-              <button
-                type="button"
-                onClick={() => void handleCopyTelegram()}
-                data-testid="footer-telegram-copy"
-                title="Telegram-Namen kopieren"
-                className={linkClass}
-              >
-                <TelegramIcon className="h-3.5 w-3.5 text-[#229ED9]" />
-                <span dir="ltr">Telegram: {contact.telegram}</span>
-                {copiedTg ? (
-                  <Check className="h-3 w-3 text-[#25D366]" aria-hidden="true" />
-                ) : (
-                  <Copy className="h-3 w-3 opacity-60" aria-hidden="true" />
-                )}
-              </button>
-            )}
+            <a
+              href={telegramHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-testid="footer-telegram-link"
+              className={linkClass}
+            >
+              <TelegramIcon className="h-3.5 w-3.5 text-[#229ED9]" />
+              <span>Telegram</span>
+            </a>
 
             {instagramHref && (
               <a
@@ -158,6 +132,30 @@ export function FooterVisitorBar({
               </a>
             )}
           </div>
+        </div>
+
+        {/* Bilingual Copyright & Legal Protection Notice (Deutsch & Arabisch RTL) */}
+        <div
+          data-testid="footer-copyright-notice"
+          className={
+            isDark
+              ? 'space-y-2 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3.5 text-xs leading-relaxed'
+              : 'space-y-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3.5 text-xs leading-relaxed'
+          }
+        >
+          <p className={isDark ? 'font-medium text-slate-200' : 'font-medium text-slate-700'}>
+            © 2026 GoGermany – Deutsch lernen mit Prof. Khalid. Alle Rechte vorbehalten. Alle Inhalte, Texte, Übungen, Prüfungsmodelle und Designs dieser Plattform sind urheberrechtlich geschützt und rechtlich abgesichert.
+          </p>
+          <p
+            dir="rtl"
+            className={
+              isDark
+                ? 'text-right font-semibold text-[#FDE68A]/95'
+                : 'text-right font-semibold text-[#162647]'
+            }
+          >
+            © 2026 GoGermany – تعلم الألمانية مع الأستاذ خالد. جميع الحقوق محفوظة. جميع المحتويات والنصوص والتمارين ونماذج الامتحانات والتصاميم في هذه المنصة محمية بموجب حقوق الطبع والنشر والقانون.
+          </p>
         </div>
 
         {/* Bottom Brand + Visitor Counter + Discreet Admin Contact Edit */}

@@ -33,7 +33,6 @@ import { t } from '../utils/i18n';
 import { BrandLogo, LOGO_SRC } from './BrandLogo';
 import { FooterVisitorBar } from './FooterVisitorBar';
 import { UserProfileBar } from './UserProfileBar';
-import { ContactSection } from './contact/ContactSection';
 
 import type { DeutschlandSectionId } from '../types/deutschlandCenter';
 import type { LearningCenterLevel } from '../types/learningCenter';
@@ -1019,8 +1018,6 @@ export function WelcomeScreen({
             )}
           </section>
 
-          {/* Offizieller Kontaktbereich GoGermany – Prof. Khalid */}
-          <ContactSection lang={lang} />
           </div>
         </main>
       </div>

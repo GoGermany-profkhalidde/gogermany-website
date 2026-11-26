@@ -32,4 +32,18 @@
   .tabular-nums {
     font-variant-numeric: tabular-nums;
   }
+
+  img,
+  picture,
+  video {
+    -webkit-user-drag: none;
+    user-drag: none;
+    -webkit-touch-callout: none;
+  }
+}
+
+@media print {
+  body {
+    display: none !important;
+  }
 }
