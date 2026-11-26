@@ -52,7 +52,7 @@ export function ContentProtectionGuard({
   );
 
   useEffect(() => {
-    // 1. Block Copy & Cut (while keeping text selection alive for the interactive translator!)
+    // 1. Block Copy & Cut
     const handleCopyOrCut = (e: ClipboardEvent) => {
       e.preventDefault();
       try {
@@ -61,6 +61,15 @@ export function ContentProtectionGuard({
         // Ignore browser restrictions on clipboardData
       }
       triggerWarningToast();
+    };
+
+    // 1b. Block Text Selection on Protected Content (allow inside form inputs/textareas)
+    const handleSelectStart = (e: Event) => {
+      const target = e.target as HTMLElement | null;
+      const isEditable = isEditableElementTarget(target?.tagName, Boolean(target?.isContentEditable));
+      if (!isEditable) {
+        e.preventDefault();
+      }
     };
 
     // 2. Block Right-Click Context Menu
@@ -157,6 +166,7 @@ export function ContentProtectionGuard({
 
     document.addEventListener('copy', handleCopyOrCut, true);
     document.addEventListener('cut', handleCopyOrCut, true);
+    document.addEventListener('selectstart', handleSelectStart, true);
     document.addEventListener('contextmenu', handleContextMenu, true);
     document.addEventListener('dragstart', handleDragStart, true);
     window.addEventListener('keydown', handleKeyDown, true);
@@ -171,6 +181,7 @@ export function ContentProtectionGuard({
       if (blurTimerRef.current) window.clearTimeout(blurTimerRef.current);
       document.removeEventListener('copy', handleCopyOrCut, true);
       document.removeEventListener('cut', handleCopyOrCut, true);
+      document.removeEventListener('selectstart', handleSelectStart, true);
       document.removeEventListener('contextmenu', handleContextMenu, true);
       document.removeEventListener('dragstart', handleDragStart, true);
       window.removeEventListener('keydown', handleKeyDown, true);

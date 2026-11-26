@@ -25,7 +25,6 @@ import { PronunciationTrainerScreen } from './components/pronunciation/Pronuncia
 import { VipPortalModal } from './components/vip/VipPortalModal';
 import { PrivacyConsentNotice } from './components/PrivacyConsentNotice';
 import { ContentProtectionGuard } from './components/protection/ContentProtectionGuard';
-import { TextSelectionTranslator } from './components/protection/TextSelectionTranslator';
 import { ContactProvider } from './context/ContactContext';
 import type { DeutschlandSectionId } from './types/deutschlandCenter';
 import type { ExamCenterLevel, ExamCenterProvider } from './types/examCenter';
@@ -1938,7 +1937,6 @@ export default function App() {
         forceOpen={privacyNoticeOpen}
         onCloseForceOpen={() => setPrivacyNoticeOpen(false)}
       />
-      <TextSelectionTranslator />
       <ContentProtectionGuard
         showWatermark={route.view !== 'welcome' && route.view !== 'admin'}
         watermarkUserLabel={currentUser?.fullName || null}
