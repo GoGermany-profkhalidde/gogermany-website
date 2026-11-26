@@ -9,7 +9,7 @@ import {
   formatInstagramDisplay,
   resolveTelegramHref,
 } from '../utils/contactConfig';
-import { InstagramIcon, TelegramIcon, WhatsAppIcon } from './contact/SocialIcons';
+import { InstagramIcon, TelegramIcon, TikTokIcon, WhatsAppIcon } from './contact/SocialIcons';
 
 interface FooterVisitorBarProps {
   variant?: 'dark' | 'light';
@@ -131,6 +131,20 @@ export function FooterVisitorBar({
                 <span dir="ltr">{instagramLabel}</span>
               </a>
             )}
+
+            <a
+              href="https://www.tiktok.com/@prof.khalid.de"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="TikTok @prof.khalid.de"
+              data-testid="footer-tiktok-link"
+              className={linkClass}
+            >
+              <TikTokIcon
+                className={isDark ? 'h-3.5 w-3.5 text-[#25F4EE]' : 'h-3.5 w-3.5 text-[#0F172A]'}
+              />
+              <span dir="ltr">@prof.khalid.de</span>
+            </a>
           </div>
         </div>
 

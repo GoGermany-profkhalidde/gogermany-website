@@ -6,6 +6,7 @@ import {
   WATERMARK_TEXT,
   evaluateProtectedKeyEvent,
   isEditableElementTarget,
+  shouldBypassContentProtection,
 } from './contentProtectionLogic';
 
 test('evaluateProtectedKeyEvent blocks copy, cut, save, print, source, F12, and PrintScreen accurately', () => {
@@ -50,4 +51,47 @@ test('evaluateProtectedKeyEvent blocks copy, cut, save, print, source, F12, and 
   assert.ok(COPYRIGHT_WARNING_DE.includes('GoGermany'));
   assert.ok(COPYRIGHT_WARNING_AR.includes('GoGermany'));
   assert.ok(WATERMARK_TEXT.includes('Prof. Khalid'));
+});
+
+test('shouldBypassContentProtection exempts Prof. Khalid Admin and keeps guests & students protected', () => {
+  assert.equal(shouldBypassContentProtection(null), false);
+  assert.equal(shouldBypassContentProtection(undefined), false);
+  assert.equal(
+    shouldBypassContentProtection({
+      role: 'student',
+      firebaseRole: 'schueler',
+      email: 'khadija@student.gogermany.eu',
+    }),
+    false
+  );
+  assert.equal(
+    shouldBypassContentProtection({
+      role: 'admin',
+      firebaseRole: 'dozent',
+      email: 'prof.khalid.de@gmail.com',
+    }),
+    true
+  );
+  assert.equal(
+    shouldBypassContentProtection({
+      role: 'admin',
+      email: 'other@example.com',
+    }),
+    true
+  );
+  assert.equal(
+    shouldBypassContentProtection({
+      role: 'student',
+      firebaseRole: 'dozent',
+      email: 'other@example.com',
+    }),
+    true
+  );
+  assert.equal(
+    shouldBypassContentProtection({
+      role: 'student',
+      email: 'Prof.Khalid.DE@gmail.com',
+    }),
+    true
+  );
 });

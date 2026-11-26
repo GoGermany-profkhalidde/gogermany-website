@@ -25,6 +25,7 @@ import { PronunciationTrainerScreen } from './components/pronunciation/Pronuncia
 import { VipPortalModal } from './components/vip/VipPortalModal';
 import { PrivacyConsentNotice } from './components/PrivacyConsentNotice';
 import { ContentProtectionGuard } from './components/protection/ContentProtectionGuard';
+import { shouldBypassContentProtection } from './utils/contentProtectionLogic';
 import { ContactProvider } from './context/ContactContext';
 import type { DeutschlandSectionId } from './types/deutschlandCenter';
 import type { ExamCenterLevel, ExamCenterProvider } from './types/examCenter';
@@ -1940,6 +1941,7 @@ export default function App() {
       <ContentProtectionGuard
         showWatermark={route.view !== 'welcome' && route.view !== 'admin'}
         watermarkUserLabel={currentUser?.fullName || null}
+        isAdminBypass={isDozentUser || shouldBypassContentProtection(currentUser)}
       />
     </ContactProvider>
   );

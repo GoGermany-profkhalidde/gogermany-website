@@ -18,6 +18,9 @@
     font-family: var(--font-sans);
     background-color: #0F1B33;
     color: #1E293B;
+  }
+
+  body:not(.gg-admin-unprotected) {
     user-select: none;
     -webkit-user-select: none;
   }
@@ -43,17 +46,23 @@
     font-variant-numeric: tabular-nums;
   }
 
-  img,
-  picture,
-  video {
+  body:not(.gg-admin-unprotected) img,
+  body:not(.gg-admin-unprotected) picture,
+  body:not(.gg-admin-unprotected) video {
     -webkit-user-drag: none;
     user-drag: none;
     -webkit-touch-callout: none;
   }
 }
 
+body.gg-admin-unprotected,
+body.gg-admin-unprotected * {
+  user-select: text !important;
+  -webkit-user-select: text !important;
+}
+
 @media print {
-  body {
+  body:not(.gg-admin-unprotected) {
     display: none !important;
   }
 }

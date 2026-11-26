@@ -114,3 +114,26 @@ export function isEditableElementTarget(
   const upper = (tagName || '').toUpperCase();
   return upper === 'INPUT' || upper === 'TEXTAREA' || upper === 'SELECT';
 }
+
+export const ADMIN_PROTECTION_BYPASS_EMAIL = 'prof.khalid.de@gmail.com';
+
+export interface ProtectionUserLike {
+  role?: string | null;
+  firebaseRole?: string | null;
+  email?: string | null;
+}
+
+/**
+ * Returns true ONLY when Prof. Khalid (Admin / Dozent) is signed in, completely disabling
+ * copy, right-click, shortcut, selection, print, blur-overlay, and watermark restrictions.
+ * All guests and normal student accounts remain strictly protected (returns false).
+ */
+export function shouldBypassContentProtection(
+  user: ProtectionUserLike | null | undefined
+): boolean {
+  if (!user) return false;
+  if (user.role === 'admin' || user.firebaseRole === 'dozent') return true;
+  const normalizedEmail = (user.email || '').trim().toLowerCase();
+  return normalizedEmail === ADMIN_PROTECTION_BYPASS_EMAIL;
+}
+

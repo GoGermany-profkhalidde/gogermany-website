@@ -13,11 +13,14 @@ interface ContentProtectionGuardProps {
   showWatermark: boolean;
   /** Optional signed-in student display name for personalized dynamic watermark */
   watermarkUserLabel?: string | null;
+  /** When true (Prof. Khalid / Admin signed in), disables all content/copy/screenshot protections completely */
+  isAdminBypass?: boolean;
 }
 
 export function ContentProtectionGuard({
   showWatermark,
   watermarkUserLabel,
+  isAdminBypass = false,
 }: ContentProtectionGuardProps) {
   const [warningToastVisible, setWarningToastVisible] = useState(false);
   const [blurOverlayVisible, setBlurOverlayVisible] = useState(false);
@@ -51,7 +54,27 @@ export function ContentProtectionGuard({
     [triggerWarningToast]
   );
 
+  // Toggle CSS admin exemption class on <body> so Prof. Khalid can freely select, copy, and print
   useEffect(() => {
+    if (typeof document === 'undefined') return;
+    if (isAdminBypass) {
+      document.body.classList.add('gg-admin-unprotected');
+      setWarningToastVisible(false);
+      setBlurOverlayVisible(false);
+    } else {
+      document.body.classList.remove('gg-admin-unprotected');
+    }
+    return () => {
+      document.body.classList.remove('gg-admin-unprotected');
+    };
+  }, [isAdminBypass]);
+
+  useEffect(() => {
+    // Prof. Khalid (Admin): attach ZERO copy/selection/shortcut/blur restrictions
+    if (isAdminBypass) {
+      return;
+    }
+
     // 1. Block Copy & Cut
     const handleCopyOrCut = (e: ClipboardEvent) => {
       e.preventDefault();
@@ -191,7 +214,7 @@ export function ContentProtectionGuard({
       window.removeEventListener('focus', handleWindowFocus);
       window.removeEventListener('beforeprint', handleBeforePrint);
     };
-  }, [triggerScreenshotBlur, triggerWarningToast]);
+  }, [isAdminBypass, triggerScreenshotBlur, triggerWarningToast]);
 
   const watermarkTileDataUrl = useMemo(() => {
     const label = watermarkUserLabel
@@ -204,6 +227,10 @@ export function ContentProtectionGuard({
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="420" height="220" viewBox="0 0 420 220"><text x="210" y="110" text-anchor="middle" dominant-baseline="middle" transform="rotate(-24 210 110)" fill="#64748B" fill-opacity="0.11" font-family="system-ui, sans-serif" font-size="13" font-weight="700" letter-spacing="0.06em">${escaped}</text></svg>`;
     return `url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}")`;
   }, [watermarkUserLabel]);
+
+  if (isAdminBypass) {
+    return null;
+  }
 
   return (
     <>
