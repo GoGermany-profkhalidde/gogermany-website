@@ -54,6 +54,7 @@ interface WelcomeScreenProps {
   onOpenLearningCenter: (level?: LearningCenterLevel) => void;
   onOpenExamCenter?: (level?: LearningCenterLevel) => void;
   onOpenDeutschlandCenter?: (section?: DeutschlandSectionId) => void;
+  onOpenVideoStudio?: () => void;
   onOpenPronunciationTrainer?: () => void;
   onOpenVipPortal?: () => void;
   onOpenRegister: () => void;
@@ -147,6 +148,7 @@ export function WelcomeScreen({
   onOpenLearningCenter,
   onOpenExamCenter,
   onOpenDeutschlandCenter,
+  onOpenVideoStudio,
   onOpenPronunciationTrainer,
   onOpenVipPortal,
   onOpenRegister,
@@ -508,6 +510,24 @@ export function WelcomeScreen({
                     </span>
                     <ArrowIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
                   </button>
+                )}
+
+                {onOpenVideoStudio && (
+                  <div className="w-full flex justify-center pt-0.5">
+                    <button
+                      type="button"
+                      data-testid="hero-open-video-studio-btn"
+                      onClick={onOpenVideoStudio}
+                      className="inline-flex items-center gap-2 rounded-xl border border-violet-300/60 bg-gradient-to-r from-violet-600 via-indigo-600 to-blue-600 px-5 py-2.5 text-xs sm:text-sm font-extrabold text-white shadow-[0_10px_28px_rgba(99,102,241,0.38)] transition-all hover:-translate-y-0.5 hover:from-violet-500 hover:via-indigo-500 hover:to-blue-500 hover:border-indigo-200 cursor-pointer"
+                    >
+                      <span>
+                        {lang === 'ar'
+                          ? '🎬 دروس الفيديو التفاعلية (A1–B2) · مع النطق الألماني'
+                          : '🎬 Interaktive Video-Lektionen (A1–B2) · Mit Sprachausgabe'}
+                      </span>
+                      <ArrowIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    </button>
+                  </div>
                 )}
 
                 {onOpenPronunciationTrainer && (

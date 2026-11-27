@@ -11,7 +11,6 @@ import {
   Download,
   Eye,
   FileText,
-  Film,
   FolderLock,
   Headphones,
   Lock,
@@ -775,6 +774,18 @@ export function AdminFolderScreen({
           <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
             <button
               type="button"
+              data-testid="admin-header-video-studio-btn"
+              onClick={() => setActiveTab('video-studio')}
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-2 text-xs font-extrabold transition-colors whitespace-nowrap sm:px-3 cursor-pointer ${
+                activeTab === 'video-studio'
+                  ? 'border-[#FBBF24] bg-[#FBBF24] text-[#0B1426]'
+                  : 'border-violet-400/60 bg-gradient-to-r from-violet-600 to-blue-600 text-white hover:from-violet-500 hover:to-blue-500 shadow-sm'
+              }`}
+            >
+              <span>🎬 Video-Lektion erstellen</span>
+            </button>
+            <button
+              type="button"
               onClick={handleExport}
               aria-label="Ordner exportieren"
               className="inline-flex items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-2.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20 whitespace-nowrap sm:px-3"
@@ -902,12 +913,11 @@ export function AdminFolderScreen({
                 onClick={() => setActiveTab('video-studio')}
                 className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-bold transition-colors whitespace-nowrap ${
                   activeTab === 'video-studio'
-                    ? 'bg-[#C81E1E] text-white shadow-sm'
-                    : 'text-rose-800 hover:bg-rose-50 hover:text-rose-950'
+                    ? 'bg-gradient-to-r from-violet-600 to-blue-600 text-white shadow-sm'
+                    : 'text-indigo-800 hover:bg-indigo-50 hover:text-indigo-950'
                 }`}
               >
-                <Film className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Neue Video-Lektion generieren</span>
+                <span>🎬 Video-Lektion erstellen</span>
               </button>
               <button
                 type="button"

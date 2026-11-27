@@ -1,7 +1,7 @@
 import { getRedirectResult, onAuthStateChanged, signOut } from 'firebase/auth';
 import { CheckCircle2, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { AdminFolderScreen } from './components/AdminFolderScreen';
+import { AdminFolderScreen, type AdminFolderTab } from './components/AdminFolderScreen';
 import {
   AuthModal,
   PENDING_AUTH_MODE_STORAGE_KEY,
@@ -19,6 +19,7 @@ import { WelcomeScreen } from './components/WelcomeScreen';
 import { ContactAdminModal } from './components/contact/ContactAdminModal';
 import { FloatingWhatsAppButton } from './components/contact/FloatingWhatsAppButton';
 import { LearningCenterScreen } from './components/learningCenter/LearningCenterScreen';
+import { VideoStudioScreen } from './components/learningCenter/VideoStudioScreen';
 import { ExamCenterScreen } from './components/examCenter/ExamCenterScreen';
 import { DeutschlandCenterScreen } from './components/deutschland/DeutschlandCenterScreen';
 import { PronunciationTrainerScreen } from './components/pronunciation/PronunciationTrainerScreen';
@@ -153,7 +154,7 @@ const VOCAB_MASTERY_STORAGE_KEY = 'gogermany-vocab-mastery-v1';
 
 type ViewState =
   | { view: 'welcome' }
-  | { view: 'admin' }
+  | { view: 'admin'; initialTab?: AdminFolderTab }
   | { view: 'provider-select'; level: ExamLevel }
   | { view: 'provider-workspace'; level: ExamLevel; provider: Exclude<ExamProvider, 'telc'> }
   | { view: 'prep'; level: PrepLevel; tab: PrepWorkspaceTab }
@@ -163,6 +164,9 @@ type ViewState =
       view: 'learning-center';
       initialLevel?: LearningCenterLevel;
       initialCategory?: LearningCenterCategory;
+    }
+  | {
+      view: 'video-studio';
     }
   | {
       view: 'exam-center';
@@ -1322,6 +1326,11 @@ export default function App() {
     });
   };
 
+  const handleOpenVideoStudio = () => {
+    setLockedLevelNotice(null);
+    setRoute({ view: 'video-studio' });
+  };
+
   const handleOpenPronunciationTrainer = (
     initialCategory?: PronunciationCategoryId | 'all'
   ) => {
@@ -1421,8 +1430,23 @@ export default function App() {
           adminEmail={currentUser.email}
           adminName={currentUser.fullName}
           adminPhotoURL={currentUser.photoURL}
+          initialTab={route.initialTab}
           onBackHome={() => setRoute({ view: 'welcome' })}
           onLogout={handleLogout}
+        />
+      )}
+
+      {/* Interaktives Video-Lernstudio (A1–B2) direkt von der Startseite abspielbar */}
+      {route.view === 'video-studio' && (
+        <VideoStudioScreen
+          visitorSummary={visitorSummary}
+          isAdmin={isDozentUser}
+          onBackHome={() => setRoute({ view: 'welcome' })}
+          onOpenLearningCenter={() => handleOpenLearningCenter()}
+          onOpenAdminVideoStudio={
+            isDozentUser ? () => setRoute({ view: 'admin', initialTab: 'video-studio' }) : undefined
+          }
+          onOpenVisitorDetails={handleOpenVisitorDetails}
         />
       )}
 
@@ -1734,6 +1758,7 @@ export default function App() {
           onOpenLearningCenter={(lvl) => handleOpenLearningCenter(lvl)}
           onOpenExamCenter={(lvl) => handleOpenExamCenter(lvl)}
           onOpenDeutschlandCenter={(sec) => handleOpenDeutschlandCenter(sec)}
+          onOpenVideoStudio={handleOpenVideoStudio}
           onOpenPronunciationTrainer={() => handleOpenPronunciationTrainer()}
           onOpenVipPortal={handleOpenVipPortal}
           onOpenRegister={() => openAuthModal('register')}
