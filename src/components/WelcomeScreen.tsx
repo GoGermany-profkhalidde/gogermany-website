@@ -13,7 +13,6 @@ import {
   LogIn,
   Mic,
   Phone,
-  Play,
   Settings2,
   UserPlus,
 } from 'lucide-react';
@@ -387,7 +386,7 @@ export function WelcomeScreen({
           </div>
         </header>
 
-        <main className="pb-12 pt-8 sm:pt-10 space-y-10">
+        <main className="pb-12 pt-6 sm:pt-7 space-y-8">
           {onDismissApprovalNotification && (
             <ApprovalNotificationBanner
               currentUser={currentUser}
@@ -396,7 +395,7 @@ export function WelcomeScreen({
             />
           )}
           {/* Centered GoGermany Emblem Hero + Symmetrical Left Deutschland-Zentrum Card & Right VIP Card on Desktop */}
-          <div className="relative mx-auto max-w-[1380px] px-4 sm:px-6 lg:px-8">
+          <div className="relative mx-auto max-w-[1380px] px-4 sm:px-6 lg:px-8 xl:min-h-[332px]">
             <section className="mx-auto max-w-3xl xl:max-w-[660px] 2xl:max-w-3xl text-center space-y-4">
               <div className="flex justify-center">
                 <img
@@ -440,183 +439,13 @@ export function WelcomeScreen({
                   : 'Das Deutsch-Lernzentrum (30 Bereiche · Themenbibliothek A1–C2), das Prüfungszentrum A1–C2 (Goethe · telc · ÖSD) sowie alle Sprachniveaus A1 bis C2 werden nach Registrierung und Bestätigung durch Prof. Khalid freigegeben.'}
               </p>
 
-              <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
-                <button
-                  type="button"
-                  data-testid="hero-open-learning-center-btn"
-                  data-locked={learningCenterUnlocked ? 'false' : 'true'}
-                  onClick={() => onOpenLearningCenter()}
-                  title={
-                    learningCenterUnlocked
-                      ? 'Deutsch-Lernzentrum öffnen'
-                      : 'Erst nach Bestätigung durch Prof. Khalid freigegeben'
-                  }
-                  className="inline-flex items-center gap-2 rounded-xl bg-[#C81E1E] px-5 py-2.5 text-xs sm:text-sm font-bold text-white shadow-md transition-colors hover:bg-[#DC2626]"
-                >
-                  {!learningCenterUnlocked ? (
-                    <Lock className="h-4 w-4 text-[#FBBF24] shrink-0" aria-hidden="true" />
-                  ) : (
-                    <BookOpen className="h-4 w-4 text-[#FBBF24] shrink-0" aria-hidden="true" />
-                  )}
-                  <span>
-                    {lang === 'ar'
-                      ? learningCenterUnlocked
-                        ? 'افتح مركز تعلم الألمانية (30 قسماً · A1–C2)'
-                        : 'مركز تعلم الألمانية (30 قسماً · بعد التأكيد)'
-                      : learningCenterUnlocked
-                        ? 'Deutsch-Lernzentrum öffnen (30 Bereiche · A1–C2)'
-                        : 'Deutsch-Lernzentrum (30 Bereiche · nach Bestätigung)'}
-                  </span>
-                  <ArrowIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                </button>
-
-                {onOpenExamCenter && (
-                  <button
-                    type="button"
-                    data-testid="hero-open-exam-center-btn"
-                    data-locked={examCenterUnlocked ? 'false' : 'true'}
-                    onClick={() => onOpenExamCenter('B1')}
-                    title={
-                      examCenterUnlocked
-                        ? 'Prüfungszentrum A1–C2 öffnen'
-                        : 'Erst nach Bestätigung durch Prof. Khalid freigegeben'
-                    }
-                    className="inline-flex items-center gap-2 rounded-xl border border-[#FBBF24]/70 bg-[#FBBF24] px-5 py-2.5 text-xs sm:text-sm font-extrabold text-[#0B1426] shadow-md transition-colors hover:bg-[#FDE047]"
-                  >
-                    {!examCenterUnlocked ? (
-                      <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    ) : (
-                      <GraduationCap className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    )}
-                    <span>
-                      {lang === 'ar'
-                        ? examCenterUnlocked
-                          ? 'مركز الامتحانات A1–C2 (Goethe · telc · ÖSD)'
-                          : 'مركز الامتحانات A1–C2 (بعد التأكيد)'
-                        : examCenterUnlocked
-                          ? 'Prüfungszentrum A1–C2 (Goethe · telc · ÖSD)'
-                          : 'Prüfungszentrum A1–C2 (nach Bestätigung)'}
-                    </span>
-                    <ArrowIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  </button>
-                )}
-
-                {onOpenDeutschlandCenter && (
-                  <button
-                    type="button"
-                    data-testid="hero-open-deutschland-center-btn"
-                    onClick={() => onOpenDeutschlandCenter('karriere-hub')}
-                    className="inline-flex items-center gap-2 rounded-xl border border-emerald-400/50 bg-emerald-600 px-5 py-2.5 text-xs sm:text-sm font-extrabold text-white shadow-md transition-colors hover:bg-emerald-500"
-                  >
-                    <Compass className="h-4 w-4 shrink-0 text-emerald-100" aria-hidden="true" />
-                    <span>
-                      {lang === 'ar'
-                        ? 'مركز ألمانيا (التدريب المهني · العمل · الدراسة · الفيزا)'
-                        : 'DEUTSCHLAND-ZENTRUM (Ausbildung · Arbeit · Studium · Visum)'}
-                    </span>
-                    <ArrowIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  </button>
-                )}
-
-                {onOpenVideoStudio && (
-                  <div className="w-full flex flex-wrap items-center justify-center gap-2.5 pt-0.5">
-                    <button
-                      type="button"
-                      data-testid="hero-open-video-studio-btn"
-                      onClick={onOpenVideoStudio}
-                      className="inline-flex items-center gap-2 rounded-xl border border-violet-300/60 bg-gradient-to-r from-violet-600 via-indigo-600 to-blue-600 px-5 py-2.5 text-xs sm:text-sm font-extrabold text-white shadow-[0_10px_28px_rgba(99,102,241,0.38)] transition-all hover:-translate-y-0.5 hover:from-violet-500 hover:via-indigo-500 hover:to-blue-500 hover:border-indigo-200 cursor-pointer"
-                    >
-                      <span>
-                        {lang === 'ar'
-                          ? '🎬 دروس الفيديو التفاعلية (A1–B2) · مع النطق الألماني'
-                          : '🎬 Interaktive Video-Lektionen (A1–B2) · Mit Sprachausgabe'}
-                      </span>
-                      <ArrowIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    </button>
-
-                    <button
-                      type="button"
-                      data-testid="hero-open-onboarding-video-btn"
-                      onClick={() => setShowOnboardingVideo(true)}
-                      className="group inline-flex items-center gap-2.5 rounded-xl border border-[#FBBF24]/65 bg-[#0B1426]/85 px-4 py-2 text-left text-white shadow-[0_8px_24px_rgba(251,191,36,0.18)] transition-all hover:-translate-y-0.5 hover:border-[#FBBF24] hover:bg-[#132341] cursor-pointer"
-                    >
-                      <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#FBBF24] text-[#0B1426] shadow-sm transition-transform group-hover:scale-105">
-                        <Play className="h-4 w-4 fill-current" aria-hidden="true" />
-                      </span>
-                      <span className="flex flex-col leading-tight">
-                        <span className="text-xs sm:text-[13px] font-extrabold text-white" dir="ltr">
-                          ▶ Wie funktioniert GoGermany? (Kurzanleitung)
-                        </span>
-                        <span
-                          dir="rtl"
-                          lang="ar"
-                          className="mt-0.5 text-[11px] font-bold text-[#FBBF24]"
-                        >
-                          طريقة استخدام المنصة خطوة بخطوة
-                        </span>
-                      </span>
-                    </button>
-                  </div>
-                )}
-
-                {onOpenDictationTrainer && (
-                  <div className="w-full flex justify-center pt-0.5">
-                    <button
-                      type="button"
-                      data-testid="hero-open-dictation-trainer-btn"
-                      onClick={onOpenDictationTrainer}
-                      className="inline-flex items-center gap-3 rounded-xl border border-teal-300/60 bg-gradient-to-r from-teal-700 via-emerald-700 to-teal-800 px-5 py-2.5 text-left text-white shadow-[0_10px_28px_rgba(13,148,136,0.3)] transition-all hover:-translate-y-0.5 hover:from-teal-600 hover:via-emerald-600 hover:to-teal-700 hover:border-teal-200 cursor-pointer"
-                    >
-                      <span className="flex flex-col leading-tight">
-                        <span className="text-xs sm:text-sm font-extrabold text-white" dir="ltr">
-                          ✍️ Interaktives Diktat-Training (A1–B2)
-                        </span>
-                        <span
-                          dir="rtl"
-                          lang="ar"
-                          className="mt-0.5 text-[11px] font-bold text-teal-100"
-                        >
-                          تدريب الإملاء التفاعلي مع التصحيح الفوري
-                        </span>
-                      </span>
-                      <ArrowIcon className="h-4 w-4 shrink-0 text-teal-100" aria-hidden="true" />
-                    </button>
-                  </div>
-                )}
-
-                {!onOpenVideoStudio && (
-                  <div className="w-full flex justify-center pt-0.5">
-                    <button
-                      type="button"
-                      data-testid="hero-open-onboarding-video-btn"
-                      onClick={() => setShowOnboardingVideo(true)}
-                      className="group inline-flex items-center gap-2.5 rounded-xl border border-[#FBBF24]/65 bg-[#0B1426]/85 px-4 py-2 text-left text-white shadow-[0_8px_24px_rgba(251,191,36,0.18)] transition-all hover:-translate-y-0.5 hover:border-[#FBBF24] hover:bg-[#132341] cursor-pointer"
-                    >
-                      <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#FBBF24] text-[#0B1426] shadow-sm transition-transform group-hover:scale-105">
-                        <Play className="h-4 w-4 fill-current" aria-hidden="true" />
-                      </span>
-                      <span className="flex flex-col leading-tight">
-                        <span className="text-xs sm:text-[13px] font-extrabold text-white" dir="ltr">
-                          ▶ Wie funktioniert GoGermany? (Kurzanleitung)
-                        </span>
-                        <span
-                          dir="rtl"
-                          lang="ar"
-                          className="mt-0.5 text-[11px] font-bold text-[#FBBF24]"
-                        >
-                          طريقة استخدام المنصة خطوة بخطوة
-                        </span>
-                      </span>
-                    </button>
-                  </div>
-                )}
-
+              <div className="flex flex-wrap items-center justify-center gap-3 pt-1 lg:hidden">
                 {onOpenPronunciationTrainer && (
                   <button
                     type="button"
                     data-testid="mobile-pronunciation-trainer-btn"
                     onClick={onOpenPronunciationTrainer}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-sky-400/40 bg-sky-500/15 px-4 py-2.5 text-xs sm:text-sm font-bold text-sky-200 transition-colors hover:border-sky-300 hover:text-white lg:hidden"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-sky-400/40 bg-sky-500/15 px-4 py-2.5 text-xs sm:text-sm font-bold text-sky-200 transition-colors hover:border-sky-300 hover:text-white"
                   >
                     <Mic className="h-3.5 w-3.5 text-sky-300" aria-hidden="true" />
                     <span>{lang === 'ar' ? 'مدرب النطق والمحادثة' : 'Aussprache & Sprechtrainer'}</span>
@@ -633,7 +462,7 @@ export function WelcomeScreen({
                       target.scrollIntoView({ behavior: 'smooth', block: 'start' });
                     }
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.06] px-4 py-2.5 text-xs sm:text-sm font-semibold text-slate-100 transition-colors hover:border-[#FBBF24]/60 hover:text-[#FBBF24] lg:hidden"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.06] px-4 py-2.5 text-xs sm:text-sm font-semibold text-slate-100 transition-colors hover:border-[#FBBF24]/60 hover:text-[#FBBF24]"
                 >
                   <Phone className="h-3.5 w-3.5 text-[#FBBF24]" aria-hidden="true" />
                   <span>{lang === 'ar' ? 'تواصل معنا · Prof. Khalid' : 'Kontakt · Prof. Khalid'}</span>
@@ -644,7 +473,7 @@ export function WelcomeScreen({
             {/* Symmetrical Hero Side Cards: Left Deutschland-Zentrum Karriere Card & Right VIP Card */}
             <div className="mx-auto mt-6 grid w-full max-w-2xl grid-cols-1 gap-4 sm:grid-cols-2 xl:contents">
               {onOpenDeutschlandCenter && (
-                <div className="w-full xl:absolute xl:left-6 xl:top-[124px] xl:mt-0 xl:w-[272px]">
+                <div className="w-full xl:absolute xl:left-6 xl:top-[102px] xl:mt-0 xl:w-[272px]">
                   <button
                     type="button"
                     data-testid="hero-deutschland-karriere-card"
@@ -697,7 +526,7 @@ export function WelcomeScreen({
 
               {/* Exclusive VIP B1/B2 Card: Right side at height of "Willkommen bei GOGERMANY" on Desktop */}
               {onOpenVipPortal && (
-                <div className="w-full xl:absolute xl:right-6 xl:top-[124px] xl:mt-0 xl:w-[272px]">
+                <div className="w-full xl:absolute xl:right-6 xl:top-[102px] xl:mt-0 xl:w-[272px]">
                   <button
                     type="button"
                     data-testid="hero-open-vip-portal-btn"
@@ -747,6 +576,276 @@ export function WelcomeScreen({
           </div>
 
           <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 space-y-10">
+          {/* 6-Card Hauptbereiche & Lernmodule Grid (exaktes einheitliches Karten-Design wie A1–C2 unten) */}
+          <section
+            aria-label="Hauptbereiche und Lernmodule wählen"
+            data-testid="main-modules-section"
+            className="space-y-4"
+          >
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 className="font-display text-lg sm:text-xl font-bold text-white">
+                Hauptbereiche &amp; Lernmodule wählen
+              </h2>
+              <span className="text-xs font-semibold text-emerald-300">
+                Alle 6 Werkzeuge sofort verfügbar
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-6">
+              {/* Karte 1: Deutsch-Lernzentrum (Rot-Akzent #ef4444) */}
+              <button
+                type="button"
+                data-testid="hero-open-learning-center-btn"
+                data-locked={learningCenterUnlocked ? 'false' : 'true'}
+                onClick={() => onOpenLearningCenter()}
+                title={
+                  learningCenterUnlocked
+                    ? 'Deutsch-Lernzentrum öffnen'
+                    : 'Erst nach Bestätigung durch Prof. Khalid freigegeben'
+                }
+                className="group flex flex-col justify-between rounded-xl border border-amber-500/30 bg-[#131d33] p-4 lg:px-3.5 lg:py-4 text-start shadow-[0_10px_28px_rgba(0,0,0,0.22)] transition-all hover:-translate-y-0.5 hover:border-amber-400 hover:bg-[#17243f] hover:shadow-[0_14px_34px_rgba(0,0,0,0.3)] cursor-pointer"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="inline-flex items-center gap-1 whitespace-nowrap text-[11px] font-extrabold tracking-tight text-[#ef4444]">
+                      <span aria-hidden="true">📖</span>
+                      <span>Lernzentrum</span>
+                    </span>
+                    <span className="shrink-0 whitespace-nowrap text-[10px] font-medium text-slate-400">
+                      30 Bereiche
+                    </span>
+                  </div>
+
+                  <p className="mt-2.5 font-display text-sm font-bold text-white leading-snug">
+                    Deutsch-Lernzentrum
+                  </p>
+                  <p className="mt-1.5 text-xs leading-relaxed text-slate-300">
+                    Strukturierte Lektionen, Grammatik, Wortschatz und Übungen von A1 bis C2.
+                  </p>
+                  <p className="mt-2.5 text-[11px] font-medium text-slate-400">
+                    A1 · A2 · B1 · B2 · C1 · C2
+                  </p>
+                </div>
+
+                <div className="mt-4 border-t border-white/10 pt-3">
+                  <span className="inline-flex items-center gap-1 whitespace-nowrap text-[11.5px] font-semibold tracking-tight text-amber-400 group-hover:text-amber-300">
+                    <span>Lernzentrum öffnen</span>
+                    <ArrowIcon
+                      className="h-3.5 w-3.5 shrink-0 transition-transform group-hover:translate-x-0.5"
+                      aria-hidden="true"
+                    />
+                  </span>
+                </div>
+              </button>
+
+              {/* Karte 2: Prüfungszentrum (Gold-Akzent #f59e0b) */}
+              <button
+                type="button"
+                data-testid="hero-open-exam-center-btn"
+                data-locked={examCenterUnlocked ? 'false' : 'true'}
+                onClick={() => onOpenExamCenter?.('B1')}
+                title={
+                  examCenterUnlocked
+                    ? 'Prüfungszentrum A1–C2 öffnen'
+                    : 'Erst nach Bestätigung durch Prof. Khalid freigegeben'
+                }
+                className="group flex flex-col justify-between rounded-xl border border-amber-500/30 bg-[#131d33] p-4 lg:px-3.5 lg:py-4 text-start shadow-[0_10px_28px_rgba(0,0,0,0.22)] transition-all hover:-translate-y-0.5 hover:border-amber-400 hover:bg-[#17243f] hover:shadow-[0_14px_34px_rgba(0,0,0,0.3)] cursor-pointer"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="inline-flex items-center gap-1 whitespace-nowrap text-[11px] font-extrabold tracking-tight text-[#f59e0b]">
+                      <span aria-hidden="true">🎓</span>
+                      <span>Prüfungen</span>
+                    </span>
+                    <span className="shrink-0 whitespace-nowrap text-[10px] font-medium text-slate-400">
+                      A1–C2
+                    </span>
+                  </div>
+
+                  <p className="mt-2.5 font-display text-sm font-bold text-white leading-snug">
+                    Prüfungszentrum
+                  </p>
+                  <p className="mt-1.5 text-xs leading-relaxed text-slate-300">
+                    Echte Modelltests mit Timer, Auswertung und Musterlösungen für alle Zertifikate.
+                  </p>
+                  <p className="mt-2.5 text-[11px] font-medium text-slate-400">
+                    Goethe · telc · ÖSD
+                  </p>
+                </div>
+
+                <div className="mt-4 border-t border-white/10 pt-3">
+                  <span className="inline-flex items-center gap-1 whitespace-nowrap text-[11.5px] font-semibold tracking-tight text-amber-400 group-hover:text-amber-300">
+                    <span>Prüfungen starten</span>
+                    <ArrowIcon
+                      className="h-3.5 w-3.5 shrink-0 transition-transform group-hover:translate-x-0.5"
+                      aria-hidden="true"
+                    />
+                  </span>
+                </div>
+              </button>
+
+              {/* Karte 3: Deutschland-Zentrum (Smaragdgrün-Akzent #10b981) */}
+              <button
+                type="button"
+                data-testid="hero-open-deutschland-center-btn"
+                onClick={() => onOpenDeutschlandCenter?.('karriere-hub')}
+                className="group flex flex-col justify-between rounded-xl border border-amber-500/30 bg-[#131d33] p-4 lg:px-3.5 lg:py-4 text-start shadow-[0_10px_28px_rgba(0,0,0,0.22)] transition-all hover:-translate-y-0.5 hover:border-amber-400 hover:bg-[#17243f] hover:shadow-[0_14px_34px_rgba(0,0,0,0.3)] cursor-pointer"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="inline-flex items-center gap-1 whitespace-nowrap text-[11px] font-extrabold tracking-tight text-[#10b981]">
+                      <span aria-hidden="true">🧭</span>
+                      <span>Karriere &amp; Visum</span>
+                    </span>
+                    <span className="shrink-0 whitespace-nowrap text-[10px] font-medium text-slate-400">
+                      Offiziell
+                    </span>
+                  </div>
+
+                  <p className="mt-2.5 font-display text-sm font-bold text-white leading-snug">
+                    Deutschland-Zentrum
+                  </p>
+                  <p className="mt-1.5 text-xs leading-relaxed text-slate-300">
+                    Ausbildung, Arbeit, Studium, Visum-Wege sowie der interaktive Interview-Trainer.
+                  </p>
+                  <p className="mt-2.5 text-[11px] font-medium text-slate-400">
+                    Ohne Vermittler · 15 Fragen
+                  </p>
+                </div>
+
+                <div className="mt-4 border-t border-white/10 pt-3">
+                  <span className="inline-flex items-center gap-1 whitespace-nowrap text-[11.5px] font-semibold tracking-tight text-amber-400 group-hover:text-amber-300">
+                    <span>Zentrum öffnen</span>
+                    <ArrowIcon
+                      className="h-3.5 w-3.5 shrink-0 transition-transform group-hover:translate-x-0.5"
+                      aria-hidden="true"
+                    />
+                  </span>
+                </div>
+              </button>
+
+              {/* Karte 4: Interaktive Video-Lektionen (Blau/Violett-Akzent #6366f1) */}
+              <button
+                type="button"
+                data-testid="hero-open-video-studio-btn"
+                onClick={() => onOpenVideoStudio?.()}
+                className="group flex flex-col justify-between rounded-xl border border-amber-500/30 bg-[#131d33] p-4 lg:px-3.5 lg:py-4 text-start shadow-[0_10px_28px_rgba(0,0,0,0.22)] transition-all hover:-translate-y-0.5 hover:border-amber-400 hover:bg-[#17243f] hover:shadow-[0_14px_34px_rgba(0,0,0,0.3)] cursor-pointer"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="inline-flex items-center gap-1 whitespace-nowrap text-[11px] font-extrabold tracking-tight text-[#818cf8]">
+                      <span aria-hidden="true">🎬</span>
+                      <span>Videos</span>
+                    </span>
+                    <span className="shrink-0 whitespace-nowrap text-[10px] font-medium text-slate-400">
+                      A1–B2
+                    </span>
+                  </div>
+
+                  <p className="mt-2.5 font-display text-sm font-bold text-white leading-snug">
+                    Interaktive Video-Lektionen
+                  </p>
+                  <p className="mt-1.5 text-xs leading-relaxed text-slate-300">
+                    Animierte Lernvideos mit klarer deutscher Sprachausgabe und arabischer Erklärung.
+                  </p>
+                  <p className="mt-2.5 text-[11px] font-medium text-slate-400">
+                    Mit Sprachausgabe
+                  </p>
+                </div>
+
+                <div className="mt-4 border-t border-white/10 pt-3">
+                  <span className="inline-flex items-center gap-1 whitespace-nowrap text-[11.5px] font-semibold tracking-tight text-amber-400 group-hover:text-amber-300">
+                    <span>Videos ansehen</span>
+                    <ArrowIcon
+                      className="h-3.5 w-3.5 shrink-0 transition-transform group-hover:translate-x-0.5"
+                      aria-hidden="true"
+                    />
+                  </span>
+                </div>
+              </button>
+
+              {/* Karte 5: Wie funktioniert GoGermany? (Amber/Orange-Akzent #f97316) */}
+              <button
+                type="button"
+                data-testid="hero-open-onboarding-video-btn"
+                onClick={() => setShowOnboardingVideo(true)}
+                className="group flex flex-col justify-between rounded-xl border border-amber-500/30 bg-[#131d33] p-4 lg:px-3.5 lg:py-4 text-start shadow-[0_10px_28px_rgba(0,0,0,0.22)] transition-all hover:-translate-y-0.5 hover:border-amber-400 hover:bg-[#17243f] hover:shadow-[0_14px_34px_rgba(0,0,0,0.3)] cursor-pointer"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="inline-flex items-center gap-1 whitespace-nowrap text-[11px] font-extrabold tracking-tight text-[#f97316]">
+                      <span aria-hidden="true">▶️</span>
+                      <span>Anleitung</span>
+                    </span>
+                    <span className="shrink-0 whitespace-nowrap text-[10px] font-medium text-slate-400">
+                      5 Schritte
+                    </span>
+                  </div>
+
+                  <p className="mt-2.5 font-display text-sm font-bold text-white leading-snug">
+                    Wie funktioniert GoGermany?
+                  </p>
+                  <p className="mt-1.5 text-xs leading-relaxed text-slate-300">
+                    Kurzanleitung zur Bedienung der Plattform auf Deutsch und Arabisch.
+                  </p>
+                  <p dir="rtl" lang="ar" className="mt-2.5 text-left text-[11px] font-medium text-slate-400">
+                    طريقة استخدام المنصة
+                  </p>
+                </div>
+
+                <div className="mt-4 border-t border-white/10 pt-3">
+                  <span className="inline-flex items-center gap-1 whitespace-nowrap text-[11.5px] font-semibold tracking-tight text-amber-400 group-hover:text-amber-300">
+                    <span>Anleitung starten</span>
+                    <ArrowIcon
+                      className="h-3.5 w-3.5 shrink-0 transition-transform group-hover:translate-x-0.5"
+                      aria-hidden="true"
+                    />
+                  </span>
+                </div>
+              </button>
+
+              {/* Karte 6: Interaktives Diktat-Training (Türkis-Akzent #14b8a6) */}
+              <button
+                type="button"
+                data-testid="hero-open-dictation-trainer-btn"
+                onClick={() => onOpenDictationTrainer?.()}
+                className="group flex flex-col justify-between rounded-xl border border-amber-500/30 bg-[#131d33] p-4 lg:px-3.5 lg:py-4 text-start shadow-[0_10px_28px_rgba(0,0,0,0.22)] transition-all hover:-translate-y-0.5 hover:border-amber-400 hover:bg-[#17243f] hover:shadow-[0_14px_34px_rgba(0,0,0,0.3)] cursor-pointer"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="inline-flex items-center gap-1 whitespace-nowrap text-[11px] font-extrabold tracking-tight text-[#14b8a6]">
+                      <span aria-hidden="true">✍️</span>
+                      <span>Diktate</span>
+                    </span>
+                    <span className="shrink-0 whitespace-nowrap text-[10px] font-medium text-slate-400">
+                      A1–B2
+                    </span>
+                  </div>
+
+                  <p className="mt-2.5 font-display text-sm font-bold text-white leading-snug">
+                    Interaktives Diktat-Training
+                  </p>
+                  <p className="mt-1.5 text-xs leading-relaxed text-slate-300">
+                    Hörverstehen und Rechtschreibung trainieren mit sofortiger Fehlerkorrektur.
+                  </p>
+                  <p dir="rtl" lang="ar" className="mt-2.5 text-left text-[11px] font-medium text-slate-400">
+                    تدريب الإملاء التفاعلي
+                  </p>
+                </div>
+
+                <div className="mt-4 border-t border-white/10 pt-3">
+                  <span className="inline-flex items-center gap-1 whitespace-nowrap text-[11.5px] font-semibold tracking-tight text-amber-400 group-hover:text-amber-300">
+                    <span>Diktat starten</span>
+                    <ArrowIcon
+                      className="h-3.5 w-3.5 shrink-0 transition-transform group-hover:translate-x-0.5"
+                      aria-hidden="true"
+                    />
+                  </span>
+                </div>
+              </button>
+            </div>
+          </section>
+
           {/* 6-Card Sprachniveau wählen Grid (A1–C2 gesperrt bis Admin-Freigabe) */}
           <section aria-label="Prüfungsniveaus A1 bis C2" className="space-y-4">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
