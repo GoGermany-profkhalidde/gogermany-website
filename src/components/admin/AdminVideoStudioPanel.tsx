@@ -13,7 +13,12 @@ import {
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { STARTER_VIDEO_LESSONS } from '../../data/starterVideoLessons';
-import type { VideoLessonLevel, VideoStudioLesson } from '../../types/videoStudio';
+import type {
+  VideoLessonLevel,
+  VideoSceneType,
+  VideoStudioLesson,
+} from '../../types/videoStudio';
+import { loadLessonSceneAudioMap } from '../../utils/videoSceneAudioStore';
 import {
   deleteVideoStudioLessonFromFirestore,
   listAllVideoStudioLessonsAdmin,
@@ -27,6 +32,7 @@ import {
   type VideoBuilderSentenceInput,
 } from '../../utils/videoStudioLogic';
 import { VideoStudioPlayerView } from '../learningCenter/VideoStudioPlayerView';
+import { SceneAudioControl } from './SceneAudioControl';
 
 interface AdminVideoStudioPanelProps {
   legacyToken?: string | null;
@@ -62,6 +68,7 @@ const EMPTY_FORM: VideoBuilderFormInput = {
   quizCorrectIndex: 0,
   quizExplanationDe: '',
   quizExplanationAr: '',
+  sceneAudio: {},
   published: true,
 };
 
@@ -286,6 +293,7 @@ function lessonToForm(lesson: VideoStudioLesson): VideoBuilderFormInput {
     quizCorrectIndex: lesson.quiz.correctIndex,
     quizExplanationDe: lesson.quiz.explanationDe,
     quizExplanationAr: lesson.quiz.explanationAr,
+    sceneAudio: lesson.sceneAudio ? { ...lesson.sceneAudio } : {},
     published: lesson.published,
   };
 }
@@ -333,6 +341,18 @@ export function AdminVideoStudioPanel(_props: AdminVideoStudioPanelProps) {
       const next: [string, string, string] = [...prev.quizOptions] as [string, string, string];
       next[idx] = value;
       return { ...prev, quizOptions: next };
+    });
+  };
+
+  const updateSceneAudio = (sceneType: VideoSceneType, dataUrl: string | undefined) => {
+    setForm((prev) => {
+      const nextAudio = { ...(prev.sceneAudio ?? {}) };
+      if (dataUrl) {
+        nextAudio[sceneType] = dataUrl;
+      } else {
+        delete nextAudio[sceneType];
+      }
+      return { ...prev, sceneAudio: nextAudio };
     });
   };
 
@@ -405,9 +425,14 @@ export function AdminVideoStudioPanel(_props: AdminVideoStudioPanelProps) {
     }
   };
 
-  const handleEditLesson = (lesson: VideoStudioLesson) => {
+  const handleEditLesson = async (lesson: VideoStudioLesson) => {
     setEditingId(lesson.id);
-    setForm(lessonToForm(lesson));
+    const baseForm = lessonToForm(lesson);
+    const localAudio = await loadLessonSceneAudioMap(lesson.id).catch(() => ({}));
+    setForm({
+      ...baseForm,
+      sceneAudio: { ...(baseForm.sceneAudio ?? {}), ...localAudio },
+    });
     setError(null);
     setFeedback(`Du bearbeitest jetzt „${lesson.titleDe}“.`);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -587,6 +612,12 @@ export function AdminVideoStudioPanel(_props: AdminVideoStudioPanelProps) {
                 placeholder="المقدمة والشرح بالعربية (تظهر أسفل اللوحة الألمانية)"
                 className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
               />
+              <SceneAudioControl
+                sceneType="intro"
+                sceneLabel="Szene 1 (Intro)"
+                audioDataUrl={form.sceneAudio?.intro}
+                onChange={(val) => updateSceneAudio('intro', val)}
+              />
             </div>
 
             {/* Szene 2: Grammatik-Regel */}
@@ -628,6 +659,12 @@ export function AdminVideoStudioPanel(_props: AdminVideoStudioPanelProps) {
                 onChange={(e) => setForm((p) => ({ ...p, grammarExplanationAr: e.target.value }))}
                 placeholder="شرح القاعدة بالعربية..."
                 className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900"
+              />
+              <SceneAudioControl
+                sceneType="grammar"
+                sceneLabel="Szene 2 (Regel)"
+                audioDataUrl={form.sceneAudio?.grammar}
+                onChange={(val) => updateSceneAudio('grammar', val)}
               />
             </div>
           </div>
@@ -692,6 +729,12 @@ export function AdminVideoStudioPanel(_props: AdminVideoStudioPanelProps) {
               placeholder="ملاحظة عربية عامة حول الأمثلة (اختياري)..."
               className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900"
             />
+            <SceneAudioControl
+              sceneType="examples"
+              sceneLabel="Szene 3 (Beispiele)"
+              audioDataUrl={form.sceneAudio?.examples}
+              onChange={(val) => updateSceneAudio('examples', val)}
+            />
           </div>
 
           {/* Szene 4 & 5 Grid */}
@@ -739,6 +782,12 @@ export function AdminVideoStudioPanel(_props: AdminVideoStudioPanelProps) {
                 onChange={(e) => setForm((p) => ({ ...p, examExplanationAr: e.target.value }))}
                 placeholder="نصيحة الامتحان بالعربية..."
                 className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900"
+              />
+              <SceneAudioControl
+                sceneType="exam-tip"
+                sceneLabel="Szene 4 (Prüfungs-Tipp)"
+                audioDataUrl={form.sceneAudio?.['exam-tip']}
+                onChange={(val) => updateSceneAudio('exam-tip', val)}
               />
             </div>
 
@@ -799,6 +848,12 @@ export function AdminVideoStudioPanel(_props: AdminVideoStudioPanelProps) {
                   className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900"
                 />
               </div>
+              <SceneAudioControl
+                sceneType="quiz"
+                sceneLabel="Szene 5 (Quiz)"
+                audioDataUrl={form.sceneAudio?.quiz}
+                onChange={(val) => updateSceneAudio('quiz', val)}
+              />
             </div>
           </div>
 
@@ -938,7 +993,7 @@ export function AdminVideoStudioPanel(_props: AdminVideoStudioPanelProps) {
                   </button>
                   <button
                     type="button"
-                    onClick={() => handleEditLesson(lesson)}
+                    onClick={() => void handleEditLesson(lesson)}
                     className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100 cursor-pointer"
                   >
                     <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />

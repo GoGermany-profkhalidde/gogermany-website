@@ -48,17 +48,17 @@ test('STARTER_VIDEO_LESSONS contains all 8 required offline starter videos (2x A
 
 test('buildSceneNarrationSteps produces ordered German utterances and example indices', () => {
   const a2Lesson = STARTER_VIDEO_LESSONS[2];
-  const exampleSteps = buildSceneNarrationSteps(a2Lesson, 2, 1.0);
+  const exampleSteps = buildSceneNarrationSteps(a2Lesson, 2, 0.95);
   assert.equal(exampleSteps.length, a2Lesson.examples.sentences.length);
   assert.equal(exampleSteps[0].exampleIndex, 0);
   assert.equal(exampleSteps[0].textDe, a2Lesson.examples.sentences[0].fullDe);
 
-  const slowSteps = buildSceneNarrationSteps(a2Lesson, 2, 0.75);
+  const slowSteps = buildSceneNarrationSteps(a2Lesson, 2, 0.8);
   assert.ok(
     slowSteps[0].fallbackDurationMs > exampleSteps[0].fallbackDurationMs,
-    '0.75x slow speech increases fallback duration'
+    '0.8x slow speech increases fallback duration'
   );
-  assert.ok(estimateGermanSpeechMs('Guten Tag!', 0.75) > estimateGermanSpeechMs('Guten Tag!', 1.0));
+  assert.ok(estimateGermanSpeechMs('Guten Tag!', 0.8) > estimateGermanSpeechMs('Guten Tag!', 0.95));
 });
 
 test('computeVideoProgressPercent progresses monotonically from scene 0 to scene 4', () => {
@@ -171,6 +171,10 @@ test('validateAndNormalizeVideoLesson sanitizes partial payloads safely', () => 
         options: ['Dativ', 'Akkusativ', 'Genitiv'],
         correctIndex: 0,
       },
+      sceneAudio: {
+        intro: 'data:audio/wav;base64,UklGRigAAABXQVZFZm10',
+        grammar: 'javascript:alert(1)',
+      },
     },
     { source: 'ai-generated', published: true }
   );
@@ -179,4 +183,6 @@ test('validateAndNormalizeVideoLesson sanitizes partial payloads safely', () => 
   assert.equal(normalized.published, true);
   assert.equal(normalized.examples.sentences.length, 1);
   assert.equal(normalized.quiz.correctIndex, 0);
+  assert.equal(normalized.sceneAudio?.intro, 'data:audio/wav;base64,UklGRigAAABXQVZFZm10');
+  assert.equal(normalized.sceneAudio?.grammar, undefined);
 });

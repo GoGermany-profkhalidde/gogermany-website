@@ -27,6 +27,14 @@ import type {
   VideoStudioLesson,
 } from '../../types/videoStudio';
 import {
+  DEFAULT_GERMAN_SPEECH_RATE,
+  SLOW_GERMAN_SPEECH_RATE,
+} from '../../utils/germanVoiceSelection';
+import {
+  loadLessonSceneAudioMap,
+  type SceneAudioMap,
+} from '../../utils/videoSceneAudioStore';
+import {
   listPublishedVideoStudioLessons,
   loadLocalCustomVideoLessons,
 } from '../../utils/videoStudioFirestore';
@@ -38,7 +46,12 @@ import {
   VIDEO_SCENE_META,
 } from '../../utils/videoStudioLogic';
 import { BrandLogo, LOGO_SRC } from '../BrandLogo';
-import { selectGermanVoice, speakGermanText, stopGermanSpeech } from './LearningCenterSpeech';
+import {
+  playCustomSceneAudio,
+  speakGermanText,
+  stopGermanSpeech,
+  useGermanVoices,
+} from './LearningCenterSpeech';
 
 interface VideoStudioPlayerViewProps {
   initialLevel?: VideoLessonLevel;
@@ -80,21 +93,29 @@ export function VideoStudioPlayerView({
 
   // Video player state
   const [aspectRatio, setAspectRatio] = useState<VideoAspectRatio>('16:9');
-  const [speechRate, setSpeechRate] = useState<VideoSpeechRate>(1.0);
+  const [speechRate, setSpeechRate] = useState<VideoSpeechRate>(DEFAULT_GERMAN_SPEECH_RATE);
   const [muted, setMuted] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [sceneIndex, setSceneIndex] = useState(0);
   const [stepIndex, setStepIndex] = useState(0);
   const [activeSpokenText, setActiveSpokenText] = useState<string>('');
+  const [playingCustomAudio, setPlayingCustomAudio] = useState(false);
   const [quizSelected, setQuizSelected] = useState<number | null>(null);
+  const [indexedSceneAudio, setIndexedSceneAudio] = useState<SceneAudioMap>({});
 
-  // Playback engine refs (prevents stale closures & race conditions on pause/jump/unmount)
+  const { germanVoices, selectedVoiceURI, selectVoiceURI, formatVoiceLabel } = useGermanVoices();
+
+  // Playback engine refs (prevents stale closures & overlapping speech across re-renders)
   const runIdRef = useRef(0);
   const timerRef = useRef<number | null>(null);
+  const activeUtteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
   const speechRateRef = useRef<VideoSpeechRate>(speechRate);
   const mutedRef = useRef<boolean>(muted);
+  const selectedVoiceURIRef = useRef<string>(selectedVoiceURI);
+  const resolvedSceneAudioRef = useRef<SceneAudioMap>({});
   speechRateRef.current = speechRate;
   mutedRef.current = muted;
+  selectedVoiceURIRef.current = selectedVoiceURI;
 
   // Load published AI-generated lessons from Firestore when not in preview mode
   useEffect(() => {
@@ -145,12 +166,38 @@ export function VideoStudioPlayerView({
     );
   }, [previewLesson, allLessons, filteredLessons, selectedLessonId]);
 
+  const resolvedSceneAudio = useMemo<SceneAudioMap>(
+    () => ({
+      ...(activeLesson.sceneAudio ?? {}),
+      ...indexedSceneAudio,
+    }),
+    [activeLesson.sceneAudio, indexedSceneAudio]
+  );
+  resolvedSceneAudioRef.current = resolvedSceneAudio;
+
+  // Load any Prof. Khalid custom audio recordings saved in IndexedDB for this lesson
+  useEffect(() => {
+    let active = true;
+    void loadLessonSceneAudioMap(activeLesson.id)
+      .then((map) => {
+        if (active) setIndexedSceneAudio(map);
+      })
+      .catch(() => {
+        if (active) setIndexedSceneAudio({});
+      });
+    return () => {
+      active = false;
+    };
+  }, [activeLesson.id]);
+
   const clearPlaybackHandles = useCallback(() => {
     runIdRef.current += 1;
     if (timerRef.current !== null) {
       window.clearTimeout(timerRef.current);
       timerRef.current = null;
     }
+    activeUtteranceRef.current = null;
+    setPlayingCustomAudio(false);
     stopGermanSpeech();
   }, []);
 
@@ -180,16 +227,80 @@ export function VideoStudioPlayerView({
       const speakStep = (sIdx: number, stIdx: number) => {
         if (runIdRef.current !== myRunId) return;
 
+        const sceneMeta = VIDEO_SCENE_META[sIdx];
         const steps = buildSceneNarrationSteps(lesson, sIdx, speechRateRef.current);
+
+        // If Prof. Khalid uploaded/recorded custom audio for this scene, play it instead of TTS
+        const customAudioForScene =
+          stIdx === 0 && !mutedRef.current && sceneMeta
+            ? resolvedSceneAudioRef.current[sceneMeta.type] || lesson.sceneAudio?.[sceneMeta.type]
+            : undefined;
+
+        if (customAudioForScene) {
+          setSceneIndex(sIdx);
+          setStepIndex(0);
+          setPlayingCustomAudio(true);
+          setActiveSpokenText(`🎙️ Prof. Khalid erklärt: ${sceneMeta.labelDe}`);
+
+          const finishCustomScene = () => {
+            if (runIdRef.current !== myRunId) return;
+            setPlayingCustomAudio(false);
+            if (sIdx >= VIDEO_SCENE_META.length - 1) {
+              setIsPlaying(false);
+              setActiveSpokenText('');
+              return;
+            }
+            const nextScene = sIdx + 1;
+            setSceneIndex(nextScene);
+            setStepIndex(0);
+            timerRef.current = window.setTimeout(() => {
+              speakStep(nextScene, 0);
+            }, 520);
+          };
+
+          const played = playCustomSceneAudio(customAudioForScene, {
+            playbackRate: speechRateRef.current === SLOW_GERMAN_SPEECH_RATE ? 0.85 : 1.0,
+            onEnd: ({ errored }) => {
+              if (runIdRef.current !== myRunId) return;
+              if (errored) {
+                setPlayingCustomAudio(false);
+                // Fall back seamlessly to German TTS if the audio clip failed to decode
+                timerRef.current = window.setTimeout(() => {
+                  if (runIdRef.current === myRunId) {
+                    const fallbackSteps = buildSceneNarrationSteps(lesson, sIdx, speechRateRef.current);
+                    if (fallbackSteps.length > 0) {
+                      speakTtsStep(sIdx, 0, fallbackSteps);
+                    }
+                  }
+                }, 120);
+                return;
+              }
+              finishCustomScene();
+            },
+          });
+
+          if (played) return;
+          setPlayingCustomAudio(false);
+        }
+
+        speakTtsStep(sIdx, stIdx, steps);
+      };
+
+      const speakTtsStep = (
+        sIdx: number,
+        stIdx: number,
+        steps: ReturnType<typeof buildSceneNarrationSteps>
+      ) => {
+        if (runIdRef.current !== myRunId) return;
+
         if (stIdx >= steps.length) {
-          // Move to next scene unless we reached Scene 4 (Quiz), where playback pauses for student interaction
           if (sIdx < VIDEO_SCENE_META.length - 1) {
             const nextScene = sIdx + 1;
             setSceneIndex(nextScene);
             setStepIndex(0);
             timerRef.current = window.setTimeout(() => {
               speakStep(nextScene, 0);
-            }, 550);
+            }, 520);
           } else {
             setIsPlaying(false);
             setActiveSpokenText('');
@@ -200,6 +311,7 @@ export function VideoStudioPlayerView({
         const currentStep = steps[stIdx];
         setSceneIndex(sIdx);
         setStepIndex(stIdx);
+        setPlayingCustomAudio(false);
         setActiveSpokenText(currentStep.textDe);
 
         const advance = () => {
@@ -219,45 +331,53 @@ export function VideoStudioPlayerView({
           }, 420);
         };
 
-        const canUseSpeech =
-          !mutedRef.current &&
-          typeof window !== 'undefined' &&
-          'speechSynthesis' in window &&
-          typeof SpeechSynthesisUtterance !== 'undefined';
-
-        if (!canUseSpeech) {
+        if (mutedRef.current) {
+          stopGermanSpeech();
           timerRef.current = window.setTimeout(advance, currentStep.fallbackDurationMs);
           return;
         }
 
-        try {
-          window.speechSynthesis.cancel();
-          const utterance = new SpeechSynthesisUtterance(currentStep.textDe);
-          utterance.lang = 'de-DE';
-          utterance.rate = speechRateRef.current;
-          utterance.pitch = 1.0;
-          const voice = selectGermanVoice();
-          if (voice) utterance.voice = voice;
+        let settled = false;
+        const startedAt = Date.now();
 
-          let settled = false;
-          const finishOnce = () => {
-            if (settled) return;
+        const scheduleFallback = () => {
+          if (settled || runIdRef.current !== myRunId) return;
+          settled = true;
+          if (timerRef.current !== null) {
+            window.clearTimeout(timerRef.current);
+            timerRef.current = null;
+          }
+          const remaining = Math.max(1000, currentStep.fallbackDurationMs - (Date.now() - startedAt));
+          timerRef.current = window.setTimeout(advance, remaining);
+        };
+
+        // Safety watchdog in case a browser/headless engine never fires onend
+        timerRef.current = window.setTimeout(() => {
+          if (settled || runIdRef.current !== myRunId) return;
+          settled = true;
+          advance();
+        }, Math.max(currentStep.fallbackDurationMs + 3000, 5200));
+
+        const started = speakGermanText(currentStep.textDe, {
+          rate: speechRateRef.current,
+          voiceURI: selectedVoiceURIRef.current || null,
+          onUtteranceCreated: (utterance) => {
+            activeUtteranceRef.current = utterance;
+          },
+          onEnd: ({ elapsedMs, errored }) => {
+            activeUtteranceRef.current = null;
+            if (settled || runIdRef.current !== myRunId) return;
+            if (errored || elapsedMs < 450) {
+              scheduleFallback();
+              return;
+            }
             settled = true;
             advance();
-          };
+          },
+        });
 
-          utterance.onend = finishOnce;
-          utterance.onerror = finishOnce;
-
-          // Safety watchdog in case a browser/headless engine never fires onend
-          timerRef.current = window.setTimeout(
-            finishOnce,
-            Math.max(currentStep.fallbackDurationMs + 2800, 4800)
-          );
-
-          window.speechSynthesis.speak(utterance);
-        } catch {
-          timerRef.current = window.setTimeout(advance, currentStep.fallbackDurationMs);
+        if (!started) {
+          scheduleFallback();
         }
       };
 
@@ -303,6 +423,14 @@ export function VideoStudioPlayerView({
     }
   };
 
+  const handleChangeVoice = (nextVoiceURI: string) => {
+    selectVoiceURI(nextVoiceURI);
+    selectedVoiceURIRef.current = nextVoiceURI;
+    if (isPlaying) {
+      playFromPoint(activeLesson, sceneIndex, stepIndex);
+    }
+  };
+
   const handleToggleMute = () => {
     const nextMuted = !muted;
     setMuted(nextMuted);
@@ -310,7 +438,7 @@ export function VideoStudioPlayerView({
     if (isPlaying) {
       playFromPoint(activeLesson, sceneIndex, stepIndex);
     } else if (nextMuted) {
-      stopGermanSpeech();
+      clearPlaybackHandles();
     }
   };
 
@@ -319,10 +447,18 @@ export function VideoStudioPlayerView({
       clearPlaybackHandles();
       setIsPlaying(false);
     }
+    if (mutedRef.current) return;
     setActiveSpokenText(textDe);
     speakGermanText(textDe, {
-      rate: speechRate,
-      onEnd: () => setActiveSpokenText(''),
+      rate: speechRateRef.current,
+      voiceURI: selectedVoiceURIRef.current || null,
+      onUtteranceCreated: (utterance) => {
+        activeUtteranceRef.current = utterance;
+      },
+      onEnd: () => {
+        activeUtteranceRef.current = null;
+        setActiveSpokenText('');
+      },
     });
   };
 
@@ -365,7 +501,7 @@ export function VideoStudioPlayerView({
                 Interaktive Video-Lektionen (A1–B2)
               </h2>
               <p className="text-xs sm:text-sm text-slate-600">
-                Animierte Erklärvideos mit deutscher Sprachausgabe (1.0x &amp; 0.75x zum Nachsprechen),
+                Animierte Erklärvideos mit natürlicher deutscher Sprachausgabe (0.95x &amp; 0.8x zum Nachsprechen),
                 Prüfungs-Tipps und Abschluss-Quiz – direkt im Browser.
               </p>
               <p dir="rtl" lang="ar" className="text-xs sm:text-sm font-medium text-slate-600">
@@ -525,7 +661,7 @@ export function VideoStudioPlayerView({
               </button>
             </div>
 
-            {/* Speech Speed Toggle: 1.0x Normal / 0.75x Langsam */}
+            {/* Speech Speed Toggle: 0.95x Normal / 0.8x Langsam */}
             <div
               role="group"
               aria-label="Sprechgeschwindigkeit wählen"
@@ -533,29 +669,45 @@ export function VideoStudioPlayerView({
             >
               <button
                 type="button"
-                data-testid="video-speed-1"
-                onClick={() => handleChangeSpeechRate(1.0)}
+                data-testid="video-speed-095"
+                onClick={() => handleChangeSpeechRate(DEFAULT_GERMAN_SPEECH_RATE)}
                 className={`rounded-md px-2.5 py-1 font-bold transition cursor-pointer ${
-                  speechRate === 1.0
+                  speechRate === DEFAULT_GERMAN_SPEECH_RATE
                     ? 'bg-emerald-600 text-white shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                1.0x Normal
+                0.95x Normal
               </button>
               <button
                 type="button"
-                data-testid="video-speed-075"
-                onClick={() => handleChangeSpeechRate(0.75)}
+                data-testid="video-speed-08"
+                onClick={() => handleChangeSpeechRate(SLOW_GERMAN_SPEECH_RATE)}
                 className={`rounded-md px-2.5 py-1 font-bold transition cursor-pointer ${
-                  speechRate === 0.75
+                  speechRate === SLOW_GERMAN_SPEECH_RATE
                     ? 'bg-[#FBBF24] text-[#0B1426] shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                0.75x Langsam
+                0.8x Langsam
               </button>
             </div>
+
+            {germanVoices.length > 1 && (
+              <select
+                aria-label="Deutsche Stimme wählen"
+                data-testid="video-voice-select"
+                value={selectedVoiceURI}
+                onChange={(e) => handleChangeVoice(e.target.value)}
+                className="max-w-[210px] truncate rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-800 shadow-xs focus:border-[#0B1426] focus:outline-none cursor-pointer"
+              >
+                {germanVoices.map((voice) => (
+                  <option key={voice.voiceURI} value={voice.voiceURI}>
+                    {formatVoiceLabel(voice)}
+                  </option>
+                ))}
+              </select>
+            )}
           </div>
         </div>
 
@@ -585,10 +737,14 @@ export function VideoStudioPlayerView({
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
-              {isPlaying && (
+              {isPlaying && !muted && (
                 <span className="inline-flex items-center gap-1.5 rounded-md bg-emerald-500/20 border border-emerald-400/40 px-2 py-0.5 text-[11px] font-bold text-emerald-200">
                   <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-                  <span>de-DE · {speechRate === 0.75 ? '0.75x' : '1.0x'}</span>
+                  <span>
+                    {playingCustomAudio
+                      ? '🎙️ Prof. Khalid Audio'
+                      : `de-DE · ${speechRate === SLOW_GERMAN_SPEECH_RATE ? '0.8x' : '0.95x'}`}
+                  </span>
                 </span>
               )}
               <span className="rounded-md bg-white/10 px-2.5 py-0.5 font-mono text-[11px] font-bold text-[#FBBF24]">
@@ -968,22 +1124,22 @@ export function VideoStudioPlayerView({
                 type="button"
                 data-testid="video-mute-btn"
                 onClick={handleToggleMute}
-                aria-label={muted ? 'Ton einschalten' : 'Ton stummschalten'}
+                aria-label={muted ? 'Ton einschalten' : 'Ton ausschalten'}
                 className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition cursor-pointer ${
                   muted
                     ? 'border-rose-300 bg-rose-50 text-rose-800'
-                    : 'border-slate-300 bg-white text-slate-800 hover:bg-slate-100'
+                    : 'border-emerald-300 bg-emerald-50 text-emerald-900 hover:bg-emerald-100'
                 }`}
               >
                 {muted ? (
                   <>
                     <VolumeX className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Stumm</span>
+                    <span>Ton Aus</span>
                   </>
                 ) : (
                   <>
                     <Volume2 className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
-                    <span>Stimme DE</span>
+                    <span>Ton An</span>
                   </>
                 )}
               </button>

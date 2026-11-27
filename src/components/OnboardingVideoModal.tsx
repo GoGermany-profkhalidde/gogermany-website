@@ -19,6 +19,10 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  DEFAULT_GERMAN_SPEECH_RATE,
+  SLOW_GERMAN_SPEECH_RATE,
+} from '../utils/germanVoiceSelection';
+import {
   clampOnboardingStep,
   computeOnboardingProgressPercent,
   estimateOnboardingSpeechDurationMs,
@@ -29,7 +33,11 @@ import {
   type OnboardingStepIconKey,
 } from '../utils/onboardingVideoLogic';
 import { BrandLogo, LOGO_SRC } from './BrandLogo';
-import { selectGermanVoice, stopGermanSpeech } from './learningCenter/LearningCenterSpeech';
+import {
+  speakGermanText,
+  stopGermanSpeech,
+  useGermanVoices,
+} from './learningCenter/LearningCenterSpeech';
 
 interface OnboardingVideoModalProps {
   isOpen: boolean;
@@ -62,16 +70,22 @@ function renderStepIcon(icon: OnboardingStepIconKey) {
 export function OnboardingVideoModal({ isOpen, onClose }: OnboardingVideoModalProps) {
   const [stepIndex, setStepIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
-  const [speechRate, setSpeechRate] = useState<1.0 | 0.75>(1.0);
+  const [speechRate, setSpeechRate] = useState<0.95 | 0.8>(DEFAULT_GERMAN_SPEECH_RATE);
   const [muted, setMuted] = useState(false);
   const [completed, setCompleted] = useState(false);
 
+  const { germanVoices, selectedVoiceURI, selectVoiceURI, formatVoiceLabel } = useGermanVoices();
+
+  // Store active utterance & playback handles in refs so React re-renders never double-speak
   const runIdRef = useRef(0);
   const timerRef = useRef<number | null>(null);
-  const speechRateRef = useRef<1.0 | 0.75>(speechRate);
+  const activeUtteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
+  const speechRateRef = useRef<0.95 | 0.8>(speechRate);
   const mutedRef = useRef<boolean>(muted);
+  const selectedVoiceURIRef = useRef<string>(selectedVoiceURI);
   speechRateRef.current = speechRate;
   mutedRef.current = muted;
+  selectedVoiceURIRef.current = selectedVoiceURI;
 
   const clearPlayback = useCallback(() => {
     runIdRef.current += 1;
@@ -79,6 +93,7 @@ export function OnboardingVideoModal({ isOpen, onClose }: OnboardingVideoModalPr
       window.clearTimeout(timerRef.current);
       timerRef.current = null;
     }
+    activeUtteranceRef.current = null;
     stopGermanSpeech();
   }, []);
 
@@ -122,64 +137,54 @@ export function OnboardingVideoModal({ isOpen, onClose }: OnboardingVideoModalPr
           speechRateRef.current
         );
 
-        const canUseSpeech =
-          !mutedRef.current &&
-          typeof window !== 'undefined' &&
-          'speechSynthesis' in window &&
-          typeof SpeechSynthesisUtterance !== 'undefined';
-
-        if (!canUseSpeech) {
+        if (mutedRef.current) {
+          stopGermanSpeech();
           timerRef.current = window.setTimeout(advance, fallbackDurationMs);
           return;
         }
 
-        try {
-          window.speechSynthesis.cancel();
-          const utterance = new SpeechSynthesisUtterance(step.narrationDe);
-          utterance.lang = 'de-DE';
-          utterance.rate = speechRateRef.current;
-          utterance.pitch = 1.0;
-          const voice = selectGermanVoice();
-          if (voice) utterance.voice = voice;
+        let settled = false;
+        const startedAt = Date.now();
 
-          let settled = false;
-          const startedAt = Date.now();
-          const scheduleFallbackAdvance = () => {
-            if (settled) return;
-            settled = true;
-            if (timerRef.current !== null) {
-              window.clearTimeout(timerRef.current);
-              timerRef.current = null;
-            }
-            const elapsed = Date.now() - startedAt;
-            const remaining = Math.max(1200, fallbackDurationMs - elapsed);
-            timerRef.current = window.setTimeout(advance, remaining);
-          };
+        const scheduleFallback = () => {
+          if (settled || runIdRef.current !== myRunId) return;
+          settled = true;
+          if (timerRef.current !== null) {
+            window.clearTimeout(timerRef.current);
+            timerRef.current = null;
+          }
+          const remaining = Math.max(1200, fallbackDurationMs - (Date.now() - startedAt));
+          timerRef.current = window.setTimeout(advance, remaining);
+        };
 
-          const handleSpeechEnd = () => {
-            if (settled) return;
-            // If a headless/voiceless engine ends immediately (< 600ms), hold the slide for natural reading time
-            if (Date.now() - startedAt < 600) {
-              scheduleFallbackAdvance();
+        // Safety watchdog so headless browsers / muted OS engines never hang
+        timerRef.current = window.setTimeout(() => {
+          if (settled || runIdRef.current !== myRunId) return;
+          settled = true;
+          advance();
+        }, Math.max(fallbackDurationMs + 3200, 6000));
+
+        const started = speakGermanText(step.narrationDe, {
+          rate: speechRateRef.current,
+          voiceURI: selectedVoiceURIRef.current || null,
+          onUtteranceCreated: (utterance) => {
+            activeUtteranceRef.current = utterance;
+          },
+          onEnd: ({ elapsedMs, errored }) => {
+            activeUtteranceRef.current = null;
+            if (settled || runIdRef.current !== myRunId) return;
+            // If engine errored or finished in <600ms (no system voice), keep slide readable
+            if (errored || elapsedMs < 600) {
+              scheduleFallback();
               return;
             }
             settled = true;
             advance();
-          };
+          },
+        });
 
-          utterance.onend = handleSpeechEnd;
-          utterance.onerror = scheduleFallbackAdvance;
-
-          // Safety watchdog so headless browsers / muted OS engines never hang
-          timerRef.current = window.setTimeout(() => {
-            if (settled) return;
-            settled = true;
-            advance();
-          }, Math.max(fallbackDurationMs + 2800, 5600));
-
-          window.speechSynthesis.speak(utterance);
-        } catch {
-          timerRef.current = window.setTimeout(advance, fallbackDurationMs);
+        if (!started) {
+          scheduleFallback();
         }
       };
 
@@ -188,7 +193,7 @@ export function OnboardingVideoModal({ isOpen, onClose }: OnboardingVideoModalPr
     [clearPlayback]
   );
 
-  // Start playing automatically when modal opens; clean up on close/unmount
+  // Start playing automatically when modal opens; strictly cancel speech on close/unmount
   useEffect(() => {
     if (!isOpen) {
       clearPlayback();
@@ -258,9 +263,17 @@ export function OnboardingVideoModal({ isOpen, onClose }: OnboardingVideoModalPr
     }
   };
 
-  const handleChangeSpeed = (nextRate: 1.0 | 0.75) => {
+  const handleChangeSpeed = (nextRate: 0.95 | 0.8) => {
     setSpeechRate(nextRate);
     speechRateRef.current = nextRate;
+    if (isPlaying) {
+      playFromStep(stepIndex);
+    }
+  };
+
+  const handleChangeVoice = (nextVoiceURI: string) => {
+    selectVoiceURI(nextVoiceURI);
+    selectedVoiceURIRef.current = nextVoiceURI;
     if (isPlaying) {
       playFromStep(stepIndex);
     }
@@ -273,7 +286,7 @@ export function OnboardingVideoModal({ isOpen, onClose }: OnboardingVideoModalPr
     if (isPlaying) {
       playFromStep(stepIndex);
     } else if (nextMuted) {
-      stopGermanSpeech();
+      clearPlayback();
     }
   };
 
@@ -341,10 +354,10 @@ export function OnboardingVideoModal({ isOpen, onClose }: OnboardingVideoModalPr
               </div>
 
               <div className="flex items-center gap-2">
-                {isPlaying && (
+                {isPlaying && !muted && (
                   <span className="inline-flex items-center gap-1.5 rounded-md border border-emerald-400/40 bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-bold text-emerald-200">
                     <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-                    <span>de-DE · {speechRate === 0.75 ? '0.75x' : '1.0x'}</span>
+                    <span>de-DE · {speechRate === SLOW_GERMAN_SPEECH_RATE ? '0.8x' : '0.95x'}</span>
                   </span>
                 )}
                 <span
@@ -365,43 +378,43 @@ export function OnboardingVideoModal({ isOpen, onClose }: OnboardingVideoModalPr
                 transition={{ duration: 0.2 }}
                 className="space-y-4"
               >
-                  <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+                <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+                  <div
+                    className={`inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br ${currentStep.accentGradient} shadow-lg`}
+                  >
+                    {renderStepIcon(currentStep.icon)}
+                  </div>
+                  <div className="space-y-1">
+                    <p className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#FBBF24]">
+                      GoGermany Plattform-Tour
+                    </p>
+                    <h3 className="font-display text-xl sm:text-2xl font-extrabold leading-tight text-white">
+                      {currentStep.titleDe}
+                    </h3>
+                  </div>
+                </div>
+
+                {/* German Narration Box */}
+                <div className="rounded-xl border border-[#FBBF24]/35 bg-white/[0.07] px-4 py-3.5 text-sm sm:text-base font-semibold leading-relaxed text-white shadow-inner">
+                  {currentStep.narrationDe}
+                </div>
+
+                {/* Visual Highlights */}
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                  {currentStep.highlightsDe.map((item, idx) => (
                     <div
-                      className={`inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br ${currentStep.accentGradient} shadow-lg`}
+                      key={idx}
+                      className="flex items-start gap-2 rounded-xl border border-white/10 bg-[#081224]/60 px-3 py-2 text-xs font-medium text-slate-200"
                     >
-                      {renderStepIcon(currentStep.icon)}
+                      <CheckCircle2
+                        className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#FBBF24]"
+                        aria-hidden="true"
+                      />
+                      <span>{item}</span>
                     </div>
-                    <div className="space-y-1">
-                      <p className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#FBBF24]">
-                        GoGermany Plattform-Tour
-                      </p>
-                      <h3 className="font-display text-xl sm:text-2xl font-extrabold leading-tight text-white">
-                        {currentStep.titleDe}
-                      </h3>
-                    </div>
-                  </div>
-
-                  {/* German Narration Box */}
-                  <div className="rounded-xl border border-[#FBBF24]/35 bg-white/[0.07] px-4 py-3.5 text-sm sm:text-base font-semibold leading-relaxed text-white shadow-inner">
-                    {currentStep.narrationDe}
-                  </div>
-
-                  {/* Visual Highlights */}
-                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                    {currentStep.highlightsDe.map((item, idx) => (
-                      <div
-                        key={idx}
-                        className="flex items-start gap-2 rounded-xl border border-white/10 bg-[#081224]/60 px-3 py-2 text-xs font-medium text-slate-200"
-                      >
-                        <CheckCircle2
-                          className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#FBBF24]"
-                          aria-hidden="true"
-                        />
-                        <span>{item}</span>
-                      </div>
-                    ))}
-                  </div>
-                </motion.div>
+                  ))}
+                </div>
+              </motion.div>
             </div>
 
             {/* Stage Progress Bar */}
@@ -476,22 +489,22 @@ export function OnboardingVideoModal({ isOpen, onClose }: OnboardingVideoModalPr
                   type="button"
                   data-testid="onboarding-mute-btn"
                   onClick={handleToggleMute}
-                  aria-label={muted ? 'Ton einschalten' : 'Ton stummschalten'}
+                  aria-label={muted ? 'Ton einschalten' : 'Ton ausschalten'}
                   className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition cursor-pointer ${
                     muted
                       ? 'border-rose-400/50 bg-rose-500/20 text-rose-200'
-                      : 'border-white/15 bg-white/5 text-slate-100 hover:bg-white/10'
+                      : 'border-emerald-400/40 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25'
                   }`}
                 >
                   {muted ? (
                     <>
                       <VolumeX className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Stumm</span>
+                      <span>Ton Aus</span>
                     </>
                   ) : (
                     <>
                       <Volume2 className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
-                      <span>Stimme DE</span>
+                      <span>Ton An</span>
                     </>
                   )}
                 </button>
@@ -503,29 +516,45 @@ export function OnboardingVideoModal({ isOpen, onClose }: OnboardingVideoModalPr
                 >
                   <button
                     type="button"
-                    data-testid="onboarding-speed-1"
-                    onClick={() => handleChangeSpeed(1.0)}
+                    data-testid="onboarding-speed-095"
+                    onClick={() => handleChangeSpeed(DEFAULT_GERMAN_SPEECH_RATE)}
                     className={`rounded-lg px-2.5 py-1.5 font-bold transition cursor-pointer ${
-                      speechRate === 1.0
+                      speechRate === DEFAULT_GERMAN_SPEECH_RATE
                         ? 'bg-emerald-600 text-white'
                         : 'text-slate-300 hover:text-white'
                     }`}
                   >
-                    1.0x
+                    0.95x
                   </button>
                   <button
                     type="button"
-                    data-testid="onboarding-speed-075"
-                    onClick={() => handleChangeSpeed(0.75)}
+                    data-testid="onboarding-speed-08"
+                    onClick={() => handleChangeSpeed(SLOW_GERMAN_SPEECH_RATE)}
                     className={`rounded-lg px-2.5 py-1.5 font-bold transition cursor-pointer ${
-                      speechRate === 0.75
+                      speechRate === SLOW_GERMAN_SPEECH_RATE
                         ? 'bg-[#FBBF24] text-[#0B1426]'
                         : 'text-slate-300 hover:text-white'
                     }`}
                   >
-                    0.75x
+                    0.8x
                   </button>
                 </div>
+
+                {germanVoices.length > 1 && (
+                  <select
+                    aria-label="Deutsche Stimme wählen"
+                    data-testid="onboarding-voice-select"
+                    value={selectedVoiceURI}
+                    onChange={(e) => handleChangeVoice(e.target.value)}
+                    className="max-w-[190px] truncate rounded-xl border border-white/15 bg-[#0F1E3A] px-2.5 py-2 text-[11px] font-bold text-slate-100 focus:border-[#FBBF24] focus:outline-none cursor-pointer"
+                  >
+                    {germanVoices.map((voice) => (
+                      <option key={voice.voiceURI} value={voice.voiceURI}>
+                        {formatVoiceLabel(voice)}
+                      </option>
+                    ))}
+                  </select>
+                )}
               </div>
 
               <div className="flex items-center gap-2">

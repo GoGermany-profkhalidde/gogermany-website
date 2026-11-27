@@ -131,9 +131,9 @@ export function isFinalOnboardingStep(stepIndex: number): boolean {
 
 export function estimateOnboardingSpeechDurationMs(
   textDe: string,
-  speechRate: 1.0 | 0.75 = 1.0
+  speechRate: 0.95 | 0.8 = 0.95
 ): number {
   const words = textDe.trim().split(/\s+/).filter(Boolean).length;
-  const baseMs = Math.max(3600, words * 430 + 1200);
-  return Math.round(speechRate === 0.75 ? baseMs * 1.3 : baseMs);
+  const baseMs = Math.max(3600, words * 440 + 1200);
+  return Math.round(speechRate === 0.8 ? baseMs * 1.25 : baseMs);
 }

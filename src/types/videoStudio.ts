@@ -2,7 +2,7 @@ export type VideoLessonLevel = 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2';
 
 export type VideoAspectRatio = '16:9' | '9:16';
 
-export type VideoSpeechRate = 1.0 | 0.75;
+export type VideoSpeechRate = 0.95 | 0.8;
 
 export type VideoSceneType = 'intro' | 'grammar' | 'examples' | 'exam-tip' | 'quiz';
 
@@ -74,6 +74,8 @@ export interface VideoStudioLesson {
   examples: VideoExamplesScene;
   examTip: VideoExamTipScene;
   quiz: VideoQuizQuestion;
+  /** Optional custom Prof. Khalid voice recording/upload (data URL) per scene */
+  sceneAudio?: Partial<Record<VideoSceneType, string>>;
   createdAt?: string;
   updatedAt?: string;
 }

@@ -31,10 +31,10 @@ const VALID_HIGHLIGHT_COLORS: VideoHighlightColor[] = ['gold', 'emerald', 'sky',
  * Estimate natural reading duration in milliseconds for fallback playback when
  * Web Speech API is muted or unavailable.
  */
-export function estimateGermanSpeechMs(textDe: string, rate: VideoSpeechRate = 1.0): number {
+export function estimateGermanSpeechMs(textDe: string, rate: VideoSpeechRate = 0.95): number {
   const words = textDe.trim().split(/\s+/).filter(Boolean).length;
   const baseMs = Math.max(2200, Math.round(words * 460 + 900));
-  return Math.round(baseMs / (rate === 0.75 ? 0.75 : 1.0));
+  return Math.round(baseMs / (rate === 0.8 ? 0.8 : 0.95));
 }
 
 /**
@@ -43,7 +43,7 @@ export function estimateGermanSpeechMs(textDe: string, rate: VideoSpeechRate = 1
 export function buildSceneNarrationSteps(
   lesson: VideoStudioLesson,
   sceneIndex: number,
-  rate: VideoSpeechRate = 1.0
+  rate: VideoSpeechRate = 0.95
 ): VideoNarrationStep[] {
   const clampedScene = Math.max(0, Math.min(VIDEO_SCENE_META.length - 1, sceneIndex));
   const meta = VIDEO_SCENE_META[clampedScene];
@@ -384,9 +384,26 @@ export function validateAndNormalizeVideoLesson(
       explanationDe: cleanStr(rawQuiz.explanationDe, 'Sehr gut! Diese Lösung entspricht genau der Regel.', 320),
       explanationAr: cleanStr(rawQuiz.explanationAr, 'أحسنت! هذه الإجابة تطبق القاعدة بالشكل الصحيح.', 360),
     },
+    sceneAudio: sanitizeSceneAudioMap(raw.sceneAudio),
     createdAt: typeof raw.createdAt === 'string' ? raw.createdAt : undefined,
     updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : undefined,
   };
+}
+
+function sanitizeSceneAudioMap(raw: unknown): Partial<Record<VideoSceneType, string>> | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const src = raw as Record<string, unknown>;
+  const validKeys: VideoSceneType[] = ['intro', 'grammar', 'examples', 'exam-tip', 'quiz'];
+  const cleaned: Partial<Record<VideoSceneType, string>> = {};
+  let hasAny = false;
+  for (const key of validKeys) {
+    const val = src[key];
+    if (typeof val === 'string' && (val.startsWith('data:audio/') || val.startsWith('https://'))) {
+      cleaned[key] = val;
+      hasAny = true;
+    }
+  }
+  return hasAny ? cleaned : undefined;
 }
 
 export interface VideoBuilderSentenceInput {
@@ -423,6 +440,7 @@ export interface VideoBuilderFormInput {
   quizCorrectIndex: number;
   quizExplanationDe: string;
   quizExplanationAr: string;
+  sceneAudio?: Partial<Record<VideoSceneType, string>>;
   published?: boolean;
 }
 
@@ -571,6 +589,7 @@ export function buildCustomVideoLessonFromForm(
         explanationAr:
           form.quizExplanationAr.trim() || 'ممتاز! هذه الإجابة تطبق القاعدة بالشكل الصحيح.',
       },
+      sceneAudio: form.sceneAudio,
     },
     { id, level: form.level, source: 'ai-generated', published: form.published ?? true }
   );

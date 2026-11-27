@@ -76,8 +76,8 @@ test('step clamping, progress percent, final step detection, speech duration, an
   assert.equal(isFinalOnboardingStep(3), false);
   assert.equal(isFinalOnboardingStep(4), true);
 
-  const normalMs = estimateOnboardingSpeechDurationMs(ONBOARDING_VIDEO_STEPS[0].narrationDe, 1.0);
-  const slowMs = estimateOnboardingSpeechDurationMs(ONBOARDING_VIDEO_STEPS[0].narrationDe, 0.75);
+  const normalMs = estimateOnboardingSpeechDurationMs(ONBOARDING_VIDEO_STEPS[0].narrationDe, 0.95);
+  const slowMs = estimateOnboardingSpeechDurationMs(ONBOARDING_VIDEO_STEPS[0].narrationDe, 0.8);
   assert.ok(slowMs > normalMs);
 
   assert.equal(ONBOARDING_WHATSAPP_NUMBER, '+212607949632');

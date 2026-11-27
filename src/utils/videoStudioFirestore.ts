@@ -11,6 +11,10 @@ import {
 } from 'firebase/firestore';
 import { auth, db, handleFirestoreError, OperationType } from '../firebase';
 import type { VideoLessonLevel, VideoStudioLesson } from '../types/videoStudio';
+import {
+  deleteLessonSceneAudioMap,
+  saveLessonSceneAudioMap,
+} from './videoSceneAudioStore';
 import { validateAndNormalizeVideoLesson } from './videoStudioLogic';
 
 const VIDEO_STUDIO_COLLECTION = 'video_studio_lessons';
@@ -100,9 +104,25 @@ function saveLocalCustomVideoLessons(lessons: VideoStudioLesson[]): void {
   }
 }
 
+function stripLargeAudioForLocalStorage(lesson: VideoStudioLesson): VideoStudioLesson {
+  if (!lesson.sceneAudio) return lesson;
+  const compact: NonNullable<VideoStudioLesson['sceneAudio']> = {};
+  let hasAny = false;
+  for (const [k, v] of Object.entries(lesson.sceneAudio)) {
+    if (typeof v === 'string' && v.length <= 24000) {
+      compact[k as keyof typeof compact] = v;
+      hasAny = true;
+    }
+  }
+  return { ...lesson, sceneAudio: hasAny ? compact : undefined };
+}
+
 export function upsertLocalCustomVideoLesson(lesson: VideoStudioLesson): void {
   const existing = loadLocalCustomVideoLessons();
-  const next = [lesson, ...existing.filter((item) => item.id !== lesson.id)];
+  const next = [
+    stripLargeAudioForLocalStorage(lesson),
+    ...existing.filter((item) => item.id !== lesson.id),
+  ];
   saveLocalCustomVideoLessons(next);
 }
 
@@ -179,6 +199,9 @@ export async function saveVideoStudioLessonToFirestore(
     updatedAt: nowIso,
   };
 
+  // Persist full custom Prof. Khalid scene audio in IndexedDB (supports multi-MB .mp3/.wav/mic clips)
+  await saveLessonSceneAudioMap(enriched.id, enriched.sceneAudio ?? {});
+
   // Always save locally immediately so the video is playable right away without any external server
   upsertLocalCustomVideoLesson(enriched);
 
@@ -187,13 +210,19 @@ export async function saveVideoStudioLessonToFirestore(
     return { lesson: enriched, savedToCloud: false };
   }
 
-  const payloadJson = JSON.stringify({
+  const basePayload = {
     intro: normalized.intro,
     grammar: normalized.grammar,
     examples: normalized.examples,
     examTip: normalized.examTip,
     quiz: normalized.quiz,
-  });
+  };
+  const payloadWithAudio = normalized.sceneAudio
+    ? JSON.stringify({ ...basePayload, sceneAudio: normalized.sceneAudio })
+    : JSON.stringify(basePayload);
+  // Respect Firestore rule limit (120,000 bytes) cleanly; large recordings stay in IndexedDB
+  const payloadJson =
+    payloadWithAudio.length <= 112000 ? payloadWithAudio : JSON.stringify(basePayload);
 
   const docRef = doc(db, VIDEO_STUDIO_COLLECTION, normalized.id);
   try {
@@ -263,6 +292,7 @@ export async function toggleVideoStudioLessonPublished(
 
 export async function deleteVideoStudioLessonFromFirestore(lessonId: string): Promise<void> {
   removeLocalCustomVideoLesson(lessonId);
+  await deleteLessonSceneAudioMap(lessonId);
   if (!auth.currentUser?.uid) return;
   const docRef = doc(db, VIDEO_STUDIO_COLLECTION, lessonId);
   try {
