@@ -1727,6 +1727,78 @@ service cloud.firestore {
 
       allow delete: if isDozent() && isValidId(lessonId);
     }
+
+    // Standalone Validation Blueprint for /dictation_exercises/{dictationId}
+    function isValidDictationExercise(data, dictationId) {
+      return data.keys().hasAll([
+          'id',
+          'level',
+          'titleDe',
+          'titleAr',
+          'published',
+          'payloadJson',
+          'createdByUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'level',
+          'titleDe',
+          'titleAr',
+          'published',
+          'payloadJson',
+          'createdByUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == dictationId
+        && data.level in ['A1', 'A2', 'B1', 'B2', 'C1', 'C2']
+        && data.titleDe is string
+        && data.titleDe.size() >= 2
+        && data.titleDe.size() <= 160
+        && data.titleAr is string
+        && data.titleAr.size() >= 2
+        && data.titleAr.size() <= 180
+        && data.published is bool
+        && data.payloadJson is string
+        && data.payloadJson.size() >= 20
+        && data.payloadJson.size() <= 120000
+        && isValidId(data.createdByUid)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /dictation_exercises/{dictationId} {
+      // Published custom dictations are readable by all learners; drafts only by allowlisted lecturers
+      allow get, list: if isDozent() || resource.data.published == true;
+
+      allow create: if isDozent()
+        && isValidId(dictationId)
+        && isValidDictationExercise(incoming(), dictationId)
+        && incoming().createdByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isDozent()
+        && isValidId(dictationId)
+        && isValidDictationExercise(incoming(), dictationId)
+        && incoming().id == existing().id
+        && incoming().createdByUid == existing().createdByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'level',
+          'titleDe',
+          'titleAr',
+          'published',
+          'payloadJson',
+          'updatedAt'
+        ]);
+
+      allow delete: if isDozent() && isValidId(dictationId);
+    }
   }
 }
 

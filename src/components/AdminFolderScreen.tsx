@@ -81,6 +81,7 @@ import { AdminDeutschlandPanel } from './admin/AdminDeutschlandPanel';
 import { AdminExamCenterPanel } from './admin/AdminExamCenterPanel';
 import { AdminLearningCenterPanel } from './admin/AdminLearningCenterPanel';
 import { AdminVideoStudioPanel } from './admin/AdminVideoStudioPanel';
+import { AdminDictationPanel } from './admin/AdminDictationPanel';
 import { AdminVipPanel } from './admin/AdminVipPanel';
 import { LiveMonitoringDashboard } from './admin/LiveMonitoringDashboard';
 
@@ -89,6 +90,7 @@ export type AdminFolderTab =
   | 'vip'
   | 'learning-center-cms'
   | 'video-studio'
+  | 'dictation'
   | 'exam-center'
   | 'deutschland-center'
   | 'lessons'
@@ -786,6 +788,18 @@ export function AdminFolderScreen({
             </button>
             <button
               type="button"
+              data-testid="admin-header-dictation-btn"
+              onClick={() => setActiveTab('dictation')}
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-2 text-xs font-extrabold transition-colors whitespace-nowrap sm:px-3 cursor-pointer ${
+                activeTab === 'dictation'
+                  ? 'border-[#FBBF24] bg-[#FBBF24] text-[#0B1426]'
+                  : 'border-teal-400/60 bg-teal-600 text-white hover:bg-teal-500 shadow-sm'
+              }`}
+            >
+              <span>✍️ Neues Diktat hinzufügen</span>
+            </button>
+            <button
+              type="button"
               onClick={handleExport}
               aria-label="Ordner exportieren"
               className="inline-flex items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-2.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20 whitespace-nowrap sm:px-3"
@@ -918,6 +932,20 @@ export function AdminFolderScreen({
                 }`}
               >
                 <span>🎬 Video-Lektion erstellen</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                data-testid="admin-tab-dictation"
+                aria-selected={activeTab === 'dictation'}
+                onClick={() => setActiveTab('dictation')}
+                className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-bold transition-colors whitespace-nowrap ${
+                  activeTab === 'dictation'
+                    ? 'bg-teal-700 text-white shadow-sm'
+                    : 'text-teal-800 hover:bg-teal-50 hover:text-teal-950'
+                }`}
+              >
+                <span>✍️ Neues Diktat hinzufügen</span>
               </button>
               <button
                 type="button"
@@ -1307,6 +1335,10 @@ export function AdminFolderScreen({
         ) : activeTab === 'video-studio' ? (
           <div className="mt-6">
             <AdminVideoStudioPanel legacyToken={token} />
+          </div>
+        ) : activeTab === 'dictation' ? (
+          <div className="mt-6">
+            <AdminDictationPanel />
           </div>
         ) : activeTab === 'exam-center' ? (
           <AdminExamCenterPanel legacyToken={token} adminEmail={adminEmail} />

@@ -75,6 +75,7 @@ import { ThematicLibraryView } from './ThematicLibraryView';
 import { VocabLibraryView } from './VocabLibraryView';
 import { InteractiveAcademyToolsView } from './InteractiveAcademyToolsView';
 import { VideoStudioPlayerView } from './VideoStudioPlayerView';
+import { DictationTrainerView } from './DictationTrainerView';
 
 interface LearningCenterScreenProps {
   initialLevel?: LearningCenterLevel;
@@ -110,7 +111,12 @@ interface LearningCenterScreenProps {
   onBackToGoGermany: () => void;
 }
 
-type ActivePanel = LearningCenterCategory | 'progress' | 'academy-tools' | 'video-studio';
+type ActivePanel =
+  | LearningCenterCategory
+  | 'progress'
+  | 'academy-tools'
+  | 'video-studio'
+  | 'dictation';
 
 const LEVEL_DESCRIPTIONS: Record<LearningCenterLevel, { de: string; ar: string }> = {
   A1: { de: 'Anfänger', ar: 'مبتدئ' },
@@ -269,7 +275,9 @@ export function LearningCenterScreen({
           ? 'Akademie-Werkzeuge'
           : activePanel === 'video-studio'
             ? 'Interaktive Video-Lektionen'
-            : catMeta?.labelDe ?? String(activePanel);
+            : activePanel === 'dictation'
+              ? 'Interaktives Diktat-Training'
+              : catMeta?.labelDe ?? String(activePanel);
     emitLiveActivity({
       kind: 'activity',
       page: `Deutsch-Lernzentrum · ${level} · ${topicLabel}`,
@@ -314,7 +322,8 @@ export function LearningCenterScreen({
     if (
       activePanel !== 'progress' &&
       activePanel !== 'academy-tools' &&
-      activePanel !== 'video-studio'
+      activePanel !== 'video-studio' &&
+      activePanel !== 'dictation'
     ) {
       onUpdatePreferences(nextLevel, activePanel);
     }
@@ -324,7 +333,12 @@ export function LearningCenterScreen({
     setActivePanel(cat);
     setHighlightedItemId(itemId ?? null);
     setMobileMenuOpen(false);
-    if (cat !== 'progress' && cat !== 'academy-tools' && cat !== 'video-studio') {
+    if (
+      cat !== 'progress' &&
+      cat !== 'academy-tools' &&
+      cat !== 'video-studio' &&
+      cat !== 'dictation'
+    ) {
       onUpdatePreferences(level, cat);
     }
   };
@@ -459,6 +473,20 @@ export function LearningCenterScreen({
               >
                 <Film className="h-3.5 w-3.5" aria-hidden="true" />
                 <span className="hidden md:inline">Video-Lektionen</span>
+              </button>
+
+              <button
+                type="button"
+                data-testid="lc-open-dictation-btn"
+                onClick={() => handleSelectCategory('dictation')}
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-bold transition whitespace-nowrap shrink-0 cursor-pointer ${
+                  activePanel === 'dictation'
+                    ? 'border-[#FBBF24] bg-[#FBBF24] text-[#0B1426]'
+                    : 'border-teal-400/50 bg-teal-500/15 text-teal-100 hover:border-[#FBBF24] hover:bg-teal-500/25'
+                }`}
+              >
+                <PenTool className="h-3.5 w-3.5" aria-hidden="true" />
+                <span className="hidden md:inline">Diktat-Training</span>
               </button>
 
               <button
@@ -662,6 +690,18 @@ export function LearningCenterScreen({
               </button>
               <button
                 type="button"
+                onClick={() => handleSelectCategory('dictation')}
+                className={`col-span-2 inline-flex items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-extrabold transition ${
+                  activePanel === 'dictation'
+                    ? 'border-[#FBBF24] bg-[#0B1426] text-[#FBBF24]'
+                    : 'border-teal-300 bg-teal-50 text-[#0B1426]'
+                }`}
+              >
+                <PenTool className="h-3.5 w-3.5 text-teal-700" aria-hidden="true" />
+                <span>✍️ Interaktives Diktat-Training (A1–B2)</span>
+              </button>
+              <button
+                type="button"
                 onClick={() => handleSelectCategory('academy-tools')}
                 className={`inline-flex items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-bold transition ${
                   activePanel === 'academy-tools'
@@ -802,6 +842,33 @@ export function LearningCenterScreen({
                     </span>
                     <span className="rounded bg-[#FBBF24] px-1.5 py-0.5 text-[9px] font-extrabold text-[#0B1426] shrink-0">
                       A1–B2
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="lc-sidebar-dictation-btn"
+                    onClick={() => handleSelectCategory('dictation')}
+                    className={`w-full rounded-xl px-2.5 py-2 text-left text-xs font-extrabold transition space-y-0.5 cursor-pointer ${
+                      activePanel === 'dictation'
+                        ? 'bg-[#C81E1E] text-white shadow-sm'
+                        : 'bg-teal-700 text-white hover:bg-teal-600'
+                    }`}
+                  >
+                    <span className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-2 min-w-0">
+                        <PenTool className="h-3.5 w-3.5 text-[#FBBF24] shrink-0" aria-hidden="true" />
+                        <span className="truncate">Interaktives Diktat-Training</span>
+                      </span>
+                      <span className="rounded bg-[#FBBF24] px-1.5 py-0.5 text-[9px] font-extrabold text-[#0B1426] shrink-0">
+                        A1–B2
+                      </span>
+                    </span>
+                    <span
+                      dir="rtl"
+                      lang="ar"
+                      className="block text-[10px] font-medium text-teal-100 text-right"
+                    >
+                      تدريب الإملاء التفاعلي مع التصحيح الفوري
                     </span>
                   </button>
                   <button
@@ -1004,6 +1071,10 @@ export function LearningCenterScreen({
 
               {activePanel === 'video-studio' && (
                 <VideoStudioPlayerView initialLevel={level} />
+              )}
+
+              {activePanel === 'dictation' && (
+                <DictationTrainerView initialLevel={level} />
               )}
 
               {activePanel === 'academy-tools' && (

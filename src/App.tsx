@@ -20,6 +20,7 @@ import { ContactAdminModal } from './components/contact/ContactAdminModal';
 import { FloatingWhatsAppButton } from './components/contact/FloatingWhatsAppButton';
 import { LearningCenterScreen } from './components/learningCenter/LearningCenterScreen';
 import { VideoStudioScreen } from './components/learningCenter/VideoStudioScreen';
+import { DictationTrainerScreen } from './components/learningCenter/DictationTrainerScreen';
 import { ExamCenterScreen } from './components/examCenter/ExamCenterScreen';
 import { DeutschlandCenterScreen } from './components/deutschland/DeutschlandCenterScreen';
 import { PronunciationTrainerScreen } from './components/pronunciation/PronunciationTrainerScreen';
@@ -167,6 +168,9 @@ type ViewState =
     }
   | {
       view: 'video-studio';
+    }
+  | {
+      view: 'dictation-trainer';
     }
   | {
       view: 'exam-center';
@@ -1331,6 +1335,11 @@ export default function App() {
     setRoute({ view: 'video-studio' });
   };
 
+  const handleOpenDictationTrainer = () => {
+    setLockedLevelNotice(null);
+    setRoute({ view: 'dictation-trainer' });
+  };
+
   const handleOpenPronunciationTrainer = (
     initialCategory?: PronunciationCategoryId | 'all'
   ) => {
@@ -1445,6 +1454,20 @@ export default function App() {
           onOpenLearningCenter={() => handleOpenLearningCenter()}
           onOpenAdminVideoStudio={
             isDozentUser ? () => setRoute({ view: 'admin', initialTab: 'video-studio' }) : undefined
+          }
+          onOpenVisitorDetails={handleOpenVisitorDetails}
+        />
+      )}
+
+      {/* Interaktives Diktat-Training (A1–B2) direkt von der Startseite erreichbar */}
+      {route.view === 'dictation-trainer' && (
+        <DictationTrainerScreen
+          visitorSummary={visitorSummary}
+          isAdmin={isDozentUser}
+          onBackHome={() => setRoute({ view: 'welcome' })}
+          onOpenLearningCenter={() => handleOpenLearningCenter()}
+          onOpenAdminDictation={
+            isDozentUser ? () => setRoute({ view: 'admin', initialTab: 'dictation' }) : undefined
           }
           onOpenVisitorDetails={handleOpenVisitorDetails}
         />
@@ -1759,6 +1782,7 @@ export default function App() {
           onOpenExamCenter={(lvl) => handleOpenExamCenter(lvl)}
           onOpenDeutschlandCenter={(sec) => handleOpenDeutschlandCenter(sec)}
           onOpenVideoStudio={handleOpenVideoStudio}
+          onOpenDictationTrainer={handleOpenDictationTrainer}
           onOpenPronunciationTrainer={() => handleOpenPronunciationTrainer()}
           onOpenVipPortal={handleOpenVipPortal}
           onOpenRegister={() => openAuthModal('register')}

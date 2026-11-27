@@ -58,6 +58,7 @@ interface WelcomeScreenProps {
   onOpenExamCenter?: (level?: LearningCenterLevel) => void;
   onOpenDeutschlandCenter?: (section?: DeutschlandSectionId) => void;
   onOpenVideoStudio?: () => void;
+  onOpenDictationTrainer?: () => void;
   onOpenPronunciationTrainer?: () => void;
   onOpenVipPortal?: () => void;
   onOpenRegister: () => void;
@@ -152,6 +153,7 @@ export function WelcomeScreen({
   onOpenExamCenter,
   onOpenDeutschlandCenter,
   onOpenVideoStudio,
+  onOpenDictationTrainer,
   onOpenPronunciationTrainer,
   onOpenVipPortal,
   onOpenRegister,
@@ -553,6 +555,31 @@ export function WelcomeScreen({
                           طريقة استخدام المنصة خطوة بخطوة
                         </span>
                       </span>
+                    </button>
+                  </div>
+                )}
+
+                {onOpenDictationTrainer && (
+                  <div className="w-full flex justify-center pt-0.5">
+                    <button
+                      type="button"
+                      data-testid="hero-open-dictation-trainer-btn"
+                      onClick={onOpenDictationTrainer}
+                      className="inline-flex items-center gap-3 rounded-xl border border-teal-300/60 bg-gradient-to-r from-teal-700 via-emerald-700 to-teal-800 px-5 py-2.5 text-left text-white shadow-[0_10px_28px_rgba(13,148,136,0.3)] transition-all hover:-translate-y-0.5 hover:from-teal-600 hover:via-emerald-600 hover:to-teal-700 hover:border-teal-200 cursor-pointer"
+                    >
+                      <span className="flex flex-col leading-tight">
+                        <span className="text-xs sm:text-sm font-extrabold text-white" dir="ltr">
+                          ✍️ Interaktives Diktat-Training (A1–B2)
+                        </span>
+                        <span
+                          dir="rtl"
+                          lang="ar"
+                          className="mt-0.5 text-[11px] font-bold text-teal-100"
+                        >
+                          تدريب الإملاء التفاعلي مع التصحيح الفوري
+                        </span>
+                      </span>
+                      <ArrowIcon className="h-4 w-4 shrink-0 text-teal-100" aria-hidden="true" />
                     </button>
                   </div>
                 )}
