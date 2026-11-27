@@ -59,6 +59,7 @@ import {
   generateExamCenterStudyPlan,
   runExamCenterSpeakingTurn,
 } from './server/examCenterAi.ts';
+import { generateVideoLessonWithAi } from './server/videoStudioAi.ts';
 import {
   askDeutschlandAssistant,
   fetchOfficialGermanNews,
@@ -1615,6 +1616,61 @@ async function createApp(): Promise<express.Express> {
       mimeType,
       sizeBytes: buffer.length,
     });
+  });
+
+  // Admin-only AI Video Lesson Generator for GoGermany Video-Lernstudio (A1-C2)
+  app.post('/api/admin/video-studio/generate', async (req, res) => {
+    const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+    const limit = aiExamRateLimiter.check(`video-studio:${clientIp}`);
+    if (!limit.allowed) {
+      res.status(429).json({
+        error: `Zu viele Anfragen. Bitte warte ${limit.retryAfterSeconds} Sekunden.`,
+      });
+      return;
+    }
+
+    const token = extractBearerToken(req);
+    if (!token) {
+      res.status(401).json({ error: 'Admin-Anmeldung erforderlich.' });
+      return;
+    }
+    let isAuthorizedAdmin = false;
+    try {
+      const fb = await verifyFirebaseIdToken(token);
+      if (fb?.isDozentEmail) isAuthorizedAdmin = true;
+    } catch {
+      // Fall through to legacy HMAC token check
+    }
+    if (!isAuthorizedAdmin) {
+      const legacy = verifyToken(token, SESSION_SECRET);
+      if (legacy?.role === 'admin') isAuthorizedAdmin = true;
+    }
+    if (!isAuthorizedAdmin) {
+      res.status(403).json({ error: 'Nur für Prof. Khalid (Admin) erlaubt.' });
+      return;
+    }
+
+    const topic = typeof req.body?.topic === 'string' ? req.body.topic.trim() : '';
+    const level = typeof req.body?.level === 'string' ? req.body.level.trim().toUpperCase() : 'B1';
+    if (topic.length < 2 || topic.length > 140) {
+      res.status(400).json({
+        error: 'Bitte gib ein Thema zwischen 2 und 140 Zeichen ein.',
+      });
+      return;
+    }
+
+    try {
+      const lesson = await generateVideoLessonWithAi({ topic, level });
+      res.json({ lesson });
+    } catch (err) {
+      if (err instanceof AssistantApiError) {
+        res.status(err.status).json({ error: err.message });
+        return;
+      }
+      res.status(502).json({
+        error: 'Die KI-Video-Lektion konnte gerade nicht generiert werden.',
+      });
+    }
   });
 
   app.get('/api/exam-center/media/:filename', (req, res) => {

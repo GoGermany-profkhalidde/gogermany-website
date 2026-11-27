@@ -12,6 +12,7 @@ import {
   Compass,
   FileCheck2,
   FileText,
+  Film,
   Globe2,
   GraduationCap,
   Headphones,
@@ -73,6 +74,7 @@ import {
 import { ThematicLibraryView } from './ThematicLibraryView';
 import { VocabLibraryView } from './VocabLibraryView';
 import { InteractiveAcademyToolsView } from './InteractiveAcademyToolsView';
+import { VideoStudioPlayerView } from './VideoStudioPlayerView';
 
 interface LearningCenterScreenProps {
   initialLevel?: LearningCenterLevel;
@@ -108,7 +110,7 @@ interface LearningCenterScreenProps {
   onBackToGoGermany: () => void;
 }
 
-type ActivePanel = LearningCenterCategory | 'progress' | 'academy-tools';
+type ActivePanel = LearningCenterCategory | 'progress' | 'academy-tools' | 'video-studio';
 
 const LEVEL_DESCRIPTIONS: Record<LearningCenterLevel, { de: string; ar: string }> = {
   A1: { de: 'Anfänger', ar: 'مبتدئ' },
@@ -265,7 +267,9 @@ export function LearningCenterScreen({
         ? 'Lernfortschritt'
         : activePanel === 'academy-tools'
           ? 'Akademie-Werkzeuge'
-          : catMeta?.labelDe ?? String(activePanel);
+          : activePanel === 'video-studio'
+            ? 'Interaktive Video-Lektionen'
+            : catMeta?.labelDe ?? String(activePanel);
     emitLiveActivity({
       kind: 'activity',
       page: `Deutsch-Lernzentrum · ${level} · ${topicLabel}`,
@@ -307,7 +311,11 @@ export function LearningCenterScreen({
   const handleSelectLevel = (nextLevel: LearningCenterLevel) => {
     setLevel(nextLevel);
     setHighlightedItemId(null);
-    if (activePanel !== 'progress' && activePanel !== 'academy-tools') {
+    if (
+      activePanel !== 'progress' &&
+      activePanel !== 'academy-tools' &&
+      activePanel !== 'video-studio'
+    ) {
       onUpdatePreferences(nextLevel, activePanel);
     }
   };
@@ -316,7 +324,7 @@ export function LearningCenterScreen({
     setActivePanel(cat);
     setHighlightedItemId(itemId ?? null);
     setMobileMenuOpen(false);
-    if (cat !== 'progress' && cat !== 'academy-tools') {
+    if (cat !== 'progress' && cat !== 'academy-tools' && cat !== 'video-studio') {
       onUpdatePreferences(level, cat);
     }
   };
@@ -438,6 +446,20 @@ export function LearningCenterScreen({
                   ))}
                 </div>
               )}
+
+              <button
+                type="button"
+                data-testid="lc-open-video-studio-btn"
+                onClick={() => handleSelectCategory('video-studio')}
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-bold transition whitespace-nowrap shrink-0 cursor-pointer ${
+                  activePanel === 'video-studio'
+                    ? 'border-[#FBBF24] bg-[#FBBF24] text-[#0B1426]'
+                    : 'border-emerald-400/50 bg-emerald-500/15 text-emerald-100 hover:border-[#FBBF24] hover:bg-emerald-500/25'
+                }`}
+              >
+                <Film className="h-3.5 w-3.5" aria-hidden="true" />
+                <span className="hidden md:inline">Video-Lektionen</span>
+              </button>
 
               <button
                 type="button"
@@ -628,6 +650,18 @@ export function LearningCenterScreen({
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
+                onClick={() => handleSelectCategory('video-studio')}
+                className={`col-span-2 inline-flex items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-extrabold transition ${
+                  activePanel === 'video-studio'
+                    ? 'border-[#FBBF24] bg-[#0B1426] text-[#FBBF24]'
+                    : 'border-emerald-300 bg-emerald-50 text-[#0B1426]'
+                }`}
+              >
+                <Film className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
+                <span>Interaktive Video-Lektionen (A1–B2)</span>
+              </button>
+              <button
+                type="button"
                 onClick={() => handleSelectCategory('academy-tools')}
                 className={`inline-flex items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-bold transition ${
                   activePanel === 'academy-tools'
@@ -752,6 +786,24 @@ export function LearningCenterScreen({
                     aria-label="Lernbereiche filtern"
                     className="w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#0B1426] focus:bg-white focus:outline-none"
                   />
+                  <button
+                    type="button"
+                    data-testid="lc-sidebar-video-studio-btn"
+                    onClick={() => handleSelectCategory('video-studio')}
+                    className={`w-full rounded-xl px-2.5 py-2 text-left text-xs font-extrabold transition flex items-center justify-between gap-2 cursor-pointer ${
+                      activePanel === 'video-studio'
+                        ? 'bg-[#C81E1E] text-white shadow-sm'
+                        : 'bg-gradient-to-r from-[#0B1426] to-[#163059] text-white hover:from-[#132240] hover:to-[#1E3A6D] ring-1 ring-[#FBBF24]/50'
+                    }`}
+                  >
+                    <span className="inline-flex items-center gap-2 min-w-0">
+                      <Film className="h-3.5 w-3.5 text-[#FBBF24] shrink-0" aria-hidden="true" />
+                      <span className="truncate">Interaktive Video-Lektionen</span>
+                    </span>
+                    <span className="rounded bg-[#FBBF24] px-1.5 py-0.5 text-[9px] font-extrabold text-[#0B1426] shrink-0">
+                      A1–B2
+                    </span>
+                  </button>
                   <button
                     type="button"
                     data-testid="lc-sidebar-academy-tools-btn"
@@ -948,6 +1000,10 @@ export function LearningCenterScreen({
                   onCompleteQuiz={onCompleteQuiz}
                   onOpenPronunciationTrainer={() => handleSelectCategory('aussprachetraining')}
                 />
+              )}
+
+              {activePanel === 'video-studio' && (
+                <VideoStudioPlayerView initialLevel={level} />
               )}
 
               {activePanel === 'academy-tools' && (

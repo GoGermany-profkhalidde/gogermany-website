@@ -11,6 +11,7 @@ import {
   Download,
   Eye,
   FileText,
+  Film,
   FolderLock,
   Headphones,
   Lock,
@@ -80,6 +81,7 @@ import {
 import { AdminDeutschlandPanel } from './admin/AdminDeutschlandPanel';
 import { AdminExamCenterPanel } from './admin/AdminExamCenterPanel';
 import { AdminLearningCenterPanel } from './admin/AdminLearningCenterPanel';
+import { AdminVideoStudioPanel } from './admin/AdminVideoStudioPanel';
 import { AdminVipPanel } from './admin/AdminVipPanel';
 import { LiveMonitoringDashboard } from './admin/LiveMonitoringDashboard';
 
@@ -87,6 +89,7 @@ export type AdminFolderTab =
   | 'students'
   | 'vip'
   | 'learning-center-cms'
+  | 'video-studio'
   | 'exam-center'
   | 'deutschland-center'
   | 'lessons'
@@ -894,6 +897,21 @@ export function AdminFolderScreen({
               <button
                 type="button"
                 role="tab"
+                data-testid="admin-tab-video-studio"
+                aria-selected={activeTab === 'video-studio'}
+                onClick={() => setActiveTab('video-studio')}
+                className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-bold transition-colors whitespace-nowrap ${
+                  activeTab === 'video-studio'
+                    ? 'bg-[#C81E1E] text-white shadow-sm'
+                    : 'text-rose-800 hover:bg-rose-50 hover:text-rose-950'
+                }`}
+              >
+                <Film className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Neue Video-Lektion generieren</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
                 data-testid="admin-tab-exam-center"
                 aria-selected={activeTab === 'exam-center'}
                 onClick={() => setActiveTab('exam-center')}
@@ -1275,6 +1293,10 @@ export function AdminFolderScreen({
         ) : activeTab === 'learning-center-cms' ? (
           <div className="mt-6">
             <AdminLearningCenterPanel />
+          </div>
+        ) : activeTab === 'video-studio' ? (
+          <div className="mt-6">
+            <AdminVideoStudioPanel legacyToken={token} />
           </div>
         ) : activeTab === 'exam-center' ? (
           <AdminExamCenterPanel legacyToken={token} adminEmail={adminEmail} />

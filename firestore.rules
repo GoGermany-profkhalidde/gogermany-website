@@ -1637,6 +1637,96 @@ service cloud.firestore {
 
       allow delete: if isDozent() && isValidId(submissionId);
     }
+
+    // Standalone Validation Blueprint for /video_studio_lessons/{lessonId}
+    function isValidVideoStudioLesson(data, lessonId) {
+      return data.keys().hasAll([
+          'id',
+          'level',
+          'titleDe',
+          'titleAr',
+          'subtitleDe',
+          'subtitleAr',
+          'durationLabel',
+          'published',
+          'payloadJson',
+          'createdByUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'level',
+          'titleDe',
+          'titleAr',
+          'subtitleDe',
+          'subtitleAr',
+          'durationLabel',
+          'published',
+          'payloadJson',
+          'createdByUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == lessonId
+        && data.level in ['A1', 'A2', 'B1', 'B2', 'C1', 'C2']
+        && data.titleDe is string
+        && data.titleDe.size() >= 2
+        && data.titleDe.size() <= 160
+        && data.titleAr is string
+        && data.titleAr.size() >= 2
+        && data.titleAr.size() <= 180
+        && data.subtitleDe is string
+        && data.subtitleDe.size() >= 2
+        && data.subtitleDe.size() <= 260
+        && data.subtitleAr is string
+        && data.subtitleAr.size() >= 2
+        && data.subtitleAr.size() <= 280
+        && data.durationLabel is string
+        && data.durationLabel.size() >= 3
+        && data.durationLabel.size() <= 16
+        && data.published is bool
+        && data.payloadJson is string
+        && data.payloadJson.size() >= 20
+        && data.payloadJson.size() <= 120000
+        && isValidId(data.createdByUid)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /video_studio_lessons/{lessonId} {
+      // Published interactive video lessons are playable by learners; unpublished drafts only by allowlisted lecturers
+      allow get, list: if isDozent() || resource.data.published == true;
+
+      allow create: if isDozent()
+        && isValidId(lessonId)
+        && isValidVideoStudioLesson(incoming(), lessonId)
+        && incoming().createdByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isDozent()
+        && isValidId(lessonId)
+        && isValidVideoStudioLesson(incoming(), lessonId)
+        && incoming().id == existing().id
+        && incoming().createdByUid == existing().createdByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'level',
+          'titleDe',
+          'titleAr',
+          'subtitleDe',
+          'subtitleAr',
+          'durationLabel',
+          'published',
+          'payloadJson',
+          'updatedAt'
+        ]);
+
+      allow delete: if isDozent() && isValidId(lessonId);
+    }
   }
 }
 

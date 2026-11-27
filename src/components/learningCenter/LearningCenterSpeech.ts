@@ -1,6 +1,6 @@
 let activeUtterance: SpeechSynthesisUtterance | null = null;
 
-function selectGermanVoice(): SpeechSynthesisVoice | null {
+export function selectGermanVoice(): SpeechSynthesisVoice | null {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return null;
   const voices = window.speechSynthesis.getVoices();
   if (!voices.length) return null;
