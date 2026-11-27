@@ -388,3 +388,191 @@ export function validateAndNormalizeVideoLesson(
     updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : undefined,
   };
 }
+
+export interface VideoBuilderSentenceInput {
+  fullDe: string;
+  highlightDe: string;
+  noteDe?: string;
+  ar: string;
+}
+
+export interface VideoBuilderFormInput {
+  id?: string;
+  level: VideoLessonLevel;
+  titleDe: string;
+  titleAr: string;
+  subtitleDe?: string;
+  subtitleAr?: string;
+  introSentenceDe: string;
+  introExplanationAr: string;
+  grammarHeadingDe: string;
+  grammarFormulaDe: string;
+  grammarPointsDe: string[];
+  grammarExplanationAr: string;
+  sentences: VideoBuilderSentenceInput[];
+  examplesExplanationAr: string;
+  examBadgeDe?: string;
+  examTipTitleDe: string;
+  examTipBodyDe: string;
+  examMistakeDe: string;
+  examCorrectDe: string;
+  examExplanationAr: string;
+  quizQuestionDe: string;
+  quizQuestionAr: string;
+  quizOptions: [string, string, string];
+  quizCorrectIndex: number;
+  quizExplanationDe: string;
+  quizExplanationAr: string;
+  published?: boolean;
+}
+
+/**
+ * Split a full German sentence around an optional highlight keyword so the player
+ * highlights the exact target phrase cleanly without manual prefix/suffix editing.
+ */
+export function splitSentenceForHighlight(
+  fullDe: string,
+  highlightDe: string
+): { prefixDe: string; highlightDe: string; suffixDe: string; fullDe: string } {
+  const cleanFull = fullDe.trim();
+  const cleanHighlight = highlightDe.trim();
+  if (!cleanFull) {
+    return { prefixDe: '', highlightDe: cleanHighlight || 'Deutsch', suffixDe: '', fullDe: cleanHighlight || 'Deutsch' };
+  }
+  if (!cleanHighlight) {
+    const words = cleanFull.split(/\s+/);
+    const picked = words.length >= 2 ? words[1] : words[0];
+    const idx = cleanFull.indexOf(picked);
+    return {
+      prefixDe: cleanFull.slice(0, idx),
+      highlightDe: picked,
+      suffixDe: cleanFull.slice(idx + picked.length),
+      fullDe: cleanFull,
+    };
+  }
+  const lowerIdx = cleanFull.toLowerCase().indexOf(cleanHighlight.toLowerCase());
+  if (lowerIdx === -1) {
+    return {
+      prefixDe: '',
+      highlightDe: cleanFull,
+      suffixDe: '',
+      fullDe: cleanFull,
+    };
+  }
+  return {
+    prefixDe: cleanFull.slice(0, lowerIdx),
+    highlightDe: cleanFull.slice(lowerIdx, lowerIdx + cleanHighlight.length),
+    suffixDe: cleanFull.slice(lowerIdx + cleanHighlight.length),
+    fullDe: cleanFull,
+  };
+}
+
+/**
+ * Build a validated 5-scene VideoStudioLesson purely in the browser from Prof. Khalid's
+ * structured Admin Video-Builder form (zero external AI or media server needed).
+ */
+export function buildCustomVideoLessonFromForm(
+  form: VideoBuilderFormInput
+): VideoStudioLesson {
+  const titleDe = form.titleDe.trim();
+  const titleAr = form.titleAr.trim() || `درس فيديو تفاعلي (${form.level})`;
+  const id = form.id && /^[a-zA-Z0-9_-]{3,80}$/.test(form.id)
+    ? form.id
+    : slugifyVideoLessonId(titleDe, form.level);
+
+  const colors: VideoHighlightColor[] = ['gold', 'emerald', 'sky', 'rose'];
+  const builtSentences = form.sentences
+    .filter((s) => s.fullDe.trim().length >= 2)
+    .slice(0, 4)
+    .map((s, idx) => {
+      const split = splitSentenceForHighlight(s.fullDe, s.highlightDe);
+      return {
+        id: `${id}-ex-${idx + 1}`,
+        prefixDe: split.prefixDe,
+        highlightDe: split.highlightDe,
+        suffixDe: split.suffixDe,
+        fullDe: split.fullDe,
+        highlightColor: colors[idx % colors.length],
+        noteDe: s.noteDe?.trim() || undefined,
+        ar: s.ar.trim() || 'ترجمة المثال بالعربية.',
+      };
+    });
+
+  const cleanRulePoints = form.grammarPointsDe
+    .map((p) => p.trim())
+    .filter(Boolean)
+    .slice(0, 4);
+
+  return validateAndNormalizeVideoLesson(
+    {
+      id,
+      level: form.level,
+      titleDe,
+      titleAr,
+      subtitleDe:
+        form.subtitleDe?.trim() ||
+        `Interaktive Video-Lektion (${form.level}) von Prof. Khalid mit Sprachausgabe & Quiz`,
+      subtitleAr:
+        form.subtitleAr?.trim() ||
+        `درس فيديو تفاعلي لمستوى ${form.level} من إعداد الأستاذ خالد مع النطق والاختبار`,
+      durationLabel: '02:00',
+      source: 'ai-generated',
+      published: form.published ?? true,
+      intro: {
+        headlineDe: titleDe,
+        taglineDe:
+          form.subtitleDe?.trim() || `Niveau ${form.level} · Deutsch lernen mit Prof. Khalid`,
+        narrationDe: [
+          `Willkommen im GoGermany Video-Lernstudio mit Prof. Khalid!`,
+          form.introSentenceDe.trim() || `Heute lernen wir auf Niveau ${form.level}: ${titleDe}.`,
+        ],
+        explanationAr: form.introExplanationAr.trim() || titleAr,
+      },
+      grammar: {
+        headingDe: form.grammarHeadingDe.trim() || `Wichtige Regel (${form.level})`,
+        formulaDe: form.grammarFormulaDe.trim() || 'Struktur & Beispiel-Formel',
+        rulePointsDe: cleanRulePoints.length > 0 ? cleanRulePoints : [form.grammarHeadingDe.trim() || titleDe],
+        narrationDe: [
+          form.grammarHeadingDe.trim() || titleDe,
+          ...cleanRulePoints.slice(0, 2),
+        ].filter(Boolean),
+        explanationAr: form.grammarExplanationAr.trim() || titleAr,
+      },
+      examples: {
+        headingDe: `${builtSentences.length || 1} Beispielsätze zum Nachsprechen`,
+        sentences: builtSentences,
+        explanationAr:
+          form.examplesExplanationAr.trim() ||
+          'استمع إلى الجمل الألمانية بالأعلى وكررها بصوت مرتفع باستخدام السرعة البطيئة أو العادية.',
+      },
+      examTip: {
+        examBadgeDe: form.examBadgeDe?.trim() || `Goethe & telc ${form.level}`,
+        tipTitleDe: form.examTipTitleDe.trim() || 'Prüfungs-Tipp von Prof. Khalid',
+        tipBodyDe:
+          form.examTipBodyDe.trim() ||
+          'Nutze diese Struktur gezielt beim Sprechen und Schreiben in der Prüfung.',
+        mistakeDe: form.examMistakeDe.trim() || 'Falsch: Typischen Satzstellungsfehler vermeiden.',
+        correctDe: form.examCorrectDe.trim() || 'Richtig: Klare, grammatisch richtige Struktur nutzen.',
+        narrationDe: [
+          form.examTipTitleDe.trim() || 'Wichtiger Prüfungs-Tipp:',
+          form.examTipBodyDe.trim() || form.examCorrectDe.trim(),
+        ].filter(Boolean),
+        explanationAr:
+          form.examExplanationAr.trim() ||
+          'نصيحة مهمة لتجنب الأخطاء الشائعة وتحقيق أفضل نتيجة في الامتحان.',
+      },
+      quiz: {
+        questionDe: form.quizQuestionDe.trim() || `Welcher Satz zum Thema „${titleDe}“ ist richtig?`,
+        questionAr: form.quizQuestionAr.trim() || 'اختر الإجابة الصحيحة في الاختبار الختامي:',
+        options: form.quizOptions.map((o) => o.trim()).filter(Boolean),
+        correctIndex: form.quizCorrectIndex,
+        explanationDe:
+          form.quizExplanationDe.trim() || 'Sehr gut! Diese Lösung wendet die Regel korrekt an.',
+        explanationAr:
+          form.quizExplanationAr.trim() || 'ممتاز! هذه الإجابة تطبق القاعدة بالشكل الصحيح.',
+      },
+    },
+    { id, level: form.level, source: 'ai-generated', published: form.published ?? true }
+  );
+}
+

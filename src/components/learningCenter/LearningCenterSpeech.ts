@@ -7,6 +7,8 @@ export function selectGermanVoice(): SpeechSynthesisVoice | null {
   return (
     voices.find((v) => v.lang.toLowerCase() === 'de-de') ||
     voices.find((v) => v.lang.toLowerCase().startsWith('de')) ||
+    voices.find((v) => v.default) ||
+    voices[0] ||
     null
   );
 }

@@ -11,10 +11,10 @@ import {
 } from 'firebase/firestore';
 import { auth, db, handleFirestoreError, OperationType } from '../firebase';
 import type { VideoLessonLevel, VideoStudioLesson } from '../types/videoStudio';
-import { parseJson, resolveApiUrl } from './apiClient';
 import { validateAndNormalizeVideoLesson } from './videoStudioLogic';
 
 const VIDEO_STUDIO_COLLECTION = 'video_studio_lessons';
+const LOCAL_CUSTOM_VIDEOS_KEY = 'gogermany_custom_video_lessons_v1';
 
 interface FirestoreVideoStudioDoc {
   id: string;
@@ -71,43 +71,97 @@ function parseDocToLesson(raw: FirestoreVideoStudioDoc): VideoStudioLesson | nul
   }
 }
 
+export function loadLocalCustomVideoLessons(): VideoStudioLesson[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.localStorage.getItem(LOCAL_CUSTOM_VIDEOS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === 'object'))
+      .map((item) =>
+        validateAndNormalizeVideoLesson(item, {
+          source: 'ai-generated',
+          published: true,
+        })
+      );
+  } catch {
+    return [];
+  }
+}
+
+function saveLocalCustomVideoLessons(lessons: VideoStudioLesson[]): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(LOCAL_CUSTOM_VIDEOS_KEY, JSON.stringify(lessons.slice(0, 60)));
+  } catch {
+    // Ignore storage quota errors gracefully
+  }
+}
+
+export function upsertLocalCustomVideoLesson(lesson: VideoStudioLesson): void {
+  const existing = loadLocalCustomVideoLessons();
+  const next = [lesson, ...existing.filter((item) => item.id !== lesson.id)];
+  saveLocalCustomVideoLessons(next);
+}
+
+export function removeLocalCustomVideoLesson(lessonId: string): void {
+  const existing = loadLocalCustomVideoLessons();
+  saveLocalCustomVideoLessons(existing.filter((item) => item.id !== lessonId));
+}
+
+function mergeVideoLessonLists(
+  primary: VideoStudioLesson[],
+  fallback: VideoStudioLesson[]
+): VideoStudioLesson[] {
+  const map = new Map<string, VideoStudioLesson>();
+  for (const item of fallback) {
+    map.set(item.id, item);
+  }
+  for (const item of primary) {
+    map.set(item.id, item);
+  }
+  return Array.from(map.values()).sort((a, b) =>
+    (b.updatedAt ?? b.createdAt ?? '').localeCompare(a.updatedAt ?? a.createdAt ?? '')
+  );
+}
+
 export async function listPublishedVideoStudioLessons(): Promise<VideoStudioLesson[]> {
+  const localPublished = loadLocalCustomVideoLessons().filter((l) => l.published);
   try {
     const q = query(
       collection(db, VIDEO_STUDIO_COLLECTION),
       where('published', '==', true)
     );
     const snap = await getDocs(q);
-    return snap.docs
+    const remote = snap.docs
       .map((d) => parseDocToLesson(d.data() as FirestoreVideoStudioDoc))
-      .filter((item): item is VideoStudioLesson => item !== null)
-      .sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''));
-  } catch (err) {
-    handleFirestoreError(err, OperationType.LIST, VIDEO_STUDIO_COLLECTION);
+      .filter((item): item is VideoStudioLesson => item !== null);
+    return mergeVideoLessonLists(remote, localPublished);
+  } catch {
+    // Gracefully fall back to locally saved custom lessons + starter videos when offline
+    return localPublished;
   }
 }
 
 export async function listAllVideoStudioLessonsAdmin(): Promise<VideoStudioLesson[]> {
+  const localAll = loadLocalCustomVideoLessons();
   try {
     const snap = await getDocs(collection(db, VIDEO_STUDIO_COLLECTION));
-    return snap.docs
+    const remote = snap.docs
       .map((d) => parseDocToLesson(d.data() as FirestoreVideoStudioDoc))
-      .filter((item): item is VideoStudioLesson => item !== null)
-      .sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''));
-  } catch (err) {
-    handleFirestoreError(err, OperationType.LIST, VIDEO_STUDIO_COLLECTION);
+      .filter((item): item is VideoStudioLesson => item !== null);
+    return mergeVideoLessonLists(remote, localAll);
+  } catch {
+    return localAll;
   }
 }
 
 export async function saveVideoStudioLessonToFirestore(
   lesson: VideoStudioLesson,
   isNew: boolean
-): Promise<VideoStudioLesson> {
-  const uid = auth.currentUser?.uid;
-  if (!uid) {
-    throw new Error('Bitte als Prof. Khalid (Admin) anmelden, um Video-Lektionen zu speichern.');
-  }
-
+): Promise<{ lesson: VideoStudioLesson; savedToCloud: boolean }> {
   const normalized = validateAndNormalizeVideoLesson(
     lesson as unknown as Record<string, unknown>,
     {
@@ -117,6 +171,21 @@ export async function saveVideoStudioLessonToFirestore(
       published: lesson.published,
     }
   );
+
+  const nowIso = new Date().toISOString();
+  const enriched: VideoStudioLesson = {
+    ...normalized,
+    createdAt: normalized.createdAt ?? nowIso,
+    updatedAt: nowIso,
+  };
+
+  // Always save locally immediately so the video is playable right away without any external server
+  upsertLocalCustomVideoLesson(enriched);
+
+  const uid = auth.currentUser?.uid;
+  if (!uid) {
+    return { lesson: enriched, savedToCloud: false };
+  }
 
   const payloadJson = JSON.stringify({
     intro: normalized.intro,
@@ -156,17 +225,18 @@ export async function saveVideoStudioLessonToFirestore(
         updatedAt: serverTimestamp(),
       });
     }
-    return {
-      ...normalized,
-      createdAt: normalized.createdAt ?? new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    };
+    return { lesson: enriched, savedToCloud: true };
   } catch (err) {
-    handleFirestoreError(
-      err,
-      isNew ? OperationType.CREATE : OperationType.UPDATE,
-      `${VIDEO_STUDIO_COLLECTION}/${normalized.id}`
-    );
+    // Log permission details if unexpected, but keep local save functional
+    try {
+      handleFirestoreError(
+        err,
+        isNew ? OperationType.CREATE : OperationType.UPDATE,
+        `${VIDEO_STUDIO_COLLECTION}/${normalized.id}`
+      );
+    } catch {
+      return { lesson: enriched, savedToCloud: false };
+    }
   }
 }
 
@@ -174,57 +244,30 @@ export async function toggleVideoStudioLessonPublished(
   lessonId: string,
   published: boolean
 ): Promise<void> {
+  const local = loadLocalCustomVideoLessons();
+  const target = local.find((l) => l.id === lessonId);
+  if (target) {
+    upsertLocalCustomVideoLesson({ ...target, published, updatedAt: new Date().toISOString() });
+  }
+  if (!auth.currentUser?.uid) return;
   const docRef = doc(db, VIDEO_STUDIO_COLLECTION, lessonId);
   try {
     await updateDoc(docRef, {
       published,
       updatedAt: serverTimestamp(),
     });
-  } catch (err) {
-    handleFirestoreError(err, OperationType.UPDATE, `${VIDEO_STUDIO_COLLECTION}/${lessonId}`);
+  } catch {
+    // Local toggle already applied cleanly
   }
 }
 
 export async function deleteVideoStudioLessonFromFirestore(lessonId: string): Promise<void> {
+  removeLocalCustomVideoLesson(lessonId);
+  if (!auth.currentUser?.uid) return;
   const docRef = doc(db, VIDEO_STUDIO_COLLECTION, lessonId);
   try {
     await deleteDoc(docRef);
-  } catch (err) {
-    handleFirestoreError(err, OperationType.DELETE, `${VIDEO_STUDIO_COLLECTION}/${lessonId}`);
+  } catch {
+    // Local removal already applied cleanly
   }
-}
-
-export async function requestGenerateVideoLessonWithAi(
-  topic: string,
-  level: VideoLessonLevel,
-  legacyAdminToken?: string | null
-): Promise<VideoStudioLesson> {
-  let bearerToken: string | null = legacyAdminToken ?? null;
-  if (auth.currentUser) {
-    try {
-      bearerToken = await auth.currentUser.getIdToken();
-    } catch {
-      // Keep fallback token if available
-    }
-  }
-  if (!bearerToken) {
-    throw new Error('Bitte als Prof. Khalid (Admin) anmelden, um eine Video-Lektion zu generieren.');
-  }
-
-  const res = await fetch(resolveApiUrl('/api/admin/video-studio/generate'), {
-    method: 'POST',
-    credentials: 'include',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${bearerToken}`,
-    },
-    body: JSON.stringify({ topic, level }),
-  });
-
-  const data = await parseJson<{ lesson: VideoStudioLesson }>(res);
-  return validateAndNormalizeVideoLesson(data.lesson as unknown as Record<string, unknown>, {
-    level,
-    source: 'ai-generated',
-    published: true,
-  });
 }

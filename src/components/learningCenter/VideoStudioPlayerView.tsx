@@ -26,7 +26,10 @@ import type {
   VideoSpeechRate,
   VideoStudioLesson,
 } from '../../types/videoStudio';
-import { listPublishedVideoStudioLessons } from '../../utils/videoStudioFirestore';
+import {
+  listPublishedVideoStudioLessons,
+  loadLocalCustomVideoLessons,
+} from '../../utils/videoStudioFirestore';
 import {
   buildSceneNarrationSteps,
   computeVideoProgressPercent,
@@ -63,7 +66,9 @@ export function VideoStudioPlayerView({
   initialLevel,
   previewLesson = null,
 }: VideoStudioPlayerViewProps) {
-  const [remoteLessons, setRemoteLessons] = useState<VideoStudioLesson[]>([]);
+  const [remoteLessons, setRemoteLessons] = useState<VideoStudioLesson[]>(() =>
+    previewLesson ? [] : loadLocalCustomVideoLessons().filter((l) => l.published)
+  );
   const [levelFilter, setLevelFilter] = useState<VideoLessonLevel | 'alle'>('alle');
   const [selectedLessonId, setSelectedLessonId] = useState<string>(() => {
     if (previewLesson) return previewLesson.id;
@@ -401,7 +406,7 @@ export function VideoStudioPlayerView({
           </div>
 
           {/* Video Lesson Cards Grid */}
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
             {filteredLessons.map((lesson) => {
               const selected = lesson.id === activeLesson.id;
               return (
@@ -410,7 +415,7 @@ export function VideoStudioPlayerView({
                   type="button"
                   data-testid={`video-lesson-card-${lesson.id}`}
                   onClick={() => setSelectedLessonId(lesson.id)}
-                  className={`group rounded-xl border p-3.5 text-left transition cursor-pointer ${
+                  className={`group flex flex-col justify-between rounded-xl border p-3 text-left transition cursor-pointer ${
                     selected
                       ? 'border-[#0B1426] bg-[#0B1426] text-white shadow-md ring-2 ring-[#FBBF24]/70'
                       : 'border-slate-200 bg-slate-50/70 text-slate-900 hover:border-[#0B1426]/40 hover:bg-white'

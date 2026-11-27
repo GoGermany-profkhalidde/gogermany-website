@@ -114,7 +114,7 @@ export function hasConfiguredApiBackend(
 }
 
 export const BACKEND_UNAVAILABLE_MESSAGE =
-  'Der KI- und Medien-Dienst ist auf diesem Hosting momentan nicht erreichbar.';
+  'Diese Funktion nutzt den lokalen Browser-Modus auf gogermany.eu.';
 
 async function apiFetch(path: string, init?: RequestInit): Promise<Response> {
   try {
