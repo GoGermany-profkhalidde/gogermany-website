@@ -13,9 +13,11 @@ import {
   LogIn,
   Mic,
   Phone,
+  Play,
   Settings2,
   UserPlus,
 } from 'lucide-react';
+import { useState } from 'react';
 import type { PublicVisitorSummary, UserProfile } from '../types/account';
 import type {
   ExamLevel,
@@ -33,6 +35,7 @@ import { t } from '../utils/i18n';
 import { ApprovalNotificationBanner } from './ApprovalNotificationBanner';
 import { BrandLogo, LOGO_SRC } from './BrandLogo';
 import { FooterVisitorBar } from './FooterVisitorBar';
+import { OnboardingVideoModal } from './OnboardingVideoModal';
 import { UserProfileBar } from './UserProfileBar';
 
 import type { DeutschlandSectionId } from '../types/deutschlandCenter';
@@ -161,6 +164,7 @@ export function WelcomeScreen({
   dismissingApprovalNotification = false,
   onDismissApprovalNotification,
 }: WelcomeScreenProps) {
+  const [showOnboardingVideo, setShowOnboardingVideo] = useState(false);
   const ArrowIcon = lang === 'ar' ? ArrowLeft : ArrowRight;
   const isAdmin = Boolean(
     currentUser && (currentUser.firebaseRole === 'dozent' || currentUser.role === 'admin')
@@ -513,7 +517,7 @@ export function WelcomeScreen({
                 )}
 
                 {onOpenVideoStudio && (
-                  <div className="w-full flex justify-center pt-0.5">
+                  <div className="w-full flex flex-wrap items-center justify-center gap-2.5 pt-0.5">
                     <button
                       type="button"
                       data-testid="hero-open-video-studio-btn"
@@ -526,6 +530,56 @@ export function WelcomeScreen({
                           : '🎬 Interaktive Video-Lektionen (A1–B2) · Mit Sprachausgabe'}
                       </span>
                       <ArrowIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    </button>
+
+                    <button
+                      type="button"
+                      data-testid="hero-open-onboarding-video-btn"
+                      onClick={() => setShowOnboardingVideo(true)}
+                      className="group inline-flex items-center gap-2.5 rounded-xl border border-[#FBBF24]/65 bg-[#0B1426]/85 px-4 py-2 text-left text-white shadow-[0_8px_24px_rgba(251,191,36,0.18)] transition-all hover:-translate-y-0.5 hover:border-[#FBBF24] hover:bg-[#132341] cursor-pointer"
+                    >
+                      <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#FBBF24] text-[#0B1426] shadow-sm transition-transform group-hover:scale-105">
+                        <Play className="h-4 w-4 fill-current" aria-hidden="true" />
+                      </span>
+                      <span className="flex flex-col leading-tight">
+                        <span className="text-xs sm:text-[13px] font-extrabold text-white" dir="ltr">
+                          ▶ Wie funktioniert GoGermany? (Kurzanleitung)
+                        </span>
+                        <span
+                          dir="rtl"
+                          lang="ar"
+                          className="mt-0.5 text-[11px] font-bold text-[#FBBF24]"
+                        >
+                          طريقة استخدام المنصة خطوة بخطوة
+                        </span>
+                      </span>
+                    </button>
+                  </div>
+                )}
+
+                {!onOpenVideoStudio && (
+                  <div className="w-full flex justify-center pt-0.5">
+                    <button
+                      type="button"
+                      data-testid="hero-open-onboarding-video-btn"
+                      onClick={() => setShowOnboardingVideo(true)}
+                      className="group inline-flex items-center gap-2.5 rounded-xl border border-[#FBBF24]/65 bg-[#0B1426]/85 px-4 py-2 text-left text-white shadow-[0_8px_24px_rgba(251,191,36,0.18)] transition-all hover:-translate-y-0.5 hover:border-[#FBBF24] hover:bg-[#132341] cursor-pointer"
+                    >
+                      <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#FBBF24] text-[#0B1426] shadow-sm transition-transform group-hover:scale-105">
+                        <Play className="h-4 w-4 fill-current" aria-hidden="true" />
+                      </span>
+                      <span className="flex flex-col leading-tight">
+                        <span className="text-xs sm:text-[13px] font-extrabold text-white" dir="ltr">
+                          ▶ Wie funktioniert GoGermany? (Kurzanleitung)
+                        </span>
+                        <span
+                          dir="rtl"
+                          lang="ar"
+                          className="mt-0.5 text-[11px] font-bold text-[#FBBF24]"
+                        >
+                          طريقة استخدام المنصة خطوة بخطوة
+                        </span>
+                      </span>
                     </button>
                   </div>
                 )}
@@ -1059,6 +1113,11 @@ export function WelcomeScreen({
         visitorSummary={visitorSummary}
         isAdmin={isAdmin}
         onOpenVisitorDetails={onOpenVisitorDetails}
+      />
+
+      <OnboardingVideoModal
+        isOpen={showOnboardingVideo}
+        onClose={() => setShowOnboardingVideo(false)}
       />
     </div>
   );
