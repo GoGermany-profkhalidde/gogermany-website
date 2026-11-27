@@ -51,6 +51,7 @@ import {
   validateSimpleRegistrationInput,
   type TrilingualErrorMessage,
 } from '../utils/studentLoginHelpers';
+import { buildPendingApprovalWaitingMessage } from '../utils/approvalNotificationLogic';
 
 export type AuthModalMode = 'register' | 'login';
 
@@ -515,12 +516,35 @@ export function AuthModal({
               )}
               <div className="min-w-0 flex-1 space-y-1.5">
                 <p className="font-bold">{resolvedNoticeContent.title}</p>
-                <p>{resolvedNoticeContent.body}</p>
-                {statusNotice.email && (
-                  <p className="font-mono text-[11px] opacity-85">
-                    {statusNotice.email}
-                  </p>
+                {statusNotice.reason === 'pending_existing' ||
+                statusNotice.reason === 'pending_new' ? (
+                  (() => {
+                    const waitingMsg = buildPendingApprovalWaitingMessage(statusNotice.email);
+                    return (
+                      <div
+                        data-testid="pending-waiting-bilingual-notice"
+                        className="space-y-1.5"
+                      >
+                        <p className="font-medium leading-relaxed">{waitingMsg.de}</p>
+                        <p
+                          dir="rtl"
+                          className="border-t border-current/15 pt-1.5 text-right font-semibold leading-relaxed"
+                        >
+                          {waitingMsg.ar}
+                        </p>
+                      </div>
+                    );
+                  })()
+                ) : (
+                  <p>{resolvedNoticeContent.body}</p>
                 )}
+                {statusNotice.email &&
+                  statusNotice.reason !== 'pending_existing' &&
+                  statusNotice.reason !== 'pending_new' && (
+                    <p className="font-mono text-[11px] opacity-85">
+                      {statusNotice.email}
+                    </p>
+                  )}
 
                 {statusNotice.reason === 'not_registered' && (
                   <button

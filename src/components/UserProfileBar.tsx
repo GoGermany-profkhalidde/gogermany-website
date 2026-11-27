@@ -1,7 +1,8 @@
-import { FolderLock, LogOut, UserPlus } from 'lucide-react';
+import { CheckCircle2, FolderLock, LogOut, UserPlus } from 'lucide-react';
 import { useState } from 'react';
 import type { UserProfile } from '../types/account';
 import type { UiLanguage } from '../types/exam';
+import { shouldShowApprovalNotification } from '../utils/approvalNotificationLogic';
 import { getUserInitials } from '../utils/firebaseAuthHelpers';
 import { t } from '../utils/i18n';
 
@@ -46,6 +47,7 @@ export function UserProfileBar({
   const isDozent =
     currentUser.firebaseRole === 'dozent' || currentUser.role === 'admin';
   const showPhoto = Boolean(currentUser.photoURL) && !imgFailed;
+  const showApprovedBadge = shouldShowApprovalNotification(currentUser);
 
   return (
     <div className="flex items-center gap-1.5 shrink-0">
@@ -68,7 +70,7 @@ export function UserProfileBar({
         type="button"
         onClick={onOpenProfile}
         data-testid="header-user-profile"
-        title={`${currentUser.fullName} (${currentUser.email})`}
+        title={`${currentUser.fullName} (${currentUser.loginIdentifier || currentUser.email})`}
         aria-label={t(lang, 'myAccount')}
         className="inline-flex h-8 sm:h-9 items-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.08] pl-1.5 pr-2 text-xs font-semibold text-white transition-colors hover:border-[#FBBF24]/60"
       >
@@ -89,8 +91,17 @@ export function UserProfileBar({
           </span>
         )}
         <span className="hidden max-w-[110px] truncate text-slate-100 md:inline">
-          {currentUser.fullName}
+          {currentUser.loginIdentifier || currentUser.fullName}
         </span>
+        {showApprovedBadge && (
+          <span
+            data-testid="nav-approved-badge"
+            className="inline-flex items-center gap-1 rounded-md border border-emerald-400/50 bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-extrabold text-emerald-200 whitespace-nowrap shrink-0"
+          >
+            <CheckCircle2 className="h-3 w-3 text-emerald-300 shrink-0" aria-hidden="true" />
+            <span>Account freigeschaltet ✓</span>
+          </span>
+        )}
       </button>
 
       <button

@@ -106,6 +106,19 @@
           "enum": ["none", "pending", "approved", "rejected"],
           "description": "VIP B1/B2 exam preparation and private consultation unlock status controlled by Prof. Khalid."
         },
+        "isApproved": {
+          "type": "boolean",
+          "description": "Whether the student account has been explicitly approved by Prof. Khalid."
+        },
+        "approvalNotificationUnread": {
+          "type": "boolean",
+          "description": "True when Prof. Khalid approves an account until the student acknowledges the in-app approval notification."
+        },
+        "approvedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp recording when Prof. Khalid approved the account."
+        },
         "notes": {
           "type": "string",
           "maxLength": 4000,

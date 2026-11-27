@@ -2,6 +2,7 @@ import {
   Activity,
   ArrowLeft,
   Award,
+  Bell,
   BookOpen,
   CheckCircle2,
   Clock,
@@ -58,6 +59,7 @@ import {
   parseRestorableStudentsFromJson,
 } from '../utils/firebaseAuthHelpers';
 import { formatDisplayContactForStudent } from '../utils/studentLoginHelpers';
+import { resolveAdminStudentNotificationState } from '../utils/approvalNotificationLogic';
 import {
   ALL_CEFR_LEVELS,
   deleteFirestoreStudentByDozent,
@@ -306,6 +308,7 @@ export function AdminFolderScreen({
         fullName: editName,
         targetLevel: editLevel,
         status: editStatus,
+        previousStatus: detail.status,
         allowedLevels: isActivating ? editAllowedLevels : [],
         allowLearningCenter: isActivating ? editAllowLearningCenter : false,
         allowExamCenter: isActivating ? editAllowExamCenter : false,
@@ -344,8 +347,13 @@ export function AdminFolderScreen({
         nextAllowedLevels ??
         (nextStatus === 'active' ? [...ALL_CEFR_LEVELS] : []);
       const allowCenters = nextStatus === 'active';
+      const previousStatus =
+        detail?.id === studentId
+          ? detail.status
+          : students.find((s) => s.id === studentId)?.status;
       const updated = await updateFirestoreStudentByDozent(studentId, {
         status: nextStatus,
+        previousStatus,
         allowedLevels: resolvedLevels,
         allowLearningCenter: allowCenters,
         allowExamCenter: allowCenters,
@@ -1500,6 +1508,7 @@ export function AdminFolderScreen({
                   {filteredStudents.map((s) => {
                     const selected = s.id === selectedId;
                     const contact = formatDisplayContactForStudent(s);
+                    const notifState = resolveAdminStudentNotificationState(s);
                     return (
                       <button
                         key={s.id}
@@ -1530,9 +1539,14 @@ export function AdminFolderScreen({
                                 {s.fullName}
                               </p>
                               <p className="flex items-center gap-1 truncate text-xs text-slate-500">
-                                {contact.phoneDisplay && (
+                                {contact.phoneDisplay ? (
                                   <Phone
                                     className="h-3 w-3 shrink-0 text-emerald-600"
+                                    aria-hidden="true"
+                                  />
+                                ) : (
+                                  <Bell
+                                    className="h-3 w-3 shrink-0 text-amber-600"
                                     aria-hidden="true"
                                   />
                                 )}
@@ -1567,6 +1581,13 @@ export function AdminFolderScreen({
                             {getStatusLabel(s.status)}
                           </span>
                         </div>
+
+                        {notifState.channel === 'in_app' && (
+                          <div className="mt-1.5 flex items-center gap-1 text-[10px] font-semibold text-amber-800">
+                            <Bell className="h-3 w-3 shrink-0 text-amber-600" aria-hidden="true" />
+                            <span className="truncate">{notifState.statusLabel}</span>
+                          </div>
+                        )}
                       </button>
                     );
                   })}
@@ -1591,67 +1612,102 @@ export function AdminFolderScreen({
                 <div className="space-y-6">
                   {(() => {
                     const detailContact = formatDisplayContactForStudent(detail);
+                    const detailNotifState = resolveAdminStudentNotificationState(detail);
                     return (
-                      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-4">
-                        <div className="flex items-start gap-3">
-                          {detail.photoURL ? (
-                            <img
-                              src={detail.photoURL}
-                              alt={detail.fullName}
-                              referrerPolicy="no-referrer"
-                              className="h-11 w-11 shrink-0 rounded-full border border-slate-200 object-cover"
-                            />
-                          ) : (
-                            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#162647] text-sm font-bold text-[#FBBF24]">
-                              {getUserInitials(detail.fullName)}
-                            </span>
-                          )}
-                          <div>
-                            <p className="font-mono text-xs text-slate-500">
-                              Dokument: users/{detail.id}
-                            </p>
-                            <h2 className="mt-0.5 font-display text-xl font-bold text-[#162647]">
-                              {detail.fullName}
-                            </h2>
-                            <p className="text-xs text-slate-600">
-                              <strong className="font-semibold text-[#162647]">
-                                {detailContact.primaryLabel}
-                              </strong>
-                              {' · '}Erster Login:{' '}
-                              {new Date(detail.createdAt).toLocaleDateString('de-DE')}
-                              {detail.lastLoginAt
-                                ? ` · Letzter Login: ${new Date(detail.lastLoginAt).toLocaleString('de-DE')}`
-                                : ''}
-                              {typeof detail.loginCount === 'number'
-                                ? ` (${detail.loginCount}×)`
-                                : ''}
-                            </p>
+                      <div className="space-y-3 border-b border-slate-100 pb-4">
+                        <div className="flex flex-wrap items-start justify-between gap-4">
+                          <div className="flex items-start gap-3">
+                            {detail.photoURL ? (
+                              <img
+                                src={detail.photoURL}
+                                alt={detail.fullName}
+                                referrerPolicy="no-referrer"
+                                className="h-11 w-11 shrink-0 rounded-full border border-slate-200 object-cover"
+                              />
+                            ) : (
+                              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#162647] text-sm font-bold text-[#FBBF24]">
+                                {getUserInitials(detail.fullName)}
+                              </span>
+                            )}
+                            <div>
+                              <p className="font-mono text-xs text-slate-500">
+                                Dokument: users/{detail.id}
+                              </p>
+                              <h2 className="mt-0.5 font-display text-xl font-bold text-[#162647]">
+                                {detail.fullName}
+                              </h2>
+                              <p className="text-xs text-slate-600">
+                                <strong className="font-semibold text-[#162647]">
+                                  {detailContact.primaryLabel}
+                                </strong>
+                                {' · '}Erster Login:{' '}
+                                {new Date(detail.createdAt).toLocaleDateString('de-DE')}
+                                {detail.lastLoginAt
+                                  ? ` · Letzter Login: ${new Date(detail.lastLoginAt).toLocaleString('de-DE')}`
+                                  : ''}
+                                {typeof detail.loginCount === 'number'
+                                  ? ` (${detail.loginCount}×)`
+                                  : ''}
+                              </p>
+                            </div>
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-2">
+                            {detailNotifState.channel === 'whatsapp' && (
+                              <a
+                                href={detailNotifState.whatsappHref}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                data-testid="admin-student-whatsapp-btn"
+                                className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white transition-colors hover:bg-emerald-700"
+                              >
+                                <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                                <span>
+                                  {detailNotifState.badgeLabel} ({detailNotifState.phoneDisplay})
+                                </span>
+                              </a>
+                            )}
+                            <button
+                              type="button"
+                              onClick={handleSave}
+                              disabled={saving}
+                              className="inline-flex items-center gap-1.5 rounded-lg bg-[#162647] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#1F3560] disabled:opacity-60"
+                            >
+                              <Save className="h-3.5 w-3.5" aria-hidden="true" />
+                              <span>{saving ? 'Speichert...' : 'Änderungen speichern'}</span>
+                            </button>
                           </div>
                         </div>
 
-                        <div className="flex flex-wrap items-center gap-2">
-                          {detailContact.whatsappHref && (
-                            <a
-                              href={detailContact.whatsappHref}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              data-testid="admin-student-whatsapp-btn"
-                              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white transition-colors hover:bg-emerald-700"
-                            >
-                              <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
-                              <span>WhatsApp ({detailContact.phoneDisplay})</span>
-                            </a>
-                          )}
-                          <button
-                            type="button"
-                            onClick={handleSave}
-                            disabled={saving}
-                            className="inline-flex items-center gap-1.5 rounded-lg bg-[#162647] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#1F3560] disabled:opacity-60"
+                        {detailNotifState.channel === 'in_app' && (
+                          <div
+                            data-testid="admin-inapp-notification-badge"
+                            className={`flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-xs ${
+                              detailNotifState.isApproved && !detailNotifState.isUnread
+                                ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
+                                : 'border-amber-200 bg-amber-50 text-amber-950'
+                            }`}
                           >
-                            <Save className="h-3.5 w-3.5" aria-hidden="true" />
-                            <span>{saving ? 'Speichert...' : 'Änderungen speichern'}</span>
-                          </button>
-                        </div>
+                            <div className="flex items-center gap-2 font-semibold">
+                              <Bell
+                                className={`h-3.5 w-3.5 shrink-0 ${
+                                  detailNotifState.isApproved && !detailNotifState.isUnread
+                                    ? 'text-emerald-600'
+                                    : 'text-amber-600'
+                                }`}
+                                aria-hidden="true"
+                              />
+                              <span>{detailNotifState.badgeLabel}</span>
+                            </div>
+                            <span className="text-[11px] font-medium opacity-85">
+                              {detailNotifState.isApproved
+                                ? detailNotifState.isUnread
+                                  ? 'Freigeschaltet · erscheint beim nächsten Login'
+                                  : 'Vom Schüler bestätigt ✓'
+                                : 'Kein Telefon/E-Mail hinterlegt · automatische Meldung nach Freischaltung'}
+                            </span>
+                          </div>
+                        )}
                       </div>
                     );
                   })()}

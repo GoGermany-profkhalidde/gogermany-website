@@ -98,6 +98,12 @@ service cloud.firestore {
         || ('lastLoginAt' in existing() && incoming().lastLoginAt == existing().lastLoginAt);
     }
 
+    function isValidApprovedAtUpdate() {
+      return !('approvedAt' in incoming())
+        || incoming().approvedAt == request.time
+        || ('approvedAt' in existing() && incoming().approvedAt == existing().approvedAt);
+    }
+
     // Standalone Validation Blueprint for /users/{uid}
     function isValidUser(data, uid) {
       return data.keys().hasAll([
@@ -131,6 +137,9 @@ service cloud.firestore {
           'allowLearningCenter',
           'allowExamCenter',
           'vipStatus',
+          'isApproved',
+          'approvalNotificationUnread',
+          'approvedAt',
           'notes',
           'progressMap',
           'writingDrafts',
@@ -160,6 +169,9 @@ service cloud.firestore {
         && (!('allowLearningCenter' in data) || data.allowLearningCenter is bool)
         && (!('allowExamCenter' in data) || data.allowExamCenter is bool)
         && (!('vipStatus' in data) || data.vipStatus in ['none', 'pending', 'approved', 'rejected'])
+        && (!('isApproved' in data) || data.isApproved is bool)
+        && (!('approvalNotificationUnread' in data) || data.approvalNotificationUnread is bool)
+        && (!('approvedAt' in data) || data.approvedAt is timestamp)
         && data.createdAt is timestamp
         && data.updatedAt is timestamp
         && (!('lastLoginAt' in data) || data.lastLoginAt is timestamp)
@@ -207,6 +219,9 @@ service cloud.firestore {
                 && (!('allowLearningCenter' in incoming()) || incoming().allowLearningCenter == false)
                 && (!('allowExamCenter' in incoming()) || incoming().allowExamCenter == false)
                 && (!('vipStatus' in incoming()) || incoming().vipStatus == 'none')
+                && (!('isApproved' in incoming()) || incoming().isApproved == false)
+                && (!('approvalNotificationUnread' in incoming()) || incoming().approvalNotificationUnread == false)
+                && !('approvedAt' in incoming())
               )
               || (
                 incoming().role == 'dozent'
@@ -224,6 +239,9 @@ service cloud.firestore {
             && (!('allowLearningCenter' in incoming()) || incoming().allowLearningCenter == false)
             && (!('allowExamCenter' in incoming()) || incoming().allowExamCenter == false)
             && (!('vipStatus' in incoming()) || incoming().vipStatus == 'none')
+            && (!('isApproved' in incoming()) || incoming().isApproved == false)
+            && (!('approvalNotificationUnread' in incoming()) || incoming().approvalNotificationUnread == false)
+            && !('approvedAt' in incoming())
           )
         );
 
@@ -236,7 +254,7 @@ service cloud.firestore {
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && (
-          // Action 1: Approved active owner updates own profile metadata or learning progress (cannot change role, status, allowedLevels, or lecturer notes)
+          // Action 1: Approved active owner updates own profile metadata or learning progress (cannot change role, status, allowedLevels, approval flags, or lecturer notes)
           (
             isOwner(uid)
             && existing().status == 'active'
@@ -275,6 +293,18 @@ service cloud.firestore {
               'updatedAt'
             ])
           )
+          // Action 1c: Approved active owner acknowledges/dismisses their one-time in-app approval notification (can ONLY set approvalNotificationUnread to false)
+          || (
+            isOwner(uid)
+            && existing().status == 'active'
+            && incoming().status == 'active'
+            && incoming().role == existing().role
+            && incoming().approvalNotificationUnread == false
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'approvalNotificationUnread',
+              'updatedAt'
+            ])
+          )
           // Action 2: Owner promoted to 'dozent' & activated if their verified email is in the Dozent allowlist
           || (
             isOwner(uid)
@@ -292,10 +322,11 @@ service cloud.firestore {
               'loginCount'
             ])
           )
-          // Action 3: Lecturer approves/restores/pauses/rejects/soft-deletes student accounts, toggles allowedLevels, center access, VIP status, and updates notes/progress/assignments
+          // Action 3: Lecturer approves/restores/pauses/rejects/soft-deletes student accounts, toggles allowedLevels, center access, VIP status, approval notification flags, and updates notes/progress/assignments
           || (
             isDozent()
             && incoming().role == existing().role
+            && isValidApprovedAtUpdate()
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'name',
               'phone',
@@ -306,6 +337,9 @@ service cloud.firestore {
               'allowLearningCenter',
               'allowExamCenter',
               'vipStatus',
+              'isApproved',
+              'approvalNotificationUnread',
+              'approvedAt',
               'notes',
               'progressMap',
               'assignments',

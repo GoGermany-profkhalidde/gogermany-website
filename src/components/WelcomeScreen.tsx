@@ -30,6 +30,7 @@ import {
   computeLevelStats,
 } from '../utils/examLogic';
 import { t } from '../utils/i18n';
+import { ApprovalNotificationBanner } from './ApprovalNotificationBanner';
 import { BrandLogo, LOGO_SRC } from './BrandLogo';
 import { FooterVisitorBar } from './FooterVisitorBar';
 import { UserProfileBar } from './UserProfileBar';
@@ -62,6 +63,8 @@ interface WelcomeScreenProps {
   onLogout: () => void;
   lockedLevelNotice?: string | null;
   onDismissLockedNotice?: () => void;
+  dismissingApprovalNotification?: boolean;
+  onDismissApprovalNotification?: () => void | Promise<void>;
 }
 
 const LEVEL_META: {
@@ -153,6 +156,8 @@ export function WelcomeScreen({
   onLogout,
   lockedLevelNotice,
   onDismissLockedNotice,
+  dismissingApprovalNotification = false,
+  onDismissApprovalNotification,
 }: WelcomeScreenProps) {
   const ArrowIcon = lang === 'ar' ? ArrowLeft : ArrowRight;
   const isAdmin = Boolean(
@@ -374,7 +379,14 @@ export function WelcomeScreen({
           </div>
         </header>
 
-        <main className="pb-12 pt-10 sm:pt-12 space-y-10">
+        <main className="pb-12 pt-8 sm:pt-10 space-y-10">
+          {onDismissApprovalNotification && (
+            <ApprovalNotificationBanner
+              currentUser={currentUser}
+              dismissing={dismissingApprovalNotification}
+              onDismiss={onDismissApprovalNotification}
+            />
+          )}
           {/* Centered GoGermany Emblem Hero + Symmetrical Left Deutschland-Zentrum Card & Right VIP Card on Desktop */}
           <div className="relative mx-auto max-w-[1380px] px-4 sm:px-6 lg:px-8">
             <section className="mx-auto max-w-3xl xl:max-w-[660px] 2xl:max-w-3xl text-center space-y-4">

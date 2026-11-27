@@ -42,6 +42,9 @@ export interface UserProfile {
   allowLearningCenter?: boolean;
   allowExamCenter?: boolean;
   vipStatus?: VipStatus;
+  isApproved?: boolean;
+  approvalNotificationUnread?: boolean;
+  approvedAt?: string;
   createdAt: string;
   updatedAt: string;
   lastLoginAt?: string;

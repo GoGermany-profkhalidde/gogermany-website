@@ -5,6 +5,7 @@ import {
   doc,
   getDoc,
   getDocs,
+  onSnapshot,
   serverTimestamp,
   setDoc,
   updateDoc,
@@ -48,6 +49,7 @@ import {
   type RegistrationPreferences,
   type RestorableStudentCandidate,
 } from './firebaseAuthHelpers';
+import { shouldTriggerApprovalNotificationOnAdminUpdate } from './approvalNotificationLogic';
 
 export interface HydratedFirebaseSession {
   user: UserProfile;
@@ -175,6 +177,8 @@ export async function authenticateFirestoreUserWithApproval(
       allowedLevels: [] as LanguageLevelCode[],
       allowLearningCenter: false,
       allowExamCenter: false,
+      isApproved: false,
+      approvalNotificationUnread: false,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
       loginCount: 0,
@@ -380,6 +384,46 @@ export async function updateFirestoreOwnProfile(
   }
 }
 
+/**
+ * Permanently marks the one-time in-app approval notification as read (`approvalNotificationUnread: false`)
+ * when the student clicks "Verstanden / تم الفهم".
+ */
+export async function acknowledgeFirestoreApprovalNotification(uid: string): Promise<void> {
+  const userPath = `users/${uid}`;
+  const userRef = doc(db, 'users', uid);
+
+  try {
+    await updateDoc(userRef, {
+      approvalNotificationUnread: false,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, userPath);
+  }
+}
+
+/**
+ * Subscribes to live updates on the signed-in user's own profile document so approval flags,
+ * unlocked levels, and notification status stay synced immediately across tabs/refreshes.
+ */
+export function subscribeOwnFirestoreUserProfile(
+  uid: string,
+  onProfile: (profile: UserProfile) => void
+): () => void {
+  const userRef = doc(db, 'users', uid);
+  return onSnapshot(
+    userRef,
+    (snap) => {
+      if (!snap.exists()) return;
+      const data = snap.data() as FirestoreUserDocumentData;
+      onProfile(toUserProfile({ ...data, uid: data.uid || snap.id }));
+    },
+    () => {
+      // Non-fatal: initial session hydration already populated currentUser
+    }
+  );
+}
+
 export async function syncFirestoreUserProgress(
   uid: string,
   patch: {
@@ -483,6 +527,7 @@ export async function updateFirestoreStudentByDozent(
     fullName?: string;
     targetLevel?: LanguageLevelCode;
     status?: AccountStatus;
+    previousStatus?: AccountStatus;
     allowedLevels?: LanguageLevelCode[];
     allowLearningCenter?: boolean;
     allowExamCenter?: boolean;
@@ -494,6 +539,19 @@ export async function updateFirestoreStudentByDozent(
 ): Promise<StudentRecord | null> {
   const userPath = `users/${uid}`;
   const userRef = doc(db, 'users', uid);
+
+  let resolvedPreviousStatus: AccountStatus | null = patch.previousStatus ?? null;
+  if (patch.status && resolvedPreviousStatus === null) {
+    try {
+      const existingSnap = await getDoc(userRef);
+      if (existingSnap.exists()) {
+        const existingDoc = existingSnap.data() as FirestoreUserDocumentData;
+        resolvedPreviousStatus = existingDoc.status ?? null;
+      }
+    } catch {
+      // Non-blocking fallback
+    }
+  }
 
   const updatePayload: Record<string, unknown> = {
     updatedAt: serverTimestamp(),
@@ -507,6 +565,21 @@ export async function updateFirestoreStudentByDozent(
   }
   if (patch.status) {
     updatePayload.status = patch.status;
+    if (patch.status === 'active') {
+      updatePayload.isApproved = true;
+      if (
+        shouldTriggerApprovalNotificationOnAdminUpdate({
+          previousStatus: resolvedPreviousStatus,
+          nextStatus: patch.status,
+        })
+      ) {
+        updatePayload.approvalNotificationUnread = true;
+        updatePayload.approvedAt = serverTimestamp();
+      }
+    } else {
+      updatePayload.isApproved = false;
+      updatePayload.approvalNotificationUnread = false;
+    }
   }
   if (Array.isArray(patch.allowedLevels)) {
     updatePayload.allowedLevels = sanitizeAllowedLevels(patch.allowedLevels);
@@ -593,6 +666,8 @@ export async function restoreHardDeletedStudentToPendingByDozent(
         allowedLevels: [],
         allowLearningCenter: false,
         allowExamCenter: false,
+        isApproved: false,
+        approvalNotificationUnread: false,
         updatedAt: serverTimestamp(),
       });
     } catch (error) {
@@ -611,6 +686,8 @@ export async function restoreHardDeletedStudentToPendingByDozent(
     allowedLevels: [] as LanguageLevelCode[],
     allowLearningCenter: false,
     allowExamCenter: false,
+    isApproved: false,
+    approvalNotificationUnread: false,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
     loginCount: 0,

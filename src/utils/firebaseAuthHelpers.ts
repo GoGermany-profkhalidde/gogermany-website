@@ -366,6 +366,9 @@ export interface FirestoreUserDocumentData {
   simulationHistory?: ExamSimulationRecord[];
   assignments?: StudentAssignment[];
   vipStatus?: VipStatus;
+  isApproved?: boolean;
+  approvalNotificationUnread?: boolean;
+  approvedAt?: { toDate?: () => Date } | string | null;
 }
 
 export function normalizeAccountStatus(
@@ -573,6 +576,15 @@ export function toUserProfile(docData: FirestoreUserDocumentData): UserProfile {
     allowLearningCenter,
     allowExamCenter,
     vipStatus,
+    isApproved:
+      typeof docData.isApproved === 'boolean'
+        ? docData.isApproved
+        : normalizedStatus === 'active',
+    approvalNotificationUnread:
+      typeof docData.approvalNotificationUnread === 'boolean'
+        ? docData.approvalNotificationUnread
+        : undefined,
+    approvedAt: docData.approvedAt ? timestampToIso(docData.approvedAt, nowIso) : undefined,
     createdAt: timestampToIso(docData.createdAt, nowIso),
     updatedAt: timestampToIso(docData.updatedAt, nowIso),
     lastLoginAt: docData.lastLoginAt
@@ -642,6 +654,9 @@ export function toStudentSummary(docData: FirestoreUserDocumentData): StudentSum
     allowedLevels: record.allowedLevels,
     allowLearningCenter: record.allowLearningCenter,
     allowExamCenter: record.allowExamCenter,
+    isApproved: record.isApproved,
+    approvalNotificationUnread: record.approvalNotificationUnread,
+    approvedAt: record.approvedAt,
     notes: record.notes,
     createdAt: record.createdAt,
     updatedAt: record.updatedAt,

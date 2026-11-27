@@ -136,7 +136,9 @@ import {
   type RegistrationPreferences,
 } from './utils/firebaseAuthHelpers';
 import {
+  acknowledgeFirestoreApprovalNotification,
   authenticateFirestoreUserWithApproval,
+  subscribeOwnFirestoreUserProfile,
   syncFirestoreUserProgress,
   updateFirestoreOwnProfile,
   type HydratedFirebaseSession,
@@ -287,6 +289,7 @@ export default function App() {
   const [authStatusNotice, setAuthStatusNotice] = useState<AuthStatusNotice | null>(null);
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [accountToast, setAccountToast] = useState<string | null>(null);
+  const [dismissingApprovalNotification, setDismissingApprovalNotification] = useState(false);
   const [privacyNoticeOpen, setPrivacyNoticeOpen] = useState(false);
   const hydratedUidRef = useRef<string | null>(null);
   const authActionInFlightRef = useRef(false);
@@ -801,6 +804,36 @@ export default function App() {
       unsubscribe();
     };
   }, []);
+
+  // Keep signed-in user profile live-synced so approval notification flags & unlocked centers appear immediately
+  useEffect(() => {
+    const uid = currentUser?.id;
+    if (!uid) return;
+    return subscribeOwnFirestoreUserProfile(uid, (liveProfile) => {
+      setCurrentUser((prev) => {
+        if (!prev || prev.id !== liveProfile.id) return prev;
+        return {
+          ...prev,
+          ...liveProfile,
+        };
+      });
+    });
+  }, [currentUser?.id]);
+
+  const handleDismissApprovalNotification = async () => {
+    if (!currentUser || dismissingApprovalNotification) return;
+    setDismissingApprovalNotification(true);
+    try {
+      await acknowledgeFirestoreApprovalNotification(currentUser.id);
+      setCurrentUser((prev) =>
+        prev ? { ...prev, approvalNotificationUnread: false } : null
+      );
+    } catch {
+      // Error already surfaced via handleFirestoreError; keep state consistent
+    } finally {
+      setDismissingApprovalNotification(false);
+    }
+  };
 
   const openAuthModal = (mode: AuthModalMode) => {
     setAuthInitialError(null);
@@ -1710,6 +1743,8 @@ export default function App() {
           onLogout={handleLogout}
           lockedLevelNotice={lockedLevelNotice}
           onDismissLockedNotice={() => setLockedLevelNotice(null)}
+          dismissingApprovalNotification={dismissingApprovalNotification}
+          onDismissApprovalNotification={handleDismissApprovalNotification}
         />
       )}
 
