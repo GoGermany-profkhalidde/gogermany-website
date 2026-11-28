@@ -75,6 +75,100 @@ export function resolveMultilingualTrapNote(question: ExamCenterQuestion): {
   return { fr, darija };
 }
 
+export interface TenPointExplanationSummary {
+  correctAnswerLabel: string;
+  evidenceQuote: string;
+  reasonCorrectDe: string;
+  reasonCorrectAr: string;
+  whyOthersWrongDe: string;
+  whyOthersWrongAr: string;
+  synonymsDe: string;
+  synonymsAr: string;
+  grammarRuleDe: string;
+  grammarRuleAr: string;
+  difficultWords: ExamCenterQuestion['explanation']['difficultWords'];
+  typicalMistakeDe: string;
+  typicalMistakeAr: string;
+  timeTipDe: string;
+  timeTipAr: string;
+  studyTipDe: string;
+  studyTipAr: string;
+}
+
+/**
+ * Resolves all 10 pedagogical explanation points (DE + AR) for every exam question,
+ * providing deterministic bilingual fallbacks for synonyms and time-management tips
+ * when an exam item only specifies core explanation fields.
+ */
+export function resolveTenPointExplanation(
+  question: ExamCenterQuestion
+): TenPointExplanationSummary {
+  const expl = question.explanation;
+  const correctOpt = question.options.find(
+    (o) => o.key.toLowerCase() === question.correctKey.toLowerCase()
+  );
+  const correctAnswerLabel = correctOpt
+    ? `${correctOpt.key.toUpperCase()}) ${correctOpt.label}`
+    : question.correctKey.toUpperCase();
+
+  const fallbackSynonymsDe =
+    expl.difficultWords.length > 0
+      ? expl.difficultWords
+          .slice(0, 2)
+          .map((w) => `${w.word} ↔ ${w.de}`)
+          .join(' · ')
+      : `Achte auf Paraphrasen zur Kernstelle „${expl.evidenceQuote.slice(0, 60)}“ im Text.`;
+
+  const fallbackSynonymsAr =
+    expl.difficultWords.length > 0
+      ? expl.difficultWords
+          .slice(0, 2)
+          .map((w) => `${w.word} = ${w.ar}`)
+          .join(' · ')
+      : 'انتبه لإعادة الصياغة والمرادفات بين نص الامتحان وصياغة السؤال.';
+
+  const timeByType: Record<ExamCenterQuestion['type'], { de: string; ar: string }> = {
+    'richtig-falsch': {
+      de: 'Prüfe Richtig/Falsch-Aussagen gezielt auf Verneinungen (kein, nicht, kaum) und Zeitangaben (max. 90 Sek. pro Aussage).',
+      ar: 'تحقق في أسئلة صح/خطأ من أدوات النفي والأرقام والمواعيد (90 ثانية كحد أقصى للعبارة).',
+    },
+    'multiple-choice': {
+      de: 'Lies zuerst die Frage, streiche offensichtliche Distraktoren und bestätige deine Wahl an genau einer Textstelle (ca. 2 Min.).',
+      ar: 'اقرأ السؤال أولاً ثم استبعد الخيارات الخاطئة وأكد إجابتك بجملة واحدة من النص (دقيقتان تقريباً).',
+    },
+    zuordnung: {
+      de: 'Notiere Schlüsselwörter pro Person/Situation und streiche bereits zugeordnete Texte sofort durch.',
+      ar: 'دوّن الكلمات المفتاحية لكل شخص واشطب النصوص التي تم ربطها فوراً لتوفير الوقت.',
+    },
+    lueckentext: {
+      de: 'Prüfe bei Sprachbausteinen zuerst Präposition/Kasus und Verbstellung am Satzende – max. 45 Sekunden pro Lücke.',
+      ar: 'في أسئلة الفراغات افحص أولاً حرف الجر والحالة الإعرابية وموقع الفعل (45 ثانية كحد أقصى لكل فراغ).',
+    },
+  };
+
+  const fallbackTime = timeByType[question.type] || timeByType['multiple-choice'];
+
+  return {
+    correctAnswerLabel,
+    evidenceQuote: expl.evidenceQuote,
+    reasonCorrectDe: expl.reasonCorrectDe,
+    reasonCorrectAr: expl.reasonCorrectAr,
+    whyOthersWrongDe: expl.whyOthersWrongDe,
+    whyOthersWrongAr: expl.whyOthersWrongAr,
+    synonymsDe: expl.synonymsDe?.trim() || fallbackSynonymsDe,
+    synonymsAr: expl.synonymsAr?.trim() || fallbackSynonymsAr,
+    grammarRuleDe: expl.grammarRuleDe,
+    grammarRuleAr: expl.grammarRuleAr,
+    difficultWords: expl.difficultWords,
+    typicalMistakeDe: expl.typicalMistakeDe,
+    typicalMistakeAr: expl.typicalMistakeAr,
+    timeTipDe: expl.timeTipDe?.trim() || fallbackTime.de,
+    timeTipAr: expl.timeTipAr?.trim() || fallbackTime.ar,
+    studyTipDe: expl.studyTipDe,
+    studyTipAr: expl.studyTipAr,
+  };
+}
+
 /**
  * Normalizes a text snippet for robust evidence matching inside reading/transcript passages.
  */

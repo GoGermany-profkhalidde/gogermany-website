@@ -53,6 +53,12 @@ export interface PedagogicalExplanation {
   /** 10. Zusätzlicher Lerntipp */
   studyTipDe: string;
   studyTipAr: string;
+  /** 5. Wichtige Synonyme (Text ↔ Aufgabe) */
+  synonymsDe?: string;
+  synonymsAr?: string;
+  /** 9. Zeitmanagement-Tipp für diesen Prüfungsteil */
+  timeTipDe?: string;
+  timeTipAr?: string;
   /** Optionale Kurzerklärung zu Grammatik-/Wortschatzfallen auf Französisch & Darija */
   trapNoteFr?: string;
   trapNoteDarija?: string;
@@ -176,7 +182,15 @@ export interface ExamFormatDefinition {
   primaryLevel: ExamCenterLevel;
   officialName: string;
   shortName: string;
-  categoryTag: 'Allgemein' | 'Hochschule' | 'Beruf' | 'Medizin' | 'Jugendliche' | 'Österreich';
+  categoryTag:
+    | 'Allgemein'
+    | 'Hochschule'
+    | 'Beruf'
+    | 'Pflege'
+    | 'Integration'
+    | 'Medizin'
+    | 'Jugendliche'
+    | 'Österreich';
   scoringModel: 'modular-4' | 'dual-schriftlich-muendlich' | 'compact-total' | 'scaled-dual';
   includesSprachbausteine: boolean;
   totalDurationMinutes: number;

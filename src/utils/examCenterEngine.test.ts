@@ -15,6 +15,7 @@ import {
   findQuoteRangeInText,
   removeTextHighlight,
   resolveMultilingualTrapNote,
+  resolveTenPointExplanation,
 } from './examCenterEngine';
 import type { ExamCenterAttemptRecord, ExamCenterModelExam } from '../types/examCenter';
 
@@ -471,6 +472,82 @@ test('ALL_FULL_SIMULATIONS contains all 17 complete 5-section exams including al
         `Missing redemittel in ${sim.id} phase ${ph.phaseNumber}`
       );
     }
+  }
+});
+
+test('Exam Center expansion provides 90+ complete model tests across A1-C2 including new official telc Beruf/DTZ/Pflege formats', async () => {
+  const { BUILT_IN_EXAMS } = await import('../data/examCenter/examsLibrary');
+  assert.ok(
+    BUILT_IN_EXAMS.length >= 90,
+    `Expected at least 90 built-in model tests, got ${BUILT_IN_EXAMS.length}`
+  );
+
+  const idSet = new Set(BUILT_IN_EXAMS.map((e) => e.id));
+  assert.equal(idSet.size, BUILT_IN_EXAMS.length, 'Duplicate exam IDs detected in BUILT_IN_EXAMS');
+
+  const countByLevel = (lvl: string) => BUILT_IN_EXAMS.filter((e) => e.level === lvl).length;
+  assert.ok(countByLevel('A1') >= 12, `Expected A1 >= 12, got ${countByLevel('A1')}`);
+  assert.ok(countByLevel('A2') >= 12, `Expected A2 >= 12, got ${countByLevel('A2')}`);
+  assert.ok(countByLevel('B1') >= 24, `Expected B1 >= 24, got ${countByLevel('B1')}`);
+  assert.ok(countByLevel('B2') >= 24, `Expected B2 >= 24, got ${countByLevel('B2')}`);
+  assert.ok(countByLevel('C1') >= 12, `Expected C1 >= 12, got ${countByLevel('C1')}`);
+  assert.ok(countByLevel('C2') >= 8, `Expected C2 >= 8, got ${countByLevel('C2')}`);
+
+  const countByFormat = (fid: string) => BUILT_IN_EXAMS.filter((e) => e.formatId === fid).length;
+  assert.ok(countByFormat('telc-b1-plus-beruf') >= 4, `Expected telc-b1-plus-beruf >= 4`);
+  assert.ok(countByFormat('telc-dtz') >= 5, `Expected telc-dtz >= 5`);
+  assert.ok(countByFormat('telc-b2-plus-beruf') >= 4, `Expected telc-b2-plus-beruf >= 4`);
+  assert.ok(countByFormat('telc-b1-b2-pflege') >= 5, `Expected telc-b1-b2-pflege >= 5`);
+});
+
+test('resolveTenPointExplanation produces complete DE + AR explanations for all 10 points', async () => {
+  const { BUILT_IN_EXAMS } = await import('../data/examCenter/examsLibrary');
+  const pflegeExam = BUILT_IN_EXAMS.find((e) => e.formatId === 'telc-b1-b2-pflege');
+  assert.ok(pflegeExam, 'Expected at least one telc-b1-b2-pflege exam');
+
+  const sampleQuestion = pflegeExam.sections[0].questions![0];
+  const tenPoint = resolveTenPointExplanation(sampleQuestion);
+
+  assert.ok(tenPoint.correctAnswerLabel.length > 0);
+  assert.ok(tenPoint.reasonCorrectDe.length > 5);
+  assert.ok(tenPoint.reasonCorrectAr.length > 5);
+  assert.ok(tenPoint.evidenceQuote.length > 5);
+  assert.ok(tenPoint.whyOthersWrongDe.length > 5);
+  assert.ok(tenPoint.whyOthersWrongAr.length > 5);
+  assert.ok(tenPoint.grammarRuleDe.length > 5);
+  assert.ok(tenPoint.grammarRuleAr.length > 5);
+  assert.ok(tenPoint.synonymsDe.length > 5);
+  assert.ok(tenPoint.synonymsAr.length > 5);
+  assert.ok(tenPoint.typicalMistakeDe.length > 5);
+  assert.ok(tenPoint.typicalMistakeAr.length > 5);
+  assert.ok(tenPoint.studyTipDe.length > 5);
+  assert.ok(tenPoint.studyTipAr.length > 5);
+  assert.ok(tenPoint.timeTipDe.length > 5);
+  assert.ok(tenPoint.timeTipAr.length > 5);
+});
+
+test('Redemittel-Tresor covers all 6 requested categories and bilingual provider comparison has 5+ rows', async () => {
+  const { EXAM_REDEMITTEL_GROUPS, PROVIDER_COMPARISON_BILINGUAL_ROWS } = await import(
+    '../data/examCenter/examMasteryData'
+  );
+  const groupIds = new Set(EXAM_REDEMITTEL_GROUPS.map((g) => g.id));
+  for (const requiredId of [
+    'rm-einleitung-all',
+    'rm-meinung-aeussern-all',
+    'rm-vor-und-nachteile-all',
+    'rm-vorschlaege-machen-all',
+    'rm-hoeflich-ablehnen-all',
+    'rm-schlussformeln-all',
+  ]) {
+    assert.ok(groupIds.has(requiredId), `Missing required Redemittel group ${requiredId}`);
+  }
+
+  assert.ok(PROVIDER_COMPARISON_BILINGUAL_ROWS.length >= 5);
+  for (const row of PROVIDER_COMPARISON_BILINGUAL_ROWS) {
+    assert.ok(row.criterionDe.length > 3 && row.criterionAr.length > 3);
+    assert.ok(row.goetheDe.length > 5 && row.goetheAr.length > 5);
+    assert.ok(row.telcDe.length > 5 && row.telcAr.length > 5);
+    assert.ok(row.oesdDe.length > 5 && row.oesdAr.length > 5);
   }
 });
 

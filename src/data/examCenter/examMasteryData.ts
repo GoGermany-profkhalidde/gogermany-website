@@ -144,6 +144,90 @@ export const EXAM_REDEMITTEL_GROUPS: ExamRedemittelGroup[] = [
       { de: 'Darüber habe ich so noch nicht nachgedacht – ein spannender Aspekt! Aus meiner Sicht …', ar: 'لم أفكر في الأمر من هذه الزاوية من قبل — جانب مثير! من وجهة نظري ...', register: 'akademisch' },
     ],
   },
+  {
+    id: 'rm-einleitung-all',
+    levels: ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'],
+    skill: 'schreiben',
+    purposeDe: 'Einleitung: Thema, Brief, E-Mail & Vortrag souverän eröffnen',
+    purposeAr: 'المقدمة: افتتاح الرسالة أو الموضوع أو العرض التقديمي بأسلوب احترافي',
+    applicableExams: 'Goethe A1–C2 · telc A1–C2 · ÖSD A1–C2',
+    phrases: [
+      { de: 'Liebe/r …, vielen Dank für deine Nachricht! Ich schreibe dir heute, weil … (A1/A2)', ar: 'عزيزي/عزيزتي ... شكراً على رسالتك! أكتب لك اليوم لأن ... (A1/A2)', register: 'informell' },
+      { de: 'Ich möchte heute kurz über das Thema … sprechen, da es im Alltag sehr wichtig ist. (B1)', ar: 'أود اليوم التحدث باختصار عن موضوع ... لأنه مهم جداً في الحياة اليومية. (B1)', register: 'halbformell' },
+      { de: 'Das Thema „…“ gewinnt in unserer Gesellschaft zunehmend an Bedeutung. (B2)', ar: 'يكتسب موضوع "..." أهمية متزايدة في مجتمعنا. (B2)', register: 'formell' },
+      { de: 'Angesichts aktueller Entwicklungen stellt sich die zentrale Frage, inwiefern … (C1/C2)', ar: 'في ظل التطورات الراهنة يطرح السؤال المحوري نفسه حول مدى ... (C1/C2)', register: 'akademisch' },
+    ],
+  },
+  {
+    id: 'rm-meinung-aeussern-all',
+    levels: ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'],
+    skill: 'sprechen',
+    purposeDe: 'Meinung äußern: Eigenen Standpunkt klar begründen',
+    purposeAr: 'إبداء الرأي: التعبير عن موقفك الشخصي وتبريره بوضوح',
+    applicableExams: 'Goethe A1–C2 · telc A1–C2 · ÖSD A1–C2',
+    phrases: [
+      { de: 'Ich finde das sehr gut / praktisch, weil … (A1/A2)', ar: 'أجد ذلك جيداً جداً / عملياً لأن ... (A1/A2)', register: 'informell' },
+      { de: 'Meiner Meinung nach ist es besonders wichtig, dass … (B1)', ar: 'في رأيي من المهم بشكل خاص أن ... (B1)', register: 'halbformell' },
+      { de: 'Ich vertrete den Standpunkt, dass … – vor allem aus folgendem Grund: … (B2)', ar: 'أتبنّى وجهة النظر القائلة بأن ... — وخاصةً للسبب التالي: ... (B2)', register: 'formell' },
+      { de: 'Aus meiner Sicht greift eine pauschale Bewertung zu kurz; vielmehr sollte man bedenken, dass … (C1/C2)', ar: 'من منظوري يبدو التقييم العام قاصراً؛ بل ينبغي الأخذ بعين الاعتبار أن ... (C1/C2)', register: 'akademisch' },
+    ],
+  },
+  {
+    id: 'rm-vor-und-nachteile-all',
+    levels: ['A2', 'B1', 'B2', 'C1', 'C2'],
+    skill: 'schreiben',
+    purposeDe: 'Vor- und Nachteile abwägen (Pro & Contra)',
+    purposeAr: 'الموازنة بين المزايا والعيوب (الإيجابيات والسلبيات)',
+    applicableExams: 'Goethe A2–C2 · telc A2–C2 · ÖSD A2–C2',
+    phrases: [
+      { de: 'Ein großer Vorteil ist …, aber ein Nachteil ist leider … (A2/B1)', ar: 'من المزايا الكبيرة ...، لكن من العيوب للأسف ... (A2/B1)', register: 'halbformell' },
+      { de: 'Einerseits spart man viel Zeit, andererseits entstehen höhere Kosten. (B1/B2)', ar: 'من ناحية يوفر المرء الكثير من الوقت، ومن ناحية أخرى تنشأ تكاليف أعلى. (B1/B2)', register: 'formell' },
+      { de: 'Zwar bietet dieses Modell hohe Flexibilität, jedoch birgt es auch gewisse Risiken. (B2/C1)', ar: 'صحيح أن هذا النموذج يوفر مرونة عالية، غير أنه ينطوي أيضاً على بعض المخاطر. (B2/C1)', register: 'formell' },
+      { de: 'Den unbestreitbaren Vorzügen stehen erhebliche strukturelle Nachteile gegenüber. (C1/C2)', ar: 'في مقابل المزايا التي لا يمكن إنكارها، توجد عيوب هيكلية كبيرة. (C1/C2)', register: 'akademisch' },
+    ],
+  },
+  {
+    id: 'rm-vorschlaege-machen-all',
+    levels: ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'],
+    skill: 'sprechen',
+    purposeDe: 'Vorschläge machen & Lösungen entwickeln',
+    purposeAr: 'تقديم الاقتراحات وتطوير الحلول العملية',
+    applicableExams: 'Goethe A1–C2 · telc A1–C2 · ÖSD A1–C2',
+    phrases: [
+      { de: 'Wollen wir am Samstag zusammen …? / Hast du am Freitag Zeit? (A1/A2)', ar: 'هل نريد يوم السبت أن ... معاً؟ / هل لديك وقت يوم الجمعة؟ (A1/A2)', register: 'informell' },
+      { de: 'Ich schlage vor, dass wir zuerst … und danach … (B1)', ar: 'أقترح أن نقوم أولاً بـ ... وبعد ذلك بـ ... (B1)', register: 'halbformell' },
+      { de: 'Eine sinnvolle Lösung wäre es, wenn wir gemeinsam … organisieren könnten. (B2)', ar: 'سيكون حلاً منطقياً لو استطعنا تنظيم ... معاً. (B2)', register: 'formell' },
+      { de: 'Als tragfähiger Kompromiss böte sich an, schrittweise … einzuführen. (C1/C2)', ar: 'كحل وسط قابل للاستمرار يُمكن طرح إدخال ... بشكل تدريجي. (C1/C2)', register: 'akademisch' },
+    ],
+  },
+  {
+    id: 'rm-hoeflich-ablehnen-all',
+    levels: ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'],
+    skill: 'sprechen',
+    purposeDe: 'Höflich ablehnen, widersprechen & Alternativen nennen',
+    purposeAr: 'الرفض المهذّب وإبداء الاعتراض وتقديم بديل',
+    applicableExams: 'Goethe A1–C2 · telc A1–C2 · ÖSD A1–C2',
+    phrases: [
+      { de: 'Tut mir leid, aber da habe ich leider keine Zeit. Passt es dir am Sonntag? (A1/A2)', ar: 'آسف، لكن للأسف ليس لديّ وقت حينها. هل يناسبك يوم الأحد؟ (A1/A2)', register: 'informell' },
+      { de: 'Das klingt zwar gut, aber ich sehe das ein bisschen anders, weil … (B1)', ar: 'يبدو ذلك جيداً، لكنني أرى الأمر بشكل مختلف قليلاً لأن ... (B1)', register: 'halbformell' },
+      { de: 'Ich verstehe Ihren Einwand, muss diesen Vorschlag jedoch leider ablehnen, da … (B2)', ar: 'أتفهم اعتراضك، غير أنني مضطر للأسف لرفض هذا الاقتراح لأن ... (B2)', register: 'formell' },
+      { de: 'Bei allem Verständnis für diese Argumentation vermag mich dieser Ansatz nicht zu überzeugen. (C1/C2)', ar: 'مع كل التفهم لهذا الطرح، فإن هذا المقترح لا يقنعني. (C1/C2)', register: 'akademisch' },
+    ],
+  },
+  {
+    id: 'rm-schlussformeln-all',
+    levels: ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'],
+    skill: 'schreiben',
+    purposeDe: 'Schlussformeln: Fazit, Dank & offizielle Verabschiedung',
+    purposeAr: 'عبارات الخاتمة: الخلاصة والشكر والختام الرسمي',
+    applicableExams: 'Goethe A1–C2 · telc A1–C2 · ÖSD A1–C2',
+    phrases: [
+      { de: 'Bitte antworte mir bald! Bis dann und viele Grüße, … (A1/A2)', ar: 'أرجو أن ترد عليّ قريباً! إلى اللقاء وأطيب التحيات، ... (A1/A2)', register: 'informell' },
+      { de: 'Vielen Dank im Voraus für Ihre Hilfe und Ihre schnelle Antwort. Mit freundlichen Grüßen (B1/B2)', ar: 'شكراً جزيلاً مسبقاً على مساعدتكم وردكم السريع. مع أطيب التحيات (B1/B2)', register: 'formell' },
+      { de: 'Zusammenfassend lässt sich festhalten, dass ein ausgewogener Mittelweg am sinnvollsten ist. (B2/C1)', ar: 'وختاماً يمكن القول إن الحل الوسط المتوازن هو الأنسب. (B2/C1)', register: 'formell' },
+      { de: 'Abschließend bleibt zu konstatieren, dass nachhaltige Lösungen nur im Dialog gelingen. (C1/C2)', ar: 'وفي الختام لا بد من التأكيد أن الحلول المستدامة لا تتحقق إلا عبر الحوار. (C1/C2)', register: 'akademisch' },
+    ],
+  },
 ];
 
 export const EXAM_MODEL_TEMPLATES: ExamModelTemplate[] = [
@@ -360,6 +444,76 @@ export const LEVEL_EXAM_STRATEGIES: Record<ExamCenterLevel, LevelStrategyBluepri
     ],
   },
 };
+
+export interface BilingualProviderComparisonRow {
+  id: string;
+  criterionDe: string;
+  criterionAr: string;
+  goetheDe: string;
+  goetheAr: string;
+  telcDe: string;
+  telcAr: string;
+  oesdDe: string;
+  oesdAr: string;
+}
+
+export const PROVIDER_COMPARISON_BILINGUAL_ROWS: BilingualProviderComparisonRow[] = [
+  {
+    id: 'comp-points',
+    criterionDe: 'Punkteverteilung & Struktur',
+    criterionAr: 'توزيع النقاط وبنية الامتحان',
+    goetheDe: 'Ab B1: 4 unabhängige Module à 100 Pkt. (Lesen, Hören, Schreiben, Sprechen).',
+    goetheAr: 'ابتداءً من B1: أربعة أجزاء مستقلة لكل جزء 100 نقطة (قراءة، سمع، كتابة، محادثة).',
+    telcDe: '2 Blöcke: Schriftlich (225 Pkt. inkl. Sprachbausteine) + Mündlich (75 Pkt.).',
+    telcAr: 'كتلتان: الامتحان الكتابي (225 نقطة شاملة Sprachbausteine) + الشفوي (75 نقطة).',
+    oesdDe: 'A1–C2 mit D-A-CH-Fokus; B1/C2 modular, A2/B2/C1 schriftlich + mündlich.',
+    oesdAr: 'من A1 إلى C2 مع تنوع دول D-A-CH؛ مستقل الأجزاء في B1 وC2، وكتابي+شفوي في الباقي.',
+  },
+  {
+    id: 'comp-passing',
+    criterionDe: 'Bestehensgrenze (60 %)',
+    criterionAr: 'حدّ النجاح الرسمي (60%)',
+    goetheDe: '60 % je Modul (ab B1). Jedes Modul zählt für sich allein.',
+    goetheAr: '60% في كل وحدة (ابتداءً من B1). كل وحدة تُقيّم بشكل مستقل.',
+    telcDe: '60 % im schriftlichen Teil UND 60 % im mündlichen Teil separat.',
+    telcAr: '60% في القسم الكتابي و60% في القسم الشفوي بشكل منفصل.',
+    oesdDe: 'Mindestens 60 % in den erforderlichen Teilen (schriftlich & mündlich).',
+    oesdAr: '60% على الأقل في الأجزاء المطلوبة (الكتابي والشفوي).',
+  },
+  {
+    id: 'comp-retake',
+    criterionDe: 'Teilwiederholung (Ja / Nein)',
+    criterionAr: 'إعادة جزء واحد فقط (نعم / لا)',
+    goetheDe: 'JA (ab B1): Nur das nicht bestandene Modul muss wiederholt werden.',
+    goetheAr: 'نعم (من B1 فما فوق): تُعيد فقط الجزء الذي لم تنجح فيه.',
+    telcDe: 'TEILWEISE: Schriftlich ODER Mündlich einzeln wiederholbar (innerhalb 12 Monate).',
+    telcAr: 'جزئياً: يمكن إعادة الكتابي وحده أو الشفوي وحده خلال 12 شهراً.',
+    oesdDe: 'JA bei B1/C2 (einzelne Module); bei B2/C1 schriftlich oder mündlich getrennt.',
+    oesdAr: 'نعم في B1 وC2 (وحدة واحدة)، وفي B2 وC1 الكتابي أو الشفوي منفصلان.',
+  },
+  {
+    id: 'comp-sprachbausteine',
+    criterionDe: 'Sprachbausteine (Grammatik-Block)',
+    criterionAr: 'قسم القواعد والمفردات (Sprachbausteine)',
+    goetheDe: 'NEIN – Grammatik wird indirekt im Lesen, Schreiben und Sprechen geprüft.',
+    goetheAr: 'لا يوجد قسم مستقل — تُختبر القواعد ضمنياً في القراءة والكتابة والمحادثة.',
+    telcDe: 'JA (ab B1 bis C1): Eigener Lückentext-Block (Grammatik & Wortschatz).',
+    telcAr: 'نعم (من B1 حتى C1): قسم مستقل لملء الفراغات (قواعد ومفردات).',
+    oesdDe: 'NEIN als eigener Teil – Lückentexte sind direkt im Modul Lesen integriert.',
+    oesdAr: 'لا يوجد كقسم منفصل — توجد أسئلة فراغات مدمجة داخل القراءة.',
+  },
+  {
+    id: 'comp-recognition',
+    criterionDe: 'Anerkennung (Visum · Ausbildung · Pflege · Studium · Einbürgerung)',
+    criterionAr: 'الاعتراف الرسمي (التأشيرة، التكوين المهني، التمريض، الجامعة، الجنسية)',
+    goetheDe: 'Weltweit anerkannt für Visum (A1–B2), Ausbildung, Pflege, Studium (C1/C2) & Einbürgerung.',
+    goetheAr: 'معترف به عالمياً للتأشيرة (A1–B2) والتكوين المهني والتمريض والجامعة والجنسية.',
+    telcDe: 'In Deutschland Top-Standard für Einbürgerung (B1/DTZ), Pflege (B1–B2 Pflege), Medizin & Studium (C1 Hochschule).',
+    telcAr: 'المعيار الأول في ألمانيا للجنسية (B1/DTZ) والتمريض (B1–B2 Pflege) والطب والدراسة الجامعية (C1 Hochschule).',
+    oesdDe: 'Offiziell anerkannt in Deutschland, Österreich & der Schweiz für Visum, Beruf & Studium.',
+    oesdAr: 'معترف به رسمياً في ألمانيا والنمسا وسويسرا للتأشيرة والعمل والدراسة.',
+  },
+];
 
 export const EXAM_READINESS_CHECKLIST: { id: string; phaseDe: string; textDe: string; textAr: string }[] = [
   { id: 'rc-1', phaseDe: '4 Wochen vorher', textDe: 'Offizielles Prüfungsformat (Goethe, telc oder ÖSD) und Bestehensregel genau verstanden', textAr: 'فهم بنية الامتحان الرسمي وقواعد النجاح بدقة' },

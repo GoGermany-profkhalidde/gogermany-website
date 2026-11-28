@@ -8,10 +8,16 @@ import {
   AlertTriangle,
   Scale,
   Quote,
+  Clock,
+  GitCompareArrows,
 } from 'lucide-react';
 import type { ExamCenterQuestion, FontSizeScale } from '../../types/examCenter';
-import { resolveMultilingualTrapNote } from '../../utils/examCenterEngine';
+import {
+  resolveMultilingualTrapNote,
+  resolveTenPointExplanation,
+} from '../../utils/examCenterEngine';
 import { getFontScaleClasses } from '../../utils/examCenterStorage';
+import { BidiArabicText } from '../learningCenter/BidiArabicText';
 
 interface PedagogicalExplanationCardProps {
   question: ExamCenterQuestion;
@@ -19,14 +25,15 @@ interface PedagogicalExplanationCardProps {
   fontSizeScale: FontSizeScale;
 }
 
-type SupportLang = 'de' | 'ar' | 'fr' | 'darija';
+type SupportLang = 'both' | 'de' | 'ar' | 'fr' | 'darija';
 
 export const PedagogicalExplanationCard: React.FC<PedagogicalExplanationCardProps> = ({
   question,
   studentAnswerKey,
   fontSizeScale,
 }) => {
-  const [supportLang, setSupportLang] = useState<SupportLang>('de');
+  // Default to bilingual Deutsch (LTR above) + Arabisch (RTL directly underneath)
+  const [supportLang, setSupportLang] = useState<SupportLang>('both');
   const fontClasses = getFontScaleClasses(fontSizeScale);
 
   const isCorrect = Boolean(
@@ -37,21 +44,21 @@ export const PedagogicalExplanationCard: React.FC<PedagogicalExplanationCardProp
   const studentOption = question.options.find(
     (o) => o.key.toLowerCase() === (studentAnswerKey || '').toLowerCase()
   );
-  const correctOption = question.options.find(
-    (o) => o.key.toLowerCase() === question.correctKey.toLowerCase()
-  );
 
-  const expl = question.explanation;
+  const ten = resolveTenPointExplanation(question);
   const multilingualTraps = resolveMultilingualTrapNote(question);
-  const showArabic = supportLang === 'ar';
+
+  const showGerman = supportLang === 'both' || supportLang === 'de' || supportLang === 'fr';
+  const showArabic = supportLang === 'both' || supportLang === 'ar' || supportLang === 'darija';
 
   return (
     <div
+      data-testid={`ten-point-explanation-${question.id}`}
       className={`mt-4 rounded-2xl border-2 overflow-hidden ${
         isCorrect ? 'border-emerald-300 bg-emerald-50/40' : 'border-rose-300 bg-rose-50/40'
       }`}
     >
-      {/* Top Verdict Banner + Multilingual Support Selector (DE | العربية | Français | الدارجة) */}
+      {/* Top Verdict Banner + Language Selector */}
       <div
         className={`px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 border-b ${
           isCorrect
@@ -72,13 +79,14 @@ export const PedagogicalExplanationCard: React.FC<PedagogicalExplanationCardProp
         </div>
 
         <div
-          className="inline-flex flex-wrap items-center gap-1 bg-white/90 rounded-xl p-1 border border-slate-300"
+          className="inline-flex flex-wrap items-center gap-1 bg-white/95 rounded-xl p-1 border border-slate-300"
           role="group"
           aria-label="Erklärungssprache wählen"
         >
           <Languages className="w-3.5 h-3.5 text-slate-600 ml-1.5 mr-0.5 shrink-0" />
           {(
             [
+              { id: 'both', label: 'DE + العربية' },
               { id: 'de', label: 'Deutsch' },
               { id: 'ar', label: 'العربية' },
               { id: 'fr', label: 'Français' },
@@ -101,11 +109,11 @@ export const PedagogicalExplanationCard: React.FC<PedagogicalExplanationCardProp
         </div>
       </div>
 
-      {/* Dedicated Multilingual Grammar/Vocab Trap Banner when Français or Darija is active */}
+      {/* Optional Français / Moroccan Darija Quick-Trap Banner */}
       {(supportLang === 'fr' || supportLang === 'darija') && (
         <div className="px-5 sm:px-6 py-4 bg-amber-50/90 border-b border-amber-200">
           {supportLang === 'fr' ? (
-            <div className="space-y-1">
+            <div dir="ltr" className="space-y-1">
               <p className="text-xs font-extrabold uppercase tracking-wider text-amber-900">
                 Explication rapide · Piège de grammaire / vocabulaire (Français)
               </p>
@@ -114,121 +122,258 @@ export const PedagogicalExplanationCard: React.FC<PedagogicalExplanationCardProp
               </p>
             </div>
           ) : (
-            <div dir="rtl" className="space-y-1">
+            <div dir="rtl" lang="ar" className="space-y-1">
               <p className="text-xs font-extrabold text-amber-900">
                 شرح مختصر بالدارجة المغربية · رد البال من فخ القواعد والمفردات
               </p>
               <p className="text-sm sm:text-base font-semibold text-slate-900 leading-relaxed">
-                {multilingualTraps.darija}
+                <BidiArabicText text={multilingualTraps.darija} />
               </p>
             </div>
           )}
         </div>
       )}
 
-      {/* 10-Point Structured Pedagogical Breakdown */}
+      {/* Exact 10-Point Pedagogical Analysis (Deutsch LTR above, Arabisch RTL directly underneath) */}
       <div className={`p-5 sm:p-6 space-y-4 bg-white ${fontClasses.optionText}`}>
-        {/* Points 1, 2, 3: Original Question, Student Answer, Correct Answer */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-          <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-            <p className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
-              1. Vollständige Frage
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100">
+          <p dir="ltr" className="text-xs font-extrabold uppercase tracking-wider text-[#0B1426]">
+            10-Punkte-Prüfungsanalyse (Deutsch + Arabisch)
+          </p>
+          <p dir="rtl" lang="ar" className="text-xs font-bold text-slate-600">
+            التحليل البيداغوجي الشامل من 10 نقاط (ألماني + عربي)
+          </p>
+        </div>
+
+        {/* 1. Richtige Lösung / الإجابة الصحيحة + Studenten-Antwort */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-950 space-y-1.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p dir="ltr" className="text-xs font-extrabold uppercase tracking-wider text-emerald-800">
+                1. Richtige Lösung
+              </p>
+              {showArabic && (
+                <p dir="rtl" lang="ar" className="text-xs font-bold text-emerald-900">
+                  1. الإجابة الصحيحة
+                </p>
+              )}
+            </div>
+            <p dir="ltr" className="font-extrabold text-base text-emerald-950">
+              {ten.correctAnswerLabel}
             </p>
-            <p className="font-semibold text-slate-900">{question.prompt}</p>
           </div>
+
           <div
-            className={`p-3.5 rounded-xl border ${
+            className={`p-4 rounded-xl border space-y-1.5 ${
               isCorrect
-                ? 'bg-emerald-50 border-emerald-200 text-emerald-950'
+                ? 'bg-slate-50 border-slate-200 text-slate-900'
                 : 'bg-rose-50 border-rose-200 text-rose-950'
             }`}
           >
-            <p className="text-xs font-bold uppercase tracking-wider opacity-75 mb-1">
-              2. Ihre Antwort
-            </p>
-            <p className="font-semibold">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p dir="ltr" className="text-xs font-extrabold uppercase tracking-wider opacity-80">
+                Ihre gewählte Antwort
+              </p>
+              {showArabic && (
+                <p dir="rtl" lang="ar" className="text-xs font-bold opacity-80">
+                  إجابتك المختارة
+                </p>
+              )}
+            </div>
+            <p dir="ltr" className="font-semibold">
               {studentOption
                 ? `${studentOption.key.toUpperCase()}) ${studentOption.label}`
                 : 'Keine Antwort gewählt'}
             </p>
           </div>
-          <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-950">
-            <p className="text-xs font-bold uppercase tracking-wider text-emerald-800 mb-1">
-              3. Richtige Lösung
-            </p>
-            <p className="font-bold">
-              {correctOption
-                ? `${correctOption.key.toUpperCase()}) ${correctOption.label}`
-                : question.correctKey}
-            </p>
-          </div>
         </div>
 
-        {/* Point 4: Reason Correct */}
-        <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
-          <p className="text-xs font-bold uppercase tracking-wider text-emerald-800 flex items-center gap-1.5">
-            <CheckCircle2 className="w-4 h-4" />
-            4. Begründung der richtigen Lösung
-          </p>
-          <p className="text-slate-900">{expl.reasonCorrectDe}</p>
-          {showArabic && (
-            <p
-              dir="rtl"
-              className="text-slate-800 bg-emerald-50/70 p-3 rounded-lg border border-emerald-200 leading-relaxed"
-            >
-              {expl.reasonCorrectAr}
-            </p>
-          )}
-        </div>
-
-        {/* Point 5: Why Other Options Are Wrong */}
-        <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
-          <p className="text-xs font-bold uppercase tracking-wider text-rose-800 flex items-center gap-1.5">
-            <XCircle className="w-4 h-4" />
-            5. Warum andere Antwortmöglichkeiten falsch sind
-          </p>
-          <p className="text-slate-900">{expl.whyOthersWrongDe}</p>
-          {showArabic && (
-            <p
-              dir="rtl"
-              className="text-slate-800 bg-rose-50/70 p-3 rounded-lg border border-rose-200 leading-relaxed"
-            >
-              {expl.whyOthersWrongAr}
-            </p>
-          )}
-        </div>
-
-        {/* Point 6: Highlighted Evidence Quote */}
-        {expl.evidenceQuote && (
+        {/* 2. Kernsatz aus dem Text / الجملة المفتاحية في النص */}
+        {ten.evidenceQuote && (
           <div className="p-4 rounded-xl bg-emerald-50/70 border border-emerald-300 space-y-1.5">
-            <p className="text-xs font-bold uppercase tracking-wider text-emerald-900 flex items-center gap-1.5">
-              <Quote className="w-4 h-4" />
-              6. Relevante Textstelle (im Text grün hervorgehoben)
-            </p>
-            <blockquote className="text-emerald-950 font-semibold italic">
-              „{expl.evidenceQuote}“
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p
+                dir="ltr"
+                className="text-xs font-extrabold uppercase tracking-wider text-emerald-900 flex items-center gap-1.5"
+              >
+                <Quote className="w-4 h-4 shrink-0" />
+                2. Kernsatz aus dem Text (grün markiert)
+              </p>
+              {showArabic && (
+                <p dir="rtl" lang="ar" className="text-xs font-bold text-emerald-900">
+                  2. الجملة المفتاحية في النص
+                </p>
+              )}
+            </div>
+            <blockquote dir="ltr" className="text-emerald-950 font-semibold italic leading-relaxed">
+              „{ten.evidenceQuote}“
             </blockquote>
           </div>
         )}
 
-        {/* Point 7: Difficult Words */}
-        {expl.difficultWords.length > 0 && (
-          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
-            <p className="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
-              <BookOpen className="w-4 h-4 text-sky-700" />
-              7. Wichtige &amp; schwierige Wörter
+        {/* 3. Warum diese Antwort stimmt / لماذا هذه الإجابة صحيحة */}
+        <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p
+              dir="ltr"
+              className="text-xs font-extrabold uppercase tracking-wider text-emerald-800 flex items-center gap-1.5"
+            >
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+              3. Warum diese Antwort stimmt
             </p>
+            {showArabic && (
+              <p dir="rtl" lang="ar" className="text-xs font-bold text-emerald-900">
+                3. لماذا هذه الإجابة صحيحة
+              </p>
+            )}
+          </div>
+          {showGerman && (
+            <p dir="ltr" className="text-slate-900 leading-relaxed">
+              {ten.reasonCorrectDe}
+            </p>
+          )}
+          {showArabic && (
+            <p
+              dir="rtl"
+              lang="ar"
+              className="text-slate-800 bg-emerald-50/70 p-3 rounded-lg border border-emerald-200 leading-relaxed"
+            >
+              <BidiArabicText text={ten.reasonCorrectAr} />
+            </p>
+          )}
+        </div>
+
+        {/* 4. Warum die anderen Optionen falsch sind (Fallen) / لماذا الخيارات الأخرى خاطئة (الفخاخ) */}
+        <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p
+              dir="ltr"
+              className="text-xs font-extrabold uppercase tracking-wider text-rose-800 flex items-center gap-1.5"
+            >
+              <XCircle className="w-4 h-4 shrink-0" />
+              4. Warum die anderen Optionen falsch sind (Fallen)
+            </p>
+            {showArabic && (
+              <p dir="rtl" lang="ar" className="text-xs font-bold text-rose-900">
+                4. لماذا الخيارات الأخرى خاطئة (الفخاخ)
+              </p>
+            )}
+          </div>
+          {showGerman && (
+            <p dir="ltr" className="text-slate-900 leading-relaxed">
+              {ten.whyOthersWrongDe}
+            </p>
+          )}
+          {showArabic && (
+            <p
+              dir="rtl"
+              lang="ar"
+              className="text-slate-800 bg-rose-50/70 p-3 rounded-lg border border-rose-200 leading-relaxed"
+            >
+              <BidiArabicText text={ten.whyOthersWrongAr} />
+            </p>
+          )}
+        </div>
+
+        {/* 5. Wichtige Synonyme (Text ↔ Aufgabe) & 6. Grammatik-Struktur */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div className="p-4 rounded-xl bg-violet-50/60 border border-violet-200 space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-1.5">
+              <p
+                dir="ltr"
+                className="text-xs font-extrabold uppercase tracking-wider text-violet-900 flex items-center gap-1.5"
+              >
+                <GitCompareArrows className="w-4 h-4 shrink-0" />
+                5. Wichtige Synonyme (Text ↔ Aufgabe)
+              </p>
+              {showArabic && (
+                <p dir="rtl" lang="ar" className="text-xs font-bold text-violet-900">
+                  5. المرادفات المهمة في الامتحان
+                </p>
+              )}
+            </div>
+            {showGerman && (
+              <p dir="ltr" className="text-sm font-medium text-slate-900 leading-relaxed">
+                {ten.synonymsDe}
+              </p>
+            )}
+            {showArabic && (
+              <p
+                dir="rtl"
+                lang="ar"
+                className="text-sm text-violet-950 pt-2 border-t border-violet-200 leading-relaxed"
+              >
+                <BidiArabicText text={ten.synonymsAr} />
+              </p>
+            )}
+          </div>
+
+          <div className="p-4 rounded-xl bg-sky-50/60 border border-sky-200 space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-1.5">
+              <p
+                dir="ltr"
+                className="text-xs font-extrabold uppercase tracking-wider text-sky-900 flex items-center gap-1.5"
+              >
+                <Scale className="w-4 h-4 shrink-0" />
+                6. Grammatik-Struktur
+              </p>
+              {showArabic && (
+                <p dir="rtl" lang="ar" className="text-xs font-bold text-sky-900">
+                  6. القاعدة النحوية المرتبطة
+                </p>
+              )}
+            </div>
+            {showGerman && (
+              <p dir="ltr" className="text-sm text-slate-900 leading-relaxed">
+                {ten.grammarRuleDe}
+              </p>
+            )}
+            {showArabic && (
+              <p
+                dir="rtl"
+                lang="ar"
+                className="text-sm text-sky-950 pt-2 border-t border-sky-200 leading-relaxed"
+              >
+                <BidiArabicText text={ten.grammarRuleAr} />
+              </p>
+            )}
+          </div>
+        </div>
+
+        {/* 7. Wortschatz-Liste (DE + AR) / أهم المفردات */}
+        {ten.difficultWords.length > 0 && (
+          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p
+                dir="ltr"
+                className="text-xs font-extrabold uppercase tracking-wider text-slate-800 flex items-center gap-1.5"
+              >
+                <BookOpen className="w-4 h-4 text-sky-700 shrink-0" />
+                7. Wortschatz-Liste (DE + AR)
+              </p>
+              {showArabic && (
+                <p dir="rtl" lang="ar" className="text-xs font-bold text-slate-700">
+                  7. أهم المفردات
+                </p>
+              )}
+            </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              {expl.difficultWords.map((item, idx) => (
+              {ten.difficultWords.map((item, idx) => (
                 <div
                   key={idx}
                   className="p-3 rounded-lg bg-white border border-slate-200 flex flex-col gap-1"
                 >
-                  <span className="font-bold text-[#0B1426]">{item.word}</span>
-                  <span className="text-sm text-slate-700">{item.de}</span>
-                  {(showArabic || supportLang === 'darija') && (
-                    <span dir="rtl" className="text-sm font-semibold text-sky-900">
-                      {item.ar}
+                  <span dir="ltr" className="font-bold text-[#0B1426]">
+                    {item.word}
+                  </span>
+                  {showGerman && (
+                    <span dir="ltr" className="text-sm text-slate-700">
+                      {item.de}
+                    </span>
+                  )}
+                  {showArabic && (
+                    <span dir="rtl" lang="ar" className="text-sm font-semibold text-sky-900">
+                      <BidiArabicText text={item.ar} />
                     </span>
                   )}
                 </div>
@@ -237,43 +382,97 @@ export const PedagogicalExplanationCard: React.FC<PedagogicalExplanationCardProp
           </div>
         )}
 
-        {/* Points 8, 9, 10: Grammar Rule, Typical Mistake, Extra Study Tip */}
+        {/* 8. Typischer Schülerfehler · 9. Zeitmanagement-Tipp · 10. Profi-Strategie von Prof. Khalid */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-          <div className="p-4 rounded-xl bg-sky-50/60 border border-sky-200 space-y-2">
-            <p className="text-xs font-bold uppercase tracking-wider text-sky-900 flex items-center gap-1.5">
-              <Scale className="w-4 h-4" />
-              8. Grammatikregel
-            </p>
-            <p className="text-sm text-slate-900">{expl.grammarRuleDe}</p>
-            {showArabic && (
-              <p dir="rtl" className="text-sm text-sky-950 pt-2 border-t border-sky-200">
-                {expl.grammarRuleAr}
-              </p>
-            )}
-          </div>
-
           <div className="p-4 rounded-xl bg-amber-50/70 border border-amber-200 space-y-2">
-            <p className="text-xs font-bold uppercase tracking-wider text-amber-900 flex items-center gap-1.5">
-              <AlertTriangle className="w-4 h-4" />
-              9. Typischer Fehler
-            </p>
-            <p className="text-sm text-slate-900">{expl.typicalMistakeDe}</p>
+            <div className="space-y-0.5">
+              <p
+                dir="ltr"
+                className="text-xs font-extrabold uppercase tracking-wider text-amber-900 flex items-center gap-1.5"
+              >
+                <AlertTriangle className="w-4 h-4 shrink-0" />
+                8. Typischer Schülerfehler
+              </p>
+              {showArabic && (
+                <p dir="rtl" lang="ar" className="text-[11px] font-bold text-amber-900">
+                  8. خطأ شائع يجب تجنبه
+                </p>
+              )}
+            </div>
+            {showGerman && (
+              <p dir="ltr" className="text-sm text-slate-900 leading-relaxed">
+                {ten.typicalMistakeDe}
+              </p>
+            )}
             {showArabic && (
-              <p dir="rtl" className="text-sm text-amber-950 pt-2 border-t border-amber-200">
-                {expl.typicalMistakeAr}
+              <p
+                dir="rtl"
+                lang="ar"
+                className="text-sm text-amber-950 pt-2 border-t border-amber-200 leading-relaxed"
+              >
+                <BidiArabicText text={ten.typicalMistakeAr} />
               </p>
             )}
           </div>
 
-          <div className="p-4 rounded-xl bg-indigo-50/60 border border-indigo-200 space-y-2">
-            <p className="text-xs font-bold uppercase tracking-wider text-indigo-900 flex items-center gap-1.5">
-              <Lightbulb className="w-4 h-4" />
-              10. Lerntipp
-            </p>
-            <p className="text-sm text-slate-900">{expl.studyTipDe}</p>
+          <div className="p-4 rounded-xl bg-teal-50/70 border border-teal-200 space-y-2">
+            <div className="space-y-0.5">
+              <p
+                dir="ltr"
+                className="text-xs font-extrabold uppercase tracking-wider text-teal-900 flex items-center gap-1.5"
+              >
+                <Clock className="w-4 h-4 shrink-0" />
+                9. Zeitmanagement-Tipp
+              </p>
+              {showArabic && (
+                <p dir="rtl" lang="ar" className="text-[11px] font-bold text-teal-900">
+                  9. نصيحة لإدارة الوقت
+                </p>
+              )}
+            </div>
+            {showGerman && (
+              <p dir="ltr" className="text-sm text-slate-900 leading-relaxed">
+                {ten.timeTipDe}
+              </p>
+            )}
             {showArabic && (
-              <p dir="rtl" className="text-sm text-indigo-950 pt-2 border-t border-indigo-200">
-                {expl.studyTipAr}
+              <p
+                dir="rtl"
+                lang="ar"
+                className="text-sm text-teal-950 pt-2 border-t border-teal-200 leading-relaxed"
+              >
+                <BidiArabicText text={ten.timeTipAr} />
+              </p>
+            )}
+          </div>
+
+          <div className="p-4 rounded-xl bg-indigo-50/70 border border-indigo-200 space-y-2">
+            <div className="space-y-0.5">
+              <p
+                dir="ltr"
+                className="text-xs font-extrabold uppercase tracking-wider text-indigo-900 flex items-center gap-1.5"
+              >
+                <Lightbulb className="w-4 h-4 shrink-0" />
+                10. Profi-Strategie (Prof. Khalid)
+              </p>
+              {showArabic && (
+                <p dir="rtl" lang="ar" className="text-[11px] font-bold text-indigo-900">
+                  10. استراتيجية الأستاذ خالد للنجاح
+                </p>
+              )}
+            </div>
+            {showGerman && (
+              <p dir="ltr" className="text-sm text-slate-900 leading-relaxed">
+                {ten.studyTipDe}
+              </p>
+            )}
+            {showArabic && (
+              <p
+                dir="rtl"
+                lang="ar"
+                className="text-sm text-indigo-950 pt-2 border-t border-indigo-200 leading-relaxed"
+              >
+                <BidiArabicText text={ten.studyTipAr} />
               </p>
             )}
           </div>

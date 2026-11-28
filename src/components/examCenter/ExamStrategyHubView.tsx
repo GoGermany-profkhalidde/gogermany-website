@@ -11,8 +11,10 @@ import {
 import {
   EXAM_READINESS_CHECKLIST,
   LEVEL_EXAM_STRATEGIES,
+  PROVIDER_COMPARISON_BILINGUAL_ROWS,
 } from '../../data/examCenter/examMasteryData';
 import type { ExamCenterLevel } from '../../types/examCenter';
+import { BidiArabicText } from '../learningCenter/BidiArabicText';
 
 const CHECKLIST_STORAGE_KEY = 'gogermany-exam-readiness-checklist-v1';
 const LEVELS: ExamCenterLevel[] = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
@@ -92,9 +94,77 @@ export const ExamStrategyHubView: React.FC<ExamStrategyHubViewProps> = ({
         </div>
       </section>
 
-      {/* 1. Goethe vs. telc vs. ÖSD Comparison Table */}
+      {/* 0. Global Bilingual Comparison: Goethe-Institut vs. telc vs. ÖSD (DE + AR) */}
+      <section
+        data-testid="bilingual-provider-comparison"
+        className="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-xs"
+      >
+        <div className="px-5 py-4 bg-[#0B1426] text-white flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Scale className="h-4 w-4 text-[#FBBF24] shrink-0" />
+            <h3 dir="ltr" className="text-base font-extrabold">
+              Gesamtvergleich (DE + AR): Goethe-Institut vs. telc vs. ÖSD
+            </h3>
+          </div>
+          <p dir="rtl" lang="ar" className="text-xs font-bold text-amber-300">
+            <BidiArabicText text="مقارنة شاملة بين Goethe و telc و ÖSD (النقاط، النجاح، الإعادة والاعتراف)" />
+          </p>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[720px] text-left border-collapse">
+            <thead>
+              <tr className="border-b border-slate-200 bg-slate-50 text-xs font-extrabold uppercase tracking-wider text-slate-600">
+                <th className="px-4 py-3 w-[22%]">Kriterium / المعيار</th>
+                <th className="px-4 py-3 text-emerald-900 w-[26%]">Goethe-Institut</th>
+                <th className="px-4 py-3 text-rose-900 w-[26%]">telc</th>
+                <th className="px-4 py-3 text-sky-900 w-[26%]">ÖSD</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 text-xs sm:text-sm text-slate-800">
+              {PROVIDER_COMPARISON_BILINGUAL_ROWS.map((row) => (
+                <tr key={row.id} className="hover:bg-slate-50/70 align-top">
+                  <td className="px-4 py-3.5 space-y-1">
+                    <p dir="ltr" className="font-extrabold text-[#0B1426]">
+                      {row.criterionDe}
+                    </p>
+                    <p dir="rtl" lang="ar" className="text-xs font-semibold text-slate-600">
+                      <BidiArabicText text={row.criterionAr} />
+                    </p>
+                  </td>
+                  <td className="px-4 py-3.5 space-y-1">
+                    <p dir="ltr" className="font-medium text-slate-900">
+                      {row.goetheDe}
+                    </p>
+                    <p dir="rtl" lang="ar" className="text-xs text-emerald-950/90 leading-relaxed">
+                      <BidiArabicText text={row.goetheAr} />
+                    </p>
+                  </td>
+                  <td className="px-4 py-3.5 space-y-1">
+                    <p dir="ltr" className="font-medium text-slate-900">
+                      {row.telcDe}
+                    </p>
+                    <p dir="rtl" lang="ar" className="text-xs text-rose-950/90 leading-relaxed">
+                      <BidiArabicText text={row.telcAr} />
+                    </p>
+                  </td>
+                  <td className="px-4 py-3.5 space-y-1">
+                    <p dir="ltr" className="font-medium text-slate-900">
+                      {row.oesdDe}
+                    </p>
+                    <p dir="rtl" lang="ar" className="text-xs text-sky-950/90 leading-relaxed">
+                      <BidiArabicText text={row.oesdAr} />
+                    </p>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      {/* 1. Level-Specific Goethe vs. telc vs. ÖSD Comparison Table */}
       <section className="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-xs">
-        <div className="px-5 py-4 bg-[#0B1426] text-white flex items-center gap-2">
+        <div className="px-5 py-4 bg-slate-900 text-white flex items-center gap-2">
           <Scale className="h-4 w-4 text-[#FBBF24]" />
           <h3 className="text-base font-extrabold">
             Direkter Vergleich für Niveau {selectedLevel}: Goethe-Institut vs. telc vs. ÖSD

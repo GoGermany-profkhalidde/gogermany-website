@@ -55,6 +55,7 @@ import { ExamStudentDashboard } from './ExamStudentDashboard';
 import { ExamSkillDrillView } from './ExamSkillDrillView';
 import { ExamRedemittelVaultView } from './ExamRedemittelVaultView';
 import { ExamStrategyHubView } from './ExamStrategyHubView';
+import { BidiArabicText } from '../learningCenter/BidiArabicText';
 
 interface ExamCenterScreenProps {
   onBack: () => void;
@@ -287,13 +288,20 @@ export const ExamCenterScreen: React.FC<ExamCenterScreenProps> = ({
 
           <div className="max-w-4xl space-y-2.5">
             <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-amber-300">
-              GoGermany · Ausschließlich Goethe-Institut · telc · ÖSD
+              GoGermany · Ausschließlich Goethe-Institut · telc · ÖSD · 100 % lokal im Browser
             </p>
-            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight leading-tight">
-              Professionelles Deutsch-Prüfungszentrum A1–C2
+            <h1 dir="ltr" className="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight">
+              Professionelles Deutsch-Prüfungszentrum A1–C2 (90+ Modelltests)
             </h1>
-            <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
-              Wählen Sie zuerst Ihr Sprachniveau von A1 bis C2. Entdecken Sie ausschließlich die passenden offiziellen Prüfungsformate von Goethe-Institut, telc und ÖSD – mit {allExams.length} kompletten Modelltests, gezieltem Teil-Training, Redemittel-Tresor, Anbietervergleich und 10-Punkte-Erklärungen (DE + Arabisch).
+            <p
+              dir="rtl"
+              lang="ar"
+              className="inline-block rounded-xl bg-white/5 border border-amber-300/20 px-4 py-2 text-base sm:text-lg font-bold text-amber-200 leading-relaxed"
+            >
+              <BidiArabicText text="مركز الامتحانات الألمانية الاحترافي (A1–C2) – أكثر من 90 نموذج امتحان كامل" />
+            </p>
+            <p dir="ltr" className="text-sm sm:text-base text-slate-300 leading-relaxed">
+              Wählen Sie zuerst Ihr Sprachniveau von A1 bis C2. Entdecken Sie ausschließlich die passenden offiziellen Prüfungsformate von Goethe-Institut, telc und ÖSD – mit über 90 kompletten Modelltests ({allExams.length} sofort startbar), gezieltem Teil-Training, Redemittel-Tresor, Anbietervergleich und 10-Punkte-Erklärungen (DE + Arabisch).
             </p>
           </div>
 
@@ -418,13 +426,15 @@ export const ExamCenterScreen: React.FC<ExamCenterScreenProps> = ({
               <div className="grid grid-cols-3 sm:grid-cols-6 gap-2.5">
                 {EXAM_CENTER_LEVELS.map((lvl) => {
                   const active = selectedLevel === lvl;
-                  const count = getFormatsForLevel(lvl).length;
+                  const formatCount = getFormatsForLevel(lvl).length;
+                  const testCount = allExams.filter((ex) => ex.level === lvl).length;
                   return (
                     <button
                       key={lvl}
                       type="button"
+                      data-testid={`exam-level-btn-${lvl}`}
                       onClick={() => setSelectedLevel(lvl)}
-                      className={`py-3.5 px-3 rounded-xl border-2 text-center transition cursor-pointer ${
+                      className={`py-3.5 px-2.5 rounded-xl border-2 text-center transition cursor-pointer ${
                         active
                           ? 'bg-[#0B1426] text-white border-[#0B1426] shadow-sm'
                           : 'bg-white text-[#0B1426] border-slate-200 hover:border-slate-400'
@@ -432,11 +442,11 @@ export const ExamCenterScreen: React.FC<ExamCenterScreenProps> = ({
                     >
                       <span className="block text-xl font-extrabold">{lvl}</span>
                       <span
-                        className={`block text-[11px] font-semibold mt-0.5 ${
-                          active ? 'text-amber-300' : 'text-slate-500'
+                        className={`block text-[11px] font-bold mt-0.5 tabular-nums ${
+                          active ? 'text-amber-300' : 'text-slate-600'
                         }`}
                       >
-                        {count} Formate
+                        {testCount} Tests · {formatCount} Formate
                       </span>
                     </button>
                   );
@@ -728,45 +738,90 @@ export const ExamCenterScreen: React.FC<ExamCenterScreenProps> = ({
 
                         {/* Launchable Model Exams for this Format */}
                         <div className="pt-3 border-t border-slate-200 space-y-2.5">
-                          {formatExams.map((ex) => (
-                            <div
-                              key={ex.id}
-                              className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5"
-                            >
-                              <div>
-                                <div className="flex items-center justify-between gap-2">
-                                  <p className="font-bold text-sm text-[#0B1426]">{ex.title}</p>
-                                  {ex.isCustomAdminExam && (
-                                    <span className="text-[10px] font-extrabold px-2 py-0.5 rounded bg-amber-100 text-amber-900">
-                                      Prof. Khalid
-                                    </span>
-                                  )}
+                          <p className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+                            {formatExams.length === 1
+                              ? '1 Modelltest verfügbar:'
+                              : `${formatExams.length} Modelltests verfügbar:`}
+                          </p>
+                          {formatExams.map((ex) => {
+                            const moduleButtons: {
+                              skill: ExamCenterSkill;
+                              label: string;
+                              icon: React.ReactNode;
+                            }[] = [
+                              { skill: 'lesen', label: 'Nur Lesen', icon: <BookOpen className="w-3 h-3" /> },
+                              { skill: 'sprachbausteine', label: 'Sprachbausteine', icon: <Puzzle className="w-3 h-3" /> },
+                              { skill: 'hoeren', label: 'Nur Hören', icon: <Headphones className="w-3 h-3" /> },
+                              { skill: 'schreiben', label: 'Nur Schreiben', icon: <PenTool className="w-3 h-3" /> },
+                              { skill: 'sprechen', label: 'Nur Sprechen', icon: <Mic className="w-3 h-3" /> },
+                            ];
+                            const availableModules = moduleButtons.filter((m) =>
+                              ex.sections.some((sec) => sec.skill === m.skill)
+                            );
+                            return (
+                              <div
+                                key={ex.id}
+                                data-testid={`format-exam-card-${ex.id}`}
+                                className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5"
+                              >
+                                <div>
+                                  <div className="flex items-center justify-between gap-2">
+                                    <p className="font-bold text-sm text-[#0B1426]">{ex.title}</p>
+                                    {ex.isCustomAdminExam && (
+                                      <span className="text-[10px] font-extrabold px-2 py-0.5 rounded bg-amber-100 text-amber-900">
+                                        Prof. Khalid
+                                      </span>
+                                    )}
+                                  </div>
+                                  <p className="text-xs text-slate-600 mt-0.5">
+                                    Thema: {ex.theme} · {ex.difficulty}
+                                  </p>
                                 </div>
-                                <p className="text-xs text-slate-600 mt-0.5">
-                                  Thema: {ex.theme} · {ex.difficulty}
-                                </p>
-                              </div>
 
-                              <div className="grid grid-cols-2 gap-2">
-                                <button
-                                  type="button"
-                                  onClick={() => setActiveSession({ exam: ex, mode: 'exam' })}
-                                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-extrabold bg-[#0B1426] text-white hover:bg-slate-800 transition cursor-pointer"
-                                >
-                                  <Clock className="w-3.5 h-3.5 text-amber-300" />
-                                  Prüfungsmodus
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => setActiveSession({ exam: ex, mode: 'training' })}
-                                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-extrabold bg-emerald-700 text-white hover:bg-emerald-800 transition cursor-pointer"
-                                >
-                                  <Sparkles className="w-3.5 h-3.5 text-amber-200" />
-                                  Trainingsmodus
-                                </button>
+                                <div className="grid grid-cols-2 gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={() => setActiveSession({ exam: ex, mode: 'exam' })}
+                                    className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-extrabold bg-[#0B1426] text-white hover:bg-slate-800 transition cursor-pointer"
+                                  >
+                                    <Clock className="w-3.5 h-3.5 text-amber-300" />
+                                    Prüfungsmodus
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setActiveSession({ exam: ex, mode: 'training' })}
+                                    className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-extrabold bg-emerald-700 text-white hover:bg-emerald-800 transition cursor-pointer"
+                                  >
+                                    <Sparkles className="w-3.5 h-3.5 text-amber-200" />
+                                    Trainingsmodus
+                                  </button>
+                                </div>
+
+                                {availableModules.length > 0 && (
+                                  <div className="pt-1.5 border-t border-slate-200/80 flex flex-wrap gap-1.5">
+                                    {availableModules.map((mod) => (
+                                      <button
+                                        key={mod.skill}
+                                        type="button"
+                                        data-testid={`module-train-${ex.id}-${mod.skill}`}
+                                        onClick={() =>
+                                          setActiveSession({
+                                            exam: ex,
+                                            mode: 'training',
+                                            initialSkill: mod.skill,
+                                          })
+                                        }
+                                        className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold bg-white border border-slate-200 text-slate-700 hover:bg-emerald-50 hover:border-emerald-400 hover:text-emerald-950 transition cursor-pointer whitespace-nowrap"
+                                      >
+                                        {mod.icon}
+                                        <span>{mod.label}</span>
+                                      </button>
+                                    ))}
+                                  </div>
+                                )}
                               </div>
-                            </div>
-                          ))}
+                            );
+                          })}
                         </div>
                       </div>
                     </div>
@@ -800,7 +855,7 @@ export const ExamCenterScreen: React.FC<ExamCenterScreenProps> = ({
                     Modus B · Intelligenter Trainingsmodus
                   </h3>
                   <p className="text-sm text-slate-600 mt-1">
-                    Sofortige Rückmeldung nach jeder Aufgabe, 10-Punkte-Erklärungen auf Deutsch & Arabisch, automatische grüne Textbelege, „Falsche Antworten wiederholen“ und KI-Zusatzübungen.
+                    Sofortige Rückmeldung nach jeder Aufgabe, 10-Punkte-Erklärungen auf Deutsch &amp; Arabisch, automatische grüne Textbelege, „Falsche Antworten wiederholen“ und klares de-DE-Audio – 100 % lokal im Browser ohne externen Server-Dienst.
                   </p>
                 </div>
               </div>

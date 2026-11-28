@@ -11,6 +11,11 @@ import {
 } from 'lucide-react';
 import type { ExamCenterMode, ExamCenterPassage, FontSizeScale } from '../../types/examCenter';
 import { getFontScaleClasses } from '../../utils/examCenterStorage';
+import {
+  isGermanSpeechSupported,
+  speakGermanText,
+  stopGermanSpeech,
+} from '../learningCenter/LearningCenterSpeech';
 
 interface ExamListeningAudioPlayerProps {
   passage: ExamCenterPassage;
@@ -41,6 +46,7 @@ export const ExamListeningAudioPlayer: React.FC<ExamListeningAudioPlayerProps> =
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const playbackCancelledRef = useRef(false);
+  const activeUtteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
 
   const fontClasses = getFontScaleClasses(fontSizeScale);
   const maxReplays = passage.maxReplaysInExam || 2;
@@ -68,9 +74,8 @@ export const ExamListeningAudioPlayer: React.FC<ExamListeningAudioPlayerProps> =
 
   useEffect(() => {
     playbackCancelledRef.current = true;
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-    }
+    activeUtteranceRef.current = null;
+    stopGermanSpeech();
     setPlayCount(0);
     setIsPlaying(false);
     setActiveLineIdx(null);
@@ -78,74 +83,55 @@ export const ExamListeningAudioPlayer: React.FC<ExamListeningAudioPlayerProps> =
     setErrorMsg(null);
     return () => {
       playbackCancelledRef.current = true;
-      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-      }
+      activeUtteranceRef.current = null;
+      stopGermanSpeech();
     };
   }, [passage.id, passage.audioUrl]);
 
-  const pickGermanVoices = (): SpeechSynthesisVoice[] => {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return [];
-    const all = window.speechSynthesis.getVoices();
-    return all.filter((v) => v.lang.toLowerCase().startsWith('de'));
-  };
-
   const speakTurnsWithWebSpeech = () => {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+    if (!isGermanSpeechSupported()) {
       setErrorMsg(
         'Ihr Browser unterstützt keine integrierte deutsche Sprachausgabe (Web Speech API). Bitte öffnen Sie das Transkript im Trainingsmodus.'
       );
       return;
     }
 
-    window.speechSynthesis.cancel();
+    stopGermanSpeech();
     playbackCancelledRef.current = false;
-
-    const germanVoices = pickGermanVoices();
-    const speakerOrder: string[] = [];
-    for (const t of spokenTurns) {
-      if (!speakerOrder.includes(t.speaker)) speakerOrder.push(t.speaker);
-    }
 
     setPlayCount((c) => c + 1);
     setIsPlaying(true);
 
     const speakIndex = (idx: number) => {
       if (playbackCancelledRef.current || idx >= spokenTurns.length) {
+        activeUtteranceRef.current = null;
         setIsPlaying(false);
         setActiveLineIdx(null);
         return;
       }
 
       const turn = spokenTurns[idx];
-      const utter = new SpeechSynthesisUtterance(turn.line);
-      utter.lang = 'de-DE';
-      utter.rate = speechRate;
-
-      const spIdx = speakerOrder.indexOf(turn.speaker);
-      if (germanVoices.length > 0) {
-        utter.voice = germanVoices[spIdx % germanVoices.length];
-      }
-      // Subtle pitch differentiation for multi-speaker clarity when only 1 German voice is installed
-      utter.pitch = spIdx % 2 === 0 ? 1.0 : 1.08;
-
-      utter.onstart = () => {
-        if (!playbackCancelledRef.current) {
-          setActiveLineIdx(idx);
-          setIsPlaying(true);
-        }
-      };
-      utter.onend = () => {
-        if (!playbackCancelledRef.current) {
+      speakGermanText(turn.line, {
+        rate: speechRate,
+        onUtteranceCreated: (utter) => {
+          activeUtteranceRef.current = utter;
+        },
+        onStart: () => {
+          if (!playbackCancelledRef.current) {
+            setActiveLineIdx(idx);
+            setIsPlaying(true);
+          }
+        },
+        onEnd: ({ errored }) => {
+          if (playbackCancelledRef.current || errored) {
+            activeUtteranceRef.current = null;
+            setIsPlaying(false);
+            setActiveLineIdx(null);
+            return;
+          }
           speakIndex(idx + 1);
-        }
-      };
-      utter.onerror = () => {
-        setIsPlaying(false);
-        setActiveLineIdx(null);
-      };
-
-      window.speechSynthesis.speak(utter);
+        },
+      });
     };
 
     speakIndex(0);
@@ -153,13 +139,12 @@ export const ExamListeningAudioPlayer: React.FC<ExamListeningAudioPlayerProps> =
 
   const handleStop = () => {
     playbackCancelledRef.current = true;
+    activeUtteranceRef.current = null;
     if (audioRef.current) {
       audioRef.current.pause();
       audioRef.current.currentTime = 0;
     }
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-    }
+    stopGermanSpeech();
     setIsPlaying(false);
     setActiveLineIdx(null);
   };

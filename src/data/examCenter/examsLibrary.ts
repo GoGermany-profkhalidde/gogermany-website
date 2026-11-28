@@ -14,6 +14,12 @@ import { EXAMS_FULL_SIM_C1_C2 } from './examsFullSimC1C2';
 import { EXAMS_FULL_SIM_A1_A2_EXTRA } from './examsFullSimA1A2Extra';
 import { EXAMS_FULL_SIM_B1_B2_EXTRA } from './examsFullSimB1B2Extra';
 import { EXAMS_FULL_SIM_TELC_B2_EXTRA } from './examsFullSimTelcB2Extra';
+import { EXAMS_EXPANSION_A1_A2 } from './examsExpansionA1A2';
+import { EXAMS_EXPANSION_B1_PART1 } from './examsExpansionB1Part1';
+import { EXAMS_EXPANSION_B1_PART2 } from './examsExpansionB1Part2';
+import { EXAMS_EXPANSION_B2_PART1 } from './examsExpansionB2Part1';
+import { EXAMS_EXPANSION_B2_PFLEGE } from './examsExpansionB2Part2';
+import { EXAMS_EXPANSION_C1_C2 } from './examsExpansionC1C2';
 import { getFormatById } from './formatsCatalog';
 
 export const FLAGSHIP_FULL_SIMULATIONS: ExamCenterModelExam[] = [
@@ -36,6 +42,12 @@ export const BUILT_IN_EXAMS: ExamCenterModelExam[] = [
   ...EXAMS_C1_C2,
   ...EXAMS_MORE_MODELS,
   ...EXAMS_PRO_SET,
+  ...EXAMS_EXPANSION_A1_A2,
+  ...EXAMS_EXPANSION_B1_PART1,
+  ...EXAMS_EXPANSION_B1_PART2,
+  ...EXAMS_EXPANSION_B2_PART1,
+  ...EXAMS_EXPANSION_B2_PFLEGE,
+  ...EXAMS_EXPANSION_C1_C2,
 ];
 
 export function getAllExamCenterExams(

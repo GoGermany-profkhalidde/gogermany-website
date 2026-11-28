@@ -35,9 +35,9 @@ import { evaluateExamSubmission } from '../../utils/examCenterEngine';
 import {
   getFontScaleClasses,
   loadExamHighlights,
-  requestExamCenterExtraExercises,
   saveExamHighlights,
 } from '../../utils/examCenterStorage';
+import { BUILT_IN_EXAMS } from '../../data/examCenter/examsLibrary';
 import { HighlightableReadingPassage } from './HighlightableReadingPassage';
 import { PedagogicalExplanationCard } from './PedagogicalExplanationCard';
 import { ExamListeningAudioPlayer } from './ExamListeningAudioPlayer';
@@ -259,20 +259,47 @@ export const ExamRunnerView: React.FC<ExamRunnerViewProps> = ({
     setExtraError(null);
     setGeneratingExtra(true);
     try {
-      const missedTopics = allQuestions
-        .filter((q) => answers[q.id] && answers[q.id] !== q.correctKey)
-        .map((q) => q.prompt.slice(0, 70));
-      const data = await requestExamCenterExtraExercises({
-        level: exam.level,
-        provider: exam.provider,
-        skill: activeSkill === 'schreiben' || activeSkill === 'sprechen' ? 'lesen' : activeSkill,
-        theme: exam.theme,
-        weakTopics: missedTopics,
-      });
-      setExtraBlock(data);
-      setExtraAnswers({});
-    } catch (err) {
-      setExtraError(err instanceof Error ? err.message : 'Zusatzübungen fehlgeschlagen.');
+      const targetSkill =
+        activeSkill === 'schreiben' || activeSkill === 'sprechen' ? 'lesen' : activeSkill;
+      const sameLevelCandidates = BUILT_IN_EXAMS.filter(
+        (candidate) =>
+          candidate.id !== exam.id &&
+          candidate.level === exam.level &&
+          candidate.sections.some(
+            (s) =>
+              (s.skill === targetSkill || s.skill === 'lesen') &&
+              (s.passages?.length || 0) > 0 &&
+              (s.questions?.length || 0) > 0
+          )
+      );
+      const pool = sameLevelCandidates.length > 0 ? sameLevelCandidates : BUILT_IN_EXAMS.filter((c) => c.id !== exam.id);
+      const pickedExam = pool[Math.floor(Math.random() * pool.length)] || exam;
+      const pickedSection =
+        pickedExam.sections.find(
+          (s) =>
+            s.skill === targetSkill &&
+            (s.passages?.length || 0) > 0 &&
+            (s.questions?.length || 0) > 0
+        ) ||
+        pickedExam.sections.find(
+          (s) => (s.passages?.length || 0) > 0 && (s.questions?.length || 0) > 0
+        );
+
+      if (pickedSection && pickedSection.passages && pickedSection.questions) {
+        const passage = pickedSection.passages[0];
+        const matchingQs = pickedSection.questions
+          .filter((q) => q.passageId === passage.id)
+          .slice(0, 3)
+          .map((q, idx) => ({ ...q, id: `extra-${pickedExam.id}-${q.id}-${Date.now()}`, number: idx + 1 }));
+        setExtraBlock({
+          passageTitle: `${passage.title} (${pickedExam.title})`,
+          passageText: passage.paragraphs.join('\n\n'),
+          questions: matchingQs.length > 0 ? matchingQs : pickedSection.questions.slice(0, 3),
+        });
+        setExtraAnswers({});
+      } else {
+        setExtraError('Für dieses Niveau wurden alle verfügbaren Zusatzaufgaben bereits geladen.');
+      }
     } finally {
       setGeneratingExtra(false);
     }
@@ -858,16 +885,16 @@ export const ExamRunnerView: React.FC<ExamRunnerViewProps> = ({
           />
         )}
 
-        {/* Training Mode Extra AI Exercises Generator */}
+        {/* Training Mode Local Bonus Exercises Loader */}
         {(mode === 'training' || isSubmitted) && (
           <section className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-7 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h3 className="font-bold text-lg text-[#0B1426]">
-                  Zusätzliche KI-Übungen ({format.shortName})
+                  Zusätzliche Trainingsaufgaben ({format.shortName})
                 </h3>
                 <p className="text-sm text-slate-600">
-                  Generieren Sie frische Prüfungsaufgaben passend zu Ihrem Niveau und Ihren Fehlerschwerpunkten.
+                  Laden Sie sofort weitere passende Prüfungsaufgaben für Niveau {exam.level} mit 10-Punkte-Erklärungen – 100 % lokal im Browser.
                 </p>
               </div>
               <button
@@ -881,7 +908,7 @@ export const ExamRunnerView: React.FC<ExamRunnerViewProps> = ({
                 ) : (
                   <Sparkles className="w-4 h-4 text-amber-300" />
                 )}
-                {generatingExtra ? 'Übungen werden erstellt…' : 'Zusätzliche Übungen generieren'}
+                {generatingExtra ? 'Aufgaben werden geladen…' : 'Weitere Trainingsaufgaben laden'}
               </button>
             </div>
 
@@ -895,10 +922,10 @@ export const ExamRunnerView: React.FC<ExamRunnerViewProps> = ({
               <div className="space-y-5 pt-2 border-t border-slate-200">
                 <div className="p-5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
                   <p className="text-xs font-bold uppercase text-amber-700">
-                    KI-Trainingspassage · {format.shortName}
+                    Bonus-Trainingspassage · {format.shortName}
                   </p>
                   <h4 className="font-bold text-xl text-[#0B1426]">{extraBlock.passageTitle}</h4>
-                  <p className={`text-slate-900 ${fontClasses.readingBody}`}>
+                  <p className={`whitespace-pre-line text-slate-900 ${fontClasses.readingBody}`}>
                     {extraBlock.passageText}
                   </p>
                 </div>
