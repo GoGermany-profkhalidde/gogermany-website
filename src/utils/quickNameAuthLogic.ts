@@ -2,6 +2,7 @@ import { isDozentEmail } from './firebaseAuthHelpers';
 import { STUDENT_INTERNAL_EMAIL_DOMAIN } from './studentLoginHelpers';
 
 export const QUICK_STUDENT_SESSION_STORAGE_KEY = 'gogermany-quick-student-session-v1';
+export const STUDENT_PIN_LENGTH = 6;
 
 export const FREE_PREVIEW_BADGE = {
   ar: 'معاينة مجانية',
@@ -9,9 +10,15 @@ export const FREE_PREVIEW_BADGE = {
   combined: 'معاينة مجانية / Kostenlos testen',
 } as const;
 
+export const QUICK_PIN_MISMATCH_ERROR = {
+  de: 'Dieser Name ist bereits vergeben oder der 6-stellige Code stimmt nicht. Bitte füge deinen Nachnamen hinzu oder prüfe deinen Code.',
+  ar: 'هذا الاسم مستخدم مسبقاً أو الرمز السري المكون من 6 أرقام غير صحيح. يرجى إضافة اسمك العائلي أو التحقق من الرمز.',
+} as const;
+
 export interface QuickStudentCredentials {
   displayName: string;
   canonicalKey: string;
+  pin: string;
   authEmail: string;
   authKey: string;
 }
@@ -23,7 +30,13 @@ export type QuickStudentNameValidation =
     }
   | {
       ok: false;
-      reason: 'empty' | 'too_short' | 'admin_email' | 'email_not_needed';
+      reason:
+        | 'empty'
+        | 'too_short'
+        | 'admin_email'
+        | 'email_not_needed'
+        | 'pin_empty'
+        | 'pin_invalid';
       ar: string;
       de: string;
     };
@@ -52,8 +65,33 @@ export function normalizeQuickStudentName(raw: string): string {
 }
 
 /**
+ * Normalizes a 6-digit student PIN: converts Arabic-Indic (٠-٩) and Persian (۰-۹) digits
+ * to ASCII 0-9, strips all non-digit characters, and truncates to 6 digits.
+ */
+export function normalizeStudentPin(raw: string): string {
+  if (!raw) return '';
+  let ascii = '';
+  for (let i = 0; i < raw.length; i += 1) {
+    const code = raw.charCodeAt(i);
+    if (code >= 0x30 && code <= 0x39) {
+      ascii += raw[i];
+    } else if (code >= 0x0660 && code <= 0x0669) {
+      ascii += String.fromCharCode(code - 0x0660 + 0x30);
+    } else if (code >= 0x06f0 && code <= 0x06f9) {
+      ascii += String.fromCharCode(code - 0x06f0 + 0x30);
+    }
+  }
+  return ascii.slice(0, STUDENT_PIN_LENGTH);
+}
+
+export function isValidStudentPin(raw: string): boolean {
+  const normalized = normalizeStudentPin(raw);
+  return /^[0-9]{6}$/.test(normalized);
+}
+
+/**
  * Produces a case-insensitive, Unicode-normalized lookup key so
- * "Sara Alami", "  sara   alami  ", and "SARA ALAMI" resolve to the same student account.
+ * "Mohammed Amrani", "  mohammed   amrani  ", and "MOHAMMED AMRANI" resolve to the same account.
  */
 export function buildCanonicalQuickNameKey(raw: string): string {
   return normalizeQuickStudentName(raw)
@@ -95,18 +133,25 @@ function buildSafeAsciiSlug(canonicalKey: string): string {
 }
 
 /**
- * Validates the 1-field student name input and derives deterministic Firebase-compatible
- * credentials (always scoped to `@student.gogermany.eu`, never matching admin emails).
+ * Validates the student Name + 6-digit PIN input and derives deterministic Firebase-compatible
+ * credentials:
+ * - `authEmail` depends ONLY on the case-insensitive canonical name (so duplicate names with a
+ *   different PIN collide cleanly in Firebase Auth and return `auth/email-already-in-use`).
+ * - `authKey` binds BOTH the name hash AND the exact 6-digit PIN so login succeeds ONLY when
+ *   name + exact 6-digit PIN match.
  */
-export function buildQuickStudentCredentials(rawInput: string): QuickStudentNameValidation {
-  const displayName = normalizeQuickStudentName(rawInput);
+export function buildQuickStudentCredentials(
+  rawName: string,
+  rawPin: string
+): QuickStudentNameValidation {
+  const displayName = normalizeQuickStudentName(rawName);
 
   if (!displayName) {
     return {
       ok: false,
       reason: 'empty',
-      ar: 'يرجى كتابة اسمك الكامل للمتابعة (مثال: Sara Alami).',
-      de: 'Bitte gib deinen Namen ein (z. B. Sara Alami).',
+      ar: 'يرجى كتابة اسمك الكامل للمتابعة (مثال: Mohammed Amrani).',
+      de: 'Bitte gib deinen vollständigen Namen ein (z. B. Mohammed Amrani).',
     };
   }
 
@@ -123,8 +168,8 @@ export function buildQuickStudentCredentials(rawInput: string): QuickStudentName
     return {
       ok: false,
       reason: 'email_not_needed',
-      ar: 'لا حاجة للبريد الإلكتروني! اكتب اسمك فقط (مثال: Sara Alami).',
-      de: 'Keine E-Mail nötig! Gib einfach nur deinen Namen ein (z. B. Sara Alami).',
+      ar: 'لا حاجة للبريد الإلكتروني! اكتب اسمك الكامل فقط (مثال: Mohammed Amrani).',
+      de: 'Keine E-Mail nötig! Gib einfach deinen vollständigen Namen ein (z. B. Mohammed Amrani).',
     };
   }
 
@@ -139,18 +184,37 @@ export function buildQuickStudentCredentials(rawInput: string): QuickStudentName
     };
   }
 
+  const pin = normalizeStudentPin(rawPin);
+  if (!pin) {
+    return {
+      ok: false,
+      reason: 'pin_empty',
+      ar: 'يرجى إدخال رمز سري مكون من 6 أرقام (مثال: 123456).',
+      de: 'Bitte gib einen 6-stelligen Geheimcode (PIN) ein (z. B. 123456).',
+    };
+  }
+
+  if (pin.length !== STUDENT_PIN_LENGTH) {
+    return {
+      ok: false,
+      reason: 'pin_invalid',
+      ar: 'يجب أن يتكون الرمز السري من 6 أرقام بالضبط (مثال: 123456).',
+      de: 'Der Geheimcode muss genau 6 Ziffern lang sein (z. B. 123456).',
+    };
+  }
+
   const canonicalKey = buildCanonicalQuickNameKey(displayName);
   const hash16 = computeDeterministicNameHash(canonicalKey);
   const slug = buildSafeAsciiSlug(canonicalKey);
   const authEmail = `q.${slug}.${hash16}@${STUDENT_INTERNAL_EMAIL_DOMAIN}`;
-  const reverseHash = computeDeterministicNameHash(`gg-quick-v1:${canonicalKey}`);
-  const authKey = `GGq1_${hash16}_${reverseHash}`;
+  const authKey = `GGpin6_${hash16}_${pin}`;
 
   return {
     ok: true,
     credentials: {
       displayName,
       canonicalKey,
+      pin,
       authEmail,
       authKey,
     },
@@ -158,20 +222,19 @@ export function buildQuickStudentCredentials(rawInput: string): QuickStudentName
 }
 
 /**
- * Exact bilingual waiting notice shown for Case B (existing pending student)
- * and Case C (newly created pending student).
+ * Calm bilingual waiting notice shown for pending students (existing or newly registered).
  */
 export function buildQuickPendingNotice(displayName: string): QuickPendingNoticeCopy {
   const safeName = normalizeQuickStudentName(displayName) || 'GoGermany';
   return {
-    ar: `حسابك (${safeName}) مسجل بنجاح وفي انتظار التفعيل من الأستاذ خالد. أعد إدخال اسمك لاحقاً للدخول مباشرة.`,
-    de: `Dein Name (${safeName}) ist registriert und wartet auf die Freischaltung durch Prof. Khalid. Gib später einfach wieder deinen Namen ein.`,
+    ar: `حسابك (${safeName}) مسجل بنجاح وفي انتظار التفعيل من الأستاذ خالد. أعد إدخال اسمك والرمز السري (6 أرقام) لاحقاً للدخول مباشرة.`,
+    de: `Dein Konto (${safeName}) ist registriert und wartet auf die Freischaltung durch Prof. Khalid. Gib später einfach wieder deinen Namen und deinen 6-stelligen Code ein.`,
   };
 }
 
 /**
- * Persists an approved quick-login student session in localStorage so the student
- * stays logged in across reloads and future visits.
+ * Persists non-sensitive metadata for an approved student session in localStorage
+ * (never stores the raw 6-digit PIN; Firebase Auth persists the cryptographic session).
  */
 export function saveQuickStudentSession(
   session: { uid: string; displayName: string },
@@ -246,7 +309,7 @@ export function clearQuickStudentSession(
 /**
  * Free Preview Mode (Schnupper-Modus) gate:
  * Guests without login may freely use item #0 (1st video, 1st dictation, 1st A1 lesson).
- * Any subsequent item requires login via the 1-field name modal.
+ * Any subsequent item requires login via the Name + 6-digit PIN modal.
  */
 export function isPreviewItemUnlocked(index: number, hasFullAccess: boolean): boolean {
   if (hasFullAccess) return true;

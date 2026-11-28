@@ -121,6 +121,7 @@ service cloud.firestore {
           'name',
           'email',
           'loginIdentifier',
+          'studentPin',
           'phone',
           'authMethod',
           'photoURL',
@@ -158,6 +159,7 @@ service cloud.firestore {
         && data.email.size() >= 3
         && data.email.size() <= 254
         && isOptionalString(data, 'loginIdentifier', 120)
+        && (!('studentPin' in data) || (data.studentPin is string && data.studentPin.size() == 6 && data.studentPin.matches('^[0-9]{6}$')))
         && isOptionalString(data, 'phone', 40)
         && (!('authMethod' in data) || data.authMethod in ['password', 'google'])
         && data.photoURL is string
@@ -331,6 +333,7 @@ service cloud.firestore {
               'name',
               'phone',
               'loginIdentifier',
+              'studentPin',
               'targetLevel',
               'status',
               'allowedLevels',

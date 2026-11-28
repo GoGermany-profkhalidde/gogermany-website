@@ -68,6 +68,7 @@ export interface RegistrationPreferences {
   preferredProvider?: ExamProvider;
   uiLanguage?: UiLanguage;
   loginIdentifier?: string;
+  studentPin?: string;
   phone?: string;
   authMethod?: 'password' | 'google';
 }
@@ -78,6 +79,7 @@ export interface NormalizedRegistrationPreferences {
   preferredProvider: ExamProvider;
   uiLanguage: UiLanguage;
   loginIdentifier: string;
+  studentPin: string;
   phone: string;
   authMethod: 'password' | 'google';
 }
@@ -108,6 +110,8 @@ export function normalizeRegistrationPreferences(
     typeof input?.loginIdentifier === 'string'
       ? input.loginIdentifier.trim().replace(/\s+/g, ' ').slice(0, 120)
       : '';
+  const rawPin = typeof input?.studentPin === 'string' ? input.studentPin.trim() : '';
+  const studentPin = /^[0-9]{6}$/.test(rawPin) ? rawPin : '';
   const phone =
     typeof input?.phone === 'string'
       ? input.phone.trim().replace(/\s+/g, ' ').slice(0, 40)
@@ -121,6 +125,7 @@ export function normalizeRegistrationPreferences(
     preferredProvider,
     uiLanguage,
     loginIdentifier,
+    studentPin,
     phone,
     authMethod,
   };
@@ -342,6 +347,7 @@ export interface FirestoreUserDocumentData {
   name: string;
   email: string;
   loginIdentifier?: string;
+  studentPin?: string;
   phone?: string;
   authMethod?: 'password' | 'google';
   photoURL: string;
@@ -557,6 +563,10 @@ export function toUserProfile(docData: FirestoreUserDocumentData): UserProfile {
       typeof docData.loginIdentifier === 'string' && docData.loginIdentifier.trim().length > 0
         ? docData.loginIdentifier.trim().slice(0, 120)
         : undefined,
+    studentPin:
+      typeof docData.studentPin === 'string' && /^[0-9]{6}$/.test(docData.studentPin.trim())
+        ? docData.studentPin.trim()
+        : undefined,
     phone:
       typeof docData.phone === 'string' && docData.phone.trim().length > 0
         ? docData.phone.trim().slice(0, 40)
@@ -642,6 +652,7 @@ export function toStudentSummary(docData: FirestoreUserDocumentData): StudentSum
     fullName: record.fullName,
     email: record.email,
     loginIdentifier: record.loginIdentifier,
+    studentPin: record.studentPin,
     phone: record.phone,
     authMethod: record.authMethod,
     photoURL: record.photoURL,

@@ -1,8 +1,7 @@
-import { CheckCircle2, FolderLock, LogOut, UserPlus } from 'lucide-react';
+import { FolderLock, LogOut, UserPlus } from 'lucide-react';
 import { useState } from 'react';
 import type { UserProfile } from '../types/account';
 import type { UiLanguage } from '../types/exam';
-import { shouldShowApprovalNotification } from '../utils/approvalNotificationLogic';
 import { getUserInitials } from '../utils/firebaseAuthHelpers';
 import { t } from '../utils/i18n';
 
@@ -58,7 +57,7 @@ export function UserProfileBar({
   const isDozent =
     currentUser.firebaseRole === 'dozent' || currentUser.role === 'admin';
   const showPhoto = Boolean(currentUser.photoURL) && !imgFailed;
-  const showApprovedBadge = shouldShowApprovalNotification(currentUser);
+  const isActiveStudent = !isDozent && currentUser.status === 'active';
 
   return (
     <div className="flex items-center gap-1.5 shrink-0">
@@ -104,13 +103,12 @@ export function UserProfileBar({
         <span className="hidden max-w-[110px] truncate text-slate-100 md:inline">
           {currentUser.loginIdentifier || currentUser.fullName}
         </span>
-        {showApprovedBadge && (
+        {isActiveStudent && (
           <span
-            data-testid="nav-approved-badge"
-            className="inline-flex items-center gap-1 rounded-md border border-emerald-400/50 bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-extrabold text-emerald-200 whitespace-nowrap shrink-0"
+            data-testid="nav-active-badge"
+            className="inline-flex items-center rounded-md border border-emerald-400/45 bg-emerald-500/20 px-1.5 py-0.5 text-[11px] font-bold text-emerald-200 whitespace-nowrap shrink-0"
           >
-            <CheckCircle2 className="h-3 w-3 text-emerald-300 shrink-0" aria-hidden="true" />
-            <span>Account freigeschaltet ✓</span>
+            ✓ Aktiv
           </span>
         )}
       </button>

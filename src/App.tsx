@@ -1,15 +1,13 @@
 import {
   getRedirectResult,
   onAuthStateChanged,
-  signInWithEmailAndPassword,
   signOut,
 } from 'firebase/auth';
 import { CheckCircle2, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { shouldShowApprovalNotification } from './utils/approvalNotificationLogic';
 import {
-  buildQuickStudentCredentials,
   clearQuickStudentSession,
-  loadQuickStudentSession,
   saveQuickStudentSession,
 } from './utils/quickNameAuthLogic';
 import { AdminFolderScreen, type AdminFolderTab } from './components/AdminFolderScreen';
@@ -309,11 +307,11 @@ export default function App() {
   const [authStatusNotice, setAuthStatusNotice] = useState<AuthStatusNotice | null>(null);
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [accountToast, setAccountToast] = useState<string | null>(null);
-  const [dismissingApprovalNotification, setDismissingApprovalNotification] = useState(false);
+  const [approvalToastVisible, setApprovalToastVisible] = useState(false);
   const [privacyNoticeOpen, setPrivacyNoticeOpen] = useState(false);
   const hydratedUidRef = useRef<string | null>(null);
   const authActionInFlightRef = useRef(false);
-  const quickRestoreAttemptedRef = useRef(false);
+  const approvalToastHandledUidRef = useRef<string | null>(null);
   const activeMonitoringContextRef = useRef<{
     page: string;
     area: MonitoringArea;
@@ -795,46 +793,6 @@ export default function App() {
     const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
       if (!active) return;
       if (!firebaseUser) {
-        if (!authActionInFlightRef.current && !quickRestoreAttemptedRef.current) {
-          quickRestoreAttemptedRef.current = true;
-          const savedQuick = loadQuickStudentSession();
-          if (savedQuick?.displayName) {
-            const credsResult = buildQuickStudentCredentials(savedQuick.displayName);
-            if (credsResult.ok) {
-              authActionInFlightRef.current = true;
-              void signInWithEmailAndPassword(
-                auth,
-                credsResult.credentials.authEmail,
-                credsResult.credentials.authKey
-              )
-                .then(async (cred) => {
-                  if (!active) return;
-                  const authResult = await authenticateFirestoreUserWithApproval(cred.user, {
-                    mode: 'session-restore',
-                    localProgressMap: progressMapRef.current,
-                  });
-                  if (!active) return;
-                  if (authResult.outcome === 'approved') {
-                    applyAuthenticatedSession(authResult.session);
-                  } else {
-                    clearQuickStudentSession();
-                    hydratedUidRef.current = null;
-                    setCurrentUser(null);
-                    await signOut(auth).catch(() => {});
-                  }
-                })
-                .catch(() => {
-                  clearQuickStudentSession();
-                  hydratedUidRef.current = null;
-                  setCurrentUser(null);
-                })
-                .finally(() => {
-                  authActionInFlightRef.current = false;
-                });
-              return;
-            }
-          }
-        }
         hydratedUidRef.current = null;
         setCurrentUser(null);
         return;
@@ -888,20 +846,34 @@ export default function App() {
     });
   }, [currentUser?.id]);
 
-  const handleDismissApprovalNotification = async () => {
-    if (!currentUser || dismissingApprovalNotification) return;
-    setDismissingApprovalNotification(true);
-    try {
-      await acknowledgeFirestoreApprovalNotification(currentUser.id);
-      setCurrentUser((prev) =>
-        prev ? { ...prev, approvalNotificationUnread: false } : null
-      );
-    } catch {
-      // Error already surfaced via handleFirestoreError; keep state consistent
-    } finally {
-      setDismissingApprovalNotification(false);
+  // One-time subtle approval toast top-right on the very first login after approval (auto-hides after 4s)
+  useEffect(() => {
+    if (!currentUser) {
+      approvalToastHandledUidRef.current = null;
+      setApprovalToastVisible(false);
+      return;
     }
-  };
+    if (!shouldShowApprovalNotification(currentUser)) return;
+    if (approvalToastHandledUidRef.current === currentUser.id) return;
+
+    approvalToastHandledUidRef.current = currentUser.id;
+    setApprovalToastVisible(true);
+
+    void acknowledgeFirestoreApprovalNotification(currentUser.id).catch(() => {});
+    setCurrentUser((prev) =>
+      prev && prev.id === currentUser.id
+        ? { ...prev, approvalNotificationUnread: false }
+        : prev
+    );
+  }, [currentUser]);
+
+  useEffect(() => {
+    if (!approvalToastVisible) return;
+    const timer = window.setTimeout(() => {
+      setApprovalToastVisible(false);
+    }, 4000);
+    return () => window.clearTimeout(timer);
+  }, [approvalToastVisible]);
 
   const openAuthModal = (mode: AuthModalMode, accessPrompt?: string | null) => {
     setAuthInitialError(null);
@@ -975,7 +947,7 @@ export default function App() {
     if (!currentUser) {
       openAuthModal(
         'login',
-        'بوابة VIP والمرافقة الخاصة — أدخل اسمك فقط للدخول · VIP-Portal: Gib einfach deinen Namen ein.'
+        'بوابة VIP والمرافقة الخاصة — أدخل اسمك والرمز السري (6 أرقام) · VIP-Portal: Gib deinen Namen und 6-stelligen Code ein.'
       );
       return;
     }
@@ -1423,7 +1395,7 @@ export default function App() {
       if (!currentUser) {
         openAuthModal(
           'login',
-          'مركز الامتحانات (Goethe · telc · ÖSD) — أدخل اسمك فقط للدخول · Prüfungszentrum: Gib einfach deinen Namen ein.'
+          'مركز الامتحانات (Goethe · telc · ÖSD) — أدخل اسمك والرمز السري (6 أرقام) · Prüfungszentrum: Gib deinen Namen und 6-stelligen Code ein.'
         );
         return;
       }
@@ -1442,7 +1414,7 @@ export default function App() {
     if (!currentUser) {
       openAuthModal(
         'login',
-        'مركز ألمانيا (التكوين المهني، الدراسة والعمل) — أدخل اسمك فقط للدخول · Deutschland-Zentrum: Gib einfach deinen Namen ein.'
+        'مركز ألمانيا (التكوين المهني، الدراسة والعمل) — أدخل اسمك والرمز السري (6 أرقام) · Deutschland-Zentrum: Gib deinen Namen und 6-stelligen Code ein.'
       );
       return;
     }
@@ -1469,7 +1441,7 @@ export default function App() {
     if (!currentUser) {
       openAuthModal(
         'login',
-        'مدرب النطق — أدخل اسمك فقط للدخول · Aussprache-Trainer: Gib einfach deinen Namen ein.'
+        'مدرب النطق — أدخل اسمك والرمز السري (6 أرقام) · Aussprache-Trainer: Gib deinen Namen und 6-stelligen Code ein.'
       );
       return;
     }
@@ -1544,7 +1516,26 @@ export default function App() {
         onSelectLevel={(lvl) => handleOpenLevelProviders(lvl)}
       />
 
-      {accountToast && (
+      {approvalToastVisible && (
+        <div
+          role="status"
+          aria-live="polite"
+          data-testid="approval-toast"
+          className="fixed top-4 right-4 z-50 flex items-center gap-2 rounded-xl border border-emerald-400/45 bg-[#0B1426]/95 px-3.5 py-2.5 text-xs sm:text-sm font-bold text-emerald-200 shadow-lg backdrop-blur-md"
+        >
+          <span dir="ltr" lang="de">
+            ✓ Account aktiviert
+          </span>
+          <span aria-hidden="true" className="opacity-50">
+            /
+          </span>
+          <span dir="rtl" lang="ar">
+            تم تفعيل حسابك
+          </span>
+        </div>
+      )}
+
+      {accountToast && !approvalToastVisible && (
         <div
           role="status"
           data-testid="registration-success-toast"
@@ -1930,8 +1921,6 @@ export default function App() {
           onLogout={handleLogout}
           lockedLevelNotice={lockedLevelNotice}
           onDismissLockedNotice={() => setLockedLevelNotice(null)}
-          dismissingApprovalNotification={dismissingApprovalNotification}
-          onDismissApprovalNotification={handleDismissApprovalNotification}
         />
       )}
 

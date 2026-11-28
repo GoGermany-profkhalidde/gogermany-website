@@ -30,6 +30,13 @@
           "maxLength": 120,
           "description": "Human-readable username or WhatsApp/phone number chosen by the learner for email-free sign-in."
         },
+        "studentPin": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 6,
+          "pattern": "^[0-9]{6}$",
+          "description": "6-digit numeric secret code (PIN) chosen by the student, visible only to the owner and Prof. Khalid (Admin)."
+        },
         "phone": {
           "type": "string",
           "maxLength": 40,

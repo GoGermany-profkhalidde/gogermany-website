@@ -4,15 +4,18 @@ import {
   Award,
   Bell,
   BookOpen,
+  Check,
   CheckCircle2,
   Clock,
   Compass,
+  Copy,
   Crown,
   Download,
   Eye,
   FileText,
   FolderLock,
   Headphones,
+  KeyRound,
   Lock,
   LogIn,
   LogOut,
@@ -142,6 +145,7 @@ export function AdminFolderScreen({
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [copiedPinUid, setCopiedPinUid] = useState<string | null>(null);
   const [liveOnlineCount, setLiveOnlineCount] = useState<number | null>(null);
   const [liveSnapshot, setLiveSnapshot] = useState<LiveMonitoringSnapshot | null>(null);
 
@@ -288,10 +292,24 @@ export function AdminFolderScreen({
       s.fullName.toLowerCase().includes(q) ||
       s.email.toLowerCase().includes(q) ||
       (s.loginIdentifier ?? '').toLowerCase().includes(q) ||
+      (s.studentPin ?? '').includes(q) ||
       (s.phone ?? '').toLowerCase().includes(q) ||
       s.notes.toLowerCase().includes(q)
     );
   });
+
+  const handleCopyStudentPin = async (uid: string, pin: string) => {
+    if (!navigator.clipboard?.writeText) return;
+    try {
+      await navigator.clipboard.writeText(pin);
+      setCopiedPinUid(uid);
+      window.setTimeout(() => {
+        setCopiedPinUid((prev) => (prev === uid ? null : prev));
+      }, 2200);
+    } catch {
+      // Clipboard API unavailable in restricted contexts
+    }
+  };
 
   const handleToggleAllowedLevel = (lvl: LanguageLevelCode) => {
     setEditAllowedLevels((prev) =>
@@ -1599,9 +1617,21 @@ export function AdminFolderScreen({
                               </span>
                             )}
                             <div className="min-w-0">
-                              <p className="truncate text-sm font-bold text-slate-900">
-                                {s.fullName}
-                              </p>
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <p className="truncate text-sm font-bold text-slate-900">
+                                  {s.fullName}
+                                </p>
+                                {s.studentPin && (
+                                  <span
+                                    data-testid={`admin-student-pin-${s.id}`}
+                                    title="6-stelliger Geheimcode (PIN)"
+                                    className="inline-flex items-center gap-1 rounded border border-indigo-200 bg-indigo-50 px-1.5 py-0.5 font-mono text-[11px] font-bold text-indigo-800 tabular-nums shrink-0"
+                                  >
+                                    <KeyRound className="h-3 w-3 text-indigo-600 shrink-0" aria-hidden="true" />
+                                    <span>PIN: {s.studentPin}</span>
+                                  </span>
+                                )}
+                              </div>
                               <p className="flex items-center gap-1 truncate text-xs text-slate-500">
                                 {contact.phoneDisplay ? (
                                   <Phone
@@ -1742,6 +1772,39 @@ export function AdminFolderScreen({
                             </button>
                           </div>
                         </div>
+
+                        {detail.studentPin && (
+                          <div
+                            data-testid="admin-detail-student-pin"
+                            className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-indigo-200 bg-indigo-50/90 px-3 py-2 text-xs text-indigo-950"
+                          >
+                            <div className="flex items-center gap-2">
+                              <KeyRound className="h-3.5 w-3.5 shrink-0 text-indigo-600" aria-hidden="true" />
+                              <span className="font-semibold">6-stelliger Geheimcode (PIN):</span>
+                              <code className="rounded border border-indigo-200 bg-white px-2 py-0.5 font-mono text-sm font-extrabold tracking-widest text-[#162647] tabular-nums">
+                                {detail.studentPin}
+                              </code>
+                            </div>
+                            <button
+                              type="button"
+                              data-testid="admin-copy-student-pin-btn"
+                              onClick={() => void handleCopyStudentPin(detail.id, detail.studentPin!)}
+                              className="inline-flex items-center gap-1 rounded-md border border-indigo-200 bg-white px-2.5 py-1 text-[11px] font-bold text-indigo-800 transition-colors hover:bg-indigo-100 cursor-pointer"
+                            >
+                              {copiedPinUid === detail.id ? (
+                                <>
+                                  <Check className="h-3 w-3 text-emerald-600" aria-hidden="true" />
+                                  <span>Kopiert</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Copy className="h-3 w-3" aria-hidden="true" />
+                                  <span>PIN kopieren</span>
+                                </>
+                              )}
+                            </button>
+                          </div>
+                        )}
 
                         {detailNotifState.channel === 'in_app' && (
                           <div

@@ -44,8 +44,11 @@ import {
   type HydratedFirebaseSession,
 } from '../utils/firebaseUserService';
 import {
+  QUICK_PIN_MISMATCH_ERROR,
+  STUDENT_PIN_LENGTH,
   buildQuickPendingNotice,
   buildQuickStudentCredentials,
+  normalizeStudentPin,
   saveQuickStudentSession,
 } from '../utils/quickNameAuthLogic';
 import {
@@ -129,11 +132,13 @@ export function AuthModal({
   onClose,
   onAuthenticated,
 }: AuthModalProps) {
-  // Default view: 1-field student quick access; secondary view: discreet Admin-Login (Prof. Khalid)
+  // Default view: 2-field student quick access (Name + 6-digit PIN); secondary view: discreet Admin-Login (Prof. Khalid)
   const [adminViewOpen, setAdminViewOpen] = useState(false);
 
-  // Student 1-field state
+  // Student Name + 6-digit PIN state
   const [studentName, setStudentName] = useState('');
+  const [studentPin, setStudentPin] = useState('');
+  const [showStudentPin, setShowStudentPin] = useState(false);
   const [quickValidationError, setQuickValidationError] = useState<{
     ar: string;
     de: string;
@@ -189,6 +194,8 @@ export function AuthModal({
     setUnauthorizedDomain(null);
     setCopiedDomain(false);
     setShowPassword(false);
+    setShowStudentPin(false);
+    setStudentPin('');
     setLoading(false);
     setGoogleLoading(false);
   }, [open, initialMode, initialError, initialStatusNotice]);
@@ -218,10 +225,11 @@ export function AuthModal({
   };
 
   /**
-   * Unified 1-Field Student Access (No Password, No Email):
-   * - Case A: Name exists & approved -> Immediate login + persistent localStorage session.
-   * - Case B: Name exists & waiting -> Friendly bilingual waiting box.
-   * - Case C: New name -> Auto-register as `pending` in Firestore for Prof. Khalid's 1-click approval + waiting box.
+   * Unified 2-Field Student Access (Name + 6-Digit PIN, No Email):
+   * - Matching Name + 6-digit PIN & approved -> Immediate login + persistent session.
+   * - Matching Name + 6-digit PIN & pending -> Friendly bilingual waiting box.
+   * - New Name + 6-digit PIN -> Auto-register as `pending` in Firestore (saving `studentPin`) + waiting box.
+   * - Existing Name with DIFFERENT 6-digit PIN -> Denied with exact duplicate-name / wrong-PIN notice.
    */
   const handleQuickNameSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -234,7 +242,7 @@ export function AuthModal({
       return;
     }
 
-    const validation = buildQuickStudentCredentials(studentName);
+    const validation = buildQuickStudentCredentials(studentName, studentPin);
     if (!validation.ok) {
       setQuickValidationError({ ar: validation.ar, de: validation.de });
       return;
@@ -247,6 +255,7 @@ export function AuthModal({
       preferredProvider: defaultProvider,
       uiLanguage: lang,
       loginIdentifier: credentials.displayName,
+      studentPin: credentials.pin,
       authMethod: 'password',
     });
 
@@ -348,8 +357,8 @@ export function AuthModal({
       const code = getFirebaseErrorCode(err);
       if (code === 'auth/email-already-in-use') {
         setQuickValidationError({
-          ar: 'هذا الاسم مسجل سابقاً بكلمة سر. استخدم رابط الدخول بالأسفل أو أضف اسم العائلة.',
-          de: 'Dieser Name existiert bereits mit einem Passwort. Nutze den Login unten oder ergänze deinen Nachnamen.',
+          ar: QUICK_PIN_MISMATCH_ERROR.ar,
+          de: QUICK_PIN_MISMATCH_ERROR.de,
         });
       } else if (code === 'auth/network-request-failed') {
         setQuickValidationError({
@@ -507,14 +516,14 @@ export function AuthModal({
                   lang="ar"
                   className="text-right text-lg sm:text-xl font-extrabold leading-snug text-[#0B1426]"
                 >
-                  الدخول السريع للمنصة (بدون بريد إلكتروني أو كلمة سر)
+                  الدخول السريع للمنصة (الاسم + رمز سري من 6 أرقام)
                 </h2>
                 <p
                   dir="ltr"
                   lang="de"
                   className="text-left text-sm font-semibold text-slate-600"
                 >
-                  Schnell-Zugang (nur mit deinem Namen)
+                  Schnell-Zugang (Name + 6-stelliger Geheimcode)
                 </p>
               </>
             ) : (
@@ -675,16 +684,24 @@ export function AuthModal({
               </div>
             )}
 
-            {/* Single Input Form */}
+            {/* 2-Field Form: Name + 6-Digit Secret Code (PIN) */}
             <form
               onSubmit={handleQuickNameSubmit}
               noValidate
               className="space-y-3.5"
               data-testid="quick-name-form"
             >
-              <div>
-                <label htmlFor="quick-student-name-input" className="sr-only">
-                  اكتب اسمك الكامل هنا / Dein Name
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="quick-student-name-input"
+                  className="flex items-center justify-between gap-2 text-xs font-bold text-slate-700"
+                >
+                  <span dir="ltr" lang="de">
+                    Vollständiger Name
+                  </span>
+                  <span dir="rtl" lang="ar">
+                    الاسم الكامل
+                  </span>
                 </label>
                 <div className="relative">
                   <User
@@ -704,9 +721,68 @@ export function AuthModal({
                       if (trilingualError) setTrilingualError(null);
                     }}
                     data-testid="quick-name-input"
-                    placeholder="اكتب اسمك الكامل هنا / Dein Name (z. B. Sara Alami)"
-                    className="w-full rounded-xl border-2 border-slate-300 bg-slate-50 py-3.5 pl-10 pr-3.5 text-base font-medium text-slate-900 placeholder:text-[12px] sm:placeholder:text-sm placeholder:text-slate-400 focus:border-[#0B1426] focus:bg-white focus:outline-none transition-colors"
+                    placeholder="الاسم الكامل / Vollständiger Name (z. B. Mohammed Amrani)"
+                    className="w-full rounded-xl border-2 border-slate-300 bg-slate-50 py-3 pl-10 pr-3.5 text-base font-medium text-slate-900 placeholder:text-[11px] sm:placeholder:text-xs placeholder:text-slate-400 focus:border-[#0B1426] focus:bg-white focus:outline-none transition-colors"
                   />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="quick-student-pin-input"
+                  className="flex items-center justify-between gap-2 text-xs font-bold text-slate-700"
+                >
+                  <span dir="ltr" lang="de">
+                    6-stelliger Geheimcode (PIN)
+                  </span>
+                  <span className="inline-flex items-center gap-2">
+                    <span dir="rtl" lang="ar">
+                      رمز سري من 6 أرقام
+                    </span>
+                    <span className="font-mono text-[11px] font-semibold text-slate-400 tabular-nums">
+                      {studentPin.length}/{STUDENT_PIN_LENGTH}
+                    </span>
+                  </span>
+                </label>
+                <div className="relative">
+                  <KeyRound
+                    className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400"
+                    aria-hidden="true"
+                  />
+                  <input
+                    id="quick-student-pin-input"
+                    type={showStudentPin ? 'text' : 'password'}
+                    inputMode="numeric"
+                    pattern="[0-9]{6}"
+                    autoComplete="one-time-code"
+                    maxLength={STUDENT_PIN_LENGTH}
+                    value={studentPin}
+                    onChange={(e) => {
+                      setStudentPin(normalizeStudentPin(e.target.value));
+                      if (quickValidationError) setQuickValidationError(null);
+                      if (trilingualError) setTrilingualError(null);
+                    }}
+                    data-testid="quick-pin-input"
+                    placeholder="رمز سري من 6 أرقام / 6-stelliger Geheimcode (z. B. 123456)"
+                    className="w-full rounded-xl border-2 border-slate-300 bg-slate-50 py-3 pl-10 pr-11 font-mono text-base font-bold tracking-widest text-slate-900 placeholder:font-sans placeholder:tracking-normal placeholder:text-[11px] sm:placeholder:text-xs placeholder:font-normal placeholder:text-slate-400 focus:border-[#0B1426] focus:bg-white focus:outline-none transition-colors tabular-nums"
+                  />
+                  <button
+                    type="button"
+                    data-testid="toggle-quick-pin-visibility"
+                    onClick={() => setShowStudentPin((prev) => !prev)}
+                    aria-label={
+                      showStudentPin
+                        ? 'Geheimcode verbergen / إخفاء الرمز السري'
+                        : 'Geheimcode anzeigen / إظهار الرمز السري'
+                    }
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-slate-500 transition-colors hover:bg-slate-200/70 hover:text-slate-800 cursor-pointer"
+                  >
+                    {showStudentPin ? (
+                      <EyeOff className="h-4 w-4" aria-hidden="true" />
+                    ) : (
+                      <Eye className="h-4 w-4" aria-hidden="true" />
+                    )}
+                  </button>
                 </div>
               </div>
 

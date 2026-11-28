@@ -161,6 +161,7 @@ export async function authenticateFirestoreUserWithApproval(
     const initialProvider: ExamProvider = normalizedPrefs?.preferredProvider ?? 'telc';
     const initialLang: UiLanguage = normalizedPrefs?.uiLanguage ?? 'de';
     const loginIdentifier = normalizedPrefs?.loginIdentifier || '';
+    const studentPin = normalizedPrefs?.studentPin || '';
     const phone = normalizedPrefs?.phone || '';
     const authMethod = normalizedPrefs?.authMethod ?? 'google';
 
@@ -169,6 +170,7 @@ export async function authenticateFirestoreUserWithApproval(
       name: chosenName,
       email,
       ...(loginIdentifier ? { loginIdentifier } : {}),
+      ...(studentPin ? { studentPin } : {}),
       ...(phone ? { phone } : {}),
       authMethod,
       photoURL,

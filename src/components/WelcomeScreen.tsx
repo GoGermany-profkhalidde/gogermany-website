@@ -34,7 +34,6 @@ import {
 } from '../utils/examLogic';
 import { t } from '../utils/i18n';
 import { FREE_PREVIEW_BADGE } from '../utils/quickNameAuthLogic';
-import { ApprovalNotificationBanner } from './ApprovalNotificationBanner';
 import { BrandLogo, LOGO_SRC } from './BrandLogo';
 import { FooterVisitorBar } from './FooterVisitorBar';
 import { OnboardingVideoModal } from './OnboardingVideoModal';
@@ -72,8 +71,6 @@ interface WelcomeScreenProps {
   onLogout: () => void;
   lockedLevelNotice?: string | null;
   onDismissLockedNotice?: () => void;
-  dismissingApprovalNotification?: boolean;
-  onDismissApprovalNotification?: () => void | Promise<void>;
 }
 
 const LEVEL_META: {
@@ -190,8 +187,6 @@ export function WelcomeScreen({
   onLogout,
   lockedLevelNotice,
   onDismissLockedNotice,
-  dismissingApprovalNotification = false,
-  onDismissApprovalNotification,
 }: WelcomeScreenProps) {
   const [showOnboardingVideo, setShowOnboardingVideo] = useState(false);
   const [activeHomeTab, setActiveHomeTab] = useState<HomeTabId>('levels');
@@ -357,14 +352,6 @@ export function WelcomeScreen({
         </header>
 
         <main className="py-8 sm:py-9 space-y-12">
-          {onDismissApprovalNotification && (
-            <ApprovalNotificationBanner
-              currentUser={currentUser}
-              dismissing={dismissingApprovalNotification}
-              onDismiss={onDismissApprovalNotification}
-            />
-          )}
-
           {/* 2. Klarer, ruhiger Hero-Bereich mit Prof. Khalid Porträt & genau 3 Hauptwegen */}
           <section
             aria-label="Willkommen bei GoGermany"
@@ -1268,16 +1255,16 @@ export function WelcomeScreen({
                 <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
                   <div className="space-y-2.5 max-w-2xl">
                     <h2 dir="rtl" lang="ar" className="text-right text-xl sm:text-2xl font-extrabold text-white">
-                      الدخول السريع للمنصة (بدون بريد إلكتروني أو كلمة سر)
+                      الدخول السريع للمنصة (الاسم + رمز سري من 6 أرقام)
                     </h2>
                     <p dir="ltr" lang="de" className="text-left text-base font-semibold text-[#FBBF24]">
-                      Schnell-Zugang (nur mit deinem Namen)
+                      Schnell-Zugang (Name + 6-stelliger Geheimcode)
                     </p>
                     <p dir="rtl" lang="ar" className="text-right text-base leading-relaxed text-slate-200">
-                      اكتب اسمك الكامل فقط للدخول أو التسجيل فوراً. بعد تفعيل حسابك من الأستاذ خالد تفتح لك جميع المستويات A1–C2 والامتحانات مباشرة.
+                      اكتب اسمك الكامل واختر رمزاً سرياً من 6 أرقام للدخول أو التسجيل فوراً. بعد تفعيل حسابك من الأستاذ خالد تفتح لك جميع المستويات A1–C2 والامتحانات مباشرة.
                     </p>
                     <p dir="ltr" lang="de" className="text-left text-sm sm:text-base leading-relaxed text-slate-300">
-                      Gib einfach deinen Namen ein — kein Passwort und keine E-Mail nötig. Nach der Freischaltung durch Prof. Khalid bleibst du dauerhaft eingeloggt.
+                      Gib einfach deinen Namen und einen 6-stelligen Geheimcode (PIN) ein — keine E-Mail nötig. Nach der Freischaltung durch Prof. Khalid bleibst du dauerhaft eingeloggt.
                     </p>
                   </div>
 

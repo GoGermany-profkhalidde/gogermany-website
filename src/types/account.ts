@@ -28,6 +28,7 @@ export interface UserProfile {
   fullName: string;
   email: string;
   loginIdentifier?: string;
+  studentPin?: string;
   phone?: string;
   authMethod?: 'password' | 'google';
   photoURL?: string;
