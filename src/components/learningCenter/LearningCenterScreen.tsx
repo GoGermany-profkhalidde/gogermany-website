@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
+  ArrowRight,
   Award,
   BarChart3,
   BookA,
@@ -76,6 +77,12 @@ import {
 import { ThematicLibraryView } from './ThematicLibraryView';
 import { VocabLibraryView } from './VocabLibraryView';
 import { InteractiveAcademyToolsView } from './InteractiveAcademyToolsView';
+import {
+  LEARNING_PATH_STEPS,
+  resolveActiveLearningStep,
+  type GuidedPathPanelId,
+} from '../../utils/learningPathLogic';
+import { BidiArabicText } from './BidiArabicText';
 import { VideoStudioPlayerView } from './VideoStudioPlayerView';
 import { DictationTrainerView } from './DictationTrainerView';
 
@@ -671,7 +678,7 @@ export function LearningCenterScreen({
                               {res.titleDe}
                             </p>
                             <p dir="rtl" lang="ar" className="text-[11px] text-slate-600 truncate">
-                              {res.titleAr}
+                              <BidiArabicText text={res.titleAr} />
                             </p>
                           </div>
                         </button>
@@ -844,8 +851,164 @@ export function LearningCenterScreen({
           </div>
         )}
 
-        {/* Main 2-Column Workspace: Left 29-Area Navigation + Right Content Canvas */}
-        <div className="mx-auto max-w-7xl px-3 py-6 sm:px-6 lg:px-8">
+        {/* Main Container: Guided 4-Step Learning Path + 2-Column Workspace */}
+        <div className="mx-auto max-w-7xl px-3 py-5 sm:px-6 lg:px-8">
+          {/* Guided 4-Step Learning Path Bar directly under the A1–C2 Level Bar */}
+          {(() => {
+            const activeStepNumber = resolveActiveLearningStep(activePanel);
+            const activeStepDef = LEARNING_PATH_STEPS.find(
+              (s) => s.step === activeStepNumber
+            );
+
+            const handleStepClick = (panelId: GuidedPathPanelId) => {
+              if (panelId === 'quiz') {
+                openQuizWithMode('mixed');
+                return;
+              }
+              handleSelectCategory(panelId);
+            };
+
+            return (
+              <section
+                aria-label="Lernpfad Schritt für Schritt"
+                data-testid="lc-guided-path"
+                className="mb-5 rounded-2xl border border-slate-200 bg-white p-3.5 sm:p-4 shadow-sm"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-[#0B1426] text-[11px] font-extrabold text-[#FBBF24] shrink-0">
+                      {level}
+                    </span>
+                    <h2 className="text-xs sm:text-sm font-extrabold text-[#0B1426] tracking-tight">
+                      So lernst du hier Schritt für Schritt
+                    </h2>
+                  </div>
+                  <p
+                    dir="rtl"
+                    lang="ar"
+                    className="text-xs sm:text-sm font-bold text-[#C81E1E]"
+                  >
+                    كيف تتعلم هنا خطوة بخطوة
+                  </p>
+                </div>
+
+                <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                  {LEARNING_PATH_STEPS.map((step) => {
+                    const isActive = activeStepNumber === step.step;
+                    const isLockedForGuest =
+                      isGuestPreview && !isPreviewAllowedPanel(step.defaultPanel);
+                    return (
+                      <button
+                        key={step.step}
+                        type="button"
+                        data-testid={`lc-step-${step.step}`}
+                        aria-current={isActive ? 'step' : undefined}
+                        onClick={() => handleStepClick(step.defaultPanel)}
+                        className={`group flex items-start justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-left transition cursor-pointer ${
+                          isActive
+                            ? 'border-[#0B1426] bg-[#0B1426] text-white shadow-sm ring-2 ring-[#FBBF24]/70'
+                            : isLockedForGuest
+                              ? 'border-slate-200 bg-slate-50/80 text-slate-700 hover:border-amber-400 hover:bg-amber-50/40'
+                              : 'border-slate-200 bg-slate-50/70 text-slate-900 hover:border-[#0B1426]/40 hover:bg-white'
+                        }`}
+                      >
+                        <div className="min-w-0 flex-1 space-y-0.5">
+                          <div className="flex items-center gap-1.5">
+                            <span aria-hidden="true" className="text-sm leading-none shrink-0">
+                              {step.emoji}
+                            </span>
+                            <span
+                              dir="rtl"
+                              lang="ar"
+                              className={`text-xs font-extrabold leading-snug ${
+                                isActive ? 'text-[#FBBF24]' : 'text-[#C81E1E]'
+                              }`}
+                            >
+                              {step.labelAr}
+                            </span>
+                          </div>
+                          <p
+                            dir="ltr"
+                            lang="de"
+                            className={`text-xs sm:text-[13px] font-bold leading-snug ${
+                              isActive ? 'text-white' : 'text-slate-900'
+                            }`}
+                          >
+                            {step.labelDe}
+                          </p>
+                        </div>
+                        <span className="mt-0.5 shrink-0">
+                          {isLockedForGuest ? (
+                            <Lock
+                              className="h-3.5 w-3.5 text-amber-600"
+                              aria-hidden="true"
+                            />
+                          ) : (
+                            <ArrowRight
+                              className={`h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 ${
+                                isActive ? 'text-[#FBBF24]' : 'text-slate-400'
+                              }`}
+                              aria-hidden="true"
+                            />
+                          )}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Contextual Quick Sub-Switch for Steps 1, 2 & 3 */}
+                {activeStepDef && activeStepDef.subPanels.length > 0 && (
+                  <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-slate-100">
+                    <span className="text-[11px] font-semibold text-slate-500">
+                      Schritt {activeStepDef.step} · Schnellwechsel:
+                    </span>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {activeStepDef.subPanels.map((sub) => {
+                        const subActive = activePanel === sub.id;
+                        const subLocked =
+                          isGuestPreview && !isPreviewAllowedPanel(sub.id);
+                        return (
+                          <button
+                            key={sub.id}
+                            type="button"
+                            data-testid={`lc-substep-${sub.id}`}
+                            onClick={() => handleStepClick(sub.id)}
+                            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-bold transition cursor-pointer ${
+                              subActive
+                                ? 'border-[#C81E1E] bg-[#C81E1E] text-white'
+                                : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-400 hover:bg-white'
+                            }`}
+                          >
+                            {subLocked && (
+                              <Lock className="h-3 w-3 text-amber-600" aria-hidden="true" />
+                            )}
+                            <span>{sub.labelDe}</span>
+                            <span
+                              aria-hidden="true"
+                              className={subActive ? 'text-white/70' : 'text-slate-400'}
+                            >
+                              ·
+                            </span>
+                            <span
+                              dir="rtl"
+                              lang="ar"
+                              className={`text-[11px] ${
+                                subActive ? 'text-white/95' : 'text-slate-600'
+                              }`}
+                            >
+                              {sub.labelAr}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </section>
+            );
+          })()}
+
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start">
             {/* Desktop Left Sidebar — All 30 Areas Grouped */}
             <aside className="hidden lg:block lg:col-span-3 sticky top-32">
@@ -1036,6 +1199,7 @@ export function LearningCenterScreen({
                   onUpdateCustomVocabLists={onUpdateCustomVocabLists ?? (() => {})}
                   onOpenLogin={onOpenLogin}
                   onRequireAuth={triggerGuestAuth}
+                  onAdvanceToStep2={() => handleSelectCategory('wortschatz')}
                 />
               )}
 

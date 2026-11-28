@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   BookOpen,
@@ -41,6 +41,8 @@ import {
   FREE_PREVIEW_BADGE,
   isPreviewItemByIdUnlocked,
 } from '../../utils/quickNameAuthLogic';
+import { getNextLessonInfo } from '../../utils/learningPathLogic';
+import { BidiArabicText } from './BidiArabicText';
 import { speakGermanText, stopGermanSpeech } from './LearningCenterSpeech';
 import { TopicAiAssistantPanel } from './TopicAiAssistantPanel';
 
@@ -70,6 +72,7 @@ interface ThematicLibraryViewProps {
   onUpdateCustomVocabLists: (lists: CustomVocabList[]) => void;
   onOpenLogin?: () => void;
   onRequireAuth?: (prompt?: string) => void;
+  onAdvanceToStep2?: () => void;
 }
 
 const PHASES: { id: TopicPhaseId; labelDe: string; partsLabel: string; icon: typeof BookOpen }[] = [
@@ -172,6 +175,7 @@ export function ThematicLibraryView({
   onUpdateCustomVocabLists,
   onOpenLogin,
   onRequireAuth,
+  onAdvanceToStep2,
 }: ThematicLibraryViewProps) {
   const [selectedCategory, setSelectedCategory] = useState<string>('ALLE');
   const [searchQuery, setSearchQuery] = useState('');
@@ -236,6 +240,9 @@ export function ThematicLibraryView({
     [activeSeed]
   );
 
+  const lessonTopRef = useRef<HTMLDivElement | null>(null);
+  const pendingScrollRef = useRef<boolean>(false);
+
   const handleOpenTopic = (topicId: string) => {
     if (!isPreviewItemByIdUnlocked(topicId, freePreviewTopicId, !isGuestPreview)) {
       (onRequireAuth ?? onOpenLogin)?.(
@@ -243,6 +250,7 @@ export function ThematicLibraryView({
       );
       return;
     }
+    pendingScrollRef.current = true;
     setActiveTopicId(topicId);
   };
 
@@ -263,6 +271,16 @@ export function ThematicLibraryView({
     setShowWritingModel(false);
     setNoteDraft(notesByTopicId[activeSeed.id] ?? '');
     setSavedVocabToast(null);
+
+    if (pendingScrollRef.current) {
+      pendingScrollRef.current = false;
+      window.requestAnimationFrame(() => {
+        lessonTopRef.current?.scrollIntoView({
+          behavior: 'smooth',
+          block: 'start',
+        });
+      });
+    }
   }, [activeSeed?.id]);
 
   const filteredSeeds = useMemo(() => {
@@ -337,8 +355,24 @@ export function ThematicLibraryView({
     const finalPercent = Math.round((finalCorrectCount / activePackage.finalTest.length) * 100);
     const wordCount = writingDraft.trim() ? writingDraft.trim().split(/\s+/).length : 0;
 
+    const nextInfo = getNextLessonInfo(
+      levelSeeds.map((s) => s.id),
+      activePackage.id
+    );
+    const nextSeed = nextInfo.nextId
+      ? levelSeeds.find((s) => s.id === nextInfo.nextId) ?? null
+      : null;
+    const isNextLockedForGuest =
+      Boolean(nextSeed) &&
+      isGuestPreview &&
+      !isPreviewItemByIdUnlocked(nextSeed!.id, freePreviewTopicId, !isGuestPreview);
+
     return (
-      <div className="space-y-5">
+      <div
+        ref={lessonTopRef}
+        data-testid="thematic-lesson-content"
+        className="space-y-5 scroll-mt-36"
+      >
         {/* Top Action & Title Header */}
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -392,7 +426,7 @@ export function ThematicLibraryView({
             </h2>
             {showAr && (
               <p className="mt-1 text-base font-medium text-slate-600" dir="rtl" lang="ar">
-                {activePackage.titleAr} — {activePackage.categoryAr}
+                <BidiArabicText text={`${activePackage.titleAr} — ${activePackage.categoryAr}`} />
               </p>
             )}
           </div>
@@ -1279,6 +1313,96 @@ export function ThematicLibraryView({
             />
           </div>
         )}
+
+        {/* Prominent Bottom Lesson Navigation: Mark Completed + Next Lesson */}
+        <section
+          aria-label="Lektionsnavigation"
+          data-testid="thematic-lesson-bottom-nav"
+          className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-sm space-y-3"
+        >
+          <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
+            <span className="font-semibold">
+              Lektion {nextInfo.currentIndex >= 0 ? nextInfo.currentIndex + 1 : 1} von {nextInfo.total} · Niveau {activePackage.level}
+            </span>
+            <span dir="rtl" lang="ar" className="font-semibold text-slate-600">
+              الدرس {nextInfo.currentIndex >= 0 ? nextInfo.currentIndex + 1 : 1} من {nextInfo.total}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <button
+              type="button"
+              data-testid="thematic-mark-completed-btn"
+              onClick={() => onToggleCompleted(activePackage.id)}
+              className={`flex items-center justify-center gap-2.5 rounded-xl border px-4 py-3.5 text-sm font-bold transition cursor-pointer ${
+                isCompleted
+                  ? 'border-emerald-500 bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm'
+                  : 'border-slate-300 bg-slate-50 text-slate-900 hover:border-emerald-500 hover:bg-emerald-50 hover:text-emerald-950'
+              }`}
+            >
+              <CheckCircle2 className="h-5 w-5 shrink-0" aria-hidden="true" />
+              <span className="flex flex-col items-center sm:items-start leading-tight">
+                <span>
+                  {isCompleted ? '✓ Erledigt' : '✓ Als erledigt markieren'}
+                </span>
+                <span
+                  dir="rtl"
+                  lang="ar"
+                  className={`text-xs font-semibold ${
+                    isCompleted ? 'text-emerald-100' : 'text-slate-600'
+                  }`}
+                >
+                  تم إكمال الدرس
+                </span>
+              </span>
+            </button>
+
+            {nextSeed ? (
+              <button
+                type="button"
+                data-testid="thematic-next-lesson-btn"
+                onClick={() => handleOpenTopic(nextSeed.id)}
+                className="flex items-center justify-center gap-2.5 rounded-xl bg-[#0B1426] px-4 py-3.5 text-sm font-bold text-white shadow-sm hover:bg-[#C81E1E] transition cursor-pointer"
+              >
+                <span className="flex flex-col items-center sm:items-start leading-tight min-w-0">
+                  <span className="inline-flex flex-wrap items-center justify-center sm:justify-start gap-1.5">
+                    {isNextLockedForGuest && (
+                      <Lock className="h-3.5 w-3.5 text-[#FBBF24]" aria-hidden="true" />
+                    )}
+                    <span>Nächste Lektion →</span>
+                    <span aria-hidden="true" className="text-slate-400">·</span>
+                    <span dir="rtl" lang="ar" className="text-xs font-semibold text-[#FBBF24]">
+                      الدرس التالي
+                    </span>
+                  </span>
+                  <span className="mt-0.5 max-w-full truncate text-[11px] font-medium text-slate-300">
+                    {nextSeed.titleDe}
+                  </span>
+                </span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                data-testid="thematic-next-lesson-btn"
+                onClick={() => {
+                  if (onAdvanceToStep2) {
+                    onAdvanceToStep2();
+                  } else {
+                    setActiveTopicId(null);
+                  }
+                }}
+                className="flex items-center justify-center gap-2.5 rounded-xl bg-[#C81E1E] px-4 py-3.5 text-sm font-bold text-white shadow-sm hover:bg-[#A61717] transition cursor-pointer"
+              >
+                <span className="flex flex-col items-center sm:items-start leading-tight">
+                  <span>Weiter: Wortschatz &amp; Verben →</span>
+                  <span dir="rtl" lang="ar" className="text-xs font-semibold text-amber-200">
+                    التالي: المفردات والأفعال
+                  </span>
+                </span>
+              </button>
+            )}
+          </div>
+        </section>
       </div>
     );
   }
@@ -1298,7 +1422,9 @@ export function ThematicLibraryView({
             </h2>
             {showAr && (
               <p className="mt-1 text-sm text-slate-600" dir="rtl" lang="ar">
-                مكتبة المواضيع الشاملة لمستوى {level}: كل موضوع يضم 15 قسماً تفاعلياً متكاملاً (مفردات، عبارات، قواعد، قراءة، استماع، كتابة، محادثة، لعب أدوار، تمارين واختبار ختامي ومساعد ذكي).
+                <BidiArabicText
+                  text={`مكتبة المواضيع الشاملة لمستوى ${level}: كل موضوع يضم 15 قسماً تفاعلياً متكاملاً (مفردات، عبارات، قواعد، قراءة، استماع، كتابة، محادثة، لعب أدوار، تمارين واختبار ختامي ومساعد ذكي).`}
+                />
               </p>
             )}
           </div>
@@ -1490,7 +1616,7 @@ export function ThematicLibraryView({
                   </h3>
                   {showAr && (
                     <p className="mt-0.5 text-sm font-medium text-red-700" dir="rtl" lang="ar">
-                      {seed.titleAr}
+                      <BidiArabicText text={seed.titleAr} />
                     </p>
                   )}
                   {showDe && (

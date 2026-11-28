@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
   BookOpen,
@@ -21,6 +21,8 @@ import type {
   LearningCenterLevel,
 } from '../../types/learningCenter';
 import { ALL_GRAMMAR_TOPICS } from '../../utils/learningCenterQuiz';
+import { getNextLessonInfo } from '../../utils/learningPathLogic';
+import { BidiArabicText } from './BidiArabicText';
 import { speakGermanText } from './LearningCenterSpeech';
 
 interface GrammarLibraryViewProps {
@@ -58,6 +60,7 @@ export function GrammarLibraryView({
   const [noteOpen, setNoteOpen] = useState(false);
   const [noteDraft, setNoteDraft] = useState('');
   const [noteSaved, setNoteSaved] = useState(false);
+  const lessonContentRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     const targetFromHighlight =
@@ -80,12 +83,30 @@ export function GrammarLibraryView({
   const showDe = displayMode === 'both' || displayMode === 'de';
   const showAr = displayMode === 'both' || displayMode === 'ar';
 
+  const nextLessonInfo = getNextLessonInfo(
+    topics.map((t) => t.id),
+    activeTopic.id
+  );
+  const nextTopic = nextLessonInfo.nextId
+    ? topics.find((t) => t.id === nextLessonInfo.nextId) ?? null
+    : null;
+
+  const scrollToLessonContent = () => {
+    window.requestAnimationFrame(() => {
+      lessonContentRef.current?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start',
+      });
+    });
+  };
+
   const handleSelectTopic = (id: string) => {
     setSelectedId(id);
     setAnswers({});
     setQuizAnswers({});
     setQuizSubmitted(false);
     setNoteOpen(false);
+    scrollToLessonContent();
   };
 
   const handleToggleNote = () => {
@@ -262,8 +283,9 @@ export function GrammarLibraryView({
               <button
                 key={topic.id}
                 type="button"
+                data-testid={`grammar-topic-card-${topic.id}`}
                 onClick={() => handleSelectTopic(topic.id)}
-                className={`flex items-start justify-between gap-2 rounded-xl border p-3 text-left transition ${
+                className={`flex items-start justify-between gap-2 rounded-xl border p-3 text-left transition cursor-pointer ${
                   active
                     ? 'border-[#0B1426] bg-[#0B1426] text-white'
                     : 'border-slate-200 bg-slate-50/70 text-slate-800 hover:border-slate-300 hover:bg-white'
@@ -289,7 +311,7 @@ export function GrammarLibraryView({
                         active ? 'text-slate-200' : 'text-slate-600'
                       }`}
                     >
-                      {topic.titleAr}
+                      <BidiArabicText text={topic.titleAr} />
                     </p>
                   )}
                 </div>
@@ -316,7 +338,11 @@ export function GrammarLibraryView({
       </section>
 
       {/* Selected Grammar Topic Full Lesson */}
-      <article className="rounded-2xl border border-slate-200 bg-white overflow-hidden">
+      <article
+        ref={lessonContentRef}
+        data-testid="grammar-lesson-content"
+        className="rounded-2xl border border-slate-200 bg-white overflow-hidden scroll-mt-36"
+      >
         {/* Topic Header */}
         <div className="border-b border-slate-200 bg-slate-50/80 px-5 py-4 sm:px-6 flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1 min-w-0 flex-1">
@@ -332,7 +358,7 @@ export function GrammarLibraryView({
             )}
             {showAr && (
               <p dir="rtl" lang="ar" className="text-base font-semibold text-slate-700 text-right">
-                {activeTopic.titleAr}
+                <BidiArabicText text={activeTopic.titleAr} />
               </p>
             )}
           </div>
@@ -445,7 +471,7 @@ export function GrammarLibraryView({
                   <span>الشرح باللغة العربية الفصحى</span>
                 </div>
                 <p className="text-sm text-slate-800 leading-loose">
-                  {activeTopic.explanationAr}
+                  <BidiArabicText text={activeTopic.explanationAr} />
                 </p>
               </div>
             )}
@@ -463,7 +489,7 @@ export function GrammarLibraryView({
                 توضيح مبسّط بالدارجة المغربية
               </p>
               <p className="text-sm text-slate-900 leading-loose">
-                {activeTopic.explanationDarija}
+                <BidiArabicText text={activeTopic.explanationDarija} />
               </p>
             </section>
           )}
@@ -748,6 +774,86 @@ export function GrammarLibraryView({
               </div>
             </section>
           )}
+
+          {/* Bottom Lesson Navigation Bar: Mark Completed + Next Lesson */}
+          <div
+            data-testid="grammar-lesson-bottom-nav"
+            className="border-t border-slate-200 pt-5 space-y-3"
+          >
+            <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
+              <span className="font-semibold">
+                Lektion {nextLessonInfo.currentIndex + 1} von {nextLessonInfo.total} · Grammatik {activeTopic.level}
+              </span>
+              <span dir="rtl" lang="ar" className="font-semibold text-slate-600">
+                الدرس {nextLessonInfo.currentIndex + 1} من {nextLessonInfo.total}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <button
+                type="button"
+                data-testid="grammar-mark-completed-btn"
+                onClick={() => onToggleComplete(activeTopic.id)}
+                className={`flex items-center justify-center gap-2.5 rounded-xl border px-4 py-3.5 text-sm font-bold transition cursor-pointer ${
+                  isCompleted
+                    ? 'border-emerald-500 bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm'
+                    : 'border-slate-300 bg-slate-50 text-slate-900 hover:border-emerald-500 hover:bg-emerald-50 hover:text-emerald-950'
+                }`}
+              >
+                <CheckCircle2 className="h-5 w-5 shrink-0" aria-hidden="true" />
+                <span className="flex flex-col items-center sm:items-start leading-tight">
+                  <span>
+                    {isCompleted ? '✓ Erledigt' : '✓ Als erledigt markieren'}
+                  </span>
+                  <span
+                    dir="rtl"
+                    lang="ar"
+                    className={`text-xs font-semibold ${
+                      isCompleted ? 'text-emerald-100' : 'text-slate-600'
+                    }`}
+                  >
+                    تم إكمال الدرس
+                  </span>
+                </span>
+              </button>
+
+              {nextTopic ? (
+                <button
+                  type="button"
+                  data-testid="grammar-next-lesson-btn"
+                  onClick={() => handleSelectTopic(nextTopic.id)}
+                  className="flex items-center justify-center gap-2.5 rounded-xl bg-[#0B1426] px-4 py-3.5 text-sm font-bold text-white shadow-sm hover:bg-[#C81E1E] transition cursor-pointer"
+                >
+                  <span className="flex flex-col items-center sm:items-start leading-tight min-w-0">
+                    <span className="inline-flex flex-wrap items-center justify-center sm:justify-start gap-1.5">
+                      <span>Nächste Lektion →</span>
+                      <span aria-hidden="true" className="text-slate-400">·</span>
+                      <span dir="rtl" lang="ar" className="text-xs font-semibold text-[#FBBF24]">
+                        الدرس التالي
+                      </span>
+                    </span>
+                    <span className="mt-0.5 max-w-full truncate text-[11px] font-medium text-slate-300">
+                      {nextTopic.titleDe}
+                    </span>
+                  </span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  data-testid="grammar-next-lesson-btn"
+                  onClick={onStartGrammarQuiz}
+                  className="flex items-center justify-center gap-2.5 rounded-xl bg-[#C81E1E] px-4 py-3.5 text-sm font-bold text-white shadow-sm hover:bg-[#A61717] transition cursor-pointer"
+                >
+                  <span className="flex flex-col items-center sm:items-start leading-tight">
+                    <span>Grammatiktest {activeTopic.level} starten →</span>
+                    <span dir="rtl" lang="ar" className="text-xs font-semibold text-amber-200">
+                      اختبار القواعد للمستوى {activeTopic.level}
+                    </span>
+                  </span>
+                </button>
+              )}
+            </div>
+          </div>
         </div>
       </article>
     </div>
