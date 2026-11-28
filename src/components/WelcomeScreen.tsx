@@ -16,7 +16,6 @@ import {
   PenTool,
   PlayCircle,
   Settings2,
-  UserPlus,
   Video,
 } from 'lucide-react';
 import { useState } from 'react';
@@ -34,6 +33,7 @@ import {
   computeLevelStats,
 } from '../utils/examLogic';
 import { t } from '../utils/i18n';
+import { FREE_PREVIEW_BADGE } from '../utils/quickNameAuthLogic';
 import { ApprovalNotificationBanner } from './ApprovalNotificationBanner';
 import { BrandLogo, LOGO_SRC } from './BrandLogo';
 import { FooterVisitorBar } from './FooterVisitorBar';
@@ -345,12 +345,12 @@ export function WelcomeScreen({
               <UserProfileBar
                 currentUser={currentUser}
                 lang={lang}
-                onOpenRegister={onOpenRegister}
+                onOpenRegister={onOpenLogin}
                 onOpenProfile={onOpenProfile}
                 onOpenAdminFolder={onOpenAdminFolder}
                 onLogout={onLogout}
-                registerLabel="Login / Registrieren"
-                registerMobileLabel="Login"
+                registerLabel="دخول / Login"
+                registerMobileLabel="دخول"
               />
             </div>
           </div>
@@ -456,20 +456,36 @@ export function WelcomeScreen({
                     </p>
                   </div>
 
-                  <p
-                    dir="rtl"
-                    lang="ar"
-                    className="text-right text-base leading-relaxed text-slate-200"
-                  >
-                    دروس منظمة، فيديوهات ناطقة، وتدريب الإملاء من الصفر حتى الاحتراف.
-                  </p>
+                    <p
+                      dir="rtl"
+                      lang="ar"
+                      className="text-right text-base leading-relaxed text-slate-200"
+                    >
+                      دروس منظمة، فيديوهات ناطقة، وتدريب الإملاء من الصفر حتى الاحتراف.
+                    </p>
+                    {!learningCenterUnlocked && !currentUser && (
+                      <p
+                        data-testid="hero-learning-free-preview-badge"
+                        className="text-right text-xs font-bold text-emerald-300"
+                      >
+                        <span dir="rtl" lang="ar">
+                          {FREE_PREVIEW_BADGE.ar}
+                        </span>{' '}
+                        <span aria-hidden="true" className="opacity-60">
+                          /
+                        </span>{' '}
+                        <span dir="ltr" lang="de">
+                          {FREE_PREVIEW_BADGE.de}
+                        </span>
+                      </p>
+                    )}
                 </div>
 
                 <div className="mt-6 border-t border-white/10 pt-5">
                   <button
                     type="button"
                     data-testid="hero-open-learning-center-btn"
-                    data-locked={learningCenterUnlocked ? 'false' : 'true'}
+                    data-locked={learningCenterUnlocked || !currentUser ? 'false' : 'true'}
                     onClick={() => onOpenLearningCenter()}
                     className="flex w-full flex-col items-center justify-center gap-0.5 rounded-xl bg-gradient-to-r from-sky-400 to-teal-400 px-4 py-3 text-[#071525] shadow-sm transition-all hover:from-sky-300 hover:to-teal-300 cursor-pointer"
                   >
@@ -1024,24 +1040,61 @@ export function WelcomeScreen({
                 </div>
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  {VIDEO_PREVIEW_ITEMS.map((vid) => (
-                    <button
-                      key={vid.level}
-                      type="button"
-                      onClick={() => onOpenVideoStudio?.()}
-                      className="flex items-center justify-between gap-4 rounded-xl border border-white/10 bg-[#0B1426]/70 p-4 text-start transition-all hover:border-indigo-400/60 hover:bg-[#0F1B33] cursor-pointer"
-                    >
-                      <div className="space-y-1 flex-1">
-                        <p dir="rtl" lang="ar" className="text-right text-base font-bold text-white">
-                          {vid.titleAr}
-                        </p>
-                        <p dir="ltr" lang="de" className="text-left text-sm text-indigo-200">
-                          {vid.level} · {vid.titleDe}
-                        </p>
-                      </div>
-                      <PlayCircle className="h-6 w-6 shrink-0 text-indigo-300" aria-hidden="true" />
-                    </button>
-                  ))}
+                  {VIDEO_PREVIEW_ITEMS.map((vid, index) => {
+                    const isFreePreview = index === 0 && !learningCenterUnlocked;
+                    const isLockedItem = index > 0 && !learningCenterUnlocked;
+                    return (
+                      <button
+                        key={vid.level}
+                        type="button"
+                        data-testid={`home-video-preview-item-${index}`}
+                        data-locked={isLockedItem ? 'true' : 'false'}
+                        onClick={() =>
+                          isLockedItem ? onOpenLogin() : onOpenVideoStudio?.()
+                        }
+                        className={`flex items-center justify-between gap-4 rounded-xl border p-4 text-start transition-all cursor-pointer ${
+                          isFreePreview
+                            ? 'border-emerald-400/45 bg-emerald-950/25 hover:border-emerald-300'
+                            : 'border-white/10 bg-[#0B1426]/70 hover:border-indigo-400/60 hover:bg-[#0F1B33]'
+                        }`}
+                      >
+                        <div className="space-y-1 flex-1">
+                          <p dir="rtl" lang="ar" className="text-right text-base font-bold text-white">
+                            {vid.titleAr}
+                          </p>
+                          <p dir="ltr" lang="de" className="text-left text-sm text-indigo-200">
+                            {vid.level} · {vid.titleDe}
+                          </p>
+                          {isFreePreview && (
+                            <p
+                              data-testid="tab-video-free-preview-badge"
+                              className="text-right text-xs font-bold text-emerald-300"
+                            >
+                              <span dir="rtl" lang="ar">
+                                {FREE_PREVIEW_BADGE.ar}
+                              </span>{' '}
+                              <span aria-hidden="true" className="opacity-60">
+                                /
+                              </span>{' '}
+                              <span dir="ltr" lang="de">
+                                {FREE_PREVIEW_BADGE.de}
+                              </span>
+                            </p>
+                          )}
+                        </div>
+                        {isLockedItem ? (
+                          <Lock className="h-5 w-5 shrink-0 text-amber-300" aria-hidden="true" />
+                        ) : (
+                          <PlayCircle
+                            className={`h-6 w-6 shrink-0 ${
+                              isFreePreview ? 'text-emerald-300' : 'text-indigo-300'
+                            }`}
+                            aria-hidden="true"
+                          />
+                        )}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             )}
@@ -1070,6 +1123,22 @@ export function WelcomeScreen({
                     <p dir="ltr" lang="de" className="text-left text-base leading-relaxed text-slate-300">
                       Hörverstehen und Rechtschreibung trainieren: Satz für Satz anhören, eintippen und sofort eine präzise Wort-für-Wort-Korrektur erhalten.
                     </p>
+                    {!learningCenterUnlocked && (
+                      <p
+                        data-testid="tab-dictation-free-preview-badge"
+                        className="text-right text-sm font-bold text-emerald-300"
+                      >
+                        <span dir="rtl" lang="ar">
+                          {FREE_PREVIEW_BADGE.ar}
+                        </span>{' '}
+                        <span aria-hidden="true" className="opacity-60">
+                          /
+                        </span>{' '}
+                        <span dir="ltr" lang="de">
+                          {FREE_PREVIEW_BADGE.de}
+                        </span>
+                      </p>
+                    )}
                   </div>
 
                   <button
@@ -1199,39 +1268,36 @@ export function WelcomeScreen({
                 <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
                   <div className="space-y-2.5 max-w-2xl">
                     <h2 dir="rtl" lang="ar" className="text-right text-xl sm:text-2xl font-extrabold text-white">
-                      سجّل حسابك المجاني لفتح جميع المستويات A1–C2
+                      الدخول السريع للمنصة (بدون بريد إلكتروني أو كلمة سر)
                     </h2>
                     <p dir="ltr" lang="de" className="text-left text-base font-semibold text-[#FBBF24]">
-                      Jetzt kostenlos bei GoGermany registrieren
+                      Schnell-Zugang (nur mit deinem Namen)
                     </p>
                     <p dir="rtl" lang="ar" className="text-right text-base leading-relaxed text-slate-200">
-                      بعد التسجيل باسمك، يقوم الأستاذ خالد بتفعيل حسابك لفتح مركز تعلم الألمانية ومركز الامتحانات وحفظ تقدمك.
+                      اكتب اسمك الكامل فقط للدخول أو التسجيل فوراً. بعد تفعيل حسابك من الأستاذ خالد تفتح لك جميع المستويات A1–C2 والامتحانات مباشرة.
                     </p>
                     <p dir="ltr" lang="de" className="text-left text-sm sm:text-base leading-relaxed text-slate-300">
-                      Nach deiner Registrierung bestätigt Prof. Khalid dein Konto und schaltet Lernzentrum, Prüfungen und deine Sprachniveaus frei.
+                      Gib einfach deinen Namen ein — kein Passwort und keine E-Mail nötig. Nach der Freischaltung durch Prof. Khalid bleibst du dauerhaft eingeloggt.
                     </p>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-3 shrink-0">
                     <button
                       type="button"
-                      data-testid="welcome-register-cta"
-                      onClick={onOpenRegister}
-                      className="inline-flex items-center gap-2 rounded-xl bg-[#FBBF24] px-5 py-3.5 text-sm sm:text-base font-extrabold text-[#0B1426] shadow-sm transition-colors hover:bg-[#FDE047] whitespace-nowrap cursor-pointer"
-                    >
-                      <UserPlus className="h-4 w-4 shrink-0" aria-hidden="true" />
-                      <span>
-                        {lang === 'ar' ? 'إنشاء حساب مجاني' : 'Kostenlos registrieren'}
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      data-testid="welcome-login-cta"
+                      data-testid="welcome-quick-login-cta"
                       onClick={onOpenLogin}
-                      className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/[0.06] px-5 py-3.5 text-sm sm:text-base font-bold text-white transition-colors hover:border-[#FBBF24]/60 hover:text-[#FBBF24] whitespace-nowrap cursor-pointer"
+                      className="inline-flex items-center gap-2 rounded-xl bg-[#FBBF24] px-6 py-4 text-base font-extrabold text-[#0B1426] shadow-sm transition-colors hover:bg-[#FDE047] whitespace-nowrap cursor-pointer"
                     >
-                      <LogIn className="h-4 w-4 shrink-0" aria-hidden="true" />
-                      <span>{lang === 'ar' ? 'تسجيل الدخول' : 'Anmelden'}</span>
+                      <LogIn className="h-5 w-5 shrink-0" aria-hidden="true" />
+                      <span dir="rtl" lang="ar">
+                        دخول
+                      </span>
+                      <span aria-hidden="true" className="opacity-60">
+                        /
+                      </span>
+                      <span dir="ltr" lang="de">
+                        Weiter →
+                      </span>
                     </button>
                   </div>
                 </div>

@@ -1,6 +1,17 @@
-import { getRedirectResult, onAuthStateChanged, signOut } from 'firebase/auth';
+import {
+  getRedirectResult,
+  onAuthStateChanged,
+  signInWithEmailAndPassword,
+  signOut,
+} from 'firebase/auth';
 import { CheckCircle2, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import {
+  buildQuickStudentCredentials,
+  clearQuickStudentSession,
+  loadQuickStudentSession,
+  saveQuickStudentSession,
+} from './utils/quickNameAuthLogic';
 import { AdminFolderScreen, type AdminFolderTab } from './components/AdminFolderScreen';
 import {
   AuthModal,
@@ -292,7 +303,8 @@ export default function App() {
   const [notifOpen, setNotifOpen] = useState(false);
   const [currentUser, setCurrentUser] = useState<UserProfile | null>(null);
   const [authModalOpen, setAuthModalOpen] = useState(false);
-  const [authModalMode, setAuthModalMode] = useState<AuthModalMode>('register');
+  const [authModalMode, setAuthModalMode] = useState<AuthModalMode>('login');
+  const [authAccessPrompt, setAuthAccessPrompt] = useState<string | null>(null);
   const [authInitialError, setAuthInitialError] = useState<string | null>(null);
   const [authStatusNotice, setAuthStatusNotice] = useState<AuthStatusNotice | null>(null);
   const [profileModalOpen, setProfileModalOpen] = useState(false);
@@ -301,6 +313,7 @@ export default function App() {
   const [privacyNoticeOpen, setPrivacyNoticeOpen] = useState(false);
   const hydratedUidRef = useRef<string | null>(null);
   const authActionInFlightRef = useRef(false);
+  const quickRestoreAttemptedRef = useRef(false);
   const activeMonitoringContextRef = useRef<{
     page: string;
     area: MonitoringArea;
@@ -696,6 +709,12 @@ export default function App() {
     setSpeakingEvaluations(session.speakingEvaluations);
     setSimulationHistory(session.simulationHistory);
     setAssignments(session.assignments);
+    if (session.user.role === 'student') {
+      saveQuickStudentSession({
+        uid: session.user.id,
+        displayName: session.user.loginIdentifier || session.user.fullName,
+      });
+    }
     if (session.user.preferredProvider) {
       setPreferredProvider(session.user.preferredProvider);
     }
@@ -776,6 +795,46 @@ export default function App() {
     const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
       if (!active) return;
       if (!firebaseUser) {
+        if (!authActionInFlightRef.current && !quickRestoreAttemptedRef.current) {
+          quickRestoreAttemptedRef.current = true;
+          const savedQuick = loadQuickStudentSession();
+          if (savedQuick?.displayName) {
+            const credsResult = buildQuickStudentCredentials(savedQuick.displayName);
+            if (credsResult.ok) {
+              authActionInFlightRef.current = true;
+              void signInWithEmailAndPassword(
+                auth,
+                credsResult.credentials.authEmail,
+                credsResult.credentials.authKey
+              )
+                .then(async (cred) => {
+                  if (!active) return;
+                  const authResult = await authenticateFirestoreUserWithApproval(cred.user, {
+                    mode: 'session-restore',
+                    localProgressMap: progressMapRef.current,
+                  });
+                  if (!active) return;
+                  if (authResult.outcome === 'approved') {
+                    applyAuthenticatedSession(authResult.session);
+                  } else {
+                    clearQuickStudentSession();
+                    hydratedUidRef.current = null;
+                    setCurrentUser(null);
+                    await signOut(auth).catch(() => {});
+                  }
+                })
+                .catch(() => {
+                  clearQuickStudentSession();
+                  hydratedUidRef.current = null;
+                  setCurrentUser(null);
+                })
+                .finally(() => {
+                  authActionInFlightRef.current = false;
+                });
+              return;
+            }
+          }
+        }
         hydratedUidRef.current = null;
         setCurrentUser(null);
         return;
@@ -797,6 +856,7 @@ export default function App() {
             applyAuthenticatedSession(authResult.session);
           } else {
             // Unregistered, pending, paused, or rejected accounts may never hold an active session
+            clearQuickStudentSession();
             hydratedUidRef.current = null;
             setCurrentUser(null);
             await signOut(auth).catch(() => {});
@@ -843,9 +903,10 @@ export default function App() {
     }
   };
 
-  const openAuthModal = (mode: AuthModalMode) => {
+  const openAuthModal = (mode: AuthModalMode, accessPrompt?: string | null) => {
     setAuthInitialError(null);
     setAuthStatusNotice(null);
+    setAuthAccessPrompt(accessPrompt ?? null);
     setAuthModalMode(mode);
     setAuthModalOpen(true);
     void trackLiveMonitoringEvent({
@@ -857,6 +918,7 @@ export default function App() {
   };
 
   const handleLogout = () => {
+    clearQuickStudentSession();
     hydratedUidRef.current = null;
     setCurrentUser(null);
     setProfileModalOpen(false);
@@ -864,6 +926,8 @@ export default function App() {
       route.view === 'admin' ||
       route.view === 'learning-center' ||
       route.view === 'exam-center' ||
+      route.view === 'deutschland-center' ||
+      route.view === 'pronunciation-trainer' ||
       route.view === 'prep' ||
       route.view === 'catalog' ||
       route.view === 'exercise' ||
@@ -908,6 +972,13 @@ export default function App() {
   };
 
   const handleOpenVipPortal = () => {
+    if (!currentUser) {
+      openAuthModal(
+        'login',
+        'بوابة VIP والمرافقة الخاصة — أدخل اسمك فقط للدخول · VIP-Portal: Gib einfach deinen Namen ein.'
+      );
+      return;
+    }
     setVipPortalOpen(true);
     void trackLiveMonitoringEvent({
       kind: 'activity',
@@ -1002,12 +1073,26 @@ export default function App() {
   };
 
   const handleOpenLevelProviders = (level: ExamLevel) => {
+    if (!hasLevelAccess(level) && !currentUser) {
+      openAuthModal(
+        'login',
+        `المستوى ${level} — أدخل اسمك فقط للدخول · Sprachniveau ${level}: Gib einfach deinen Namen ein.`
+      );
+      return;
+    }
     setLockedLevelNotice(null);
     setRoute({ view: 'provider-select', level });
   };
 
   const handleOpenC2Level = () => {
     if (!hasLevelAccess('C2')) {
+      if (!currentUser) {
+        openAuthModal(
+          'login',
+          'المستوى C2 — أدخل اسمك فقط للدخول · Sprachniveau C2: Gib einfach deinen Namen ein.'
+        );
+        return;
+      }
       showLockedLevelFeedback('C2');
       return;
     }
@@ -1017,6 +1102,13 @@ export default function App() {
 
   const handleSelectProviderFromStep2 = (level: ExamLevel, provider: ExamProvider) => {
     if (!hasLevelAccess(level)) {
+      if (!currentUser) {
+        openAuthModal(
+          'login',
+          `المستوى ${level} — أدخل اسمك فقط للدخول · Sprachniveau ${level}: Gib einfach deinen Namen ein.`
+        );
+        return;
+      }
       showLockedLevelFeedback(level);
       return;
     }
@@ -1038,6 +1130,13 @@ export default function App() {
 
   const handleSelectLevel = (level: ExamLevel, extraOnly = false) => {
     if (!hasLevelAccess(level)) {
+      if (!currentUser) {
+        openAuthModal(
+          'login',
+          `تمارين ${level} الإضافية — أدخل اسمك فقط للدخول · Extraübungen ${level}: Gib einfach deinen Namen ein.`
+        );
+        return;
+      }
       showLockedLevelFeedback(level);
       return;
     }
@@ -1298,12 +1397,22 @@ export default function App() {
     initialLevel?: LearningCenterLevel,
     initialCategory?: LearningCenterCategory
   ) => {
-    if (!hasLearningCenterAccess()) {
-      showLockedCenterFeedback('learning-center');
+    if (hasLearningCenterAccess()) {
+      setLockedLevelNotice(null);
+      setRoute({ view: 'learning-center', initialLevel, initialCategory });
       return;
     }
-    setLockedLevelNotice(null);
-    setRoute({ view: 'learning-center', initialLevel, initialCategory });
+    if (!currentUser) {
+      // Schnupper-Modus für Gäste: 1. A1-Lektion, 1. Video & 1. Diktat kostenlos testbar
+      setLockedLevelNotice(null);
+      setRoute({
+        view: 'learning-center',
+        initialLevel: 'A1',
+        initialCategory: 'themenbibliothek',
+      });
+      return;
+    }
+    showLockedCenterFeedback('learning-center');
   };
 
   const handleOpenExamCenter = (
@@ -1311,6 +1420,13 @@ export default function App() {
     initialProvider?: ExamCenterProvider
   ) => {
     if (!hasExamCenterAccess()) {
+      if (!currentUser) {
+        openAuthModal(
+          'login',
+          'مركز الامتحانات (Goethe · telc · ÖSD) — أدخل اسمك فقط للدخول · Prüfungszentrum: Gib einfach deinen Namen ein.'
+        );
+        return;
+      }
       showLockedCenterFeedback('exam-center');
       return;
     }
@@ -1323,6 +1439,13 @@ export default function App() {
   };
 
   const handleOpenDeutschlandCenter = (initialSection?: DeutschlandSectionId) => {
+    if (!currentUser) {
+      openAuthModal(
+        'login',
+        'مركز ألمانيا (التكوين المهني، الدراسة والعمل) — أدخل اسمك فقط للدخول · Deutschland-Zentrum: Gib einfach deinen Namen ein.'
+      );
+      return;
+    }
     setLockedLevelNotice(null);
     setRoute({
       view: 'deutschland-center',
@@ -1343,6 +1466,13 @@ export default function App() {
   const handleOpenPronunciationTrainer = (
     initialCategory?: PronunciationCategoryId | 'all'
   ) => {
+    if (!currentUser) {
+      openAuthModal(
+        'login',
+        'مدرب النطق — أدخل اسمك فقط للدخول · Aussprache-Trainer: Gib einfach deinen Namen ein.'
+      );
+      return;
+    }
     setLockedLevelNotice(null);
     setRoute({
       view: 'pronunciation-trainer',
@@ -1445,11 +1575,13 @@ export default function App() {
         />
       )}
 
-      {/* Interaktives Video-Lernstudio (A1–B2) direkt von der Startseite abspielbar */}
+      {/* Interaktives Video-Lernstudio (A1–B2) — 1. Video im kostenlosen Schnupper-Modus, weitere nach Freischaltung */}
       {route.view === 'video-studio' && (
         <VideoStudioScreen
           visitorSummary={visitorSummary}
           isAdmin={isDozentUser}
+          hasFullAccess={hasLearningCenterAccess()}
+          onRequireAuth={(prompt) => openAuthModal('login', prompt)}
           onBackHome={() => setRoute({ view: 'welcome' })}
           onOpenLearningCenter={() => handleOpenLearningCenter()}
           onOpenAdminVideoStudio={
@@ -1459,11 +1591,13 @@ export default function App() {
         />
       )}
 
-      {/* Interaktives Diktat-Training (A1–B2) direkt von der Startseite erreichbar */}
+      {/* Interaktives Diktat-Training (A1–B2) — 1. Diktat im kostenlosen Schnupper-Modus, weitere nach Freischaltung */}
       {route.view === 'dictation-trainer' && (
         <DictationTrainerScreen
           visitorSummary={visitorSummary}
           isAdmin={isDozentUser}
+          hasFullAccess={hasLearningCenterAccess()}
+          onRequireAuth={(prompt) => openAuthModal('login', prompt)}
           onBackHome={() => setRoute({ view: 'welcome' })}
           onOpenLearningCenter={() => handleOpenLearningCenter()}
           onOpenAdminDictation={
@@ -1473,14 +1607,16 @@ export default function App() {
         />
       )}
 
-      {/* Deutsch-Lernzentrum | مركز تعلم اللغة الألمانية (A1–C2 · erst nach Admin-Bestätigung) */}
-      {route.view === 'learning-center' && hasLearningCenterAccess() && (
+      {/* Deutsch-Lernzentrum | مركز تعلم اللغة الألمانية (Gäste: 1. Lektion/Video/Diktat im Schnupper-Modus; Vollzugang nach Admin-Freischaltung) */}
+      {route.view === 'learning-center' && (hasLearningCenterAccess() || !currentUser) && (
         <LearningCenterScreen
           initialLevel={route.initialLevel}
           initialCategory={route.initialCategory}
           progress={learningCenterProgress}
           visitorSummary={visitorSummary}
           currentUser={currentUser}
+          isGuestPreview={!hasLearningCenterAccess()}
+          onRequireAuth={(prompt) => openAuthModal('login', prompt)}
           onToggleCompletedTopic={handleToggleLcTopic}
           onToggleLearnedWord={handleToggleLcLearnedWord}
           onToggleReviewWord={handleToggleLcReviewWord}
@@ -1516,7 +1652,7 @@ export default function App() {
       )}
 
       {/* GoGermany Deutschland-Zentrum (Ausbildung · Arbeit · Studium · Visum · Bewerbungen · Nachrichten) */}
-      {route.view === 'deutschland-center' && (
+      {route.view === 'deutschland-center' && Boolean(currentUser) && (
         <DeutschlandCenterScreen
           initialSection={route.initialSection}
           initialLang={uiLang}
@@ -1529,7 +1665,7 @@ export default function App() {
       )}
 
       {/* GoGermany Interaktiver Aussprache- & Sprechtrainer (A1–B2 · Pflege · Phonetik) */}
-      {route.view === 'pronunciation-trainer' && (
+      {route.view === 'pronunciation-trainer' && Boolean(currentUser) && (
         <PronunciationTrainerScreen
           initialCategory={route.initialCategory}
           currentUser={currentUser}
@@ -1758,8 +1894,10 @@ export default function App() {
 
       {(route.view === 'welcome' ||
         (route.view === 'admin' && !isDozentUser) ||
-        (route.view === 'learning-center' && !hasLearningCenterAccess()) ||
+        (route.view === 'learning-center' && !hasLearningCenterAccess() && Boolean(currentUser)) ||
         (route.view === 'exam-center' && !hasExamCenterAccess()) ||
+        (route.view === 'deutschland-center' && !currentUser) ||
+        (route.view === 'pronunciation-trainer' && !currentUser) ||
         ((route.view === 'prep' ||
           route.view === 'catalog' ||
           route.view === 'exercise' ||
@@ -1979,6 +2117,7 @@ export default function App() {
         initialMode={authModalMode}
         lang={uiLang}
         defaultProvider={preferredProvider}
+        accessPrompt={authAccessPrompt}
         initialError={authInitialError}
         initialStatusNotice={authStatusNotice}
         localProgressMap={progressMap}
@@ -1991,6 +2130,7 @@ export default function App() {
         onClose={() => {
           setAuthModalOpen(false);
           setAuthStatusNotice(null);
+          setAuthAccessPrompt(null);
         }}
         onAuthenticated={applyAuthenticatedSession}
       />

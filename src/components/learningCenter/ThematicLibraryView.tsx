@@ -9,6 +9,7 @@ import {
   EyeOff,
   FileText,
   Headphones,
+  Lock,
   MessageSquare,
   PenTool,
   Search,
@@ -36,6 +37,10 @@ import {
   getThematicCategoriesByLevel,
   getThematicSeedsByLevel,
 } from '../../utils/thematicPackageBuilder';
+import {
+  FREE_PREVIEW_BADGE,
+  isPreviewItemByIdUnlocked,
+} from '../../utils/quickNameAuthLogic';
 import { speakGermanText, stopGermanSpeech } from './LearningCenterSpeech';
 import { TopicAiAssistantPanel } from './TopicAiAssistantPanel';
 
@@ -56,6 +61,7 @@ interface ThematicLibraryViewProps {
   customVocabLists: CustomVocabList[];
   cmsTopics: LearningCenterCmsTopic[];
   isSignedIn: boolean;
+  isGuestPreview?: boolean;
   initialTopicId?: string | null;
   onSelectLevel: (level: LearningCenterLevel) => void;
   onToggleCompleted: (topicId: string) => void;
@@ -63,6 +69,7 @@ interface ThematicLibraryViewProps {
   onSaveNote: (topicId: string, note: string) => void;
   onUpdateCustomVocabLists: (lists: CustomVocabList[]) => void;
   onOpenLogin?: () => void;
+  onRequireAuth?: (prompt?: string) => void;
 }
 
 const PHASES: { id: TopicPhaseId; labelDe: string; partsLabel: string; icon: typeof BookOpen }[] = [
@@ -156,6 +163,7 @@ export function ThematicLibraryView({
   customVocabLists,
   cmsTopics,
   isSignedIn,
+  isGuestPreview = false,
   initialTopicId = null,
   onSelectLevel,
   onToggleCompleted,
@@ -163,6 +171,7 @@ export function ThematicLibraryView({
   onSaveNote,
   onUpdateCustomVocabLists,
   onOpenLogin,
+  onRequireAuth,
 }: ThematicLibraryViewProps) {
   const [selectedCategory, setSelectedCategory] = useState<string>('ALLE');
   const [searchQuery, setSearchQuery] = useState('');
@@ -209,6 +218,8 @@ export function ThematicLibraryView({
   }, [activeTopicId]);
 
   const allSeeds = useMemo(() => getAllThematicSeeds(cmsTopics), [cmsTopics]);
+  const a1Seeds = useMemo(() => getThematicSeedsByLevel('A1', cmsTopics), [cmsTopics]);
+  const freePreviewTopicId = a1Seeds[0]?.id ?? null;
   const levelSeeds = useMemo(() => getThematicSeedsByLevel(level, cmsTopics), [level, cmsTopics]);
   const categories = useMemo(
     () => getThematicCategoriesByLevel(level, cmsTopics),
@@ -224,6 +235,16 @@ export function ThematicLibraryView({
     () => (activeSeed ? buildThematicPackage(activeSeed) : null),
     [activeSeed]
   );
+
+  const handleOpenTopic = (topicId: string) => {
+    if (!isPreviewItemByIdUnlocked(topicId, freePreviewTopicId, !isGuestPreview)) {
+      (onRequireAuth ?? onOpenLogin)?.(
+        'لفتح جميع الدروس والمستويات (A1–C2)، أدخل اسمك فقط / Für alle weiteren Lektionen & Niveaus gib einfach deinen Namen ein.'
+      );
+      return;
+    }
+    setActiveTopicId(topicId);
+  };
 
   useEffect(() => {
     if (!activeSeed) return;
@@ -1409,27 +1430,58 @@ export function ThematicLibraryView({
           {filteredSeeds.map((seed) => {
             const done = completedTopicIds.includes(seed.id);
             const fav = favoriteIds.includes(seed.id);
+            const isFreePreviewTopic = isGuestPreview && seed.id === freePreviewTopicId;
+            const isLockedTopic =
+              isGuestPreview &&
+              !isPreviewItemByIdUnlocked(seed.id, freePreviewTopicId, !isGuestPreview);
             return (
               <article
                 key={seed.id}
-                className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-slate-400"
+                data-testid={`thematic-topic-card-${seed.id}`}
+                data-locked={isLockedTopic ? 'true' : 'false'}
+                className={`flex flex-col justify-between rounded-2xl border p-4 shadow-sm transition ${
+                  isFreePreviewTopic
+                    ? 'border-emerald-400 bg-emerald-50/40 ring-1 ring-emerald-300'
+                    : isLockedTopic
+                      ? 'border-slate-200 bg-slate-50/75 hover:border-amber-400'
+                      : 'border-slate-200 bg-white hover:border-slate-400'
+                }`}
               >
                 <div>
                   <div className="flex items-start justify-between gap-2">
-                    <p className="text-xs font-semibold text-slate-500">
-                      {seed.categoryDe} · {seed.level}
-                      {seed.isCustomCms ? ' · Prof. Khalid' : ''}
-                    </p>
-                    <div className="flex items-center gap-1">
-                      <button
-                        type="button"
-                        aria-label={`${seed.titleDe} als Favorit umschalten`}
-                        onClick={() => onToggleFavorite(seed.id)}
-                        className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-amber-500"
-                      >
-                        <Star className={`h-4 w-4 ${fav ? 'fill-amber-500 text-amber-500' : ''}`} />
-                      </button>
-                      {done && <CheckCircle2 className="h-4 w-4 text-emerald-600" />}
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <p className="text-xs font-semibold text-slate-500">
+                        {seed.categoryDe} · {seed.level}
+                        {seed.isCustomCms ? ' · Prof. Khalid' : ''}
+                      </p>
+                      {isFreePreviewTopic && (
+                        <span
+                          data-testid="lesson-free-preview-badge"
+                          className="rounded-md bg-emerald-600 px-2 py-0.5 text-[10px] font-extrabold text-white"
+                        >
+                          {FREE_PREVIEW_BADGE.combined}
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-1 shrink-0">
+                      {isLockedTopic ? (
+                        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-700">
+                          <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Login</span>
+                        </span>
+                      ) : (
+                        <>
+                          <button
+                            type="button"
+                            aria-label={`${seed.titleDe} als Favorit umschalten`}
+                            onClick={() => onToggleFavorite(seed.id)}
+                            className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-amber-500"
+                          >
+                            <Star className={`h-4 w-4 ${fav ? 'fill-amber-500 text-amber-500' : ''}`} />
+                          </button>
+                          {done && <CheckCircle2 className="h-4 w-4 text-emerald-600" />}
+                        </>
+                      )}
                     </div>
                   </div>
 
@@ -1454,10 +1506,24 @@ export function ThematicLibraryView({
                   </span>
                   <button
                     type="button"
-                    onClick={() => setActiveTopicId(seed.id)}
-                    className="inline-flex items-center gap-1 rounded-xl bg-slate-900 px-3 py-2 text-xs font-semibold text-white transition hover:bg-red-600 whitespace-nowrap shrink-0"
+                    data-testid={`open-topic-btn-${seed.id}`}
+                    onClick={() => handleOpenTopic(seed.id)}
+                    className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition whitespace-nowrap shrink-0 cursor-pointer ${
+                      isFreePreviewTopic
+                        ? 'bg-emerald-600 text-white hover:bg-emerald-700'
+                        : isLockedTopic
+                          ? 'bg-amber-100 text-amber-950 hover:bg-amber-200'
+                          : 'bg-slate-900 text-white hover:bg-red-600'
+                    }`}
                   >
-                    Lernpaket öffnen
+                    {isLockedTopic && <Lock className="h-3.5 w-3.5" aria-hidden="true" />}
+                    <span>
+                      {isFreePreviewTopic
+                        ? 'Kostenlos testen'
+                        : isLockedTopic
+                          ? 'Mit Namen öffnen'
+                          : 'Lernpaket öffnen'}
+                    </span>
                   </button>
                 </div>
               </article>

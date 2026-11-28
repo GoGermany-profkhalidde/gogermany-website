@@ -4,6 +4,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Lightbulb,
+  Lock,
   Mic,
   Play,
   RotateCcw,
@@ -33,6 +34,10 @@ import {
   tokenizeDictationWords,
 } from '../../utils/dictationLogic';
 import {
+  FREE_PREVIEW_BADGE,
+  isPreviewItemByIdUnlocked,
+} from '../../utils/quickNameAuthLogic';
+import {
   playCustomSceneAudio,
   speakGermanText,
   stopGermanSpeech,
@@ -44,12 +49,20 @@ type PlaybackMode = 'idle' | 'full' | 'slow-sentences' | 'repeat-sentence';
 
 interface DictationTrainerViewProps {
   initialLevel?: LearningCenterLevel;
+  hasFullAccess?: boolean;
+  onRequireAuth?: (prompt?: string) => void;
 }
 
-export function DictationTrainerView({ initialLevel }: DictationTrainerViewProps) {
+export function DictationTrainerView({
+  initialLevel,
+  hasFullAccess = true,
+  onRequireAuth,
+}: DictationTrainerViewProps) {
   const [customDictations, setCustomDictations] = useState<DictationExercise[]>([]);
   const [levelFilter, setLevelFilter] = useState<LevelFilter>(() =>
-    initialLevel && ['A1', 'A2', 'B1', 'B2'].includes(initialLevel) ? initialLevel : 'ALL'
+    hasFullAccess && initialLevel && ['A1', 'A2', 'B1', 'B2'].includes(initialLevel)
+      ? initialLevel
+      : 'ALL'
   );
   const [selectedId, setSelectedId] = useState<string>(STARTER_DICTATIONS[0].id);
 
@@ -107,14 +120,20 @@ export function DictationTrainerView({ initialLevel }: DictationTrainerViewProps
     return allDictations.filter((d) => d.level === levelFilter);
   }, [allDictations, levelFilter]);
 
+  const freePreviewDictationId = allDictations[0]?.id ?? STARTER_DICTATIONS[0].id;
+  const isGuestPreview = !hasFullAccess;
+
   const activeDictation = useMemo(() => {
+    if (!hasFullAccess) {
+      return allDictations.find((d) => d.id === freePreviewDictationId) ?? STARTER_DICTATIONS[0];
+    }
     return (
       filteredDictations.find((d) => d.id === selectedId) ??
       allDictations.find((d) => d.id === selectedId) ??
       filteredDictations[0] ??
       STARTER_DICTATIONS[0]
     );
-  }, [allDictations, filteredDictations, selectedId]);
+  }, [hasFullAccess, freePreviewDictationId, allDictations, filteredDictations, selectedId]);
 
   const sentences = useMemo(
     () => splitDictationIntoSentences(activeDictation.germanText),
@@ -175,6 +194,12 @@ export function DictationTrainerView({ initialLevel }: DictationTrainerViewProps
   }, []);
 
   const handleSelectDictation = (dictationId: string) => {
+    if (!isPreviewItemByIdUnlocked(dictationId, freePreviewDictationId, hasFullAccess)) {
+      onRequireAuth?.(
+        'لفتح جميع تمارين الإملاء (A1–B2)، أدخل اسمك فقط / Für alle weiteren Diktate gib einfach deinen Namen ein.'
+      );
+      return;
+    }
     stopAllAudio();
     setSelectedId(dictationId);
     setActiveSentenceIdx(0);
@@ -186,6 +211,7 @@ export function DictationTrainerView({ initialLevel }: DictationTrainerViewProps
   const handleSelectLevelFilter = (nextFilter: LevelFilter) => {
     stopAllAudio();
     setLevelFilter(nextFilter);
+    if (!hasFullAccess) return;
     const nextList =
       nextFilter === 'ALL'
         ? allDictations
@@ -425,11 +451,44 @@ export function DictationTrainerView({ initialLevel }: DictationTrainerViewProps
         </div>
       </div>
 
+      {isGuestPreview && (
+        <div
+          data-testid="dictation-guest-preview-banner"
+          className="flex flex-col gap-3 rounded-xl border border-emerald-200 bg-emerald-50/90 p-4 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div className="space-y-1">
+            <p className="text-xs font-extrabold text-emerald-800">
+              {FREE_PREVIEW_BADGE.combined}
+            </p>
+            <p dir="rtl" lang="ar" className="text-right text-sm font-bold text-slate-900 sm:text-left">
+              يمكنك تجربة تمرين الإملاء الأول مجاناً مع التصحيح الفوري. لفتح باقي التمارين أدخل اسمك فقط.
+            </p>
+            <p className="text-xs text-slate-600">
+              Das 1. Diktat ist kostenlos testbar. Für alle weiteren Diktate (A1–B2) gib einfach deinen Namen ein.
+            </p>
+          </div>
+          {onRequireAuth && (
+            <button
+              type="button"
+              data-testid="dictation-preview-login-btn"
+              onClick={() => onRequireAuth()}
+              className="shrink-0 rounded-xl bg-[#0B1426] px-4 py-2.5 text-xs font-extrabold text-[#FBBF24] hover:bg-[#162647] transition whitespace-nowrap cursor-pointer"
+            >
+              دخول بالاسم / Mit Namen anmelden
+            </button>
+          )}
+        </div>
+      )}
+
       {/* Compact 4x2 Dictation Topic Grid */}
       <section aria-label="Diktat-Themen auswählen">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {filteredDictations.map((item) => {
             const isSelected = item.id === activeDictation.id;
+            const isFreePreviewCard = isGuestPreview && item.id === freePreviewDictationId;
+            const isLockedCard =
+              isGuestPreview &&
+              !isPreviewItemByIdUnlocked(item.id, freePreviewDictationId, hasFullAccess);
             const sentenceCount = splitDictationIntoSentences(item.germanText).length;
             const wordCount = tokenizeDictationWords(item.germanText).length;
             return (
@@ -437,15 +496,18 @@ export function DictationTrainerView({ initialLevel }: DictationTrainerViewProps
                 key={item.id}
                 type="button"
                 data-testid={`dictation-card-${item.id}`}
+                data-locked={isLockedCard ? 'true' : 'false'}
                 onClick={() => handleSelectDictation(item.id)}
                 className={`group flex flex-col justify-between rounded-xl border p-3.5 text-left transition cursor-pointer ${
                   isSelected
                     ? 'border-[#0B1426] bg-[#0B1426] text-white shadow-sm'
-                    : 'border-slate-200 bg-white text-slate-900 hover:border-slate-400 hover:bg-slate-50/70'
+                    : isLockedCard
+                      ? 'border-slate-200 bg-slate-50/75 text-slate-700 hover:border-amber-400 hover:bg-amber-50/40'
+                      : 'border-slate-200 bg-white text-slate-900 hover:border-slate-400 hover:bg-slate-50/70'
                 }`}
               >
                 <div className="space-y-1.5">
-                  <div className="flex items-center justify-between gap-2 text-[11px] font-bold">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold">
                     <span
                       className={
                         isSelected
@@ -455,7 +517,21 @@ export function DictationTrainerView({ initialLevel }: DictationTrainerViewProps
                     >
                       {item.level} · {sentenceCount} Sätze · {wordCount} Wörter
                     </span>
-                    {item.source === 'custom' && (
+                    {isFreePreviewCard && (
+                      <span
+                        data-testid="dictation-free-preview-badge"
+                        className="rounded-md bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-extrabold text-emerald-300"
+                      >
+                        {FREE_PREVIEW_BADGE.combined}
+                      </span>
+                    )}
+                    {isLockedCard && (
+                      <span className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-700">
+                        <Lock className="h-3 w-3 shrink-0" aria-hidden="true" />
+                        <span>Login</span>
+                      </span>
+                    )}
+                    {item.source === 'custom' && !isLockedCard && (
                       <span className={isSelected ? 'text-emerald-300' : 'text-emerald-700'}>
                         Prof. Khalid
                       </span>

@@ -7,6 +7,7 @@ import {
   ChevronRight,
   Film,
   HelpCircle,
+  Lock,
   Monitor,
   Pause,
   Play,
@@ -45,6 +46,10 @@ import {
   getArabicExplanationForScene,
   VIDEO_SCENE_META,
 } from '../../utils/videoStudioLogic';
+import {
+  FREE_PREVIEW_BADGE,
+  isPreviewItemByIdUnlocked,
+} from '../../utils/quickNameAuthLogic';
 import { BrandLogo, LOGO_SRC } from '../BrandLogo';
 import {
   playCustomSceneAudio,
@@ -57,6 +62,8 @@ interface VideoStudioPlayerViewProps {
   initialLevel?: VideoLessonLevel;
   /** Optional single-lesson preview mode used inside Prof. Khalid's Admin Generator */
   previewLesson?: VideoStudioLesson | null;
+  hasFullAccess?: boolean;
+  onRequireAuth?: (prompt?: string) => void;
 }
 
 const HIGHLIGHT_CLASSES: Record<VideoHighlightColor, string> = {
@@ -78,6 +85,8 @@ const LEVEL_BADGE_CLASSES: Record<VideoLessonLevel, string> = {
 export function VideoStudioPlayerView({
   initialLevel,
   previewLesson = null,
+  hasFullAccess = true,
+  onRequireAuth,
 }: VideoStudioPlayerViewProps) {
   const [remoteLessons, setRemoteLessons] = useState<VideoStudioLesson[]>(() =>
     previewLesson ? [] : loadLocalCustomVideoLessons().filter((l) => l.published)
@@ -85,6 +94,7 @@ export function VideoStudioPlayerView({
   const [levelFilter, setLevelFilter] = useState<VideoLessonLevel | 'alle'>('alle');
   const [selectedLessonId, setSelectedLessonId] = useState<string>(() => {
     if (previewLesson) return previewLesson.id;
+    if (!hasFullAccess) return STARTER_VIDEO_LESSONS[0].id;
     const match = initialLevel
       ? STARTER_VIDEO_LESSONS.find((l) => l.level === initialLevel)
       : null;
@@ -157,14 +167,20 @@ export function VideoStudioPlayerView({
     return allLessons.filter((l) => l.level === levelFilter);
   }, [allLessons, levelFilter]);
 
+  const freePreviewLessonId = allLessons[0]?.id ?? STARTER_VIDEO_LESSONS[0].id;
+  const isGuestPreview = !previewLesson && !hasFullAccess;
+
   const activeLesson = useMemo(() => {
     if (previewLesson) return previewLesson;
+    if (!hasFullAccess) {
+      return allLessons.find((l) => l.id === freePreviewLessonId) ?? STARTER_VIDEO_LESSONS[0];
+    }
     return (
       allLessons.find((l) => l.id === selectedLessonId) ??
       filteredLessons[0] ??
       STARTER_VIDEO_LESSONS[0]
     );
-  }, [previewLesson, allLessons, filteredLessons, selectedLessonId]);
+  }, [previewLesson, hasFullAccess, freePreviewLessonId, allLessons, filteredLessons, selectedLessonId]);
 
   const resolvedSceneAudio = useMemo<SceneAudioMap>(
     () => ({
@@ -462,7 +478,23 @@ export function VideoStudioPlayerView({
     });
   };
 
+  const handleSelectLessonCard = (lessonId: string) => {
+    if (!isPreviewItemByIdUnlocked(lessonId, freePreviewLessonId, hasFullAccess || Boolean(previewLesson))) {
+      onRequireAuth?.(
+        'لفتح جميع دروس الفيديو (A1–B2)، أدخل اسمك فقط / Für alle weiteren Video-Lektionen gib einfach deinen Namen ein.'
+      );
+      return;
+    }
+    setSelectedLessonId(lessonId);
+  };
+
   const handleSelectNextLesson = () => {
+    if (isGuestPreview) {
+      onRequireAuth?.(
+        'لفتح الدرس التالي وجميع دروس الفيديو (A1–B2)، أدخل اسمك فقط / Für die nächste Video-Lektion gib einfach deinen Namen ein.'
+      );
+      return;
+    }
     const idx = allLessons.findIndex((l) => l.id === activeLesson.id);
     if (idx >= 0 && allLessons.length > 1) {
       const next = allLessons[(idx + 1) % allLessons.length];
@@ -541,24 +573,60 @@ export function VideoStudioPlayerView({
             </div>
           </div>
 
+          {isGuestPreview && (
+            <div
+              data-testid="video-guest-preview-banner"
+              className="flex flex-col gap-3 rounded-xl border border-emerald-200 bg-emerald-50/90 p-4 sm:flex-row sm:items-center sm:justify-between"
+            >
+              <div className="space-y-1">
+                <p className="text-xs font-extrabold text-emerald-800">
+                  {FREE_PREVIEW_BADGE.combined}
+                </p>
+                <p dir="rtl" lang="ar" className="text-right text-sm font-bold text-slate-900 sm:text-left">
+                  يمكنك مشاهدة درس الفيديو الأول مجاناً بدون تسجيل. لفتح باقي الدروس أدخل اسمك فقط.
+                </p>
+                <p className="text-xs text-slate-600">
+                  Das 1. Video ist kostenlos testbar. Für alle weiteren Videos (A1–B2) gib einfach deinen Namen ein.
+                </p>
+              </div>
+              {onRequireAuth && (
+                <button
+                  type="button"
+                  data-testid="video-preview-login-btn"
+                  onClick={() => onRequireAuth()}
+                  className="shrink-0 rounded-xl bg-[#0B1426] px-4 py-2.5 text-xs font-extrabold text-[#FBBF24] hover:bg-[#162647] transition whitespace-nowrap cursor-pointer"
+                >
+                  دخول بالاسم / Mit Namen anmelden
+                </button>
+              )}
+            </div>
+          )}
+
           {/* Video Lesson Cards Grid */}
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
             {filteredLessons.map((lesson) => {
               const selected = lesson.id === activeLesson.id;
+              const isFreePreviewCard = isGuestPreview && lesson.id === freePreviewLessonId;
+              const isLockedCard =
+                isGuestPreview &&
+                !isPreviewItemByIdUnlocked(lesson.id, freePreviewLessonId, hasFullAccess);
               return (
                 <button
                   key={lesson.id}
                   type="button"
                   data-testid={`video-lesson-card-${lesson.id}`}
-                  onClick={() => setSelectedLessonId(lesson.id)}
+                  data-locked={isLockedCard ? 'true' : 'false'}
+                  onClick={() => handleSelectLessonCard(lesson.id)}
                   className={`group flex flex-col justify-between rounded-xl border p-3 text-left transition cursor-pointer ${
                     selected
                       ? 'border-[#0B1426] bg-[#0B1426] text-white shadow-md ring-2 ring-[#FBBF24]/70'
-                      : 'border-slate-200 bg-slate-50/70 text-slate-900 hover:border-[#0B1426]/40 hover:bg-white'
+                      : isLockedCard
+                        ? 'border-slate-200 bg-slate-50/75 text-slate-700 hover:border-amber-400 hover:bg-amber-50/40'
+                        : 'border-slate-200 bg-slate-50/70 text-slate-900 hover:border-[#0B1426]/40 hover:bg-white'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5">
                       <span
                         className={`rounded-md px-2 py-0.5 text-[11px] font-extrabold ${
                           selected
@@ -568,7 +636,21 @@ export function VideoStudioPlayerView({
                       >
                         {lesson.level}
                       </span>
-                      {lesson.source === 'ai-generated' && (
+                      {isFreePreviewCard && (
+                        <span
+                          data-testid="video-free-preview-badge"
+                          className="rounded-md bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-extrabold text-emerald-300"
+                        >
+                          {FREE_PREVIEW_BADGE.combined}
+                        </span>
+                      )}
+                      {isLockedCard && (
+                        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-700">
+                          <Lock className="h-3 w-3 shrink-0" aria-hidden="true" />
+                          <span>Login</span>
+                        </span>
+                      )}
+                      {lesson.source === 'ai-generated' && !isLockedCard && (
                         <span
                           className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-bold ${
                             selected
@@ -582,7 +664,7 @@ export function VideoStudioPlayerView({
                       )}
                     </div>
                     <span
-                      className={`font-mono text-[11px] font-semibold ${
+                      className={`font-mono text-[11px] font-semibold shrink-0 ${
                         selected ? 'text-slate-300' : 'text-slate-500'
                       }`}
                     >

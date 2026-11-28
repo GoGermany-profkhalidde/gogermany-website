@@ -7,18 +7,22 @@ import { VideoStudioPlayerView } from './VideoStudioPlayerView';
 interface VideoStudioScreenProps {
   visitorSummary: PublicVisitorSummary;
   isAdmin: boolean;
+  hasFullAccess?: boolean;
   onBackHome: () => void;
   onOpenLearningCenter: () => void;
   onOpenAdminVideoStudio?: () => void;
+  onRequireAuth?: (prompt?: string) => void;
   onOpenVisitorDetails: () => void;
 }
 
 export function VideoStudioScreen({
   visitorSummary,
   isAdmin,
+  hasFullAccess = true,
   onBackHome,
   onOpenLearningCenter,
   onOpenAdminVideoStudio,
+  onRequireAuth,
   onOpenVisitorDetails,
 }: VideoStudioScreenProps) {
   return (
@@ -75,7 +79,10 @@ export function VideoStudioScreen({
       </header>
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
-        <VideoStudioPlayerView />
+        <VideoStudioPlayerView
+          hasFullAccess={hasFullAccess}
+          onRequireAuth={onRequireAuth}
+        />
       </main>
 
       <FooterVisitorBar

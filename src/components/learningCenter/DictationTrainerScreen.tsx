@@ -7,18 +7,22 @@ import { DictationTrainerView } from './DictationTrainerView';
 interface DictationTrainerScreenProps {
   visitorSummary: PublicVisitorSummary;
   isAdmin: boolean;
+  hasFullAccess?: boolean;
   onBackHome: () => void;
   onOpenLearningCenter: () => void;
   onOpenAdminDictation?: () => void;
+  onRequireAuth?: (prompt?: string) => void;
   onOpenVisitorDetails: () => void;
 }
 
 export function DictationTrainerScreen({
   visitorSummary,
   isAdmin,
+  hasFullAccess = true,
   onBackHome,
   onOpenLearningCenter,
   onOpenAdminDictation,
+  onRequireAuth,
   onOpenVisitorDetails,
 }: DictationTrainerScreenProps) {
   return (
@@ -75,7 +79,10 @@ export function DictationTrainerScreen({
       </header>
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
-        <DictationTrainerView />
+        <DictationTrainerView
+          hasFullAccess={hasFullAccess}
+          onRequireAuth={onRequireAuth}
+        />
       </main>
 
       <FooterVisitorBar

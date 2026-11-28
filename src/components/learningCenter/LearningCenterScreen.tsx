@@ -20,6 +20,7 @@ import {
   Layers,
   Lightbulb,
   ListTree,
+  Lock,
   Mail,
   Menu,
   MessageCircle,
@@ -59,6 +60,7 @@ import {
 import { listPublishedLearningCenterCmsTopics } from '../../utils/learningCenterFirestore';
 import { searchLearningCenterGlobally } from '../../utils/learningCenterSearch';
 import { emitLiveActivity } from '../../utils/liveMonitoringClient';
+import { FREE_PREVIEW_BADGE } from '../../utils/quickNameAuthLogic';
 import { FooterVisitorBar } from '../FooterVisitorBar';
 import { UserProfileBar } from '../UserProfileBar';
 import { ExamProvidersHubView } from './ExamProvidersHubView';
@@ -83,6 +85,7 @@ interface LearningCenterScreenProps {
   progress: LearningCenterProgress;
   visitorSummary: PublicVisitorSummary;
   currentUser?: UserProfile | null;
+  isGuestPreview?: boolean;
   onToggleCompletedTopic: (topicId: string) => void;
   onToggleLearnedWord: (wordId: string) => void;
   onToggleReviewWord: (wordId: string) => void;
@@ -105,6 +108,7 @@ interface LearningCenterScreenProps {
   onOpenExamCenter?: (level: LearningCenterLevel) => void;
   onOpenRegister?: () => void;
   onOpenLogin?: () => void;
+  onRequireAuth?: (prompt?: string) => void;
   onOpenProfile?: () => void;
   onOpenAdminFolder?: () => void;
   onLogout?: () => void;
@@ -217,6 +221,7 @@ export function LearningCenterScreen({
   progress,
   visitorSummary,
   currentUser = null,
+  isGuestPreview = false,
   onToggleCompletedTopic,
   onToggleLearnedWord,
   onToggleReviewWord,
@@ -230,18 +235,23 @@ export function LearningCenterScreen({
   onOpenExamCenter,
   onOpenRegister,
   onOpenLogin,
+  onRequireAuth,
   onOpenProfile,
   onOpenAdminFolder,
   onLogout,
   onBackToGoGermany,
 }: LearningCenterScreenProps) {
   const [level, setLevel] = useState<LearningCenterLevel>(
-    initialLevel ?? progress.lastLevel ?? 'A1'
+    isGuestPreview ? 'A1' : initialLevel ?? progress.lastLevel ?? 'A1'
   );
   const resolvedInitialCategory =
     initialCategory ?? progress.lastCategory ?? 'themenbibliothek';
   const [activePanel, setActivePanel] = useState<ActivePanel>(
-    resolvedInitialCategory === 'ai-tutor' ? 'themenbibliothek' : resolvedInitialCategory
+    isGuestPreview
+      ? 'themenbibliothek'
+      : resolvedInitialCategory === 'ai-tutor'
+        ? 'themenbibliothek'
+        : resolvedInitialCategory
   );
   const [highlightedItemId, setHighlightedItemId] = useState<string | null>(null);
   const [quizPresetMode, setQuizPresetMode] = useState<QuizModeFilter>('mixed');
@@ -316,7 +326,20 @@ export function LearningCenterScreen({
     );
   }, [sidebarFilter]);
 
+  const triggerGuestAuth = (prompt?: string) => {
+    (onRequireAuth ?? onOpenLogin ?? onOpenRegister)?.(prompt);
+  };
+
+  const isPreviewAllowedPanel = (panel: ActivePanel): boolean =>
+    panel === 'themenbibliothek' || panel === 'video-studio' || panel === 'dictation';
+
   const handleSelectLevel = (nextLevel: LearningCenterLevel) => {
+    if (isGuestPreview && nextLevel !== 'A1') {
+      triggerGuestAuth(
+        `المستوى ${nextLevel} متاح بعد الدخول بالاسم فقط / Niveau ${nextLevel}: Gib einfach deinen Namen ein.`
+      );
+      return;
+    }
     setLevel(nextLevel);
     setHighlightedItemId(null);
     if (
@@ -330,6 +353,12 @@ export function LearningCenterScreen({
   };
 
   const handleSelectCategory = (cat: ActivePanel, itemId?: string) => {
+    if (isGuestPreview && !isPreviewAllowedPanel(cat)) {
+      triggerGuestAuth(
+        'هذا القسم متاح بعد الدخول بالاسم فقط / Dieser Bereich ist nach dem Schnell-Zugang (nur Name) freigeschaltet.'
+      );
+      return;
+    }
     setActivePanel(cat);
     setHighlightedItemId(itemId ?? null);
     setMobileMenuOpen(false);
@@ -344,6 +373,14 @@ export function LearningCenterScreen({
   };
 
   const handleJumpFromSearch = (res: GlobalSearchResult) => {
+    if (isGuestPreview) {
+      setGlobalQuery('');
+      setGlobalFocused(false);
+      triggerGuestAuth(
+        'للوصول إلى جميع نتائج البحث والمستويات (A1–C2)، أدخل اسمك فقط / Gib einfach deinen Namen ein, um alle Lektionen zu öffnen.'
+      );
+      return;
+    }
     setLevel(res.level);
     setActivePanel(res.category);
     setHighlightedItemId(res.itemId);
@@ -562,6 +599,7 @@ export function LearningCenterScreen({
               >
                 {LEARNING_CENTER_LEVELS.map((lvl) => {
                   const active = lvl === level;
+                  const lockedPreviewLevel = isGuestPreview && lvl !== 'A1';
                   return (
                     <button
                       key={lvl}
@@ -569,13 +607,19 @@ export function LearningCenterScreen({
                       role="tab"
                       aria-selected={active}
                       data-testid={`lc-level-${lvl}`}
+                      data-locked={lockedPreviewLevel ? 'true' : 'false'}
                       onClick={() => handleSelectLevel(lvl)}
-                      className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition whitespace-nowrap shrink-0 ${
+                      className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition whitespace-nowrap shrink-0 cursor-pointer ${
                         active
                           ? 'bg-[#C81E1E] text-white'
-                          : 'bg-white/[0.06] text-slate-200 hover:bg-white/15 hover:text-[#FBBF24]'
+                          : lockedPreviewLevel
+                            ? 'bg-white/[0.04] text-slate-300 hover:bg-white/15 hover:text-[#FBBF24]'
+                            : 'bg-white/[0.06] text-slate-200 hover:bg-white/15 hover:text-[#FBBF24]'
                       }`}
                     >
+                      {lockedPreviewLevel && (
+                        <Lock className="h-3 w-3 text-[#FBBF24]" aria-hidden="true" />
+                      )}
                       <span>{lvl}</span>
                       <span className="hidden xl:inline font-normal opacity-90">
                         · {LEVEL_DESCRIPTIONS[lvl].de}
@@ -812,10 +856,14 @@ export function LearningCenterScreen({
                 <div className="px-2 py-1.5 border-b border-slate-100 space-y-2">
                   <div>
                     <p className="text-xs font-bold text-slate-900">
-                      30 Lernbereiche · A1–C2 offen
+                      {isGuestPreview
+                        ? 'Schnupper-Modus · 1. Lektion frei'
+                        : '30 Lernbereiche · A1–C2 offen'}
                     </p>
                     <p dir="rtl" lang="ar" className="text-[11px] text-slate-500">
-                      جميع الأقسام مفتوحة بالكامل لكل الطلاب
+                      {isGuestPreview
+                        ? 'معاينة مجانية · الدرس الأول مفتوح بدون تسجيل'
+                        : 'جميع الأقسام مفتوحة بالكامل لكل الطلاب'}
                     </p>
                   </div>
                   <input
@@ -942,6 +990,33 @@ export function LearningCenterScreen({
 
             {/* Right Main Learning Workspace */}
             <main className={`lg:col-span-9 min-w-0 pb-20 ${fontScaleClass}`}>
+              {isGuestPreview && activePanel === 'themenbibliothek' && (
+                <div
+                  data-testid="lc-guest-preview-banner"
+                  className="mb-5 flex flex-col gap-3 rounded-2xl border border-emerald-300 bg-emerald-50 p-4 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="space-y-1">
+                    <p className="text-xs font-extrabold text-emerald-800">
+                      {FREE_PREVIEW_BADGE.combined}
+                    </p>
+                    <p dir="rtl" lang="ar" className="text-right text-sm font-bold text-slate-900 sm:text-left">
+                      أنت في وضع المعاينة المجانية: يمكنك فتح وتجربة الدرس الأول (A1) مجاناً. لفتح باقي الدروس والمستويات أدخل اسمك فقط.
+                    </p>
+                    <p className="text-xs text-slate-600">
+                      Du testest die 1. Lektion (A1) kostenlos. Für alle weiteren Lektionen &amp; Niveaus (A1–C2) gib einfach deinen Namen ein.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    data-testid="lc-preview-login-btn"
+                    onClick={() => triggerGuestAuth()}
+                    className="shrink-0 rounded-xl bg-[#0B1426] px-4 py-2.5 text-xs font-extrabold text-[#FBBF24] hover:bg-[#162647] transition whitespace-nowrap cursor-pointer"
+                  >
+                    دخول بالاسم / Mit Namen anmelden
+                  </button>
+                </div>
+              )}
+
               {activePanel === 'themenbibliothek' && (
                 <ThematicLibraryView
                   level={level}
@@ -952,6 +1027,7 @@ export function LearningCenterScreen({
                   customVocabLists={progress.customVocabLists ?? []}
                   cmsTopics={cmsTopics}
                   isSignedIn={Boolean(currentUser)}
+                  isGuestPreview={isGuestPreview}
                   initialTopicId={highlightedItemId}
                   onSelectLevel={handleSelectLevel}
                   onToggleCompleted={onToggleCompletedTopic}
@@ -959,6 +1035,7 @@ export function LearningCenterScreen({
                   onSaveNote={onSaveNote}
                   onUpdateCustomVocabLists={onUpdateCustomVocabLists ?? (() => {})}
                   onOpenLogin={onOpenLogin}
+                  onRequireAuth={triggerGuestAuth}
                 />
               )}
 
@@ -1070,11 +1147,19 @@ export function LearningCenterScreen({
               )}
 
               {activePanel === 'video-studio' && (
-                <VideoStudioPlayerView initialLevel={level} />
+                <VideoStudioPlayerView
+                  initialLevel={level}
+                  hasFullAccess={!isGuestPreview}
+                  onRequireAuth={triggerGuestAuth}
+                />
               )}
 
               {activePanel === 'dictation' && (
-                <DictationTrainerView initialLevel={level} />
+                <DictationTrainerView
+                  initialLevel={level}
+                  hasFullAccess={!isGuestPreview}
+                  onRequireAuth={triggerGuestAuth}
+                />
               )}
 
               {activePanel === 'academy-tools' && (
