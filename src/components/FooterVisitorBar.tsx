@@ -264,20 +264,22 @@ export function FooterVisitorBar({
               <span>Datenschutz</span>
             </button>
 
-            <button
-              type="button"
-              onClick={openAdminModal}
-              data-testid="open-contact-admin-btn"
-              title="Kontaktdaten als Administrator bearbeiten"
-              className={
-                isDark
-                  ? 'inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.06] px-3 py-2 text-xs font-semibold text-slate-200 transition-colors hover:border-[#FBBF24]/60 hover:text-[#FBBF24]'
-                  : 'inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 transition-colors hover:border-[#162647]/40 hover:text-[#162647]'
-              }
-            >
-              <Settings2 className="h-3.5 w-3.5 text-[#FBBF24]" aria-hidden="true" />
-              <span>Kontakt-Admin</span>
-            </button>
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={openAdminModal}
+                data-testid="open-contact-admin-btn"
+                title="Kontaktdaten als Administrator bearbeiten"
+                className={
+                  isDark
+                    ? 'inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.06] px-3 py-2 text-xs font-semibold text-slate-200 transition-colors hover:border-[#FBBF24]/60 hover:text-[#FBBF24]'
+                    : 'inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 transition-colors hover:border-[#162647]/40 hover:text-[#162647]'
+                }
+              >
+                <Settings2 className="h-3.5 w-3.5 text-[#FBBF24]" aria-hidden="true" />
+                <span>Kontakt-Admin</span>
+              </button>
+            )}
 
             {/* Dozenten-Button ausschließlich für angemeldete Dozenten sichtbar */}
             {isAdmin && (

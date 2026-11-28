@@ -14,6 +14,8 @@ interface UserProfileBarProps {
   onOpenAdminFolder: () => void;
   onLogout: () => void;
   compact?: boolean;
+  registerLabel?: string;
+  registerMobileLabel?: string;
 }
 
 export function UserProfileBar({
@@ -24,6 +26,8 @@ export function UserProfileBar({
   onOpenAdminFolder,
   onLogout,
   compact = false,
+  registerLabel,
+  registerMobileLabel,
 }: UserProfileBarProps) {
   const [imgFailed, setImgFailed] = useState(false);
 
@@ -34,12 +38,19 @@ export function UserProfileBar({
         data-testid="header-register-button"
         onClick={onOpenRegister}
         aria-label={t(lang, 'loginOrAccount')}
-        className="inline-flex h-8 sm:h-9 items-center gap-1.5 rounded-lg border border-[#FBBF24]/60 bg-white/[0.08] px-2 sm:px-3 text-[11px] sm:text-xs font-bold text-[#FBBF24] shadow-xs transition-colors hover:bg-[#FBBF24] hover:text-[#0B1426] whitespace-nowrap shrink-0"
+        className="inline-flex h-9 sm:h-10 items-center gap-1.5 sm:gap-2 rounded-xl border border-[#FBBF24]/70 bg-[#FBBF24] px-2.5 sm:px-4 text-xs sm:text-sm font-bold text-[#0B1426] shadow-xs transition-colors hover:bg-[#FDE047] whitespace-nowrap shrink-0 cursor-pointer"
       >
-        <UserPlus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-        <span className={compact ? 'hidden sm:inline' : ''}>
-          {t(lang, 'registerShort')}
-        </span>
+        <UserPlus className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" aria-hidden="true" />
+        {registerMobileLabel ? (
+          <>
+            <span className="sm:hidden">{registerMobileLabel}</span>
+            <span className="hidden sm:inline">{registerLabel || t(lang, 'registerShort')}</span>
+          </>
+        ) : (
+          <span className={compact ? 'hidden sm:inline' : ''}>
+            {registerLabel || t(lang, 'registerShort')}
+          </span>
+        )}
       </button>
     );
   }
