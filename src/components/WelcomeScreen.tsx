@@ -61,6 +61,7 @@ interface WelcomeScreenProps {
   onOpenExamCenter?: (level?: LearningCenterLevel) => void;
   onOpenTelcTrainer?: () => void;
   onOpenDeutschlandCenter?: (section?: DeutschlandSectionId) => void;
+  onOpenCareerStudio?: (tool?: 'home' | 'cv' | 'cover-letter') => void;
   onOpenVideoStudio?: () => void;
   onOpenDictationTrainer?: () => void;
   onOpenPronunciationTrainer?: () => void;
@@ -180,6 +181,7 @@ export function WelcomeScreen({
   onOpenExamCenter,
   onOpenTelcTrainer,
   onOpenDeutschlandCenter,
+  onOpenCareerStudio,
   onOpenVideoStudio,
   onOpenDictationTrainer,
   onOpenPronunciationTrainer,
@@ -659,6 +661,20 @@ export function WelcomeScreen({
                       <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
                     </span>
                   </button>
+
+                  {onOpenCareerStudio && (
+                    <button
+                      type="button"
+                      data-testid="hero-open-career-studio-btn"
+                      onClick={() => onOpenCareerStudio('home')}
+                      className="flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-300/45 bg-emerald-400/10 hover:bg-emerald-400/20 px-3.5 py-2.5 text-sm font-bold text-emerald-100 transition-colors cursor-pointer"
+                    >
+                      <span dir="ltr" lang="de">
+                        Bewerbungs-Studio: CV &amp; Motivationsbrief
+                      </span>
+                      <ArrowRight className="h-4 w-4 shrink-0 text-emerald-300" aria-hidden="true" />
+                    </button>
+                  )}
 
                   {onOpenVipPortal && (
                     <button

@@ -1,6 +1,8 @@
 import {
+  ArrowRight,
   Briefcase,
   Compass,
+  FileText,
   Globe2,
   GraduationCap,
   Handshake,
@@ -30,6 +32,7 @@ interface DeutschlandKarriereHubProps {
   displayMode: HubDisplayMode;
   onChangeDisplayMode: (mode: HubDisplayMode) => void;
   onOpenLegacySection: (section: DeutschlandSectionId) => void;
+  onOpenCareerStudio?: (tool?: 'home' | 'cv' | 'cover-letter') => void;
 }
 
 const HUB_TABS: {
@@ -87,11 +90,55 @@ export function DeutschlandKarriereHub({
   displayMode,
   onChangeDisplayMode,
   onOpenLegacySection,
+  onOpenCareerStudio,
 }: DeutschlandKarriereHubProps) {
   const [activeTab, setActiveTab] = useState<KarriereHubTabId>('berufe');
 
   return (
     <div className="space-y-6" data-testid="deutschland-karriere-hub">
+      {/* Startbereich: Karriereunterstützung – Hilfe bei der Jobsuche (Bewerbungs-Studio) */}
+      {onOpenCareerStudio && (
+        <section
+          aria-label="Karriereunterstützung – Hilfe bei der Jobsuche"
+          className="rounded-2xl bg-[#0B1426] text-white border border-slate-800 p-6 sm:p-7 shadow-md"
+        >
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+            <div className="space-y-2 max-w-2xl">
+              <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#FBBF24]">
+                Karriereunterstützung – Hilfe bei der Jobsuche
+              </p>
+              <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-white">
+                Wir unterstützen Sie bei der Bewerbung in Deutschland
+              </h2>
+              <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
+                Erstellen Sie in wenigen Minuten einen professionellen deutschen Lebenslauf (CV)
+                und ein überzeugendes Motivationsschreiben für Ausbildung, Studium oder Job.
+              </p>
+            </div>
+
+            <div className="flex flex-col sm:flex-row lg:flex-col xl:flex-row gap-3 shrink-0">
+              <button
+                type="button"
+                onClick={() => onOpenCareerStudio('cv')}
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#FBBF24] hover:bg-[#F59E0B] text-[#0B1426] font-bold px-5 py-3 text-sm transition-colors cursor-pointer"
+              >
+                <FileText className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>Lebenslauf (CV) erstellen</span>
+                <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={() => onOpenCareerStudio('cover-letter')}
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-white hover:bg-slate-100 text-[#0B1426] font-bold px-5 py-3 text-sm transition-colors cursor-pointer"
+              >
+                <Sparkles className="w-4 h-4 shrink-0 text-[#C81E1E]" aria-hidden="true" />
+                <span>Motivationsbrief schreiben</span>
+                <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+        </section>
+      )}
       {/* Hero Overview Banner (Light Card with GoGermany Navy + Gold + Emerald Signature) */}
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
         <div

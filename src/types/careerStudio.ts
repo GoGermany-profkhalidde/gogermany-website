@@ -1,0 +1,91 @@
+export type CareerStudioView = 'home' | 'cv' | 'cover-letter';
+
+export type CvGoalType = 'ausbildung' | 'studium' | 'arbeitsplatz' | 'anerkennung';
+
+export type CvThemeId = 'classic-navy' | 'modern-anthracite-green';
+
+export interface CvEducationEntry {
+  id: string;
+  degree: string;
+  institution: string;
+  location: string;
+  period: string;
+  details: string;
+}
+
+export interface CvExperienceEntry {
+  id: string;
+  role: string;
+  organization: string;
+  location: string;
+  period: string;
+  details: string;
+}
+
+export interface CvLanguageEntry {
+  id: string;
+  language: string;
+  level: string;
+}
+
+export interface CvData {
+  goal: CvGoalType;
+  targetTitle: string;
+  fullName: string;
+  streetAddress: string;
+  postalCity: string;
+  phone: string;
+  email: string;
+  birthDate: string;
+  birthPlace: string;
+  nationality: string;
+  photoDataUrl: string | null;
+  education: CvEducationEntry[];
+  experience: CvExperienceEntry[];
+  languages: CvLanguageEntry[];
+  skills: string[];
+  signatureCity: string;
+  theme: CvThemeId;
+}
+
+export type CoverLetterType = 'ausbildung' | 'studium' | 'arbeitsplatz';
+
+export interface CoverLetterInput {
+  applicationType: CoverLetterType;
+  applicantName: string;
+  applicantAddress: string;
+  applicantPhone: string;
+  applicantEmail: string;
+  targetRole: string;
+  targetOrganization: string;
+  targetOrganizationAddress: string;
+  contactPerson: string;
+  previousExperience: string;
+  languageLevel: string;
+  personalMotivation: string;
+  signatureCity: string;
+}
+
+export interface Din5008LetterData {
+  senderName: string;
+  senderAddressLines: string[];
+  senderPhone: string;
+  senderEmail: string;
+  recipientOrganization: string;
+  recipientContactLine: string;
+  recipientAddressLines: string[];
+  cityAndDate: string;
+  subject: string;
+  salutation: string;
+  bodyText: string;
+  closing: string;
+  signatureName: string;
+  attachmentsLabel: string;
+  source: 'gemini' | 'din5008-engine';
+  tipsDe: string[];
+}
+
+export interface PhotoValidationResult {
+  valid: boolean;
+  error?: string;
+}

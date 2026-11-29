@@ -35,6 +35,7 @@ import { DeutschlandCenterScreen } from './components/deutschland/DeutschlandCen
 import { PronunciationTrainerScreen } from './components/pronunciation/PronunciationTrainerScreen';
 import { GrammarVocabHubScreen } from './components/grammarWorksheets/GrammarVocabHubScreen';
 import { GrammarVocabLockedScreen } from './components/grammarWorksheets/GrammarVocabLockedScreen';
+import { BewerbungsStudioScreen } from './components/careerStudio/BewerbungsStudioScreen';
 import { VipPortalModal } from './components/vip/VipPortalModal';
 import { PrivacyConsentNotice } from './components/PrivacyConsentNotice';
 import { ContentProtectionGuard } from './components/protection/ContentProtectionGuard';
@@ -53,6 +54,7 @@ import { ContactProvider } from './context/ContactContext';
 import type { DeutschlandSectionId } from './types/deutschlandCenter';
 import type { ExamCenterLevel, ExamCenterProvider } from './types/examCenter';
 import type { GrammarVocabTabId } from './types/grammarWorksheets';
+import type { CareerStudioView } from './types/careerStudio';
 import type { PronunciationCategoryId } from './types/pronunciationTrainer';
 import { auth } from './firebase';
 import { GrammatikView } from './components/exercises/GrammatikView';
@@ -211,6 +213,10 @@ type ViewState =
   | {
       view: 'grammar-worksheets';
       initialTab?: GrammarVocabTabId;
+    }
+  | {
+      view: 'career-studio';
+      initialView?: CareerStudioView;
     };
 
 function isExamLevel(val: string | null): val is ExamLevel {
@@ -301,6 +307,15 @@ function getInitialView(): ViewState {
       return {
         view: 'pronunciation-trainer',
         initialCategory: 'a1-grundlagen',
+      };
+    }
+    if (params.get('view') === 'career-studio') {
+      const toolParam = params.get('tool');
+      const initialView: CareerStudioView =
+        toolParam === 'cv' || toolParam === 'cover-letter' ? toolParam : 'home';
+      return {
+        view: 'career-studio',
+        initialView,
       };
     }
   }
@@ -1730,6 +1745,19 @@ export default function App() {
         />
       )}
 
+      {/* GoGermany Bewerbungs-Studio (Lebenslauf-Generator & DIN-5008 Motivationsbrief) */}
+      {route.view === 'career-studio' && (
+        <BewerbungsStudioScreen
+          initialView={route.initialView ?? 'home'}
+          prefill={
+            currentUser
+              ? { fullName: currentUser.fullName, email: currentUser.email }
+              : undefined
+          }
+          onBackHome={() => setRoute({ view: 'welcome' })}
+        />
+      )}
+
       {/* GoGermany Deutschland-Zentrum (Ausbildung · Arbeit · Studium · Visum · Bewerbungen · Nachrichten) */}
       {route.view === 'deutschland-center' && Boolean(currentUser) && (
         <DeutschlandCenterScreen
@@ -1740,6 +1768,9 @@ export default function App() {
           isAdmin={isDozentUser}
           onBackHome={() => setRoute({ view: 'welcome' })}
           onOpenAdminPanel={handleOpenAdminFolder}
+          onOpenCareerStudio={(tool) =>
+            setRoute({ view: 'career-studio', initialView: tool ?? 'home' })
+          }
         />
       )}
 
@@ -1999,6 +2030,9 @@ export default function App() {
           onOpenExamCenter={(lvl) => handleOpenExamCenter(lvl)}
           onOpenTelcTrainer={() => handleOpenExamCenter('B2', 'telc', 'telc-sim')}
           onOpenDeutschlandCenter={(sec) => handleOpenDeutschlandCenter(sec)}
+          onOpenCareerStudio={(tool) =>
+            setRoute({ view: 'career-studio', initialView: tool ?? 'home' })
+          }
           onOpenVideoStudio={handleOpenVideoStudio}
           onOpenDictationTrainer={handleOpenDictationTrainer}
           onOpenPronunciationTrainer={() => handleOpenPronunciationTrainer()}
@@ -2247,7 +2281,8 @@ export default function App() {
           showWatermark={
             route.view !== 'welcome' &&
             route.view !== 'admin' &&
-            route.view !== 'grammar-worksheets'
+            route.view !== 'grammar-worksheets' &&
+            route.view !== 'career-studio'
           }
           watermarkUserLabel={currentUser?.fullName || null}
           isAdminBypass={isDozentUser || shouldBypassContentProtection(currentUser)}

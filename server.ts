@@ -64,6 +64,7 @@ import {
   askDeutschlandAssistant,
   fetchOfficialGermanNews,
   generateApplicationDocumentWithAi,
+  generateDin5008CoverLetterWithAi,
   proofreadDocumentWithAi,
   summarizeNewsWithAi,
 } from './server/deutschlandService.ts';
@@ -1801,6 +1802,60 @@ async function createApp(): Promise<express.Express> {
         return;
       }
       res.status(502).json({ error: 'Dokument konnte gerade nicht generiert werden.' });
+    }
+  });
+
+  app.post('/api/career/generate-cover-letter', async (req, res) => {
+    const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+    const limit = aiExamRateLimiter.check(`career-cover:${clientIp}`);
+    if (!limit.allowed) {
+      res.setHeader('Retry-After', String(limit.retryAfterSeconds));
+      res.status(429).json({
+        error: `Zu viele Anfragen. Bitte warten Sie ${limit.retryAfterSeconds} Sekunden.`,
+      });
+      return;
+    }
+
+    const body = req.body ?? {};
+    const cleanField = (v: unknown, max = 1400): string =>
+      typeof v === 'string' ? v.trim().slice(0, max) : '';
+
+    const rawType = cleanField(body.applicationType, 30);
+    const applicationType: 'ausbildung' | 'studium' | 'arbeitsplatz' =
+      rawType === 'studium' || rawType === 'arbeitsplatz' ? rawType : 'ausbildung';
+
+    const applicantName = cleanField(body.applicantName, 120);
+    const targetRole = cleanField(body.targetRole, 160);
+    const targetOrganization = cleanField(body.targetOrganization, 160);
+
+    if (applicantName.length < 2 || targetRole.length < 2 || targetOrganization.length < 2) {
+      res.status(400).json({
+        error:
+          'Bitte geben Sie Ihren Namen, den gewünschten Beruf/Studiengang sowie das Unternehmen bzw. die Hochschule an.',
+      });
+      return;
+    }
+
+    try {
+      const generated = await generateDin5008CoverLetterWithAi({
+        applicationType,
+        applicantName,
+        targetRole,
+        targetOrganization,
+        contactPerson: cleanField(body.contactPerson, 120),
+        previousExperience: cleanField(body.previousExperience, 1500),
+        languageLevel: cleanField(body.languageLevel, 100),
+        personalMotivation: cleanField(body.personalMotivation, 1500),
+      });
+      res.json({ ...generated, source: 'gemini' });
+    } catch (err) {
+      if (err instanceof AssistantApiError) {
+        res.status(err.status).json({ error: err.message });
+        return;
+      }
+      res
+        .status(502)
+        .json({ error: 'Der Motivationsbrief konnte gerade nicht per KI generiert werden.' });
     }
   });
 

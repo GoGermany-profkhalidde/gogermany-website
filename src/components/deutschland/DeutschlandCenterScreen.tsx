@@ -73,6 +73,7 @@ interface DeutschlandCenterScreenProps {
   isAdmin: boolean;
   onBackHome: () => void;
   onOpenAdminPanel?: () => void;
+  onOpenCareerStudio?: (tool?: 'home' | 'cv' | 'cover-letter') => void;
 }
 
 const NAV_ITEMS: {
@@ -111,6 +112,7 @@ export function DeutschlandCenterScreen({
   isAdmin,
   onBackHome,
   onOpenAdminPanel,
+  onOpenCareerStudio,
 }: DeutschlandCenterScreenProps) {
   const { contact } = useContact();
   const [section, setSection] = useState<DeutschlandSectionId>(initialSection);
@@ -539,6 +541,7 @@ export function DeutschlandCenterScreen({
             displayMode={displayMode}
             onChangeDisplayMode={handleChangeDisplayMode}
             onOpenLegacySection={(sec) => setSection(sec)}
+            onOpenCareerStudio={onOpenCareerStudio}
           />
         </main>
       ) : (

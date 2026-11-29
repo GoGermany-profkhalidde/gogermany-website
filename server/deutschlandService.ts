@@ -573,3 +573,109 @@ export async function askDeutschlandAssistant(input: {
     );
   }
 }
+
+export interface CareerCoverLetterAiInput {
+  applicationType: 'ausbildung' | 'studium' | 'arbeitsplatz';
+  applicantName: string;
+  targetRole: string;
+  targetOrganization: string;
+  contactPerson?: string;
+  previousExperience?: string;
+  languageLevel?: string;
+  personalMotivation?: string;
+}
+
+export async function generateDin5008CoverLetterWithAi(
+  input: CareerCoverLetterAiInput
+): Promise<{
+  subject: string;
+  salutation: string;
+  bodyText: string;
+  closing: string;
+  tipsDe: string[];
+}> {
+  const apiKey = requireGeminiKey();
+  const ai = createGeminiClient(apiKey);
+
+  const typeLabel =
+    input.applicationType === 'studium'
+      ? 'Studium / Studienkolleg in Deutschland'
+      : input.applicationType === 'arbeitsplatz'
+        ? 'Direkter Arbeitsplatz / Fachkraft in Deutschland'
+        : 'Ausbildung in Deutschland';
+
+  const prompt = [
+    'Du bist ein erfahrener deutscher Bewerbungsberater (GoGermany – Prof. Khalid).',
+    'Erstelle ein individuell formuliertes, druckreifes deutsches Motivationsschreiben / Anschreiben nach DIN-5008-Standard.',
+    'WICHTIGE REGELN:',
+    '1. Schreibe auf exzellentem, natürlichem, höflichem und überzeugendem Geschäftsdeutsch (ohne Floskeln, ohne Markdown-Sternchen **).',
+    '2. STRENGE WAHRHEITSREGEL: Erfinde NIEMALS Abschlüsse, Arbeitgeber, Jahreszahlen oder Zertifikate, die nicht im Nutzerprofil stehen.',
+    '3. Gliedere bodyText in 4 klare, gut lesbare Absätze (getrennt durch doppelte Zeilenumbrüche \\n\\n): Einstieg & Ziel, bisherige Erfahrungen & Stärken, persönliche Motivation & Sprachniveau, höflicher Abschluss mit Gesprächswunsch.',
+    '4. Der erste Satz nach der Anrede beginnt im Deutschen mit kleinem Anfangsbuchstaben (außer es ist ein Nomen oder "Ich").',
+    '5. Gib als salutation bei leerer Ansprechperson "Sehr geehrte Damen und Herren," aus, bei "Frau ..." "Sehr geehrte Frau ...,", bei "Herr ..." "Sehr geehrter Herr ...,". ',
+    '',
+    `Bewerbungstyp: ${typeLabel}`,
+    `Name des Bewerbers: ${input.applicantName}`,
+    `Gewünschter Beruf / Studiengang: ${input.targetRole}`,
+    `Unternehmen / Klinik / Hochschule in Deutschland: ${input.targetOrganization}`,
+    input.contactPerson ? `Ansprechperson: ${input.contactPerson}` : 'Ansprechperson: nicht angegeben',
+    `Sprachniveau: ${input.languageLevel || 'Deutsch B2'}`,
+    `Bisherige Erfahrungen: ${input.previousExperience || 'keine konkreten Details angegeben'}`,
+    `Persönliche Motivation: ${input.personalMotivation || 'großes Interesse an einer fundierten Perspektive in Deutschland'}`,
+  ].join('\n');
+
+  try {
+    const response = await ai.models.generateContent({
+      model: TEXT_MODEL,
+      contents: prompt,
+      config: {
+        responseMimeType: 'application/json',
+        responseSchema: {
+          type: Type.OBJECT,
+          properties: {
+            subject: { type: Type.STRING },
+            salutation: { type: Type.STRING },
+            bodyText: { type: Type.STRING },
+            closing: { type: Type.STRING },
+            tipsDe: {
+              type: Type.ARRAY,
+              items: { type: Type.STRING },
+            },
+          },
+          required: ['subject', 'salutation', 'bodyText', 'closing', 'tipsDe'],
+        },
+      },
+    });
+
+    const parsed = JSON.parse(response.text || '{}') as {
+      subject?: string;
+      salutation?: string;
+      bodyText?: string;
+      closing?: string;
+      tipsDe?: string[];
+    };
+
+    if (!parsed.bodyText || parsed.bodyText.trim().length < 80) {
+      throw new AssistantApiError(
+        502,
+        'Das Motivationsschreiben konnte nicht vollständig erzeugt werden.'
+      );
+    }
+
+    return {
+      subject: (parsed.subject || `Bewerbung als ${input.targetRole}`).trim(),
+      salutation: (parsed.salutation || 'Sehr geehrte Damen und Herren,').trim(),
+      bodyText: parsed.bodyText.trim(),
+      closing: (parsed.closing || 'Mit freundlichen Grüßen').trim(),
+      tipsDe: Array.isArray(parsed.tipsDe)
+        ? parsed.tipsDe.slice(0, 4).map((t) => String(t).trim()).filter(Boolean)
+        : [],
+    };
+  } catch (err) {
+    throw mapGeminiError(
+      err,
+      'Der KI-Motivationsbrief-Generator ist gerade vorübergehend nicht erreichbar.'
+    );
+  }
+}
+
