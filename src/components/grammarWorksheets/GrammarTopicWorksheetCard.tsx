@@ -20,6 +20,9 @@ interface GrammarTopicWorksheetCardProps {
   topic: GrammarWorksheetTopic;
   onPrintWorksheet: (topic: GrammarWorksheetTopic) => void;
   onPrintSolutions: (topic: GrammarWorksheetTopic) => void;
+  worksheetPrintLabel?: string;
+  solutionsPrintLabel?: string;
+  badgeText?: string;
 }
 
 const COLUMN_HEADER_STYLES: Record<NonNullable<GrammarTableColumn['tone']>, string> = {
@@ -46,6 +49,9 @@ export const GrammarTopicWorksheetCard: React.FC<GrammarTopicWorksheetCardProps>
   topic,
   onPrintWorksheet,
   onPrintSolutions,
+  worksheetPrintLabel = 'Arbeitsblatt drucken (ohne Lösungen)',
+  solutionsPrintLabel = 'Lösungsblatt drucken',
+  badgeText,
 }) => {
   const [answers, setAnswers] = useState<GrammarWorksheetAnswers>({});
   const [isEvaluated, setIsEvaluated] = useState(false);
@@ -102,8 +108,13 @@ export const GrammarTopicWorksheetCard: React.FC<GrammarTopicWorksheetCardProps>
                 {topic.levelLabel}
               </span>
               <span className="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-extrabold text-slate-700">
-                Thema {topic.topicNumber}
+                {badgeText ?? `Thema ${topic.topicNumber}`}
               </span>
+              {topic.registerBadge && (
+                <span className="rounded-lg border border-amber-300/70 bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-950">
+                  {topic.registerBadge}
+                </span>
+              )}
             </div>
             <h2 className="text-xl sm:text-2xl font-extrabold text-[#0B1426] tracking-tight">
               {topic.title}
@@ -120,7 +131,7 @@ export const GrammarTopicWorksheetCard: React.FC<GrammarTopicWorksheetCardProps>
               className="inline-flex items-center gap-2 rounded-xl bg-[#0B1426] px-4 py-2.5 text-xs sm:text-sm font-extrabold text-amber-300 hover:bg-slate-800 transition cursor-pointer shadow-xs"
             >
               <Printer className="w-4 h-4 shrink-0" />
-              Arbeitsblatt drucken (ohne Lösungen)
+              {worksheetPrintLabel}
             </button>
             <button
               type="button"
@@ -129,7 +140,7 @@ export const GrammarTopicWorksheetCard: React.FC<GrammarTopicWorksheetCardProps>
               className="inline-flex items-center gap-2 rounded-xl border border-[#0B1426] bg-white px-4 py-2.5 text-xs sm:text-sm font-extrabold text-[#0B1426] hover:bg-slate-50 transition cursor-pointer"
             >
               <FileCheck2 className="w-4 h-4 text-[#C81E1E] shrink-0" />
-              Lösungsblatt drucken
+              {solutionsPrintLabel}
             </button>
           </div>
         </div>
@@ -297,6 +308,16 @@ export const GrammarTopicWorksheetCard: React.FC<GrammarTopicWorksheetCardProps>
                   </span>
 
                   <div className="flex-1 space-y-2.5 min-w-0">
+                    {(item.topicTag || item.sublevelTag) && (
+                      <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold text-slate-500">
+                        {item.sublevelTag && (
+                          <span className="rounded bg-slate-200/80 px-1.5 py-0.5 text-slate-700">
+                            {item.sublevelTag}
+                          </span>
+                        )}
+                        {item.topicTag && <span>{item.topicTag}</span>}
+                      </div>
+                    )}
                     {item.type === 'fill' ? (
                       <div className="text-sm sm:text-base text-slate-900 leading-loose flex flex-wrap items-baseline gap-y-1">
                         {item.segments.map((seg, segIdx) => {

@@ -363,7 +363,7 @@ export function WelcomeScreen({
                   type="button"
                   data-testid="nav-grammar-vocab-mobile-btn"
                   onClick={onOpenGrammarVocab}
-                  aria-label="Grammatik & Wortschatz (A1–B2)"
+                  aria-label="Grammatik & Wortschatz (A1–C2)"
                   className="flex-1 inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-emerald-400/40 bg-emerald-500/15 px-3 text-xs font-bold text-emerald-200 transition-colors hover:bg-emerald-500/25 whitespace-nowrap cursor-pointer"
                 >
                   <BookOpen className="h-3.5 w-3.5 text-emerald-300 shrink-0" aria-hidden="true" />

@@ -31,7 +31,7 @@ export const WorksheetPrintSheet: React.FC<WorksheetPrintSheetProps> = ({
         <div className="flex items-baseline justify-between gap-4 text-[10pt] font-bold">
           <span>
             {mode === 'solutions'
-              ? `LÖSUNGSBLATT · GoGermany.eu – Deutsch lernen mit Prof. Khalid | Niveau ${topic.level}`
+              ? `LEHRER-LÖSUNGSBLATT · GoGermany.eu – Deutsch lernen mit Prof. Khalid | Niveau ${topic.level}`
               : 'GoGermany.eu – Deutsch lernen mit Prof. Khalid | Name: ____________ | Datum: ________'}
           </span>
         </div>
@@ -42,7 +42,9 @@ export const WorksheetPrintSheet: React.FC<WorksheetPrintSheetProps> = ({
         <div className="space-y-4">
           <div>
             <p className="text-[9.5pt] font-bold uppercase tracking-wider text-neutral-700">
-              Arbeitsblatt · {topic.levelLabel} · Thema {topic.topicNumber}
+              {topic.id.startsWith('generated-')
+                ? `Schüler-Arbeitsblatt · ${topic.levelLabel}`
+                : `Arbeitsblatt · ${topic.levelLabel} · Thema ${topic.topicNumber}`}
             </p>
             <h1 className="text-[15pt] font-extrabold text-black mt-0.5">{topic.title}</h1>
             <p className="text-[10pt] text-neutral-800 mt-1">{topic.subtitle}</p>
@@ -108,6 +110,12 @@ export const WorksheetPrintSheet: React.FC<WorksheetPrintSheetProps> = ({
                   <div className="flex items-baseline gap-2">
                     <span className="font-bold min-w-[20px]">{item.id}.</span>
                     <div className="flex-1">
+                      {item.topicTag && (
+                        <p className="text-[8.5pt] font-bold uppercase tracking-wide text-neutral-600">
+                          {item.sublevelTag ? `${item.sublevelTag} · ` : ''}
+                          {item.topicTag}
+                        </p>
+                      )}
                       <p>{buildBlankWorksheetSentence(item)}</p>
                       {item.type === 'mc' && (
                         <div className="flex flex-wrap gap-5 mt-1 text-[9.5pt]">
@@ -132,7 +140,9 @@ export const WorksheetPrintSheet: React.FC<WorksheetPrintSheetProps> = ({
         <div className="space-y-4">
           <div>
             <p className="text-[9.5pt] font-bold uppercase tracking-wider text-neutral-700">
-              Separates Lösungsblatt · {topic.levelLabel} · Thema {topic.topicNumber}
+              {topic.id.startsWith('generated-')
+                ? `Separates Lehrer-Lösungsblatt · ${topic.levelLabel}`
+                : `Separates Lösungsblatt · ${topic.levelLabel} · Thema ${topic.topicNumber}`}
             </p>
             <h1 className="text-[15pt] font-extrabold text-black mt-0.5">
               Lösungen: {topic.title}

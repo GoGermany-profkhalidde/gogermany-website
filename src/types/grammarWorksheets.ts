@@ -1,6 +1,6 @@
-export type GrammarWorksheetLevel = 'A1' | 'A2' | 'B1' | 'B2';
+export type GrammarWorksheetLevel = 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2';
 
-export type GrammarVocabTabId = GrammarWorksheetLevel | 'vocab';
+export type GrammarVocabTabId = 'generator' | 'A1' | 'A2' | 'B1' | 'B2' | 'vocab';
 
 export type GrammarPrintMode = 'worksheet' | 'solutions' | 'vocab';
 
@@ -40,6 +40,10 @@ export interface GrammarFillExerciseItem {
   gaps: GrammarFillGap[];
   hint?: string;
   explanation: string;
+  /** Optional topic tag shown when combining multiple topics in the Baukasten */
+  topicTag?: string;
+  /** Optional sublevel tag e.g. A1.1, B2.2, C1 */
+  sublevelTag?: string;
 }
 
 export interface GrammarMcOption {
@@ -55,6 +59,8 @@ export interface GrammarMcExerciseItem {
   options: [GrammarMcOption, GrammarMcOption, GrammarMcOption];
   correctKey: 'a' | 'b' | 'c';
   explanation: string;
+  topicTag?: string;
+  sublevelTag?: string;
 }
 
 export type GrammarExerciseItem = GrammarFillExerciseItem | GrammarMcExerciseItem;
@@ -70,6 +76,8 @@ export interface GrammarWorksheetTopic {
   exerciseTitle: string;
   exerciseInstruction: string;
   items: GrammarExerciseItem[];
+  /** Optional metadata label for generated worksheets */
+  registerBadge?: string;
 }
 
 export interface ThematicVocabEntry {
@@ -114,3 +122,36 @@ export interface GrammarWorksheetEvaluation {
   passed: boolean;
   items: GrammarItemEvaluation[];
 }
+
+export type GeneratorExerciseFormat = 'mixed' | 'fill' | 'mc';
+
+export interface GeneratorLevelDefinition {
+  level: GrammarWorksheetLevel;
+  label: string;
+  shortLabel: string;
+  sublevels: string[];
+  registerLabel: string;
+  complexitySummary: string;
+}
+
+export interface GeneratorTopicBank {
+  id: string;
+  level: GrammarWorksheetLevel;
+  sublevel: string;
+  title: string;
+  shortTitle: string;
+  category: 'grammatik' | 'wortschatz' | 'stilistik';
+  summary: string;
+  table: GrammarCompactTable;
+  items: GrammarExerciseItem[];
+}
+
+export interface GeneratorConfig {
+  level: GrammarWorksheetLevel;
+  selectedTopicIds: string[];
+  sublevelFilter: string; // 'ALL' or e.g. 'A1.1'
+  format: GeneratorExerciseFormat;
+  count: number;
+  seed: number;
+}
+
