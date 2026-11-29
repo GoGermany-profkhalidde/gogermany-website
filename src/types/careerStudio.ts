@@ -2,7 +2,21 @@ export type CareerStudioView = 'home' | 'cv' | 'cover-letter';
 
 export type CvGoalType = 'ausbildung' | 'studium' | 'arbeitsplatz' | 'anerkennung';
 
-export type CvThemeId = 'classic-navy' | 'modern-anthracite-green';
+export type CvTemplateId =
+  | 'berlin-modern'
+  | 'muenchen-klassik'
+  | 'frankfurt-executive'
+  | 'hamburg-kreativ'
+  | 'kompakt-einseiter';
+
+export type CvThemeId = CvTemplateId;
+
+export type CareerPresetId =
+  | 'pflege'
+  | 'hotellerie'
+  | 'technik'
+  | 'studium'
+  | 'fachkraft';
 
 export type CvPhotoShape = 'classic-rect' | 'modern-round';
 

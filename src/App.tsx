@@ -36,6 +36,7 @@ import { PronunciationTrainerScreen } from './components/pronunciation/Pronuncia
 import { GrammarVocabHubScreen } from './components/grammarWorksheets/GrammarVocabHubScreen';
 import { GrammarVocabLockedScreen } from './components/grammarWorksheets/GrammarVocabLockedScreen';
 import { BewerbungsStudioScreen } from './components/careerStudio/BewerbungsStudioScreen';
+import { CareerStudioLockedScreen } from './components/careerStudio/CareerStudioLockedScreen';
 import { VipPortalModal } from './components/vip/VipPortalModal';
 import { PrivacyConsentNotice } from './components/PrivacyConsentNotice';
 import { ContentProtectionGuard } from './components/protection/ContentProtectionGuard';
@@ -50,6 +51,16 @@ import {
   type StoredGrammarVocabUnlock,
 } from './utils/grammarVocabAccessLogic';
 import { subscribeGrammarVocabAccessSettings } from './utils/grammarVocabAccessService';
+import {
+  canAccessCareerStudio,
+  clearStoredCareerStudioUnlock,
+  DEFAULT_CAREER_STUDIO_ACCESS_SETTINGS,
+  loadStoredCareerStudioUnlock,
+  saveStoredCareerStudioUnlock,
+  type CareerStudioAccessSettings,
+  type StoredCareerStudioUnlock,
+} from './utils/careerStudioAccessLogic';
+import { subscribeCareerStudioAccessSettings } from './utils/careerStudioAccessService';
 import { ContactProvider } from './context/ContactContext';
 import type { DeutschlandSectionId } from './types/deutschlandCenter';
 import type { ExamCenterLevel, ExamCenterProvider } from './types/examCenter';
@@ -383,6 +394,11 @@ export default function App() {
   const [storedGrammarUnlock, setStoredGrammarUnlock] = useState<StoredGrammarVocabUnlock | null>(
     () => loadStoredGrammarVocabUnlock()
   );
+  const [careerStudioSettings, setCareerStudioSettings] = useState<CareerStudioAccessSettings>(
+    DEFAULT_CAREER_STUDIO_ACCESS_SETTINGS
+  );
+  const [storedCareerStudioUnlock, setStoredCareerStudioUnlock] =
+    useState<StoredCareerStudioUnlock | null>(() => loadStoredCareerStudioUnlock());
   const [serverDrafts, setServerDrafts] = useState<Record<string, WritingDraftEntry>>({});
   const [vocabMastery, setVocabMastery] = useState<Record<string, VocabMasteryRecord>>(() => {
     try {
@@ -1566,15 +1582,45 @@ export default function App() {
     return () => unsub();
   }, []);
 
+  useEffect(() => {
+    const unsub = subscribeCareerStudioAccessSettings((nextSettings) => {
+      setCareerStudioSettings(nextSettings);
+      setStoredCareerStudioUnlock((prev) => {
+        if (!prev) return null;
+        if (
+          !nextSettings.hasUnlockCode ||
+          prev.codeVersion !== nextSettings.codeVersion ||
+          prev.hash !== nextSettings.unlockCodeHash
+        ) {
+          clearStoredCareerStudioUnlock();
+          return null;
+        }
+        return prev;
+      });
+    });
+    return () => unsub();
+  }, []);
+
   const grammarVocabAccess = canAccessGrammarVocab({
     user: currentUser,
     settings: grammarVocabSettings,
     storedUnlock: storedGrammarUnlock,
   });
 
+  const careerStudioAccess = canAccessCareerStudio({
+    user: currentUser,
+    settings: careerStudioSettings,
+    storedUnlock: storedCareerStudioUnlock,
+  });
+
   const handleUnlockGrammarVocabWithCode = (token: StoredGrammarVocabUnlock) => {
     saveStoredGrammarVocabUnlock(token);
     setStoredGrammarUnlock(token);
+  };
+
+  const handleUnlockCareerStudioWithCode = (token: StoredCareerStudioUnlock) => {
+    saveStoredCareerStudioUnlock(token);
+    setStoredCareerStudioUnlock(token);
   };
 
   const handleOpenContactSection = () => {
@@ -1645,6 +1691,7 @@ export default function App() {
           adminPhotoURL={currentUser.photoURL}
           initialTab={route.initialTab}
           onOpenGrammarVocab={() => setRoute({ view: 'grammar-worksheets' })}
+          onOpenCareerStudio={() => setRoute({ view: 'career-studio', initialView: 'home' })}
           onBackHome={() => setRoute({ view: 'welcome' })}
           onLogout={handleLogout}
         />
@@ -1745,18 +1792,28 @@ export default function App() {
         />
       )}
 
-      {/* GoGermany Bewerbungs-Studio (Lebenslauf-Generator & DIN-5008 Motivationsbrief) */}
-      {route.view === 'career-studio' && (
-        <BewerbungsStudioScreen
-          initialView={route.initialView ?? 'home'}
-          prefill={
-            currentUser
-              ? { fullName: currentUser.fullName, email: currentUser.email }
-              : undefined
-          }
-          onBackHome={() => setRoute({ view: 'welcome' })}
-        />
-      )}
+      {/* GoGermany Bewerbungs-Studio (CV & Motivationsbrief – geschützt, erst nach Freischaltung durch Prof. Khalid) */}
+      {route.view === 'career-studio' &&
+        (careerStudioAccess.allowed ? (
+          <BewerbungsStudioScreen
+            initialView={route.initialView ?? 'home'}
+            prefill={
+              currentUser
+                ? { fullName: currentUser.fullName, email: currentUser.email }
+                : undefined
+            }
+            onBackHome={() => setRoute({ view: 'welcome' })}
+          />
+        ) : (
+          <CareerStudioLockedScreen
+            settings={careerStudioSettings}
+            currentUser={currentUser}
+            onUnlockedWithCode={handleUnlockCareerStudioWithCode}
+            onOpenContactSection={handleOpenContactSection}
+            onOpenLogin={() => openAuthModal('login')}
+            onBackHome={() => setRoute({ view: 'welcome' })}
+          />
+        ))}
 
       {/* GoGermany Deutschland-Zentrum (Ausbildung · Arbeit · Studium · Visum · Bewerbungen · Nachrichten) */}
       {route.view === 'deutschland-center' && Boolean(currentUser) && (
@@ -2038,6 +2095,7 @@ export default function App() {
           onOpenPronunciationTrainer={() => handleOpenPronunciationTrainer()}
           onOpenGrammarVocab={() => setRoute({ view: 'grammar-worksheets' })}
           grammarVocabLocked={!grammarVocabAccess.allowed}
+          careerStudioLocked={!careerStudioAccess.allowed}
           onOpenVipPortal={handleOpenVipPortal}
           onOpenRegister={() => openAuthModal('register')}
           onOpenLogin={() => openAuthModal('login')}

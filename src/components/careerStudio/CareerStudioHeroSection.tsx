@@ -114,7 +114,8 @@ export const CareerStudioHeroSection: React.FC<CareerStudioHeroSectionProps> = (
 
             <p className="text-sm text-slate-600 leading-relaxed">
               Schritt-für-Schritt zum übersichtlichen tabellarischen Lebenslauf nach deutschem
-              Standard – mit optionalem Bewerbungsfoto, Live-Vorschau und 2 Farbdesigns.
+              Standard – mit optionalem Bewerbungsfoto, Live-Vorschau, 5 modernen Design-Vorlagen
+              und 1-Klick Berufs-Mustern.
             </p>
 
             <ul className="space-y-2 text-sm text-slate-700 pt-1">
@@ -124,7 +125,9 @@ export const CareerStudioHeroSection: React.FC<CareerStudioHeroSectionProps> = (
               </li>
               <li className="flex items-start gap-2.5">
                 <Check className="w-4 h-4 text-emerald-700 mt-0.5 shrink-0" aria-hidden="true" />
-                <span>2 Designs: Klassisch Dunkelblau &amp; Modern Anthrazit/Grün</span>
+                <span>
+                  5 moderne Design-Vorlagen: Berlin, München, Frankfurt, Hamburg &amp; Kompakt
+                </span>
               </li>
               <li className="flex items-start gap-2.5">
                 <Check className="w-4 h-4 text-emerald-700 mt-0.5 shrink-0" aria-hidden="true" />

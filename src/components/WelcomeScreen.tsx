@@ -69,6 +69,7 @@ interface WelcomeScreenProps {
   onOpenPronunciationTrainer?: () => void;
   onOpenGrammarVocab?: () => void;
   grammarVocabLocked?: boolean;
+  careerStudioLocked?: boolean;
   onOpenVipPortal?: () => void;
   onOpenRegister: () => void;
   onOpenLogin: () => void;
@@ -189,6 +190,7 @@ export function WelcomeScreen({
   onOpenPronunciationTrainer,
   onOpenGrammarVocab,
   grammarVocabLocked = true,
+  careerStudioLocked = true,
   onOpenVipPortal,
   onOpenRegister,
   onOpenLogin,
@@ -503,7 +505,11 @@ export function WelcomeScreen({
                         onClick={() => onOpenCareerStudio('home')}
                         className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#FBBF24] hover:bg-[#F59E0B] px-4 py-2.5 text-sm font-extrabold text-[#0B1426] shadow-sm transition-colors cursor-pointer"
                       >
-                        <FileText className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        {careerStudioLocked ? (
+                          <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        ) : (
+                          <FileText className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        )}
                         <span>Jetzt erstellen →</span>
                       </button>
                     </div>

@@ -43,6 +43,7 @@ export interface UserProfile {
   allowLearningCenter?: boolean;
   allowExamCenter?: boolean;
   allowGrammarVocab?: boolean;
+  allowCareerStudio?: boolean;
   vipStatus?: VipStatus;
   isApproved?: boolean;
   approvalNotificationUnread?: boolean;

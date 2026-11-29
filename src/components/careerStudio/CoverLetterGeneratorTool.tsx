@@ -728,6 +728,7 @@ export const CoverLetterGeneratorTool: React.FC<CoverLetterGeneratorToolProps> =
 
             <CoverLetterPreviewSheet
               letter={letter}
+              templateId={cvData.theme}
               photoDataUrl={cvData.photoDataUrl}
               photoFrame={cvData.photoFrame}
               showPhoto={input.showPhotoInHeader}

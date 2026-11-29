@@ -364,6 +364,7 @@ export interface FirestoreUserDocumentData {
   allowLearningCenter?: boolean;
   allowExamCenter?: boolean;
   allowGrammarVocab?: boolean;
+  allowCareerStudio?: boolean;
   notes?: string;
   progressMap?: Record<string, ExerciseProgress>;
   writingDrafts?: Record<string, { exerciseId: string; text: string; updatedAt: string }>;
@@ -551,6 +552,9 @@ export function toUserProfile(docData: FirestoreUserDocumentData): UserProfile {
   const allowGrammarVocab: boolean = isDozent
     ? true
     : docData.allowGrammarVocab === true && normalizedStatus === 'active';
+  const allowCareerStudio: boolean = isDozent
+    ? true
+    : docData.allowCareerStudio === true && normalizedStatus === 'active';
   const vipStatus: VipStatus = isDozent
     ? 'approved'
     : docData.vipStatus === 'pending' ||
@@ -590,6 +594,7 @@ export function toUserProfile(docData: FirestoreUserDocumentData): UserProfile {
     allowLearningCenter,
     allowExamCenter,
     allowGrammarVocab,
+    allowCareerStudio,
     vipStatus,
     isApproved:
       typeof docData.isApproved === 'boolean'
@@ -671,6 +676,7 @@ export function toStudentSummary(docData: FirestoreUserDocumentData): StudentSum
     allowLearningCenter: record.allowLearningCenter,
     allowExamCenter: record.allowExamCenter,
     allowGrammarVocab: record.allowGrammarVocab,
+    allowCareerStudio: record.allowCareerStudio,
     isApproved: record.isApproved,
     approvalNotificationUnread: record.approvalNotificationUnread,
     approvedAt: record.approvedAt,

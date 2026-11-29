@@ -23,10 +23,12 @@ import {
 import {
   CV_GOAL_META,
   CV_SKILL_PRESETS,
-  CV_THEME_META,
+  CV_TEMPLATE_META,
+  CV_TEMPLATE_ORDER,
   createDefaultCvData,
   createEmptyCvData,
   createEntryId,
+  normalizeCvTemplateId,
 } from '../../utils/careerStudioEngine';
 import { ApplicantPhotoUploader } from './ApplicantPhotoUploader';
 import { CvPreviewSheet } from './CvPreviewSheet';
@@ -883,13 +885,13 @@ export const CvGeneratorTool: React.FC<CvGeneratorToolProps> = ({
                   )}
                 </div>
 
-                {/* 2 Selectable Color Themes */}
+                {/* 5 Selectable Design Templates */}
                 <div className="space-y-2.5 pt-2 border-t border-slate-100">
-                  <span className={labelClass}>Farbdesign für Ihren Lebenslauf wählen</span>
+                  <span className={labelClass}>Design-Vorlage für Lebenslauf &amp; Motivationsschreiben wählen</span>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {(Object.keys(CV_THEME_META) as CvThemeId[]).map((themeKey) => {
-                      const t = CV_THEME_META[themeKey];
-                      const active = cvData.theme === themeKey;
+                    {CV_TEMPLATE_ORDER.map((themeKey: CvThemeId) => {
+                      const t = CV_TEMPLATE_META[themeKey];
+                      const active = normalizeCvTemplateId(cvData.theme) === themeKey;
                       return (
                         <button
                           key={themeKey}
@@ -903,23 +905,23 @@ export const CvGeneratorTool: React.FC<CvGeneratorToolProps> = ({
                           }`}
                         >
                           <div className="flex items-center justify-between gap-2 mb-1.5">
-                            <div className="flex items-center gap-2">
+                            <div className="flex items-center gap-2 min-w-0">
                               <span
-                                className="w-4 h-4 rounded-sm border border-black/10"
+                                className="w-3.5 h-3.5 rounded-sm border border-black/10 shrink-0"
                                 style={{ backgroundColor: t.primaryHex }}
                                 aria-hidden="true"
                               />
                               <span
-                                className="w-4 h-4 rounded-sm border border-black/10"
-                                style={{ backgroundColor: t.accentHex }}
+                                className="w-3.5 h-3.5 rounded-sm border border-black/10 shrink-0"
+                                style={{ backgroundColor: t.secondaryHex }}
                                 aria-hidden="true"
                               />
-                              <span className="text-xs font-bold text-slate-900">
+                              <span className="text-xs font-bold text-slate-900 truncate">
                                 {t.label}
                               </span>
                             </div>
                             {active && (
-                              <Check className="w-4 h-4 text-[#0B1426]" aria-hidden="true" />
+                              <Check className="w-4 h-4 text-[#0B1426] shrink-0" aria-hidden="true" />
                             )}
                           </div>
                           <p className="text-[11px] text-slate-500 leading-snug">
@@ -995,32 +997,28 @@ export const CvGeneratorTool: React.FC<CvGeneratorToolProps> = ({
               Live-Vorschau · DIN A4
             </span>
 
-            {/* Quick Theme Toggle right above preview */}
-            <div className="inline-flex items-center rounded-lg border border-slate-200 bg-white p-0.5 text-[11px] font-semibold">
-              <button
-                type="button"
-                aria-pressed={cvData.theme === 'classic-navy'}
-                onClick={() => updateField('theme', 'classic-navy')}
-                className={`rounded-md px-2.5 py-1 cursor-pointer ${
-                  cvData.theme === 'classic-navy'
-                    ? 'bg-[#142648] text-white'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                Klassisch Dunkelblau
-              </button>
-              <button
-                type="button"
-                aria-pressed={cvData.theme === 'modern-anthracite-green'}
-                onClick={() => updateField('theme', 'modern-anthracite-green')}
-                className={`rounded-md px-2.5 py-1 cursor-pointer ${
-                  cvData.theme === 'modern-anthracite-green'
-                    ? 'bg-[#0F766E] text-white'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                Modern Anthrazit/Grün
-              </button>
+            {/* Active Template Pill right above preview */}
+            <div className="flex flex-wrap items-center gap-1 rounded-lg border border-slate-200 bg-white p-0.5 text-[11px] font-semibold">
+              {CV_TEMPLATE_ORDER.map((tplId) => {
+                const tpl = CV_TEMPLATE_META[tplId];
+                const active = normalizeCvTemplateId(cvData.theme) === tplId;
+                return (
+                  <button
+                    key={tplId}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => updateField('theme', tplId)}
+                    className={`rounded-md px-2 py-1 transition-colors cursor-pointer ${
+                      active
+                        ? 'text-white'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                    style={active ? { backgroundColor: tpl.primaryHex } : undefined}
+                  >
+                    {tpl.shortName}
+                  </button>
+                );
+              })}
             </div>
           </div>
 

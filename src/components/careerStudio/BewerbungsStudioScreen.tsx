@@ -7,17 +7,21 @@ import {
   LayoutGrid,
 } from 'lucide-react';
 import {
+  CareerPresetId,
   CareerStudioView,
   CoverLetterInput,
   CvData,
+  CvTemplateId,
   Din5008LetterData,
 } from '../../types/careerStudio';
 import {
+  applyCareerPresetToWorkspace,
   buildDin5008CoverLetter,
   createDefaultCoverLetterInput,
   createDefaultCvData,
   loadCoverLetterDraft,
   loadCvDraft,
+  normalizeCvTemplateId,
   saveCoverLetterDraft,
   saveCvDraft,
 } from '../../utils/careerStudioEngine';
@@ -26,6 +30,7 @@ import { CoverLetterGeneratorTool } from './CoverLetterGeneratorTool';
 import { CoverLetterPreviewSheet } from './CoverLetterPreviewSheet';
 import { CvGeneratorTool } from './CvGeneratorTool';
 import { CvPreviewSheet } from './CvPreviewSheet';
+import { TemplateAndPresetBar } from './TemplateAndPresetBar';
 
 interface BewerbungsStudioScreenProps {
   onBackHome: () => void;
@@ -42,6 +47,8 @@ export const BewerbungsStudioScreen: React.FC<BewerbungsStudioScreenProps> = ({
 }) => {
   const [activeView, setActiveView] = useState<CareerStudioView>(initialView);
   const [printTarget, setPrintTarget] = useState<ActivePrintDocument>('cv');
+  const [activePresetId, setActivePresetId] = useState<CareerPresetId | null>(null);
+  const [presetNotice, setPresetNotice] = useState<string | null>(null);
 
   const [cvData, setCvData] = useState<CvData>(() =>
     loadCvDraft(createDefaultCvData(prefill))
@@ -55,7 +62,9 @@ export const BewerbungsStudioScreen: React.FC<BewerbungsStudioScreenProps> = ({
     buildDin5008CoverLetter(loadCoverLetterDraft(createDefaultCoverLetterInput(prefill)))
   );
 
-  // Sync external initialView updates (e.g., when opened directly into 'cv' or 'cover-letter')
+  const activeTemplate: CvTemplateId = normalizeCvTemplateId(cvData.theme);
+
+  // Sync external initialView updates
   useEffect(() => {
     setActiveView(initialView);
   }, [initialView]);
@@ -84,6 +93,28 @@ export const BewerbungsStudioScreen: React.FC<BewerbungsStudioScreenProps> = ({
         window.print();
       });
     });
+  };
+
+  const handleSelectTemplate = (templateId: CvTemplateId) => {
+    setCvData((prev) => ({
+      ...prev,
+      theme: templateId,
+    }));
+  };
+
+  const handleLoadProfessionPreset = (presetId: CareerPresetId) => {
+    const applied = applyCareerPresetToWorkspace(presetId, cvData, coverInput);
+    if (!applied) return;
+    setCvData(applied.cv);
+    setCoverInput(applied.coverInput);
+    setCoverLetter(applied.letter);
+    setActivePresetId(presetId);
+    setPresetNotice(
+      `„${applied.presetLabel}“ wurde mit 1 Klick in Lebenslauf & Motivationsschreiben geladen. Alle Felder sind sofort bearbeitbar!`
+    );
+    if (activeView === 'home') {
+      setActiveView('cv');
+    }
   };
 
   return (
@@ -174,7 +205,16 @@ export const BewerbungsStudioScreen: React.FC<BewerbungsStudioScreenProps> = ({
         </header>
 
         {/* Studio Main Content */}
-        <main className="mx-auto max-w-7xl px-4 sm:px-6 py-6 sm:py-8">
+        <main className="mx-auto max-w-7xl px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+          {/* Unified 5-Template Picker + 1-Click Profession Preset Loader */}
+          <TemplateAndPresetBar
+            activeTemplate={activeTemplate}
+            onSelectTemplate={handleSelectTemplate}
+            activePresetId={activePresetId}
+            onLoadPreset={handleLoadProfessionPreset}
+            presetNotice={presetNotice}
+          />
+
           {activeView === 'home' && (
             <CareerStudioHeroSection
               onSelectCv={() => setActiveView('cv')}
@@ -218,6 +258,7 @@ export const BewerbungsStudioScreen: React.FC<BewerbungsStudioScreenProps> = ({
         ) : (
           <CoverLetterPreviewSheet
             letter={coverLetter}
+            templateId={activeTemplate}
             photoDataUrl={cvData.photoDataUrl}
             photoFrame={cvData.photoFrame}
             showPhoto={coverInput.showPhotoInHeader}

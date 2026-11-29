@@ -87,6 +87,7 @@ import { AdminVideoStudioPanel } from './admin/AdminVideoStudioPanel';
 import { AdminDictationPanel } from './admin/AdminDictationPanel';
 import { AdminVipPanel } from './admin/AdminVipPanel';
 import { AdminGrammarVocabAccessCard } from './admin/AdminGrammarVocabAccessCard';
+import { AdminCareerStudioAccessCard } from './admin/AdminCareerStudioAccessCard';
 import { LiveMonitoringDashboard } from './admin/LiveMonitoringDashboard';
 
 export type AdminFolderTab =
@@ -108,6 +109,7 @@ interface AdminFolderScreenProps {
   adminPhotoURL?: string;
   initialTab?: AdminFolderTab;
   onOpenGrammarVocab?: () => void;
+  onOpenCareerStudio?: () => void;
   onBackHome: () => void;
   onLogout: () => void;
 }
@@ -121,6 +123,7 @@ export function AdminFolderScreen({
   adminPhotoURL,
   initialTab = 'students',
   onOpenGrammarVocab,
+  onOpenCareerStudio,
   onBackHome,
   onLogout,
 }: AdminFolderScreenProps) {
@@ -167,6 +170,7 @@ export function AdminFolderScreen({
   const [editAllowLearningCenter, setEditAllowLearningCenter] = useState<boolean>(false);
   const [editAllowExamCenter, setEditAllowExamCenter] = useState<boolean>(false);
   const [editAllowGrammarVocab, setEditAllowGrammarVocab] = useState<boolean>(false);
+  const [editAllowCareerStudio, setEditAllowCareerStudio] = useState<boolean>(false);
   const [editNotes, setEditNotes] = useState('');
   const [editProgress, setEditProgress] = useState<Record<string, ExerciseProgress>>({});
 
@@ -265,6 +269,7 @@ export function AdminFolderScreen({
               : student.status === 'active'
           );
           setEditAllowGrammarVocab(student.allowGrammarVocab === true && student.status === 'active');
+          setEditAllowCareerStudio(student.allowCareerStudio === true && student.status === 'active');
           setEditNotes(student.notes);
           setEditProgress(student.progressMap);
         }
@@ -340,6 +345,7 @@ export function AdminFolderScreen({
         allowLearningCenter: isActivating ? editAllowLearningCenter : false,
         allowExamCenter: isActivating ? editAllowExamCenter : false,
         allowGrammarVocab: isActivating ? editAllowGrammarVocab : false,
+        allowCareerStudio: isActivating ? editAllowCareerStudio : false,
         notes: editNotes,
         progressMap: editProgress,
       });
@@ -350,6 +356,7 @@ export function AdminFolderScreen({
         setEditAllowLearningCenter(Boolean(updated.allowLearningCenter));
         setEditAllowExamCenter(Boolean(updated.allowExamCenter));
         setEditAllowGrammarVocab(Boolean(updated.allowGrammarVocab));
+        setEditAllowCareerStudio(Boolean(updated.allowCareerStudio));
       }
       setFeedback('Teilnehmerakte, Zentren- & Sprachniveau-Freigaben in Firestore gespeichert.');
       await loadList();
@@ -386,7 +393,7 @@ export function AdminFolderScreen({
         allowedLevels: resolvedLevels,
         allowLearningCenter: allowCenters,
         allowExamCenter: allowCenters,
-        ...(nextStatus !== 'active' ? { allowGrammarVocab: false } : {}),
+        ...(nextStatus !== 'active' ? { allowGrammarVocab: false, allowCareerStudio: false } : {}),
       });
       if (updated && detail?.id === studentId) {
         setDetail(updated);
@@ -395,6 +402,7 @@ export function AdminFolderScreen({
         setEditAllowLearningCenter(Boolean(updated.allowLearningCenter));
         setEditAllowExamCenter(Boolean(updated.allowExamCenter));
         setEditAllowGrammarVocab(Boolean(updated.allowGrammarVocab));
+        setEditAllowCareerStudio(Boolean(updated.allowCareerStudio));
       }
       setFeedback(
         nextStatus === 'active'
@@ -1081,6 +1089,7 @@ export function AdminFolderScreen({
           {activeTab === 'students' ? (
             <div className="space-y-4 p-6 pt-4">
               <AdminGrammarVocabAccessCard onOpenGrammarVocabPreview={onOpenGrammarVocab} />
+              <AdminCareerStudioAccessCard onOpenCareerStudioPreview={onOpenCareerStudio} />
 
               <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                 <div className="flex flex-wrap items-center gap-2">
@@ -1672,6 +1681,7 @@ export function AdminFolderScreen({
                                   s.allowLearningCenter !== false ? 'Lernz.' : null,
                                   s.allowExamCenter !== false ? 'Prüfungsz.' : null,
                                   s.allowGrammarVocab === true ? 'Grammatik/Wortsch.' : null,
+                                  s.allowCareerStudio === true ? 'Bewerbungs-Studio' : null,
                                   s.allowedLevels && s.allowedLevels.length > 0
                                     ? s.allowedLevels.join(',')
                                     : null,
@@ -2019,6 +2029,30 @@ export function AdminFolderScreen({
                             {editAllowGrammarVocab ? 'Ja (Frei)' : 'Nein (Gesperrt)'}
                           </span>
                         </button>
+
+                        <button
+                          type="button"
+                          data-testid="admin-toggle-career-studio"
+                          aria-pressed={editAllowCareerStudio}
+                          onClick={() => setEditAllowCareerStudio((prev) => !prev)}
+                          className={`flex items-center justify-between gap-2 rounded-lg border px-3 py-2.5 text-xs font-bold transition-colors ${
+                            editAllowCareerStudio
+                              ? 'border-emerald-600 bg-emerald-600 text-white shadow-xs'
+                              : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'
+                          }`}
+                        >
+                          <span className="inline-flex items-center gap-2 text-left">
+                            {editAllowCareerStudio ? (
+                              <Unlock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                            ) : (
+                              <Lock className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
+                            )}
+                            <span>Bewerbungs-Studio freigegeben</span>
+                          </span>
+                          <span className="text-[11px] opacity-90 shrink-0">
+                            {editAllowCareerStudio ? 'Ja (Frei)' : 'Nein (Gesperrt)'}
+                          </span>
+                        </button>
                       </div>
                     </div>
 
@@ -2039,6 +2073,7 @@ export function AdminFolderScreen({
                             setEditAllowLearningCenter(true);
                             setEditAllowExamCenter(true);
                             setEditAllowGrammarVocab(true);
+                            setEditAllowCareerStudio(true);
                           }}
                           className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-800 hover:bg-emerald-100"
                         >
@@ -2052,6 +2087,7 @@ export function AdminFolderScreen({
                             setEditAllowLearningCenter(false);
                             setEditAllowExamCenter(false);
                             setEditAllowGrammarVocab(false);
+                            setEditAllowCareerStudio(false);
                           }}
                           className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-100"
                         >

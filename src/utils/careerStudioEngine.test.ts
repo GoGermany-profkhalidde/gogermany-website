@@ -1,17 +1,23 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  CV_TEMPLATE_META,
+  CV_TEMPLATE_ORDER,
   DEFAULT_PHOTO_FRAME,
+  applyCareerPresetToWorkspace,
   buildDin5008CoverLetter,
   createDefaultCoverLetterInput,
   createDefaultCvData,
+  estimateLanguageProficiencyPercent,
   formatDin5008PlainText,
   formatGermanDate,
+  normalizeCvTemplateId,
   normalizePhotoFrame,
   syncCoverLetterFromCv,
   validateCoverLetterInput,
   validateCvPhotoFile,
 } from './careerStudioEngine';
+import { CAREER_PROFESSION_PRESETS } from '../data/careerStudioPresets';
 
 test('validateCvPhotoFile accepts valid JPEG, PNG, and WebP up to 4 MB', () => {
   assert.equal(validateCvPhotoFile({ type: 'image/jpeg', size: 250_000 }).valid, true);
@@ -30,12 +36,68 @@ test('createDefaultCvData provides structured German CV defaults and realistic l
   const cv = createDefaultCvData({ fullName: 'Amina Bennani', email: 'amina@example.com' });
   assert.equal(cv.fullName, 'Amina Bennani');
   assert.equal(cv.email, 'amina@example.com');
-  assert.equal(cv.theme, 'classic-navy');
+  assert.equal(cv.theme, 'berlin-modern');
   assert.ok(cv.education.length >= 2);
   assert.ok(cv.experience.length >= 2);
   assert.ok(cv.languages.some((l) => /arabisch/i.test(l.language)));
   assert.ok(cv.languages.some((l) => /deutsch/i.test(l.language)));
   assert.ok(cv.languages.some((l) => /französisch/i.test(l.language)));
+});
+
+test('all 5 modern design templates exist and legacy theme IDs normalize cleanly', () => {
+  assert.equal(CV_TEMPLATE_ORDER.length, 5);
+  assert.deepEqual(CV_TEMPLATE_ORDER, [
+    'berlin-modern',
+    'muenchen-klassik',
+    'frankfurt-executive',
+    'hamburg-kreativ',
+    'kompakt-einseiter',
+  ]);
+  for (const id of CV_TEMPLATE_ORDER) {
+    assert.ok(CV_TEMPLATE_META[id].label.startsWith('Vorlage '));
+  }
+  assert.equal(normalizeCvTemplateId('classic-navy'), 'berlin-modern');
+  assert.equal(normalizeCvTemplateId('modern-anthracite-green'), 'frankfurt-executive');
+  assert.equal(normalizeCvTemplateId('hamburg-kreativ'), 'hamburg-kreativ');
+  assert.equal(normalizeCvTemplateId('unknown'), 'berlin-modern');
+});
+
+test('estimateLanguageProficiencyPercent maps CEFR A1-C2 and Muttersprache monotonically', () => {
+  const a1 = estimateLanguageProficiencyPercent('Grundkenntnisse (A1)');
+  const a2 = estimateLanguageProficiencyPercent('A2');
+  const b1 = estimateLanguageProficiencyPercent('telc B1');
+  const b2 = estimateLanguageProficiencyPercent('telc Deutsch B2');
+  const c1 = estimateLanguageProficiencyPercent('Fließend (C1)');
+  const c2 = estimateLanguageProficiencyPercent('C2');
+  const native = estimateLanguageProficiencyPercent('Muttersprache');
+
+  assert.ok(a1 < a2 && a2 < b1 && b1 < b2 && b2 < c1 && c1 < c2 && c2 < native);
+  assert.equal(native, 100);
+});
+
+test('all 5 profession presets populate CV + matching Cover Letter while preserving uploaded photo and chosen template', () => {
+  assert.equal(CAREER_PROFESSION_PRESETS.length, 5);
+  const currentCv = createDefaultCvData();
+  currentCv.photoDataUrl = 'data:image/png;base64,TEST_PHOTO';
+  currentCv.photoFrame = { shape: 'modern-round', zoom: 1.25, offsetX: 48, offsetY: 35 };
+  currentCv.theme = 'frankfurt-executive';
+
+  const currentCover = createDefaultCoverLetterInput();
+  currentCover.showPhotoInHeader = true;
+
+  for (const preset of CAREER_PROFESSION_PRESETS) {
+    const applied = applyCareerPresetToWorkspace(preset.id, currentCv, currentCover, new Date(2026, 4, 10));
+    assert.ok(applied);
+    assert.equal(applied.cv.photoDataUrl, 'data:image/png;base64,TEST_PHOTO');
+    assert.equal(applied.cv.theme, 'frankfurt-executive');
+    assert.equal(applied.cv.photoFrame.shape, 'modern-round');
+    assert.equal(applied.coverInput.showPhotoInHeader, true);
+    assert.ok(applied.cv.education.length >= 2);
+    assert.ok(applied.cv.experience.length >= 2);
+    assert.ok(applied.cv.languages.length >= 3);
+    assert.ok(applied.letter.bodyText.length > 200);
+    assert.equal(applied.letter.senderName, applied.cv.fullName);
+  }
 });
 
 test('validateCoverLetterInput requires applicant name, target role, and organization', () => {
@@ -48,7 +110,7 @@ test('validateCoverLetterInput requires applicant name, target role, and organiz
 
 test('buildDin5008CoverLetter generates complete DIN-5008 Ausbildung letter with personalized details', () => {
   const input = createDefaultCoverLetterInput();
-  const fixedDate = new Date(2026, 2, 15); // 15.03.2026
+  const fixedDate = new Date(2026, 2, 15);
   const letter = buildDin5008CoverLetter(
     {
       ...input,
@@ -134,4 +196,3 @@ test('normalizePhotoFrame clamps zoom/offsets and defaults shape safely', () => 
   assert.equal(createDefaultCvData().photoFrame.shape, 'classic-rect');
   assert.equal(createDefaultCoverLetterInput().showPhotoInHeader, true);
 });
-

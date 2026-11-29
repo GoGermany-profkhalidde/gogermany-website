@@ -1,13 +1,16 @@
 import {
+  CareerPresetId,
   CoverLetterInput,
   CoverLetterType,
   CvData,
   CvGoalType,
   CvPhotoFrame,
+  CvTemplateId,
   CvThemeId,
   Din5008LetterData,
   PhotoValidationResult,
 } from '../types/careerStudio';
+import { getCareerProfessionPreset } from '../data/careerStudioPresets';
 
 export const CV_DRAFT_STORAGE_KEY = 'gogermany_career_studio_cv_v1';
 export const COVER_LETTER_DRAFT_STORAGE_KEY = 'gogermany_career_studio_letter_v1';
@@ -47,34 +50,131 @@ export const CV_GOAL_META: Record<
   },
 };
 
-export const CV_THEME_META: Record<
-  CvThemeId,
-  {
-    label: string;
-    description: string;
-    primaryHex: string;
-    accentHex: string;
-    softBgHex: string;
-    borderHex: string;
-  }
-> = {
-  'classic-navy': {
-    label: 'Klassisch Dunkelblau',
-    description: 'Zeitlos, seriös & ideal für Kliniken, Behörden, Banken und Hochschulen',
-    primaryHex: '#142648',
-    accentHex: '#1E3A8A',
-    softBgHex: '#F1F5F9',
+export interface CvTemplateMeta {
+  id: CvTemplateId;
+  numberLabel: string;
+  shortName: string;
+  label: string;
+  badge: string;
+  description: string;
+  primaryHex: string;
+  accentHex: string;
+  secondaryHex: string;
+  softBgHex: string;
+  borderHex: string;
+  prefersRoundPhoto?: boolean;
+}
+
+export const CV_TEMPLATE_ORDER: CvTemplateId[] = [
+  'berlin-modern',
+  'muenchen-klassik',
+  'frankfurt-executive',
+  'hamburg-kreativ',
+  'kompakt-einseiter',
+];
+
+export const CV_TEMPLATE_META: Record<CvTemplateId, CvTemplateMeta> = {
+  'berlin-modern': {
+    id: 'berlin-modern',
+    numberLabel: 'Vorlage 1',
+    shortName: 'Berlin Modern',
+    label: 'Vorlage 1: Berlin Modern (Zweispaltig)',
+    badge: 'Zweispaltig',
+    description:
+      'Elegante dunkelblaue Seitenleiste links (Foto, Kontakt, Sprachen & Kompetenzen) und klare Zeitachse rechts.',
+    primaryHex: '#132444',
+    accentHex: '#2563EB',
+    secondaryHex: '#FBBF24',
+    softBgHex: '#EFF6FF',
+    borderHex: '#BFDBFE',
+  },
+  'muenchen-klassik': {
+    id: 'muenchen-klassik',
+    numberLabel: 'Vorlage 2',
+    shortName: 'München Klassik',
+    label: 'Vorlage 2: München Klassik (Zeitlos & Seriös)',
+    badge: 'Zeitlos & Seriös',
+    description:
+      'Klassisches deutsches DIN-A4-Layout mit feinen Trennlinien, Foto oben rechts & edler Anthrazit-Typografie (Banken, Kliniken, Pflege).',
+    primaryHex: '#1F2937',
+    accentHex: '#4B5563',
+    secondaryHex: '#9CA3AF',
+    softBgHex: '#F9FAFB',
+    borderHex: '#D1D5DB',
+  },
+  'frankfurt-executive': {
+    id: 'frankfurt-executive',
+    numberLabel: 'Vorlage 3',
+    shortName: 'Frankfurt Executive',
+    label: 'Vorlage 3: Frankfurt Executive (Smaragdgrün & Gold-Akzent)',
+    badge: 'Smaragd & Gold',
+    description:
+      'Moderne obere Kopfleiste mit integriertem Bewerbungsfoto, klar gegliederten Sektionen und Smaragdgrün-Gold-Akzenten.',
+    primaryHex: '#064E3B',
+    accentHex: '#0F766E',
+    secondaryHex: '#D97706',
+    softBgHex: '#ECFDF5',
+    borderHex: '#A7F3D0',
+  },
+  'hamburg-kreativ': {
+    id: 'hamburg-kreativ',
+    numberLabel: 'Vorlage 4',
+    shortName: 'Hamburg Kreativ',
+    label: 'Vorlage 4: Hamburg Kreativ (Minimalistisch & Frisch)',
+    badge: 'Minimalistisch',
+    description:
+      'Luftiges Design mit sanftem Hellblau/Petrol, rundem Fotokreis und visuellen Sprachniveau-Balken (A1–C2).',
+    primaryHex: '#0E7490',
+    accentHex: '#0284C7',
+    secondaryHex: '#38BDF8',
+    softBgHex: '#F0F9FF',
+    borderHex: '#BAE6FD',
+    prefersRoundPhoto: true,
+  },
+  'kompakt-einseiter': {
+    id: 'kompakt-einseiter',
+    numberLabel: 'Vorlage 5',
+    shortName: 'Kompakt 1-Seiter',
+    label: 'Vorlage 5: Kompakt 1-Seiter (Ausbildung & Praktikum)',
+    badge: '1 DIN-A4-Seite',
+    description:
+      'Platzsparendes, übersichtliches Ein-Seiten-Layout für internationale Bewerber (Zeugnisse, Sprachzertifikate & Praktika kompakt).',
+    primaryHex: '#1E293B',
+    accentHex: '#B91C1C',
+    secondaryHex: '#F59E0B',
+    softBgHex: '#F8FAFC',
     borderHex: '#CBD5E1',
   },
-  'modern-anthracite-green': {
-    label: 'Modern Anthrazit/Grün',
-    description: 'Frisch, klar strukturiert & beliebt bei Pflege, Technik, Hotellerie & IT',
-    primaryHex: '#1F2937',
-    accentHex: '#0F766E',
-    softBgHex: '#F0FDFA',
-    borderHex: '#99F6E4',
-  },
 };
+
+export const CV_THEME_META = CV_TEMPLATE_META;
+
+export function normalizeCvTemplateId(raw: unknown): CvTemplateId {
+  if (typeof raw === 'string') {
+    if (CV_TEMPLATE_ORDER.includes(raw as CvTemplateId)) {
+      return raw as CvTemplateId;
+    }
+    if (raw === 'classic-navy') return 'berlin-modern';
+    if (raw === 'modern-anthracite-green') return 'frankfurt-executive';
+  }
+  return 'berlin-modern';
+}
+
+/**
+ * Maps a German language level description (A1–C2, Muttersprache, Fließend, etc.)
+ * to a clean visual progress bar percentage (25% .. 100%) for Vorlage 4 (Hamburg Kreativ).
+ */
+export function estimateLanguageProficiencyPercent(levelText: string): number {
+  const s = (levelText || '').toLowerCase();
+  if (/muttersprache|native|erstsprache/.test(s)) return 100;
+  if (/\bc2\b|verhandlungssicher|annähernd muttersprachlich/.test(s)) return 96;
+  if (/\bc1\b|fließend|sehr gut/.test(s)) return 86;
+  if (/\bb2\+|\bb2\b|gute kenntnisse/.test(s)) return 74;
+  if (/\bb1\b|fortgeschritten|konversationssicher/.test(s)) return 60;
+  if (/\ba2\b|basis|erweiterte grundkenntnisse/.test(s)) return 44;
+  if (/\ba1\b|grundkenntnisse|anfänger/.test(s)) return 30;
+  return 68;
+}
 
 export const COVER_LETTER_TYPE_META: Record<
   CoverLetterType,
@@ -297,7 +397,7 @@ export function createDefaultCvData(prefill?: { fullName?: string; email?: strin
       'Belastbarkeit & Schichtbereitschaft',
     ],
     signatureCity: 'Casablanca',
-    theme: 'classic-navy',
+    theme: 'berlin-modern',
   };
 }
 
@@ -342,7 +442,7 @@ export function createEmptyCvData(prefill?: { fullName?: string; email?: string 
     ],
     skills: ['MS Office', 'Teamfähigkeit & Zuverlässigkeit'],
     signatureCity: '',
-    theme: 'classic-navy',
+    theme: 'berlin-modern',
   };
 }
 
@@ -607,14 +707,56 @@ export function loadCvDraft(fallback: CvData): CvData {
       experience: Array.isArray(parsed.experience) ? parsed.experience : fallback.experience,
       languages: Array.isArray(parsed.languages) ? parsed.languages : fallback.languages,
       skills: Array.isArray(parsed.skills) ? parsed.skills : fallback.skills,
-      theme:
-        parsed.theme === 'classic-navy' || parsed.theme === 'modern-anthracite-green'
-          ? parsed.theme
-          : fallback.theme,
+      theme: normalizeCvTemplateId(parsed.theme),
     };
   } catch {
     return fallback;
   }
+}
+
+/**
+ * Loads one of the 5 complete German profession presets into BOTH the CV and
+ * the matching DIN-5008 Motivationsschreiben while preserving any uploaded photo,
+ * crop settings, and active design template.
+ */
+export function applyCareerPresetToWorkspace(
+  presetId: CareerPresetId,
+  currentCv: CvData,
+  currentCoverInput: CoverLetterInput,
+  now: Date = new Date()
+): {
+  cv: CvData;
+  coverInput: CoverLetterInput;
+  letter: Din5008LetterData;
+  presetLabel: string;
+} | null {
+  const preset = getCareerProfessionPreset(presetId);
+  if (!preset) return null;
+
+  const nextCv: CvData = {
+    ...preset.cv,
+    education: preset.cv.education.map((e) => ({ ...e })),
+    experience: preset.cv.experience.map((e) => ({ ...e })),
+    languages: preset.cv.languages.map((l) => ({ ...l })),
+    skills: [...preset.cv.skills],
+    photoDataUrl: currentCv.photoDataUrl,
+    photoFrame: normalizePhotoFrame(currentCv.photoFrame),
+    theme: normalizeCvTemplateId(currentCv.theme),
+  };
+
+  const nextCoverInput: CoverLetterInput = {
+    ...preset.coverLetter,
+    showPhotoInHeader: currentCoverInput.showPhotoInHeader,
+  };
+
+  const nextLetter = buildDin5008CoverLetter(nextCoverInput, now);
+
+  return {
+    cv: nextCv,
+    coverInput: nextCoverInput,
+    letter: nextLetter,
+    presetLabel: preset.label,
+  };
 }
 
 export function saveCvDraft(data: CvData): void {

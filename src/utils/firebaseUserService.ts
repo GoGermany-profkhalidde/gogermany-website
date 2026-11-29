@@ -180,6 +180,7 @@ export async function authenticateFirestoreUserWithApproval(
       allowLearningCenter: false,
       allowExamCenter: false,
       allowGrammarVocab: false,
+      allowCareerStudio: false,
       isApproved: false,
       approvalNotificationUnread: false,
       createdAt: serverTimestamp(),
@@ -224,6 +225,7 @@ export async function authenticateFirestoreUserWithApproval(
       allowLearningCenter: true,
       allowExamCenter: true,
       allowGrammarVocab: true,
+      allowCareerStudio: true,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
       lastLoginAt: serverTimestamp(),
@@ -536,6 +538,7 @@ export async function updateFirestoreStudentByDozent(
     allowLearningCenter?: boolean;
     allowExamCenter?: boolean;
     allowGrammarVocab?: boolean;
+    allowCareerStudio?: boolean;
     vipStatus?: VipStatus;
     notes?: string;
     progressMap?: Record<string, ExerciseProgress>;
@@ -598,6 +601,9 @@ export async function updateFirestoreStudentByDozent(
   if (typeof patch.allowGrammarVocab === 'boolean') {
     updatePayload.allowGrammarVocab = patch.allowGrammarVocab;
   }
+  if (typeof patch.allowCareerStudio === 'boolean') {
+    updatePayload.allowCareerStudio = patch.allowCareerStudio;
+  }
   if (patch.vipStatus) {
     updatePayload.vipStatus = patch.vipStatus;
   }
@@ -631,6 +637,7 @@ export async function softDeleteFirestoreStudentByDozent(uid: string): Promise<S
     allowLearningCenter: false,
     allowExamCenter: false,
     allowGrammarVocab: false,
+    allowCareerStudio: false,
   });
 }
 
@@ -647,6 +654,7 @@ export async function restoreFirestoreStudentToPendingByDozent(
     allowLearningCenter: false,
     allowExamCenter: false,
     allowGrammarVocab: false,
+    allowCareerStudio: false,
   });
 }
 
@@ -677,6 +685,7 @@ export async function restoreHardDeletedStudentToPendingByDozent(
         allowLearningCenter: false,
         allowExamCenter: false,
         allowGrammarVocab: false,
+        allowCareerStudio: false,
         isApproved: false,
         approvalNotificationUnread: false,
         updatedAt: serverTimestamp(),
@@ -698,6 +707,7 @@ export async function restoreHardDeletedStudentToPendingByDozent(
     allowLearningCenter: false,
     allowExamCenter: false,
     allowGrammarVocab: false,
+    allowCareerStudio: false,
     isApproved: false,
     approvalNotificationUnread: false,
     createdAt: serverTimestamp(),
