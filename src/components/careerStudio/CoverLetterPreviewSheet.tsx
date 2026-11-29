@@ -1,13 +1,20 @@
 import React from 'react';
-import { Din5008LetterData } from '../../types/careerStudio';
+import { CvPhotoFrame, Din5008LetterData } from '../../types/careerStudio';
+import { DEFAULT_PHOTO_FRAME } from '../../utils/careerStudioEngine';
 
 interface CoverLetterPreviewSheetProps {
   letter: Din5008LetterData;
+  photoDataUrl?: string | null;
+  photoFrame?: CvPhotoFrame;
+  showPhoto?: boolean;
   forPrint?: boolean;
 }
 
 export const CoverLetterPreviewSheet: React.FC<CoverLetterPreviewSheetProps> = ({
   letter,
+  photoDataUrl = null,
+  photoFrame = DEFAULT_PHOTO_FRAME,
+  showPhoto = false,
   forPrint = false,
 }) => {
   const paragraphs = letter.bodyText
@@ -26,6 +33,9 @@ export const CoverLetterPreviewSheet: React.FC<CoverLetterPreviewSheetProps> = (
     ? 'bg-white text-slate-900 w-full'
     : 'bg-white text-slate-900 w-full rounded-xl border border-slate-200 shadow-md overflow-hidden';
 
+  const shouldRenderPhoto = Boolean(showPhoto && photoDataUrl);
+  const frameShape = photoFrame?.shape === 'modern-round' ? 'modern-round' : 'classic-rect';
+
   return (
     <article
       className={containerClasses}
@@ -41,9 +51,9 @@ export const CoverLetterPreviewSheet: React.FC<CoverLetterPreviewSheetProps> = (
             : 'px-7 py-8 sm:px-10 sm:py-10 space-y-6 text-[13px] leading-[1.6] text-slate-900'
         }
       >
-        {/* Top Sender Block (Right-aligned DIN 5008 Info Block) */}
-        <header className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-4 border-b border-slate-200">
-          <div className="space-y-0.5">
+        {/* Top Sender Block + Optional Discreet Applicant Photo (Top Right) */}
+        <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
+          <div className="space-y-0.5 min-w-0">
             <p
               className="text-lg font-bold text-[#142648] leading-tight"
               style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
@@ -57,9 +67,40 @@ export const CoverLetterPreviewSheet: React.FC<CoverLetterPreviewSheetProps> = (
             ))}
           </div>
 
-          <div className="sm:text-right text-xs text-slate-600 space-y-0.5">
-            {letter.senderPhone.trim() && <p>Tel.: {letter.senderPhone.trim()}</p>}
-            {letter.senderEmail.trim() && <p>E-Mail: {letter.senderEmail.trim()}</p>}
+          <div className="flex items-center gap-4 shrink-0">
+            <div className="sm:text-right text-xs text-slate-600 space-y-0.5">
+              {letter.senderPhone.trim() && <p>Tel.: {letter.senderPhone.trim()}</p>}
+              {letter.senderEmail.trim() && <p>E-Mail: {letter.senderEmail.trim()}</p>}
+            </div>
+
+            {shouldRenderPhoto && photoDataUrl && (
+              <div
+                data-testid={
+                  forPrint ? 'cover-letter-print-photo-frame' : 'cover-letter-preview-photo-frame'
+                }
+                data-photo-shape={frameShape}
+                className={`overflow-hidden border border-slate-300 shadow-xs bg-white shrink-0 gg-print-avoid-break ${
+                  frameShape === 'modern-round'
+                    ? forPrint
+                      ? 'w-[24mm] h-[24mm] rounded-full'
+                      : 'w-[64px] h-[64px] rounded-full'
+                    : forPrint
+                      ? 'w-[24mm] h-[30.8mm] rounded-sm'
+                      : 'w-[58px] h-[74.5px] rounded-md'
+                }`}
+              >
+                <img
+                  src={photoDataUrl}
+                  alt={`Bewerbungsfoto von ${letter.senderName.trim() || 'Bewerber'}`}
+                  className="w-full h-full object-cover"
+                  style={{
+                    objectPosition: `${photoFrame?.offsetX ?? 50}% ${photoFrame?.offsetY ?? 50}%`,
+                    transform: `scale(${photoFrame?.zoom ?? 1})`,
+                    transformOrigin: `${photoFrame?.offsetX ?? 50}% ${photoFrame?.offsetY ?? 50}%`,
+                  }}
+                />
+              </div>
+            )}
           </div>
         </header>
 

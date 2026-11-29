@@ -13,6 +13,7 @@ import {
   CoverLetterInput,
   CoverLetterType,
   CvData,
+  CvPhotoFrame,
   Din5008LetterData,
 } from '../../types/careerStudio';
 import {
@@ -23,6 +24,7 @@ import {
   syncCoverLetterFromCv,
   validateCoverLetterInput,
 } from '../../utils/careerStudioEngine';
+import { ApplicantPhotoUploader } from './ApplicantPhotoUploader';
 import { CoverLetterPreviewSheet } from './CoverLetterPreviewSheet';
 
 interface CoverLetterGeneratorToolProps {
@@ -31,6 +33,8 @@ interface CoverLetterGeneratorToolProps {
   letter: Din5008LetterData;
   onLetterChange: (next: Din5008LetterData) => void;
   cvData: CvData;
+  onPhotoChange: (dataUrl: string | null) => void;
+  onPhotoFrameChange: (frame: CvPhotoFrame) => void;
   onPrintLetter: () => void;
 }
 
@@ -40,6 +44,8 @@ export const CoverLetterGeneratorTool: React.FC<CoverLetterGeneratorToolProps> =
   letter,
   onLetterChange,
   cvData,
+  onPhotoChange,
+  onPhotoFrameChange,
   onPrintLetter,
 }) => {
   const [mobilePane, setMobilePane] = useState<'form' | 'preview'>('form');
@@ -525,6 +531,35 @@ export const CoverLetterGeneratorTool: React.FC<CoverLetterGeneratorToolProps> =
                   </div>
                 </div>
               </details>
+
+              {/* Bewerbungsfoto im Motivationsschreiben / Briefkopf */}
+              <div className="space-y-3 pt-1">
+                <label
+                  htmlFor="cl-show-photo-header"
+                  className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50/80 px-3.5 py-3 cursor-pointer hover:border-slate-300 transition-colors"
+                >
+                  <input
+                    id="cl-show-photo-header"
+                    type="checkbox"
+                    checked={input.showPhotoInHeader}
+                    onChange={(e) => updateInput('showPhotoInHeader', e.target.checked)}
+                    data-testid="cover-letter-show-photo-checkbox"
+                    className="mt-0.5 h-4 w-4 rounded border-slate-300 accent-[#0F766E] cursor-pointer shrink-0"
+                  />
+                  <span className="text-xs font-semibold text-slate-800 leading-snug">
+                    Bewerbungsfoto auch im Briefkopf / Deckblatt des Motivationsschreibens anzeigen
+                  </span>
+                </label>
+
+                <ApplicantPhotoUploader
+                  compact
+                  photoDataUrl={cvData.photoDataUrl}
+                  photoFrame={cvData.photoFrame}
+                  onPhotoChange={onPhotoChange}
+                  onFrameChange={onPhotoFrameChange}
+                  title="Bewerbungsfoto für Lebenslauf & Motivationsschreiben"
+                />
+              </div>
             </div>
 
             {validationError && (
@@ -691,7 +726,12 @@ export const CoverLetterGeneratorTool: React.FC<CoverLetterGeneratorToolProps> =
               </span>
             </div>
 
-            <CoverLetterPreviewSheet letter={letter} />
+            <CoverLetterPreviewSheet
+              letter={letter}
+              photoDataUrl={cvData.photoDataUrl}
+              photoFrame={cvData.photoFrame}
+              showPhoto={input.showPhotoInHeader}
+            />
           </div>
 
           {/* Practical Tips */}

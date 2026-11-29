@@ -1,11 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  DEFAULT_PHOTO_FRAME,
   buildDin5008CoverLetter,
   createDefaultCoverLetterInput,
   createDefaultCvData,
   formatDin5008PlainText,
   formatGermanDate,
+  normalizePhotoFrame,
   syncCoverLetterFromCv,
   validateCoverLetterInput,
   validateCvPhotoFile,
@@ -122,3 +124,14 @@ test('formatDin5008PlainText outputs clean multi-block DIN-5008 text for clipboa
   assert.match(plain, /Bewerbung um einen Ausbildungsplatz als Pflegefachmann/);
   assert.match(plain, /Mit freundlichen Grüßen/);
 });
+
+test('normalizePhotoFrame clamps zoom/offsets and defaults shape safely', () => {
+  assert.deepEqual(normalizePhotoFrame(undefined), DEFAULT_PHOTO_FRAME);
+  assert.deepEqual(
+    normalizePhotoFrame({ shape: 'modern-round', zoom: 3.5, offsetX: -12, offsetY: 140 }),
+    { shape: 'modern-round', zoom: 1.8, offsetX: 0, offsetY: 100 }
+  );
+  assert.equal(createDefaultCvData().photoFrame.shape, 'classic-rect');
+  assert.equal(createDefaultCoverLetterInput().showPhotoInHeader, true);
+});
+

@@ -3,6 +3,7 @@ import {
   CoverLetterType,
   CvData,
   CvGoalType,
+  CvPhotoFrame,
   CvThemeId,
   Din5008LetterData,
   PhotoValidationResult,
@@ -166,6 +167,29 @@ export const GERMAN_LEVEL_OPTIONS: string[] = [
 const ALLOWED_PHOTO_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 const MAX_PHOTO_BYTES = 4 * 1024 * 1024; // 4 MB
 
+export const DEFAULT_PHOTO_FRAME: CvPhotoFrame = {
+  shape: 'classic-rect',
+  zoom: 1,
+  offsetX: 50,
+  offsetY: 50,
+};
+
+export function normalizePhotoFrame(raw?: Partial<CvPhotoFrame> | null): CvPhotoFrame {
+  if (!raw || typeof raw !== 'object') {
+    return { ...DEFAULT_PHOTO_FRAME };
+  }
+  const shape = raw.shape === 'modern-round' ? 'modern-round' : 'classic-rect';
+  const zoomRaw = typeof raw.zoom === 'number' && Number.isFinite(raw.zoom) ? raw.zoom : 1;
+  const xRaw = typeof raw.offsetX === 'number' && Number.isFinite(raw.offsetX) ? raw.offsetX : 50;
+  const yRaw = typeof raw.offsetY === 'number' && Number.isFinite(raw.offsetY) ? raw.offsetY : 50;
+  return {
+    shape,
+    zoom: Math.min(1.8, Math.max(1, Number(zoomRaw.toFixed(2)))),
+    offsetX: Math.min(100, Math.max(0, Math.round(xRaw))),
+    offsetY: Math.min(100, Math.max(0, Math.round(yRaw))),
+  };
+}
+
 export function validateCvPhotoFile(file: { type: string; size: number }): PhotoValidationResult {
   const mime = (file.type || '').toLowerCase().trim();
   if (!ALLOWED_PHOTO_TYPES.has(mime)) {
@@ -213,6 +237,7 @@ export function createDefaultCvData(prefill?: { fullName?: string; email?: strin
     birthPlace: 'Casablanca',
     nationality: 'Marokkanisch',
     photoDataUrl: null,
+    photoFrame: { ...DEFAULT_PHOTO_FRAME },
     education: [
       {
         id: 'edu-1',
@@ -289,6 +314,7 @@ export function createEmptyCvData(prefill?: { fullName?: string; email?: string 
     birthPlace: '',
     nationality: '',
     photoDataUrl: null,
+    photoFrame: { ...DEFAULT_PHOTO_FRAME },
     education: [
       {
         id: createEntryId('edu'),
@@ -340,6 +366,7 @@ export function createDefaultCoverLetterInput(prefill?: {
     personalMotivation:
       'Ich möchte meine soziale Stärke und Zuverlässigkeit in einer fundierten deutschen Ausbildung einbringen, Menschen professionell im Alltag unterstützen und langfristig im Gesundheitswesen in Deutschland arbeiten.',
     signatureCity: 'Casablanca',
+    showPhotoInHeader: true,
   };
 }
 
@@ -575,6 +602,7 @@ export function loadCvDraft(fallback: CvData): CvData {
     return {
       ...fallback,
       ...parsed,
+      photoFrame: normalizePhotoFrame(parsed.photoFrame),
       education: Array.isArray(parsed.education) ? parsed.education : fallback.education,
       experience: Array.isArray(parsed.experience) ? parsed.experience : fallback.experience,
       languages: Array.isArray(parsed.languages) ? parsed.languages : fallback.languages,
@@ -608,6 +636,10 @@ export function loadCoverLetterDraft(fallback: CoverLetterInput): CoverLetterInp
     return {
       ...fallback,
       ...parsed,
+      showPhotoInHeader:
+        typeof parsed.showPhotoInHeader === 'boolean'
+          ? parsed.showPhotoInHeader
+          : fallback.showPhotoInHeader,
       applicationType:
         parsed.applicationType === 'ausbildung' ||
         parsed.applicationType === 'studium' ||

@@ -3,8 +3,10 @@ import {
   ArrowRight,
   Bell,
   BookOpen,
+  Briefcase,
   Compass,
   Crown,
+  FileText,
   FolderLock,
   Globe,
   GraduationCap,
@@ -395,60 +397,119 @@ export function WelcomeScreen({
         </header>
 
         <main className="py-8 sm:py-9 space-y-12">
-          {/* 2. Klarer, ruhiger Hero-Bereich mit Prof. Khalid Porträt & genau 3 Hauptwegen */}
+          {/* 2. Klarer, ruhiger Hero-Bereich mit Prof. Khalid Porträt, Top-Right Bewerbungs-Studio-Karte & genau 3 Hauptwegen */}
           <section
             aria-label="Willkommen bei GoGermany"
             data-testid="hero-section"
             className="mx-auto max-w-5xl px-4 sm:px-6"
           >
-            <div className="mx-auto max-w-3xl text-center space-y-3.5">
-              <div className="flex justify-center">
-                <img
-                  src={LOGO_SRC}
-                  alt="GoGermany – Deutsch lernen mit Prof. Khalid"
-                  className="h-20 w-20 sm:h-24 sm:w-24 rounded-full object-cover ring-2 ring-[#FBBF24] shadow-[0_0_28px_rgba(251,191,36,0.24)]"
+            <div className="grid grid-cols-1 items-center gap-6 lg:grid-cols-12 lg:gap-8">
+              {/* Willkommens-Header (Portrait + Titel + Zielhinweis) */}
+              <div className="text-center lg:col-span-7 lg:text-left space-y-3.5">
+                <div className="flex flex-col items-center gap-4 lg:flex-row lg:items-center">
+                  <img
+                    src={LOGO_SRC}
+                    alt="GoGermany – Deutsch lernen mit Prof. Khalid"
+                    className="h-20 w-20 sm:h-24 sm:w-24 shrink-0 rounded-full object-cover ring-2 ring-[#FBBF24] shadow-[0_0_28px_rgba(251,191,36,0.24)]"
+                  />
+
+                  <h1 className="space-y-1.5">
+                    <span
+                      dir="ltr"
+                      lang="de"
+                      className="block font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-white leading-tight"
+                    >
+                      Willkommen bei <span className="text-[#F87171]">GO</span>GERMANY
+                    </span>
+                    <span
+                      dir="rtl"
+                      lang="ar"
+                      className="block text-2xl sm:text-[26px] font-extrabold text-[#FDE68A] leading-snug lg:text-right"
+                    >
+                      مرحباً بك في منصة الأستاذ خالد
+                    </span>
+                  </h1>
+                </div>
+
+                {/* Dezente deutsche Akzentlinie */}
+                <div
+                  aria-hidden="true"
+                  className="mx-auto lg:mx-0 h-1 w-24 rounded-full bg-gradient-to-r from-slate-600 via-[#DC2626] to-[#FBBF24]"
                 />
+
+                <div className="space-y-1 pt-0.5">
+                  <p
+                    dir="rtl"
+                    lang="ar"
+                    className="text-base sm:text-lg font-semibold leading-relaxed text-slate-100 lg:text-right"
+                  >
+                    اختر وجهتك للبدء خطوة بخطوة
+                  </p>
+                  <p
+                    dir="ltr"
+                    lang="de"
+                    className="text-base leading-relaxed text-slate-300"
+                  >
+                    Wähle dein Ziel, um Schritt für Schritt zu starten:
+                  </p>
+                </div>
               </div>
 
-              <h1 className="space-y-1.5">
-                <span
-                  dir="ltr"
-                  lang="de"
-                  className="block font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-white leading-tight"
+              {/* Eigene Schnellzugriff-Karte oben rechts: GoGermany · Bewerbungs-Studio */}
+              {onOpenCareerStudio && (
+                <aside
+                  aria-label="GoGermany Bewerbungs-Studio Schnellzugriff"
+                  data-testid="hero-career-studio-card"
+                  className="lg:col-span-5"
                 >
-                  Willkommen bei <span className="text-[#F87171]">GO</span>GERMANY
-                </span>
-                <span
-                  dir="rtl"
-                  lang="ar"
-                  className="block text-2xl sm:text-[28px] font-extrabold text-[#FDE68A] leading-snug"
-                >
-                  مرحباً بك في منصة الأستاذ خالد
-                </span>
-              </h1>
+                  <div className="relative overflow-hidden rounded-2xl border border-[#FBBF24]/55 bg-gradient-to-br from-[#192847] via-[#13203A] to-[#0E182D] p-5 shadow-[0_14px_34px_rgba(0,0,0,0.3)] transition-all hover:border-[#FBBF24]/90">
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute -right-10 -top-10 h-28 w-28 rounded-full bg-[#FBBF24]/15 blur-2xl"
+                    />
 
-              {/* Dezente deutsche Akzentlinie */}
-              <div
-                aria-hidden="true"
-                className="mx-auto h-1 w-24 rounded-full bg-gradient-to-r from-slate-600 via-[#DC2626] to-[#FBBF24]"
-              />
+                    <div className="relative z-10 space-y-3.5">
+                      <div className="flex items-start gap-3">
+                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#FBBF24] text-[#0B1426] shadow-sm">
+                          <Briefcase className="h-5 w-5" aria-hidden="true" />
+                        </div>
 
-              <div className="space-y-1 pt-0.5">
-                <p
-                  dir="rtl"
-                  lang="ar"
-                  className="text-base sm:text-lg font-semibold leading-relaxed text-slate-100"
-                >
-                  اختر وجهتك للبدء خطوة بخطوة
-                </p>
-                <p
-                  dir="ltr"
-                  lang="de"
-                  className="text-base leading-relaxed text-slate-300"
-                >
-                  Wähle dein Ziel, um Schritt für Schritt zu starten:
-                </p>
-              </div>
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <h2 className="text-base sm:text-[17px] font-extrabold leading-snug text-white">
+                            <span dir="rtl" lang="ar" className="text-[#FDE68A]">
+                              أستوديو التقديم
+                            </span>{' '}
+                            <span aria-hidden="true" className="text-white/40">
+                              ·
+                            </span>{' '}
+                            <span dir="ltr" lang="de">
+                              Bewerbungs-Studio
+                            </span>
+                          </h2>
+                          <p
+                            dir="ltr"
+                            lang="de"
+                            className="text-xs sm:text-[13px] leading-relaxed text-slate-200"
+                          >
+                            Karriere, Ausbildung &amp; Jobsuche in Deutschland (CV &amp;
+                            Motivationsbrief)
+                          </p>
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        data-testid="hero-open-career-studio-btn"
+                        onClick={() => onOpenCareerStudio('home')}
+                        className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#FBBF24] hover:bg-[#F59E0B] px-4 py-2.5 text-sm font-extrabold text-[#0B1426] shadow-sm transition-colors cursor-pointer"
+                      >
+                        <FileText className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        <span>Jetzt erstellen →</span>
+                      </button>
+                    </div>
+                  </div>
+                </aside>
+              )}
             </div>
 
             {/* Genau 3 große, gut lesbare Haupt-Karten nebeneinander */}
@@ -661,20 +722,6 @@ export function WelcomeScreen({
                       <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
                     </span>
                   </button>
-
-                  {onOpenCareerStudio && (
-                    <button
-                      type="button"
-                      data-testid="hero-open-career-studio-btn"
-                      onClick={() => onOpenCareerStudio('home')}
-                      className="flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-300/45 bg-emerald-400/10 hover:bg-emerald-400/20 px-3.5 py-2.5 text-sm font-bold text-emerald-100 transition-colors cursor-pointer"
-                    >
-                      <span dir="ltr" lang="de">
-                        Bewerbungs-Studio: CV &amp; Motivationsbrief
-                      </span>
-                      <ArrowRight className="h-4 w-4 shrink-0 text-emerald-300" aria-hidden="true" />
-                    </button>
-                  )}
 
                   {onOpenVipPortal && (
                     <button

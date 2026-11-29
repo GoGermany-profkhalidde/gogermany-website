@@ -4,6 +4,15 @@ export type CvGoalType = 'ausbildung' | 'studium' | 'arbeitsplatz' | 'anerkennun
 
 export type CvThemeId = 'classic-navy' | 'modern-anthracite-green';
 
+export type CvPhotoShape = 'classic-rect' | 'modern-round';
+
+export interface CvPhotoFrame {
+  shape: CvPhotoShape;
+  zoom: number; // 1.0 .. 1.8
+  offsetX: number; // 0 .. 100 (%)
+  offsetY: number; // 0 .. 100 (%)
+}
+
 export interface CvEducationEntry {
   id: string;
   degree: string;
@@ -40,6 +49,7 @@ export interface CvData {
   birthPlace: string;
   nationality: string;
   photoDataUrl: string | null;
+  photoFrame: CvPhotoFrame;
   education: CvEducationEntry[];
   experience: CvExperienceEntry[];
   languages: CvLanguageEntry[];
@@ -64,6 +74,7 @@ export interface CoverLetterInput {
   languageLevel: string;
   personalMotivation: string;
   signatureCity: string;
+  showPhotoInHeader: boolean;
 }
 
 export interface Din5008LetterData {

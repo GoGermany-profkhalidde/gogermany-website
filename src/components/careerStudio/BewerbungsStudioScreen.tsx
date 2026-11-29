@@ -199,6 +199,12 @@ export const BewerbungsStudioScreen: React.FC<BewerbungsStudioScreenProps> = ({
               letter={coverLetter}
               onLetterChange={setCoverLetter}
               cvData={cvData}
+              onPhotoChange={(photoDataUrl) =>
+                setCvData((prev) => ({ ...prev, photoDataUrl }))
+              }
+              onPhotoFrameChange={(photoFrame) =>
+                setCvData((prev) => ({ ...prev, photoFrame }))
+              }
               onPrintLetter={() => triggerDinA4Print('cover-letter')}
             />
           )}
@@ -210,7 +216,13 @@ export const BewerbungsStudioScreen: React.FC<BewerbungsStudioScreenProps> = ({
         {printTarget === 'cv' ? (
           <CvPreviewSheet data={cvData} forPrint />
         ) : (
-          <CoverLetterPreviewSheet letter={coverLetter} forPrint />
+          <CoverLetterPreviewSheet
+            letter={coverLetter}
+            photoDataUrl={cvData.photoDataUrl}
+            photoFrame={cvData.photoFrame}
+            showPhoto={coverInput.showPhotoInHeader}
+            forPrint
+          />
         )}
       </div>
     </div>

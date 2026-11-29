@@ -1,9 +1,8 @@
-import React, { useRef, useState } from 'react';
+import React, { useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
   Briefcase,
-  Camera,
   Check,
   Eraser,
   GraduationCap,
@@ -28,8 +27,8 @@ import {
   createDefaultCvData,
   createEmptyCvData,
   createEntryId,
-  validateCvPhotoFile,
 } from '../../utils/careerStudioEngine';
+import { ApplicantPhotoUploader } from './ApplicantPhotoUploader';
 import { CvPreviewSheet } from './CvPreviewSheet';
 
 interface CvGeneratorToolProps {
@@ -59,9 +58,7 @@ export const CvGeneratorTool: React.FC<CvGeneratorToolProps> = ({
 }) => {
   const [step, setStep] = useState<CvStepId>(1);
   const [mobilePane, setMobilePane] = useState<'form' | 'preview'>('form');
-  const [photoError, setPhotoError] = useState<string | null>(null);
   const [customSkill, setCustomSkill] = useState('');
-  const photoInputRef = useRef<HTMLInputElement | null>(null);
 
   const updateField = <K extends keyof CvData>(key: K, value: CvData[K]) => {
     onChange({ ...cvData, [key]: value });
@@ -78,29 +75,6 @@ export const CvGeneratorTool: React.FC<CvGeneratorToolProps> = ({
         ? CV_GOAL_META[goal].defaultTargetTitle
         : cvData.targetTitle,
     });
-  };
-
-  const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const check = validateCvPhotoFile({ type: file.type, size: file.size });
-    if (!check.valid) {
-      setPhotoError(check.error || 'Ungültige Bilddatei.');
-      e.target.value = '';
-      return;
-    }
-
-    setPhotoError(null);
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        updateField('photoDataUrl', reader.result);
-      }
-    };
-    reader.onerror = () => {
-      setPhotoError('Das Foto konnte nicht gelesen werden. Bitte versuchen Sie es erneut.');
-    };
-    reader.readAsDataURL(file);
   };
 
   const handleAddEducation = () => {
@@ -383,67 +357,14 @@ export const CvGeneratorTool: React.FC<CvGeneratorToolProps> = ({
                   />
                 </div>
 
-                {/* Optional Photo Upload */}
-                <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex items-center gap-3">
-                      {cvData.photoDataUrl ? (
-                        <img
-                          src={cvData.photoDataUrl}
-                          alt="Vorschau Bewerbungsfoto"
-                          className="w-12 h-15 object-cover rounded-lg border border-slate-300 bg-white"
-                        />
-                      ) : (
-                        <div className="w-12 h-14 rounded-lg border border-dashed border-slate-300 bg-white flex items-center justify-center text-slate-400">
-                          <Camera className="w-5 h-5" aria-hidden="true" />
-                        </div>
-                      )}
-                      <div>
-                        <p className="text-xs font-bold text-slate-800">
-                          Optionales Bewerbungsfoto (oben rechts)
-                        </p>
-                        <p className="text-[11px] text-slate-500">
-                          JPG, PNG oder WebP (max. 4 MB) – bleibt privat in Ihrem Browser.
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      <input
-                        ref={photoInputRef}
-                        type="file"
-                        accept="image/jpeg,image/png,image/webp"
-                        onChange={handlePhotoUpload}
-                        className="hidden"
-                        aria-label="Bewerbungsfoto hochladen"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => photoInputRef.current?.click()}
-                        className="rounded-lg border border-slate-300 bg-white hover:bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-800 transition-colors cursor-pointer"
-                      >
-                        {cvData.photoDataUrl ? 'Foto ändern' : 'Foto hochladen'}
-                      </button>
-                      {cvData.photoDataUrl && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            updateField('photoDataUrl', null);
-                            if (photoInputRef.current) photoInputRef.current.value = '';
-                          }}
-                          className="rounded-lg border border-red-200 bg-white hover:bg-red-50 px-2.5 py-1.5 text-xs font-semibold text-red-700 transition-colors cursor-pointer"
-                        >
-                          Entfernen
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                  {photoError && (
-                    <p className="mt-2 text-xs font-medium text-red-700" role="alert">
-                      {photoError}
-                    </p>
-                  )}
-                </div>
+                {/* Optional Applicant Photo Upload with Frame & Crop Controls */}
+                <ApplicantPhotoUploader
+                  photoDataUrl={cvData.photoDataUrl}
+                  photoFrame={cvData.photoFrame}
+                  onPhotoChange={(dataUrl) => updateField('photoDataUrl', dataUrl)}
+                  onFrameChange={(frame) => updateField('photoFrame', frame)}
+                  title="Bewerbungsfoto (erscheint oben rechts im Lebenslauf & optional im Anschreiben)"
+                />
 
                 {/* Personal Data Fields */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

@@ -80,14 +80,33 @@ export const CvPreviewSheet: React.FC<CvPreviewSheetProps> = ({ data, forPrint =
             </div>
           </div>
 
-          {/* Optional Applicant Photo (Top Right) */}
+          {/* Optional Applicant Photo (Top Right, Classic 3.5x4.5cm or Modern Round) */}
           {data.photoDataUrl && (
-            <div className="shrink-0">
-              <img
-                src={data.photoDataUrl}
-                alt={`Bewerbungsfoto von ${data.fullName.trim() || 'Bewerber'}`}
-                className="w-[86px] h-[112px] sm:w-[96px] sm:h-[124px] object-cover rounded-lg border-2 border-white/80 shadow-sm bg-white"
-              />
+            <div className="shrink-0 gg-print-avoid-break">
+              <div
+                data-testid={forPrint ? 'cv-print-photo-frame' : 'cv-preview-photo-frame'}
+                data-photo-shape={data.photoFrame?.shape ?? 'classic-rect'}
+                className={`overflow-hidden border-2 border-white/85 shadow-sm bg-white ${
+                  data.photoFrame?.shape === 'modern-round'
+                    ? forPrint
+                      ? 'w-[34mm] h-[34mm] rounded-full'
+                      : 'w-[96px] h-[96px] sm:w-[106px] sm:h-[106px] rounded-full'
+                    : forPrint
+                      ? 'w-[35mm] h-[45mm] rounded-md'
+                      : 'w-[86px] h-[110.5px] sm:w-[96px] sm:h-[123.5px] rounded-lg'
+                }`}
+              >
+                <img
+                  src={data.photoDataUrl}
+                  alt={`Bewerbungsfoto von ${data.fullName.trim() || 'Bewerber'}`}
+                  className="w-full h-full object-cover"
+                  style={{
+                    objectPosition: `${data.photoFrame?.offsetX ?? 50}% ${data.photoFrame?.offsetY ?? 50}%`,
+                    transform: `scale(${data.photoFrame?.zoom ?? 1})`,
+                    transformOrigin: `${data.photoFrame?.offsetX ?? 50}% ${data.photoFrame?.offsetY ?? 50}%`,
+                  }}
+                />
+              </div>
             </div>
           )}
         </div>
