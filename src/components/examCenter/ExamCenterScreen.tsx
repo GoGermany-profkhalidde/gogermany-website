@@ -55,12 +55,22 @@ import { ExamStudentDashboard } from './ExamStudentDashboard';
 import { ExamSkillDrillView } from './ExamSkillDrillView';
 import { ExamRedemittelVaultView } from './ExamRedemittelVaultView';
 import { ExamStrategyHubView } from './ExamStrategyHubView';
+import { TelcSimulatorHub } from '../telcSimulator/TelcSimulatorHub';
 import { BidiArabicText } from '../learningCenter/BidiArabicText';
+
+export type ExamCenterTabId =
+  | 'catalog'
+  | 'telc-sim'
+  | 'drill'
+  | 'redemittel'
+  | 'strategy'
+  | 'dashboard';
 
 interface ExamCenterScreenProps {
   onBack: () => void;
   initialLevel?: ExamCenterLevel;
   initialProvider?: ExamCenterProvider;
+  initialTab?: ExamCenterTabId;
   studentUid?: string;
   studentName?: string;
   isAdmin?: boolean;
@@ -79,15 +89,14 @@ export const ExamCenterScreen: React.FC<ExamCenterScreenProps> = ({
   onBack,
   initialLevel = 'B1',
   initialProvider,
+  initialTab = 'catalog',
   studentUid,
   studentName,
   isAdmin = false,
   onOpenAdminPanel,
   onOpenLearningCenter,
 }) => {
-  const [activeTab, setActiveTab] = useState<
-    'catalog' | 'drill' | 'redemittel' | 'strategy' | 'dashboard'
-  >('catalog');
+  const [activeTab, setActiveTab] = useState<ExamCenterTabId>(initialTab);
   const [selectedLevel, setSelectedLevel] = useState<ExamCenterLevel>(initialLevel);
   const [selectedProvider, setSelectedProvider] = useState<ExamCenterProvider | 'all'>(
     initialProvider || 'all'
@@ -322,6 +331,19 @@ export const ExamCenterScreen: React.FC<ExamCenterScreenProps> = ({
             </button>
             <button
               type="button"
+              data-testid="exam-tab-telc-sim"
+              onClick={() => setActiveTab('telc-sim')}
+              className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer whitespace-nowrap ${
+                activeTab === 'telc-sim'
+                  ? 'bg-amber-400 text-[#0B1426]'
+                  : 'bg-[#C81E1E] text-white hover:bg-red-700'
+              }`}
+            >
+              <Award className="w-4 h-4" />
+              telc Prüfungstraining (B1 &amp; B2)
+            </button>
+            <button
+              type="button"
               data-testid="exam-tab-drill"
               onClick={() => setActiveTab('drill')}
               className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer whitespace-nowrap ${
@@ -377,7 +399,12 @@ export const ExamCenterScreen: React.FC<ExamCenterScreenProps> = ({
       </header>
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 space-y-8">
-        {activeTab === 'dashboard' ? (
+        {activeTab === 'telc-sim' ? (
+          <TelcSimulatorHub
+            isAdmin={isAdmin}
+            initialLevel={selectedLevel === 'B1' || selectedLevel === 'B2' ? selectedLevel : undefined}
+          />
+        ) : activeTab === 'dashboard' ? (
           <ExamStudentDashboard
             attempts={attempts}
             bookmarks={bookmarks}

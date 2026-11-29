@@ -4,11 +4,16 @@ import { ErrorBoundary } from './components/ErrorBoundary.tsx';
 import { ExamCenterScreen } from './components/examCenter/ExamCenterScreen.tsx';
 import './index.css';
 
-const isDevExamPreview =
+const devParams =
   import.meta.env.DEV &&
   typeof window !== 'undefined' &&
-  (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') &&
-  new URLSearchParams(window.location.search).get('devPreview') === 'exam-center';
+  (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+    ? new URLSearchParams(window.location.search)
+    : null;
+
+const devPreviewMode = devParams?.get('devPreview');
+const isDevExamPreview = devPreviewMode === 'exam-center' || devPreviewMode === 'telc-trainer';
+const isDevAdmin = devParams?.get('devAdmin') === '1';
 
 createRoot(document.getElementById('root')!).render(
   <ErrorBoundary>
@@ -17,7 +22,9 @@ createRoot(document.getElementById('root')!).render(
         onBack={() => {
           window.location.href = '/';
         }}
-        initialLevel="B1"
+        initialLevel={devPreviewMode === 'telc-trainer' ? 'B2' : 'B1'}
+        initialTab={devPreviewMode === 'telc-trainer' ? 'telc-sim' : 'catalog'}
+        isAdmin={isDevAdmin}
         studentUid="dev-preview-student"
         studentName="Demo Schüler"
       />

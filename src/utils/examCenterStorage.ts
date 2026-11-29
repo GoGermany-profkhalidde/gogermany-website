@@ -273,6 +273,9 @@ export async function fetchCustomAdminExams(
     const list: ExamCenterModelExam[] = [];
     for (const d of snap.docs) {
       const data = d.data();
+      if (String(data.formatId || '').startsWith('telc-sim-')) {
+        continue;
+      }
       let sections: ExamCenterSection[] = [];
       try {
         sections = JSON.parse(String(data.sectionsJson || '[]')) as ExamCenterSection[];

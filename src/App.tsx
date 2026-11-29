@@ -185,6 +185,7 @@ type ViewState =
       view: 'exam-center';
       initialLevel?: ExamCenterLevel;
       initialProvider?: ExamCenterProvider;
+      initialTab?: 'catalog' | 'telc-sim';
     }
   | {
       view: 'deutschland-center';
@@ -1389,7 +1390,8 @@ export default function App() {
 
   const handleOpenExamCenter = (
     initialLevel?: ExamCenterLevel,
-    initialProvider?: ExamCenterProvider
+    initialProvider?: ExamCenterProvider,
+    initialTab?: 'catalog' | 'telc-sim'
   ) => {
     if (!hasExamCenterAccess()) {
       if (!currentUser) {
@@ -1407,6 +1409,7 @@ export default function App() {
       view: 'exam-center',
       initialLevel: initialLevel || 'B1',
       initialProvider,
+      initialTab,
     });
   };
 
@@ -1634,6 +1637,7 @@ export default function App() {
           onBack={() => setRoute({ view: 'welcome' })}
           initialLevel={route.initialLevel || 'B1'}
           initialProvider={route.initialProvider}
+          initialTab={route.initialTab || 'catalog'}
           studentUid={currentUser?.id}
           studentName={currentUser?.fullName}
           isAdmin={isDozentUser}
@@ -1909,6 +1913,7 @@ export default function App() {
           onSelectExtraLevel={(lvl) => handleSelectLevel(lvl, true)}
           onOpenLearningCenter={(lvl) => handleOpenLearningCenter(lvl)}
           onOpenExamCenter={(lvl) => handleOpenExamCenter(lvl)}
+          onOpenTelcTrainer={() => handleOpenExamCenter('B2', 'telc', 'telc-sim')}
           onOpenDeutschlandCenter={(sec) => handleOpenDeutschlandCenter(sec)}
           onOpenVideoStudio={handleOpenVideoStudio}
           onOpenDictationTrainer={handleOpenDictationTrainer}

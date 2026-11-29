@@ -59,6 +59,7 @@ interface WelcomeScreenProps {
   onSelectExtraLevel: (level: ExamLevel) => void;
   onOpenLearningCenter: (level?: LearningCenterLevel) => void;
   onOpenExamCenter?: (level?: LearningCenterLevel) => void;
+  onOpenTelcTrainer?: () => void;
   onOpenDeutschlandCenter?: (section?: DeutschlandSectionId) => void;
   onOpenVideoStudio?: () => void;
   onOpenDictationTrainer?: () => void;
@@ -175,6 +176,7 @@ export function WelcomeScreen({
   onSelectExtraLevel,
   onOpenLearningCenter,
   onOpenExamCenter,
+  onOpenTelcTrainer,
   onOpenDeutschlandCenter,
   onOpenVideoStudio,
   onOpenDictationTrainer,
@@ -527,7 +529,7 @@ export function WelcomeScreen({
                   </p>
                 </div>
 
-                <div className="mt-6 border-t border-white/10 pt-5">
+                <div className="mt-6 border-t border-white/10 pt-5 space-y-2.5">
                   <button
                     type="button"
                     data-testid="hero-open-exam-center-btn"
@@ -547,6 +549,19 @@ export function WelcomeScreen({
                       <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
                     </span>
                   </button>
+                  {onOpenTelcTrainer && (
+                    <button
+                      type="button"
+                      data-testid="hero-open-telc-trainer-btn"
+                      onClick={onOpenTelcTrainer}
+                      className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-amber-300/40 bg-white/5 px-3 py-2 text-xs font-extrabold text-amber-200 hover:bg-amber-400/15 transition cursor-pointer"
+                    >
+                      <span dir="ltr" lang="de">
+                        telc Prüfungstraining (B1 &amp; B2)
+                      </span>
+                      <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    </button>
+                  )}
                 </div>
               </article>
 
