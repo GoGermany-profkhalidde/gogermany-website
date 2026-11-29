@@ -64,6 +64,7 @@ interface WelcomeScreenProps {
   onOpenVideoStudio?: () => void;
   onOpenDictationTrainer?: () => void;
   onOpenPronunciationTrainer?: () => void;
+  onOpenGrammarVocab?: () => void;
   onOpenVipPortal?: () => void;
   onOpenRegister: () => void;
   onOpenLogin: () => void;
@@ -181,6 +182,7 @@ export function WelcomeScreen({
   onOpenVideoStudio,
   onOpenDictationTrainer,
   onOpenPronunciationTrainer,
+  onOpenGrammarVocab,
   onOpenVipPortal,
   onOpenRegister,
   onOpenLogin,
@@ -255,7 +257,7 @@ export function WelcomeScreen({
 
             <nav
               aria-label="Hauptnavigation"
-              className="hidden md:flex items-center gap-6 text-sm font-semibold text-slate-200"
+              className="hidden md:flex items-center gap-4 lg:gap-5 text-sm font-semibold text-slate-200"
             >
               {/* Punkt 1: Startseite / الرئيسية */}
               <button
@@ -267,6 +269,19 @@ export function WelcomeScreen({
                 <Home className="h-4 w-4 text-[#FBBF24]" aria-hidden="true" />
                 <span>Startseite / الرئيسية</span>
               </button>
+
+              {/* Eigenständige Haupt-Rubrik: Grammatik & Wortschatz (A1–B2) */}
+              {onOpenGrammarVocab && (
+                <button
+                  type="button"
+                  data-testid="nav-grammar-vocab-btn"
+                  onClick={onOpenGrammarVocab}
+                  className="inline-flex items-center gap-2 whitespace-nowrap shrink-0 rounded-xl border border-emerald-400/35 bg-emerald-500/10 px-3.5 py-2 text-emerald-200 transition-colors hover:border-emerald-300 hover:bg-emerald-500/20 hover:text-white cursor-pointer"
+                >
+                  <BookOpen className="h-4 w-4 text-emerald-300" aria-hidden="true" />
+                  <span>Grammatik &amp; Wortschatz</span>
+                </button>
+              )}
 
               {/* Punkt 2: ▶ Anleitung / طريقة الاستخدام */}
               <button
@@ -283,25 +298,13 @@ export function WelcomeScreen({
             </nav>
 
             <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
-              {/* Mobile Kurzanleitung-Button (nur unter md) */}
-              <button
-                type="button"
-                data-testid="nav-onboarding-video-mobile-btn"
-                onClick={() => setShowOnboardingVideo(true)}
-                aria-label="Anleitung / طريقة الاستخدام"
-                className="inline-flex md:hidden h-9 items-center gap-1 rounded-xl border border-amber-400/40 bg-amber-500/15 px-2 text-xs font-bold text-amber-200 transition-colors hover:bg-amber-500/25 whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <span aria-hidden="true" className="text-[#FBBF24]">▶</span>
-                <span>Anleitung</span>
-              </button>
-
               {/* Punkt 3: Prominenter Sprachumschalter العربية / Deutsch */}
               <button
                 type="button"
                 onClick={() => onChangeLang(lang === 'de' ? 'ar' : 'de')}
                 aria-label="Sprache wechseln: العربية / Deutsch"
                 data-testid="lang-toggle-btn"
-                className="inline-flex h-9 sm:h-10 items-center gap-1.5 sm:gap-2 rounded-xl border border-white/20 bg-white/[0.08] px-2 sm:px-3.5 text-xs sm:text-sm font-bold text-white transition-colors hover:border-[#FBBF24]/70 hover:text-[#FBBF24] whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex h-9 sm:h-10 items-center gap-1.5 sm:gap-2 rounded-xl border border-white/20 bg-white/[0.08] px-2.5 sm:px-3.5 text-xs sm:text-sm font-bold text-white transition-colors hover:border-[#FBBF24]/70 hover:text-[#FBBF24] whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <Globe className="hidden sm:block h-4 w-4 text-[#FBBF24] shrink-0" aria-hidden="true" />
                 <span className="hidden sm:inline">
@@ -349,6 +352,34 @@ export function WelcomeScreen({
                 registerLabel="دخول / Login"
                 registerMobileLabel="دخول"
               />
+            </div>
+          </div>
+
+          {/* Mobile Schnellzugriff-Leiste (verhindert Überlauf auf schmalen Smartphones) */}
+          <div className="md:hidden border-t border-white/10 bg-[#0B1426]/95 px-3 py-2">
+            <div className="mx-auto flex max-w-6xl items-center gap-2">
+              {onOpenGrammarVocab && (
+                <button
+                  type="button"
+                  data-testid="nav-grammar-vocab-mobile-btn"
+                  onClick={onOpenGrammarVocab}
+                  aria-label="Grammatik & Wortschatz (A1–B2)"
+                  className="flex-1 inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-emerald-400/40 bg-emerald-500/15 px-3 text-xs font-bold text-emerald-200 transition-colors hover:bg-emerald-500/25 whitespace-nowrap cursor-pointer"
+                >
+                  <BookOpen className="h-3.5 w-3.5 text-emerald-300 shrink-0" aria-hidden="true" />
+                  <span className="truncate">Grammatik &amp; Wortschatz</span>
+                </button>
+              )}
+              <button
+                type="button"
+                data-testid="nav-onboarding-video-mobile-btn"
+                onClick={() => setShowOnboardingVideo(true)}
+                aria-label="Anleitung / طريقة الاستخدام"
+                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-amber-400/40 bg-amber-500/15 px-3 text-xs font-bold text-amber-200 transition-colors hover:bg-amber-500/25 whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <span aria-hidden="true" className="text-[#FBBF24]">▶</span>
+                <span>Anleitung</span>
+              </button>
             </div>
           </div>
         </header>

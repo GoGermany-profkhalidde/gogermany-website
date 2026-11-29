@@ -62,7 +62,42 @@ body.gg-admin-unprotected * {
 }
 
 @media print {
-  body:not(.gg-admin-unprotected) {
+  @page {
+    size: A4 portrait;
+    margin: 14mm 15mm;
+  }
+
+  body:not(.gg-admin-unprotected):not(.gg-printing-worksheet) {
     display: none !important;
   }
+
+  body.gg-printing-worksheet {
+    display: block !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    user-select: text !important;
+    -webkit-user-select: text !important;
+  }
+
+  body.gg-printing-worksheet .gg-no-print {
+    display: none !important;
+  }
+
+  body.gg-printing-worksheet .gg-print-sheet {
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    box-shadow: none !important;
+    border: none !important;
+  }
+
+  .gg-print-avoid-break {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
 }
+

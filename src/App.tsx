@@ -33,6 +33,7 @@ import { DictationTrainerScreen } from './components/learningCenter/DictationTra
 import { ExamCenterScreen } from './components/examCenter/ExamCenterScreen';
 import { DeutschlandCenterScreen } from './components/deutschland/DeutschlandCenterScreen';
 import { PronunciationTrainerScreen } from './components/pronunciation/PronunciationTrainerScreen';
+import { GrammarVocabHubScreen } from './components/grammarWorksheets/GrammarVocabHubScreen';
 import { VipPortalModal } from './components/vip/VipPortalModal';
 import { PrivacyConsentNotice } from './components/PrivacyConsentNotice';
 import { ContentProtectionGuard } from './components/protection/ContentProtectionGuard';
@@ -40,6 +41,7 @@ import { shouldBypassContentProtection } from './utils/contentProtectionLogic';
 import { ContactProvider } from './context/ContactContext';
 import type { DeutschlandSectionId } from './types/deutschlandCenter';
 import type { ExamCenterLevel, ExamCenterProvider } from './types/examCenter';
+import type { GrammarVocabTabId } from './types/grammarWorksheets';
 import type { PronunciationCategoryId } from './types/pronunciationTrainer';
 import { auth } from './firebase';
 import { GrammatikView } from './components/exercises/GrammatikView';
@@ -194,6 +196,10 @@ type ViewState =
   | {
       view: 'pronunciation-trainer';
       initialCategory?: PronunciationCategoryId | 'all';
+    }
+  | {
+      view: 'grammar-worksheets';
+      initialTab?: GrammarVocabTabId;
     };
 
 function isExamLevel(val: string | null): val is ExamLevel {
@@ -1585,6 +1591,14 @@ export default function App() {
         />
       )}
 
+      {/* Eigenständige Haupt-Rubrik: Grammatik & Wortschatz (A1–B2) mit DIN-A4-Druckfunktion */}
+      {route.view === 'grammar-worksheets' && (
+        <GrammarVocabHubScreen
+          initialTab={route.initialTab}
+          onBackHome={() => setRoute({ view: 'welcome' })}
+        />
+      )}
+
       {/* Interaktives Diktat-Training (A1–B2) — 1. Diktat im kostenlosen Schnupper-Modus, weitere nach Freischaltung */}
       {route.view === 'dictation-trainer' && (
         <DictationTrainerScreen
@@ -1918,6 +1932,7 @@ export default function App() {
           onOpenVideoStudio={handleOpenVideoStudio}
           onOpenDictationTrainer={handleOpenDictationTrainer}
           onOpenPronunciationTrainer={() => handleOpenPronunciationTrainer()}
+          onOpenGrammarVocab={() => setRoute({ view: 'grammar-worksheets' })}
           onOpenVipPortal={handleOpenVipPortal}
           onOpenRegister={() => openAuthModal('register')}
           onOpenLogin={() => openAuthModal('login')}
@@ -2150,17 +2165,23 @@ export default function App() {
         }
       />
 
-      <FloatingWhatsAppButton />
-      <ContactAdminModal />
-      <PrivacyConsentNotice
-        forceOpen={privacyNoticeOpen}
-        onCloseForceOpen={() => setPrivacyNoticeOpen(false)}
-      />
-      <ContentProtectionGuard
-        showWatermark={route.view !== 'welcome' && route.view !== 'admin'}
-        watermarkUserLabel={currentUser?.fullName || null}
-        isAdminBypass={isDozentUser || shouldBypassContentProtection(currentUser)}
-      />
+      <div className="gg-no-print">
+        <FloatingWhatsAppButton />
+        <ContactAdminModal />
+        <PrivacyConsentNotice
+          forceOpen={privacyNoticeOpen}
+          onCloseForceOpen={() => setPrivacyNoticeOpen(false)}
+        />
+        <ContentProtectionGuard
+          showWatermark={
+            route.view !== 'welcome' &&
+            route.view !== 'admin' &&
+            route.view !== 'grammar-worksheets'
+          }
+          watermarkUserLabel={currentUser?.fullName || null}
+          isAdminBypass={isDozentUser || shouldBypassContentProtection(currentUser)}
+        />
+      </div>
     </ContactProvider>
   );
 }
