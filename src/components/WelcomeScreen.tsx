@@ -65,6 +65,7 @@ interface WelcomeScreenProps {
   onOpenDictationTrainer?: () => void;
   onOpenPronunciationTrainer?: () => void;
   onOpenGrammarVocab?: () => void;
+  grammarVocabLocked?: boolean;
   onOpenVipPortal?: () => void;
   onOpenRegister: () => void;
   onOpenLogin: () => void;
@@ -183,6 +184,7 @@ export function WelcomeScreen({
   onOpenDictationTrainer,
   onOpenPronunciationTrainer,
   onOpenGrammarVocab,
+  grammarVocabLocked = true,
   onOpenVipPortal,
   onOpenRegister,
   onOpenLogin,
@@ -270,7 +272,7 @@ export function WelcomeScreen({
                 <span>Startseite / الرئيسية</span>
               </button>
 
-              {/* Eigenständige Haupt-Rubrik: Grammatik & Wortschatz (A1–B2) */}
+              {/* Eigenständige Haupt-Rubrik: Grammatik & Wortschatz (A1–C2) */}
               {onOpenGrammarVocab && (
                 <button
                   type="button"
@@ -280,6 +282,9 @@ export function WelcomeScreen({
                 >
                   <BookOpen className="h-4 w-4 text-emerald-300" aria-hidden="true" />
                   <span>Grammatik &amp; Wortschatz</span>
+                  {grammarVocabLocked && (
+                    <Lock className="h-3.5 w-3.5 text-amber-300/90" aria-hidden="true" />
+                  )}
                 </button>
               )}
 
@@ -368,6 +373,9 @@ export function WelcomeScreen({
                 >
                   <BookOpen className="h-3.5 w-3.5 text-emerald-300 shrink-0" aria-hidden="true" />
                   <span className="truncate">Grammatik &amp; Wortschatz</span>
+                  {grammarVocabLocked && (
+                    <Lock className="h-3 w-3 text-amber-300/90 shrink-0" aria-hidden="true" />
+                  )}
                 </button>
               )}
               <button

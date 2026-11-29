@@ -108,6 +108,10 @@
           "type": "boolean",
           "description": "Whether the Admin (Prof. Khalid) has confirmed and unlocked the Prüfungszentrum A1–C2 for this learner."
         },
+        "allowGrammarVocab": {
+          "type": "boolean",
+          "description": "Whether the Admin (Prof. Khalid) has explicitly unlocked the protected Grammatik & Wortschatz (A1–C2) section and worksheet print features for this learner (defaults to false)."
+        },
         "vipStatus": {
           "type": "string",
           "enum": ["none", "pending", "approved", "rejected"],
@@ -211,6 +215,57 @@
         }
       },
       "required": ["name", "phone", "email", "whatsapp", "telegram", "instagram", "updatedAt"]
+    },
+    "GrammarVocabAccessSettings": {
+      "title": "GrammarVocabAccessSettings",
+      "description": "Public access configuration for Grammatik & Wortschatz (A1–C2): global switch and SHA-256 unlock code hash (never plaintext), writable exclusively by Prof. Khalid.",
+      "type": "object",
+      "properties": {
+        "publicEnabled": {
+          "type": "boolean",
+          "description": "Global toggle to unlock Grammatik & Wortschatz (A1–C2) for all visitors (defaults to false)."
+        },
+        "hasUnlockCode": {
+          "type": "boolean",
+          "description": "Whether an active unlock code hash is configured."
+        },
+        "unlockCodeHash": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^(|[a-f0-9]{64})$",
+          "description": "Lowercase 64-character SHA-256 hex digest of the normalized unlock code, or empty string if disabled."
+        },
+        "codeVersion": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000,
+          "description": "Monotonic version incremented whenever the unlock code changes to invalidate older client tokens."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest admin update."
+        }
+      },
+      "required": ["publicEnabled", "hasUnlockCode", "unlockCodeHash", "codeVersion", "updatedAt"]
+    },
+    "GrammarVocabAdminSecret": {
+      "title": "GrammarVocabAdminSecret",
+      "description": "Admin-only document storing the plaintext unlock code so Prof. Khalid can view or edit it inside the Admin Panel without exposing it to visitors.",
+      "type": "object",
+      "properties": {
+        "unlockCodePlain": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "Normalized plaintext unlock code (empty string if disabled), readable and writable exclusively by allowlisted lecturers."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest admin update."
+        }
+      },
+      "required": ["unlockCodePlain", "updatedAt"]
     },
     "ChatbotKnowledgeEntry": {
       "title": "ChatbotKnowledgeEntry",
@@ -599,7 +654,7 @@
     },
     "/site_settings/{docId}": {
       "schema": { "$ref": "#/entities/ContactSettings" },
-      "description": "GoGermany site settings documents: 'contact' (public official contact info, admin write), 'visitor_stats' (public aggregated visit counters with strict +1 transaction guard), and 'live_monitoring' (admin-only threshold settings)."
+      "description": "GoGermany site settings documents: 'contact' (public official contact info, admin write), 'visitor_stats' (public aggregated visit counters with strict +1 transaction guard), 'live_monitoring' (admin-only threshold settings), 'grammar_vocab_access' (public global switch + SHA-256 unlock code hash, admin write), and 'grammar_vocab_admin' (admin-only plaintext unlock code)."
     },
     "/site_visits/{visitId}": {
       "schema": { "$ref": "#/entities/SiteVisitEvent" },

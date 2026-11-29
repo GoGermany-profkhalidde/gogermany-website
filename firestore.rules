@@ -137,6 +137,7 @@ service cloud.firestore {
           'allowedLevels',
           'allowLearningCenter',
           'allowExamCenter',
+          'allowGrammarVocab',
           'vipStatus',
           'isApproved',
           'approvalNotificationUnread',
@@ -170,6 +171,7 @@ service cloud.firestore {
         && isValidAllowedLevels(data)
         && (!('allowLearningCenter' in data) || data.allowLearningCenter is bool)
         && (!('allowExamCenter' in data) || data.allowExamCenter is bool)
+        && (!('allowGrammarVocab' in data) || data.allowGrammarVocab is bool)
         && (!('vipStatus' in data) || data.vipStatus in ['none', 'pending', 'approved', 'rejected'])
         && (!('isApproved' in data) || data.isApproved is bool)
         && (!('approvalNotificationUnread' in data) || data.approvalNotificationUnread is bool)
@@ -220,6 +222,7 @@ service cloud.firestore {
                 && (!('allowedLevels' in incoming()) || incoming().allowedLevels.size() == 0)
                 && (!('allowLearningCenter' in incoming()) || incoming().allowLearningCenter == false)
                 && (!('allowExamCenter' in incoming()) || incoming().allowExamCenter == false)
+                && (!('allowGrammarVocab' in incoming()) || incoming().allowGrammarVocab == false)
                 && (!('vipStatus' in incoming()) || incoming().vipStatus == 'none')
                 && (!('isApproved' in incoming()) || incoming().isApproved == false)
                 && (!('approvalNotificationUnread' in incoming()) || incoming().approvalNotificationUnread == false)
@@ -240,6 +243,7 @@ service cloud.firestore {
             && (!('allowedLevels' in incoming()) || incoming().allowedLevels.size() == 0)
             && (!('allowLearningCenter' in incoming()) || incoming().allowLearningCenter == false)
             && (!('allowExamCenter' in incoming()) || incoming().allowExamCenter == false)
+            && (!('allowGrammarVocab' in incoming()) || incoming().allowGrammarVocab == false)
             && (!('vipStatus' in incoming()) || incoming().vipStatus == 'none')
             && (!('isApproved' in incoming()) || incoming().isApproved == false)
             && (!('approvalNotificationUnread' in incoming()) || incoming().approvalNotificationUnread == false)
@@ -339,6 +343,7 @@ service cloud.firestore {
               'allowedLevels',
               'allowLearningCenter',
               'allowExamCenter',
+              'allowGrammarVocab',
               'vipStatus',
               'isApproved',
               'approvalNotificationUnread',
@@ -455,24 +460,85 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    // Standalone Validation Blueprint for /site_settings/grammar_vocab_access
+    function isValidGrammarVocabAccessSettings(data) {
+      return data.keys().hasAll([
+          'publicEnabled',
+          'hasUnlockCode',
+          'unlockCodeHash',
+          'codeVersion',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'publicEnabled',
+          'hasUnlockCode',
+          'unlockCodeHash',
+          'codeVersion',
+          'updatedAt'
+        ])
+        && data.publicEnabled is bool
+        && data.hasUnlockCode is bool
+        && data.unlockCodeHash is string
+        && data.unlockCodeHash.size() <= 64
+        && (
+          (data.hasUnlockCode == false && data.unlockCodeHash == '')
+          || (
+            data.hasUnlockCode == true
+            && data.unlockCodeHash.size() == 64
+            && data.unlockCodeHash.matches('^[a-f0-9]{64}$')
+          )
+        )
+        && data.codeVersion is int
+        && data.codeVersion >= 0
+        && data.codeVersion <= 1000000
+        && data.updatedAt is timestamp;
+    }
+
+    // Standalone Validation Blueprint for /site_settings/grammar_vocab_admin (admin-only plaintext code)
+    function isValidGrammarVocabAdminSecret(data) {
+      return data.keys().hasAll([
+          'unlockCodePlain',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'unlockCodePlain',
+          'updatedAt'
+        ])
+        && data.unlockCodePlain is string
+        && data.unlockCodePlain.size() <= 64
+        && data.updatedAt is timestamp;
+    }
+
     function isValidSiteSettingsDoc(data, docId) {
       return (docId == 'contact' && isValidContactSettings(data))
         || (docId == 'live_monitoring' && isValidLiveMonitoringSettings(data))
-        || (docId == 'visitor_stats' && isValidPublicVisitorStats(data));
+        || (docId == 'visitor_stats' && isValidPublicVisitorStats(data))
+        || (docId == 'grammar_vocab_access' && isValidGrammarVocabAccessSettings(data))
+        || (docId == 'grammar_vocab_admin' && isValidGrammarVocabAdminSecret(data));
     }
 
     match /site_settings/{docId} {
-      // Public single-document reads for 'contact' and aggregated 'visitor_stats';
-      // 'live_monitoring' thresholds are admin-only; collection listing is strictly forbidden.
+      // Public single-document reads for 'contact', 'visitor_stats', and 'grammar_vocab_access' (SHA-256 hash only);
+      // 'live_monitoring' and 'grammar_vocab_admin' (plaintext code) are strictly admin-only; listing is forbidden.
       allow get: if docId == 'contact'
         || docId == 'visitor_stats'
-        || (docId == 'live_monitoring' && isDozent());
+        || docId == 'grammar_vocab_access'
+        || ((docId == 'live_monitoring' || docId == 'grammar_vocab_admin') && isDozent());
       allow list: if false;
 
       allow create: if isValidSiteSettingsDoc(incoming(), docId)
         && incoming().updatedAt == request.time
         && (
-          (isDozent() && (docId == 'contact' || docId == 'live_monitoring' || docId == 'visitor_stats'))
+          (
+            isDozent()
+            && (
+              docId == 'contact'
+              || docId == 'live_monitoring'
+              || docId == 'visitor_stats'
+              || docId == 'grammar_vocab_access'
+              || docId == 'grammar_vocab_admin'
+            )
+          )
           || (
             docId == 'visitor_stats'
             && incoming().totalVisits == 1
@@ -518,6 +584,27 @@ service cloud.firestore {
               'todayVisits',
               'uniqueVisitors',
               'todayKey',
+              'updatedAt'
+            ])
+          )
+          // Action 3b: Admin updates Grammatik & Wortschatz (A1-C2) public access switch & unlock code hash
+          || (
+            isDozent()
+            && docId == 'grammar_vocab_access'
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'publicEnabled',
+              'hasUnlockCode',
+              'unlockCodeHash',
+              'codeVersion',
+              'updatedAt'
+            ])
+          )
+          // Action 3c: Admin updates admin-only plaintext unlock code
+          || (
+            isDozent()
+            && docId == 'grammar_vocab_admin'
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'unlockCodePlain',
               'updatedAt'
             ])
           )

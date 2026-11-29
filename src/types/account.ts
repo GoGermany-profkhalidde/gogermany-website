@@ -42,6 +42,7 @@ export interface UserProfile {
   allowedLevels?: LanguageLevelCode[];
   allowLearningCenter?: boolean;
   allowExamCenter?: boolean;
+  allowGrammarVocab?: boolean;
   vipStatus?: VipStatus;
   isApproved?: boolean;
   approvalNotificationUnread?: boolean;

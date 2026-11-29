@@ -86,6 +86,7 @@ import { AdminLearningCenterPanel } from './admin/AdminLearningCenterPanel';
 import { AdminVideoStudioPanel } from './admin/AdminVideoStudioPanel';
 import { AdminDictationPanel } from './admin/AdminDictationPanel';
 import { AdminVipPanel } from './admin/AdminVipPanel';
+import { AdminGrammarVocabAccessCard } from './admin/AdminGrammarVocabAccessCard';
 import { LiveMonitoringDashboard } from './admin/LiveMonitoringDashboard';
 
 export type AdminFolderTab =
@@ -106,6 +107,7 @@ interface AdminFolderScreenProps {
   adminName?: string;
   adminPhotoURL?: string;
   initialTab?: AdminFolderTab;
+  onOpenGrammarVocab?: () => void;
   onBackHome: () => void;
   onLogout: () => void;
 }
@@ -118,6 +120,7 @@ export function AdminFolderScreen({
   adminName,
   adminPhotoURL,
   initialTab = 'students',
+  onOpenGrammarVocab,
   onBackHome,
   onLogout,
 }: AdminFolderScreenProps) {
@@ -163,6 +166,7 @@ export function AdminFolderScreen({
   const [editAllowedLevels, setEditAllowedLevels] = useState<LanguageLevelCode[]>([]);
   const [editAllowLearningCenter, setEditAllowLearningCenter] = useState<boolean>(false);
   const [editAllowExamCenter, setEditAllowExamCenter] = useState<boolean>(false);
+  const [editAllowGrammarVocab, setEditAllowGrammarVocab] = useState<boolean>(false);
   const [editNotes, setEditNotes] = useState('');
   const [editProgress, setEditProgress] = useState<Record<string, ExerciseProgress>>({});
 
@@ -260,6 +264,7 @@ export function AdminFolderScreen({
               ? student.allowExamCenter
               : student.status === 'active'
           );
+          setEditAllowGrammarVocab(student.allowGrammarVocab === true && student.status === 'active');
           setEditNotes(student.notes);
           setEditProgress(student.progressMap);
         }
@@ -334,6 +339,7 @@ export function AdminFolderScreen({
         allowedLevels: isActivating ? editAllowedLevels : [],
         allowLearningCenter: isActivating ? editAllowLearningCenter : false,
         allowExamCenter: isActivating ? editAllowExamCenter : false,
+        allowGrammarVocab: isActivating ? editAllowGrammarVocab : false,
         notes: editNotes,
         progressMap: editProgress,
       });
@@ -343,6 +349,7 @@ export function AdminFolderScreen({
         setEditAllowedLevels(updated.allowedLevels ?? []);
         setEditAllowLearningCenter(Boolean(updated.allowLearningCenter));
         setEditAllowExamCenter(Boolean(updated.allowExamCenter));
+        setEditAllowGrammarVocab(Boolean(updated.allowGrammarVocab));
       }
       setFeedback('Teilnehmerakte, Zentren- & Sprachniveau-Freigaben in Firestore gespeichert.');
       await loadList();
@@ -379,6 +386,7 @@ export function AdminFolderScreen({
         allowedLevels: resolvedLevels,
         allowLearningCenter: allowCenters,
         allowExamCenter: allowCenters,
+        ...(nextStatus !== 'active' ? { allowGrammarVocab: false } : {}),
       });
       if (updated && detail?.id === studentId) {
         setDetail(updated);
@@ -386,6 +394,7 @@ export function AdminFolderScreen({
         setEditAllowedLevels(updated.allowedLevels ?? []);
         setEditAllowLearningCenter(Boolean(updated.allowLearningCenter));
         setEditAllowExamCenter(Boolean(updated.allowExamCenter));
+        setEditAllowGrammarVocab(Boolean(updated.allowGrammarVocab));
       }
       setFeedback(
         nextStatus === 'active'
@@ -418,6 +427,7 @@ export function AdminFolderScreen({
         setEditAllowedLevels([]);
         setEditAllowLearningCenter(false);
         setEditAllowExamCenter(false);
+        setEditAllowGrammarVocab(false);
       }
       setConfirmDelete(false);
       setFeedback(
@@ -1070,6 +1080,8 @@ export function AdminFolderScreen({
 
           {activeTab === 'students' ? (
             <div className="space-y-4 p-6 pt-4">
+              <AdminGrammarVocabAccessCard onOpenGrammarVocabPreview={onOpenGrammarVocab} />
+
               <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                 <div className="flex flex-wrap items-center gap-2">
                   <select
@@ -1659,6 +1671,7 @@ export function AdminFolderScreen({
                               ? [
                                   s.allowLearningCenter !== false ? 'Lernz.' : null,
                                   s.allowExamCenter !== false ? 'Prüfungsz.' : null,
+                                  s.allowGrammarVocab === true ? 'Grammatik/Wortsch.' : null,
                                   s.allowedLevels && s.allowedLevels.length > 0
                                     ? s.allowedLevels.join(',')
                                     : null,
@@ -1934,7 +1947,7 @@ export function AdminFolderScreen({
                           Steuere separat, ob dieser Teilnehmer das Deutsch-Lernzentrum und das Prüfungszentrum A1–C2 öffnen darf.
                         </p>
                       </div>
-                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                         <button
                           type="button"
                           data-testid="admin-toggle-learning-center"
@@ -1982,6 +1995,30 @@ export function AdminFolderScreen({
                             {editAllowExamCenter ? 'Freigegeben' : 'Gesperrt'}
                           </span>
                         </button>
+
+                        <button
+                          type="button"
+                          data-testid="admin-toggle-grammar-vocab"
+                          aria-pressed={editAllowGrammarVocab}
+                          onClick={() => setEditAllowGrammarVocab((prev) => !prev)}
+                          className={`flex items-center justify-between gap-2 rounded-lg border px-3 py-2.5 text-xs font-bold transition-colors ${
+                            editAllowGrammarVocab
+                              ? 'border-emerald-600 bg-emerald-600 text-white shadow-xs'
+                              : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'
+                          }`}
+                        >
+                          <span className="inline-flex items-center gap-2 text-left">
+                            {editAllowGrammarVocab ? (
+                              <Unlock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                            ) : (
+                              <Lock className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
+                            )}
+                            <span>Grammatik &amp; Wortschatz (A1–C2)</span>
+                          </span>
+                          <span className="text-[11px] opacity-90 shrink-0">
+                            {editAllowGrammarVocab ? 'Ja (Frei)' : 'Nein (Gesperrt)'}
+                          </span>
+                        </button>
                       </div>
                     </div>
 
@@ -2001,6 +2038,7 @@ export function AdminFolderScreen({
                             setEditAllowedLevels([...ALL_CEFR_LEVELS]);
                             setEditAllowLearningCenter(true);
                             setEditAllowExamCenter(true);
+                            setEditAllowGrammarVocab(true);
                           }}
                           className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-800 hover:bg-emerald-100"
                         >
@@ -2013,6 +2051,7 @@ export function AdminFolderScreen({
                             setEditAllowedLevels([]);
                             setEditAllowLearningCenter(false);
                             setEditAllowExamCenter(false);
+                            setEditAllowGrammarVocab(false);
                           }}
                           className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-100"
                         >

@@ -179,6 +179,7 @@ export async function authenticateFirestoreUserWithApproval(
       allowedLevels: [] as LanguageLevelCode[],
       allowLearningCenter: false,
       allowExamCenter: false,
+      allowGrammarVocab: false,
       isApproved: false,
       approvalNotificationUnread: false,
       createdAt: serverTimestamp(),
@@ -222,6 +223,7 @@ export async function authenticateFirestoreUserWithApproval(
       status: 'active' as AccountStatus,
       allowLearningCenter: true,
       allowExamCenter: true,
+      allowGrammarVocab: true,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
       lastLoginAt: serverTimestamp(),
@@ -533,6 +535,7 @@ export async function updateFirestoreStudentByDozent(
     allowedLevels?: LanguageLevelCode[];
     allowLearningCenter?: boolean;
     allowExamCenter?: boolean;
+    allowGrammarVocab?: boolean;
     vipStatus?: VipStatus;
     notes?: string;
     progressMap?: Record<string, ExerciseProgress>;
@@ -592,6 +595,9 @@ export async function updateFirestoreStudentByDozent(
   if (typeof patch.allowExamCenter === 'boolean') {
     updatePayload.allowExamCenter = patch.allowExamCenter;
   }
+  if (typeof patch.allowGrammarVocab === 'boolean') {
+    updatePayload.allowGrammarVocab = patch.allowGrammarVocab;
+  }
   if (patch.vipStatus) {
     updatePayload.vipStatus = patch.vipStatus;
   }
@@ -624,6 +630,7 @@ export async function softDeleteFirestoreStudentByDozent(uid: string): Promise<S
     allowedLevels: [],
     allowLearningCenter: false,
     allowExamCenter: false,
+    allowGrammarVocab: false,
   });
 }
 
@@ -639,6 +646,7 @@ export async function restoreFirestoreStudentToPendingByDozent(
     allowedLevels: [],
     allowLearningCenter: false,
     allowExamCenter: false,
+    allowGrammarVocab: false,
   });
 }
 
@@ -668,6 +676,7 @@ export async function restoreHardDeletedStudentToPendingByDozent(
         allowedLevels: [],
         allowLearningCenter: false,
         allowExamCenter: false,
+        allowGrammarVocab: false,
         isApproved: false,
         approvalNotificationUnread: false,
         updatedAt: serverTimestamp(),
@@ -688,6 +697,7 @@ export async function restoreHardDeletedStudentToPendingByDozent(
     allowedLevels: [] as LanguageLevelCode[],
     allowLearningCenter: false,
     allowExamCenter: false,
+    allowGrammarVocab: false,
     isApproved: false,
     approvalNotificationUnread: false,
     createdAt: serverTimestamp(),

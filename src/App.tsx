@@ -34,10 +34,21 @@ import { ExamCenterScreen } from './components/examCenter/ExamCenterScreen';
 import { DeutschlandCenterScreen } from './components/deutschland/DeutschlandCenterScreen';
 import { PronunciationTrainerScreen } from './components/pronunciation/PronunciationTrainerScreen';
 import { GrammarVocabHubScreen } from './components/grammarWorksheets/GrammarVocabHubScreen';
+import { GrammarVocabLockedScreen } from './components/grammarWorksheets/GrammarVocabLockedScreen';
 import { VipPortalModal } from './components/vip/VipPortalModal';
 import { PrivacyConsentNotice } from './components/PrivacyConsentNotice';
 import { ContentProtectionGuard } from './components/protection/ContentProtectionGuard';
 import { shouldBypassContentProtection } from './utils/contentProtectionLogic';
+import {
+  canAccessGrammarVocab,
+  clearStoredGrammarVocabUnlock,
+  DEFAULT_GRAMMAR_VOCAB_ACCESS_SETTINGS,
+  loadStoredGrammarVocabUnlock,
+  saveStoredGrammarVocabUnlock,
+  type GrammarVocabAccessSettings,
+  type StoredGrammarVocabUnlock,
+} from './utils/grammarVocabAccessLogic';
+import { subscribeGrammarVocabAccessSettings } from './utils/grammarVocabAccessService';
 import { ContactProvider } from './context/ContactContext';
 import type { DeutschlandSectionId } from './types/deutschlandCenter';
 import type { ExamCenterLevel, ExamCenterProvider } from './types/examCenter';
@@ -351,6 +362,12 @@ export default function App() {
   });
 
   const [vipPortalOpen, setVipPortalOpen] = useState(false);
+  const [grammarVocabSettings, setGrammarVocabSettings] = useState<GrammarVocabAccessSettings>(
+    DEFAULT_GRAMMAR_VOCAB_ACCESS_SETTINGS
+  );
+  const [storedGrammarUnlock, setStoredGrammarUnlock] = useState<StoredGrammarVocabUnlock | null>(
+    () => loadStoredGrammarVocabUnlock()
+  );
   const [serverDrafts, setServerDrafts] = useState<Record<string, WritingDraftEntry>>({});
   const [vocabMastery, setVocabMastery] = useState<Record<string, VocabMasteryRecord>>(() => {
     try {
@@ -1515,6 +1532,48 @@ export default function App() {
     }));
   };
 
+  useEffect(() => {
+    const unsub = subscribeGrammarVocabAccessSettings((nextSettings) => {
+      setGrammarVocabSettings(nextSettings);
+      setStoredGrammarUnlock((prev) => {
+        if (!prev) return null;
+        if (
+          !nextSettings.hasUnlockCode ||
+          prev.codeVersion !== nextSettings.codeVersion ||
+          prev.hash !== nextSettings.unlockCodeHash
+        ) {
+          clearStoredGrammarVocabUnlock();
+          return null;
+        }
+        return prev;
+      });
+    });
+    return () => unsub();
+  }, []);
+
+  const grammarVocabAccess = canAccessGrammarVocab({
+    user: currentUser,
+    settings: grammarVocabSettings,
+    storedUnlock: storedGrammarUnlock,
+  });
+
+  const handleUnlockGrammarVocabWithCode = (token: StoredGrammarVocabUnlock) => {
+    saveStoredGrammarVocabUnlock(token);
+    setStoredGrammarUnlock(token);
+  };
+
+  const handleOpenContactSection = () => {
+    setRoute({ view: 'welcome' });
+    window.setTimeout(() => {
+      const el = document.querySelector(
+        '[data-testid="contact-section"], footer[aria-label*="Kontaktdaten"], footer'
+      );
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'end' });
+      }
+    }, 150);
+  };
+
   return (
     <ContactProvider>
       <NotificationPopover
@@ -1570,6 +1629,7 @@ export default function App() {
           adminName={currentUser.fullName}
           adminPhotoURL={currentUser.photoURL}
           initialTab={route.initialTab}
+          onOpenGrammarVocab={() => setRoute({ view: 'grammar-worksheets' })}
           onBackHome={() => setRoute({ view: 'welcome' })}
           onLogout={handleLogout}
         />
@@ -1591,13 +1651,23 @@ export default function App() {
         />
       )}
 
-      {/* Eigenständige Haupt-Rubrik: Grammatik & Wortschatz (A1–B2) mit DIN-A4-Druckfunktion */}
-      {route.view === 'grammar-worksheets' && (
-        <GrammarVocabHubScreen
-          initialTab={route.initialTab}
-          onBackHome={() => setRoute({ view: 'welcome' })}
-        />
-      )}
+      {/* Geschützte Haupt-Rubrik: Grammatik & Wortschatz (A1–C2) mit Admin-Freigabe & Code-Schutz */}
+      {route.view === 'grammar-worksheets' &&
+        (grammarVocabAccess.allowed ? (
+          <GrammarVocabHubScreen
+            initialTab={route.initialTab}
+            onBackHome={() => setRoute({ view: 'welcome' })}
+          />
+        ) : (
+          <GrammarVocabLockedScreen
+            settings={grammarVocabSettings}
+            currentUser={currentUser}
+            onUnlockedWithCode={handleUnlockGrammarVocabWithCode}
+            onOpenContactSection={handleOpenContactSection}
+            onOpenLogin={() => openAuthModal('login')}
+            onBackHome={() => setRoute({ view: 'welcome' })}
+          />
+        ))}
 
       {/* Interaktives Diktat-Training (A1–B2) — 1. Diktat im kostenlosen Schnupper-Modus, weitere nach Freischaltung */}
       {route.view === 'dictation-trainer' && (
@@ -1933,6 +2003,7 @@ export default function App() {
           onOpenDictationTrainer={handleOpenDictationTrainer}
           onOpenPronunciationTrainer={() => handleOpenPronunciationTrainer()}
           onOpenGrammarVocab={() => setRoute({ view: 'grammar-worksheets' })}
+          grammarVocabLocked={!grammarVocabAccess.allowed}
           onOpenVipPortal={handleOpenVipPortal}
           onOpenRegister={() => openAuthModal('register')}
           onOpenLogin={() => openAuthModal('login')}
