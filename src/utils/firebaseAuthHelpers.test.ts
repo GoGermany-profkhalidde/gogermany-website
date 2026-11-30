@@ -92,6 +92,7 @@ test('normalizeRegistrationPreferences enforces blueprint limits and enum fallba
     preferredProvider: 'goethe',
     uiLanguage: 'ar',
     loginIdentifier: '0612345678',
+    studentPin: '',
     phone: '0612345678',
     authMethod: 'password',
   });
@@ -109,43 +110,41 @@ test('normalizeRegistrationPreferences enforces blueprint limits and enum fallba
   assert.equal(fallback.authMethod, 'google');
 });
 
-test('evaluateAccountLoginAccess enforces registration + admin approval before login', () => {
-  // Unregistered learner cannot log in directly or restore session
+test('evaluateAccountLoginAccess allows pending & active learners to log in, auto-heals missing docs, and blocks paused/rejected/deleted', () => {
+  // Missing Firestore user doc auto-heals by creating a pending learner document
   assert.equal(
     evaluateAccountLoginAccess({ exists: false, isDozent: false, mode: 'login' }),
-    'not_registered'
+    'create_pending'
   );
   assert.equal(
     evaluateAccountLoginAccess({ exists: false, isDozent: false, mode: 'session-restore' }),
-    'not_registered'
+    'create_pending'
   );
-
-  // Unregistered learner in register tab creates a pending account (NOT active)
   assert.equal(
     evaluateAccountLoginAccess({ exists: false, isDozent: false, mode: 'register' }),
     'create_pending'
   );
 
-  // Registered learner with pending status is blocked in ALL modes until Admin approves
+  // Pending learners CAN log into their account and stay logged in across reloads
+  // (Protected modules like Grammatik & Wortschatz A1–C2 and Bewerbungs-Studio gate separately)
   assert.equal(
     evaluateAccountLoginAccess({ exists: true, status: 'pending', isDozent: false, mode: 'login' }),
-    'pending_approval'
+    'allow'
   );
   assert.equal(
     evaluateAccountLoginAccess({ exists: true, status: 'pending', isDozent: false, mode: 'register' }),
-    'pending_approval'
+    'allow'
   );
   assert.equal(
     evaluateAccountLoginAccess({ exists: true, status: 'pending', isDozent: false, mode: 'session-restore' }),
-    'pending_approval'
+    'allow'
   );
-  // Missing status fails closed to pending_approval
   assert.equal(
     evaluateAccountLoginAccess({ exists: true, status: undefined, isDozent: false, mode: 'login' }),
-    'pending_approval'
+    'allow'
   );
 
-  // Rejected and paused learners are blocked
+  // Explicitly rejected, paused, or deleted learners remain blocked
   assert.equal(
     evaluateAccountLoginAccess({ exists: true, status: 'rejected', isDozent: false, mode: 'login' }),
     'rejected'
@@ -153,6 +152,10 @@ test('evaluateAccountLoginAccess enforces registration + admin approval before l
   assert.equal(
     evaluateAccountLoginAccess({ exists: true, status: 'paused', isDozent: false, mode: 'login' }),
     'paused'
+  );
+  assert.equal(
+    evaluateAccountLoginAccess({ exists: true, status: 'deleted', isDozent: false, mode: 'login' }),
+    'deleted'
   );
 
   // Approved active learner can log in and restore session
@@ -165,7 +168,7 @@ test('evaluateAccountLoginAccess enforces registration + admin approval before l
     'allow'
   );
 
-  // Allowlisted Dozent (Admin) always bypasses pending gate so they can approve learners
+  // Allowlisted Dozent (Admin) always has unrestricted active access
   assert.equal(
     evaluateAccountLoginAccess({ exists: false, isDozent: true, mode: 'login' }),
     'create_dozent_active'

@@ -11,8 +11,6 @@ import {
   ArrowLeft,
   ArrowRight,
   Check,
-  CheckCircle2,
-  Clock,
   Copy,
   ExternalLink,
   Eye,
@@ -20,12 +18,15 @@ import {
   KeyRound,
   Lock,
   LogIn,
+  Mail,
   ShieldCheck,
   User,
+  UserPlus,
   X,
 } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
-import { auth, googleProvider } from '../firebase';
+import { auth, authPersistenceReady, googleProvider } from '../firebase';
+import type { LanguageLevelCode } from '../types/account';
 import type {
   ExamProvider,
   ExerciseProgress,
@@ -46,18 +47,20 @@ import {
 import {
   QUICK_PIN_MISMATCH_ERROR,
   STUDENT_PIN_LENGTH,
-  buildQuickPendingNotice,
   buildQuickStudentCredentials,
   normalizeStudentPin,
   saveQuickStudentSession,
 } from '../utils/quickNameAuthLogic';
 import {
+  ALL_REGISTRATION_LEVELS,
   mapSimpleAuthError,
   validateSimpleLoginInput,
+  validateSimpleRegistrationInput,
   type TrilingualErrorMessage,
 } from '../utils/studentLoginHelpers';
 
 export type AuthModalMode = 'register' | 'login';
+type StudentAuthTab = 'pin' | 'email';
 
 export const PENDING_REG_PREFS_STORAGE_KEY = 'gogermany-pending-reg-prefs-v1';
 export const PENDING_AUTH_MODE_STORAGE_KEY = 'gogermany-pending-auth-mode-v1';
@@ -132,29 +135,39 @@ export function AuthModal({
   onClose,
   onAuthenticated,
 }: AuthModalProps) {
-  // Default view: 2-field student quick access (Name + 6-digit PIN); secondary view: discreet Admin-Login (Prof. Khalid)
   const [adminViewOpen, setAdminViewOpen] = useState(false);
+  const [studentTab, setStudentTab] = useState<StudentAuthTab>('pin');
+  const [emailSubMode, setEmailSubMode] = useState<AuthModalMode>(initialMode);
 
-  // Student Name + 6-digit PIN state
+  // Tab 1: Student Name + 6-digit PIN state
   const [studentName, setStudentName] = useState('');
   const [studentPin, setStudentPin] = useState('');
   const [showStudentPin, setShowStudentPin] = useState(false);
   const [quickValidationError, setQuickValidationError] = useState<{
     ar: string;
     de: string;
+    suggestEmailTab?: boolean;
   } | null>(null);
-  const [quickPendingName, setQuickPendingName] = useState<string | null>(null);
-  const [quickPendingIsNew, setQuickPendingIsNew] = useState(false);
 
-  // Admin (Prof. Khalid) & legacy password login state
+  // Tab 2: Student E-Mail & Password (Login + Registration)
+  const [emailFullName, setEmailFullName] = useState('');
+  const [emailIdentifier, setEmailIdentifier] = useState('');
+  const [emailPassword, setEmailPassword] = useState('');
+  const [emailTargetLevel, setEmailTargetLevel] = useState<LanguageLevelCode>('B1');
+  const [showEmailPassword, setShowEmailPassword] = useState(false);
+
+  // Admin (Prof. Khalid) Password Login state
   const [adminIdentifier, setAdminIdentifier] = useState('');
   const [adminPassword, setAdminPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
+  const [showAdminPassword, setShowAdminPassword] = useState(false);
 
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [trilingualError, setTrilingualError] = useState<TrilingualErrorMessage | null>(null);
+  const [technicalDetail, setTechnicalDetail] = useState<string | null>(null);
+  const [suggestSwitchToLogin, setSuggestSwitchToLogin] = useState(false);
+  const [suggestSwitchToRegister, setSuggestSwitchToRegister] = useState(false);
   const [providerDisabledError, setProviderDisabledError] = useState(false);
   const [statusNotice, setStatusNotice] = useState<AuthStatusNotice | null>(initialStatusNotice);
   const [unauthorizedDomain, setUnauthorizedDomain] = useState<string | null>(null);
@@ -172,9 +185,10 @@ export function AuthModal({
   const clearFeedback = () => {
     setError(null);
     setTrilingualError(null);
+    setTechnicalDetail(null);
+    setSuggestSwitchToLogin(false);
+    setSuggestSwitchToRegister(false);
     setQuickValidationError(null);
-    setQuickPendingName(null);
-    setQuickPendingIsNew(false);
     setProviderDisabledError(false);
     setStatusNotice(null);
     setUnauthorizedDomain(null);
@@ -184,16 +198,19 @@ export function AuthModal({
   useEffect(() => {
     if (!open) return;
     setAdminViewOpen(false);
+    setEmailSubMode(initialMode);
     setQuickValidationError(null);
-    setQuickPendingName(null);
-    setQuickPendingIsNew(false);
     setError(initialError || null);
     setTrilingualError(null);
+    setTechnicalDetail(null);
+    setSuggestSwitchToLogin(false);
+    setSuggestSwitchToRegister(false);
     setProviderDisabledError(false);
     setStatusNotice(initialStatusNotice || null);
     setUnauthorizedDomain(null);
     setCopiedDomain(false);
-    setShowPassword(false);
+    setShowAdminPassword(false);
+    setShowEmailPassword(false);
     setShowStudentPin(false);
     setStudentPin('');
     setLoading(false);
@@ -225,11 +242,10 @@ export function AuthModal({
   };
 
   /**
-   * Unified 2-Field Student Access (Name + 6-Digit PIN, No Email):
-   * - Matching Name + 6-digit PIN & approved -> Immediate login + persistent session.
-   * - Matching Name + 6-digit PIN & pending -> Friendly bilingual waiting box.
-   * - New Name + 6-digit PIN -> Auto-register as `pending` in Firestore (saving `studentPin`) + waiting box.
-   * - Existing Name with DIFFERENT 6-digit PIN -> Denied with exact duplicate-name / wrong-PIN notice.
+   * Tab 1: Unified 2-Field Student Access (Name + 6-Digit PIN):
+   * - Returning student (active OR pending) -> logs directly into account & persists session.
+   * - New student -> registers in Firebase Auth + Firestore (`status: 'pending'`) and logs straight in.
+   * - Existing name with DIFFERENT 6-digit PIN -> clear bilingual mismatch message.
    */
   const handleQuickNameSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -242,9 +258,20 @@ export function AuthModal({
       return;
     }
 
+    if (trimmedRaw.includes('@')) {
+      setEmailIdentifier(trimmedRaw);
+      setStudentTab('email');
+      setEmailSubMode('login');
+      return;
+    }
+
     const validation = buildQuickStudentCredentials(studentName, studentPin);
     if (!validation.ok) {
-      setQuickValidationError({ ar: validation.ar, de: validation.de });
+      setQuickValidationError({
+        ar: validation.ar,
+        de: validation.de,
+        suggestEmailTab: validation.reason === 'email_not_needed',
+      });
       return;
     }
 
@@ -263,7 +290,9 @@ export function AuthModal({
     onAuthFlowStart?.();
 
     try {
-      // Step 1: Attempt sign-in for existing quick-access student (Case A or Case B)
+      await authPersistenceReady;
+
+      // Step 1: Try signing in as an existing Name + 6-digit PIN student
       try {
         const existingCred = await signInWithEmailAndPassword(
           auth,
@@ -271,22 +300,13 @@ export function AuthModal({
           credentials.authKey
         );
 
-        let result = await authenticateFirestoreUserWithApproval(existingCred.user, {
+        const result = await authenticateFirestoreUserWithApproval(existingCred.user, {
           mode: 'login',
           localProgressMap,
+          registrationPrefs,
         });
 
-        // If Firebase Auth account exists without a Firestore user doc, register as pending (Case C)
-        if (result.outcome === 'not_registered') {
-          result = await authenticateFirestoreUserWithApproval(existingCred.user, {
-            mode: 'register',
-            localProgressMap,
-            registrationPrefs,
-          });
-        }
-
         if (result.outcome === 'approved') {
-          // Case A: Approved -> stay logged in permanently via Firebase Auth + localStorage
           saveQuickStudentSession({
             uid: result.session.user.id,
             displayName: credentials.displayName,
@@ -297,14 +317,6 @@ export function AuthModal({
         }
 
         await signOut(auth).catch(() => {});
-
-        if (result.outcome === 'pending_existing' || result.outcome === 'pending_new') {
-          // Case B: Already registered and waiting for Prof. Khalid's approval
-          setQuickPendingName(credentials.displayName);
-          setQuickPendingIsNew(result.outcome === 'pending_new');
-          return;
-        }
-
         setStatusNotice({
           reason: result.outcome,
           email: credentials.displayName,
@@ -323,7 +335,7 @@ export function AuthModal({
         }
       }
 
-      // Step 2: Case C — New name: auto-create pending student account for 1-click Admin approval
+      // Step 2: New student -> create Firebase Auth + Firestore record and log straight in
       const newCred = await createUserWithEmailAndPassword(
         auth,
         credentials.authEmail,
@@ -351,8 +363,11 @@ export function AuthModal({
       }
 
       await signOut(auth).catch(() => {});
-      setQuickPendingName(credentials.displayName);
-      setQuickPendingIsNew(true);
+      setStatusNotice({
+        reason: regResult.outcome,
+        email: credentials.displayName,
+        displayName: credentials.displayName,
+      });
     } catch (err) {
       const code = getFirebaseErrorCode(err);
       if (code === 'auth/email-already-in-use') {
@@ -360,19 +375,10 @@ export function AuthModal({
           ar: QUICK_PIN_MISMATCH_ERROR.ar,
           de: QUICK_PIN_MISMATCH_ERROR.de,
         });
-      } else if (code === 'auth/network-request-failed') {
-        setQuickValidationError({
-          ar: 'لا يوجد اتصال بالإنترنت حالياً. يرجى التحقق من الشبكة والمحاولة مجدداً.',
-          de: 'Netzwerkfehler – bitte prüfe deine Internetverbindung und versuche es erneut.',
-        });
-      } else if (code === 'auth/too-many-requests') {
-        setQuickValidationError({
-          ar: 'محاولات كثيرة في وقت قصير. انتظر قليلاً ثم أعد المحاولة.',
-          de: 'Zu viele Versuche in kurzer Zeit. Bitte warte kurz und versuche es erneut.',
-        });
       } else {
         const mapped = mapSimpleAuthError(err, 'register');
         setTrilingualError(mapped.error);
+        setTechnicalDetail(mapped.technicalDetail ?? null);
         setProviderDisabledError(Boolean(mapped.isProviderDisabled));
       }
     } finally {
@@ -382,7 +388,144 @@ export function AuthModal({
   };
 
   /**
-   * Prof. Khalid Admin (or legacy password account) Password Login
+   * Tab 2: Student (and Admin) E-Mail & Password Login or Registration
+   * Backed directly by Firebase Authentication + Firestore (no localStorage-only accounts).
+   */
+  const handleEmailPasswordSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    clearFeedback();
+
+    if (emailSubMode === 'register') {
+      const validation = validateSimpleRegistrationInput({
+        fullName: emailFullName,
+        identifier: emailIdentifier,
+        password: emailPassword,
+        targetLevel: emailTargetLevel,
+      });
+
+      if (!validation.ok) {
+        setTrilingualError(validation.error);
+        return;
+      }
+
+      const registrationPrefs: RegistrationPreferences = normalizeRegistrationPreferences({
+        displayName: validation.fullName,
+        targetLevel: validation.targetLevel,
+        preferredProvider: defaultProvider,
+        uiLanguage: lang,
+        loginIdentifier: validation.loginIdentifier,
+        phone: validation.phone,
+        authMethod: 'password',
+      });
+
+      setLoading(true);
+      onAuthFlowStart?.();
+
+      try {
+        await authPersistenceReady;
+        const cred = await createUserWithEmailAndPassword(
+          auth,
+          validation.authEmail,
+          validation.password
+        );
+
+        await updateProfile(cred.user, {
+          displayName: validation.fullName,
+        }).catch(() => {});
+
+        const result = await authenticateFirestoreUserWithApproval(cred.user, {
+          mode: 'register',
+          localProgressMap,
+          registrationPrefs,
+        });
+
+        if (result.outcome === 'approved') {
+          onAuthenticated(result.session);
+          onClose();
+          return;
+        }
+
+        await signOut(auth).catch(() => {});
+        setStatusNotice({
+          reason: result.outcome,
+          email: validation.loginIdentifier,
+          displayName: validation.fullName,
+        });
+      } catch (err) {
+        const mapped = mapSimpleAuthError(err, 'register');
+        setTrilingualError(mapped.error);
+        setTechnicalDetail(mapped.technicalDetail ?? null);
+        setSuggestSwitchToLogin(Boolean(mapped.suggestSwitchToLogin));
+        setProviderDisabledError(Boolean(mapped.isProviderDisabled));
+      } finally {
+        onAuthFlowEnd?.();
+        setLoading(false);
+      }
+      return;
+    }
+
+    // E-Mail & Password Login
+    const validation = validateSimpleLoginInput({
+      identifier: emailIdentifier,
+      password: emailPassword,
+    });
+
+    if (!validation.ok) {
+      setTrilingualError(validation.error);
+      return;
+    }
+
+    setLoading(true);
+    onAuthFlowStart?.();
+
+    try {
+      await authPersistenceReady;
+      const credential = await signInWithEmailAndPassword(
+        auth,
+        validation.authEmail,
+        validation.password
+      );
+
+      const fallbackPrefs: RegistrationPreferences = normalizeRegistrationPreferences({
+        displayName: credential.user.displayName || validation.loginIdentifier,
+        targetLevel: 'A1',
+        preferredProvider: defaultProvider,
+        uiLanguage: lang,
+        loginIdentifier: validation.loginIdentifier,
+        authMethod: 'password',
+      });
+
+      const result = await authenticateFirestoreUserWithApproval(credential.user, {
+        mode: 'login',
+        localProgressMap,
+        registrationPrefs: fallbackPrefs,
+      });
+
+      if (result.outcome === 'approved') {
+        onAuthenticated(result.session);
+        onClose();
+        return;
+      }
+
+      await signOut(auth).catch(() => {});
+      setStatusNotice({
+        reason: result.outcome,
+        email: validation.loginIdentifier,
+      });
+    } catch (err) {
+      const mapped = mapSimpleAuthError(err, 'login');
+      setTrilingualError(mapped.error);
+      setTechnicalDetail(mapped.technicalDetail ?? null);
+      setSuggestSwitchToRegister(Boolean(mapped.suggestSwitchToRegister));
+      setProviderDisabledError(Boolean(mapped.isProviderDisabled));
+    } finally {
+      onAuthFlowEnd?.();
+      setLoading(false);
+    }
+  };
+
+  /**
+   * Prof. Khalid Admin Password Login
    */
   const handleAdminPasswordSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -402,6 +545,7 @@ export function AuthModal({
     onAuthFlowStart?.();
 
     try {
+      await authPersistenceReady;
       const credential = await signInWithEmailAndPassword(
         auth,
         validation.authEmail,
@@ -427,6 +571,7 @@ export function AuthModal({
     } catch (err) {
       const mapped = mapSimpleAuthError(err, 'login');
       setTrilingualError(mapped.error);
+      setTechnicalDetail(mapped.technicalDetail ?? null);
       setProviderDisabledError(Boolean(mapped.isProviderDisabled));
     } finally {
       onAuthFlowEnd?.();
@@ -443,6 +588,7 @@ export function AuthModal({
     onAuthFlowStart?.();
 
     try {
+      await authPersistenceReady;
       const credential = await signInWithPopup(auth, googleProvider);
       const result = await authenticateFirestoreUserWithApproval(credential.user, {
         mode: 'login',
@@ -491,7 +637,6 @@ export function AuthModal({
     }
   };
 
-  const pendingCopy = quickPendingName ? buildQuickPendingNotice(quickPendingName) : null;
   const resolvedNoticeContent = statusNotice
     ? getAccountAccessMessage(statusNotice.reason, lang)
     : null;
@@ -505,7 +650,7 @@ export function AuthModal({
       data-testid="auth-modal"
     >
       <div className="my-auto w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-2xl">
-        {/* Compact Modal Header */}
+        {/* Modal Header */}
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 flex-1 space-y-1">
             {!adminViewOpen ? (
@@ -516,14 +661,14 @@ export function AuthModal({
                   lang="ar"
                   className="text-right text-lg sm:text-xl font-extrabold leading-snug text-[#0B1426]"
                 >
-                  الدخول السريع للمنصة (الاسم + رمز سري من 6 أرقام)
+                  تسجيل الدخول أو إنشاء حساب
                 </h2>
                 <p
                   dir="ltr"
                   lang="de"
                   className="text-left text-sm font-semibold text-slate-600"
                 >
-                  Schnell-Zugang (Name + 6-stelliger Geheimcode)
+                  Anmelden oder kostenlos registrieren
                 </p>
               </>
             ) : (
@@ -554,7 +699,7 @@ export function AuthModal({
         </div>
 
         {/* Access Prompt when triggered by clicking a locked module/lesson */}
-        {accessPrompt && !pendingCopy && !statusNotice && !adminViewOpen && (
+        {accessPrompt && !statusNotice && !adminViewOpen && (
           <div
             role="status"
             data-testid="auth-access-prompt"
@@ -565,65 +710,78 @@ export function AuthModal({
           </div>
         )}
 
-        {/* DEFAULT VIEW: Ultra-Simple 1-Field Student Quick-Access Box */}
+        {/* STUDENT AUTH VIEW: Two Unblocked Login/Registration Methods */}
         {!adminViewOpen ? (
-          <div className="mt-5 space-y-4" data-testid="quick-student-access-box">
-            {/* Case B & Case C Calm Bilingual Pending Info Box */}
-            {pendingCopy && (
-              <div
-                role="status"
-                data-testid="quick-pending-notice"
-                className={`rounded-2xl border p-4 space-y-3 ${
-                  quickPendingIsNew
-                    ? 'border-emerald-200 bg-emerald-50/90 text-emerald-950'
-                    : 'border-amber-200 bg-amber-50/95 text-amber-950'
+          <div className="mt-4 space-y-4" data-testid="quick-student-access-box">
+            {/* Method Switcher: 6-Digit PIN vs E-Mail & Password */}
+            <div
+              role="tablist"
+              aria-label="Anmeldemethode wählen"
+              className="grid grid-cols-2 gap-1.5 rounded-xl border border-slate-200 bg-slate-100 p-1"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={studentTab === 'pin'}
+                data-testid="auth-tab-pin"
+                onClick={() => {
+                  clearFeedback();
+                  setStudentTab('pin');
+                }}
+                className={`flex flex-col items-center justify-center rounded-lg px-2.5 py-2 text-center transition cursor-pointer ${
+                  studentTab === 'pin'
+                    ? 'bg-[#0B1426] text-white shadow-xs'
+                    : 'text-slate-600 hover:bg-white/70 hover:text-[#0B1426]'
                 }`}
               >
-                <div className="flex items-start gap-2.5">
-                  {quickPendingIsNew ? (
-                    <CheckCircle2
-                      className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600"
-                      aria-hidden="true"
-                    />
-                  ) : (
-                    <Clock
-                      className="mt-0.5 h-5 w-5 shrink-0 text-amber-600"
-                      aria-hidden="true"
-                    />
-                  )}
-                  <div className="min-w-0 flex-1 space-y-2.5">
-                    <p
-                      dir="rtl"
-                      lang="ar"
-                      className="text-right text-sm sm:text-[15px] font-bold leading-relaxed"
-                    >
-                      {pendingCopy.ar}
-                    </p>
-                    <p
-                      dir="ltr"
-                      lang="de"
-                      className="border-t border-current/15 pt-2 text-left text-xs sm:text-sm font-medium leading-relaxed"
-                    >
-                      {pendingCopy.de}
-                    </p>
-                  </div>
-                </div>
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold">
+                  <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>6-stelliger Code</span>
+                </span>
+                <span
+                  dir="rtl"
+                  lang="ar"
+                  className={`text-[11px] font-semibold ${
+                    studentTab === 'pin' ? 'text-[#FBBF24]' : 'text-slate-500'
+                  }`}
+                >
+                  الاسم + 6 أرقام
+                </span>
+              </button>
 
-                <div className="flex justify-end pt-1">
-                  <button
-                    type="button"
-                    data-testid="quick-pending-ok-btn"
-                    onClick={onClose}
-                    className="rounded-xl bg-[#0B1426] px-4 py-2 text-xs sm:text-sm font-bold text-white transition hover:bg-[#162647] cursor-pointer"
-                  >
-                    حسناً / Verstanden
-                  </button>
-                </div>
-              </div>
-            )}
+              <button
+                type="button"
+                role="tab"
+                aria-selected={studentTab === 'email'}
+                data-testid="auth-tab-email"
+                onClick={() => {
+                  clearFeedback();
+                  setStudentTab('email');
+                }}
+                className={`flex flex-col items-center justify-center rounded-lg px-2.5 py-2 text-center transition cursor-pointer ${
+                  studentTab === 'email'
+                    ? 'bg-[#0B1426] text-white shadow-xs'
+                    : 'text-slate-600 hover:bg-white/70 hover:text-[#0B1426]'
+                }`}
+              >
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold">
+                  <Mail className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>E-Mail & Passwort</span>
+                </span>
+                <span
+                  dir="rtl"
+                  lang="ar"
+                  className={`text-[11px] font-semibold ${
+                    studentTab === 'email' ? 'text-[#FBBF24]' : 'text-slate-500'
+                  }`}
+                >
+                  البريد وكلمة المرور
+                </span>
+              </button>
+            </div>
 
-            {/* Non-pending status notices (paused / rejected / deleted) */}
-            {statusNotice && resolvedNoticeContent && !pendingCopy && (
+            {/* Blocked account notices (only paused / rejected / deleted) */}
+            {statusNotice && resolvedNoticeContent && (
               <div
                 role="status"
                 data-testid="auth-approval-status-banner"
@@ -642,7 +800,7 @@ export function AuthModal({
               </div>
             )}
 
-            {/* Validation / Network Errors */}
+            {/* Quick PIN Validation Errors */}
             {quickValidationError && (
               <div
                 role="alert"
@@ -655,9 +813,23 @@ export function AuthModal({
                 <p dir="ltr" lang="de" className="text-left font-medium text-red-900">
                   {quickValidationError.de}
                 </p>
+                {quickValidationError.suggestEmailTab && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEmailIdentifier(studentName.trim());
+                      clearFeedback();
+                      setStudentTab('email');
+                    }}
+                    className="mt-1 inline-flex items-center gap-1 rounded-lg bg-[#0B1426] px-2.5 py-1 text-[11px] font-bold text-white cursor-pointer"
+                  >
+                    <span>Mit E-Mail & Passwort fortfahren</span>
+                  </button>
+                )}
               </div>
             )}
 
+            {/* Firebase Auth / Firestore Bilingual Errors */}
             {trilingualError && (
               <div
                 role="alert"
@@ -670,6 +842,35 @@ export function AuthModal({
                 <p dir="ltr" lang="de" className="text-left font-medium text-red-900">
                   {trilingualError.de}
                 </p>
+                {technicalDetail && (
+                  <p className="rounded-md bg-white/80 px-2 py-1 font-mono text-[10px] text-slate-600 break-all border border-red-100">
+                    Detail: {technicalDetail}
+                  </p>
+                )}
+                {studentTab === 'email' && suggestSwitchToLogin && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      clearFeedback();
+                      setEmailSubMode('login');
+                    }}
+                    className="inline-flex items-center gap-1 rounded-lg bg-[#0B1426] px-2.5 py-1 text-[11px] font-bold text-white cursor-pointer"
+                  >
+                    <span>Zum Anmelden wechseln / تسجيل الدخول</span>
+                  </button>
+                )}
+                {studentTab === 'email' && suggestSwitchToRegister && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      clearFeedback();
+                      setEmailSubMode('register');
+                    }}
+                    className="inline-flex items-center gap-1 rounded-lg bg-[#0B1426] px-2.5 py-1 text-[11px] font-bold text-white cursor-pointer"
+                  >
+                    <span>Neues Konto erstellen / إنشاء حساب جديد</span>
+                  </button>
+                )}
                 {providerDisabledError && (
                   <a
                     href={firebaseAuthProvidersUrl}
@@ -684,132 +885,325 @@ export function AuthModal({
               </div>
             )}
 
-            {/* 2-Field Form: Name + 6-Digit Secret Code (PIN) */}
-            <form
-              onSubmit={handleQuickNameSubmit}
-              noValidate
-              className="space-y-3.5"
-              data-testid="quick-name-form"
-            >
-              <div className="space-y-1.5">
-                <label
-                  htmlFor="quick-student-name-input"
-                  className="flex items-center justify-between gap-2 text-xs font-bold text-slate-700"
-                >
-                  <span dir="ltr" lang="de">
-                    Vollständiger Name
-                  </span>
-                  <span dir="rtl" lang="ar">
-                    الاسم الكامل
-                  </span>
-                </label>
-                <div className="relative">
-                  <User
-                    className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400"
-                    aria-hidden="true"
-                  />
-                  <input
-                    id="quick-student-name-input"
-                    type="text"
-                    autoComplete="name"
-                    autoFocus
-                    maxLength={80}
-                    value={studentName}
-                    onChange={(e) => {
-                      setStudentName(e.target.value);
-                      if (quickValidationError) setQuickValidationError(null);
-                      if (trilingualError) setTrilingualError(null);
-                    }}
-                    data-testid="quick-name-input"
-                    placeholder="الاسم الكامل / Vollständiger Name (z. B. Mohammed Amrani)"
-                    className="w-full rounded-xl border-2 border-slate-300 bg-slate-50 py-3 pl-10 pr-3.5 text-base font-medium text-slate-900 placeholder:text-[11px] sm:placeholder:text-xs placeholder:text-slate-400 focus:border-[#0B1426] focus:bg-white focus:outline-none transition-colors"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <label
-                  htmlFor="quick-student-pin-input"
-                  className="flex items-center justify-between gap-2 text-xs font-bold text-slate-700"
-                >
-                  <span dir="ltr" lang="de">
-                    6-stelliger Geheimcode (PIN)
-                  </span>
-                  <span className="inline-flex items-center gap-2">
+            {/* TAB 1 FORM: Name + 6-Digit Student PIN */}
+            {studentTab === 'pin' ? (
+              <form
+                onSubmit={handleQuickNameSubmit}
+                noValidate
+                className="space-y-3.5"
+                data-testid="quick-name-form"
+              >
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="quick-student-name-input"
+                    className="flex items-center justify-between gap-2 text-xs font-bold text-slate-700"
+                  >
+                    <span dir="ltr" lang="de">
+                      Vollständiger Name
+                    </span>
                     <span dir="rtl" lang="ar">
-                      رمز سري من 6 أرقام
+                      الاسم الكامل
                     </span>
-                    <span className="font-mono text-[11px] font-semibold text-slate-400 tabular-nums">
-                      {studentPin.length}/{STUDENT_PIN_LENGTH}
+                  </label>
+                  <div className="relative">
+                    <User
+                      className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400"
+                      aria-hidden="true"
+                    />
+                    <input
+                      id="quick-student-name-input"
+                      type="text"
+                      autoComplete="name"
+                      autoFocus
+                      maxLength={80}
+                      value={studentName}
+                      onChange={(e) => {
+                        setStudentName(e.target.value);
+                        if (quickValidationError) setQuickValidationError(null);
+                        if (trilingualError) setTrilingualError(null);
+                      }}
+                      data-testid="quick-name-input"
+                      placeholder="الاسم الكامل / Vollständiger Name (z. B. Mohammed Amrani)"
+                      className="w-full rounded-xl border-2 border-slate-300 bg-slate-50 py-3 pl-10 pr-3.5 text-base font-medium text-slate-900 placeholder:text-[11px] sm:placeholder:text-xs placeholder:text-slate-400 focus:border-[#0B1426] focus:bg-white focus:outline-none transition-colors"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="quick-student-pin-input"
+                    className="flex items-center justify-between gap-2 text-xs font-bold text-slate-700"
+                  >
+                    <span dir="ltr" lang="de">
+                      6-stelliger Geheimcode (PIN)
                     </span>
-                  </span>
-                </label>
-                <div className="relative">
-                  <KeyRound
-                    className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400"
-                    aria-hidden="true"
-                  />
-                  <input
-                    id="quick-student-pin-input"
-                    type={showStudentPin ? 'text' : 'password'}
-                    inputMode="numeric"
-                    pattern="[0-9]{6}"
-                    autoComplete="one-time-code"
-                    maxLength={STUDENT_PIN_LENGTH}
-                    value={studentPin}
-                    onChange={(e) => {
-                      setStudentPin(normalizeStudentPin(e.target.value));
-                      if (quickValidationError) setQuickValidationError(null);
-                      if (trilingualError) setTrilingualError(null);
-                    }}
-                    data-testid="quick-pin-input"
-                    placeholder="رمز سري من 6 أرقام / 6-stelliger Geheimcode (z. B. 123456)"
-                    className="w-full rounded-xl border-2 border-slate-300 bg-slate-50 py-3 pl-10 pr-11 font-mono text-base font-bold tracking-widest text-slate-900 placeholder:font-sans placeholder:tracking-normal placeholder:text-[11px] sm:placeholder:text-xs placeholder:font-normal placeholder:text-slate-400 focus:border-[#0B1426] focus:bg-white focus:outline-none transition-colors tabular-nums"
-                  />
+                    <span className="inline-flex items-center gap-2">
+                      <span dir="rtl" lang="ar">
+                        رمز سري من 6 أرقام
+                      </span>
+                      <span className="font-mono text-[11px] font-semibold text-slate-400 tabular-nums">
+                        {studentPin.length}/{STUDENT_PIN_LENGTH}
+                      </span>
+                    </span>
+                  </label>
+                  <div className="relative">
+                    <KeyRound
+                      className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400"
+                      aria-hidden="true"
+                    />
+                    <input
+                      id="quick-student-pin-input"
+                      type={showStudentPin ? 'text' : 'password'}
+                      inputMode="numeric"
+                      pattern="[0-9]{6}"
+                      autoComplete="one-time-code"
+                      maxLength={STUDENT_PIN_LENGTH}
+                      value={studentPin}
+                      onChange={(e) => {
+                        setStudentPin(normalizeStudentPin(e.target.value));
+                        if (quickValidationError) setQuickValidationError(null);
+                        if (trilingualError) setTrilingualError(null);
+                      }}
+                      data-testid="quick-pin-input"
+                      placeholder="رمز سري من 6 أرقام / 6-stelliger Geheimcode (z. B. 123456)"
+                      className="w-full rounded-xl border-2 border-slate-300 bg-slate-50 py-3 pl-10 pr-11 font-mono text-base font-bold tracking-widest text-slate-900 placeholder:font-sans placeholder:tracking-normal placeholder:text-[11px] sm:placeholder:text-xs placeholder:font-normal placeholder:text-slate-400 focus:border-[#0B1426] focus:bg-white focus:outline-none transition-colors tabular-nums"
+                    />
+                    <button
+                      type="button"
+                      data-testid="toggle-quick-pin-visibility"
+                      onClick={() => setShowStudentPin((prev) => !prev)}
+                      aria-label={
+                        showStudentPin
+                          ? 'Geheimcode verbergen / إخفاء الرمز السري'
+                          : 'Geheimcode anzeigen / إظهار الرمز السري'
+                      }
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-slate-500 transition-colors hover:bg-slate-200/70 hover:text-slate-800 cursor-pointer"
+                    >
+                      {showStudentPin ? (
+                        <EyeOff className="h-4 w-4" aria-hidden="true" />
+                      ) : (
+                        <Eye className="h-4 w-4" aria-hidden="true" />
+                      )}
+                    </button>
+                  </div>
+                </div>
+
+                <p className="text-[11px] leading-relaxed text-slate-500">
+                  Neu hier? Gib einfach deinen Namen + Wunsch-Code (6 Ziffern) ein — dein Konto wird automatisch erstellt und eingeloggt.
+                </p>
+
+                <button
+                  type="submit"
+                  disabled={busy}
+                  data-testid="quick-name-submit-btn"
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#0B1426] px-5 py-3.5 text-base font-extrabold text-[#FBBF24] shadow-sm transition-colors hover:bg-[#162647] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B1426] disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
+                >
+                  {loading ? (
+                    <span>جارٍ الدخول... / Anmeldung läuft...</span>
+                  ) : (
+                    <>
+                      <span dir="rtl" lang="ar">
+                        دخول
+                      </span>
+                      <span aria-hidden="true" className="opacity-60">
+                        /
+                      </span>
+                      <span dir="ltr" lang="de" className="inline-flex items-center gap-1">
+                        <span>Anmelden</span>
+                        <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      </span>
+                    </>
+                  )}
+                </button>
+              </form>
+            ) : (
+              /* TAB 2 FORM: E-Mail & Password (Anmelden / Neu registrieren) */
+              <div className="space-y-3.5" data-testid="email-password-auth-panel">
+                <div className="grid grid-cols-2 gap-1.5 rounded-lg border border-slate-200 bg-slate-100 p-1">
                   <button
                     type="button"
-                    data-testid="toggle-quick-pin-visibility"
-                    onClick={() => setShowStudentPin((prev) => !prev)}
-                    aria-label={
-                      showStudentPin
-                        ? 'Geheimcode verbergen / إخفاء الرمز السري'
-                        : 'Geheimcode anzeigen / إظهار الرمز السري'
-                    }
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-slate-500 transition-colors hover:bg-slate-200/70 hover:text-slate-800 cursor-pointer"
+                    data-testid="email-mode-login-btn"
+                    onClick={() => {
+                      clearFeedback();
+                      setEmailSubMode('login');
+                    }}
+                    className={`rounded-md py-1.5 text-xs font-bold transition cursor-pointer ${
+                      emailSubMode === 'login'
+                        ? 'bg-white text-[#0B1426] ring-1 ring-slate-300 shadow-xs'
+                        : 'text-slate-600 hover:text-[#0B1426]'
+                    }`}
                   >
-                    {showStudentPin ? (
-                      <EyeOff className="h-4 w-4" aria-hidden="true" />
-                    ) : (
-                      <Eye className="h-4 w-4" aria-hidden="true" />
-                    )}
+                    Anmelden / دخول
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="email-mode-register-btn"
+                    onClick={() => {
+                      clearFeedback();
+                      setEmailSubMode('register');
+                    }}
+                    className={`rounded-md py-1.5 text-xs font-bold transition cursor-pointer ${
+                      emailSubMode === 'register'
+                        ? 'bg-white text-[#0B1426] ring-1 ring-slate-300 shadow-xs'
+                        : 'text-slate-600 hover:text-[#0B1426]'
+                    }`}
+                  >
+                    Registrieren / حساب جديد
                   </button>
                 </div>
-              </div>
 
-              <button
-                type="submit"
-                disabled={busy}
-                data-testid="quick-name-submit-btn"
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#0B1426] px-5 py-3.5 text-base font-extrabold text-[#FBBF24] shadow-sm transition-colors hover:bg-[#162647] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B1426] disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
-              >
-                {loading ? (
-                  <span>جارٍ التحقق... / Bitte warten...</span>
-                ) : (
-                  <>
-                    <span dir="rtl" lang="ar">
-                      دخول
-                    </span>
-                    <span aria-hidden="true" className="opacity-60">
-                      /
-                    </span>
-                    <span dir="ltr" lang="de" className="inline-flex items-center gap-1">
-                      <span>Weiter</span>
-                      <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    </span>
-                  </>
-                )}
-              </button>
-            </form>
+                <form
+                  onSubmit={handleEmailPasswordSubmit}
+                  noValidate
+                  className="space-y-3"
+                  data-testid="email-password-form"
+                >
+                  {emailSubMode === 'register' && (
+                    <div className="space-y-1">
+                      <label
+                        htmlFor="email-auth-fullname"
+                        className="flex items-center justify-between gap-2 text-xs font-bold text-slate-700"
+                      >
+                        <span>Vollständiger Name</span>
+                        <span dir="rtl" lang="ar">
+                          الاسم الكامل
+                        </span>
+                      </label>
+                      <input
+                        id="email-auth-fullname"
+                        type="text"
+                        autoComplete="name"
+                        maxLength={120}
+                        value={emailFullName}
+                        onChange={(e) => {
+                          setEmailFullName(e.target.value);
+                          if (trilingualError) setTrilingualError(null);
+                        }}
+                        data-testid="email-fullname-input"
+                        placeholder="z. B. Sara Benali"
+                        className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0B1426] focus:bg-white focus:outline-none"
+                      />
+                    </div>
+                  )}
+
+                  <div className="space-y-1">
+                    <label
+                      htmlFor="email-auth-identifier"
+                      className="flex items-center justify-between gap-2 text-xs font-bold text-slate-700"
+                    >
+                      <span>E-Mail-Adresse (oder Benutzername)</span>
+                      <span dir="rtl" lang="ar">
+                        البريد الإلكتروني
+                      </span>
+                    </label>
+                    <input
+                      id="email-auth-identifier"
+                      type="email"
+                      autoComplete="email"
+                      maxLength={160}
+                      value={emailIdentifier}
+                      onChange={(e) => {
+                        setEmailIdentifier(e.target.value);
+                        if (trilingualError) setTrilingualError(null);
+                      }}
+                      data-testid="email-identifier-input"
+                      placeholder="name@beispiel.de"
+                      className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0B1426] focus:bg-white focus:outline-none"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label
+                      htmlFor="email-auth-password"
+                      className="flex items-center justify-between gap-2 text-xs font-bold text-slate-700"
+                    >
+                      <span>Passwort (mind. 6 Zeichen)</span>
+                      <span dir="rtl" lang="ar">
+                        كلمة المرور
+                      </span>
+                    </label>
+                    <div className="relative">
+                      <input
+                        id="email-auth-password"
+                        type={showEmailPassword ? 'text' : 'password'}
+                        autoComplete={
+                          emailSubMode === 'register' ? 'new-password' : 'current-password'
+                        }
+                        maxLength={128}
+                        value={emailPassword}
+                        onChange={(e) => {
+                          setEmailPassword(e.target.value);
+                          if (trilingualError) setTrilingualError(null);
+                        }}
+                        data-testid="email-password-input"
+                        placeholder="Mindestens 6 Zeichen"
+                        className="w-full rounded-xl border border-slate-300 bg-slate-50 py-2.5 pl-3.5 pr-10 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0B1426] focus:bg-white focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowEmailPassword((prev) => !prev)}
+                        aria-label={showEmailPassword ? 'Passwort verbergen' : 'Passwort anzeigen'}
+                        className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-slate-500 hover:bg-slate-200/70 hover:text-slate-800 cursor-pointer"
+                      >
+                        {showEmailPassword ? (
+                          <EyeOff className="h-4 w-4" aria-hidden="true" />
+                        ) : (
+                          <Eye className="h-4 w-4" aria-hidden="true" />
+                        )}
+                      </button>
+                    </div>
+                  </div>
+
+                  {emailSubMode === 'register' && (
+                    <div className="space-y-1">
+                      <span className="flex items-center justify-between text-xs font-bold text-slate-700">
+                        <span>Zielniveau</span>
+                        <span dir="rtl" lang="ar">
+                          المستوى المستهدف
+                        </span>
+                      </span>
+                      <div className="grid grid-cols-6 gap-1.5">
+                        {ALL_REGISTRATION_LEVELS.map((lvl) => (
+                          <button
+                            key={lvl}
+                            type="button"
+                            onClick={() => setEmailTargetLevel(lvl)}
+                            className={`rounded-lg border py-1.5 text-xs font-bold transition cursor-pointer ${
+                              emailTargetLevel === lvl
+                                ? 'border-[#C81E1E] bg-[#C81E1E] text-white'
+                                : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                            }`}
+                          >
+                            {lvl}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  <button
+                    type="submit"
+                    disabled={busy}
+                    data-testid="email-password-submit-btn"
+                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#0B1426] px-5 py-3 text-sm sm:text-base font-extrabold text-[#FBBF24] shadow-sm transition-colors hover:bg-[#162647] disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
+                  >
+                    {loading ? (
+                      <span>جارٍ المعالجة... / Bitte warten...</span>
+                    ) : emailSubMode === 'register' ? (
+                      <>
+                        <UserPlus className="h-4 w-4" aria-hidden="true" />
+                        <span>Konto erstellen / إنشاء حساب</span>
+                      </>
+                    ) : (
+                      <>
+                        <LogIn className="h-4 w-4" aria-hidden="true" />
+                        <span>Anmelden / تسجيل الدخول</span>
+                      </>
+                    )}
+                  </button>
+                </form>
+              </div>
+            )}
 
             {/* Discreet bottom link for Prof. Khalid Admin Login */}
             <div className="border-t border-slate-100 pt-3.5 text-center">
@@ -843,7 +1237,6 @@ export function AuthModal({
               <span>Zurück zum Schüler-Zugang / العودة لدخول التلاميذ</span>
             </button>
 
-            {/* Status / Error Alerts inside Admin View */}
             {statusNotice && resolvedNoticeContent && (
               <div
                 role="status"
@@ -863,6 +1256,11 @@ export function AuthModal({
                 <p dir="rtl" lang="ar" className="text-right text-[11px]">
                   {trilingualError.ar}
                 </p>
+                {technicalDetail && (
+                  <p className="font-mono text-[10px] text-slate-600 break-all">
+                    Detail: {technicalDetail}
+                  </p>
+                )}
               </div>
             )}
 
@@ -941,7 +1339,7 @@ export function AuthModal({
               <div className="h-px flex-1 bg-slate-200" aria-hidden="true" />
             </div>
 
-            {/* Secondary Admin / Legacy Password Form */}
+            {/* Secondary Admin Password Form */}
             <form
               onSubmit={handleAdminPasswordSubmit}
               noValidate
@@ -982,7 +1380,7 @@ export function AuthModal({
                 <div className="relative">
                   <input
                     id="admin-login-password"
-                    type={showPassword ? 'text' : 'password'}
+                    type={showAdminPassword ? 'text' : 'password'}
                     autoComplete="current-password"
                     maxLength={128}
                     value={adminPassword}
@@ -996,11 +1394,11 @@ export function AuthModal({
                   />
                   <button
                     type="button"
-                    onClick={() => setShowPassword((prev) => !prev)}
-                    aria-label={showPassword ? 'Passwort verbergen' : 'Passwort anzeigen'}
+                    onClick={() => setShowAdminPassword((prev) => !prev)}
+                    aria-label={showAdminPassword ? 'Passwort verbergen' : 'Passwort anzeigen'}
                     className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-slate-500 hover:bg-slate-200/70 hover:text-slate-800"
                   >
-                    {showPassword ? (
+                    {showAdminPassword ? (
                       <EyeOff className="h-4 w-4" aria-hidden="true" />
                     ) : (
                       <Eye className="h-4 w-4" aria-hidden="true" />

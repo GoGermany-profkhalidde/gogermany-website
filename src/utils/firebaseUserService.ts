@@ -163,7 +163,9 @@ export async function authenticateFirestoreUserWithApproval(
     const loginIdentifier = normalizedPrefs?.loginIdentifier || '';
     const studentPin = normalizedPrefs?.studentPin || '';
     const phone = normalizedPrefs?.phone || '';
-    const authMethod = normalizedPrefs?.authMethod ?? 'google';
+    const authMethod =
+      normalizedPrefs?.authMethod ??
+      (firebaseUser.providerData?.some((p) => p.providerId === 'password') ? 'password' : 'google');
 
     const pendingDoc = {
       uid,
@@ -185,7 +187,8 @@ export async function authenticateFirestoreUserWithApproval(
       approvalNotificationUnread: false,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
-      loginCount: 0,
+      lastLoginAt: serverTimestamp(),
+      loginCount: 1,
       targetLevel: initialLevel,
       preferredProvider: initialProvider,
       uiLanguage: initialLang,
@@ -205,10 +208,27 @@ export async function authenticateFirestoreUserWithApproval(
       handleFirestoreError(error, OperationType.CREATE, userPath);
     }
 
+    const nowIso = new Date().toISOString();
+    const hydratedData: FirestoreUserDocumentData = {
+      ...pendingDoc,
+      createdAt: nowIso,
+      updatedAt: nowIso,
+      lastLoginAt: nowIso,
+    };
+
     return {
-      outcome: 'pending_new',
-      email: loginIdentifier || email,
-      displayName: chosenName,
+      outcome: 'approved',
+      session: {
+        user: toUserProfile(hydratedData),
+        isNewAccount: true,
+        progressMap: initialProgress,
+        writingDrafts: {},
+        vocabMastery: {},
+        writingEvaluations: [],
+        speakingEvaluations: [],
+        simulationHistory: [],
+        assignments: [],
+      },
     };
   }
 

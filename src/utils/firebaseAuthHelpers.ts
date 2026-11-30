@@ -398,9 +398,13 @@ export function normalizeAccountStatus(
 
 /**
  * Pure state machine enforcing:
- * 1. Normal learners must first register (creating a `status: 'pending'` record).
- * 2. Login / session restoration is only granted once an Admin (`dozent`) sets `status: 'active'`.
- * 3. Allowlisted Admins (`isDozent`) always have direct access so they can approve waiting registrations.
+ * 1. General login & session restoration are ALWAYS allowed for both `pending` and `active` learners
+ *    so personal admin approval never blocks logging into an account.
+ *    (Protected modules like Grammatik & Wortschatz A1–C2 and Bewerbungs-Studio check approval separately.)
+ * 2. If a Firebase Auth account has no Firestore user profile yet (e.g. brand-new registration or
+ *    auto-heal after a prior interrupted signup), create a `status: 'pending'` learner document and sign in.
+ * 3. Only explicitly `paused`, `rejected`, or `deleted` accounts are blocked from signing in.
+ * 4. Allowlisted Admins (`isDozent`) always have direct active Dozent access.
  */
 export function evaluateAccountLoginAccess(params: {
   exists: boolean;
@@ -408,19 +412,20 @@ export function evaluateAccountLoginAccess(params: {
   isDozent: boolean;
   mode: AuthFlowMode;
 }): AccountAccessDecision {
-  const { exists, status, isDozent, mode } = params;
+  const { exists, status, isDozent } = params;
 
   if (isDozent) {
     return exists ? 'allow' : 'create_dozent_active';
   }
 
   if (!exists) {
-    return mode === 'register' ? 'create_pending' : 'not_registered';
+    return 'create_pending';
   }
 
   const normalizedStatus = normalizeAccountStatus(status, false);
   switch (normalizedStatus) {
     case 'active':
+    case 'pending':
       return 'allow';
     case 'paused':
       return 'paused';
@@ -428,9 +433,8 @@ export function evaluateAccountLoginAccess(params: {
       return 'rejected';
     case 'deleted':
       return 'deleted';
-    case 'pending':
     default:
-      return 'pending_approval';
+      return 'allow';
   }
 }
 

@@ -205,6 +205,24 @@ export function UserProfileModal({
           </div>
         </div>
 
+        {!isDozent && user.status === 'pending' && (
+          <div
+            data-testid="profile-pending-status-notice"
+            className="mt-3 rounded-xl border border-amber-200 bg-amber-50/90 px-3.5 py-2.5 text-xs leading-relaxed text-amber-950 space-y-1"
+          >
+            <p className="font-bold">
+              {isAr
+                ? 'أنت مسجّل الدخول بنجاح · في انتظار التفعيل الكامل'
+                : 'Eingeloggt · Wartet auf Freischaltung geschützter Bereiche'}
+            </p>
+            <p>
+              {isAr
+                ? 'يمكنك استخدام حسابك الآن. سيقوم الأستاذ خالد بتفعيل المجالات المحمية (القواعد والمفردات A1–C2، أستوديو التقديم والمستويات) لحسابك.'
+                : 'Dein Konto ist aktiv eingeloggt. Geschützte Bereiche (Grammatik & Wortschatz A1–C2, Bewerbungs-Studio sowie Kursstufen) werden nach persönlicher Freischaltung durch Prof. Khalid geöffnet.'}
+            </p>
+          </div>
+        )}
+
         {/* Editable Profile Form */}
         <form onSubmit={handleSubmit} className="mt-4 space-y-3.5">
           <div className="space-y-1">

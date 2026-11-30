@@ -33,9 +33,10 @@ service cloud.firestore {
       return isSignedIn()
         && request.auth.token.email is string
         && (
-          request.auth.token.email_verified == true
+          request.auth.token.get('email_verified', false) == true
           || (
-            request.auth.token.firebase.sign_in_provider == 'password'
+            'firebase' in request.auth.token
+            && request.auth.token.firebase.sign_in_provider == 'password'
             && !(request.auth.token.email.lower() in [
               'prof.khalid.de@gmail.com',
               'khalid@example.com'
@@ -88,7 +89,10 @@ service cloud.firestore {
         || (
           data.allowedLevels is list
           && data.allowedLevels.size() <= 6
-          && data.allowedLevels.hasOnly(['A1', 'A2', 'B1', 'B2', 'C1', 'C2'])
+          && (
+            data.allowedLevels.size() == 0
+            || data.allowedLevels.hasOnly(['A1', 'A2', 'B1', 'B2', 'C1', 'C2'])
+          )
         );
     }
 
@@ -195,6 +199,20 @@ service cloud.firestore {
         && isOptionalListOfMaps(data, 'assignments', 50);
     }
 
+    function isValidPendingLearnerFlags(data) {
+      return data.role == 'teilnehmer'
+        && data.status == 'pending'
+        && (!('allowedLevels' in data) || data.allowedLevels.size() == 0)
+        && (!('allowLearningCenter' in data) || data.allowLearningCenter == false)
+        && (!('allowExamCenter' in data) || data.allowExamCenter == false)
+        && (!('allowGrammarVocab' in data) || data.allowGrammarVocab == false)
+        && (!('allowCareerStudio' in data) || data.allowCareerStudio == false)
+        && (!('vipStatus' in data) || data.vipStatus == 'none')
+        && (!('isApproved' in data) || data.isApproved == false)
+        && (!('approvalNotificationUnread' in data) || data.approvalNotificationUnread == false)
+        && !('approvedAt' in data);
+    }
+
     match /users/{uid} {
       // PII Isolation: Only the owner or an allowlisted lecturer may read a user document
       allow get: if isSignedIn() && isValidId(uid) && (isOwner(uid) || isDozent());
@@ -208,70 +226,48 @@ service cloud.firestore {
       // - Allowlisted lecturers may also restore deleted learner records into status == 'pending'.
       allow create: if isSignedInAccount()
         && isValidId(uid)
-        && isValidUser(incoming(), uid)
-        && incoming().createdAt == request.time
-        && incoming().updatedAt == request.time
-        && (!('lastLoginAt' in incoming()) || incoming().lastLoginAt == request.time)
+        && isValidUser(request.resource.data, uid)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && (!('lastLoginAt' in request.resource.data) || request.resource.data.lastLoginAt == request.time)
         && (
           (
             isOwner(uid)
-            && incoming().email.lower() == request.auth.token.email.lower()
-            && (!('notes' in incoming()) || incoming().notes == '')
+            && request.resource.data.email.lower() == request.auth.token.email.lower()
+            && (!('notes' in request.resource.data) || request.resource.data.notes == '')
             && (
-              (
-                incoming().role == 'teilnehmer'
-                && incoming().status == 'pending'
-                && (!('allowedLevels' in incoming()) || incoming().allowedLevels.size() == 0)
-                && (!('allowLearningCenter' in incoming()) || incoming().allowLearningCenter == false)
-                && (!('allowExamCenter' in incoming()) || incoming().allowExamCenter == false)
-                && (!('allowGrammarVocab' in incoming()) || incoming().allowGrammarVocab == false)
-                && (!('allowCareerStudio' in incoming()) || incoming().allowCareerStudio == false)
-                && (!('vipStatus' in incoming()) || incoming().vipStatus == 'none')
-                && (!('isApproved' in incoming()) || incoming().isApproved == false)
-                && (!('approvalNotificationUnread' in incoming()) || incoming().approvalNotificationUnread == false)
-                && !('approvedAt' in incoming())
-              )
+              isValidPendingLearnerFlags(request.resource.data)
               || (
-                incoming().role == 'dozent'
+                request.resource.data.role == 'dozent'
                 && isDozent()
-                && incoming().status == 'active'
+                && request.resource.data.status == 'active'
               )
             )
           )
           || (
             isDozent()
             && !isOwner(uid)
-            && incoming().role == 'teilnehmer'
-            && incoming().status == 'pending'
-            && (!('allowedLevels' in incoming()) || incoming().allowedLevels.size() == 0)
-            && (!('allowLearningCenter' in incoming()) || incoming().allowLearningCenter == false)
-            && (!('allowExamCenter' in incoming()) || incoming().allowExamCenter == false)
-            && (!('allowGrammarVocab' in incoming()) || incoming().allowGrammarVocab == false)
-            && (!('allowCareerStudio' in incoming()) || incoming().allowCareerStudio == false)
-            && (!('vipStatus' in incoming()) || incoming().vipStatus == 'none')
-            && (!('isApproved' in incoming()) || incoming().isApproved == false)
-            && (!('approvalNotificationUnread' in incoming()) || incoming().approvalNotificationUnread == false)
-            && !('approvedAt' in incoming())
+            && isValidPendingLearnerFlags(request.resource.data)
           )
         );
 
       // Action-Based Updates: begins with validation helper, enforces immutable fields, approval status & strict affectedKeys
       allow update: if isSignedInAccount()
         && isValidId(uid)
-        && isValidUser(incoming(), uid)
-        && incoming().uid == existing().uid
-        && incoming().email == existing().email
-        && incoming().createdAt == existing().createdAt
-        && incoming().updatedAt == request.time
+        && isValidUser(request.resource.data, uid)
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.email == resource.data.email
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt == request.time
         && (
-          // Action 1: Approved active owner updates own profile metadata or learning progress (cannot change role, status, allowedLevels, approval flags, or lecturer notes)
+          // Action 1: Signed-in owner (pending or active) updates own login metadata, profile preferences, or learning progress (cannot change role, status, allowedLevels, approval flags, or lecturer notes)
           (
             isOwner(uid)
-            && existing().status == 'active'
-            && incoming().status == 'active'
-            && incoming().role == existing().role
-            && isValidLastLoginUpdate()
-            && incoming().diff(existing()).affectedKeys().hasOnly([
+            && resource.data.status in ['pending', 'active']
+            && request.resource.data.status == resource.data.status
+            && request.resource.data.role == resource.data.role
+            && (!('lastLoginAt' in request.resource.data) || request.resource.data.lastLoginAt == request.time || ('lastLoginAt' in resource.data && request.resource.data.lastLoginAt == resource.data.lastLoginAt))
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
               'name',
               'phone',
               'photoURL',
@@ -293,12 +289,12 @@ service cloud.firestore {
           // Action 1b: Approved active owner submits a VIP request (can only transition vipStatus to 'pending', never self-approve)
           || (
             isOwner(uid)
-            && existing().status == 'active'
-            && incoming().status == 'active'
-            && incoming().role == existing().role
-            && (!('vipStatus' in existing()) || existing().vipStatus in ['none', 'rejected'])
-            && incoming().vipStatus == 'pending'
-            && incoming().diff(existing()).affectedKeys().hasOnly([
+            && resource.data.status == 'active'
+            && request.resource.data.status == 'active'
+            && request.resource.data.role == resource.data.role
+            && (!('vipStatus' in resource.data) || resource.data.vipStatus in ['none', 'rejected'])
+            && request.resource.data.vipStatus == 'pending'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
               'vipStatus',
               'updatedAt'
             ])
@@ -306,11 +302,11 @@ service cloud.firestore {
           // Action 1c: Approved active owner acknowledges/dismisses their one-time in-app approval notification (can ONLY set approvalNotificationUnread to false)
           || (
             isOwner(uid)
-            && existing().status == 'active'
-            && incoming().status == 'active'
-            && incoming().role == existing().role
-            && incoming().approvalNotificationUnread == false
-            && incoming().diff(existing()).affectedKeys().hasOnly([
+            && resource.data.status == 'active'
+            && request.resource.data.status == 'active'
+            && request.resource.data.role == resource.data.role
+            && request.resource.data.approvalNotificationUnread == false
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
               'approvalNotificationUnread',
               'updatedAt'
             ])
@@ -319,10 +315,10 @@ service cloud.firestore {
           || (
             isOwner(uid)
             && isDozent()
-            && incoming().role == 'dozent'
-            && incoming().status == 'active'
-            && isValidLastLoginUpdate()
-            && incoming().diff(existing()).affectedKeys().hasOnly([
+            && request.resource.data.role == 'dozent'
+            && request.resource.data.status == 'active'
+            && (!('lastLoginAt' in request.resource.data) || request.resource.data.lastLoginAt == request.time || ('lastLoginAt' in resource.data && request.resource.data.lastLoginAt == resource.data.lastLoginAt))
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
               'role',
               'status',
               'name',
@@ -335,9 +331,9 @@ service cloud.firestore {
           // Action 3: Lecturer approves/restores/pauses/rejects/soft-deletes student accounts, toggles allowedLevels, center access, VIP status, approval notification flags, and updates notes/progress/assignments
           || (
             isDozent()
-            && incoming().role == existing().role
-            && isValidApprovedAtUpdate()
-            && incoming().diff(existing()).affectedKeys().hasOnly([
+            && request.resource.data.role == resource.data.role
+            && (!('approvedAt' in request.resource.data) || request.resource.data.approvedAt == request.time || ('approvedAt' in resource.data && request.resource.data.approvedAt == resource.data.approvedAt))
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
               'name',
               'phone',
               'loginIdentifier',

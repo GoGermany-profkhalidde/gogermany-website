@@ -67,7 +67,7 @@ import type { ExamCenterLevel, ExamCenterProvider } from './types/examCenter';
 import type { GrammarVocabTabId } from './types/grammarWorksheets';
 import type { CareerStudioView } from './types/careerStudio';
 import type { PronunciationCategoryId } from './types/pronunciationTrainer';
-import { auth } from './firebase';
+import { auth, authPersistenceReady } from './firebase';
 import { GrammatikView } from './components/exercises/GrammatikView';
 import { HoerenView } from './components/exercises/HoerenView';
 import { LesenTeil1View } from './components/exercises/LesenTeil1View';
@@ -775,15 +775,21 @@ export default function App() {
       setUiLang(session.user.uiLanguage);
     }
     if (session.isNewAccount) {
+      const isPendingStudent =
+        session.user.role !== 'admin' && session.user.status === 'pending';
       setAccountToast(
         session.user.uiLanguage === 'ar'
-          ? `مرحباً بك في GoGermany يا ${session.user.fullName}! تم إنشاء حسابك بنجاح.`
-          : `Willkommen bei GoGermany, ${session.user.fullName}! Dein Benutzerkonto wurde erfolgreich erstellt.`
+          ? isPendingStudent
+            ? `مرحباً بك في GoGermany يا ${session.user.fullName}! تم تسجيل دخولك بنجاح. المجالات المحمية (القواعد والمفردات وأستوديو التقديم) تُفتح بعد تفعيل الأستاذ خالد.`
+            : `مرحباً بك في GoGermany يا ${session.user.fullName}! تم إنشاء حسابك بنجاح.`
+          : isPendingStudent
+            ? `Willkommen bei GoGermany, ${session.user.fullName}! Du bist eingeloggt. Geschützte Bereiche (Grammatik & Wortschatz, Bewerbungs-Studio) werden nach Freischaltung durch Prof. Khalid geöffnet.`
+            : `Willkommen bei GoGermany, ${session.user.fullName}! Dein Benutzerkonto wurde erfolgreich erstellt.`
       );
     }
   };
 
-  // Persist approved Firebase Auth sessions across reloads & complete redirect registrations
+  // Persist Firebase Auth sessions across reloads (gogermany.eu & Cloud Run) & complete redirect logins
   useEffect(() => {
     let active = true;
 
@@ -809,7 +815,8 @@ export default function App() {
       }
     };
 
-    void getRedirectResult(auth)
+    void authPersistenceReady
+      .then(() => getRedirectResult(auth))
       .then(async (result) => {
         if (!active || !result?.user) return;
         authActionInFlightRef.current = true;
@@ -852,7 +859,7 @@ export default function App() {
         setCurrentUser(null);
         return;
       }
-      // Do not race with an active popup/redirect approval check
+      // Do not race with an active popup/password/redirect sign-in flow
       if (authActionInFlightRef.current) {
         return;
       }
@@ -867,8 +874,12 @@ export default function App() {
           if (!active) return;
           if (authResult.outcome === 'approved') {
             applyAuthenticatedSession(authResult.session);
-          } else {
-            // Unregistered, pending, paused, or rejected accounts may never hold an active session
+          } else if (
+            authResult.outcome === 'paused' ||
+            authResult.outcome === 'rejected' ||
+            authResult.outcome === 'deleted'
+          ) {
+            // Only explicitly suspended, rejected, or deleted accounts are signed out
             clearQuickStudentSession();
             hydratedUidRef.current = null;
             setCurrentUser(null);
@@ -876,7 +887,7 @@ export default function App() {
           }
         })
         .catch(() => {
-          // Firestore error already logged by handleFirestoreError
+          // Transient Firestore error already logged by handleFirestoreError; do NOT force sign-out
         });
     });
 

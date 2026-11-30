@@ -253,7 +253,7 @@ export function WelcomeScreen({
       <div>
         {/* 1. Aufgeräumte Top-Navigation: maximal 4 klare Hauptpunkte für Besucher */}
         <header className="sticky top-0 z-30 border-b border-white/10 bg-[#0B1426]/95 backdrop-blur-md">
-          <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-3 sm:gap-3 sm:px-6 sm:py-3.5">
+          <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-3 sm:gap-3 sm:px-5 sm:py-3.5">
             <button
               type="button"
               onClick={scrollToTop}
@@ -265,14 +265,14 @@ export function WelcomeScreen({
 
             <nav
               aria-label="Hauptnavigation"
-              className="hidden md:flex items-center gap-4 lg:gap-5 text-sm font-semibold text-slate-200"
+              className="hidden md:flex items-center gap-2.5 lg:gap-3.5 text-xs lg:text-sm font-semibold text-slate-200"
             >
               {/* Punkt 1: Startseite / الرئيسية */}
               <button
                 type="button"
                 data-testid="nav-home-btn"
                 onClick={scrollToTop}
-                className="inline-flex items-center gap-2 whitespace-nowrap shrink-0 text-slate-100 transition-colors hover:text-[#FBBF24] cursor-pointer"
+                className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 text-slate-100 transition-colors hover:text-[#FBBF24] cursor-pointer"
               >
                 <Home className="h-4 w-4 text-[#FBBF24]" aria-hidden="true" />
                 <span>Startseite / الرئيسية</span>
@@ -284,7 +284,7 @@ export function WelcomeScreen({
                   type="button"
                   data-testid="nav-grammar-vocab-btn"
                   onClick={onOpenGrammarVocab}
-                  className="inline-flex items-center gap-2 whitespace-nowrap shrink-0 rounded-xl border border-emerald-400/35 bg-emerald-500/10 px-3.5 py-2 text-emerald-200 transition-colors hover:border-emerald-300 hover:bg-emerald-500/20 hover:text-white cursor-pointer"
+                  className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-xl border border-emerald-400/35 bg-emerald-500/10 px-2.5 lg:px-3 py-2 text-emerald-200 transition-colors hover:border-emerald-300 hover:bg-emerald-500/20 hover:text-white cursor-pointer"
                 >
                   <BookOpen className="h-4 w-4 text-emerald-300" aria-hidden="true" />
                   <span>Grammatik &amp; Wortschatz</span>
@@ -299,7 +299,7 @@ export function WelcomeScreen({
                 type="button"
                 data-testid="nav-onboarding-video-btn"
                 onClick={() => setShowOnboardingVideo(true)}
-                className="inline-flex items-center gap-2 whitespace-nowrap shrink-0 rounded-xl border border-amber-400/35 bg-amber-500/10 px-3.5 py-2 text-amber-200 transition-colors hover:border-amber-300 hover:bg-amber-500/20 hover:text-white cursor-pointer"
+                className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-xl border border-amber-400/35 bg-amber-500/10 px-2.5 lg:px-3 py-2 text-amber-200 transition-colors hover:border-amber-300 hover:bg-amber-500/20 hover:text-white cursor-pointer"
               >
                 <span aria-hidden="true" className="text-[#FBBF24]">▶</span>
                 <span dir="ltr" lang="de">Anleitung</span>
@@ -308,7 +308,7 @@ export function WelcomeScreen({
               </button>
             </nav>
 
-            <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
               {/* Punkt 3: Prominenter Sprachumschalter العربية / Deutsch */}
               <button
                 type="button"

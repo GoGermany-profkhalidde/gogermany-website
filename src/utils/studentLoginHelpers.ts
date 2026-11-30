@@ -323,22 +323,72 @@ export function validateSimpleLoginInput(input: {
 export interface MappedSimpleAuthError {
   code: string;
   error: TrilingualErrorMessage;
+  technicalDetail?: string;
   suggestSwitchToLogin?: boolean;
   suggestSwitchToRegister?: boolean;
   isProviderDisabled?: boolean;
+}
+
+function extractAuthOrFirestoreErrorInfo(error: unknown): {
+  code: string;
+  rawMessage: string;
+} {
+  let code =
+    typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    typeof (error as { code?: unknown }).code === 'string'
+      ? (error as { code: string }).code
+      : '';
+  let rawMessage =
+    error instanceof Error
+      ? error.message
+      : typeof error === 'string'
+        ? error
+        : '';
+
+  // Unwrap structured FirestoreErrorInfo thrown by handleFirestoreError
+  if (rawMessage.startsWith('{') && rawMessage.includes('"operationType"')) {
+    try {
+      const parsed = JSON.parse(rawMessage) as {
+        error?: string;
+        operationType?: string;
+        path?: string;
+      };
+      if (typeof parsed.error === 'string' && parsed.error.length > 0) {
+        rawMessage = parsed.operationType
+          ? `${parsed.error} (${parsed.operationType} ${parsed.path || ''})`.trim()
+          : parsed.error;
+        if (!code && /permission/i.test(parsed.error)) {
+          code = 'firestore/permission-denied';
+        }
+      }
+    } catch {
+      // keep original message
+    }
+  }
+
+  if (!code) {
+    if (/permission|insufficient/i.test(rawMessage)) {
+      code = 'firestore/permission-denied';
+    } else if (/offline|network/i.test(rawMessage)) {
+      code = 'auth/network-request-failed';
+    } else {
+      code = 'auth/unknown';
+    }
+  }
+
+  return {
+    code,
+    rawMessage: rawMessage.slice(0, 220),
+  };
 }
 
 export function mapSimpleAuthError(
   error: unknown,
   mode: 'register' | 'login'
 ): MappedSimpleAuthError {
-  const code =
-    typeof error === 'object' &&
-    error !== null &&
-    'code' in error &&
-    typeof (error as { code?: unknown }).code === 'string'
-      ? (error as { code: string }).code
-      : 'auth/unknown';
+  const { code, rawMessage } = extractAuthOrFirestoreErrorInfo(error);
 
   switch (code) {
     case 'auth/email-already-in-use':
@@ -346,9 +396,9 @@ export function mapSimpleAuthError(
         code,
         suggestSwitchToLogin: true,
         error: {
-          de: 'Dieser Benutzername / diese Nummer ist bereits registriert – bitte melde dich an.',
-          ar: 'اسم المستخدم أو رقم الهاتف هذا مسجّل بالفعل — يرجى تسجيل الدخول.',
-          fr: 'Ce nom d’utilisateur ou ce numéro est déjà inscrit — veuillez vous connecter.',
+          de: 'Diese E-Mail-Adresse / dieser Benutzername ist bereits registriert – bitte melde dich an.',
+          ar: 'هذا البريد الإلكتروني أو اسم المستخدم مسجّل بالفعل — يرجى تسجيل الدخول.',
+          fr: 'Cette adresse e-mail ou ce nom d’utilisateur est déjà inscrit — veuillez vous connecter.',
         },
       };
     case 'auth/weak-password':
@@ -367,18 +417,18 @@ export function mapSimpleAuthError(
         code,
         suggestSwitchToRegister: mode === 'login',
         error: {
-          de: 'Benutzername / Telefonnummer oder Passwort ist falsch. Falls du noch kein Konto hast, registriere dich bitte zuerst.',
-          ar: 'اسم المستخدم / رقم الهاتف أو كلمة المرور غير صحيحة. إذا لم يكن لديك حساب بعد، يرجى التسجيل أولاً.',
-          fr: 'Nom d’utilisateur / numéro ou mot de passe incorrect. Si vous n’avez pas encore de compte, inscrivez-vous d’abord.',
+          de: 'Falsches Passwort oder E-Mail / Benutzername. Falls du noch kein Konto hast, registriere dich bitte zuerst.',
+          ar: 'كلمة المرور أو البريد الإلكتروني / اسم المستخدم غير صحيح. إذا لم يكن لديك حساب بعد، يرجى التسجيل أولاً.',
+          fr: 'E-mail / nom d’utilisateur ou mot de passe incorrect. Si vous n’avez pas encore de compte, inscrivez-vous d’abord.',
         },
       };
     case 'auth/invalid-email':
       return {
         code,
         error: {
-          de: 'Bitte prüfe deine Eingabe für Benutzername, Telefonnummer oder E-Mail.',
-          ar: 'يرجى التحقق من اسم المستخدم أو رقم الهاتف أو البريد الإلكتروني المُدخل.',
-          fr: 'Veuillez vérifier le nom d’utilisateur, le numéro ou l’e-mail saisi.',
+          de: 'Bitte prüfe deine Eingabe für E-Mail, Benutzername oder Telefonnummer.',
+          ar: 'يرجى التحقق من البريد الإلكتروني أو اسم المستخدم أو رقم الهاتف المُدخل.',
+          fr: 'Veuillez vérifier l’e-mail, le nom d’utilisateur ou le numéro saisi.',
         },
       };
     case 'auth/too-many-requests':
@@ -399,14 +449,24 @@ export function mapSimpleAuthError(
           fr: 'Ce compte a été désactivé. Veuillez contacter Prof. Khalid.',
         },
       };
+    case 'auth/unauthorized-domain':
+      return {
+        code,
+        technicalDetail: rawMessage || code,
+        error: {
+          de: 'Diese Domain ist in Firebase Authentication noch nicht freigegeben. Bitte informiere Prof. Khalid.',
+          ar: 'هذا النطاق غير مصرح به بعد في إعدادات Firebase Authentication. يرجى إبلاغ الأستاذ خالد.',
+          fr: 'Ce domaine n’est pas encore autorisé dans Firebase Authentication.',
+        },
+      };
     case 'auth/operation-not-allowed':
       return {
         code,
         isProviderDisabled: true,
         error: {
-          de: 'Anmeldung mit Passwort ist in Firebase Authentication noch nicht aktiviert (Firebase Console → Authentication → Sign-in method → E-Mail/Passwort aktivieren).',
-          ar: 'تسجيل الدخول بكلمة المرور غير مفعّل بعد في Firebase Authentication (يرجى تفعيل Email/Password في لوحة Firebase).',
-          fr: 'La connexion par mot de passe n’est pas encore activée dans Firebase Authentication (Console Firebase → Sign-in method → E-mail/Mot de passe).',
+          de: 'Anmeldung mit E-Mail/Passwort ist in Firebase Authentication noch nicht aktiviert (Firebase Console → Authentication → Sign-in method → E-Mail/Passwort aktivieren).',
+          ar: 'تسجيل الدخول بالبريد الإلكتروني وكلمة المرور غير مفعّل بعد في Firebase Authentication.',
+          fr: 'La connexion par e-mail/mot de passe n’est pas encore activée dans Firebase Authentication.',
         },
       };
     case 'auth/network-request-failed':
@@ -418,22 +478,34 @@ export function mapSimpleAuthError(
           fr: 'Erreur réseau — veuillez vérifier votre connexion Internet et réessayer.',
         },
       };
+    case 'permission-denied':
+    case 'firestore/permission-denied':
+      return {
+        code,
+        technicalDetail: rawMessage || 'permission-denied',
+        error: {
+          de: 'Datenbank-Berechtigungsfehler beim Speichern deines Profils. Bitte versuche es erneut oder kontaktiere Prof. Khalid.',
+          ar: 'خطأ في صلاحيات قاعدة البيانات أثناء حفظ حسابك. يرجى المحاولة مرة أخرى أو التواصل مع الأستاذ خالد.',
+          fr: 'Erreur de permission base de données lors de l’enregistrement du profil.',
+        },
+      };
     default:
       return {
         code,
+        technicalDetail: rawMessage ? `${code}: ${rawMessage}` : code,
         error: {
           de:
             mode === 'register'
-              ? 'Die Registrierung konnte nicht abgeschlossen werden. Bitte prüfe deine Angaben und versuche es erneut.'
-              : 'Die Anmeldung konnte nicht abgeschlossen werden. Bitte prüfe deine Zugangsdaten.',
+              ? `Die Registrierung konnte nicht abgeschlossen werden (${code}). Bitte prüfe deine Angaben und versuche es erneut.`
+              : `Die Anmeldung konnte nicht abgeschlossen werden (${code}). Bitte prüfe deine Zugangsdaten.`,
           ar:
             mode === 'register'
-              ? 'تعذر إكمال التسجيل. يرجى التحقق من البيانات والمحاولة مرة أخرى.'
-              : 'تعذر تسجيل الدخول. يرجى التحقق من بيانات الدخول.',
+              ? `تعذر إكمال التسجيل (${code}). يرجى التحقق من البيانات والمحاولة مرة أخرى.`
+              : `تعذر تسجيل الدخول (${code}). يرجى التحقق من بيانات الدخول.`,
           fr:
             mode === 'register'
-              ? 'Impossible de finaliser l’inscription. Veuillez vérifier vos informations.'
-              : 'Impossible de vous connecter. Veuillez vérifier vos identifiants.',
+              ? `Impossible de finaliser l’inscription (${code}). Veuillez vérifier vos informations.`
+              : `Impossible de vous connecter (${code}). Veuillez vérifier vos identifiants.`,
         },
       };
   }
@@ -463,8 +535,12 @@ export function formatDisplayContactForStudent(user: {
   const fallbackFromEmail = synthetic
     ? user.email.slice(0, user.email.indexOf('@'))
     : user.email;
+  const cleanFallback =
+    synthetic && fallbackFromEmail.startsWith('q.') && user.fullName?.trim()
+      ? user.fullName.trim()
+      : fallbackFromEmail;
 
-  const primaryLabel = rawIdentifier || rawPhone || fallbackFromEmail;
+  const primaryLabel = rawIdentifier || rawPhone || cleanFallback;
   const phoneCandidate = rawPhone || (looksLikePhoneNumber(primaryLabel) ? primaryLabel : '');
   const phoneDisplay = phoneCandidate ? normalizePhoneNumberForDisplay(phoneCandidate) : null;
   const whatsappHref = phoneCandidate

@@ -58,6 +58,7 @@ export function UserProfileBar({
     currentUser.firebaseRole === 'dozent' || currentUser.role === 'admin';
   const showPhoto = Boolean(currentUser.photoURL) && !imgFailed;
   const isActiveStudent = !isDozent && currentUser.status === 'active';
+  const isPendingStudent = !isDozent && currentUser.status === 'pending';
 
   return (
     <div className="flex items-center gap-1.5 shrink-0">
@@ -82,7 +83,7 @@ export function UserProfileBar({
         data-testid="header-user-profile"
         title={`${currentUser.fullName} (${currentUser.loginIdentifier || currentUser.email})`}
         aria-label={t(lang, 'myAccount')}
-        className="inline-flex h-8 sm:h-9 items-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.08] pl-1.5 pr-2 text-xs font-semibold text-white transition-colors hover:border-[#FBBF24]/60"
+        className="inline-flex h-8 sm:h-9 items-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.08] pl-1.5 pr-2 text-xs font-semibold text-white transition-colors hover:border-[#FBBF24]/60 cursor-pointer shrink-0"
       >
         {showPhoto ? (
           <img
@@ -100,15 +101,27 @@ export function UserProfileBar({
             {getUserInitials(currentUser.fullName)}
           </span>
         )}
-        <span className="hidden max-w-[110px] truncate text-slate-100 md:inline">
+        <span className="hidden max-w-[88px] truncate text-slate-100 lg:inline">
           {currentUser.loginIdentifier || currentUser.fullName}
         </span>
         {isActiveStudent && (
           <span
             data-testid="nav-active-badge"
+            title="Aktiv freigeschaltet"
             className="inline-flex items-center rounded-md border border-emerald-400/45 bg-emerald-500/20 px-1.5 py-0.5 text-[11px] font-bold text-emerald-200 whitespace-nowrap shrink-0"
           >
-            ✓ Aktiv
+            <span>✓</span>
+            <span className="hidden 2xl:inline ml-0.5">Aktiv</span>
+          </span>
+        )}
+        {isPendingStudent && (
+          <span
+            data-testid="nav-pending-badge"
+            title="Eingeloggt – geschützte Bereiche warten auf Freischaltung durch Prof. Khalid"
+            className="inline-flex items-center gap-1 rounded-md border border-amber-400/45 bg-amber-500/20 px-1.5 py-0.5 text-[11px] font-bold text-amber-200 whitespace-nowrap shrink-0"
+          >
+            <span className="h-1.5 w-1.5 rounded-full bg-amber-300" aria-hidden="true" />
+            <span className="hidden 2xl:inline">{lang === 'ar' ? 'مسجّل' : 'Eingeloggt'}</span>
           </span>
         )}
       </button>
@@ -117,11 +130,12 @@ export function UserProfileBar({
         type="button"
         data-testid="header-logout-button"
         onClick={onLogout}
+        title={t(lang, 'logout')}
         aria-label={t(lang, 'logout')}
-        className="inline-flex h-8 sm:h-9 items-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.06] px-2 sm:px-2.5 text-xs font-semibold text-slate-100 transition-colors hover:border-rose-400/60 hover:text-rose-300 whitespace-nowrap shrink-0"
+        className="inline-flex h-8 sm:h-9 items-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.06] px-2 text-xs font-semibold text-slate-100 transition-colors hover:border-rose-400/60 hover:text-rose-300 whitespace-nowrap shrink-0 cursor-pointer"
       >
         <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-        <span className="hidden xl:inline">{t(lang, 'logout')}</span>
+        <span className="hidden 2xl:inline">{t(lang, 'logout')}</span>
       </button>
     </div>
   );
