@@ -204,7 +204,7 @@ export function WelcomeScreen({
 }: WelcomeScreenProps) {
   const [showOnboardingVideo, setShowOnboardingVideo] = useState(false);
   const [activeHomeTab, setActiveHomeTab] = useState<HomeTabId>('levels');
-  const { canShowInstallUi, triggerInstall } = usePwaInstall();
+  const { triggerInstall } = usePwaInstall();
   const ArrowIcon = lang === 'ar' ? ArrowLeft : ArrowRight;
 
   const isAdmin = Boolean(
@@ -256,15 +256,29 @@ export function WelcomeScreen({
       <div>
         {/* 1. Aufgeräumte Top-Navigation: maximal 4 klare Hauptpunkte für Besucher */}
         <header className="sticky top-0 z-30 border-b border-white/10 bg-[#0B1426]/95 backdrop-blur-md">
-          <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-3 sm:gap-3 sm:px-5 sm:py-3.5">
-            <button
-              type="button"
-              onClick={scrollToTop}
-              aria-label="GoGermany Startseite"
-              className="shrink-0 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24] rounded-lg cursor-pointer"
-            >
-              <BrandLogo variant="dark" showSubtitle={false} size="sm" />
-            </button>
+          <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-2.5 sm:gap-3 sm:px-5 sm:py-3">
+            <div className="flex flex-col items-start gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={scrollToTop}
+                aria-label="GoGermany Startseite"
+                className="shrink-0 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24] rounded-lg cursor-pointer"
+              >
+                <BrandLogo variant="dark" showSubtitle={false} size="sm" />
+              </button>
+
+              {/* Fest & immer sichtbarer App-Installations-Button direkt unter dem GoGermany-Logo (Desktop/Tablet) */}
+              <button
+                type="button"
+                data-testid="header-install-app-btn"
+                onClick={() => void triggerInstall()}
+                aria-label="GoGermany als Smartphone-App installieren"
+                className="hidden md:inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#FBBF24]/70 bg-gradient-to-r from-[#FBBF24] to-[#F59E0B] px-3 text-xs font-extrabold text-[#0B1426] shadow-sm transition-colors hover:from-[#FDE047] hover:to-[#FBBF24] active:scale-[0.99] whitespace-nowrap cursor-pointer"
+              >
+                <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>📱 App installieren / تثبيت التطبيق</span>
+              </button>
+            </div>
 
             <nav
               aria-label="Hauptnavigation"
@@ -369,8 +383,21 @@ export function WelcomeScreen({
             </div>
           </div>
 
-          {/* Mobile Schnellzugriff-Leiste (verhindert Überlauf auf schmalen Smartphones) */}
+          {/* Mobile Schnellzugriff-Leiste: App-Installations-Button fest & ohne Bedingung direkt unter dem Logo */}
           <div className="md:hidden border-t border-white/10 bg-[#0B1426]/95 px-3 py-2 space-y-2">
+            <div className="mx-auto max-w-6xl">
+              <button
+                type="button"
+                data-testid="mobile-header-install-btn"
+                onClick={() => void triggerInstall()}
+                aria-label="GoGermany als Smartphone-App installieren"
+                className="w-full inline-flex h-9 items-center justify-center gap-2 rounded-xl border border-[#FBBF24]/70 bg-gradient-to-r from-[#FBBF24] to-[#F59E0B] px-3 text-xs font-extrabold text-[#0B1426] shadow-sm transition-colors hover:from-[#FDE047] hover:to-[#FBBF24] active:scale-[0.99] cursor-pointer"
+              >
+                <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span className="truncate">📱 App installieren / تثبيت التطبيق</span>
+              </button>
+            </div>
+
             <div className="mx-auto flex max-w-6xl items-center gap-2">
               {onOpenGrammarVocab && (
                 <button
@@ -398,21 +425,6 @@ export function WelcomeScreen({
                 <span>Anleitung</span>
               </button>
             </div>
-
-            {canShowInstallUi && (
-              <div className="mx-auto max-w-6xl">
-                <button
-                  type="button"
-                  data-testid="mobile-header-install-btn"
-                  onClick={() => void triggerInstall()}
-                  aria-label="GoGermany als Smartphone-App installieren"
-                  className="w-full inline-flex h-9 items-center justify-center gap-2 rounded-xl border border-[#FBBF24]/60 bg-gradient-to-r from-[#FBBF24] to-[#F59E0B] px-3 text-xs font-extrabold text-[#0B1426] shadow-sm transition-colors hover:from-[#FDE047] hover:to-[#FBBF24] active:scale-[0.99] cursor-pointer"
-                >
-                  <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span className="truncate">📱 App installieren / تثبيت التطبيق</span>
-                </button>
-              </div>
-            )}
           </div>
         </header>
 
