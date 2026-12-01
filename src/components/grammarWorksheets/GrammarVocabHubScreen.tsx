@@ -19,7 +19,6 @@ import { ExerciseGeneratorBuilder } from './ExerciseGeneratorBuilder';
 import { GrammarTopicWorksheetCard } from './GrammarTopicWorksheetCard';
 import { ThematicVocabSection } from './ThematicVocabSection';
 import { WorksheetPrintSheet } from './WorksheetPrintSheet';
-import { SelectionTranslateToggle } from '../translate/SelectionTranslateToggle';
 
 interface GrammarVocabHubScreenProps {
   onBackHome: () => void;
@@ -138,16 +137,10 @@ export const GrammarVocabHubScreen: React.FC<GrammarVocabHubScreenProps> = ({
                 Zurück zu GoGermany
               </button>
 
-              <div className="flex flex-wrap items-center gap-2">
-                <SelectionTranslateToggle
-                  variant="dark"
-                  testId="grammar-selection-translate-toggle-btn"
-                />
-                <span className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/35 bg-amber-400/10 px-3 py-1.5 text-xs font-bold text-amber-200">
-                  <Printer className="w-3.5 h-3.5 text-amber-300" />
-                  DIN A4 Schüler-Arbeitsblatt &amp; Lehrer-Lösungsblatt (A1–C2)
-                </span>
-              </div>
+              <span className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/35 bg-amber-400/10 px-3 py-1.5 text-xs font-bold text-amber-200">
+                <Printer className="w-3.5 h-3.5 text-amber-300" />
+                DIN A4 Schüler-Arbeitsblatt &amp; Lehrer-Lösungsblatt (A1–C2)
+              </span>
             </div>
 
             <div className="space-y-1.5 max-w-3xl">

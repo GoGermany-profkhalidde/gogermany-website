@@ -43,8 +43,6 @@ import { PedagogicalExplanationCard } from './PedagogicalExplanationCard';
 import { ExamListeningAudioPlayer } from './ExamListeningAudioPlayer';
 import { ExamWritingPanel } from './ExamWritingPanel';
 import { ExamSpeakingPanel } from './ExamSpeakingPanel';
-import { usePauseSelectionTranslateInExam } from '../../hooks/useSelectionTranslate';
-import { SelectionTranslateToggle } from '../translate/SelectionTranslateToggle';
 
 interface ExamRunnerViewProps {
   exam: ExamCenterModelExam;
@@ -104,9 +102,6 @@ export const ExamRunnerView: React.FC<ExamRunnerViewProps> = ({
     loadExamHighlights(exam.id)
   );
   const [isSubmitted, setIsSubmitted] = useState(false);
-
-  // Im Modus "Komplette Prüfungssimulation" wird Markieren & Übersetzen automatisch pausiert
-  usePauseSelectionTranslateInExam(mode === 'exam' && !isSubmitted, 'exam-center-simulation');
   const [verdict, setVerdict] = useState<ExamEvaluationVerdict | null>(null);
   const [retryQuestionIds, setRetryQuestionIds] = useState<string[] | null>(null);
   const [autoSubmittedOnTimeout, setAutoSubmittedOnTimeout] = useState(false);
@@ -389,13 +384,6 @@ export const ExamRunnerView: React.FC<ExamRunnerViewProps> = ({
                 </button>
               ))}
             </div>
-
-            {/* Markieren & Übersetzen Schalter (pausiert automatisch im Prüfungsmodus) */}
-            <SelectionTranslateToggle
-              variant="dark"
-              compact
-              testId="exam-runner-translate-toggle-btn"
-            />
 
             {/* Countdown Timer in Exam Mode */}
             {mode === 'exam' && (

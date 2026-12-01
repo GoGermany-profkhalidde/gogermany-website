@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react';
-import { SelectionTranslateToggle } from '../translate/SelectionTranslateToggle';
 import {
   ArrowLeft,
   ArrowRight,
@@ -446,13 +445,8 @@ export function LearningCenterScreen({
               </div>
             </div>
 
-            {/* Right Controls: Display Mode + Sofort-Übersetzen + Lernbibliothek + Mobile Menu */}
+            {/* Right Controls: Display Mode + Lernbibliothek + Mobile Menu */}
             <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-              <SelectionTranslateToggle
-                variant="dark"
-                compact
-                testId="learning-center-translate-toggle-btn"
-              />
               <div
                 role="group"
                 aria-label="Sprachdarstellung"

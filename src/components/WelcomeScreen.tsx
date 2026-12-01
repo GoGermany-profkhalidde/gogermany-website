@@ -6,7 +6,6 @@ import {
   Briefcase,
   Compass,
   Crown,
-  Download,
   FileText,
   FolderLock,
   Globe,
@@ -22,7 +21,6 @@ import {
   Video,
 } from 'lucide-react';
 import { useState } from 'react';
-import { usePwaInstall } from '../hooks/usePwaInstall';
 import type { PublicVisitorSummary, UserProfile } from '../types/account';
 import type {
   ExamLevel,
@@ -41,7 +39,6 @@ import { FREE_PREVIEW_BADGE } from '../utils/quickNameAuthLogic';
 import { BrandLogo, LOGO_SRC } from './BrandLogo';
 import { FooterVisitorBar } from './FooterVisitorBar';
 import { OnboardingVideoModal } from './OnboardingVideoModal';
-import { SelectionTranslateToggle } from './translate/SelectionTranslateToggle';
 import { UserProfileBar } from './UserProfileBar';
 
 import type { DeutschlandSectionId } from '../types/deutschlandCenter';
@@ -205,7 +202,6 @@ export function WelcomeScreen({
 }: WelcomeScreenProps) {
   const [showOnboardingVideo, setShowOnboardingVideo] = useState(false);
   const [activeHomeTab, setActiveHomeTab] = useState<HomeTabId>('levels');
-  const { triggerInstall } = usePwaInstall();
   const ArrowIcon = lang === 'ar' ? ArrowLeft : ArrowRight;
 
   const isAdmin = Boolean(
@@ -370,39 +366,10 @@ export function WelcomeScreen({
               />
             </div>
             </div>
-
-            {/* Desktop/Tablet Zeile 2: App-Installations-Button fest direkt unter dem Logo + Sofort-Übersetzen Schalter */}
-            <div className="hidden md:flex items-center justify-between gap-3 pt-2">
-              <button
-                type="button"
-                data-testid="header-install-app-btn"
-                onClick={() => void triggerInstall()}
-                aria-label="GoGermany als Smartphone-App installieren"
-                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#FBBF24]/70 bg-gradient-to-r from-[#FBBF24] to-[#F59E0B] px-3 text-xs font-extrabold text-[#0B1426] shadow-sm transition-colors hover:from-[#FDE047] hover:to-[#FBBF24] active:scale-[0.99] whitespace-nowrap cursor-pointer"
-              >
-                <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>📱 App installieren / تثبيت التطبيق</span>
-              </button>
-
-              <SelectionTranslateToggle variant="dark" testId="selection-translate-toggle-btn" />
-            </div>
           </div>
 
-          {/* Mobile Schnellzugriff-Leiste: App-Installations-Button fest & ohne Bedingung direkt unter dem Logo */}
-          <div className="md:hidden border-t border-white/10 bg-[#0B1426]/95 px-3 py-2 space-y-2">
-            <div className="mx-auto flex max-w-6xl items-center gap-2">
-              <button
-                type="button"
-                data-testid="mobile-header-install-btn"
-                onClick={() => void triggerInstall()}
-                aria-label="GoGermany als Smartphone-App installieren"
-                className="flex-1 min-w-0 inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-[#FBBF24]/70 bg-gradient-to-r from-[#FBBF24] to-[#F59E0B] px-2.5 text-xs font-extrabold text-[#0B1426] shadow-sm transition-colors hover:from-[#FDE047] hover:to-[#FBBF24] active:scale-[0.99] cursor-pointer"
-              >
-                <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span className="truncate">📱 App installieren / تثبيت التطبيق</span>
-              </button>
-            </div>
-
+          {/* Mobile Schnellzugriff-Leiste */}
+          <div className="md:hidden border-t border-white/10 bg-[#0B1426]/95 px-3 py-2">
             <div className="mx-auto flex max-w-6xl items-center gap-1.5">
               {onOpenGrammarVocab && (
                 <button
@@ -413,7 +380,7 @@ export function WelcomeScreen({
                   className="flex-1 min-w-0 inline-flex h-8 items-center justify-center gap-1 rounded-lg border border-emerald-400/40 bg-emerald-500/15 px-2 text-[11px] font-bold text-emerald-200 transition-colors hover:bg-emerald-500/25 whitespace-nowrap cursor-pointer"
                 >
                   <BookOpen className="h-3.5 w-3.5 text-emerald-300 shrink-0" aria-hidden="true" />
-                  <span className="truncate">Grammatik</span>
+                  <span className="truncate">Grammatik &amp; Wortschatz</span>
                   {grammarVocabLocked && (
                     <Lock className="h-3 w-3 text-amber-300/90 shrink-0" aria-hidden="true" />
                   )}
@@ -429,11 +396,6 @@ export function WelcomeScreen({
                 <span aria-hidden="true" className="text-[#FBBF24]">▶</span>
                 <span>Anleitung</span>
               </button>
-              <SelectionTranslateToggle
-                variant="dark"
-                compact
-                testId="selection-translate-toggle-mobile-btn"
-              />
             </div>
           </div>
         </header>
