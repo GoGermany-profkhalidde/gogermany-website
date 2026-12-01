@@ -39,8 +39,8 @@
   }
 
   body:not(.gg-admin-unprotected) {
-    user-select: none;
-    -webkit-user-select: none;
+    user-select: text;
+    -webkit-user-select: text;
   }
 
   /* Native app feel: prevent accidental text selection & long-press callout on UI controls and menus */

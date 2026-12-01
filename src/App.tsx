@@ -44,6 +44,7 @@ import {
 } from './components/LegalDocumentModal';
 import { PrivacyConsentNotice } from './components/PrivacyConsentNotice';
 import { PwaInstallExperience } from './components/pwa/PwaInstallExperience';
+import { SelectionTranslatePopover } from './components/translate/SelectionTranslatePopover';
 import { ContentProtectionGuard } from './components/protection/ContentProtectionGuard';
 import { shouldBypassContentProtection } from './utils/contentProtectionLogic';
 import {
@@ -2418,6 +2419,7 @@ export default function App() {
       />
 
       <div className="gg-no-print">
+        <SelectionTranslatePopover />
         <PwaInstallExperience />
         <FloatingWhatsAppButton />
         <ContactAdminModal />

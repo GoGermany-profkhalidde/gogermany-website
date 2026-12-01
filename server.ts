@@ -41,6 +41,10 @@ import {
   type AssistantContext,
 } from './server/aiAssistant.ts';
 import {
+  isValidTranslationTargetLang,
+  translateSelectedGermanText,
+} from './server/selectionTranslateService.ts';
+import {
   evaluateSpeakingSessionWithAi,
   evaluateWritingWithAi,
   runSpeakingExaminerTurn,
@@ -1343,6 +1347,50 @@ async function createApp(): Promise<http.Server> {
       }
       res.status(502).json({
         error: 'Das mündliche KI-Feedback konnte gerade nicht erstellt werden.',
+      });
+    }
+  });
+
+  // Instant Text-Selection Translation (Markieren & Übersetzen: DE -> AR / FR / EN)
+  const selectionTranslateRateLimiter = createRateLimiter(45, 60_000);
+
+  app.post('/api/ai/translate-selection', async (req, res) => {
+    const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+    const limit = selectionTranslateRateLimiter.check(clientIp);
+    if (!limit.allowed) {
+      res.setHeader('Retry-After', String(limit.retryAfterSeconds));
+      res.status(429).json({
+        error: `Zu viele Übersetzungsanfragen. Bitte warten Sie ${limit.retryAfterSeconds} Sekunden.`,
+      });
+      return;
+    }
+
+    const body = req.body ?? {};
+    const rawText = typeof body.text === 'string' ? body.text : '';
+    const targetLang = isValidTranslationTargetLang(body.targetLang)
+      ? body.targetLang
+      : 'ar';
+
+    if (!rawText.trim()) {
+      res.status(400).json({
+        error: 'Bitte markieren Sie mindestens ein deutsches Wort oder einen Satz.',
+      });
+      return;
+    }
+
+    try {
+      const result = await translateSelectedGermanText({
+        text: rawText,
+        targetLang,
+      });
+      res.json({ result });
+    } catch (err) {
+      if (err instanceof AssistantApiError) {
+        res.status(err.status).json({ error: err.message });
+        return;
+      }
+      res.status(502).json({
+        error: 'Die Sofort-Übersetzung konnte gerade nicht geladen werden.',
       });
     }
   });
