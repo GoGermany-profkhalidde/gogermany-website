@@ -24,6 +24,7 @@ import {
   syncCoverLetterFromCv,
   validateCoverLetterInput,
 } from '../../utils/careerStudioEngine';
+import { resolveApiUrl } from '../../utils/apiClient';
 import { ApplicantPhotoUploader } from './ApplicantPhotoUploader';
 import { CoverLetterPreviewSheet } from './CoverLetterPreviewSheet';
 
@@ -114,7 +115,7 @@ export const CoverLetterGeneratorTool: React.FC<CoverLetterGeneratorToolProps> =
 
     setIsGenerating(true);
     try {
-      const res = await fetch('/api/career/generate-cover-letter', {
+      const res = await fetch(resolveApiUrl('/api/career/generate-cover-letter'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

@@ -1,4 +1,4 @@
-import { Eye, FolderLock, Mail, Phone, Settings2, ShieldCheck, Users } from 'lucide-react';
+import { Eye, FolderLock, Mail, Phone, Scale, Settings2, ShieldCheck, Users } from 'lucide-react';
 import { useContact } from '../context/ContactContext';
 import type { PublicVisitorSummary } from '../types/account';
 import {
@@ -251,17 +251,44 @@ export function FooterVisitorBar({
 
             <button
               type="button"
-              onClick={() => window.dispatchEvent(new CustomEvent('gogermany:open-privacy-notice'))}
+              onClick={() =>
+                window.dispatchEvent(
+                  new CustomEvent('gogermany:open-legal-modal', {
+                    detail: { tab: 'datenschutz' },
+                  })
+                )
+              }
               data-testid="footer-privacy-btn"
-              title="Datenschutz- und Analyse-Einstellungen öffnen"
+              title="Datenschutzerklärung (DE/AR) in der App öffnen"
               className={
                 isDark
-                  ? 'inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.06] px-3 py-2 text-xs font-semibold text-slate-200 transition-colors hover:border-white/30 hover:text-white'
-                  : 'inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 transition-colors hover:border-[#162647]/40 hover:text-[#162647]'
+                  ? 'inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.06] px-3 py-2 text-xs font-semibold text-slate-200 transition-colors hover:border-[#FBBF24]/50 hover:text-white cursor-pointer'
+                  : 'inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 transition-colors hover:border-[#162647]/40 hover:text-[#162647] cursor-pointer'
               }
             >
               <ShieldCheck className="h-3.5 w-3.5 opacity-80" aria-hidden="true" />
-              <span>Datenschutz</span>
+              <span>Datenschutzerklärung / الخصوصية</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                window.dispatchEvent(
+                  new CustomEvent('gogermany:open-legal-modal', {
+                    detail: { tab: 'impressum' },
+                  })
+                )
+              }
+              data-testid="footer-imprint-btn"
+              title="Impressum & Kontakt (DE/AR) in der App öffnen"
+              className={
+                isDark
+                  ? 'inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.06] px-3 py-2 text-xs font-semibold text-slate-200 transition-colors hover:border-[#FBBF24]/50 hover:text-white cursor-pointer'
+                  : 'inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 transition-colors hover:border-[#162647]/40 hover:text-[#162647] cursor-pointer'
+              }
+            >
+              <Scale className="h-3.5 w-3.5 opacity-80" aria-hidden="true" />
+              <span>Impressum &amp; Kontakt</span>
             </button>
 
             {isAdmin && (

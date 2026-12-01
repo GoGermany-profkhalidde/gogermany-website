@@ -906,7 +906,7 @@ export const BILATERAL_MOROCCO_PROGRAMS: BilateralProgram[] = [
       de: 'Offizielle marokkanische Arbeitsagentur für bilaterale Abkommen und geprüfte internationale Ausbildungs- und Arbeitsangebote in Deutschland.',
       ar: 'الوكالة الرسمية المغربية للتشغيل التي تشرف على الاتفاقيات الثنائية وعروض التكوين والعمل الموثوقة مع ألمانيا.',
     },
-    url: 'http://www.anapec.org/',
+    url: 'https://www.anapec.org/',
   },
 ];
 

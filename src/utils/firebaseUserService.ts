@@ -1,4 +1,10 @@
-import type { User as FirebaseUser } from 'firebase/auth';
+import {
+  deleteUser,
+  EmailAuthProvider,
+  reauthenticateWithCredential,
+  reauthenticateWithPopup,
+  type User as FirebaseUser,
+} from 'firebase/auth';
 import {
   collection,
   deleteDoc,
@@ -6,11 +12,19 @@ import {
   getDoc,
   getDocs,
   onSnapshot,
+  query,
   serverTimestamp,
   setDoc,
   updateDoc,
+  where,
 } from 'firebase/firestore';
-import { db, handleFirestoreError, OperationType } from '../firebase';
+import { db, googleProvider, handleFirestoreError, OperationType } from '../firebase';
+import {
+  detectAccountReauthKind,
+  isRecentSignInForDeletion,
+  isRequiresRecentLoginError,
+  resolveDeletionReauthPassword,
+} from './accountDeletionLogic';
 import type {
   AccountStatus,
   LanguageLevelCode,
@@ -782,3 +796,115 @@ export async function exportFirestoreStudentsForDozent(): Promise<StudentRecord[
     handleFirestoreError(error, OperationType.LIST, usersPath);
   }
 }
+
+export type PermanentAccountDeletionResult =
+  | { outcome: 'deleted' }
+  | { outcome: 'requires_recent_login' };
+
+/**
+ * Permanently deletes the currently authenticated student's Firestore data AND Firebase Auth account
+ * (Apple App Store & Google Play Store self-deletion compliance).
+ *
+ * Safety order:
+ * 1. Rejects allowlisted Dozent/Admin accounts to prevent accidental self-lockout.
+ * 2. Verifies recent authentication (or re-authenticates with password / 6-digit PIN / Google) BEFORE
+ *    wiping Firestore documents so an `auth/requires-recent-login` error never leaves an orphaned Auth user.
+ * 3. Deletes user-owned Firestore documents (`users/{uid}`, workspaces, exam attempts, inquiries, VIP records).
+ * 4. Calls `deleteUser(firebaseUser)` to permanently delete the Firebase Auth identity.
+ */
+export async function deleteOwnStudentAccountPermanently(
+  firebaseUser: FirebaseUser,
+  options?: {
+    reauthSecret?: string;
+    reauthWithGoogle?: boolean;
+  }
+): Promise<PermanentAccountDeletionResult> {
+  if (!firebaseUser || !firebaseUser.uid) {
+    throw new Error('Kein angemeldetes Konto gefunden.');
+  }
+
+  if (isDozentEmail(firebaseUser.email)) {
+    throw new Error(
+      'Das Dozenten-Administratorkonto (Prof. Khalid) kann aus Sicherheitsgründen nicht über die Schüler-Löschfunktion entfernt werden.'
+    );
+  }
+
+  const uid = firebaseUser.uid;
+  const providerIds = firebaseUser.providerData.map((p) => p.providerId);
+  const reauthKind = detectAccountReauthKind({
+    email: firebaseUser.email,
+    providerIds,
+  });
+
+  // Step 1: Ensure recent authentication BEFORE deleting any Firestore records
+  const hasExplicitReauth = Boolean(options?.reauthSecret?.trim() || options?.reauthWithGoogle);
+  if (hasExplicitReauth) {
+    if (options?.reauthWithGoogle || reauthKind === 'google') {
+      await reauthenticateWithPopup(firebaseUser, googleProvider);
+    } else if (firebaseUser.email) {
+      const resolved = resolveDeletionReauthPassword(
+        firebaseUser.email,
+        options?.reauthSecret ?? ''
+      );
+      if (!resolved.ok) {
+        const err = new Error(resolved.error.de) as Error & { code?: string };
+        err.code = 'auth/wrong-password';
+        throw err;
+      }
+      const cred = EmailAuthProvider.credential(firebaseUser.email, resolved.password);
+      await reauthenticateWithCredential(firebaseUser, cred);
+    }
+  } else if (!isRecentSignInForDeletion(firebaseUser.metadata?.lastSignInTime)) {
+    return { outcome: 'requires_recent_login' };
+  }
+
+  // Step 2: Delete user-owned Firestore documents across all collections while still authenticated
+  const directDocPaths: Array<[string, string]> = [
+    ['deutschland_user_workspaces', uid],
+    ['learning_center_workspaces', uid],
+  ];
+
+  for (const [colName, docId] of directDocPaths) {
+    try {
+      await deleteDoc(doc(db, colName, docId));
+    } catch {
+      // Ignore missing or optional workspace docs
+    }
+  }
+
+  const ownedCollections = [
+    'exam_center_attempts',
+    'deutschland_service_inquiries',
+    'vip_requests',
+    'vip_submissions',
+  ];
+
+  for (const colName of ownedCollections) {
+    try {
+      const snap = await getDocs(query(collection(db, colName), where('uid', '==', uid)));
+      await Promise.all(snap.docs.map((d) => deleteDoc(d.ref).catch(() => {})));
+    } catch {
+      // Ignore collections with no records for this user
+    }
+  }
+
+  // Delete primary user profile document in Firestore
+  try {
+    await deleteDoc(doc(db, 'users', uid));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, `users/${uid}`);
+  }
+
+  // Step 3: Permanently delete Firebase Authentication account
+  try {
+    await deleteUser(firebaseUser);
+  } catch (error) {
+    if (isRequiresRecentLoginError(error)) {
+      return { outcome: 'requires_recent_login' };
+    }
+    throw error;
+  }
+
+  return { outcome: 'deleted' };
+}
+

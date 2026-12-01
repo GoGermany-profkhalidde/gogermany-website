@@ -13,16 +13,52 @@
   --color-brand-surface: #F8FAFC;
 }
 
+:root {
+  --gg-safe-top: env(safe-area-inset-top, 0px);
+  --gg-safe-right: env(safe-area-inset-right, 0px);
+  --gg-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --gg-safe-left: env(safe-area-inset-left, 0px);
+}
+
 @layer base {
+  html {
+    background-color: #0B1426;
+    overscroll-behavior-y: none;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
   body {
     font-family: var(--font-sans);
     background-color: #0F1B33;
     color: #1E293B;
+    overscroll-behavior-y: none;
+    -webkit-tap-highlight-color: transparent;
+    padding-left: env(safe-area-inset-left, 0px);
+    padding-right: env(safe-area-inset-right, 0px);
   }
 
   body:not(.gg-admin-unprotected) {
     user-select: none;
     -webkit-user-select: none;
+  }
+
+  /* Native app feel: prevent accidental text selection & long-press callout on UI controls and menus */
+  button,
+  nav,
+  header,
+  [role="button"],
+  [role="tab"],
+  [role="tablist"] {
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    touch-action: manipulation;
+  }
+
+  a {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
   }
 
   input,
@@ -31,6 +67,7 @@
   [contenteditable="true"] {
     user-select: text;
     -webkit-user-select: text;
+    -webkit-touch-callout: default;
   }
 
   [dir="rtl"] body,
@@ -53,12 +90,54 @@
     user-drag: none;
     -webkit-touch-callout: none;
   }
+
+  /* Safe-area support for iPhone Notch / Dynamic Island & Android system bars */
+  header.sticky.top-0 {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+
+  footer[data-testid="site-footer"] {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+}
+
+/* Explicit safe-area helper utilities for modals, sticky headers, and floating bars */
+.gg-safe-top {
+  padding-top: max(1rem, env(safe-area-inset-top, 0px));
+}
+
+.gg-safe-bottom {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
+}
+
+.gg-fixed-top-safe {
+  top: calc(4.25rem + env(safe-area-inset-top, 0px));
+}
+
+.gg-fixed-bottom-safe {
+  bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+}
+
+/* Prevent iOS Safari / WKWebView auto-zoom on mobile inputs, textareas, and selects */
+@media (max-width: 768px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
 }
 
 body.gg-admin-unprotected,
 body.gg-admin-unprotected * {
   user-select: text !important;
   -webkit-user-select: text !important;
+}
+
+body.gg-admin-unprotected button,
+body.gg-admin-unprotected nav,
+body.gg-admin-unprotected [role="tab"] {
+  user-select: none !important;
+  -webkit-user-select: none !important;
 }
 
 @media print {

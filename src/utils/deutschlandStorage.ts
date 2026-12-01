@@ -13,6 +13,7 @@ import {
   where,
 } from 'firebase/firestore';
 import { auth, db, handleFirestoreError, OperationType } from '../firebase';
+import { resolveApiUrl } from './apiClient';
 import { buildDocxBytes } from './deutschlandEngine';
 import type {
   ApplicantProfileInput,
@@ -433,7 +434,7 @@ export async function fetchLiveGermanNews(refresh = false): Promise<{
   liveCount: number;
   fetchedAt: string;
 }> {
-  const resp = await fetch(`/api/deutschland/news${refresh ? '?refresh=1' : ''}`);
+  const resp = await fetch(resolveApiUrl(`/api/deutschland/news${refresh ? '?refresh=1' : ''}`));
   if (!resp.ok) {
     const err = (await resp.json().catch(() => ({}))) as { error?: string };
     throw new Error(err.error || 'Nachrichten konnten nicht geladen werden.');
@@ -451,7 +452,7 @@ export async function requestAiNewsSummary(payload: {
   sourceName: string;
   lang: DeutschlandLang;
 }): Promise<{ summaryText: string; keyTakeaways: string[]; disclaimer: string }> {
-  const resp = await fetch('/api/deutschland/news-summary', {
+  const resp = await fetch(resolveApiUrl('/api/deutschland/news-summary'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
@@ -475,7 +476,7 @@ export async function requestGenerateApplicationDocument(payload: {
   profile: ApplicantProfileInput;
   lang: DeutschlandLang;
 }): Promise<{ title: string; content: string; tipsDe: string[] }> {
-  const resp = await fetch('/api/deutschland/generate-document', {
+  const resp = await fetch(resolveApiUrl('/api/deutschland/generate-document'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
@@ -502,7 +503,7 @@ export async function requestProofreadDocument(payload: {
   summaryDe: string;
   corrections: { original: string; corrected: string; reasonDe: string }[];
 }> {
-  const resp = await fetch('/api/deutschland/proofread-document', {
+  const resp = await fetch(resolveApiUrl('/api/deutschland/proofread-document'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
@@ -531,7 +532,7 @@ export async function requestDeutschlandAssistant(payload: {
   sources: { title: string; url: string }[];
   disclaimerDe: string;
 }> {
-  const resp = await fetch('/api/deutschland/assistant', {
+  const resp = await fetch(resolveApiUrl('/api/deutschland/assistant'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),

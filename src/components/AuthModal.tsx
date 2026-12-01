@@ -19,11 +19,13 @@ import {
   Lock,
   LogIn,
   Mail,
+  Scale,
   ShieldCheck,
   User,
   UserPlus,
   X,
 } from 'lucide-react';
+import type { LegalDocumentTab } from './LegalDocumentModal';
 import { useEffect, useState, type FormEvent } from 'react';
 import { auth, authPersistenceReady, googleProvider } from '../firebase';
 import type { LanguageLevelCode } from '../types/account';
@@ -84,6 +86,7 @@ interface AuthModalProps {
   onAuthFlowEnd?: () => void;
   onClose: () => void;
   onAuthenticated: (session: HydratedFirebaseSession) => void;
+  onOpenLegalDocument?: (tab: LegalDocumentTab) => void;
 }
 
 function GoogleLogoSvg() {
@@ -134,6 +137,7 @@ export function AuthModal({
   onAuthFlowEnd,
   onClose,
   onAuthenticated,
+  onOpenLegalDocument,
 }: AuthModalProps) {
   const [adminViewOpen, setAdminViewOpen] = useState(false);
   const [studentTab, setStudentTab] = useState<StudentAuthTab>('pin');
@@ -1205,8 +1209,61 @@ export function AuthModal({
               </div>
             )}
 
+            {/* Legal Notice Links (In-App Privacy Policy & Imprint — Apple & Google Store Compliance) */}
+            <div
+              className="rounded-xl border border-slate-200/80 bg-slate-50/80 px-3 py-2.5 text-center space-y-1.5"
+              data-testid="auth-legal-links"
+            >
+              <p className="text-[11px] leading-snug text-slate-600">
+                Mit Anmeldung / Registrierung gelten unsere Datenschutz- und Rechtshinweise:
+              </p>
+              <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs font-bold">
+                <button
+                  type="button"
+                  data-testid="auth-open-datenschutz-btn"
+                  onClick={() => {
+                    if (onOpenLegalDocument) {
+                      onOpenLegalDocument('datenschutz');
+                    } else {
+                      window.dispatchEvent(
+                        new CustomEvent('gogermany:open-legal-modal', {
+                          detail: { tab: 'datenschutz' },
+                        })
+                      );
+                    }
+                  }}
+                  className="inline-flex items-center gap-1 text-[#0B1426] underline underline-offset-2 hover:text-[#C81E1E] cursor-pointer"
+                >
+                  <ShieldCheck className="h-3.5 w-3.5 text-[#162647]" aria-hidden="true" />
+                  <span>Datenschutzerklärung / الخصوصية</span>
+                </button>
+                <span aria-hidden="true" className="text-slate-300">
+                  ·
+                </span>
+                <button
+                  type="button"
+                  data-testid="auth-open-impressum-btn"
+                  onClick={() => {
+                    if (onOpenLegalDocument) {
+                      onOpenLegalDocument('impressum');
+                    } else {
+                      window.dispatchEvent(
+                        new CustomEvent('gogermany:open-legal-modal', {
+                          detail: { tab: 'impressum' },
+                        })
+                      );
+                    }
+                  }}
+                  className="inline-flex items-center gap-1 text-[#0B1426] underline underline-offset-2 hover:text-[#C81E1E] cursor-pointer"
+                >
+                  <Scale className="h-3.5 w-3.5 text-[#162647]" aria-hidden="true" />
+                  <span>Impressum &amp; Kontakt / البيانات القانونية</span>
+                </button>
+              </div>
+            </div>
+
             {/* Discreet bottom link for Prof. Khalid Admin Login */}
-            <div className="border-t border-slate-100 pt-3.5 text-center">
+            <div className="border-t border-slate-100 pt-3 text-center">
               <button
                 type="button"
                 data-testid="open-admin-login-link"

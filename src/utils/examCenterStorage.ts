@@ -11,6 +11,7 @@ import {
   where,
 } from 'firebase/firestore';
 import { auth, db, handleFirestoreError, OperationType } from '../firebase';
+import { resolveApiUrl } from './apiClient';
 import type {
   ExamCenterAttemptRecord,
   ExamCenterLevel,
@@ -403,7 +404,7 @@ export async function requestExamCenterWritingEval(payload: {
   minWords: number;
   studentText: string;
 }) {
-  const res = await fetch('/api/exam-center/evaluate-writing', {
+  const res = await fetch(resolveApiUrl('/api/exam-center/evaluate-writing'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
@@ -426,7 +427,7 @@ export async function requestExamCenterSpeakingTurn(payload: {
   audioMimeType?: string;
   withVoiceReply?: boolean;
 }) {
-  const res = await fetch('/api/exam-center/speaking-turn', {
+  const res = await fetch(resolveApiUrl('/api/exam-center/speaking-turn'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
@@ -450,7 +451,7 @@ export async function requestExamCenterSpeakingEval(payload: {
   topic: string;
   dialogue: { role: 'examiner' | 'student'; text: string }[];
 }) {
-  const res = await fetch('/api/exam-center/evaluate-speaking', {
+  const res = await fetch(resolveApiUrl('/api/exam-center/evaluate-speaking'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
@@ -467,7 +468,7 @@ export async function requestExamCenterExtraExercises(payload: {
   theme: string;
   weakTopics?: string[];
 }): Promise<{ passageTitle: string; passageText: string; questions: ExamCenterQuestion[] }> {
-  const res = await fetch('/api/exam-center/extra-exercises', {
+  const res = await fetch(resolveApiUrl('/api/exam-center/extra-exercises'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
@@ -485,7 +486,7 @@ export async function requestExamCenterStudyPlan(payload: {
   weakSkills: string[];
   strongSkills: string[];
 }) {
-  const res = await fetch('/api/exam-center/study-plan', {
+  const res = await fetch(resolveApiUrl('/api/exam-center/study-plan'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
@@ -516,7 +517,7 @@ export async function uploadAdminExamMedia(
     reader.readAsDataURL(file);
   });
 
-  const res = await fetch('/api/exam-center/upload-media', {
+  const res = await fetch(resolveApiUrl('/api/exam-center/upload-media'), {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',

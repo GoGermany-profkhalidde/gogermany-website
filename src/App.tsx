@@ -38,6 +38,10 @@ import { GrammarVocabLockedScreen } from './components/grammarWorksheets/Grammar
 import { BewerbungsStudioScreen } from './components/careerStudio/BewerbungsStudioScreen';
 import { CareerStudioLockedScreen } from './components/careerStudio/CareerStudioLockedScreen';
 import { VipPortalModal } from './components/vip/VipPortalModal';
+import {
+  LegalDocumentModal,
+  type LegalDocumentTab,
+} from './components/LegalDocumentModal';
 import { PrivacyConsentNotice } from './components/PrivacyConsentNotice';
 import { ContentProtectionGuard } from './components/protection/ContentProtectionGuard';
 import { shouldBypassContentProtection } from './utils/contentProtectionLogic';
@@ -175,6 +179,7 @@ import {
 import {
   acknowledgeFirestoreApprovalNotification,
   authenticateFirestoreUserWithApproval,
+  deleteOwnStudentAccountPermanently,
   subscribeOwnFirestoreUserProfile,
   syncFirestoreUserProgress,
   updateFirestoreOwnProfile,
@@ -353,6 +358,8 @@ export default function App() {
   const [accountToast, setAccountToast] = useState<string | null>(null);
   const [approvalToastVisible, setApprovalToastVisible] = useState(false);
   const [privacyNoticeOpen, setPrivacyNoticeOpen] = useState(false);
+  const [legalModalOpen, setLegalModalOpen] = useState(false);
+  const [legalModalTab, setLegalModalTab] = useState<LegalDocumentTab>('datenschutz');
   const hydratedUidRef = useRef<string | null>(null);
   const authActionInFlightRef = useRef(false);
   const approvalToastHandledUidRef = useRef<string | null>(null);
@@ -722,9 +729,15 @@ export default function App() {
     };
 
     const handleOpenPrivacy = () => setPrivacyNoticeOpen(true);
+    const handleOpenLegalModal = (event: Event) => {
+      const detail = (event as CustomEvent<{ tab?: LegalDocumentTab }>).detail;
+      setLegalModalTab(detail?.tab === 'impressum' ? 'impressum' : 'datenschutz');
+      setLegalModalOpen(true);
+    };
 
     window.addEventListener('gogermany:activity', handleCustomActivity);
     window.addEventListener('gogermany:open-privacy-notice', handleOpenPrivacy);
+    window.addEventListener('gogermany:open-legal-modal', handleOpenLegalModal);
 
     // Visibility-aware heartbeat every 30s so active sessions remain accurately online
     const heartbeatTimer = window.setInterval(() => {
@@ -746,6 +759,7 @@ export default function App() {
     return () => {
       window.removeEventListener('gogermany:activity', handleCustomActivity);
       window.removeEventListener('gogermany:open-privacy-notice', handleOpenPrivacy);
+      window.removeEventListener('gogermany:open-legal-modal', handleOpenLegalModal);
       window.removeEventListener('pagehide', handlePageHide);
       window.clearInterval(heartbeatTimer);
       unsubPublicStats();
@@ -974,6 +988,60 @@ export default function App() {
       setRoute({ view: 'welcome' });
     }
     void signOut(auth).catch(() => {});
+  };
+
+  const openLegalDocument = (tab: LegalDocumentTab) => {
+    setLegalModalTab(tab);
+    setLegalModalOpen(true);
+  };
+
+  const handleDeleteOwnAccount = async (options?: {
+    reauthSecret?: string;
+    reauthWithGoogle?: boolean;
+  }): Promise<'deleted' | 'requires_recent_login'> => {
+    const fbUser = auth.currentUser;
+    if (!fbUser) {
+      throw new Error('Kein aktives Konto angemeldet.');
+    }
+
+    authActionInFlightRef.current = true;
+    try {
+      const result = await deleteOwnStudentAccountPermanently(fbUser, options);
+      if (result.outcome === 'requires_recent_login') {
+        return 'requires_recent_login';
+      }
+
+      clearQuickStudentSession();
+      clearStoredGrammarVocabUnlock();
+      clearStoredCareerStudioUnlock();
+      setStoredGrammarUnlock(null);
+      setStoredCareerStudioUnlock(null);
+      try {
+        localStorage.removeItem(PROGRESS_STORAGE_KEY);
+        localStorage.removeItem(VOCAB_MASTERY_STORAGE_KEY);
+      } catch {
+        // ignore storage errors
+      }
+      hydratedUidRef.current = null;
+      setCurrentUser(null);
+      setProgressMap({});
+      setServerDrafts({});
+      setVocabMastery({});
+      setWritingEvaluations([]);
+      setSpeakingEvaluations([]);
+      setSimulationHistory([]);
+      setAssignments([]);
+      setProfileModalOpen(false);
+      setRoute({ view: 'welcome' });
+      setAccountToast(
+        uiLang === 'ar'
+          ? 'تم حذف حسابك وجميع بياناتك نهائياً من قاعدة البيانات.'
+          : 'Dein Konto und alle zugehörigen Daten wurden dauerhaft aus der Datenbank gelöscht.'
+      );
+      return 'deleted';
+    } finally {
+      authActionInFlightRef.current = false;
+    }
   };
 
   const handleSaveOwnProfile = async (patch: {
@@ -1661,7 +1729,7 @@ export default function App() {
           role="status"
           aria-live="polite"
           data-testid="approval-toast"
-          className="fixed top-4 right-4 z-50 flex items-center gap-2 rounded-xl border border-emerald-400/45 bg-[#0B1426]/95 px-3.5 py-2.5 text-xs sm:text-sm font-bold text-emerald-200 shadow-lg backdrop-blur-md"
+          className="fixed gg-fixed-top-safe right-3 sm:right-4 z-50 flex items-center gap-2 rounded-xl border border-emerald-400/45 bg-[#0B1426]/95 px-3.5 py-2.5 text-xs sm:text-sm font-bold text-emerald-200 shadow-lg backdrop-blur-md"
         >
           <span dir="ltr" lang="de">
             ✓ Account aktiviert
@@ -1679,7 +1747,7 @@ export default function App() {
         <div
           role="status"
           data-testid="registration-success-toast"
-          className="fixed top-4 right-4 z-50 flex max-w-sm items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-950 shadow-lg"
+          className="fixed gg-fixed-top-safe left-3 right-3 sm:left-auto sm:right-4 z-50 flex max-w-sm items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-950 shadow-lg"
         >
           <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
           <span className="flex-1 leading-relaxed">{accountToast}</span>
@@ -2316,6 +2384,7 @@ export default function App() {
           setAuthAccessPrompt(null);
         }}
         onAuthenticated={applyAuthenticatedSession}
+        onOpenLegalDocument={openLegalDocument}
       />
 
       <UserProfileModal
@@ -2327,6 +2396,14 @@ export default function App() {
         onSaveProfile={handleSaveOwnProfile}
         onOpenAdminFolder={handleOpenAdminFolder}
         onLogout={handleLogout}
+        onDeleteAccount={handleDeleteOwnAccount}
+        onOpenLegalDocument={openLegalDocument}
+      />
+
+      <LegalDocumentModal
+        open={legalModalOpen}
+        initialTab={legalModalTab}
+        onClose={() => setLegalModalOpen(false)}
       />
 
       <VipPortalModal

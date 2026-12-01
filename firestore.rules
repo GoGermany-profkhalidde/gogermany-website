@@ -357,8 +357,9 @@ service cloud.firestore {
           )
         );
 
-      // Only allowlisted lecturers may permanently delete a student account (cannot accidentally delete self)
-      allow delete: if isDozent() && isValidId(uid) && !isOwner(uid);
+      // Allowlisted lecturers may delete student accounts (never self), and non-admin learners may permanently delete their own account (App Store / Play Store self-deletion compliance)
+      allow delete: if (isDozent() && isValidId(uid) && !isOwner(uid))
+        || (isSignedInAccount() && isValidId(uid) && isOwner(uid) && !isDozent() && resource.data.role == 'teilnehmer');
     }
 
     // Standalone Validation Blueprint for /site_settings/contact
@@ -1011,7 +1012,7 @@ service cloud.firestore {
         && incoming().createdAt == request.time;
 
       allow update: if false;
-      allow delete: if isDozent() && isValidId(attemptId);
+      allow delete: if isValidId(attemptId) && (isDozent() || (isSignedInAccount() && resource.data.uid == request.auth.uid));
     }
 
     // Standalone Validation Blueprint for /deutschland_cms/{itemId}
@@ -1266,7 +1267,7 @@ service cloud.firestore {
           'updatedAt'
         ]);
 
-      allow delete: if isDozent() && isValidId(inquiryId);
+      allow delete: if isValidId(inquiryId) && (isDozent() || (isSignedInAccount() && ('uid' in resource.data) && resource.data.uid == request.auth.uid));
     }
 
     // Standalone Validation Blueprint for /learning_center_cms/{topicId}
@@ -1679,7 +1680,7 @@ service cloud.firestore {
           'updatedAt'
         ]);
 
-      allow delete: if isDozent() && isValidId(requestId);
+      allow delete: if isValidId(requestId) && (isDozent() || (isSignedInAccount() && ('uid' in resource.data) && resource.data.uid == request.auth.uid));
     }
 
     // Standalone Validation Blueprint for /vip_submissions/{submissionId}
@@ -1801,7 +1802,7 @@ service cloud.firestore {
           'updatedAt'
         ]);
 
-      allow delete: if isDozent() && isValidId(submissionId);
+      allow delete: if isValidId(submissionId) && (isDozent() || (isSignedInAccount() && resource.data.uid == request.auth.uid));
     }
 
     // Standalone Validation Blueprint for /video_studio_lessons/{lessonId}

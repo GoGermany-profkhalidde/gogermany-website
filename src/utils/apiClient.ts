@@ -45,8 +45,17 @@ export function getOrCreateVisitorId(): string {
   }
 }
 
+export function isCapacitorNativeRuntime(): boolean {
+  if (typeof window === 'undefined') return false;
+  if (window.location.protocol === 'capacitor:' || window.location.protocol === 'ionic:') {
+    return true;
+  }
+  const cap = (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor;
+  return Boolean(typeof cap?.isNativePlatform === 'function' && cap.isNativePlatform());
+}
+
 export function isIntegratedBackendHost(hostname?: string): boolean {
-  if (!hostname) return false;
+  if (!hostname || isCapacitorNativeRuntime()) return false;
   const host = hostname.toLowerCase();
   return (
     host === 'localhost' ||
@@ -78,8 +87,8 @@ export function resolveApiUrl(
       : (import.meta as ImportMeta & { env?: Record<string, string | undefined> }).env
           ?.VITE_API_BASE_URL || '';
   const base = rawBase.trim().replace(/\/+$/, '');
-  // Only accept an explicit http(s) origin so misconfigured non-URL values never corrupt /api/* routes
-  if (/^https?:\/\/[^/\s]+/i.test(base)) {
+  // Enforce HTTPS for non-local remote API bases (App Store ATS & Android Play Store compliance)
+  if (/^https:\/\/[^/\s]+/i.test(base) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(base)) {
     return `${base}${normalizedPath}`;
   }
   return normalizedPath;
@@ -87,8 +96,8 @@ export function resolveApiUrl(
 
 /**
  * Returns true if the current origin hosts the integrated GoGermany Express server
- * (localhost / 127.0.0.1 / *.run.app) OR an explicit valid http(s) VITE_API_BASE_URL is configured.
- * Static hosts like GitHub Pages without VITE_API_BASE_URL return false so analytics and
+ * (localhost / 127.0.0.1 / *.run.app) OR an explicit valid HTTPS VITE_API_BASE_URL is configured.
+ * Static hosts and Capacitor builds without VITE_API_BASE_URL return false so analytics and
  * monitoring use Cloud Firestore directly without emitting HTTP 404 requests.
  */
 export function hasConfiguredApiBackend(
@@ -110,7 +119,7 @@ export function hasConfiguredApiBackend(
       : (import.meta as ImportMeta & { env?: Record<string, string | undefined> }).env
           ?.VITE_API_BASE_URL || '';
   const base = rawBase.trim().replace(/\/+$/, '');
-  return /^https?:\/\/[^/\s]+/i.test(base);
+  return /^https:\/\/[^/\s]+/i.test(base) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(base);
 }
 
 export const BACKEND_UNAVAILABLE_MESSAGE =
