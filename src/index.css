@@ -118,6 +118,16 @@
   bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
 }
 
+@media (max-width: 767px) {
+  .gg-fixed-bottom-safe {
+    bottom: calc(1rem + var(--gg-install-bar-offset, 0px) + env(safe-area-inset-bottom, 0px));
+  }
+
+  footer[data-testid="site-footer"] {
+    padding-bottom: calc(var(--gg-install-bar-offset, 0px) + env(safe-area-inset-bottom, 0px));
+  }
+}
+
 /* Prevent iOS Safari / WKWebView auto-zoom on mobile inputs, textareas, and selects */
 @media (max-width: 768px) {
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),

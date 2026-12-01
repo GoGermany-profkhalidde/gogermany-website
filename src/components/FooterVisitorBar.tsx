@@ -1,5 +1,6 @@
-import { Eye, FolderLock, Mail, Phone, Scale, Settings2, ShieldCheck, Users } from 'lucide-react';
+import { Download, Eye, FolderLock, Mail, Phone, Scale, Settings2, ShieldCheck, Users } from 'lucide-react';
 import { useContact } from '../context/ContactContext';
+import { usePwaInstall } from '../hooks/usePwaInstall';
 import type { PublicVisitorSummary } from '../types/account';
 import {
   buildInstagramHref,
@@ -26,6 +27,7 @@ export function FooterVisitorBar({
 }: FooterVisitorBarProps) {
   const isDark = variant === 'dark';
   const { contact, openAdminModal } = useContact();
+  const { canShowInstallUi, triggerInstall } = usePwaInstall();
 
   const telHref = buildTelHref(contact.phone);
   const mailtoHref = buildMailtoHref(contact.email);
@@ -147,6 +149,43 @@ export function FooterVisitorBar({
             </a>
           </div>
         </div>
+
+        {/* Gut sichtbarer Smartphone-App-Installations-Button (automatisch versteckt im Standalone-Modus) */}
+        {canShowInstallUi && (
+          <div
+            data-testid="footer-install-app-banner"
+            className={
+              isDark
+                ? 'flex flex-col gap-3 rounded-2xl border border-[#FBBF24]/35 bg-gradient-to-r from-[#132240] via-[#182B52] to-[#132240] p-4 sm:flex-row sm:items-center sm:justify-between'
+                : 'flex flex-col gap-3 rounded-2xl border border-[#162647]/20 bg-gradient-to-r from-[#0F1B33] to-[#162647] p-4 text-white sm:flex-row sm:items-center sm:justify-between'
+            }
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <img
+                src="/pwa-192x192.png"
+                alt="GoGermany App-Symbol"
+                className="h-11 w-11 shrink-0 rounded-xl object-cover ring-2 ring-[#FBBF24]/80"
+              />
+              <div className="min-w-0 text-left">
+                <p className="text-sm font-extrabold text-white">
+                  📱 GoGermany als Smartphone-App installieren
+                </p>
+                <p className="mt-0.5 text-xs font-semibold text-[#FDE68A]">
+                  <bdi dir="rtl">تثبيت تطبيق GoGermany على أندرويد وآيفون</bdi>
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              data-testid="footer-install-app-btn"
+              onClick={() => void triggerInstall()}
+              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[#FBBF24] px-4 py-2.5 text-xs font-extrabold text-[#0B1426] shadow-md transition-colors hover:bg-[#F59E0B] active:scale-[0.98] cursor-pointer"
+            >
+              <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>📱 App installieren / تثبيت التطبيق</span>
+            </button>
+          </div>
+        )}
 
         {/* Bilingual Copyright & Legal Protection Notice (Deutsch & Arabisch RTL) */}
         <div

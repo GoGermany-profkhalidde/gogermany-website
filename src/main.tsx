@@ -1,8 +1,13 @@
 import { createRoot } from 'react-dom/client';
+import { registerSW } from 'virtual:pwa-register';
 import App from './App.tsx';
 import { ErrorBoundary } from './components/ErrorBoundary.tsx';
 import { ExamCenterScreen } from './components/examCenter/ExamCenterScreen.tsx';
+import { initPwaInstallCapture } from './hooks/usePwaInstall.ts';
 import './index.css';
+
+initPwaInstallCapture();
+registerSW({ immediate: true });
 
 const devParams =
   import.meta.env.DEV &&

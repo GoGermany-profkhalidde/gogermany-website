@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import cors from 'cors';
@@ -479,7 +480,7 @@ function buildServerStudentContextSummary(student: StudentRecord): string {
     .join(' · ');
 }
 
-async function createApp(): Promise<express.Express> {
+async function createApp(): Promise<http.Server> {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
@@ -2546,20 +2547,27 @@ async function createApp(): Promise<express.Express> {
       });
     }
   } else {
+    const httpServer = http.createServer(app);
     const { createServer: createViteServer } = await import('vite');
+    const hmrDisabled = process.env.DISABLE_HMR === 'true';
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: {
+        middlewareMode: true,
+        hmr: hmrDisabled ? false : true,
+        ws: { server: httpServer },
+      },
       appType: 'spa',
     });
     app.use(vite.middlewares);
+    return httpServer;
   }
 
-  return app;
+  return http.createServer(app);
 }
 
 createApp()
-  .then((app) => {
-    app.listen(PORT, '0.0.0.0', () => {
+  .then((httpServer) => {
+    httpServer.listen(PORT, '0.0.0.0', () => {
       console.log(`GOGERMANY server running on http://localhost:${PORT}`);
     });
   })

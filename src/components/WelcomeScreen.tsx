@@ -6,6 +6,7 @@ import {
   Briefcase,
   Compass,
   Crown,
+  Download,
   FileText,
   FolderLock,
   Globe,
@@ -21,6 +22,7 @@ import {
   Video,
 } from 'lucide-react';
 import { useState } from 'react';
+import { usePwaInstall } from '../hooks/usePwaInstall';
 import type { PublicVisitorSummary, UserProfile } from '../types/account';
 import type {
   ExamLevel,
@@ -202,6 +204,7 @@ export function WelcomeScreen({
 }: WelcomeScreenProps) {
   const [showOnboardingVideo, setShowOnboardingVideo] = useState(false);
   const [activeHomeTab, setActiveHomeTab] = useState<HomeTabId>('levels');
+  const { canShowInstallUi, triggerInstall } = usePwaInstall();
   const ArrowIcon = lang === 'ar' ? ArrowLeft : ArrowRight;
 
   const isAdmin = Boolean(
@@ -367,7 +370,7 @@ export function WelcomeScreen({
           </div>
 
           {/* Mobile Schnellzugriff-Leiste (verhindert Überlauf auf schmalen Smartphones) */}
-          <div className="md:hidden border-t border-white/10 bg-[#0B1426]/95 px-3 py-2">
+          <div className="md:hidden border-t border-white/10 bg-[#0B1426]/95 px-3 py-2 space-y-2">
             <div className="mx-auto flex max-w-6xl items-center gap-2">
               {onOpenGrammarVocab && (
                 <button
@@ -395,6 +398,21 @@ export function WelcomeScreen({
                 <span>Anleitung</span>
               </button>
             </div>
+
+            {canShowInstallUi && (
+              <div className="mx-auto max-w-6xl">
+                <button
+                  type="button"
+                  data-testid="mobile-header-install-btn"
+                  onClick={() => void triggerInstall()}
+                  aria-label="GoGermany als Smartphone-App installieren"
+                  className="w-full inline-flex h-9 items-center justify-center gap-2 rounded-xl border border-[#FBBF24]/60 bg-gradient-to-r from-[#FBBF24] to-[#F59E0B] px-3 text-xs font-extrabold text-[#0B1426] shadow-sm transition-colors hover:from-[#FDE047] hover:to-[#FBBF24] active:scale-[0.99] cursor-pointer"
+                >
+                  <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span className="truncate">📱 App installieren / تثبيت التطبيق</span>
+                </button>
+              </div>
+            )}
           </div>
         </header>
 
