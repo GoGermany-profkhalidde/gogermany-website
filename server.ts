@@ -1758,8 +1758,10 @@ async function createApp(): Promise<http.Server> {
 
     const body = req.body && typeof req.body === 'object' ? req.body : {};
 
-    // Flush JSON headers early and send valid RFC-8259 leading whitespace keep-alives
-    // so reverse proxies never time out an idle connection during 45–50 exercise generation.
+    // Disable idle socket timeouts & flush JSON headers early with valid RFC-8259
+    // leading whitespace keep-alives so reverse proxies never drop large lesson generations.
+    req.setTimeout(0);
+    res.setTimeout(0);
     res.status(200);
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
     res.setHeader('Cache-Control', 'no-store');

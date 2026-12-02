@@ -1,4 +1,4 @@
-import { ThinkingLevel, Type } from '@google/genai';
+import { ThinkingLevel } from '@google/genai';
 import type {
   DozentenExerciseType,
   DozentenGenerateRequest,
@@ -23,192 +23,37 @@ import {
 
 const PRIMARY_MODEL = 'gemini-4-hydrogen';
 const FALLBACK_MODEL = 'gemini-3.1-flash-lite';
-const GENERATION_TIMEOUT_MS = 95_000;
-const MAX_OUTPUT_TOKENS = 32_768;
+const LESSON_PART_TIMEOUT_MS = 75_000;
+const BLOCK_PART_TIMEOUT_MS = 55_000;
 
-const DOZENTEN_LESSON_SCHEMA = {
-  type: Type.OBJECT,
-  properties: {
-    title: { type: Type.STRING },
-    lessonPart: {
-      type: Type.OBJECT,
-      properties: {
-        introDe: { type: Type.STRING },
-        introSupport: { type: Type.STRING },
-        learningGoals: {
-          type: Type.ARRAY,
-          items: { type: Type.STRING },
-        },
-        rules: {
-          type: Type.ARRAY,
-          items: {
-            type: Type.OBJECT,
-            properties: {
-              stepNumber: { type: Type.INTEGER },
-              title: { type: Type.STRING },
-              explanationDe: { type: Type.STRING },
-              explanationSupport: { type: Type.STRING },
-              formula: { type: Type.STRING },
-              signalWords: {
-                type: Type.ARRAY,
-                items: { type: Type.STRING },
-              },
-            },
-            required: ['stepNumber', 'title', 'explanationDe'],
-          },
-        },
-        tables: {
-          type: Type.ARRAY,
-          items: {
-            type: Type.OBJECT,
-            properties: {
-              title: { type: Type.STRING },
-              headers: {
-                type: Type.ARRAY,
-                items: { type: Type.STRING },
-              },
-              rows: {
-                type: Type.ARRAY,
-                items: {
-                  type: Type.ARRAY,
-                  items: { type: Type.STRING },
-                },
-              },
-            },
-            required: ['title', 'headers', 'rows'],
-          },
-        },
-        detailedSections: {
-          type: Type.ARRAY,
-          items: {
-            type: Type.OBJECT,
-            properties: {
-              heading: { type: Type.STRING },
-              summaryDe: { type: Type.STRING },
-              summarySupport: { type: Type.STRING },
-              usages: {
-                type: Type.ARRAY,
-                items: {
-                  type: Type.OBJECT,
-                  properties: {
-                    meaningTitle: { type: Type.STRING },
-                    meaningSupport: { type: Type.STRING },
-                    examples: {
-                      type: Type.ARRAY,
-                      items: {
-                        type: Type.OBJECT,
-                        properties: {
-                          sentence: { type: Type.STRING },
-                          contextNote: { type: Type.STRING },
-                          translationSupport: { type: Type.STRING },
-                        },
-                        required: ['sentence', 'contextNote'],
-                      },
-                    },
-                  },
-                  required: ['meaningTitle', 'examples'],
-                },
-              },
-            },
-            required: ['heading', 'usages'],
-          },
-        },
-        specialCases: {
-          type: Type.ARRAY,
-          items: {
-            type: Type.OBJECT,
-            properties: {
-              title: { type: Type.STRING },
-              explanationDe: { type: Type.STRING },
-              explanationSupport: { type: Type.STRING },
-              examples: {
-                type: Type.ARRAY,
-                items: { type: Type.STRING },
-              },
-            },
-            required: ['title', 'explanationDe', 'examples'],
-          },
-        },
-        merksaetze: {
-          type: Type.ARRAY,
-          items: { type: Type.STRING },
-        },
-        typicalMistakes: {
-          type: Type.ARRAY,
-          items: {
-            type: Type.OBJECT,
-            properties: {
-              wrong: { type: Type.STRING },
-              correct: { type: Type.STRING },
-              tipDe: { type: Type.STRING },
-              tipSupport: { type: Type.STRING },
-            },
-            required: ['wrong', 'correct', 'tipDe'],
-          },
-        },
-        examples: {
-          type: Type.ARRAY,
-          items: {
-            type: Type.OBJECT,
-            properties: {
-              german: { type: Type.STRING },
-              highlight: { type: Type.STRING },
-              translationSupport: { type: Type.STRING },
-              grammarNote: { type: Type.STRING },
-            },
-            required: ['german'],
-          },
-        },
-      },
-      required: ['introDe', 'learningGoals', 'tables', 'detailedSections', 'specialCases', 'rules', 'merksaetze', 'typicalMistakes', 'examples'],
-    },
-    exerciseBlocks: {
-      type: Type.ARRAY,
-      items: {
-        type: Type.OBJECT,
-        properties: {
-          blockNumber: { type: Type.INTEGER },
-          title: { type: Type.STRING },
-          type: { type: Type.STRING },
-          typeLabel: { type: Type.STRING },
-          instruction: { type: Type.STRING },
-          items: {
-            type: Type.ARRAY,
-            items: {
-              type: Type.OBJECT,
-              properties: {
-                number: { type: Type.INTEGER },
-                prompt: { type: Type.STRING },
-                options: {
-                  type: Type.ARRAY,
-                  items: { type: Type.STRING },
-                },
-                hint: { type: Type.STRING },
-                answer: { type: Type.STRING },
-                explanation: { type: Type.STRING },
-              },
-              required: ['number', 'prompt', 'answer', 'explanation'],
-            },
-          },
-        },
-        required: ['blockNumber', 'title', 'type', 'typeLabel', 'instruction', 'items'],
-      },
-    },
-  },
-  required: ['title'],
-};
-
-function computeBlockDistribution(
-  totalCount: number,
-  exerciseMode: 'mixed' | 'selected',
-  exerciseTypes: DozentenExerciseType[]
-): Array<{
+interface BlockPlanItem {
   blockNumber: number;
   count: number;
   type: DozentenExerciseType;
   titleHint: string;
   suggestion: string;
-}> {
+}
+
+interface NormalizedPromptInput {
+  topic: string;
+  categoryLabel: string;
+  level: string;
+  supportLang: 'de' | 'ar' | 'fr';
+  includeLesson: boolean;
+  includeExercises: boolean;
+  includeSolutions: boolean;
+  exerciseCount: number;
+  exerciseMode: 'mixed' | 'selected';
+  exerciseTypes: DozentenExerciseType[];
+  customNotes: string;
+  selectedListItems: string[];
+}
+
+export function computeBlockDistribution(
+  totalCount: number,
+  exerciseMode: 'mixed' | 'selected',
+  exerciseTypes: DozentenExerciseType[]
+): BlockPlanItem[] {
   const safeTypes: DozentenExerciseType[] =
     exerciseTypes.length > 0 ? exerciseTypes : ['lueckentext', 'umformung'];
 
@@ -334,108 +179,157 @@ function computeBlockDistribution(
   ];
 }
 
-function buildPrompt(
-  req: {
-    topic: string;
-    categoryLabel: string;
-    level: string;
-    supportLang: 'de' | 'ar' | 'fr';
-    includeLesson: boolean;
-    includeExercises: boolean;
-    includeSolutions: boolean;
-    exerciseCount: number;
-    exerciseMode: 'mixed' | 'selected';
-    exerciseTypes: DozentenExerciseType[];
-    customNotes: string;
-    selectedListItems: string[];
+function getSupportInstruction(supportLang: 'de' | 'ar' | 'fr'): string {
+  if (supportLang === 'ar') {
+    return 'Zweisprachige Hilfesprache: ARABISCH (Hocharabisch / العربية الفصحى المبسطة). Fülle introSupport, summarySupport, meaningSupport, explanationSupport, tipSupport und translationSupport prägnant auf Arabisch aus. Alle deutschen Felder bleiben 100 % auf reinem Deutsch.';
   }
-): string {
-  const supportInstruction =
-    req.supportLang === 'ar'
-      ? 'Zweisprachige Hilfesprache: ARABISCH (Hocharabisch / العربية الفصحى المبسطة). Fülle introSupport, summarySupport, meaningSupport, explanationSupport, tipSupport und translationSupport prägnant auf Arabisch aus. Alle deutschen Felder bleiben 100 % auf reinem Deutsch.'
-      : req.supportLang === 'fr'
-        ? 'Zweisprachige Hilfesprache: FRANZÖSISCH (Français clair et pédagogique). Fülle introSupport, summarySupport, meaningSupport, explanationSupport, tipSupport und translationSupport prägnant auf Französisch aus. Alle deutschen Felder bleiben 100 % auf reinem Deutsch.'
-        : 'Hilfesprache: NUR DEUTSCH. Lasse alle Support-Felder (introSupport, summarySupport, meaningSupport, explanationSupport, tipSupport, translationSupport) leer ("").';
+  if (supportLang === 'fr') {
+    return 'Zweisprachige Hilfesprache: FRANZÖSISCH (Français clair et pédagogique). Fülle introSupport, summarySupport, meaningSupport, explanationSupport, tipSupport und translationSupport prägnant auf Französisch aus. Alle deutschen Felder bleiben 100 % auf reinem Deutsch.';
+  }
+  return 'Hilfesprache: NUR DEUTSCH. Lasse alle Support-Felder (introSupport, summarySupport, meaningSupport, explanationSupport, tipSupport, translationSupport) leer ("").';
+}
 
-  const blockPlan = computeBlockDistribution(req.exerciseCount, req.exerciseMode, req.exerciseTypes);
-  const blockPlanText = blockPlan
-    .map(
-      (b) =>
-        `   - Block ${b.blockNumber} (blockNumber: ${b.blockNumber}, title: "${b.titleHint}", type: "${b.type}", typeLabel: "${getExerciseTypeLabel(b.type)}"): EXAKT ${b.count} nummerierte Aufgaben (1 bis ${b.count}) — ${b.suggestion}`
-    )
-    .join('\n');
-
+function buildLessonPartPrompt(req: NormalizedPromptInput): string {
   const listFocusBlock =
     req.selectedListItems.length > 0
-      ? `\nWICHTIGE VORGABE AUS DER VERB-/STRUKTURLISTE (unbedingt gezielt in Tabellen, Einzelanalyse und Übungsblöcken einbauen):\n- ${req.selectedListItems.join('\n- ')}\n`
+      ? `\nWICHTIGE VORGABE AUS DER VERB-/STRUKTURLISTE (unbedingt gezielt in Tabellen & Einzelanalyse einbauen):\n- ${req.selectedListItems.join('\n- ')}\n`
       : '';
-
   const customNotesBlock = req.customNotes
     ? `\nZUSÄTZLICHE DOZENTEN-HINWEISE VON PROF. KHALID:\n${req.customNotes}\n`
     : '';
 
-  return `Du bist ein DaF-Grammatikautor und erstellst für das Dozenten-Studio von GoGermany (gogermany.eu) hochstrukturierte Grammatik-Lektionen und umfangreiche Übungsblätter im Stil von mein-deutschbuch.de.
+  return `Du bist ein DaF-Grammatikautor und erstellst für das Dozenten-Studio von GoGermany (gogermany.eu) den hochstrukturierten GRAMMATIK-TEIL (Teil 1) im Stil von mein-deutschbuch.de.
 
 THEMA: ${req.topic}
 KATEGORIE: ${req.categoryLabel}
 NIVEAU: ${req.level}
-${supportInstruction}${listFocusBlock}${customNotesBlock}
+${getSupportInstruction(req.supportLang)}${listFocusBlock}${customNotesBlock}
 
-STRENGE REGELN FÜR DIE AUSGABE:
-1. KEINE EINLEITUNG & KEINE WIEDERHOLUNG:
-   - Starte in "title" sofort mit dem reinen Titel des Themas (z. B. „${req.topic} – Niveau ${req.level}“).
-   - Schreibe NIEMALS einleitende Floskeln oder Wiederholungen der Anfrage (kein „Hier ist deine Lektion...“, kein „Gerne erstelle ich...“).
-   - "introDe" gibt in 2–3 präzisen Sätzen die direkte sachliche Einführung ohne Vorrede.
-
-2. DETAILLIERTER GRAMMATIK-TEIL IM STIL VON MEIN-DEUTSCHBUCH.DE (lessonPart):
-${
-  req.includeLesson
-    ? `   - Markiere Schlüsselformen, Verbklammern, Endungen und Präpositionen mit doppelten eckigen Klammern: z. B. [[darf ... rauchen]], [[musste]], [[weil]] (keine Verschachtelung).
-   - learningGoals: 3–4 präzise Lernziele für Niveau ${req.level}.
-   - tables (Zwingend ganz oben im Grammatik-Teil — 2 bis 4 vollständige Tabellen):
-     * TABELLE 1 (Satzbau-Tabelle): Zeige sofort die exakte Satzstellung mit GENAU diesen 4 Spalten:
-       headers: ["Position 1", "Finites Verb (Pos. 2)", "Mittelfeld", "Satzende (Infinitiv / Partizip)"]
-       und 4 bis 6 klaren, realistischen Beispielsätzen als Zeilen (Aussagesatz, Zeitangabe auf Pos. 1, Negation, Frage/Nebensatz).
-     * TABELLE 2 (und ggf. 3–4 — Formen- & Konjugationstabellen): Vollständige Übersichtstabelle aller Formen (alle Personen ich, du, er/sie/es, wir, ihr, sie/Sie — passend zum Thema Präsens, Präteritum, Konjunktiv II bzw. vollständige Deklination/Kasus).
-   - detailedSections (HERZSTÜCK — Detaillierte Einzelanalyse wie bei mein-deutschbuch.de):
-     * Behandle JEDES Unterthema bzw. JEDES einzelne Verb (z. B. bei Modalverben: dürfen, können, mögen/möchten, müssen, sollen, wollen jeweils in einem eigenen Objekt; bei Kasus/Präpositionen/Nebensätzen jede Einzelstruktur einzeln) in einem eigenen Abschnitt mit "heading" (z. B. „1. dürfen“, „2. können“, ...).
-     * Liste in "usages" JEDE einzelne Verwendungsbedeutung als eigenen Unterpunkt auf (z. B. „Erlaubnis erteilen“, „Verbot aussprechen (mit Negation)“, „Fähigkeit“, „Möglichkeit“, „Notwendigkeit / Pflicht“, „Auftrag weitergeben“, „Gerücht“, „subjektive Vermutung“).
-     * Schreibe zu JEDER Bedeutung in "examples" MINDESTENS 3 authentische, alltagsnahe Beispielsätze!
-     * Fülle zu JEDEM Beispielsatz "contextNote" mit einer kurzen, präzisen Erklärung der Bedeutung/Situation (wird in Klammern „( ... )“ direkt hinter dem Satz angezeigt, z. B. „Erlaubnis der Eltern“, „gesetzliches Verbot im Museum“, „höfliche Frage nach Erlaubnis“).
-   - specialCases (Sonderfälle & Ausnahmen — 2 bis 5 Einträge):
-     * Erkläre wichtige Sonderregeln und Ausnahmen klar mit Beispielen (z. B. bei Modalverben: „Modalverben als Vollverben ohne zweites Verb“, „Unterschied: nicht müssen (keine Pflicht) vs. nicht dürfen (Verbot)“, „Perfekt mit Doppelinfinitiv“, oder entsprechende Ausnahmen des gewählten Themas).
-   - rules (2 bis 4 kompakte Struktur-/Satzbauregeln mit "formula" und "signalWords" für schnelle Tafel-Übersicht).
-   - merksaetze (4 bis 6 prägnante Merksätze).
-   - typicalMistakes (4 bis 6 typische Lernerfehler mit wrong, correct, tipDe).
-   - examples (4 bis 6 zusammenfassende Prüfungs- oder Kontrastbeispiele).`
-    : '   - lessonPart weglassen.'
+STRENGE REGELN:
+1. KEINE EINLEITUNG & KEINE WIEDERHOLUNG: Starte in "title" sofort mit dem reinen Titel des Themas (z. B. „${req.topic} – Niveau ${req.level}“). Schreibe niemals Floskeln wie „Hier ist deine Lektion...“.
+2. Markiere Schlüsselformen, Verbklammern, Endungen und Präpositionen mit doppelten eckigen Klammern: z. B. [[darf ... rauchen]], [[musste]], [[weil]] (keine Verschachtelung).
+3. Erstelle ausschließlich Teil 1 (KEINE Übungen in dieser Antwort) im exakten JSON-Format:
+{
+  "title": "${req.topic} – Niveau ${req.level}",
+  "lessonPart": {
+    "introDe": "2–3 sachliche Einführungssätze ohne Vorrede",
+    "introSupport": "",
+    "learningGoals": ["3–4 präzise Lernziele für Niveau ${req.level}"],
+    "tables": [
+      {
+        "title": "Satzbau-Tabelle: ...",
+        "headers": ["Position 1", "Finites Verb (Pos. 2)", "Mittelfeld", "Satzende (Infinitiv / Partizip)"],
+        "rows": [["4 bis 6 realistische Beispielsätze als 4-spaltige Zeilen"]]
+      },
+      {
+        "title": "Formen- & Konjugationstabelle",
+        "headers": ["Person", "..."],
+        "rows": [["Alle Personen ich, du, er/sie/es, wir, ihr, sie/Sie — ggf. weitere Tabelle für Präteritum / Konjunktiv II"]]
+      }
+    ],
+    "detailedSections": [
+      {
+        "heading": "1. Einzelthema / Einzelverb (z. B. 1. dürfen, 2. können, ...)",
+        "summaryDe": "Kurze, präzise Kernfunktion",
+        "summarySupport": "",
+        "usages": [
+          {
+            "meaningTitle": "Konkrete Bedeutung (z. B. Erlaubnis erteilen, Verbot aussprechen, Fähigkeit, Möglichkeit, Notwendigkeit, Auftrag weitergeben, Gerücht, subjektive Vermutung)",
+            "meaningSupport": "",
+            "examples": [
+              {"sentence": "Authentischer Beispielsatz 1 mit [[Hervorhebung]]", "contextNote": "kurze Erklärung für Klammer ( ... )", "translationSupport": ""},
+              {"sentence": "Authentischer Beispielsatz 2 mit [[Hervorhebung]]", "contextNote": "kurze Erklärung für Klammer ( ... )", "translationSupport": ""},
+              {"sentence": "Authentischer Beispielsatz 3 mit [[Hervorhebung]]", "contextNote": "kurze Erklärung für Klammer ( ... )", "translationSupport": ""}
+            ]
+          }
+        ]
+      }
+    ],
+    "specialCases": [
+      {
+        "title": "Sonderfall / Ausnahme (z. B. Vollverb-Gebrauch, nicht müssen vs. nicht dürfen, Doppelinfinitiv im Perfekt)",
+        "explanationDe": "Klare Erklärung mit [[Hervorhebung]]",
+        "explanationSupport": "",
+        "examples": ["Beispielsatz 1", "Beispielsatz 2"]
+      }
+    ],
+    "rules": [
+      {"stepNumber": 1, "title": "Kompakte Satzbau-/Strukturregel", "explanationDe": "string", "explanationSupport": "", "formula": "Subjekt + ... + Infinitiv", "signalWords": ["string"]}
+    ],
+    "merksaetze": ["4–5 prägnante Merksätze"],
+    "typicalMistakes": [
+      {"wrong": "falscher Satz", "correct": "richtiger Satz", "tipDe": "kurze Erklärung", "tipSupport": ""}
+    ],
+    "examples": [
+      {"german": "Kontrast- oder Prüfungsbeispiel mit [[Hervorhebung]]", "translationSupport": "", "grammarNote": "kurzer Hinweis"}
+    ]
+  }
 }
 
-3. UMFANGREICHER ÜBUNGSTEIL IM STIL VON MEIN-DEUTSCHBUCH.DE (exerciseBlocks):
-${
-  req.includeExercises
-    ? `   - Erstelle INSGESAMT ${req.exerciseCount} hochwertige, nummerierte Aufgaben, aufgeteilt in folgende Übungsblöcke:
-${blockPlanText}
-   - STRENGE BLOCK-REGELN:
-     * NUR EINE gemeinsame Arbeitsanweisung ("instruction") als Überschrift pro Übungsblock (z. B. „Setzen Sie das in Klammern angegebene Modalverb in der richtigen Form ein.“).
-     * Wiederhole die Aufgabenstellung NIEMALS vor einzelnen Sätzen!
-     * Nummeriere die Aufgaben innerhalb jedes Blocks sauber ab 1 (1, 2, 3, ... bis zur Blockanzahl).
-     * Verwende bei Lückentexten „________“ als deutliche Schreiblücke und setze bei Übung 1 den Infinitiv/das Stichwort in Klammern ans Satzende (z. B. „Monika ________ am Wochenende nach Berlin fahren. (möchten)“) und bei Übung 2 die Bedeutung/Situation in Klammern ans Satzende (z. B. „Im Museum ________ man nicht fotografieren. (Verbot)“).
-     * Verwende authentische, alltagsnahe deutsche Sätze (Alltag, Arbeit, Studium, Reisen, Gesundheit, Gesellschaft) ohne Wiederholungen.`
-    : '   - exerciseBlocks: leeres Array [].'
+WICHTIGE INHALTS-QUALITÄT:
+- Tabelle 1 MUSS exakt die 4 Spalten ["Position 1", "Finites Verb (Pos. 2)", "Mittelfeld", "Satzende (Infinitiv / Partizip)"] enthalten.
+- "detailedSections": Behandle JEDES Unterthema bzw. JEDES einzelne Verb in einem eigenen Abschnitt; schreibe zu JEDER Bedeutung MINDESTENS 3 authentische Beispielsätze mit prägnanter "contextNote".
+- "specialCases": 2 bis 4 zentrale Sonderfälle & Ausnahmen mit Beispielen.
+
+Gib ausschließlich gültiges JSON ohne Markdown-Codeblöcke und ohne Zusatztext zurück.`;
 }
 
-4. SEPARATER KOMPAKTER LÖSUNGSSCHLÜSSEL:
-   - Fülle in jedem Item "answer" mit der exakten, kompakten Musterlösung und "explanation" mit einer sehr kurzen, präzisen Begründung (max. 8–12 Wörter), damit der Lösungsschlüssel sauber nach Übung 1, Übung 2, Übung 3 getrennt auf A4 gedruckt werden kann.
+function buildSingleExerciseBlockPrompt(
+  req: NormalizedPromptInput,
+  block: BlockPlanItem
+): string {
+  const listFocusBlock =
+    req.selectedListItems.length > 0
+      ? `\nVERWENDE GEZIELT DIESE VERBEN / STRUKTUREN:\n- ${req.selectedListItems.slice(0, 18).join('\n- ')}\n`
+      : '';
+  const customNotesBlock = req.customNotes
+    ? `\nDOZENTEN-HINWEIS: ${req.customNotes}\n`
+    : '';
 
-Gib ausschließlich gültiges, vollständiges JSON ohne Markdown-Codeblöcke und ohne Zusatztext außerhalb des JSON-Objekts zurück.`;
+  const mcNote =
+    block.type === 'multiple-choice'
+      ? 'Füge bei JEDEM Item das Feld "options" mit genau 4 plausiblen Auswahlmöglichkeiten ein.'
+      : 'Lasse das Feld "options" weg (nur reiner Satz in "prompt").';
+
+  return `Du bist ein DaF-Grammatikautor für GoGermany (gogermany.eu) und erstellst EXAKT EINEN hochwertigen Übungsblock im Stil von mein-deutschbuch.de.
+
+THEMA: ${req.topic}
+KATEGORIE: ${req.categoryLabel}
+NIVEAU: ${req.level}
+ÜBUNGSBLOCK: ${block.titleHint} (Block ${block.blockNumber}, Typ: ${block.type})
+AUFGABENANZAHL: EXAKT ${block.count} nummerierte Aufgaben (1 bis ${block.count})
+AUFGABENSTIL: ${block.suggestion}${listFocusBlock}${customNotesBlock}
+
+STRENGE REGELN:
+1. NUR EINE gemeinsame Arbeitsanweisung ("instruction") als Überschrift für den gesamten Block. Wiederhole die Aufgabenstellung NIEMALS vor einzelnen Sätzen in "prompt"!
+2. Erstelle EXAKT ${block.count} verschiedene, authentische, alltagsnahe Sätze (Alltag, Arbeit, Studium, Reisen, Gesundheit, Familie) ohne Wiederholungen.
+3. Bei Lückentexten nutze „________“ als Lücke und setze den Hinweis in Klammern direkt ans Satzende (z. B. „(möchten)“ oder „(Verbot)“).
+4. ${mcNote}
+5. Fülle zu jeder Aufgabe "answer" (exakte, kompakte Musterlösung) und "explanation" (sehr kurz, max. 8–12 Wörter) für den separaten Lösungsschlüssel.
+
+Antworte AUSSCHLIESSLICH mit gültigem JSON (ohne Markdown-Codeblöcke, ohne Einleitung):
+{
+  "blockNumber": ${block.blockNumber},
+  "title": "${block.titleHint}",
+  "type": "${block.type}",
+  "typeLabel": "${getExerciseTypeLabel(block.type)}",
+  "instruction": "Eine einzige präzise Arbeitsanweisung für alle ${block.count} Aufgaben",
+  "items": [
+    {
+      "number": 1,
+      "prompt": "Reiner Satz ohne wiederholte Arbeitsanweisung",
+      "answer": "kompakte Musterlösung",
+      "explanation": "sehr kurze Begründung"
+    }
+  ]
+}`;
 }
 
 interface GeminiAttemptConfig {
   label: string;
   model: string;
-  useSchema: boolean;
   maxOutputTokens: number;
+  timeoutMs: number;
   thinkingLevel?: ThinkingLevel;
 }
 
@@ -446,14 +340,31 @@ function isTransientCapacityError(err: unknown): boolean {
   );
 }
 
-async function callGeminiWithTimeout(
+function isAbortError(err: unknown): boolean {
+  if (err instanceof Error && err.name === 'AbortError') return true;
+  const msg = err instanceof Error ? err.message : String(err);
+  return /aborted|timeout|timed out/i.test(msg);
+}
+
+/**
+ * Streams a Gemini JSON response using `generateContentStream` so underlying sockets stay active
+ * (preventing idle aborts) and any already-received text can be salvaged even if a deadline hits.
+ */
+async function callGeminiStreamWithTimeout(
   apiKey: string,
   attempt: GeminiAttemptConfig,
   prompt: string
-): Promise<{ text: string; finishReason?: string }> {
+): Promise<{ text: string; finishReason?: string; timedOut: boolean }> {
   const ai = createGeminiClient(apiKey);
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), GENERATION_TIMEOUT_MS);
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, attempt.timeoutMs);
+
+  let collected = '';
+  let finishReason: string | undefined;
 
   try {
     const config: Record<string, unknown> = {
@@ -462,26 +373,94 @@ async function callGeminiWithTimeout(
       temperature: 0.4,
       abortSignal: controller.signal,
     };
-    if (attempt.useSchema) {
-      config.responseSchema = DOZENTEN_LESSON_SCHEMA;
-    }
     if (attempt.thinkingLevel) {
       config.thinkingConfig = { thinkingLevel: attempt.thinkingLevel };
     }
 
-    const response = await ai.models.generateContent({
+    const stream = await ai.models.generateContentStream({
       model: attempt.model,
       contents: prompt,
       config,
     });
-    const finishReason = response.candidates?.[0]?.finishReason;
-    return {
-      text: (response.text ?? '').trim(),
-      finishReason: typeof finishReason === 'string' ? finishReason : undefined,
-    };
+
+    for await (const chunk of stream) {
+      const piece = typeof chunk.text === 'string' ? chunk.text : '';
+      if (piece) {
+        collected += piece;
+      }
+      const reason = chunk.candidates?.[0]?.finishReason;
+      if (typeof reason === 'string') {
+        finishReason = reason;
+      }
+    }
+
+    return { text: collected.trim(), finishReason, timedOut: false };
+  } catch (err) {
+    // If we already streamed substantial JSON before the timeout/abort, return it for repair!
+    if ((timedOut || isAbortError(err)) && collected.trim().length >= 300) {
+      return { text: collected.trim(), finishReason: 'TIMEOUT_SALVAGE', timedOut: true };
+    }
+    throw err;
   } finally {
     clearTimeout(timer);
   }
+}
+
+async function runJsonTaskWithFallback(
+  apiKey: string,
+  taskName: string,
+  prompt: string,
+  attempts: GeminiAttemptConfig[],
+  validateParsed: (obj: Record<string, unknown>) => boolean
+): Promise<{ parsed: Record<string, unknown> | null; repaired: boolean; rawText: string; lastError?: unknown }> {
+  let lastError: unknown;
+  let bestRawText = '';
+
+  for (const attempt of attempts) {
+    const maxTries = 2;
+    for (let tryNum = 1; tryNum <= maxTries; tryNum += 1) {
+      try {
+        const { text: rawText } = await callGeminiStreamWithTimeout(apiKey, attempt, prompt);
+        if (!rawText) {
+          throw new Error('Leere Modellantwort');
+        }
+        if (rawText.length > bestRawText.length) {
+          bestRawText = rawText;
+        }
+
+        const parseResult = parseDozentenJsonRobust(rawText);
+        if (parseResult.parsed && validateParsed(parseResult.parsed)) {
+          return {
+            parsed: parseResult.parsed,
+            repaired: parseResult.repaired,
+            rawText,
+          };
+        }
+
+        lastError = new Error(parseResult.errorReason || 'Struktur unvollständig');
+        break; // Try next model rather than retrying identical parse failure
+      } catch (err) {
+        lastError = err;
+        const transient = isTransientCapacityError(err);
+        if (transient && tryNum < maxTries) {
+          await new Promise((resolve) => setTimeout(resolve, 1_400 * tryNum));
+          continue;
+        }
+        // On abort/timeout, immediately move to the faster fallback model instead of retrying the same slow model
+        if (isAbortError(err)) {
+          break;
+        }
+        break;
+      }
+    }
+  }
+
+  console.log(
+    `[dozentenStudioAi] ${taskName} exhausted all attempts: ${
+      lastError instanceof Error ? lastError.message.slice(0, 140) : String(lastError)
+    }`
+  );
+  return { parsed: null, repaired: false, rawText: bestRawText, lastError };
 }
 
 export async function generateDozentenStudioLessonWithAi(
@@ -497,7 +476,10 @@ export async function generateDozentenStudioLessonWithAi(
 
   const topic = typeof rawInput.topic === 'string' ? rawInput.topic.trim().slice(0, 220) : '';
   if (topic.length < 2) {
-    throw new AssistantApiError(400, 'Bitte wähle ein Thema oder gib ein eigenes Thema ein (min. 2 Zeichen).');
+    throw new AssistantApiError(
+      400,
+      'Bitte wähle ein Thema oder gib ein eigenes Thema ein (min. 2 Zeichen).'
+    );
   }
 
   const categoryLabel =
@@ -530,19 +512,7 @@ export async function generateDozentenStudioLessonWithAi(
         .map((x) => x.trim().slice(0, 140))
     : [];
 
-  const fallbackMeta: DozentenFallbackMeta = {
-    topic,
-    categoryLabel,
-    level,
-    supportLang,
-    includeLesson,
-    includeExercises,
-    includeSolutions,
-    exerciseCount,
-    exerciseTypes,
-  };
-
-  const prompt = buildPrompt({
+  const normalizedInput: NormalizedPromptInput = {
     topic,
     categoryLabel,
     level,
@@ -555,101 +525,189 @@ export async function generateDozentenStudioLessonWithAi(
     exerciseTypes,
     customNotes,
     selectedListItems,
-  });
+  };
 
-  const attempts: GeminiAttemptConfig[] = [
+  const fallbackMeta: DozentenFallbackMeta = {
+    topic,
+    categoryLabel,
+    level,
+    supportLang,
+    includeLesson,
+    includeExercises,
+    includeSolutions,
+    exerciseCount,
+    exerciseTypes,
+  };
+
+  const lessonAttempts: GeminiAttemptConfig[] = [
     {
-      label: 'gemini-4-hydrogen (fast-json)',
+      label: 'gemini-4-hydrogen (lesson-part)',
       model: PRIMARY_MODEL,
-      useSchema: false,
-      maxOutputTokens: MAX_OUTPUT_TOKENS,
+      maxOutputTokens: 16_384,
+      timeoutMs: LESSON_PART_TIMEOUT_MS,
       thinkingLevel: ThinkingLevel.LOW,
     },
     {
-      label: 'gemini-3.1-flash-lite (fast-json)',
+      label: 'gemini-3.1-flash-lite (lesson-part)',
       model: FALLBACK_MODEL,
-      useSchema: false,
-      maxOutputTokens: 24_576,
+      maxOutputTokens: 16_384,
+      timeoutMs: LESSON_PART_TIMEOUT_MS,
+      thinkingLevel: ThinkingLevel.MINIMAL,
+    },
+  ];
+
+  const blockAttempts: GeminiAttemptConfig[] = [
+    {
+      label: 'gemini-3.1-flash-lite (exercise-block)',
+      model: FALLBACK_MODEL,
+      maxOutputTokens: 8_192,
+      timeoutMs: BLOCK_PART_TIMEOUT_MS,
       thinkingLevel: ThinkingLevel.MINIMAL,
     },
     {
-      label: 'gemini-4-hydrogen (schema)',
+      label: 'gemini-4-hydrogen (exercise-block)',
       model: PRIMARY_MODEL,
-      useSchema: true,
-      maxOutputTokens: MAX_OUTPUT_TOKENS,
+      maxOutputTokens: 8_192,
+      timeoutMs: BLOCK_PART_TIMEOUT_MS,
       thinkingLevel: ThinkingLevel.LOW,
     },
   ];
 
-  let lastError: unknown;
-  let lastNonEmptyRawText = '';
-  let lastParseReason = '';
+  const blockPlan = includeExercises
+    ? computeBlockDistribution(exerciseCount, exerciseMode, exerciseTypes)
+    : [];
 
-  for (const attempt of attempts) {
-    const maxTries = 2;
-    for (let tryNum = 1; tryNum <= maxTries; tryNum += 1) {
-      try {
-        const { text: rawText, finishReason } = await callGeminiWithTimeout(apiKey, attempt, prompt);
-        if (!rawText) {
-          throw new Error(`Leere Modellantwort (finishReason=${finishReason ?? 'unknown'})`);
+  // Run Teil 1 (Grammatik-Lektion) and all Exercise Blocks IN PARALLEL!
+  // This reduces total generation time from ~100s+ (risking abort) to ~15–30s and prevents JSON truncation.
+  const lessonPromise = includeLesson
+    ? runJsonTaskWithFallback(
+        apiKey,
+        'Teil-1-Grammatik',
+        buildLessonPartPrompt(normalizedInput),
+        lessonAttempts,
+        (obj) =>
+          Boolean(
+            (obj.lessonPart && typeof obj.lessonPart === 'object') ||
+              Array.isArray(obj.tables) ||
+              Array.isArray(obj.detailedSections)
+          )
+      )
+    : Promise.resolve(null);
+
+  const blockPromises = blockPlan.map((block) =>
+    runJsonTaskWithFallback(
+      apiKey,
+      `Übungsblock-${block.blockNumber}`,
+      buildSingleExerciseBlockPrompt(normalizedInput, block),
+      blockAttempts,
+      (obj) =>
+        (Array.isArray(obj.items) && obj.items.length > 0) ||
+        (Array.isArray(obj.exerciseBlocks) && obj.exerciseBlocks.length > 0)
+    )
+  );
+
+  const [lessonOutcome, ...blockOutcomes] = await Promise.all([
+    lessonPromise,
+    ...blockPromises,
+  ]);
+
+  let title = `${topic} – Niveau ${level}`;
+  let lessonPartRaw: Record<string, unknown> | undefined;
+  let anyRepaired = false;
+
+  if (lessonOutcome?.parsed) {
+    if (typeof lessonOutcome.parsed.title === 'string' && lessonOutcome.parsed.title.trim()) {
+      title = lessonOutcome.parsed.title.trim();
+    }
+    if (lessonOutcome.parsed.lessonPart && typeof lessonOutcome.parsed.lessonPart === 'object') {
+      lessonPartRaw = lessonOutcome.parsed.lessonPart as Record<string, unknown>;
+    } else if (
+      Array.isArray(lessonOutcome.parsed.tables) ||
+      Array.isArray(lessonOutcome.parsed.detailedSections)
+    ) {
+      lessonPartRaw = lessonOutcome.parsed;
+    }
+    if (lessonOutcome.repaired) anyRepaired = true;
+  }
+
+  const assembledBlocks: Record<string, unknown>[] = [];
+  for (let i = 0; i < blockOutcomes.length; i += 1) {
+    const outcome = blockOutcomes[i];
+    const plan = blockPlan[i];
+    if (!outcome?.parsed) continue;
+    if (outcome.repaired) anyRepaired = true;
+
+    if (Array.isArray(outcome.parsed.items) && outcome.parsed.items.length > 0) {
+      assembledBlocks.push({
+        blockNumber: plan.blockNumber,
+        title:
+          typeof outcome.parsed.title === 'string' && outcome.parsed.title.trim()
+            ? outcome.parsed.title.trim()
+            : plan.titleHint,
+        type:
+          typeof outcome.parsed.type === 'string' && outcome.parsed.type.trim()
+            ? outcome.parsed.type.trim()
+            : plan.type,
+        typeLabel:
+          typeof outcome.parsed.typeLabel === 'string' && outcome.parsed.typeLabel.trim()
+            ? outcome.parsed.typeLabel.trim()
+            : getExerciseTypeLabel(plan.type),
+        instruction:
+          typeof outcome.parsed.instruction === 'string' && outcome.parsed.instruction.trim()
+            ? outcome.parsed.instruction.trim()
+            : 'Bearbeite die folgenden Aufgaben.',
+        items: outcome.parsed.items,
+      });
+    } else if (Array.isArray(outcome.parsed.exerciseBlocks)) {
+      for (const b of outcome.parsed.exerciseBlocks) {
+        if (b && typeof b === 'object') {
+          assembledBlocks.push(b as Record<string, unknown>);
         }
-
-        lastNonEmptyRawText = rawText;
-        const parseResult = parseDozentenJsonRobust(rawText);
-
-        if (parseResult.parsed) {
-          const sanitized = sanitizeDozentenLesson(parseResult.parsed, fallbackMeta);
-          if (parseResult.repaired) {
-            console.warn(
-              `[dozentenStudioAi] ${attempt.label} returned truncated/dirty JSON (finishReason=${finishReason ?? 'unknown'}), automatically repaired.`
-            );
-            if (includeExercises && sanitized.exercises.length < exerciseCount) {
-              sanitized.fallbackNotice =
-                'Hinweis: Die sehr umfangreiche KI-Antwort wurde automatisch bereinigt und vollständig lesbar aufbereitet.';
-            }
-          }
-          return sanitized;
-        }
-
-        lastParseReason = parseResult.errorReason || 'Ungültiges JSON';
-        console.warn(
-          `[dozentenStudioAi] ${attempt.label} JSON parse failed: ${lastParseReason} | finishReason=${finishReason ?? 'unknown'} | length=${rawText.length}`
-        );
-        lastError = new Error(lastParseReason);
-        break; // Switch to next attempt config rather than retrying identical non-JSON
-      } catch (err) {
-        lastError = err;
-        const msg = err instanceof Error ? err.message : String(err);
-        const transient = isTransientCapacityError(err);
-        console.warn(
-          `[dozentenStudioAi] ${attempt.label} try ${tryNum}/${maxTries} failed: ${msg.slice(0, 180)}`
-        );
-        if (transient && tryNum < maxTries) {
-          await new Promise((resolve) => setTimeout(resolve, 1_600 * tryNum));
-          continue;
-        }
-        break;
       }
     }
   }
 
-  // If Gemini did return readable text that could not be parsed into strict JSON,
-  // deliver it cleanly as a readable fallback lesson instead of an empty error!
-  if (lastNonEmptyRawText.trim().length >= 40) {
-    console.warn(
-      `[dozentenStudioAi] Delivering readable text fallback after JSON parse failure: ${lastParseReason}`
-    );
-    return buildReadableFallbackLesson(lastNonEmptyRawText, fallbackMeta);
+  // If we obtained either the lesson part OR at least one exercise block, assemble & return!
+  if (lessonPartRaw || assembledBlocks.length > 0) {
+    const mergedRaw: Record<string, unknown> = {
+      title,
+      ...(lessonPartRaw ? { lessonPart: lessonPartRaw } : {}),
+      exerciseBlocks: assembledBlocks,
+    };
+
+    const sanitized = sanitizeDozentenLesson(mergedRaw, fallbackMeta);
+    if (anyRepaired && includeExercises && sanitized.exercises.length < exerciseCount) {
+      sanitized.fallbackNotice =
+        'Hinweis: Ein sehr umfangreicher Abschnitt wurde automatisch bereinigt und vollständig lesbar aufbereitet.';
+    } else if (includeLesson && !lessonPartRaw) {
+      sanitized.fallbackNotice =
+        'Hinweis: Die Übungsblöcke wurden vollständig erstellt. Für den ausführlichen Grammatik-Teil klicke bei Bedarf noch einmal auf „Generieren“.';
+    } else if (includeExercises && assembledBlocks.length < blockPlan.length) {
+      sanitized.fallbackNotice =
+        'Hinweis: Die Grammatik-Lektion und die erzeugten Übungsblöcke sind direkt einsatzbereit.';
+    }
+    return sanitized;
   }
 
-  if (isTransientCapacityError(lastError)) {
+  // If raw readable text was captured on any task, show it cleanly instead of an empty error
+  const salvagedRaw =
+    lessonOutcome?.rawText ||
+    blockOutcomes.find((o) => o?.rawText && o.rawText.length >= 40)?.rawText ||
+    '';
+  if (salvagedRaw.trim().length >= 40) {
+    return buildReadableFallbackLesson(salvagedRaw, fallbackMeta);
+  }
+
+  const firstErr =
+    lessonOutcome?.lastError ?? blockOutcomes.find((o) => o?.lastError)?.lastError;
+  if (isTransientCapacityError(firstErr)) {
     throw new AssistantApiError(
       503,
       'Der KI-Dienst ist momentan kurzfristig stark ausgelastet. Bitte versuche es in wenigen Sekunden erneut.'
     );
   }
 
-  const finalMsg = lastError instanceof Error ? lastError.message : String(lastError);
+  const finalMsg = firstErr instanceof Error ? firstErr.message : String(firstErr ?? 'Unbekannter Fehler');
   throw new AssistantApiError(
     502,
     `Die Lektion konnte gerade nicht generiert werden. Bitte versuche es erneut (${finalMsg.slice(0, 100)}).`
