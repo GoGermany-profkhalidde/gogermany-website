@@ -1,0 +1,544 @@
+import {
+  ArrowLeft,
+  BookOpen,
+  FolderOpen,
+  GraduationCap,
+  Printer,
+  Search,
+  Sparkles,
+  Table2,
+  Trash2,
+} from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import {
+  DOZENTEN_EXERCISE_TYPE_META,
+  DOZENTEN_LEVELS,
+} from '../../data/dozentenStudioCatalog';
+import type { UserProfile } from '../../types/account';
+import type {
+  DozentenExerciseCount,
+  DozentenExerciseType,
+  DozentenGenerateRequest,
+  DozentenLevel,
+  DozentenStudioLesson,
+  DozentenSupportLang,
+  DozentenVerbListId,
+} from '../../types/dozentenStudio';
+import { canAccessDozentenStudio } from '../../utils/dozentenStudioLogic';
+import {
+  deleteDozentenLesson,
+  listSavedDozentenLessons,
+  printDozentenLessonA4,
+  requestGenerateDozentenLesson,
+  saveDozentenLesson,
+} from '../../utils/dozentenStudioStorage';
+import { DozentenLessonViewer } from './DozentenLessonViewer';
+import { DozentenPresentationModal } from './DozentenPresentationModal';
+import { DozentenTopicPicker } from './DozentenTopicPicker';
+import { DozentenVerbListsPanel } from './DozentenVerbListsPanel';
+
+interface DozentenStudioScreenProps {
+  currentUser: UserProfile | null;
+  legacyAdminToken?: string | null;
+  onBackAdmin: () => void;
+  onBackHome: () => void;
+}
+
+type StudioTab = 'generator' | 'verblists' | 'saved';
+
+export function DozentenStudioScreen({
+  currentUser,
+  legacyAdminToken,
+  onBackAdmin,
+  onBackHome,
+}: DozentenStudioScreenProps) {
+  const [activeTab, setActiveTab] = useState<StudioTab>('generator');
+  const [activeVerbListId, setActiveVerbListId] = useState<DozentenVerbListId>('starke-verben');
+
+  // Generator configuration state
+  const [selectedTopic, setSelectedTopic] = useState('Konjunktiv II der Höflichkeit');
+  const [selectedCategoryLabel, setSelectedCategoryLabel] = useState('Grammatik · Verben');
+  const [level, setLevel] = useState<DozentenLevel>('B1');
+  const [supportLang, setSupportLang] = useState<DozentenSupportLang>('ar');
+  const [includeLesson, setIncludeLesson] = useState(true);
+  const [includeExercises, setIncludeExercises] = useState(true);
+  const [includeSolutions, setIncludeSolutions] = useState(true);
+  const [exerciseCount, setExerciseCount] = useState<DozentenExerciseCount>(15);
+  const [exerciseMode, setExerciseMode] = useState<'mixed' | 'selected'>('mixed');
+  const [exerciseTypes, setExerciseTypes] = useState<DozentenExerciseType[]>(
+    DOZENTEN_EXERCISE_TYPE_META.map((m) => m.id)
+  );
+  const [customNotes, setCustomNotes] = useState('');
+  const [selectedListItems, setSelectedListItems] = useState<string[]>([]);
+
+  // Active lesson & library state
+  const [activeLesson, setActiveLesson] = useState<DozentenStudioLesson | null>(null);
+  const [savedLessons, setSavedLessons] = useState<DozentenStudioLesson[]>([]);
+  const [savedSearch, setSavedSearch] = useState('');
+  const [savedLevelFilter, setSavedLevelFilter] = useState<DozentenLevel | 'ALL'>('ALL');
+
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveStatusMessage, setSaveStatusMessage] = useState<string | null>(null);
+  const [showPresentation, setShowPresentation] = useState(false);
+
+  const authorized = canAccessDozentenStudio(currentUser);
+
+  useEffect(() => {
+    if (!authorized) return;
+    let active = true;
+    listSavedDozentenLessons().then((items) => {
+      if (active) setSavedLessons(items);
+    });
+    return () => {
+      active = false;
+    };
+  }, [authorized]);
+
+  const isActiveLessonSaved = useMemo(
+    () => Boolean(activeLesson && savedLessons.some((item) => item.id === activeLesson.id)),
+    [activeLesson, savedLessons]
+  );
+
+  const filteredSavedLessons = useMemo(() => {
+    const q = savedSearch.trim().toLowerCase();
+    return savedLessons.filter((item) => {
+      if (savedLevelFilter !== 'ALL' && item.level !== savedLevelFilter) return false;
+      if (!q) return true;
+      return (
+        item.title.toLowerCase().includes(q) ||
+        item.topic.toLowerCase().includes(q) ||
+        item.categoryLabel.toLowerCase().includes(q)
+      );
+    });
+  }, [savedLessons, savedSearch, savedLevelFilter]);
+
+  // Strict defense-in-depth UI guard
+  if (!authorized) {
+    return null;
+  }
+
+  const handleToggleExerciseType = (type: DozentenExerciseType) => {
+    setExerciseTypes((prev) => {
+      if (prev.includes(type)) {
+        return prev.length > 1 ? prev.filter((item) => item !== type) : prev;
+      }
+      return [...prev, type];
+    });
+  };
+
+  const handleGenerate = async (override?: Partial<DozentenGenerateRequest>) => {
+    setErrorMessage(null);
+    setSaveStatusMessage(null);
+    setIsGenerating(true);
+
+    const requestPayload: DozentenGenerateRequest = {
+      topic: override?.topic ?? selectedTopic,
+      categoryLabel: override?.categoryLabel ?? selectedCategoryLabel,
+      level: override?.level ?? level,
+      supportLang: override?.supportLang ?? supportLang,
+      includeLesson: override?.includeLesson ?? includeLesson,
+      includeExercises: override?.includeExercises ?? includeExercises,
+      includeSolutions: override?.includeSolutions ?? includeSolutions,
+      exerciseCount: override?.exerciseCount ?? exerciseCount,
+      exerciseMode: override?.exerciseMode ?? exerciseMode,
+      exerciseTypes: override?.exerciseTypes ?? exerciseTypes,
+      customNotes: override?.customNotes ?? customNotes,
+      selectedListItems: override?.selectedListItems ?? selectedListItems,
+    };
+
+    try {
+      const lesson = await requestGenerateDozentenLesson(requestPayload, legacyAdminToken);
+      setActiveLesson(lesson);
+      setActiveTab('generator');
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error
+          ? err.message
+          : 'Die Lektion konnte gerade nicht generiert werden.'
+      );
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
+  const handleGenerateFromVerbList = (payload: {
+    topic: string;
+    categoryLabel: string;
+    items: string[];
+    level?: DozentenLevel;
+  }) => {
+    const nextLevel = payload.level ?? level;
+    setSelectedTopic(payload.topic);
+    setSelectedCategoryLabel(payload.categoryLabel);
+    setSelectedListItems(payload.items);
+    if (payload.level) setLevel(payload.level);
+    setActiveTab('generator');
+    void handleGenerate({
+      topic: payload.topic,
+      categoryLabel: payload.categoryLabel,
+      level: nextLevel,
+      selectedListItems: payload.items,
+    });
+  };
+
+  const handleSaveActiveLesson = async () => {
+    if (!activeLesson) return;
+    setIsSaving(true);
+    setSaveStatusMessage(null);
+    try {
+      const isNew = !savedLessons.some((l) => l.id === activeLesson.id);
+      const { lesson, savedToCloud } = await saveDozentenLesson(activeLesson, isNew);
+      setActiveLesson(lesson);
+      setSavedLessons((prev) => [lesson, ...prev.filter((item) => item.id !== lesson.id)]);
+      setSaveStatusMessage(
+        savedToCloud
+          ? 'In „Meine gespeicherten Lektionen“ und in der Cloud gespeichert.'
+          : 'Lokal in „Meine gespeicherten Lektionen“ gespeichert.'
+      );
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleDeleteSaved = async (lessonId: string) => {
+    await deleteDozentenLesson(lessonId);
+    setSavedLessons((prev) => prev.filter((item) => item.id !== lessonId));
+    if (activeLesson?.id === lessonId) {
+      setActiveLesson(null);
+    }
+  };
+
+  return (
+    <div
+      data-testid="dozenten-studio-screen"
+      className="min-h-screen bg-[#F8FAFC] text-slate-900"
+    >
+      {/* Top Admin-Only Studio Header */}
+      <header className="sticky top-0 z-30 border-b border-white/10 bg-[#0F1B33] text-white">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#FBBF24] text-[#0B1426]">
+              <GraduationCap className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <h1 className="truncate text-sm sm:text-base font-extrabold tracking-tight text-white">
+                  🎓 Dozenten-Studio
+                </h1>
+                <span className="hidden text-xs text-slate-300 sm:inline">
+                  · Lektions- &amp; Übungs-Generator
+                </span>
+              </div>
+              <div className="text-[11px] text-slate-300">
+                Exklusiv für Prof. Khalid Admin · GoGermany (gogermany.eu)
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={onBackAdmin}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-white/20 whitespace-nowrap cursor-pointer"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Admin-Bereich</span>
+            </button>
+            <button
+              type="button"
+              onClick={onBackHome}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-white/20 whitespace-nowrap cursor-pointer"
+            >
+              <span>Startseite</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Workspace Navigation Tabs */}
+        <div className="border-t border-white/10 bg-[#0B1426]">
+          <div className="mx-auto flex max-w-7xl items-center gap-1 overflow-x-auto px-4 py-2 sm:px-6">
+            <button
+              type="button"
+              data-testid="dozenten-tab-generator"
+              onClick={() => setActiveTab('generator')}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold transition-colors whitespace-nowrap cursor-pointer ${
+                activeTab === 'generator'
+                  ? 'bg-[#FBBF24] text-[#0B1426]'
+                  : 'text-slate-200 hover:bg-white/10'
+              }`}
+            >
+              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Lektions- &amp; Übungs-Generator</span>
+            </button>
+
+            <button
+              type="button"
+              data-testid="dozenten-tab-verblists"
+              onClick={() => setActiveTab('verblists')}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold transition-colors whitespace-nowrap cursor-pointer ${
+                activeTab === 'verblists'
+                  ? 'bg-[#FBBF24] text-[#0B1426]'
+                  : 'text-slate-200 hover:bg-white/10'
+              }`}
+            >
+              <Table2 className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Verb- &amp; Strukturlisten (Kat. B)</span>
+            </button>
+
+            <button
+              type="button"
+              data-testid="dozenten-tab-saved"
+              onClick={() => setActiveTab('saved')}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold transition-colors whitespace-nowrap cursor-pointer ${
+                activeTab === 'saved'
+                  ? 'bg-[#FBBF24] text-[#0B1426]'
+                  : 'text-slate-200 hover:bg-white/10'
+              }`}
+            >
+              <FolderOpen className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Meine gespeicherten Lektionen ({savedLessons.length})</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
+        {errorMessage && (
+          <div
+            role="alert"
+            className="mb-4 rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-800"
+          >
+            {errorMessage}
+          </div>
+        )}
+
+        {/* TAB 1: GENERATOR & INTERACTIVE LESSON WORKSPACE */}
+        {activeTab === 'generator' && (
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
+            <div className="lg:col-span-5 xl:col-span-4">
+              <DozentenTopicPicker
+                selectedTopic={selectedTopic}
+                selectedCategoryLabel={selectedCategoryLabel}
+                level={level}
+                supportLang={supportLang}
+                includeLesson={includeLesson}
+                includeExercises={includeExercises}
+                includeSolutions={includeSolutions}
+                exerciseCount={exerciseCount}
+                exerciseMode={exerciseMode}
+                exerciseTypes={exerciseTypes}
+                customNotes={customNotes}
+                selectedListItems={selectedListItems}
+                isGenerating={isGenerating}
+                onSelectTopic={(topic, catLabel, suggestedLevel) => {
+                  setSelectedTopic(topic);
+                  setSelectedCategoryLabel(catLabel);
+                  setSelectedListItems([]);
+                  if (suggestedLevel) setLevel(suggestedLevel);
+                }}
+                onChangeLevel={setLevel}
+                onChangeSupportLang={setSupportLang}
+                onChangeIncludeLesson={setIncludeLesson}
+                onChangeIncludeExercises={setIncludeExercises}
+                onChangeIncludeSolutions={setIncludeSolutions}
+                onChangeExerciseCount={setExerciseCount}
+                onChangeExerciseMode={setExerciseMode}
+                onToggleExerciseType={handleToggleExerciseType}
+                onChangeCustomNotes={setCustomNotes}
+                onClearListItems={() => setSelectedListItems([])}
+                onOpenVerbList={(listId) => {
+                  setActiveVerbListId(listId);
+                  setActiveTab('verblists');
+                }}
+                onGenerate={handleGenerate}
+              />
+            </div>
+
+            <div className="lg:col-span-7 xl:col-span-8">
+              {activeLesson ? (
+                <DozentenLessonViewer
+                  key={activeLesson.id}
+                  lesson={activeLesson}
+                  isSaved={isActiveLessonSaved}
+                  isSaving={isSaving}
+                  saveStatusMessage={saveStatusMessage}
+                  onSave={handleSaveActiveLesson}
+                  onOpenPresentation={() => setShowPresentation(true)}
+                />
+              ) : (
+                <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 sm:p-12 text-center space-y-4">
+                  <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-slate-100 text-[#0F1B33]">
+                    <BookOpen className="h-6 w-6" aria-hidden="true" />
+                  </div>
+                  <div className="space-y-1.5 max-w-lg mx-auto">
+                    <h2 className="text-lg font-extrabold text-[#0F1B33]">
+                      Bereit für deine nächste Unterrichts-Lektion
+                    </h2>
+                    <p className="text-sm text-slate-600 leading-relaxed">
+                      Wähle links ein Grammatik-Thema (Kategorie A), eine Verb- oder Strukturliste
+                      (Kategorie B), ein Praxisthema (Kategorie C) oder ein freies eigenes Thema und
+                      klicke auf <strong>„Lektion &amp; Übungen generieren“</strong>.
+                    </p>
+                  </div>
+                  <div className="pt-2 flex flex-wrap items-center justify-center gap-2 text-xs text-slate-500">
+                    <span>Teil 1: Regeln &amp; Tabellen</span>
+                    <span>·</span>
+                    <span>Teil 2: 10–30 Übungen</span>
+                    <span>·</span>
+                    <span>Teil 3: Lösungsblatt</span>
+                    <span>·</span>
+                    <span>A4-Druck &amp; Präsentationsmodus</span>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* TAB 2: KATEGORIE B VERB- & STRUKTURLISTEN */}
+        {activeTab === 'verblists' && (
+          <DozentenVerbListsPanel
+            activeListId={activeVerbListId}
+            supportLang={supportLang}
+            onChangeListId={setActiveVerbListId}
+            onChangeSupportLang={setSupportLang}
+            onGenerateFromList={handleGenerateFromVerbList}
+          />
+        )}
+
+        {/* TAB 3: MEINE GESPEICHERTEN LEKTIONEN */}
+        {activeTab === 'saved' && (
+          <section className="space-y-4">
+            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="relative flex-1">
+                <Search
+                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+                  aria-hidden="true"
+                />
+                <input
+                  type="search"
+                  value={savedSearch}
+                  onChange={(e) => setSavedSearch(e.target.value)}
+                  placeholder="Gespeicherte Lektionen durchsuchen..."
+                  className="w-full rounded-lg border border-slate-300 bg-slate-50 py-2 pl-9 pr-3 text-sm text-slate-900 focus:border-[#0F1B33] focus:bg-white focus:outline-none"
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setSavedLevelFilter('ALL')}
+                  className={`rounded-md px-2.5 py-1.5 text-xs font-bold cursor-pointer ${
+                    savedLevelFilter === 'ALL'
+                      ? 'bg-[#0F1B33] text-white'
+                      : 'bg-slate-100 text-slate-700'
+                  }`}
+                >
+                  Alle
+                </button>
+                {DOZENTEN_LEVELS.map((lvl) => (
+                  <button
+                    key={lvl}
+                    type="button"
+                    onClick={() => setSavedLevelFilter(lvl)}
+                    className={`rounded-md px-2.5 py-1.5 text-xs font-bold cursor-pointer ${
+                      savedLevelFilter === lvl
+                        ? 'bg-[#0F1B33] text-white'
+                        : 'bg-slate-100 text-slate-700'
+                    }`}
+                  >
+                    {lvl}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {filteredSavedLessons.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-500">
+                Noch keine gespeicherten Lektionen vorhanden. Generiere eine Lektion und klicke auf
+                „Speichern“, um sie jederzeit für den Unterricht abzurufen.
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                {filteredSavedLessons.map((item) => (
+                  <article
+                    key={item.id}
+                    className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs flex flex-col justify-between gap-3"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
+                        <span className="font-extrabold text-[#0F1B33]">
+                          Niveau {item.level} · {item.categoryLabel}
+                        </span>
+                        <span className="tabular-nums">
+                          {new Date(item.updatedAt || item.createdAt).toLocaleDateString('de-DE')}
+                        </span>
+                      </div>
+                      <h3 className="mt-1 text-base font-extrabold text-[#0F1B33]">{item.title}</h3>
+                      <p className="mt-0.5 text-xs text-slate-600">
+                        {item.includeLesson ? 'Lektion' : ''}
+                        {item.includeLesson && item.exercises.length > 0 ? ' · ' : ''}
+                        {item.exercises.length > 0 ? `${item.exercises.length} Übungen` : ''}
+                        {item.supportLang !== 'de'
+                          ? ` · Hilfe: ${item.supportLang === 'ar' ? 'العربية' : 'Français'}`
+                          : ''}
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setActiveLesson(item);
+                          setActiveTab('generator');
+                        }}
+                        className="rounded-lg bg-[#0F1B33] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#192B4D] cursor-pointer"
+                      >
+                        Öffnen
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => printDozentenLessonA4(item, 'student')}
+                        className="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                      >
+                        <Printer className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Arbeitsblatt A4</span>
+                      </button>
+                      {item.exercises.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => printDozentenLessonA4(item, 'solutions')}
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                        >
+                          <Printer className="h-3.5 w-3.5 text-[#C81E1E]" aria-hidden="true" />
+                          <span>Lösungsblatt</span>
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => void handleDeleteSaved(item.id)}
+                        aria-label="Lektion löschen"
+                        className="ml-auto rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 cursor-pointer"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+      </main>
+
+      {showPresentation && activeLesson && (
+        <DozentenPresentationModal
+          lesson={activeLesson}
+          onClose={() => setShowPresentation(false)}
+        />
+      )}
+    </div>
+  );
+}

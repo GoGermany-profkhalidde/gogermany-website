@@ -1,0 +1,171 @@
+export type DozentenLevel = 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2';
+export type DozentenSupportLang = 'de' | 'ar' | 'fr';
+export type DozentenExerciseCount = 10 | 15 | 20 | 30;
+
+export type DozentenExerciseType =
+  | 'lueckentext'
+  | 'satzbau'
+  | 'multiple-choice'
+  | 'fehlerkorrektur'
+  | 'umformung'
+  | 'dialog'
+  | 'schreib-sprech';
+
+export type DozentenCategoryKey = 'A' | 'B' | 'C';
+
+export type DozentenVerbListId =
+  | 'starke-verben'
+  | 'kasusergaenzungen'
+  | 'verben-praepositionen'
+  | 'adjektive-praepositionen';
+
+export interface DozentenTopicItem {
+  id: string;
+  label: string;
+  groupId: string;
+  groupTitle: string;
+  category: DozentenCategoryKey;
+  recommendedLevels: DozentenLevel[];
+  keywords?: string[];
+  parentTopic?: string;
+}
+
+export interface DozentenTopicGroup {
+  id: string;
+  category: DozentenCategoryKey;
+  title: string;
+  subtitle: string;
+  topics: DozentenTopicItem[];
+}
+
+export interface StrongVerbEntry {
+  id: string;
+  infinitiv: string;
+  praesens3: string;
+  praeteritum: string;
+  perfekt: string;
+  hilfsverb: 'haben' | 'sein' | 'haben/sein';
+  bedeutungDe: string;
+  bedeutungAr: string;
+  bedeutungFr: string;
+  level: DozentenLevel;
+}
+
+export interface VerbCaseEntry {
+  id: string;
+  verb: string;
+  kasus: 'Nominativ' | 'Akkusativ' | 'Dativ' | 'Dativ + Akkusativ' | 'Genitiv';
+  beispiel: string;
+  bedeutungAr: string;
+  bedeutungFr: string;
+  level: DozentenLevel;
+}
+
+export interface VerbPrepEntry {
+  id: string;
+  verb: string;
+  praeposition: string;
+  kasus: 'Akkusativ' | 'Dativ';
+  fragewortSache: string;
+  fragewortPerson: string;
+  beispiel: string;
+  bedeutungAr: string;
+  bedeutungFr: string;
+  level: DozentenLevel;
+}
+
+export interface AdjPrepEntry {
+  id: string;
+  adjektiv: string;
+  praeposition: string;
+  kasus: 'Akkusativ' | 'Dativ';
+  beispiel: string;
+  bedeutungAr: string;
+  bedeutungFr: string;
+  level: DozentenLevel;
+}
+
+export interface DozentenGenerateRequest {
+  topic: string;
+  categoryLabel: string;
+  level: DozentenLevel;
+  supportLang: DozentenSupportLang;
+  includeLesson: boolean;
+  includeExercises: boolean;
+  includeSolutions: boolean;
+  exerciseCount: DozentenExerciseCount;
+  exerciseMode: 'mixed' | 'selected';
+  exerciseTypes: DozentenExerciseType[];
+  customNotes?: string;
+  selectedListItems?: string[];
+}
+
+export interface DozentenRuleStep {
+  stepNumber: number;
+  title: string;
+  explanationDe: string;
+  explanationSupport?: string;
+  formula?: string;
+  signalWords?: string[];
+}
+
+export interface DozentenGrammarTable {
+  title: string;
+  headers: string[];
+  rows: string[][];
+}
+
+export interface DozentenMistakeNote {
+  wrong: string;
+  correct: string;
+  tipDe: string;
+  tipSupport?: string;
+}
+
+export interface DozentenExampleSentence {
+  german: string;
+  highlight?: string;
+  translationSupport?: string;
+  grammarNote?: string;
+}
+
+export interface DozentenLessonPart {
+  introDe: string;
+  introSupport?: string;
+  learningGoals: string[];
+  rules: DozentenRuleStep[];
+  tables: DozentenGrammarTable[];
+  merksaetze: string[];
+  typicalMistakes: DozentenMistakeNote[];
+  examples: DozentenExampleSentence[];
+}
+
+export interface DozentenExerciseItem {
+  number: number;
+  type: DozentenExerciseType;
+  typeLabel: string;
+  instruction: string;
+  prompt: string;
+  options?: string[];
+  hint?: string;
+  answer: string;
+  explanation: string;
+}
+
+export interface DozentenStudioLesson {
+  id: string;
+  title: string;
+  topic: string;
+  categoryLabel: string;
+  level: DozentenLevel;
+  supportLang: DozentenSupportLang;
+  includeLesson: boolean;
+  includeExercises: boolean;
+  includeSolutions: boolean;
+  exerciseCount: number;
+  exerciseTypes: DozentenExerciseType[];
+  lessonPart?: DozentenLessonPart;
+  exercises: DozentenExerciseItem[];
+  createdAt: string;
+  updatedAt: string;
+}

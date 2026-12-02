@@ -1966,6 +1966,110 @@ service cloud.firestore {
 
       allow delete: if isDozent() && isValidId(dictationId);
     }
+
+    // Standalone Validation Blueprint for /dozenten_studio_lessons/{lessonId} (Strictly Admin-Only)
+    function isValidDozentenStudioLesson(data, lessonId) {
+      return data.keys().hasAll([
+          'id',
+          'title',
+          'topic',
+          'categoryLabel',
+          'level',
+          'supportLang',
+          'includeLesson',
+          'includeExercises',
+          'includeSolutions',
+          'exerciseCount',
+          'exerciseTypes',
+          'exercises',
+          'createdByUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'title',
+          'topic',
+          'categoryLabel',
+          'level',
+          'supportLang',
+          'includeLesson',
+          'includeExercises',
+          'includeSolutions',
+          'exerciseCount',
+          'exerciseTypes',
+          'lessonPart',
+          'exercises',
+          'createdByUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == lessonId
+        && data.title is string
+        && data.title.size() >= 2
+        && data.title.size() <= 180
+        && data.topic is string
+        && data.topic.size() >= 2
+        && data.topic.size() <= 220
+        && data.categoryLabel is string
+        && data.categoryLabel.size() >= 2
+        && data.categoryLabel.size() <= 120
+        && data.level in ['A1', 'A2', 'B1', 'B2', 'C1', 'C2']
+        && data.supportLang in ['de', 'ar', 'fr']
+        && data.includeLesson is bool
+        && data.includeExercises is bool
+        && data.includeSolutions is bool
+        && data.exerciseCount is int
+        && data.exerciseCount >= 0
+        && data.exerciseCount <= 35
+        && data.exerciseTypes is list
+        && data.exerciseTypes.size() <= 7
+        && isOptionalMap(data, 'lessonPart', 12)
+        && data.exercises is list
+        && data.exercises.size() <= 35
+        && (data.exercises.size() == 0 || data.exercises[0] is map)
+        && isValidId(data.createdByUid)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /dozenten_studio_lessons/{lessonId} {
+      // Exclusively readable, writable, and deletable by verified allowlisted lecturers (Prof. Khalid)
+      allow get, list: if isDozent();
+
+      allow create: if isDozent()
+        && isValidId(lessonId)
+        && isValidDozentenStudioLesson(incoming(), lessonId)
+        && incoming().createdByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isDozent()
+        && isValidId(lessonId)
+        && isValidDozentenStudioLesson(incoming(), lessonId)
+        && incoming().id == existing().id
+        && incoming().createdByUid == existing().createdByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title',
+          'topic',
+          'categoryLabel',
+          'level',
+          'supportLang',
+          'includeLesson',
+          'includeExercises',
+          'includeSolutions',
+          'exerciseCount',
+          'exerciseTypes',
+          'lessonPart',
+          'exercises',
+          'updatedAt'
+        ]);
+
+      allow delete: if isDozent() && isValidId(lessonId);
+    }
   }
 }
 

@@ -75,6 +75,7 @@ interface WelcomeScreenProps {
   onOpenLogin: () => void;
   onOpenProfile: () => void;
   onOpenAdminFolder: () => void;
+  onOpenDozentenStudio?: () => void;
   onLogout: () => void;
   lockedLevelNotice?: string | null;
   onDismissLockedNotice?: () => void;
@@ -196,6 +197,7 @@ export function WelcomeScreen({
   onOpenLogin,
   onOpenProfile,
   onOpenAdminFolder,
+  onOpenDozentenStudio,
   onLogout,
   lockedLevelNotice,
   onDismissLockedNotice,
@@ -360,6 +362,7 @@ export function WelcomeScreen({
                 onOpenRegister={onOpenLogin}
                 onOpenProfile={onOpenProfile}
                 onOpenAdminFolder={onOpenAdminFolder}
+                onOpenDozentenStudio={isAdmin ? onOpenDozentenStudio : undefined}
                 onLogout={onLogout}
                 registerLabel="دخول / Login"
                 registerMobileLabel="دخول"

@@ -1,0 +1,810 @@
+import type { UserProfile } from '../types/account';
+import type {
+  DozentenExerciseCount,
+  DozentenExerciseItem,
+  DozentenExerciseType,
+  DozentenLessonPart,
+  DozentenLevel,
+  DozentenStudioLesson,
+  DozentenSupportLang,
+  DozentenTopicGroup,
+} from '../types/dozentenStudio';
+import {
+  DOZENTEN_EXERCISE_COUNTS,
+  DOZENTEN_EXERCISE_TYPE_META,
+  DOZENTEN_LEVELS,
+} from '../data/dozentenStudioCatalog';
+
+const VALID_LEVELS = new Set<string>(DOZENTEN_LEVELS);
+const VALID_COUNTS = new Set<number>(DOZENTEN_EXERCISE_COUNTS);
+const VALID_EXERCISE_TYPES = new Set<string>(
+  DOZENTEN_EXERCISE_TYPE_META.map((item) => item.id)
+);
+
+const EXERCISE_TYPE_LABELS: Record<DozentenExerciseType, string> = {
+  lueckentext: 'Lückentext',
+  satzbau: 'Satzbau / Sätze verbinden',
+  'multiple-choice': 'Multiple Choice',
+  fehlerkorrektur: 'Fehler finden & korrigieren',
+  umformung: 'Umformungsübung',
+  dialog: 'Dialog-Lücke',
+  'schreib-sprech': 'Schreib-/Sprechimpuls',
+};
+
+/**
+ * Strict Admin-Only Guard: Dozenten-Studio is exclusively visible & accessible for Prof. Khalid Admin.
+ */
+export function canAccessDozentenStudio(user: UserProfile | null | undefined): boolean {
+  if (!user) return false;
+  return user.firebaseRole === 'dozent' || user.role === 'admin';
+}
+
+export function normalizeDozentenLevel(raw: unknown): DozentenLevel {
+  const s = typeof raw === 'string' ? raw.trim().toUpperCase() : '';
+  return VALID_LEVELS.has(s) ? (s as DozentenLevel) : 'B1';
+}
+
+export function normalizeDozentenSupportLang(raw: unknown): DozentenSupportLang {
+  if (raw === 'ar' || raw === 'fr' || raw === 'de') return raw;
+  return 'de';
+}
+
+export function normalizeDozentenExerciseCount(raw: unknown): DozentenExerciseCount {
+  const n = Number(raw);
+  return VALID_COUNTS.has(n) ? (n as DozentenExerciseCount) : 15;
+}
+
+export function normalizeDozentenExerciseTypes(raw: unknown): DozentenExerciseType[] {
+  if (!Array.isArray(raw)) {
+    return DOZENTEN_EXERCISE_TYPE_META.map((m) => m.id);
+  }
+  const filtered = raw.filter(
+    (item): item is DozentenExerciseType =>
+      typeof item === 'string' && VALID_EXERCISE_TYPES.has(item)
+  );
+  return filtered.length > 0 ? Array.from(new Set(filtered)) : ['lueckentext', 'multiple-choice', 'satzbau'];
+}
+
+export function getExerciseTypeLabel(type: DozentenExerciseType): string {
+  return EXERCISE_TYPE_LABELS[type] || 'Übung';
+}
+
+export function filterTopicGroups(
+  groups: DozentenTopicGroup[],
+  searchQuery: string,
+  levelFilter: DozentenLevel | 'ALL'
+): DozentenTopicGroup[] {
+  const q = searchQuery.trim().toLowerCase();
+  return groups
+    .map((group) => {
+      const groupMatches =
+        !q ||
+        group.title.toLowerCase().includes(q) ||
+        group.subtitle.toLowerCase().includes(q);
+      const matchingTopics = group.topics.filter((topic) => {
+        const matchesLevel =
+          levelFilter === 'ALL' || topic.recommendedLevels.includes(levelFilter);
+        if (!matchesLevel) return false;
+        if (!q) return true;
+        return (
+          groupMatches ||
+          topic.label.toLowerCase().includes(q) ||
+          (topic.parentTopic?.toLowerCase().includes(q) ?? false) ||
+          (topic.keywords?.some((kw) => kw.toLowerCase().includes(q)) ?? false)
+        );
+      });
+      return {
+        ...group,
+        topics: matchingTopics,
+      };
+    })
+    .filter((group) => group.topics.length > 0);
+}
+
+export function filterReferenceEntries<T extends { level: DozentenLevel }>(
+  entries: T[],
+  searchQuery: string,
+  levelFilter: DozentenLevel | 'ALL',
+  extractSearchText: (entry: T) => string
+): T[] {
+  const q = searchQuery.trim().toLowerCase();
+  return entries.filter((entry) => {
+    if (levelFilter !== 'ALL' && entry.level !== levelFilter) return false;
+    if (!q) return true;
+    return extractSearchText(entry).toLowerCase().includes(q);
+  });
+}
+
+/**
+ * Escapes all HTML special characters to guarantee zero XSS in generated A4 print documents.
+ */
+export function escapeHtmlStrict(input: string): string {
+  return String(input ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+/**
+ * Splits text containing `[[highlighted]]` tokens into safe segments for React rendering or print HTML.
+ */
+export function parseHighlightedTokens(text: string): Array<{ text: string; highlighted: boolean }> {
+  const safe = String(text ?? '');
+  const parts: Array<{ text: string; highlighted: boolean }> = [];
+  const regex = /\[\[([^\]]+)\]\]/g;
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+  while ((match = regex.exec(safe)) !== null) {
+    if (match.index > lastIndex) {
+      parts.push({ text: safe.slice(lastIndex, match.index), highlighted: false });
+    }
+    parts.push({ text: match[1], highlighted: true });
+    lastIndex = regex.lastIndex;
+  }
+  if (lastIndex < safe.length) {
+    parts.push({ text: safe.slice(lastIndex), highlighted: false });
+  }
+  return parts.length > 0 ? parts : [{ text: safe, highlighted: false }];
+}
+
+function renderHighlightedHtml(text: string): string {
+  return parseHighlightedTokens(text)
+    .map((seg) =>
+      seg.highlighted
+        ? `<mark class="hl">${escapeHtmlStrict(seg.text)}</mark>`
+        : escapeHtmlStrict(seg.text)
+    )
+    .join('');
+}
+
+/**
+ * Normalizes and validates raw AI or stored JSON into a clean, safe DozentenStudioLesson.
+ */
+export function sanitizeDozentenLesson(
+  raw: Record<string, unknown>,
+  fallbackMeta: {
+    id?: string;
+    topic: string;
+    categoryLabel: string;
+    level: DozentenLevel;
+    supportLang: DozentenSupportLang;
+    includeLesson: boolean;
+    includeExercises: boolean;
+    includeSolutions: boolean;
+    exerciseCount: number;
+    exerciseTypes: DozentenExerciseType[];
+  }
+): DozentenStudioLesson {
+  const nowIso = new Date().toISOString();
+  const safeStr = (val: unknown, maxLen: number): string =>
+    typeof val === 'string' ? val.trim().slice(0, maxLen) : '';
+
+  const rawId = safeStr(raw.id, 80).replace(/[^a-zA-Z0-9_-]/g, '');
+  const id =
+    rawId.length >= 4
+      ? rawId
+      : fallbackMeta.id && /^[a-zA-Z0-9_-]{4,80}$/.test(fallbackMeta.id)
+        ? fallbackMeta.id
+        : `doz_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+
+  const title = safeStr(raw.title, 180) || `${fallbackMeta.level}: ${fallbackMeta.topic}`;
+
+  let lessonPart: DozentenLessonPart | undefined;
+  const rawLesson = raw.lessonPart;
+  if (fallbackMeta.includeLesson && rawLesson && typeof rawLesson === 'object') {
+    const lp = rawLesson as Record<string, unknown>;
+    const rules = Array.isArray(lp.rules)
+      ? lp.rules
+          .slice(0, 10)
+          .filter((r): r is Record<string, unknown> => Boolean(r && typeof r === 'object'))
+          .map((r, idx) => ({
+            stepNumber: typeof r.stepNumber === 'number' && r.stepNumber > 0 ? r.stepNumber : idx + 1,
+            title: safeStr(r.title, 140) || `Schritt ${idx + 1}`,
+            explanationDe: safeStr(r.explanationDe, 900),
+            explanationSupport: safeStr(r.explanationSupport, 700) || undefined,
+            formula: safeStr(r.formula, 240) || undefined,
+            signalWords: Array.isArray(r.signalWords)
+              ? r.signalWords
+                  .filter((w): w is string => typeof w === 'string' && w.trim().length > 0)
+                  .slice(0, 12)
+                  .map((w) => w.trim().slice(0, 50))
+              : [],
+          }))
+      : [];
+
+    const tables = Array.isArray(lp.tables)
+      ? lp.tables
+          .slice(0, 5)
+          .filter((t): t is Record<string, unknown> => Boolean(t && typeof t === 'object'))
+          .map((t, idx) => {
+            const headers = Array.isArray(t.headers)
+              ? t.headers
+                  .filter((h): h is string => typeof h === 'string')
+                  .slice(0, 7)
+                  .map((h) => h.trim().slice(0, 60))
+              : [];
+            const rows = Array.isArray(t.rows)
+              ? t.rows
+                  .slice(0, 20)
+                  .filter((row): row is unknown[] => Array.isArray(row))
+                  .map((row) =>
+                    row
+                      .slice(0, Math.max(headers.length, 7))
+                      .map((cell) => (typeof cell === 'string' ? cell.trim().slice(0, 140) : String(cell ?? '').slice(0, 140)))
+                  )
+              : [];
+            return {
+              title: safeStr(t.title, 140) || `Übersichtstabelle ${idx + 1}`,
+              headers,
+              rows,
+            };
+          })
+          .filter((t) => t.headers.length > 0 && t.rows.length > 0)
+      : [];
+
+    const merksaetze = Array.isArray(lp.merksaetze)
+      ? lp.merksaetze
+          .filter((m): m is string => typeof m === 'string' && m.trim().length > 0)
+          .slice(0, 8)
+          .map((m) => m.trim().slice(0, 260))
+      : [];
+
+    const typicalMistakes = Array.isArray(lp.typicalMistakes)
+      ? lp.typicalMistakes
+          .slice(0, 6)
+          .filter((m): m is Record<string, unknown> => Boolean(m && typeof m === 'object'))
+          .map((m) => ({
+            wrong: safeStr(m.wrong, 220),
+            correct: safeStr(m.correct, 220),
+            tipDe: safeStr(m.tipDe, 320),
+            tipSupport: safeStr(m.tipSupport, 320) || undefined,
+          }))
+          .filter((m) => m.wrong || m.correct)
+      : [];
+
+    const examples = Array.isArray(lp.examples)
+      ? lp.examples
+          .slice(0, 10)
+          .filter((ex): ex is Record<string, unknown> => Boolean(ex && typeof ex === 'object'))
+          .map((ex) => ({
+            german: safeStr(ex.german, 280),
+            highlight: safeStr(ex.highlight, 80) || undefined,
+            translationSupport: safeStr(ex.translationSupport, 280) || undefined,
+            grammarNote: safeStr(ex.grammarNote, 180) || undefined,
+          }))
+          .filter((ex) => ex.german.length > 0)
+      : [];
+
+    const learningGoals = Array.isArray(lp.learningGoals)
+      ? lp.learningGoals
+          .filter((g): g is string => typeof g === 'string' && g.trim().length > 0)
+          .slice(0, 6)
+          .map((g) => g.trim().slice(0, 180))
+      : [];
+
+    lessonPart = {
+      introDe: safeStr(lp.introDe, 700),
+      introSupport: safeStr(lp.introSupport, 600) || undefined,
+      learningGoals,
+      rules,
+      tables,
+      merksaetze,
+      typicalMistakes,
+      examples,
+    };
+  }
+
+  const rawExercises = Array.isArray(raw.exercises) ? raw.exercises : [];
+  const exercises: DozentenExerciseItem[] = fallbackMeta.includeExercises
+    ? rawExercises
+        .slice(0, 35)
+        .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === 'object'))
+        .map((item, idx) => {
+          const rawType = typeof item.type === 'string' ? item.type.trim() : '';
+          const type: DozentenExerciseType = VALID_EXERCISE_TYPES.has(rawType)
+            ? (rawType as DozentenExerciseType)
+            : fallbackMeta.exerciseTypes[idx % fallbackMeta.exerciseTypes.length] || 'lueckentext';
+          const options = Array.isArray(item.options)
+            ? item.options
+                .filter((o): o is string => typeof o === 'string' && o.trim().length > 0)
+                .slice(0, 5)
+                .map((o) => o.trim().slice(0, 140))
+            : undefined;
+          return {
+            number: idx + 1,
+            type,
+            typeLabel: safeStr(item.typeLabel, 60) || getExerciseTypeLabel(type),
+            instruction: safeStr(item.instruction, 220) || 'Bearbeite die Aufgabe:',
+            prompt: safeStr(item.prompt, 520),
+            options: options && options.length >= 2 ? options : undefined,
+            hint: safeStr(item.hint, 180) || undefined,
+            answer: safeStr(item.answer, 420) || '—',
+            explanation: safeStr(item.explanation, 420) || '',
+          };
+        })
+        .filter((ex) => ex.prompt.length > 0)
+    : [];
+
+  return {
+    id,
+    title,
+    topic: fallbackMeta.topic.trim().slice(0, 220),
+    categoryLabel: fallbackMeta.categoryLabel.trim().slice(0, 120),
+    level: fallbackMeta.level,
+    supportLang: fallbackMeta.supportLang,
+    includeLesson: fallbackMeta.includeLesson,
+    includeExercises: fallbackMeta.includeExercises,
+    includeSolutions: fallbackMeta.includeSolutions,
+    exerciseCount: exercises.length || fallbackMeta.exerciseCount,
+    exerciseTypes: fallbackMeta.exerciseTypes,
+    lessonPart,
+    exercises,
+    createdAt: safeStr(raw.createdAt, 40) || nowIso,
+    updatedAt: safeStr(raw.updatedAt, 40) || nowIso,
+  };
+}
+
+/**
+ * Checks a student's live classroom input against the exercise answer (case/whitespace/punctuation tolerant).
+ */
+export function evaluateClassroomAnswer(studentInput: string, expectedAnswer: string): boolean {
+  const normalize = (v: string) =>
+    v
+      .trim()
+      .toLowerCase()
+      .replace(/[.,!?;:„“"']/g, '')
+      .replace(/\s+/g, ' ');
+  const userNorm = normalize(studentInput);
+  if (!userNorm) return false;
+  const variants = expectedAnswer
+    .split(/\s*(?:\/|\||oder)\s*/i)
+    .map(normalize)
+    .filter(Boolean);
+  return variants.includes(userNorm);
+}
+
+/**
+ * Generates clean, XSS-safe, A4-optimized print HTML for either:
+ * - 'student': Schüler-Arbeitsblatt (with Name/Datum header, Teil 1 + Teil 2, STRICTLY WITHOUT solutions!)
+ * - 'solutions': Separates Lösungsblatt für den Lehrer (numbered answers + brief justifications)
+ */
+export function buildDozentenA4PrintHtml(
+  lesson: DozentenStudioLesson,
+  mode: 'student' | 'solutions'
+): string {
+  const supportDir = lesson.supportLang === 'ar' ? 'rtl' : 'ltr';
+  const supportLabel =
+    lesson.supportLang === 'ar'
+      ? 'العربية'
+      : lesson.supportLang === 'fr'
+        ? 'Français'
+        : 'Deutsch';
+
+  const css = `
+    @page { size: A4 portrait; margin: 16mm 15mm 16mm 15mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+      color: #0f172a;
+      background: #ffffff;
+      font-size: 10.5pt;
+      line-height: 1.5;
+      margin: 0;
+      padding: 0;
+    }
+    .sheet-header {
+      border-bottom: 2px solid #0f1b33;
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 12px;
+    }
+    .brand {
+      font-size: 14pt;
+      font-weight: 800;
+      color: #0f1b33;
+      letter-spacing: -0.02em;
+    }
+    .brand span { color: #c81e1e; }
+    .brand-sub {
+      font-size: 8.5pt;
+      color: #475569;
+      margin-top: 2px;
+    }
+    .meta-right {
+      text-align: right;
+      font-size: 9pt;
+      color: #334155;
+    }
+    .level-tag {
+      display: inline-block;
+      font-weight: 800;
+      color: #0f1b33;
+      border: 1.5px solid #0f1b33;
+      padding: 2px 8px;
+      border-radius: 4px;
+      margin-bottom: 3px;
+    }
+    .student-fields {
+      display: grid;
+      grid-template-columns: 1.6fr 1fr 0.8fr;
+      gap: 12px;
+      margin-bottom: 14px;
+      padding: 8px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      background: #f8fafc;
+      font-size: 9.5pt;
+    }
+    .student-fields .field {
+      border-bottom: 1px dotted #64748b;
+      padding-bottom: 2px;
+    }
+    h1.doc-title {
+      font-size: 15pt;
+      font-weight: 800;
+      color: #0f1b33;
+      margin: 0 0 4px 0;
+    }
+    .doc-subtitle {
+      font-size: 9.5pt;
+      color: #475569;
+      margin: 0 0 14px 0;
+    }
+    h2.section-title {
+      font-size: 11.5pt;
+      font-weight: 800;
+      color: #0f1b33;
+      border-bottom: 1px solid #cbd5e1;
+      padding-bottom: 4px;
+      margin: 16px 0 10px 0;
+      page-break-after: avoid;
+      break-after: avoid;
+    }
+    .block {
+      margin-bottom: 10px;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+    .rule-card {
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 8px 10px;
+      margin-bottom: 8px;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+    .rule-title { font-weight: 700; color: #0f1b33; margin-bottom: 3px; }
+    .formula {
+      font-family: 'Courier New', monospace;
+      font-weight: 700;
+      background: #f1f5f9;
+      padding: 4px 8px;
+      border-radius: 4px;
+      margin-top: 5px;
+      display: inline-block;
+      font-size: 9.5pt;
+    }
+    .hl {
+      background: #fef08a;
+      color: #0f172a;
+      padding: 0 3px;
+      border-radius: 2px;
+      font-weight: 700;
+    }
+    .support {
+      color: #334155;
+      font-size: 9.5pt;
+      margin-top: 3px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 8px 0 12px 0;
+      font-size: 9.5pt;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+    th, td {
+      border: 1px solid #cbd5e1;
+      padding: 5px 7px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      background: #0f1b33;
+      color: #ffffff;
+      font-weight: 700;
+    }
+    tr:nth-child(even) td { background: #f8fafc; }
+    .warn-box {
+      border: 1px solid #f59e0b;
+      background: #fffbeb;
+      border-radius: 6px;
+      padding: 8px 10px;
+      margin: 8px 0;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+    .warn-title { font-weight: 800; color: #92400e; margin-bottom: 4px; }
+    .mistake-row { margin: 4px 0; font-size: 9.5pt; }
+    .wrong { color: #b91c1c; text-decoration: line-through; }
+    .right { color: #047857; font-weight: 700; }
+    .examples-list {
+      margin: 6px 0;
+      padding-left: 18px;
+    }
+    .examples-list li {
+      margin-bottom: 5px;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+    .exercise-item {
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 8px 10px;
+      margin-bottom: 8px;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+    .exercise-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 8.5pt;
+      color: #475569;
+      margin-bottom: 3px;
+    }
+    .exercise-num { font-weight: 800; color: #0f1b33; font-size: 10pt; }
+    .exercise-prompt { margin: 4px 0; font-size: 10.5pt; }
+    .mc-options {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 4px 12px;
+      margin-top: 5px;
+      font-size: 9.5pt;
+    }
+    .write-line {
+      border-bottom: 1px solid #94a3b8;
+      height: 18px;
+      margin-top: 6px;
+    }
+    .solution-item {
+      border-bottom: 1px solid #e2e8f0;
+      padding: 6px 0;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+    .solution-answer { font-weight: 800; color: #047857; }
+    .solution-reason { font-size: 9pt; color: #475569; margin-top: 2px; }
+    .sheet-footer {
+      margin-top: 18px;
+      padding-top: 6px;
+      border-top: 1px solid #cbd5e1;
+      font-size: 8.5pt;
+      color: #64748b;
+      display: flex;
+      justify-content: space-between;
+    }
+  `;
+
+  const headerHtml = `
+    <div class="sheet-header">
+      <div>
+        <div class="brand">GO<span>GERMANY</span> · Deutsch lernen mit Prof. Khalid</div>
+        <div class="brand-sub">gogermany.eu · ${
+          mode === 'student'
+            ? 'Schüler-Arbeitsblatt (Unterrichtsmaterial)'
+            : 'Lösungsblatt (Nur für Dozenten)'
+        }</div>
+      </div>
+      <div class="meta-right">
+        <div class="level-tag">Niveau ${escapeHtmlStrict(lesson.level)}</div>
+        <div>${escapeHtmlStrict(lesson.categoryLabel)}${
+          lesson.supportLang !== 'de' ? ` · Hilfe: ${escapeHtmlStrict(supportLabel)}` : ''
+        }</div>
+      </div>
+    </div>
+  `;
+
+  const studentFieldsHtml =
+    mode === 'student'
+      ? `
+      <div class="student-fields">
+        <div class="field"><strong>Name:</strong></div>
+        <div class="field"><strong>Datum:</strong></div>
+        <div class="field"><strong>Kurs / Punkte:</strong></div>
+      </div>
+    `
+      : '';
+
+  let bodyHtml = `
+    <h1 class="doc-title">${escapeHtmlStrict(lesson.title)}</h1>
+    <p class="doc-subtitle">Thema: ${escapeHtmlStrict(lesson.topic)}</p>
+  `;
+
+  if (mode === 'student') {
+    if (lesson.includeLesson && lesson.lessonPart) {
+      const lp = lesson.lessonPart;
+      bodyHtml += `<h2 class="section-title">Teil 1: Strukturierte Erklärung &amp; Regeln</h2>`;
+      if (lp.introDe) {
+        bodyHtml += `<div class="block"><p>${renderHighlightedHtml(lp.introDe)}</p>${
+          lp.introSupport
+            ? `<p class="support" dir="${supportDir}">${escapeHtmlStrict(lp.introSupport)}</p>`
+            : ''
+        }</div>`;
+      }
+
+      if (lp.rules.length > 0) {
+        for (const rule of lp.rules) {
+          bodyHtml += `
+            <div class="rule-card">
+              <div class="rule-title">${rule.stepNumber}. ${escapeHtmlStrict(rule.title)}</div>
+              <div>${renderHighlightedHtml(rule.explanationDe)}</div>
+              ${
+                rule.explanationSupport
+                  ? `<div class="support" dir="${supportDir}">${escapeHtmlStrict(rule.explanationSupport)}</div>`
+                  : ''
+              }
+              ${rule.formula ? `<div class="formula">${escapeHtmlStrict(rule.formula)}</div>` : ''}
+              ${
+                rule.signalWords && rule.signalWords.length > 0
+                  ? `<div style="margin-top:4px;font-size:9pt;"><strong>Signalwörter / Endungen:</strong> ${rule.signalWords
+                      .map((w) => `<mark class="hl">${escapeHtmlStrict(w)}</mark>`)
+                      .join(' · ')}</div>`
+                  : ''
+              }
+            </div>
+          `;
+        }
+      }
+
+      for (const table of lp.tables) {
+        bodyHtml += `
+          <div class="block">
+            <div style="font-weight:700;margin-bottom:4px;">${escapeHtmlStrict(table.title)}</div>
+            <table>
+              <thead><tr>${table.headers.map((h) => `<th>${escapeHtmlStrict(h)}</th>`).join('')}</tr></thead>
+              <tbody>
+                ${table.rows
+                  .map(
+                    (row) =>
+                      `<tr>${row.map((cell) => `<td>${renderHighlightedHtml(cell)}</td>`).join('')}</tr>`
+                  )
+                  .join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      if (lp.merksaetze.length > 0 || lp.typicalMistakes.length > 0) {
+        bodyHtml += `<div class="warn-box"><div class="warn-title">Achtung · Merksätze &amp; typische Fehler</div>`;
+        for (const m of lp.merksaetze) {
+          bodyHtml += `<div style="margin:3px 0;">• ${renderHighlightedHtml(m)}</div>`;
+        }
+        for (const err of lp.typicalMistakes) {
+          bodyHtml += `
+            <div class="mistake-row">
+              ✗ <span class="wrong">${escapeHtmlStrict(err.wrong)}</span>
+              &nbsp;→&nbsp;
+              ✓ <span class="right">${escapeHtmlStrict(err.correct)}</span>
+              ${err.tipDe ? ` — ${escapeHtmlStrict(err.tipDe)}` : ''}
+            </div>
+          `;
+        }
+        bodyHtml += `</div>`;
+      }
+
+      if (lp.examples.length > 0) {
+        bodyHtml += `<div class="block"><div style="font-weight:700;margin-bottom:4px;">Alltagsnahe Beispielsätze</div><ol class="examples-list">`;
+        for (const ex of lp.examples) {
+          bodyHtml += `<li>
+            <div>${renderHighlightedHtml(ex.german)}${
+              ex.grammarNote
+                ? ` <span style="font-size:8.5pt;color:#475569;">(${escapeHtmlStrict(ex.grammarNote)})</span>`
+                : ''
+            }</div>
+            ${
+              ex.translationSupport
+                ? `<div class="support" dir="${supportDir}">${escapeHtmlStrict(ex.translationSupport)}</div>`
+                : ''
+            }
+          </li>`;
+        }
+        bodyHtml += `</ol></div>`;
+      }
+    }
+
+    if (lesson.includeExercises && lesson.exercises.length > 0) {
+      bodyHtml += `<h2 class="section-title">Teil 2: Übungen (${lesson.exercises.length} Aufgaben)</h2>`;
+      for (const ex of lesson.exercises) {
+        const needsWriteLines =
+          !ex.options &&
+          (ex.type === 'satzbau' ||
+            ex.type === 'fehlerkorrektur' ||
+            ex.type === 'umformung' ||
+            ex.type === 'schreib-sprech');
+        bodyHtml += `
+          <div class="exercise-item">
+            <div class="exercise-head">
+              <span class="exercise-num">Aufgabe ${ex.number}</span>
+              <span>${escapeHtmlStrict(ex.typeLabel)}</span>
+            </div>
+            <div style="font-size:9pt;color:#334155;font-weight:600;">${escapeHtmlStrict(ex.instruction)}</div>
+            <div class="exercise-prompt">${renderHighlightedHtml(ex.prompt)}</div>
+            ${
+              ex.hint
+                ? `<div style="font-size:8.5pt;color:#475569;">Hinweis: ${escapeHtmlStrict(ex.hint)}</div>`
+                : ''
+            }
+            ${
+              ex.options && ex.options.length > 0
+                ? `<div class="mc-options">${ex.options
+                    .map(
+                      (opt, idx) =>
+                        `<div>☐ ${String.fromCharCode(65 + idx)}) ${escapeHtmlStrict(opt)}</div>`
+                    )
+                    .join('')}</div>`
+                : ''
+            }
+            ${
+              needsWriteLines
+                ? `<div class="write-line"></div>${ex.type === 'schreib-sprech' ? '<div class="write-line"></div>' : ''}`
+                : ''
+            }
+          </div>
+        `;
+      }
+    }
+  } else {
+    bodyHtml += `<h2 class="section-title">Teil 3: Lösungsblatt für den Dozenten (${lesson.exercises.length} Lösungen)</h2>`;
+    if (lesson.exercises.length === 0) {
+      bodyHtml += `<p>Für diese Lektion wurden keine Übungsaufgaben erzeugt.</p>`;
+    } else {
+      for (const ex of lesson.exercises) {
+        bodyHtml += `
+          <div class="solution-item">
+            <div>
+              <strong>${ex.number}.</strong>
+              <span style="color:#475569;font-size:9pt;">[${escapeHtmlStrict(ex.typeLabel)}]</span>
+              <span class="solution-answer"> ${escapeHtmlStrict(ex.answer)}</span>
+            </div>
+            ${
+              ex.explanation
+                ? `<div class="solution-reason">Begründung: ${escapeHtmlStrict(ex.explanation)}</div>`
+                : ''
+            }
+          </div>
+        `;
+      }
+    }
+  }
+
+  const footerHtml = `
+    <div class="sheet-footer">
+      <span>© GoGermany (gogermany.eu) · Prof. Khalid</span>
+      <span>${mode === 'student' ? 'Schüler-Arbeitsblatt · A4' : 'Dozenten-Lösungsblatt · A4'}</span>
+    </div>
+  `;
+
+  return `<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <title>${escapeHtmlStrict(lesson.title)} — ${
+    mode === 'student' ? 'Arbeitsblatt' : 'Lösungsblatt'
+  }</title>
+  <style>${css}</style>
+</head>
+<body>
+  ${headerHtml}
+  ${studentFieldsHtml}
+  ${bodyHtml}
+  ${footerHtml}
+</body>
+</html>`;
+}

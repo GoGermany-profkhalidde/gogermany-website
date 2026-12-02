@@ -37,6 +37,7 @@ import { GrammarVocabHubScreen } from './components/grammarWorksheets/GrammarVoc
 import { GrammarVocabLockedScreen } from './components/grammarWorksheets/GrammarVocabLockedScreen';
 import { BewerbungsStudioScreen } from './components/careerStudio/BewerbungsStudioScreen';
 import { CareerStudioLockedScreen } from './components/careerStudio/CareerStudioLockedScreen';
+import { DozentenStudioScreen } from './components/dozentenStudio/DozentenStudioScreen';
 import { VipPortalModal } from './components/vip/VipPortalModal';
 import {
   LegalDocumentModal,
@@ -197,6 +198,7 @@ const VOCAB_MASTERY_STORAGE_KEY = 'gogermany-vocab-mastery-v1';
 type ViewState =
   | { view: 'welcome' }
   | { view: 'admin'; initialTab?: AdminFolderTab }
+  | { view: 'dozenten-studio' }
   | { view: 'provider-select'; level: ExamLevel }
   | { view: 'provider-workspace'; level: ExamLevel; provider: Exclude<ExamProvider, 'telc'> }
   | { view: 'prep'; level: PrepLevel; tab: PrepWorkspaceTab }
@@ -1078,6 +1080,11 @@ export default function App() {
     setRoute({ view: 'admin' });
   };
 
+  const handleOpenDozentenStudio = () => {
+    if (!isDozentUser) return;
+    setRoute({ view: 'dozenten-studio' });
+  };
+
   const handleOpenVipPortal = () => {
     if (!currentUser) {
       openAuthModal(
@@ -1772,8 +1779,18 @@ export default function App() {
           initialTab={route.initialTab}
           onOpenGrammarVocab={() => setRoute({ view: 'grammar-worksheets' })}
           onOpenCareerStudio={() => setRoute({ view: 'career-studio', initialView: 'home' })}
+          onOpenDozentenStudio={handleOpenDozentenStudio}
           onBackHome={() => setRoute({ view: 'welcome' })}
           onLogout={handleLogout}
+        />
+      )}
+
+      {/* Exklusives Dozenten-Studio (Lektions- & Übungs-Generator) — NUR für Prof. Khalid Admin */}
+      {route.view === 'dozenten-studio' && isDozentUser && currentUser && (
+        <DozentenStudioScreen
+          currentUser={currentUser}
+          onBackAdmin={() => setRoute({ view: 'admin' })}
+          onBackHome={() => setRoute({ view: 'welcome' })}
         />
       )}
 
@@ -2141,6 +2158,7 @@ export default function App() {
 
       {(route.view === 'welcome' ||
         (route.view === 'admin' && !isDozentUser) ||
+        (route.view === 'dozenten-studio' && !isDozentUser) ||
         (route.view === 'learning-center' && !hasLearningCenterAccess() && Boolean(currentUser)) ||
         (route.view === 'exam-center' && !hasExamCenterAccess()) ||
         (route.view === 'deutschland-center' && !currentUser) ||
@@ -2181,6 +2199,7 @@ export default function App() {
           onOpenLogin={() => openAuthModal('login')}
           onOpenProfile={() => setProfileModalOpen(true)}
           onOpenAdminFolder={handleOpenAdminFolder}
+          onOpenDozentenStudio={isDozentUser ? handleOpenDozentenStudio : undefined}
           onLogout={handleLogout}
           lockedLevelNotice={lockedLevelNotice}
           onDismissLockedNotice={() => setLockedLevelNotice(null)}

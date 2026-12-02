@@ -110,6 +110,7 @@ interface AdminFolderScreenProps {
   initialTab?: AdminFolderTab;
   onOpenGrammarVocab?: () => void;
   onOpenCareerStudio?: () => void;
+  onOpenDozentenStudio?: () => void;
   onBackHome: () => void;
   onLogout: () => void;
 }
@@ -124,6 +125,7 @@ export function AdminFolderScreen({
   initialTab = 'students',
   onOpenGrammarVocab,
   onOpenCareerStudio,
+  onOpenDozentenStudio,
   onBackHome,
   onLogout,
 }: AdminFolderScreenProps) {
@@ -810,6 +812,16 @@ export function AdminFolderScreen({
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+            {onOpenDozentenStudio && (
+              <button
+                type="button"
+                data-testid="admin-header-dozenten-studio-btn"
+                onClick={onOpenDozentenStudio}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#FBBF24] bg-[#FBBF24] px-2.5 py-2 text-xs font-extrabold text-[#0B1426] transition-colors hover:bg-[#FDE047] whitespace-nowrap sm:px-3 shadow-sm cursor-pointer"
+              >
+                <span>🎓 Dozenten-Studio</span>
+              </button>
+            )}
             <button
               type="button"
               data-testid="admin-header-video-studio-btn"

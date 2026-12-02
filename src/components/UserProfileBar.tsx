@@ -11,6 +11,7 @@ interface UserProfileBarProps {
   onOpenRegister: () => void;
   onOpenProfile?: () => void;
   onOpenAdminFolder: () => void;
+  onOpenDozentenStudio?: () => void;
   onLogout: () => void;
   compact?: boolean;
   registerLabel?: string;
@@ -23,6 +24,7 @@ export function UserProfileBar({
   onOpenRegister,
   onOpenProfile,
   onOpenAdminFolder,
+  onOpenDozentenStudio,
   onLogout,
   compact = false,
   registerLabel,
@@ -67,13 +69,27 @@ export function UserProfileBar({
           type="button"
           data-testid="header-dozent-button"
           onClick={onOpenAdminFolder}
-          className="inline-flex h-8 sm:h-9 items-center gap-1.5 rounded-lg bg-[#C81E1E] px-2 sm:px-3 text-xs font-semibold text-white transition-colors hover:bg-[#A81818] whitespace-nowrap shrink-0"
+          className="inline-flex h-8 sm:h-9 items-center gap-1.5 rounded-lg bg-[#C81E1E] px-2 sm:px-3 text-xs font-semibold text-white transition-colors hover:bg-[#A81818] whitespace-nowrap shrink-0 cursor-pointer"
         >
           <FolderLock className="h-3.5 w-3.5" aria-hidden="true" />
           <span className="hidden xl:inline">
             {compact ? 'Dozent' : t(lang, 'adminPanel')}
           </span>
           <span className="xl:hidden">Dozent</span>
+        </button>
+      )}
+
+      {isDozent && onOpenDozentenStudio && (
+        <button
+          type="button"
+          data-testid="header-dozenten-studio-button"
+          onClick={onOpenDozentenStudio}
+          title="Dozenten-Studio (Lektions- & Übungs-Generator)"
+          className="inline-flex h-8 sm:h-9 items-center gap-1.5 rounded-lg border border-[#FBBF24]/70 bg-[#FBBF24] px-2 sm:px-3 text-xs font-extrabold text-[#0B1426] transition-colors hover:bg-[#FDE047] whitespace-nowrap shrink-0 cursor-pointer"
+        >
+          <span aria-hidden="true">🎓</span>
+          <span className="hidden 2xl:inline">Dozenten-Studio</span>
+          <span className="2xl:hidden">Studio</span>
         </button>
       )}
 

@@ -698,6 +698,30 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "level", "titleDe", "titleAr", "published", "payloadJson", "createdByUid", "createdAt", "updatedAt"]
+    },
+    "DozentenStudioLesson": {
+      "title": "DozentenStudioLesson",
+      "description": "Private admin-only German classroom lesson, exercise worksheet, and teacher solution sheet authored or generated in Prof. Khalid's Dozenten-Studio.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 4, "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 2, "maxLength": 180 },
+        "topic": { "type": "string", "minLength": 2, "maxLength": 220 },
+        "categoryLabel": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "level": { "type": "string", "enum": ["A1", "A2", "B1", "B2", "C1", "C2"] },
+        "supportLang": { "type": "string", "enum": ["de", "ar", "fr"] },
+        "includeLesson": { "type": "boolean" },
+        "includeExercises": { "type": "boolean" },
+        "includeSolutions": { "type": "boolean" },
+        "exerciseCount": { "type": "integer", "minimum": 0, "maximum": 35 },
+        "exerciseTypes": { "type": "array", "description": "Selected exercise type identifiers (max 7)." },
+        "lessonPart": { "type": "object", "description": "Structured Teil 1 classroom lesson data (intro, rules, tables, merksaetze, typicalMistakes, examples)." },
+        "exercises": { "type": "array", "description": "Teil 2 exercises with embedded Teil 3 teacher answers and explanations (max 35)." },
+        "createdByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "topic", "categoryLabel", "level", "supportLang", "includeLesson", "includeExercises", "includeSolutions", "exerciseCount", "exerciseTypes", "exercises", "createdByUid", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -764,6 +788,10 @@
     "/dictation_exercises/{dictationId}": {
       "schema": { "$ref": "#/entities/DictationExercise" },
       "description": "Interactive German dictation exercises (A1-C2) authored by Prof. Khalid and playable by learners with word-level automatic correction."
+    },
+    "/dozenten_studio_lessons/{lessonId}": {
+      "schema": { "$ref": "#/entities/DozentenStudioLesson" },
+      "description": "Strictly admin-only saved classroom lessons, A4 worksheets, and teacher solution sheets accessible exclusively to Prof. Khalid."
     }
   }
 }

@@ -65,6 +65,7 @@ import {
   runExamCenterSpeakingTurn,
 } from './server/examCenterAi.ts';
 import { generateVideoLessonWithAi } from './server/videoStudioAi.ts';
+import { generateDozentenStudioLessonWithAi } from './server/dozentenStudioAi.ts';
 import {
   askDeutschlandAssistant,
   fetchOfficialGermanNews,
@@ -1719,6 +1720,53 @@ async function createApp(): Promise<http.Server> {
       }
       res.status(502).json({
         error: 'Die KI-Video-Lektion konnte gerade nicht generiert werden.',
+      });
+    }
+  });
+
+  // Admin-only Dozenten-Studio Lesson & Exercise Generator (Prof. Khalid Admin ONLY)
+  app.post('/api/admin/dozenten-studio/generate', async (req, res) => {
+    const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+    const limit = aiExamRateLimiter.check(`dozenten-studio:${clientIp}`);
+    if (!limit.allowed) {
+      res.status(429).json({
+        error: `Zu viele Anfragen. Bitte warte ${limit.retryAfterSeconds} Sekunden.`,
+      });
+      return;
+    }
+
+    const token = extractBearerToken(req);
+    if (!token) {
+      res.status(401).json({ error: 'Admin-Anmeldung erforderlich.' });
+      return;
+    }
+    let isAuthorizedAdmin = false;
+    try {
+      const fb = await verifyFirebaseIdToken(token);
+      if (fb?.isDozentEmail) isAuthorizedAdmin = true;
+    } catch {
+      // Fall through to legacy HMAC token check
+    }
+    if (!isAuthorizedAdmin) {
+      const legacy = verifyToken(token, SESSION_SECRET);
+      if (legacy?.role === 'admin') isAuthorizedAdmin = true;
+    }
+    if (!isAuthorizedAdmin) {
+      res.status(403).json({ error: 'Nur für Prof. Khalid (Admin) erlaubt.' });
+      return;
+    }
+
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    try {
+      const lesson = await generateDozentenStudioLessonWithAi(body);
+      res.json({ lesson });
+    } catch (err) {
+      if (err instanceof AssistantApiError) {
+        res.status(err.status).json({ error: err.message });
+        return;
+      }
+      res.status(502).json({
+        error: 'Die Unterrichts-Lektion konnte gerade nicht generiert werden.',
       });
     }
   });

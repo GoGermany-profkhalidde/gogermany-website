@@ -1,0 +1,687 @@
+import {
+  BookmarkCheck,
+  Check,
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  Presentation,
+  Printer,
+  RotateCcw,
+  Save,
+  Volume2,
+  XCircle,
+} from 'lucide-react';
+import { useState } from 'react';
+import type { DozentenStudioLesson } from '../../types/dozentenStudio';
+import {
+  evaluateClassroomAnswer,
+  parseHighlightedTokens,
+} from '../../utils/dozentenStudioLogic';
+import { printDozentenLessonA4 } from '../../utils/dozentenStudioStorage';
+
+interface DozentenLessonViewerProps {
+  lesson: DozentenStudioLesson;
+  isSaved: boolean;
+  isSaving: boolean;
+  saveStatusMessage?: string | null;
+  onSave: () => void;
+  onOpenPresentation: () => void;
+}
+
+type ViewerTab = 'all' | 'lesson' | 'exercises' | 'solutions';
+
+function HighlightSpan({ text }: { text: string }) {
+  const parts = parseHighlightedTokens(text);
+  return (
+    <>
+      {parts.map((seg, idx) =>
+        seg.highlighted ? (
+          <mark
+            key={idx}
+            className="rounded bg-amber-200/80 px-1 py-0.5 font-bold text-[#0F1B33]"
+          >
+            {seg.text}
+          </mark>
+        ) : (
+          <span key={idx}>{seg.text}</span>
+        )
+      )}
+    </>
+  );
+}
+
+export function DozentenLessonViewer({
+  lesson,
+  isSaved,
+  isSaving,
+  saveStatusMessage,
+  onSave,
+  onOpenPresentation,
+}: DozentenLessonViewerProps) {
+  const [activeTab, setActiveTab] = useState<ViewerTab>('all');
+  const [answers, setAnswers] = useState<Record<number, string>>({});
+  const [checkedMap, setCheckedMap] = useState<Record<number, boolean | null>>({});
+  const [revealedMap, setRevealedMap] = useState<Record<number, boolean>>({});
+  const [showAllSolutions, setShowAllSolutions] = useState(false);
+
+  const supportDir = lesson.supportLang === 'ar' ? 'rtl' : 'ltr';
+
+  const speakGerman = (text: string) => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    const clean = text.replace(/\[\[|\]\]/g, '');
+    const u = new SpeechSynthesisUtterance(clean);
+    u.lang = 'de-DE';
+    u.rate = 0.94;
+    window.speechSynthesis.speak(u);
+  };
+
+  const handleCheckAll = () => {
+    const next: Record<number, boolean | null> = {};
+    for (const ex of lesson.exercises) {
+      const val = answers[ex.number] || '';
+      if (!val.trim()) {
+        next[ex.number] = null;
+      } else {
+        next[ex.number] = evaluateClassroomAnswer(val, ex.answer);
+      }
+    }
+    setCheckedMap(next);
+  };
+
+  const handleResetExercises = () => {
+    setAnswers({});
+    setCheckedMap({});
+    setRevealedMap({});
+    setShowAllSolutions(false);
+  };
+
+  const handleToggleAllSolutions = () => {
+    const next = !showAllSolutions;
+    setShowAllSolutions(next);
+    const map: Record<number, boolean> = {};
+    if (next) {
+      for (const ex of lesson.exercises) {
+        map[ex.number] = true;
+      }
+    }
+    setRevealedMap(map);
+  };
+
+  const checkedValues = Object.values(checkedMap).filter((v) => v !== null);
+  const correctCount = checkedValues.filter((v) => v === true).length;
+
+  const showPart1 =
+    lesson.includeLesson &&
+    Boolean(lesson.lessonPart) &&
+    (activeTab === 'all' || activeTab === 'lesson');
+  const showPart2 =
+    lesson.includeExercises &&
+    lesson.exercises.length > 0 &&
+    (activeTab === 'all' || activeTab === 'exercises');
+  const showPart3 =
+    lesson.includeSolutions &&
+    lesson.exercises.length > 0 &&
+    (activeTab === 'all' || activeTab === 'solutions');
+
+  return (
+    <div className="space-y-4">
+      {/* Sticky Classroom Action & Export Bar */}
+      <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs space-y-3">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+          <div className="min-w-0">
+            <div className="text-xs font-semibold text-slate-500">
+              Niveau <strong className="text-[#0F1B33]">{lesson.level}</strong> ·{' '}
+              {lesson.categoryLabel}
+              {lesson.supportLang !== 'de' && (
+                <span>
+                  {' '}
+                  · Hilfe: {lesson.supportLang === 'ar' ? 'العربية' : 'Français'}
+                </span>
+              )}
+            </div>
+            <h2
+              data-testid="dozenten-lesson-title"
+              className="mt-0.5 text-lg sm:text-xl font-extrabold text-[#0F1B33]"
+            >
+              {lesson.title}
+            </h2>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              data-testid="dozenten-open-presentation-btn"
+              onClick={onOpenPresentation}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F1B33] px-3 py-2 text-xs font-bold text-white transition-colors hover:bg-[#192B4D] whitespace-nowrap cursor-pointer"
+            >
+              <Presentation className="h-3.5 w-3.5 text-[#FBBF24]" aria-hidden="true" />
+              <span>Präsentationsmodus</span>
+            </button>
+
+            <button
+              type="button"
+              data-testid="dozenten-print-student-btn"
+              onClick={() => printDozentenLessonA4(lesson, 'student')}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-800 transition-colors hover:border-[#0F1B33] hover:bg-slate-50 whitespace-nowrap cursor-pointer"
+            >
+              <Printer className="h-3.5 w-3.5 text-[#0F1B33]" aria-hidden="true" />
+              <span>🖨️ Schüler-Arbeitsblatt drucken (A4)</span>
+            </button>
+
+            {lesson.exercises.length > 0 && (
+              <button
+                type="button"
+                data-testid="dozenten-print-solutions-btn"
+                onClick={() => printDozentenLessonA4(lesson, 'solutions')}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-800 transition-colors hover:border-[#0F1B33] hover:bg-slate-50 whitespace-nowrap cursor-pointer"
+              >
+                <Printer className="h-3.5 w-3.5 text-[#C81E1E]" aria-hidden="true" />
+                <span>🖨️ Lösungsblatt drucken (A4)</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              data-testid="dozenten-save-lesson-btn"
+              onClick={onSave}
+              disabled={isSaving}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-bold transition-colors whitespace-nowrap cursor-pointer ${
+                isSaved
+                  ? 'border border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
+                  : 'bg-[#FBBF24] text-[#0B1426] hover:bg-[#FDE047]'
+              }`}
+            >
+              {isSaved ? (
+                <BookmarkCheck className="h-3.5 w-3.5" aria-hidden="true" />
+              ) : (
+                <Save className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+              <span>{isSaving ? 'Speichert...' : isSaved ? 'Gespeichert' : 'Speichern'}</span>
+            </button>
+          </div>
+        </div>
+
+        {saveStatusMessage && (
+          <div className="rounded-lg bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800">
+            {saveStatusMessage}
+          </div>
+        )}
+
+        {/* Section Tabs */}
+        <div className="flex flex-wrap items-center gap-1 border-t border-slate-100 pt-3">
+          {(
+            [
+              { id: 'all', label: 'Komplettansicht', show: true },
+              { id: 'lesson', label: 'Teil 1: Unterrichts-Lektion', show: lesson.includeLesson && Boolean(lesson.lessonPart) },
+              {
+                id: 'exercises',
+                label: `Teil 2: Übungen (${lesson.exercises.length})`,
+                show: lesson.includeExercises && lesson.exercises.length > 0,
+              },
+              {
+                id: 'solutions',
+                label: 'Teil 3: Lösungsblatt',
+                show: lesson.includeSolutions && lesson.exercises.length > 0,
+              },
+            ] as const
+          )
+            .filter((tab) => tab.show)
+            .map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
+                  activeTab === tab.id
+                    ? 'bg-[#0F1B33] text-white'
+                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+        </div>
+      </div>
+
+      {/* TEIL 1: STRUKTURIERTE UNTERRICHTS-LEKTION */}
+      {showPart1 && lesson.lessonPart && (
+        <section
+          data-testid="dozenten-part1-lesson"
+          className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xs space-y-6 select-text"
+        >
+          <div className="border-b border-slate-200 pb-3">
+            <div className="text-xs font-bold uppercase tracking-wider text-[#C81E1E]">
+              Teil 1 · Strukturierte Unterrichts-Lektion
+            </div>
+            {lesson.lessonPart.introDe && (
+              <p className="mt-2 text-sm sm:text-base leading-relaxed text-slate-800">
+                <HighlightSpan text={lesson.lessonPart.introDe} />
+              </p>
+            )}
+            {lesson.lessonPart.introSupport && (
+              <p
+                dir={supportDir}
+                className="mt-2 rounded-lg bg-slate-50 px-3.5 py-2.5 text-sm text-slate-700"
+              >
+                {lesson.lessonPart.introSupport}
+              </p>
+            )}
+            {lesson.lessonPart.learningGoals.length > 0 && (
+              <div className="mt-3">
+                <div className="text-xs font-bold text-slate-500 uppercase tracking-wide mb-1.5">
+                  Lernziele
+                </div>
+                <ul className="space-y-1 text-sm text-slate-700">
+                  {lesson.lessonPart.learningGoals.map((goal, idx) => (
+                    <li key={idx} className="flex items-start gap-2">
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
+                      <span>{goal}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+
+          {/* Step-by-Step Rules */}
+          {lesson.lessonPart.rules.length > 0 && (
+            <div className="space-y-3">
+              <h3 className="text-sm font-extrabold uppercase tracking-wide text-[#0F1B33]">
+                Schritt-für-Schritt-Erklärung
+              </h3>
+              <div className="space-y-3">
+                {lesson.lessonPart.rules.map((rule, idx) => (
+                  <div
+                    key={idx}
+                    className="rounded-lg border border-slate-200 bg-slate-50/50 p-4 space-y-2"
+                  >
+                    <div className="text-sm font-bold text-[#0F1B33]">
+                      <span className="mr-1.5 text-[#C81E1E] tabular-nums">
+                        {rule.stepNumber}.
+                      </span>
+                      {rule.title}
+                    </div>
+                    <p className="text-sm leading-relaxed text-slate-800">
+                      <HighlightSpan text={rule.explanationDe} />
+                    </p>
+                    {rule.explanationSupport && (
+                      <p dir={supportDir} className="text-sm text-slate-600">
+                        {rule.explanationSupport}
+                      </p>
+                    )}
+                    {rule.formula && (
+                      <div className="inline-block rounded-md border border-slate-200 bg-white px-3 py-1.5 font-mono text-xs sm:text-sm font-bold text-[#0F1B33]">
+                        {rule.formula}
+                      </div>
+                    )}
+                    {rule.signalWords && rule.signalWords.length > 0 && (
+                      <div className="pt-1 text-xs text-slate-600">
+                        <strong className="text-slate-800">Signalwörter / Endungen:</strong>{' '}
+                        {rule.signalWords.map((w, wIdx) => (
+                          <span key={wIdx}>
+                            {wIdx > 0 && ' · '}
+                            <mark className="rounded bg-amber-200/80 px-1 py-0.5 font-bold text-[#0F1B33]">
+                              {w}
+                            </mark>
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Grammar Tables */}
+          {lesson.lessonPart.tables.length > 0 && (
+            <div className="space-y-4">
+              {lesson.lessonPart.tables.map((table, tIdx) => (
+                <div key={tIdx} className="space-y-2">
+                  <h3 className="text-sm font-extrabold text-[#0F1B33]">{table.title}</h3>
+                  <div className="overflow-x-auto rounded-lg border border-slate-200">
+                    <table className="w-full border-collapse text-left text-xs sm:text-sm">
+                      <thead>
+                        <tr className="bg-[#0F1B33] text-white">
+                          {table.headers.map((h, hIdx) => (
+                            <th key={hIdx} className="px-3 py-2 font-bold">
+                              {h}
+                            </th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-200">
+                        {table.rows.map((row, rIdx) => (
+                          <tr key={rIdx} className={rIdx % 2 === 1 ? 'bg-slate-50' : 'bg-white'}>
+                            {row.map((cell, cIdx) => (
+                              <td key={cIdx} className="px-3 py-2 text-slate-800">
+                                <HighlightSpan text={cell} />
+                              </td>
+                            ))}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Merksätze & Typische Fehler */}
+          {(lesson.lessonPart.merksaetze.length > 0 ||
+            lesson.lessonPart.typicalMistakes.length > 0) && (
+            <div className="rounded-xl border border-amber-300 bg-amber-50/60 p-4 space-y-3">
+              <div className="text-sm font-extrabold text-amber-950">
+                Achtung · Merksätze &amp; typische Fehler
+              </div>
+              {lesson.lessonPart.merksaetze.length > 0 && (
+                <ul className="space-y-1 text-sm text-amber-950">
+                  {lesson.lessonPart.merksaetze.map((m, idx) => (
+                    <li key={idx}>
+                      • <HighlightSpan text={m} />
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {lesson.lessonPart.typicalMistakes.length > 0 && (
+                <div className="space-y-2 pt-1">
+                  {lesson.lessonPart.typicalMistakes.map((err, idx) => (
+                    <div
+                      key={idx}
+                      className="rounded-lg border border-amber-200 bg-white px-3 py-2 text-xs sm:text-sm space-y-0.5"
+                    >
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <span className="font-semibold text-rose-700 line-through">
+                          ✗ {err.wrong}
+                        </span>
+                        <span className="text-slate-400">→</span>
+                        <span className="font-bold text-emerald-700">✓ {err.correct}</span>
+                      </div>
+                      {err.tipDe && <div className="text-xs text-slate-600">{err.tipDe}</div>}
+                      {err.tipSupport && (
+                        <div dir={supportDir} className="text-xs text-slate-500">
+                          {err.tipSupport}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* 6–8 Examples */}
+          {lesson.lessonPart.examples.length > 0 && (
+            <div className="space-y-2.5">
+              <h3 className="text-sm font-extrabold uppercase tracking-wide text-[#0F1B33]">
+                Alltagsnahe Beispielsätze ({lesson.lessonPart.examples.length})
+              </h3>
+              <ol className="space-y-2">
+                {lesson.lessonPart.examples.map((ex, idx) => (
+                  <li
+                    key={idx}
+                    className="flex items-start justify-between gap-3 rounded-lg border border-slate-200 bg-slate-50/40 px-3.5 py-2.5"
+                  >
+                    <div className="space-y-0.5 text-sm">
+                      <div className="text-slate-900">
+                        <span className="mr-2 font-bold text-slate-400 tabular-nums">
+                          {idx + 1}.
+                        </span>
+                        <HighlightSpan text={ex.german} />
+                        {ex.grammarNote && (
+                          <span className="ml-2 text-xs text-slate-500">({ex.grammarNote})</span>
+                        )}
+                      </div>
+                      {ex.translationSupport && (
+                        <div dir={supportDir} className="text-xs sm:text-sm text-slate-600">
+                          {ex.translationSupport}
+                        </div>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => speakGerman(ex.german)}
+                      aria-label="Beispielsatz anhören"
+                      className="shrink-0 rounded-md p-1.5 text-slate-400 hover:bg-slate-200 hover:text-[#0F1B33] cursor-pointer"
+                    >
+                      <Volume2 className="h-4 w-4" />
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* TEIL 2: INTERAKTIVE ÜBUNGEN */}
+      {showPart2 && (
+        <section
+          data-testid="dozenten-part2-exercises"
+          className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xs space-y-4 select-text"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
+            <div>
+              <div className="text-xs font-bold uppercase tracking-wider text-[#C81E1E]">
+                Teil 2 · Interaktive Übungen im Unterricht ({lesson.exercises.length} Aufgaben)
+              </div>
+              {checkedValues.length > 0 && (
+                <div className="mt-1 text-xs font-bold text-emerald-700 tabular-nums">
+                  Ergebnis: {correctCount} / {checkedValues.length} geprüfte Antworten richtig
+                </div>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                data-testid="dozenten-check-answers-btn"
+                onClick={handleCheckAll}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F1B33] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#192B4D] cursor-pointer"
+              >
+                <CheckCircle2 className="h-3.5 w-3.5 text-[#FBBF24]" aria-hidden="true" />
+                <span>Antworten prüfen</span>
+              </button>
+
+              <button
+                type="button"
+                data-testid="dozenten-toggle-all-solutions-btn"
+                onClick={handleToggleAllSolutions}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
+              >
+                {showAllSolutions ? (
+                  <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
+                ) : (
+                  <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                )}
+                <span>{showAllSolutions ? 'Alle Lösungen ausblenden' : 'Alle Lösungen zeigen'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleResetExercises}
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
+              >
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Zurücksetzen</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="space-y-3">
+            {lesson.exercises.map((ex) => {
+              const userVal = answers[ex.number] || '';
+              const checkState = checkedMap[ex.number];
+              const isRevealed = Boolean(revealedMap[ex.number]);
+              return (
+                <div
+                  key={ex.number}
+                  className="rounded-xl border border-slate-200 bg-slate-50/40 p-4 space-y-2.5"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div className="flex items-center gap-2">
+                      <span className="font-extrabold text-[#0F1B33] tabular-nums">
+                        Aufgabe {ex.number}
+                      </span>
+                      <span className="text-slate-400">·</span>
+                      <span className="font-semibold text-slate-600">{ex.typeLabel}</span>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setRevealedMap((prev) => ({ ...prev, [ex.number]: !prev[ex.number] }))
+                      }
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F1B33] hover:underline cursor-pointer"
+                    >
+                      {isRevealed ? (
+                        <>
+                          <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Lösung ausblenden</span>
+                        </>
+                      ) : (
+                        <>
+                          <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Lösung zeigen</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+
+                  <div className="text-xs font-semibold text-slate-600">{ex.instruction}</div>
+                  <div className="text-sm sm:text-base font-medium text-slate-900">
+                    <HighlightSpan text={ex.prompt} />
+                  </div>
+                  {ex.hint && (
+                    <div className="text-xs text-slate-500">Hinweis: {ex.hint}</div>
+                  )}
+
+                  {/* Interactive Input */}
+                  {ex.options && ex.options.length > 0 ? (
+                    <div className="grid grid-cols-1 gap-2 pt-1 sm:grid-cols-2">
+                      {ex.options.map((opt, oIdx) => {
+                        const selected = userVal === opt;
+                        return (
+                          <button
+                            key={oIdx}
+                            type="button"
+                            onClick={() => {
+                              setAnswers((prev) => ({ ...prev, [ex.number]: opt }));
+                              setCheckedMap((prev) => ({ ...prev, [ex.number]: null }));
+                            }}
+                            className={`rounded-lg border px-3 py-2 text-left text-xs sm:text-sm font-medium transition-colors cursor-pointer ${
+                              selected
+                                ? 'border-[#0F1B33] bg-[#0F1B33] text-white'
+                                : 'border-slate-300 bg-white text-slate-800 hover:border-slate-400'
+                            }`}
+                          >
+                            <span className="mr-1.5 font-bold opacity-75">
+                              {String.fromCharCode(65 + oIdx)})
+                            </span>
+                            {opt}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ) : ex.type === 'schreib-sprech' ? (
+                    <textarea
+                      rows={2}
+                      value={userVal}
+                      onChange={(e) => {
+                        setAnswers((prev) => ({ ...prev, [ex.number]: e.target.value }));
+                        setCheckedMap((prev) => ({ ...prev, [ex.number]: null }));
+                      }}
+                      placeholder="Antwort im Unterricht eingeben oder besprechen..."
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#0F1B33] focus:outline-none"
+                    />
+                  ) : (
+                    <input
+                      type="text"
+                      value={userVal}
+                      onChange={(e) => {
+                        setAnswers((prev) => ({ ...prev, [ex.number]: e.target.value }));
+                        setCheckedMap((prev) => ({ ...prev, [ex.number]: null }));
+                      }}
+                      placeholder="Antwort eintippen..."
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#0F1B33] focus:outline-none"
+                    />
+                  )}
+
+                  {/* Immediate Feedback */}
+                  {checkState === true && (
+                    <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-700">
+                      <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                      <span>Richtig!</span>
+                    </div>
+                  )}
+                  {checkState === false && (
+                    <div className="flex items-center gap-1.5 text-xs font-bold text-rose-700">
+                      <XCircle className="h-4 w-4" aria-hidden="true" />
+                      <span>Noch nicht ganz richtig — prüfe die Lösung.</span>
+                    </div>
+                  )}
+
+                  {/* Per-item Solution */}
+                  {isRevealed && (
+                    <div className="rounded-lg border border-emerald-200 bg-emerald-50/80 px-3 py-2 text-xs sm:text-sm">
+                      <div className="font-bold text-emerald-900">Lösung: {ex.answer}</div>
+                      {ex.explanation && (
+                        <div className="mt-0.5 text-xs text-emerald-800">{ex.explanation}</div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {/* TEIL 3: SEPARATES LÖSUNGSBLATT FÜR DEN LEHRER */}
+      {showPart3 && (
+        <section
+          data-testid="dozenten-part3-solutions"
+          className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xs space-y-4 select-text"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+            <div>
+              <div className="text-xs font-bold uppercase tracking-wider text-[#0F1B33]">
+                Teil 3 · Separates Lösungsblatt für den Dozenten
+              </div>
+              <p className="text-xs text-slate-500">
+                Nummerierte Musterlösungen mit kurzer Begründung (wird beim Schüler-Arbeitsblatt ausgeblendet).
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => printDozentenLessonA4(lesson, 'solutions')}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-800 hover:border-[#0F1B33] cursor-pointer"
+            >
+              <Printer className="h-3.5 w-3.5 text-[#C81E1E]" aria-hidden="true" />
+              <span>Lösungsblatt drucken (A4)</span>
+            </button>
+          </div>
+
+          <div className="divide-y divide-slate-100">
+            {lesson.exercises.map((ex) => (
+              <div key={ex.number} className="py-2.5 text-sm">
+                <div className="flex flex-wrap items-baseline gap-2">
+                  <span className="font-extrabold text-[#0F1B33] tabular-nums">{ex.number}.</span>
+                  <span className="text-xs font-semibold text-slate-400">[{ex.typeLabel}]</span>
+                  <span className="font-bold text-emerald-800">{ex.answer}</span>
+                </div>
+                {ex.explanation && (
+                  <div className="mt-0.5 pl-6 text-xs text-slate-600">
+                    Begründung: {ex.explanation}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}
