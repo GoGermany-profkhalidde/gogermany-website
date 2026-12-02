@@ -159,23 +159,249 @@ function renderHighlightedHtml(text: string): string {
     .join('');
 }
 
+export interface DozentenFallbackMeta {
+  id?: string;
+  topic: string;
+  categoryLabel: string;
+  level: DozentenLevel;
+  supportLang: DozentenSupportLang;
+  includeLesson: boolean;
+  includeExercises: boolean;
+  includeSolutions: boolean;
+  exerciseCount: number;
+  exerciseTypes: DozentenExerciseType[];
+}
+
+export interface RobustJsonParseResult {
+  parsed: Record<string, unknown> | null;
+  repaired: boolean;
+  errorReason?: string;
+}
+
+/**
+ * Strips markdown code fences (```json / ```) and surrounding prose,
+ * extracting the JSON substring from the first `{` to the last `}` (or end if truncated).
+ */
+export function extractJsonBlock(rawText: string): string {
+  const cleaned = String(rawText ?? '')
+    .replace(/^\uFEFF/, '')
+    .replace(/```(?:json|JSON)?\s*/g, '')
+    .replace(/```/g, '')
+    .trim();
+
+  const firstBrace = cleaned.indexOf('{');
+  if (firstBrace === -1) return cleaned;
+
+  const lastBrace = cleaned.lastIndexOf('}');
+  if (lastBrace > firstBrace) {
+    return cleaned.slice(firstBrace, lastBrace + 1).trim();
+  }
+  // Truncated before final closing brace
+  return cleaned.slice(firstBrace).trim();
+}
+
+function stripTrailingCommas(jsonStr: string): string {
+  return jsonStr.replace(/,(\s*[}\]])/g, '$1');
+}
+
+function closeTruncatedJson(fragment: string): string {
+  let inString = false;
+  let escaped = false;
+  const stack: string[] = [];
+
+  for (let i = 0; i < fragment.length; i += 1) {
+    const ch = fragment[i];
+    if (inString) {
+      if (escaped) {
+        escaped = false;
+      } else if (ch === '\\') {
+        escaped = true;
+      } else if (ch === '"') {
+        inString = false;
+      }
+      continue;
+    }
+    if (ch === '"') {
+      inString = true;
+    } else if (ch === '{') {
+      stack.push('}');
+    } else if (ch === '[') {
+      stack.push(']');
+    } else if ((ch === '}' || ch === ']') && stack.length > 0 && stack[stack.length - 1] === ch) {
+      stack.pop();
+    }
+  }
+
+  let fixed = fragment;
+  if (inString) {
+    if (escaped) {
+      fixed = fixed.slice(0, -1);
+    }
+    fixed += '"';
+  }
+
+  // Strip dangling colon, incomplete property name, or trailing comma
+  fixed = fixed.replace(/,\s*"[^"]*"\s*:\s*$/, '');
+  fixed = fixed.replace(/,\s*"[^"]*"\s*$/, '');
+  fixed = fixed.replace(/:\s*$/, ': ""');
+  fixed = fixed.replace(/,\s*$/, '');
+
+  while (stack.length > 0) {
+    fixed += stack.pop();
+  }
+
+  return stripTrailingCommas(fixed);
+}
+
+/**
+ * Robustly cleans and parses Gemini JSON output:
+ * 1) Strips ```json fences & leading/trailing prose and extracts first `{` .. last `}`.
+ * 2) Removes trailing commas.
+ * 3) Attempts progressive truncation salvage so partial lessons/exercises are never lost.
+ */
+export function parseDozentenJsonRobust(rawText: string): RobustJsonParseResult {
+  const raw = String(rawText ?? '').trim();
+  if (!raw) {
+    return { parsed: null, repaired: false, errorReason: 'Leere Antwort erhalten.' };
+  }
+
+  const candidate = extractJsonBlock(raw);
+  if (!candidate.startsWith('{')) {
+    return {
+      parsed: null,
+      repaired: false,
+      errorReason: 'Antwort enthält keinen JSON-Block ({...}).',
+    };
+  }
+
+  // Attempt 1: Direct parse on cleaned JSON block
+  try {
+    const parsed = JSON.parse(candidate);
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      return { parsed: parsed as Record<string, unknown>, repaired: false };
+    }
+  } catch {
+    // Continue to repair steps
+  }
+
+  // Attempt 2: Strip trailing commas
+  let primaryError = 'Unbekannter JSON-Syntaxfehler';
+  try {
+    const parsed = JSON.parse(stripTrailingCommas(candidate));
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      return { parsed: parsed as Record<string, unknown>, repaired: true };
+    }
+  } catch (err) {
+    primaryError = err instanceof Error ? err.message : String(err);
+  }
+
+  // Attempt 3: Close truncated JSON from the current end
+  try {
+    const repairedStr = closeTruncatedJson(candidate);
+    const parsed = JSON.parse(repairedStr);
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      return { parsed: parsed as Record<string, unknown>, repaired: true };
+    }
+  } catch {
+    // Try trimming back to the last clean object/array boundary
+  }
+
+  // Attempt 4: Walk back to recent `}` or `]` boundaries and close remaining containers
+  let cutPos = candidate.length;
+  for (let step = 0; step < 8; step += 1) {
+    const prevObj = candidate.lastIndexOf('}', cutPos - 1);
+    const prevArr = candidate.lastIndexOf(']', cutPos - 1);
+    const nextCut = Math.max(prevObj, prevArr);
+    if (nextCut <= 1) break;
+    cutPos = nextCut;
+    const slice = candidate.slice(0, nextCut + 1);
+    try {
+      const repairedStr = closeTruncatedJson(slice);
+      const parsed = JSON.parse(repairedStr);
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        return { parsed: parsed as Record<string, unknown>, repaired: true };
+      }
+    } catch {
+      // Keep stepping back
+    }
+  }
+
+  return {
+    parsed: null,
+    repaired: false,
+    errorReason: primaryError,
+  };
+}
+
+/**
+ * Converts unparseable/truncated raw Gemini text into a clean, readable, printable fallback lesson
+ * so Prof. Khalid never sees an empty error screen when text was actually generated.
+ */
+export function buildReadableFallbackLesson(
+  rawText: string,
+  meta: DozentenFallbackMeta,
+  notice?: string
+): DozentenStudioLesson {
+  const nowIso = new Date().toISOString();
+  const cleanedText = String(rawText ?? '')
+    .replace(/```[a-zA-Z0-9_-]*\s*/g, '')
+    .replace(/```/g, '')
+    .trim()
+    .slice(0, 14000);
+
+  const paragraphs = cleanedText
+    .split(/\n{2,}/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+
+  const introDe = (paragraphs[0] || cleanedText).slice(0, 700);
+  const rules = paragraphs.slice(1, 7).map((para, idx) => ({
+    stepNumber: idx + 1,
+    title: `Abschnitt ${idx + 1}`,
+    explanationDe: para.slice(0, 900),
+    signalWords: [],
+  }));
+
+  return {
+    id:
+      meta.id && /^[a-zA-Z0-9_-]{4,80}$/.test(meta.id)
+        ? meta.id
+        : `doz_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+    title: `${meta.level}: ${meta.topic}`,
+    topic: meta.topic.trim().slice(0, 220),
+    categoryLabel: meta.categoryLabel.trim().slice(0, 120),
+    level: meta.level,
+    supportLang: meta.supportLang,
+    includeLesson: true,
+    includeExercises: false,
+    includeSolutions: false,
+    exerciseCount: 0,
+    exerciseTypes: meta.exerciseTypes,
+    lessonPart: {
+      introDe,
+      learningGoals: [],
+      rules,
+      tables: [],
+      merksaetze: [],
+      typicalMistakes: [],
+      examples: [],
+    },
+    exercises: [],
+    rawFallbackText: cleanedText,
+    fallbackNotice:
+      notice ||
+      'Hinweis: Die KI-Antwort war strukturell unvollständig und wird daher als lesbarer Volltext angezeigt. Du kannst die Lektion direkt lesen, drucken oder erneut generieren.',
+    createdAt: nowIso,
+    updatedAt: nowIso,
+  };
+}
+
 /**
  * Normalizes and validates raw AI or stored JSON into a clean, safe DozentenStudioLesson.
  */
 export function sanitizeDozentenLesson(
   raw: Record<string, unknown>,
-  fallbackMeta: {
-    id?: string;
-    topic: string;
-    categoryLabel: string;
-    level: DozentenLevel;
-    supportLang: DozentenSupportLang;
-    includeLesson: boolean;
-    includeExercises: boolean;
-    includeSolutions: boolean;
-    exerciseCount: number;
-    exerciseTypes: DozentenExerciseType[];
-  }
+  fallbackMeta: DozentenFallbackMeta
 ): DozentenStudioLesson {
   const nowIso = new Date().toISOString();
   const safeStr = (val: unknown, maxLen: number): string =>
@@ -327,6 +553,9 @@ export function sanitizeDozentenLesson(
         .filter((ex) => ex.prompt.length > 0)
     : [];
 
+  const rawFallbackText = safeStr(raw.rawFallbackText, 14_000) || undefined;
+  const fallbackNotice = safeStr(raw.fallbackNotice, 360) || undefined;
+
   return {
     id,
     title,
@@ -341,6 +570,8 @@ export function sanitizeDozentenLesson(
     exerciseTypes: fallbackMeta.exerciseTypes,
     lessonPart,
     exercises,
+    ...(rawFallbackText ? { rawFallbackText } : {}),
+    ...(fallbackNotice ? { fallbackNotice } : {}),
     createdAt: safeStr(raw.createdAt, 40) || nowIso,
     updatedAt: safeStr(raw.updatedAt, 40) || nowIso,
   };
@@ -759,6 +990,16 @@ export function buildDozentenA4PrintHtml(
           </div>
         `;
       }
+    }
+    if (
+      lesson.rawFallbackText &&
+      (!lesson.lessonPart || lesson.lessonPart.rules.length === 0) &&
+      lesson.exercises.length === 0
+    ) {
+      bodyHtml += `
+        <h2 class="section-title">Generierter Unterrichtstext</h2>
+        <div style="white-space:pre-wrap;line-height:1.6;font-size:10pt;border:1px solid #cbd5e1;border-radius:6px;padding:10px 12px;background:#ffffff;">${escapeHtmlStrict(lesson.rawFallbackText)}</div>
+      `;
     }
   } else {
     bodyHtml += `<h2 class="section-title">Teil 3: Lösungsblatt für den Dozenten (${lesson.exercises.length} Lösungen)</h2>`;

@@ -166,6 +166,8 @@ export interface DozentenStudioLesson {
   exerciseTypes: DozentenExerciseType[];
   lessonPart?: DozentenLessonPart;
   exercises: DozentenExerciseItem[];
+  rawFallbackText?: string;
+  fallbackNotice?: string;
   createdAt: string;
   updatedAt: string;
 }

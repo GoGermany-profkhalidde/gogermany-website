@@ -208,6 +208,15 @@ export function DozentenLessonViewer({
           </div>
         )}
 
+        {lesson.fallbackNotice && (
+          <div
+            data-testid="dozenten-fallback-notice"
+            className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-950"
+          >
+            {lesson.fallbackNotice}
+          </div>
+        )}
+
         {/* Section Tabs */}
         <div className="flex flex-wrap items-center gap-1 border-t border-slate-100 pt-3">
           {(
@@ -244,8 +253,25 @@ export function DozentenLessonViewer({
         </div>
       </div>
 
+      {/* READABLE RAW TEXT FALLBACK (if Gemini returned readable non-JSON prose) */}
+      {lesson.rawFallbackText &&
+        (!lesson.lessonPart || lesson.lessonPart.rules.length === 0) &&
+        lesson.exercises.length === 0 && (
+          <section
+            data-testid="dozenten-raw-fallback"
+            className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xs space-y-3 select-text"
+          >
+            <div className="border-b border-slate-200 pb-2 text-xs font-bold uppercase tracking-wider text-[#0F1B33]">
+              Generierte Unterrichtslektion (Textansicht)
+            </div>
+            <div className="whitespace-pre-wrap text-sm leading-relaxed text-slate-800">
+              {lesson.rawFallbackText}
+            </div>
+          </section>
+        )}
+
       {/* TEIL 1: STRUKTURIERTE UNTERRICHTS-LEKTION */}
-      {showPart1 && lesson.lessonPart && (
+      {showPart1 && lesson.lessonPart && !(lesson.rawFallbackText && lesson.lessonPart.rules.length === 0 && lesson.exercises.length === 0) && (
         <section
           data-testid="dozenten-part1-lesson"
           className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xs space-y-6 select-text"

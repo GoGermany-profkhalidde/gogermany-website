@@ -14,12 +14,17 @@ import type {
 } from '../types/dozentenStudio';
 import {
   buildDozentenA4PrintHtml,
+  buildReadableFallbackLesson,
+  getExerciseTypeLabel,
   normalizeDozentenExerciseCount,
   normalizeDozentenExerciseTypes,
   normalizeDozentenLevel,
   normalizeDozentenSupportLang,
+  parseDozentenJsonRobust,
   sanitizeDozentenLesson,
+  type DozentenFallbackMeta,
 } from './dozentenStudioLogic';
+import { generateCustomWorksheet, getTopicsForLevel } from './exerciseGeneratorEngine';
 import { resolveSelectionTranslateApiUrl } from './selectionTranslateLogic';
 
 const COLLECTION_NAME = 'dozenten_studio_lessons';
@@ -263,6 +268,256 @@ async function resolveAdminBearerToken(legacyToken?: string | null): Promise<str
   return legacyToken?.trim() || '';
 }
 
+function isHtmlDocumentResponse(rawText: string, contentType: string): boolean {
+  if (/text\/html|application\/xhtml/i.test(contentType)) return true;
+  return /^\s*<(?:!doctype|html|head|body)\b/i.test(rawText);
+}
+
+function buildCompactAssistantLessonPrompt(req: DozentenGenerateRequest): string {
+  const supportNote =
+    req.supportLang === 'ar'
+      ? 'Ergänze arabische Übersetzungen/Erklärungen in introSupport, explanationSupport, tipSupport und translationSupport.'
+      : req.supportLang === 'fr'
+        ? 'Ergänze französische Übersetzungen/Erklärungen in introSupport, explanationSupport, tipSupport und translationSupport.'
+        : 'Sprache: nur Deutsch (Support-Felder leer lassen).';
+
+  const typeList = req.exerciseTypes
+    .map((t) => `${t} (${getExerciseTypeLabel(t)})`)
+    .join(', ');
+
+  const listHint =
+    req.selectedListItems && req.selectedListItems.length > 0
+      ? `\nWichtige Einträge aus der Liste einbauen: ${req.selectedListItems.slice(0, 15).join('; ')}.`
+      : '';
+
+  const notesHint = req.customNotes ? `\nDozenten-Hinweise: ${req.customNotes}` : '';
+
+  return `Du bist Prof. Khalid (GoGermany). Antworte AUSSCHLIESSLICH mit gültigem JSON (ohne Markdown-Codeblock, ohne Text davor oder danach) für eine komplette DaF-Unterrichtslektion.
+Thema: ${req.topic}
+Kategorie: ${req.categoryLabel}
+Niveau: ${req.level}
+${supportNote}${listHint}${notesHint}
+
+Erstelle das JSON mit dieser Struktur:
+{
+  "title": "string",
+  "lessonPart": {
+    "introDe": "string",
+    "introSupport": "string",
+    "learningGoals": ["3 Lernziele"],
+    "rules": [{"stepNumber": 1, "title": "string", "explanationDe": "string mit [[Hervorhebung]]", "explanationSupport": "string", "formula": "string", "signalWords": ["string"]}],
+    "tables": [{"title": "string", "headers": ["string"], "rows": [["string"]]}],
+    "merksaetze": ["3 Merksätze"],
+    "typicalMistakes": [{"wrong": "string", "correct": "string", "tipDe": "string", "tipSupport": "string"}],
+    "examples": [{"german": "string mit [[Hervorhebung]]", "translationSupport": "string", "grammarNote": "string"}]
+  },
+  "exercises": [
+    {"number": 1, "type": "lueckentext|multiple-choice|satzbau|fehlerkorrektur|umformung|dialog|schreib-sprech", "typeLabel": "string", "instruction": "string", "prompt": "string", "options": ["nur bei multiple-choice"], "hint": "string", "answer": "string", "explanation": "string"}
+  ]
+}
+Anforderungen: ${req.includeLesson ? 'Teil 1 (lessonPart) komplett ausfüllen (3-4 Regeln, 1-2 Tabellen, 6 Beispielsätze).' : 'lessonPart weglassen.'} ${req.includeExercises ? `Exakt ${req.exerciseCount} Übungen aus den Typen: ${typeList}.` : 'exercises: [].'}`;
+}
+
+function buildDeterministicLocalFallbackLesson(
+  req: DozentenGenerateRequest,
+  meta: DozentenFallbackMeta,
+  diagnosticReason: string
+): DozentenStudioLesson {
+  const levelTopics = getTopicsForLevel(req.level);
+  const queryTokens = req.topic
+    .toLowerCase()
+    .split(/[^a-zäöüß0-9]+/i)
+    .filter((t) => t.length >= 3);
+
+  const scoredTopics = levelTopics
+    .map((bank) => {
+      const hay = `${bank.title} ${bank.shortTitle} ${bank.summary}`.toLowerCase();
+      let score = 0;
+      for (const tok of queryTokens) {
+        if (hay.includes(tok)) score += 2;
+      }
+      return { bank, score };
+    })
+    .sort((a, b) => b.score - a.score);
+
+  const bestTopic = scoredTopics[0]?.bank;
+  const selectedIds = bestTopic ? [bestTopic.id] : [];
+
+  const worksheet = generateCustomWorksheet({
+    level: req.level,
+    selectedTopicIds: selectedIds,
+    sublevelFilter: 'ALL',
+    format:
+      req.exerciseTypes.length === 1 && req.exerciseTypes[0] === 'multiple-choice'
+        ? 'mc'
+        : req.exerciseTypes.length === 1 && req.exerciseTypes[0] === 'lueckentext'
+          ? 'fill'
+          : 'mixed',
+    count: req.includeExercises ? req.exerciseCount : 5,
+    seed: Date.now() % 100_000,
+  });
+
+  const tables = worksheet.tables.slice(0, 2).map((t) => ({
+    title: t.title,
+    headers: t.columns.map((c) => c.label),
+    rows: t.rows.map((r) => r.cells),
+  }));
+
+  if (req.selectedListItems && req.selectedListItems.length > 0) {
+    tables.unshift({
+      title: `Ausgewählte Strukturen: ${req.topic}`,
+      headers: ['Nr.', 'Eintrag / Struktur'],
+      rows: req.selectedListItems.slice(0, 14).map((item, idx) => [String(idx + 1), item]),
+    });
+  }
+
+  const exercises = req.includeExercises
+    ? worksheet.items.slice(0, req.exerciseCount).map((item, idx) => {
+        if (item.type === 'mc') {
+          const correctOption =
+            item.options.find((o) => o.key === item.correctKey)?.label || item.options[0]?.label || '—';
+          return {
+            number: idx + 1,
+            type: 'multiple-choice' as const,
+            typeLabel: getExerciseTypeLabel('multiple-choice'),
+            instruction: 'Wählen Sie die grammatikalisch richtige Option aus.',
+            prompt: `${item.sentenceBefore} ______ ${item.sentenceAfter}`.replace(/\s+/g, ' ').trim(),
+            options: item.options.map((o) => o.label),
+            answer: correctOption,
+            explanation: item.explanation,
+          };
+        }
+        const prompt = item.segments.join(' ______ ').replace(/\s+/g, ' ').trim();
+        const answer = item.gaps.map((g) => g.canonicalAnswer).join(' / ');
+        return {
+          number: idx + 1,
+          type: 'lueckentext' as const,
+          typeLabel: getExerciseTypeLabel('lueckentext'),
+          instruction: worksheet.exerciseInstruction || 'Ergänzen Sie die passende Form.',
+          prompt,
+          hint: item.hint,
+          answer,
+          explanation: item.explanation,
+        };
+      })
+    : [];
+
+  const rules = worksheet.tables.slice(0, 3).map((t, idx) => ({
+    stepNumber: idx + 1,
+    title: t.title,
+    explanationDe: t.quickTip || t.subtitle || `Überblick zu ${req.topic} auf Niveau ${req.level}.`,
+    signalWords: t.columns.map((c) => c.label).slice(0, 5),
+  }));
+
+  const examples = exercises.slice(0, 6).map((ex) => ({
+    german: ex.prompt.replace(/______/g, `[[${ex.answer}]]`),
+    grammarNote: ex.explanation,
+  }));
+
+  console.error(
+    `[DozentenStudio] KI-Backend nicht erreichbar (${diagnosticReason}). Nutze lokalen GoGermany Grammatik-Generator als Fallback.`
+  );
+
+  return sanitizeDozentenLesson(
+    {
+      title: `${req.topic} (${req.level})`,
+      lessonPart: req.includeLesson
+        ? {
+            introDe:
+              bestTopic?.summary ||
+              `Strukturiertes Unterrichtsmaterial zum Thema „${req.topic}“ auf GER-Niveau ${req.level}.`,
+            learningGoals: [
+              `Kernstrukturen zum Thema „${req.topic}“ auf Niveau ${req.level} sicher anwenden.`,
+              'Typische Fehler in Prüfungen und im Alltag gezielt vermeiden.',
+              'Übungen interaktiv im Unterricht besprechen und als A4-Arbeitsblatt einsetzen.',
+            ],
+            rules:
+              rules.length > 0
+                ? rules
+                : [
+                    {
+                      stepNumber: 1,
+                      title: req.topic,
+                      explanationDe: `Systematische Einführung und Anwendung zu [[${req.topic}]] auf Niveau [[${req.level}]].`,
+                    },
+                  ],
+            tables,
+            merksaetze: [
+              'Immer zuerst Verbposition und Kasus/Präposition im Satz prüfen.',
+              'Bei Lückentexten auf Signalwörter und Begleiter (Artikel/Pronomen) achten.',
+            ],
+            typicalMistakes: [],
+            examples,
+          }
+        : undefined,
+      exercises,
+      fallbackNotice:
+        'Hinweis: Der Live-KI-Server war auf diesem Host gerade nicht erreichbar – die Lektion wurde direkt über den integrierten GoGermany Grammatik-Generator erstellt.',
+    },
+    meta
+  );
+}
+
+function tryExtractLessonFromPayload(
+  rawText: string,
+  meta: DozentenFallbackMeta,
+  sourceLabel: string
+): DozentenStudioLesson | null {
+  const outer = parseDozentenJsonRobust(rawText);
+  if (outer.parsed) {
+    const obj = outer.parsed;
+
+    // Case 1: { lesson: { ... } }
+    if (obj.lesson && typeof obj.lesson === 'object' && !Array.isArray(obj.lesson)) {
+      return sanitizeDozentenLesson(obj.lesson as Record<string, unknown>, meta);
+    }
+
+    // Case 2: Direct lesson object { title, lessonPart, exercises }
+    if (
+      typeof obj.title === 'string' &&
+      (obj.lessonPart !== undefined || Array.isArray(obj.exercises))
+    ) {
+      return sanitizeDozentenLesson(obj, meta);
+    }
+
+    // Case 3: Assistant wrapper { reply: "..." } or { text: "..." }
+    const nestedText =
+      typeof obj.reply === 'string'
+        ? obj.reply
+        : typeof obj.text === 'string'
+          ? obj.text
+          : typeof obj.rawText === 'string'
+            ? obj.rawText
+            : '';
+
+    if (nestedText.trim()) {
+      const inner = parseDozentenJsonRobust(nestedText);
+      if (inner.parsed) {
+        const sanitized = sanitizeDozentenLesson(inner.parsed, meta);
+        if (inner.repaired) {
+          sanitized.fallbackNotice =
+            'Hinweis: Die umfangreiche KI-Antwort wurde automatisch bereinigt und vollständig aufbereitet.';
+        }
+        return sanitized;
+      }
+      console.error(
+        `[DozentenStudio] ${sourceLabel} lieferte kein gültiges JSON (${inner.errorReason}). Zeige lesbaren Text-Fallback.`
+      );
+      return buildReadableFallbackLesson(nestedText, meta);
+    }
+  }
+
+  // Case 4: Non-HTML raw text from API -> show readable fallback instead of empty error
+  if (rawText.trim().length >= 40) {
+    console.error(
+      `[DozentenStudio] ${sourceLabel} Antwort war kein gültiges JSON (${outer.errorReason ?? 'unbekannt'}). Zeige lesbaren Text-Fallback.`
+    );
+    return buildReadableFallbackLesson(rawText, meta);
+  }
+
+  return null;
+}
+
 export async function requestGenerateDozentenLesson(
   req: DozentenGenerateRequest,
   legacyToken?: string | null
@@ -272,29 +527,7 @@ export async function requestGenerateDozentenLesson(
     throw new Error('Bitte melde dich zuerst als Prof. Khalid (Admin) an.');
   }
 
-  const endpoint = resolveSelectionTranslateApiUrl('/api/admin/dozenten-studio/generate');
-  const response = await fetch(endpoint, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${token}`,
-    },
-    body: JSON.stringify(req),
-  });
-
-  const data = (await response.json().catch(() => null)) as {
-    lesson?: Record<string, unknown>;
-    error?: string;
-  } | null;
-
-  if (!response.ok || !data?.lesson) {
-    throw new Error(
-      data?.error ||
-        `Die Lektion konnte nicht generiert werden (Status ${response.status}).`
-    );
-  }
-
-  return sanitizeDozentenLesson(data.lesson, {
+  const fallbackMeta: DozentenFallbackMeta = {
     topic: req.topic,
     categoryLabel: req.categoryLabel,
     level: req.level,
@@ -304,7 +537,109 @@ export async function requestGenerateDozentenLesson(
     includeSolutions: req.includeSolutions,
     exerciseCount: req.exerciseCount,
     exerciseTypes: req.exerciseTypes,
-  });
+  };
+
+  let lastDiagnostic = '';
+
+  // TIER 1: Dedicated Dozenten-Studio Gemini Endpoint (/api/admin/dozenten-studio/generate)
+  const primaryEndpoint = resolveSelectionTranslateApiUrl('/api/admin/dozenten-studio/generate');
+  try {
+    const response = await fetch(primaryEndpoint, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(req),
+    });
+
+    const contentType = response.headers.get('content-type') || '';
+    const rawText = await response.text();
+    const isHtml = isHtmlDocumentResponse(rawText, contentType);
+
+    if (response.status === 401 || response.status === 403) {
+      const parsedErr = parseDozentenJsonRobust(rawText).parsed;
+      const errMsg =
+        typeof parsedErr?.error === 'string'
+          ? parsedErr.error
+          : 'Admin-Sitzung abgelaufen. Bitte melde dich erneut als Prof. Khalid (Admin) an.';
+      throw new Error(errMsg);
+    }
+
+    if (response.ok && !isHtml) {
+      const extracted = tryExtractLessonFromPayload(rawText, fallbackMeta, primaryEndpoint);
+      if (extracted) {
+        return extracted;
+      }
+      lastDiagnostic = `${primaryEndpoint} lieferte leere Antwort (Status ${response.status})`;
+      console.error(`[DozentenStudio] ${lastDiagnostic}`);
+    } else {
+      const parsedErr = !isHtml ? parseDozentenJsonRobust(rawText).parsed : null;
+      const apiErr = typeof parsedErr?.error === 'string' ? parsedErr.error : '';
+      lastDiagnostic = isHtml
+        ? `${primaryEndpoint} lieferte HTML statt JSON (Status ${response.status}, Content-Type: ${contentType || 'unbekannt'})`
+        : `${primaryEndpoint} Status ${response.status}: ${apiErr || rawText.slice(0, 160)}`;
+      console.error(`[DozentenStudio] Tier 1 fehlgeschlagen: ${lastDiagnostic}`);
+    }
+  } catch (err) {
+    if (err instanceof Error && /Admin-Sitzung|Bitte melde dich/i.test(err.message)) {
+      throw err;
+    }
+    const msg = err instanceof Error ? err.message : String(err);
+    lastDiagnostic = `Netzwerkfehler bei ${primaryEndpoint}: ${msg}`;
+    console.error(`[DozentenStudio] Tier 1 Fehler: ${lastDiagnostic}`);
+  }
+
+  // TIER 2: Fallback to live /api/ai-assistant route (same working Gemini backend as Deutschland-Assistent)
+  const assistantEndpoint = resolveSelectionTranslateApiUrl('/api/ai-assistant');
+  try {
+    const response = await fetch(assistantEndpoint, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({
+        messages: [
+          {
+            role: 'user',
+            text: buildCompactAssistantLessonPrompt(req),
+          },
+        ],
+        context: {
+          level: req.level,
+          category: 'dozenten-studio',
+          exerciseTitle: req.topic,
+        },
+      }),
+    });
+
+    const contentType = response.headers.get('content-type') || '';
+    const rawText = await response.text();
+    const isHtml = isHtmlDocumentResponse(rawText, contentType);
+
+    if (response.ok && !isHtml) {
+      const extracted = tryExtractLessonFromPayload(rawText, fallbackMeta, assistantEndpoint);
+      if (extracted) {
+        return extracted;
+      }
+    }
+
+    const reason = isHtml
+      ? `${assistantEndpoint} lieferte HTML statt JSON (Status ${response.status})`
+      : `${assistantEndpoint} Status ${response.status}: ${rawText.slice(0, 160)}`;
+    lastDiagnostic = `${lastDiagnostic} | Tier 2: ${reason}`;
+    console.error(`[DozentenStudio] Tier 2 fehlgeschlagen: ${reason}`);
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    lastDiagnostic = `${lastDiagnostic} | Tier 2 Netzwerkfehler: ${msg}`;
+    console.error(`[DozentenStudio] Tier 2 Fehler: ${msg}`);
+  }
+
+  // TIER 3: Deterministic GoGermany Grammatik-Generator fallback (never leaves Prof. Khalid with an empty error)
+  return buildDeterministicLocalFallbackLesson(req, fallbackMeta, lastDiagnostic);
 }
 
 /**

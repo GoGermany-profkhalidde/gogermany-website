@@ -5,12 +5,15 @@ import type {
   DozentenStudioLesson,
 } from '../src/types/dozentenStudio.ts';
 import {
+  buildReadableFallbackLesson,
   getExerciseTypeLabel,
   normalizeDozentenExerciseCount,
   normalizeDozentenExerciseTypes,
   normalizeDozentenLevel,
   normalizeDozentenSupportLang,
+  parseDozentenJsonRobust,
   sanitizeDozentenLesson,
+  type DozentenFallbackMeta,
 } from '../src/utils/dozentenStudioLogic.ts';
 import {
   AssistantApiError,
@@ -20,7 +23,8 @@ import {
 
 const PRIMARY_MODEL = 'gemini-2.5-flash';
 const FALLBACK_MODEL = 'gemini-4-hydrogen';
-const GENERATION_TIMEOUT_MS = 55_000;
+const GENERATION_TIMEOUT_MS = 65_000;
+const MAX_OUTPUT_TOKENS = 16_384;
 
 const DOZENTEN_LESSON_SCHEMA = {
   type: Type.OBJECT,
@@ -215,15 +219,21 @@ ${
     : '2. TEIL 2 (exercises): NICHT benötigt (leeres Array []).'
 }
 
-Gib ausschließlich gültiges JSON gemäß dem vorgegebenen Schema zurück.`;
+Gib ausschließlich gültiges, vollständiges JSON ohne Markdown-Codeblöcke und ohne Zusatztext außerhalb des JSON-Objekts zurück.`;
+}
+
+interface GeminiAttemptConfig {
+  label: string;
+  model: string;
+  useSchema: boolean;
+  useLowThinking: boolean;
 }
 
 async function callGeminiWithTimeout(
   apiKey: string,
-  model: string,
-  prompt: string,
-  useLowThinking: boolean
-): Promise<string> {
+  attempt: GeminiAttemptConfig,
+  prompt: string
+): Promise<{ text: string; finishReason?: string }> {
   const ai = createGeminiClient(apiKey);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), GENERATION_TIMEOUT_MS);
@@ -231,19 +241,27 @@ async function callGeminiWithTimeout(
   try {
     const config: Record<string, unknown> = {
       responseMimeType: 'application/json',
-      responseSchema: DOZENTEN_LESSON_SCHEMA,
+      maxOutputTokens: MAX_OUTPUT_TOKENS,
+      temperature: 0.4,
       abortSignal: controller.signal,
     };
-    if (useLowThinking) {
+    if (attempt.useSchema) {
+      config.responseSchema = DOZENTEN_LESSON_SCHEMA;
+    }
+    if (attempt.useLowThinking) {
       config.thinkingConfig = { thinkingLevel: ThinkingLevel.LOW };
     }
 
     const response = await ai.models.generateContent({
-      model,
+      model: attempt.model,
       contents: prompt,
       config,
     });
-    return (response.text ?? '').trim();
+    const finishReason = response.candidates?.[0]?.finishReason;
+    return {
+      text: (response.text ?? '').trim(),
+      finishReason: typeof finishReason === 'string' ? finishReason : undefined,
+    };
   } finally {
     clearTimeout(timer);
   }
@@ -295,6 +313,18 @@ export async function generateDozentenStudioLessonWithAi(
         .map((x) => x.trim().slice(0, 140))
     : [];
 
+  const fallbackMeta: DozentenFallbackMeta = {
+    topic,
+    categoryLabel,
+    level,
+    supportLang,
+    includeLesson,
+    includeExercises,
+    includeSolutions,
+    exerciseCount,
+    exerciseTypes,
+  };
+
   const prompt = buildPrompt({
     topic,
     categoryLabel,
@@ -310,40 +340,59 @@ export async function generateDozentenStudioLessonWithAi(
     selectedListItems,
   });
 
-  const attempts: Array<{ model: string; useLowThinking: boolean }> = [
-    { model: PRIMARY_MODEL, useLowThinking: false },
-    { model: FALLBACK_MODEL, useLowThinking: true },
+  const attempts: GeminiAttemptConfig[] = [
+    { label: 'gemini-2.5-flash (schema)', model: PRIMARY_MODEL, useSchema: true, useLowThinking: false },
+    { label: 'gemini-2.5-flash (json)', model: PRIMARY_MODEL, useSchema: false, useLowThinking: false },
+    { label: 'gemini-4-hydrogen (json)', model: FALLBACK_MODEL, useSchema: false, useLowThinking: true },
   ];
 
   let lastError: unknown;
+  let lastNonEmptyRawText = '';
+  let lastParseReason = '';
+
   for (const attempt of attempts) {
     try {
-      const rawText = await callGeminiWithTimeout(
-        apiKey,
-        attempt.model,
-        prompt,
-        attempt.useLowThinking
-      );
+      const { text: rawText, finishReason } = await callGeminiWithTimeout(apiKey, attempt, prompt);
       if (!rawText) {
-        throw new Error('Empty model response');
+        throw new Error(`Leere Modellantwort (finishReason=${finishReason ?? 'unknown'})`);
       }
-      const parsed = JSON.parse(rawText) as Record<string, unknown>;
-      return sanitizeDozentenLesson(parsed, {
-        topic,
-        categoryLabel,
-        level,
-        supportLang,
-        includeLesson,
-        includeExercises,
-        includeSolutions,
-        exerciseCount,
-        exerciseTypes,
-      });
+
+      lastNonEmptyRawText = rawText;
+      const parseResult = parseDozentenJsonRobust(rawText);
+
+      if (parseResult.parsed) {
+        const sanitized = sanitizeDozentenLesson(parseResult.parsed, fallbackMeta);
+        if (parseResult.repaired) {
+          console.warn(
+            `[dozentenStudioAi] ${attempt.label} returned truncated/dirty JSON (finishReason=${finishReason ?? 'unknown'}), automatically repaired.`
+          );
+          if (includeExercises && sanitized.exercises.length < exerciseCount) {
+            sanitized.fallbackNotice =
+              'Hinweis: Die sehr umfangreiche KI-Antwort wurde automatisch bereinigt und vollständig lesbar aufbereitet.';
+          }
+        }
+        return sanitized;
+      }
+
+      lastParseReason = parseResult.errorReason || 'Ungültiges JSON';
+      console.error(
+        `[dozentenStudioAi] ${attempt.label} JSON parse failed: ${lastParseReason} | finishReason=${finishReason ?? 'unknown'} | length=${rawText.length} | preview=${rawText.slice(0, 220)}`
+      );
+      lastError = new Error(lastParseReason);
     } catch (err) {
       lastError = err;
       const msg = err instanceof Error ? err.message : String(err);
-      console.warn(`[dozentenStudioAi] ${attempt.model} failed: ${msg.slice(0, 180)}`);
+      console.error(`[dozentenStudioAi] ${attempt.label} failed: ${msg.slice(0, 240)}`);
     }
+  }
+
+  // If Gemini did return readable text that could not be parsed into strict JSON,
+  // deliver it cleanly as a readable fallback lesson instead of an empty error!
+  if (lastNonEmptyRawText.trim().length >= 40) {
+    console.error(
+      `[dozentenStudioAi] Delivering readable text fallback after JSON parse failure: ${lastParseReason}`
+    );
+    return buildReadableFallbackLesson(lastNonEmptyRawText, fallbackMeta);
   }
 
   const finalMsg = lastError instanceof Error ? lastError.message : String(lastError);

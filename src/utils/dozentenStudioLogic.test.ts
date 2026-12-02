@@ -13,15 +13,18 @@ import {
 import type { UserProfile } from '../types/account';
 import {
   buildDozentenA4PrintHtml,
+  buildReadableFallbackLesson,
   canAccessDozentenStudio,
   escapeHtmlStrict,
   evaluateClassroomAnswer,
+  extractJsonBlock,
   filterReferenceEntries,
   filterTopicGroups,
   normalizeDozentenExerciseCount,
   normalizeDozentenExerciseTypes,
   normalizeDozentenLevel,
   normalizeDozentenSupportLang,
+  parseDozentenJsonRobust,
   parseHighlightedTokens,
   sanitizeDozentenLesson,
 } from './dozentenStudioLogic';
@@ -233,3 +236,100 @@ test('sanitizeDozentenLesson and buildDozentenA4PrintHtml separate student sheet
   assert.ok(solutionHtml.includes('SECRETLÖSUNG_MC'));
   assert.ok(solutionHtml.includes('Irrealer Bedingungssatz verlangt Konjunktiv II.'));
 });
+
+test('extractJsonBlock and parseDozentenJsonRobust strip markdown fences, prose, and trailing commas', () => {
+  const dirty = `Hier ist die gewünschte Lektion als JSON:
+\`\`\`json
+{
+  "title": "Passiv im Präsens",
+  "exercises": [
+    {
+      "number": 1,
+      "type": "lueckentext",
+      "prompt": "Das Auto ______ repariert.",
+      "answer": "wird",
+      "explanation": "Vorgangspassiv Präsens mit werden.",
+    },
+  ],
+}
+\`\`\`
+Viel Erfolg im Unterricht!`;
+
+  const extracted = extractJsonBlock(dirty);
+  assert.ok(extracted.startsWith('{'));
+  assert.ok(extracted.endsWith('}'));
+
+  const result = parseDozentenJsonRobust(dirty);
+  assert.ok(result.parsed);
+  assert.equal(result.parsed?.title, 'Passiv im Präsens');
+  assert.equal((result.parsed?.exercises as unknown[]).length, 1);
+});
+
+test('parseDozentenJsonRobust salvages truncated JSON responses mid-exercise without throwing', () => {
+  const truncated = `\`\`\`json
+{
+  "title": "Verben mit Präpositionen",
+  "lessonPart": {
+    "introDe": "Viele Verben brauchen eine feste Präposition.",
+    "learningGoals": ["Feste Präpositionen sicher anwenden"],
+    "rules": [],
+    "tables": [],
+    "merksaetze": ["Präposition + Kasus zusammen lernen!"],
+    "typicalMistakes": [],
+    "examples": []
+  },
+  "exercises": [
+    {
+      "number": 1,
+      "type": "lueckentext",
+      "typeLabel": "Lückentext",
+      "instruction": "Ergänzen Sie.",
+      "prompt": "Ich warte ______ den Bus.",
+      "answer": "auf",
+      "explanation": "warten auf + Akkusativ"
+    },
+    {
+      "number": 2,
+      "type": "lueckentext",
+      "typeLabel": "Lückentext",
+      "instruction": "Ergänzen Sie.",
+      "prompt": "Wir freuen uns ______ das Wochen`;
+
+  const result = parseDozentenJsonRobust(truncated);
+  assert.ok(result.parsed, 'Expected truncated JSON to be salvaged');
+  assert.equal(result.repaired, true);
+  assert.equal(result.parsed?.title, 'Verben mit Präpositionen');
+  assert.ok(Array.isArray(result.parsed?.exercises));
+  assert.ok((result.parsed?.exercises as unknown[]).length >= 1);
+});
+
+test('buildReadableFallbackLesson converts non-JSON prose into a clean readable & A4-printable lesson', () => {
+  const prose = [
+    '```markdown',
+    '1. Erklärung: Der Konjunktiv II drückt Wünsche und höfliche Bitten aus.',
+    '2. Beispiel: Ich hätte gern einen Kaffee.',
+    '```<script>alert(1)</script>',
+  ].join('\n');
+
+  const lesson = buildReadableFallbackLesson(prose, {
+    topic: 'Konjunktiv II',
+    categoryLabel: 'Kategorie A: Grammatik',
+    level: 'B1',
+    supportLang: 'de',
+    includeLesson: true,
+    includeExercises: true,
+    includeSolutions: true,
+    exerciseCount: 15,
+    exerciseTypes: ['lueckentext'],
+  });
+
+  assert.equal(lesson.title, 'B1: Konjunktiv II');
+  assert.ok(lesson.rawFallbackText?.includes('Konjunktiv II drückt Wünsche'));
+  assert.ok(!lesson.rawFallbackText?.includes('```'));
+  assert.ok(lesson.fallbackNotice?.includes('lesbarer Volltext'));
+
+  const printHtml = buildDozentenA4PrintHtml(lesson, 'student');
+  assert.ok(printHtml.includes('Konjunktiv II drückt Wünsche'));
+  assert.ok(!printHtml.includes('<script>alert(1)</script>'));
+});
+
