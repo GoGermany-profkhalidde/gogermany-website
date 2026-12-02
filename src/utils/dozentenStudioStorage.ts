@@ -423,8 +423,8 @@ function buildDeterministicLocalFallbackLesson(
     grammarNote: ex.explanation,
   }));
 
-  console.error(
-    `[DozentenStudio] KI-Backend nicht erreichbar (${diagnosticReason}). Nutze lokalen GoGermany Grammatik-Generator als Fallback.`
+  console.warn(
+    `[DozentenStudio] KI-Backend temporär nicht erreichbar (${diagnosticReason}). Nutze lokalen GoGermany Grammatik-Generator als Fallback.`
   );
 
   return sanitizeDozentenLesson(
@@ -461,7 +461,7 @@ function buildDeterministicLocalFallbackLesson(
         : undefined,
       exercises,
       fallbackNotice:
-        'Hinweis: Der Live-KI-Server war auf diesem Host gerade nicht erreichbar – die Lektion wurde direkt über den integrierten GoGermany Grammatik-Generator erstellt.',
+        'Hinweis: Der KI-Dienst war kurzfristig stark ausgelastet oder nicht erreichbar – die Lektion wurde direkt über den integrierten GoGermany Grammatik-Generator erstellt. Du kannst sie sofort nutzen oder in wenigen Sekunden erneut per KI generieren.',
     },
     meta
   );
@@ -471,20 +471,25 @@ function tryExtractLessonFromPayload(
   rawText: string,
   meta: DozentenFallbackMeta,
   sourceLabel: string
-): DozentenStudioLesson | null {
+): { lesson: DozentenStudioLesson | null; serverError?: string } {
   const outer = parseDozentenJsonRobust(rawText);
   if (outer.parsed) {
     const obj = outer.parsed;
 
-    // Streamed keep-alive JSON error { error: "..." } -> do not treat as lesson
-    if (typeof obj.error === 'string' && !obj.lesson && !obj.lessonPart && !obj.exercises && !obj.exerciseBlocks) {
-      console.error(`[DozentenStudio] ${sourceLabel} meldete Serverfehler: ${obj.error}`);
-      return null;
+    // Streamed keep-alive JSON error { error: "..." } -> surface real reason cleanly
+    if (
+      typeof obj.error === 'string' &&
+      !obj.lesson &&
+      !obj.lessonPart &&
+      !obj.exercises &&
+      !obj.exerciseBlocks
+    ) {
+      return { lesson: null, serverError: obj.error };
     }
 
     // Case 1: { lesson: { ... } }
     if (obj.lesson && typeof obj.lesson === 'object' && !Array.isArray(obj.lesson)) {
-      return sanitizeDozentenLesson(obj.lesson as Record<string, unknown>, meta);
+      return { lesson: sanitizeDozentenLesson(obj.lesson as Record<string, unknown>, meta) };
     }
 
     // Case 2: Direct lesson object { title, lessonPart, exercises / exerciseBlocks }
@@ -494,7 +499,7 @@ function tryExtractLessonFromPayload(
         Array.isArray(obj.exercises) ||
         Array.isArray(obj.exerciseBlocks))
     ) {
-      return sanitizeDozentenLesson(obj, meta);
+      return { lesson: sanitizeDozentenLesson(obj, meta) };
     }
 
     // Case 3: Assistant wrapper { reply: "..." } or { text: "..." }
@@ -515,24 +520,24 @@ function tryExtractLessonFromPayload(
           sanitized.fallbackNotice =
             'Hinweis: Die umfangreiche KI-Antwort wurde automatisch bereinigt und vollständig aufbereitet.';
         }
-        return sanitized;
+        return { lesson: sanitized };
       }
-      console.error(
+      console.warn(
         `[DozentenStudio] ${sourceLabel} lieferte kein gültiges JSON (${inner.errorReason}). Zeige lesbaren Text-Fallback.`
       );
-      return buildReadableFallbackLesson(nestedText, meta);
+      return { lesson: buildReadableFallbackLesson(nestedText, meta) };
     }
   }
 
   // Case 4: Non-HTML raw text from API -> show readable fallback instead of empty error
   if (rawText.trim().length >= 40) {
-    console.error(
+    console.warn(
       `[DozentenStudio] ${sourceLabel} Antwort war kein gültiges JSON (${outer.errorReason ?? 'unbekannt'}). Zeige lesbaren Text-Fallback.`
     );
-    return buildReadableFallbackLesson(rawText, meta);
+    return { lesson: buildReadableFallbackLesson(rawText, meta) };
   }
 
-  return null;
+  return { lesson: null };
 }
 
 export async function requestGenerateDozentenLesson(
@@ -559,54 +564,73 @@ export async function requestGenerateDozentenLesson(
   let lastDiagnostic = '';
 
   // TIER 1: Dedicated Dozenten-Studio Gemini Endpoint (/api/admin/dozenten-studio/generate)
+  // Includes 1 automatic retry if Gemini reports a transient 503 high-demand spike.
   const primaryEndpoint = resolveSelectionTranslateApiUrl('/api/admin/dozenten-studio/generate');
-  try {
-    const response = await fetch(primaryEndpoint, {
-      method: 'POST',
-      credentials: 'include',
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify(req),
-    });
+  for (let attempt = 1; attempt <= 2; attempt += 1) {
+    try {
+      const response = await fetch(primaryEndpoint, {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(req),
+      });
 
-    const contentType = response.headers.get('content-type') || '';
-    const rawText = await response.text();
-    const isHtml = isHtmlDocumentResponse(rawText, contentType);
+      const contentType = response.headers.get('content-type') || '';
+      const rawText = await response.text();
+      const isHtml = isHtmlDocumentResponse(rawText, contentType);
 
-    if (response.status === 401 || response.status === 403) {
-      const parsedErr = parseDozentenJsonRobust(rawText).parsed;
-      const errMsg =
-        typeof parsedErr?.error === 'string'
-          ? parsedErr.error
-          : 'Admin-Sitzung abgelaufen. Bitte melde dich erneut als Prof. Khalid (Admin) an.';
-      throw new Error(errMsg);
-    }
-
-    if (response.ok && !isHtml) {
-      const extracted = tryExtractLessonFromPayload(rawText, fallbackMeta, primaryEndpoint);
-      if (extracted) {
-        return extracted;
+      if (response.status === 401 || response.status === 403) {
+        const parsedErr = parseDozentenJsonRobust(rawText).parsed;
+        const errMsg =
+          typeof parsedErr?.error === 'string'
+            ? parsedErr.error
+            : 'Admin-Sitzung abgelaufen. Bitte melde dich erneut als Prof. Khalid (Admin) an.';
+        throw new Error(errMsg);
       }
-      lastDiagnostic = `${primaryEndpoint} lieferte leere Antwort (Status ${response.status})`;
-      console.error(`[DozentenStudio] ${lastDiagnostic}`);
-    } else {
+
+      if (response.ok && !isHtml) {
+        const { lesson, serverError } = tryExtractLessonFromPayload(
+          rawText,
+          fallbackMeta,
+          primaryEndpoint
+        );
+        if (lesson) {
+          return lesson;
+        }
+        lastDiagnostic = serverError
+          ? `${primaryEndpoint}: ${serverError}`
+          : `${primaryEndpoint} lieferte leere Antwort (Status ${response.status})`;
+        console.warn(`[DozentenStudio] Tier 1 Versuch ${attempt} fehlgeschlagen: ${lastDiagnostic}`);
+        if (
+          attempt === 1 &&
+          /503|ausgelastet|high demand|UNAVAILABLE|temporär/i.test(lastDiagnostic)
+        ) {
+          await new Promise((resolve) => setTimeout(resolve, 2_000));
+          continue;
+        }
+        break;
+      }
+
       const parsedErr = !isHtml ? parseDozentenJsonRobust(rawText).parsed : null;
       const apiErr = typeof parsedErr?.error === 'string' ? parsedErr.error : '';
       lastDiagnostic = isHtml
-        ? `${primaryEndpoint} lieferte HTML statt JSON (Status ${response.status}, Content-Type: ${contentType || 'unbekannt'})`
+        ? `${primaryEndpoint} lieferte HTML statt JSON (Status ${response.status})`
         : `${primaryEndpoint} Status ${response.status}: ${apiErr || rawText.slice(0, 160)}`;
-      console.error(`[DozentenStudio] Tier 1 fehlgeschlagen: ${lastDiagnostic}`);
+      console.warn(`[DozentenStudio] Tier 1 Versuch ${attempt} fehlgeschlagen: ${lastDiagnostic}`);
+      break;
+    } catch (err) {
+      if (err instanceof Error && /Admin-Sitzung|Bitte melde dich/i.test(err.message)) {
+        throw err;
+      }
+      const msg = err instanceof Error ? err.message : String(err);
+      lastDiagnostic = `Netzwerkfehler bei ${primaryEndpoint}: ${msg}`;
+      console.warn(`[DozentenStudio] Tier 1 Fehler: ${lastDiagnostic}`);
+      break;
     }
-  } catch (err) {
-    if (err instanceof Error && /Admin-Sitzung|Bitte melde dich/i.test(err.message)) {
-      throw err;
-    }
-    const msg = err instanceof Error ? err.message : String(err);
-    lastDiagnostic = `Netzwerkfehler bei ${primaryEndpoint}: ${msg}`;
-    console.error(`[DozentenStudio] Tier 1 Fehler: ${lastDiagnostic}`);
   }
 
   // TIER 2: Fallback to live /api/ai-assistant route (same working Gemini backend as Deutschland-Assistent)
@@ -640,21 +664,21 @@ export async function requestGenerateDozentenLesson(
     const isHtml = isHtmlDocumentResponse(rawText, contentType);
 
     if (response.ok && !isHtml) {
-      const extracted = tryExtractLessonFromPayload(rawText, fallbackMeta, assistantEndpoint);
-      if (extracted) {
-        return extracted;
+      const { lesson } = tryExtractLessonFromPayload(rawText, fallbackMeta, assistantEndpoint);
+      if (lesson) {
+        return lesson;
       }
     }
 
     const reason = isHtml
       ? `${assistantEndpoint} lieferte HTML statt JSON (Status ${response.status})`
-      : `${assistantEndpoint} Status ${response.status}: ${rawText.slice(0, 160)}`;
+      : `${assistantEndpoint} Status ${response.status}: ${rawText.slice(0, 140)}`;
     lastDiagnostic = `${lastDiagnostic} | Tier 2: ${reason}`;
-    console.error(`[DozentenStudio] Tier 2 fehlgeschlagen: ${reason}`);
+    console.warn(`[DozentenStudio] Tier 2 fehlgeschlagen: ${reason}`);
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     lastDiagnostic = `${lastDiagnostic} | Tier 2 Netzwerkfehler: ${msg}`;
-    console.error(`[DozentenStudio] Tier 2 Fehler: ${msg}`);
+    console.warn(`[DozentenStudio] Tier 2 Fehler: ${msg}`);
   }
 
   // TIER 3: Deterministic GoGermany Grammatik-Generator fallback (never leaves Prof. Khalid with an empty error)

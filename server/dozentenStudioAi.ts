@@ -286,7 +286,15 @@ interface GeminiAttemptConfig {
   label: string;
   model: string;
   useSchema: boolean;
+  maxOutputTokens: number;
   thinkingLevel?: ThinkingLevel;
+}
+
+function isTransientCapacityError(err: unknown): boolean {
+  const msg = err instanceof Error ? err.message : String(err);
+  return /\b503\b|\b429\b|UNAVAILABLE|high demand|RESOURCE_EXHAUSTED|overloaded|try again/i.test(
+    msg
+  );
 }
 
 async function callGeminiWithTimeout(
@@ -301,7 +309,7 @@ async function callGeminiWithTimeout(
   try {
     const config: Record<string, unknown> = {
       responseMimeType: 'application/json',
-      maxOutputTokens: MAX_OUTPUT_TOKENS,
+      maxOutputTokens: attempt.maxOutputTokens,
       temperature: 0.4,
       abortSignal: controller.signal,
     };
@@ -405,18 +413,21 @@ export async function generateDozentenStudioLessonWithAi(
       label: 'gemini-4-hydrogen (fast-json)',
       model: PRIMARY_MODEL,
       useSchema: false,
+      maxOutputTokens: MAX_OUTPUT_TOKENS,
       thinkingLevel: ThinkingLevel.LOW,
     },
     {
       label: 'gemini-3.1-flash-lite (fast-json)',
       model: FALLBACK_MODEL,
       useSchema: false,
+      maxOutputTokens: 16_384,
       thinkingLevel: ThinkingLevel.MINIMAL,
     },
     {
       label: 'gemini-4-hydrogen (schema)',
       model: PRIMARY_MODEL,
       useSchema: true,
+      maxOutputTokens: MAX_OUTPUT_TOKENS,
       thinkingLevel: ThinkingLevel.LOW,
     },
   ];
@@ -426,53 +437,72 @@ export async function generateDozentenStudioLessonWithAi(
   let lastParseReason = '';
 
   for (const attempt of attempts) {
-    try {
-      const { text: rawText, finishReason } = await callGeminiWithTimeout(apiKey, attempt, prompt);
-      if (!rawText) {
-        throw new Error(`Leere Modellantwort (finishReason=${finishReason ?? 'unknown'})`);
-      }
-
-      lastNonEmptyRawText = rawText;
-      const parseResult = parseDozentenJsonRobust(rawText);
-
-      if (parseResult.parsed) {
-        const sanitized = sanitizeDozentenLesson(parseResult.parsed, fallbackMeta);
-        if (parseResult.repaired) {
-          console.warn(
-            `[dozentenStudioAi] ${attempt.label} returned truncated/dirty JSON (finishReason=${finishReason ?? 'unknown'}), automatically repaired.`
-          );
-          if (includeExercises && sanitized.exercises.length < exerciseCount) {
-            sanitized.fallbackNotice =
-              'Hinweis: Die sehr umfangreiche KI-Antwort wurde automatisch bereinigt und vollständig lesbar aufbereitet.';
-          }
+    const maxTries = 2;
+    for (let tryNum = 1; tryNum <= maxTries; tryNum += 1) {
+      try {
+        const { text: rawText, finishReason } = await callGeminiWithTimeout(apiKey, attempt, prompt);
+        if (!rawText) {
+          throw new Error(`Leere Modellantwort (finishReason=${finishReason ?? 'unknown'})`);
         }
-        return sanitized;
-      }
 
-      lastParseReason = parseResult.errorReason || 'Ungültiges JSON';
-      console.error(
-        `[dozentenStudioAi] ${attempt.label} JSON parse failed: ${lastParseReason} | finishReason=${finishReason ?? 'unknown'} | length=${rawText.length} | preview=${rawText.slice(0, 220)}`
-      );
-      lastError = new Error(lastParseReason);
-    } catch (err) {
-      lastError = err;
-      const msg = err instanceof Error ? err.message : String(err);
-      console.error(`[dozentenStudioAi] ${attempt.label} failed: ${msg.slice(0, 240)}`);
+        lastNonEmptyRawText = rawText;
+        const parseResult = parseDozentenJsonRobust(rawText);
+
+        if (parseResult.parsed) {
+          const sanitized = sanitizeDozentenLesson(parseResult.parsed, fallbackMeta);
+          if (parseResult.repaired) {
+            console.warn(
+              `[dozentenStudioAi] ${attempt.label} returned truncated/dirty JSON (finishReason=${finishReason ?? 'unknown'}), automatically repaired.`
+            );
+            if (includeExercises && sanitized.exercises.length < exerciseCount) {
+              sanitized.fallbackNotice =
+                'Hinweis: Die sehr umfangreiche KI-Antwort wurde automatisch bereinigt und vollständig lesbar aufbereitet.';
+            }
+          }
+          return sanitized;
+        }
+
+        lastParseReason = parseResult.errorReason || 'Ungültiges JSON';
+        console.warn(
+          `[dozentenStudioAi] ${attempt.label} JSON parse failed: ${lastParseReason} | finishReason=${finishReason ?? 'unknown'} | length=${rawText.length}`
+        );
+        lastError = new Error(lastParseReason);
+        break; // Switch to next attempt config rather than retrying identical non-JSON
+      } catch (err) {
+        lastError = err;
+        const msg = err instanceof Error ? err.message : String(err);
+        const transient = isTransientCapacityError(err);
+        console.warn(
+          `[dozentenStudioAi] ${attempt.label} try ${tryNum}/${maxTries} failed: ${msg.slice(0, 180)}`
+        );
+        if (transient && tryNum < maxTries) {
+          await new Promise((resolve) => setTimeout(resolve, 1_600 * tryNum));
+          continue;
+        }
+        break;
+      }
     }
   }
 
   // If Gemini did return readable text that could not be parsed into strict JSON,
   // deliver it cleanly as a readable fallback lesson instead of an empty error!
   if (lastNonEmptyRawText.trim().length >= 40) {
-    console.error(
+    console.warn(
       `[dozentenStudioAi] Delivering readable text fallback after JSON parse failure: ${lastParseReason}`
     );
     return buildReadableFallbackLesson(lastNonEmptyRawText, fallbackMeta);
   }
 
+  if (isTransientCapacityError(lastError)) {
+    throw new AssistantApiError(
+      503,
+      'Der KI-Dienst ist momentan kurzfristig stark ausgelastet. Bitte versuche es in wenigen Sekunden erneut.'
+    );
+  }
+
   const finalMsg = lastError instanceof Error ? lastError.message : String(lastError);
   throw new AssistantApiError(
     502,
-    `Die Lektion konnte gerade nicht generiert werden. Bitte versuche es erneut (${finalMsg.slice(0, 120)}).`
+    `Die Lektion konnte gerade nicht generiert werden. Bitte versuche es erneut (${finalMsg.slice(0, 100)}).`
   );
 }
