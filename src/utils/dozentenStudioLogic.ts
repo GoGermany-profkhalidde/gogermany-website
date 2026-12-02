@@ -8,6 +8,7 @@ import type {
   DozentenExerciseType,
   DozentenLessonPart,
   DozentenLevel,
+  DozentenPrintMode,
   DozentenSheetCount,
   DozentenSpecialCase,
   DozentenStudioLesson,
@@ -1192,13 +1193,14 @@ const GERMAN_FLAG_SVG = `<svg class="gg-flag" viewBox="0 0 36 24" width="28" hei
 
 /**
  * Generates clean, XSS-safe, official GoGermany A4 print HTML for:
- * - 'student': Official GoGermany A4 Schüler-Arbeitsblätter (1 page per 25-item sheet, STRICTLY WITHOUT solutions!)
- * - 'solutions': Separates kompaktes GoGermany Lösungsblatt für den Lehrer (01–100 grouped by sheet)
- * - 'complete': Schüler-Arbeitsblätter + separates Lösungsblatt mit Seitenumbruch (`break-before: page`)
+ * - 'complete': Komplettes Paket (Teil 1 Lektion + alle Übungsblätter 1–4 + Lösungsblatt)
+ * - 'student': Schüler-Material (Teil 1 Lektion + alle Übungsblätter 1–4, STRICTLY WITHOUT Lösungsblatt!)
+ * - 'worksheets': Nur Übungsblätter (Blatt 1–4, OHNE Teil 1 Lektion und OHNE Lösungsblatt!)
+ * - 'solutions': Nur Lösungsblatt (Kompakter Lösungsschlüssel 01–100 für Dozenten)
  */
 export function buildDozentenA4PrintHtml(
   lesson: DozentenStudioLesson,
-  mode: 'student' | 'solutions' | 'complete'
+  mode: DozentenPrintMode
 ): string {
   const supportDir = lesson.supportLang === 'ar' ? 'rtl' : 'ltr';
   const sheets = resolveDozentenWorksheetSheets(lesson);
@@ -1509,11 +1511,13 @@ export function buildDozentenA4PrintHtml(
   `;
 
   let pagesHtml = '';
-  const includeStudentPages = mode === 'student' || mode === 'complete';
+  const includeLessonPages = mode === 'student' || mode === 'complete';
+  const includeWorksheetPages =
+    mode === 'student' || mode === 'complete' || mode === 'worksheets';
   const includeSolutionPage = mode === 'solutions' || mode === 'complete';
 
   // 1. Optional Teil 1 (Grammatik-Lektion)
-  if (includeStudentPages && lesson.includeLesson && lesson.lessonPart) {
+  if (includeLessonPages && lesson.includeLesson && lesson.lessonPart) {
     const lp = lesson.lessonPart;
     const isLast = !lesson.includeExercises && !includeSolutionPage;
     let lessonBody = '';
@@ -1687,7 +1691,7 @@ export function buildDozentenA4PrintHtml(
   }
 
   // 2. Official GoGermany A4 Exercise Sheets (each sheet = 1 dedicated A4 page)
-  if (includeStudentPages && lesson.includeExercises) {
+  if (includeWorksheetPages && lesson.includeExercises) {
     if (hasLegacyTables) {
       // Legacy saved table-based worksheets preserved cleanly inside official GoGermany A4 frame
       const isLast = !includeSolutionPage;
@@ -1822,7 +1826,7 @@ export function buildDozentenA4PrintHtml(
 
   // Raw fallback text (when AI returned non-JSON prose)
   if (
-    includeStudentPages &&
+    includeLessonPages &&
     lesson.rawFallbackText &&
     (!lesson.lessonPart ||
       (lesson.lessonPart.rules.length === 0 &&
@@ -1902,13 +1906,20 @@ export function buildDozentenA4PrintHtml(
     pagesHtml += `<section class="gg-solutions-page${hasBreakBefore ? ' with-break-before' : ''}">${solHtml}</section>`;
   }
 
+  const titleSuffix =
+    mode === 'solutions'
+      ? 'Lösungsblatt'
+      : mode === 'worksheets'
+        ? 'GoGermany Übungsblätter'
+        : mode === 'complete'
+          ? 'Komplettes Unterrichtspaket'
+          : 'Schüler-Material';
+
   return `<!DOCTYPE html>
 <html lang="de">
 <head>
   <meta charset="utf-8" />
-  <title>${escapeHtmlStrict(lesson.title)} — ${
-    mode === 'solutions' ? 'Lösungsblatt' : 'GoGermany Arbeitsblatt'
-  }</title>
+  <title>${escapeHtmlStrict(lesson.title)} — ${titleSuffix}</title>
   <style>${css}</style>
 </head>
 <body>
@@ -1916,4 +1927,278 @@ export function buildDozentenA4PrintHtml(
 </body>
 </html>`;
 }
+
+/**
+ * Parses a teacher-edited wordBank text line (separated by `·`, `,`, `;`, or newline)
+ * into a clean deduplicated array preserving intentional order or frequency counts like `dürfen (4×)`.
+ */
+export function parseWordBankInput(raw: string): string[] {
+  const parts = String(raw ?? '')
+    .split(/[·,;\n|]+/)
+    .map((item) => item.trim().slice(0, 60))
+    .filter((item) => item.length > 0);
+  return Array.from(new Set(parts)).slice(0, 24);
+}
+
+/**
+ * Rebuilds flat `lesson.exercises` from canonical `sheets` so interactive mode,
+ * Firestore persistence, and legacy blocks stay 100% synchronized after any live edit.
+ */
+function syncExercisesFromSheets(
+  sheets: DozentenWorksheetSheet[]
+): DozentenExerciseItem[] {
+  const partMap: Array<'A' | 'B' | 'C' | 'D'> = ['A', 'B', 'C', 'D'];
+  const items: DozentenExerciseItem[] = [];
+  let globalNum = 1;
+
+  sheets.forEach((sheet, sIdx) => {
+    sheet.questions.forEach((q, qIdx) => {
+      const parsedNum = Number.parseInt(q.num, 10);
+      const num = Number.isFinite(parsedNum) && parsedNum > 0 ? parsedNum : globalNum;
+      items.push({
+        number: num,
+        type: 'lueckentext',
+        typeLabel: getExerciseTypeLabel('lueckentext'),
+        instruction: sheet.instruction,
+        prompt: q.text,
+        answer: q.answer,
+        explanation: q.explanation || '',
+        blockNumber: sheet.sheetNumber,
+        blockPart: partMap[sIdx % 4],
+        blockLayout:
+          sheet.wordBank.length > 0
+            ? 'wordbank'
+            : countFillGaps(q.text) >= 2
+              ? 'lueckentext-double-gap'
+              : 'lueckentext-context',
+        blockTitle: sheet.title,
+        blockInstruction: sheet.instruction,
+        ...(qIdx === 0 && sheet.wordBank.length > 0 ? { blockWordBank: sheet.wordBank } : {}),
+        itemNumberInBlock: qIdx + 1,
+      });
+      globalNum += 1;
+    });
+  });
+
+  return items;
+}
+
+/**
+ * Immutable live-editor updater for lesson title, topic, subtopic, or Teil 1 intro/merksätze.
+ */
+export function updateLessonHeaderAndIntro(
+  lesson: DozentenStudioLesson,
+  patch: {
+    title?: string;
+    topic?: string;
+    subtopic?: string;
+    introDe?: string;
+    introSupport?: string;
+    merksaetze?: string[];
+  }
+): DozentenStudioLesson {
+  const nowIso = new Date().toISOString();
+  const nextLessonPart = lesson.lessonPart
+    ? {
+        ...lesson.lessonPart,
+        ...(patch.introDe !== undefined ? { introDe: patch.introDe.slice(0, 1400) } : {}),
+        ...(patch.introSupport !== undefined
+          ? { introSupport: patch.introSupport.slice(0, 1000) || undefined }
+          : {}),
+        ...(patch.merksaetze !== undefined
+          ? { merksaetze: patch.merksaetze.map((m) => m.trim().slice(0, 320)).filter(Boolean) }
+          : {}),
+      }
+    : lesson.lessonPart;
+
+  return {
+    ...lesson,
+    ...(patch.title !== undefined ? { title: patch.title.slice(0, 180) } : {}),
+    ...(patch.topic !== undefined ? { topic: patch.topic.slice(0, 220) } : {}),
+    ...(patch.subtopic !== undefined ? { subtopic: patch.subtopic.slice(0, 140) || undefined } : {}),
+    lessonPart: nextLessonPart,
+    updatedAt: nowIso,
+  };
+}
+
+/**
+ * Immutable live-editor updater for a worksheet sheet's header metadata (title, subtopic, instruction, wordBank).
+ */
+export function updateLessonSheetMeta(
+  lesson: DozentenStudioLesson,
+  sheetNumber: number,
+  patch: {
+    title?: string;
+    subtopic?: string;
+    instruction?: string;
+    wordBank?: string[];
+  }
+): DozentenStudioLesson {
+  const baseSheets = resolveDozentenWorksheetSheets(lesson);
+  if (baseSheets.length === 0) return lesson;
+
+  const nextSheets = baseSheets.map((sheet) => {
+    if (sheet.sheetNumber !== sheetNumber) return sheet;
+    return {
+      ...sheet,
+      ...(patch.title !== undefined ? { title: patch.title.slice(0, 180) } : {}),
+      ...(patch.subtopic !== undefined ? { subtopic: patch.subtopic.slice(0, 120) } : {}),
+      ...(patch.instruction !== undefined ? { instruction: patch.instruction.slice(0, 280) } : {}),
+      ...(patch.wordBank !== undefined ? { wordBank: patch.wordBank.slice(0, 24) } : {}),
+    };
+  });
+
+  return {
+    ...lesson,
+    sheets: nextSheets,
+    exercises: syncExercisesFromSheets(nextSheets),
+    updatedAt: new Date().toISOString(),
+  };
+}
+
+/**
+ * Immutable live-editor updater for an individual worksheet question (text, answer, explanation).
+ */
+export function updateLessonSheetQuestion(
+  lesson: DozentenStudioLesson,
+  sheetNumber: number,
+  questionNum: string,
+  patch: {
+    text?: string;
+    answer?: string;
+    explanation?: string;
+  }
+): DozentenStudioLesson {
+  const baseSheets = resolveDozentenWorksheetSheets(lesson);
+  if (baseSheets.length === 0) return lesson;
+
+  const nextSheets = baseSheets.map((sheet) => {
+    if (sheet.sheetNumber !== sheetNumber) return sheet;
+    return {
+      ...sheet,
+      questions: sheet.questions.map((q) => {
+        if (q.num !== questionNum) return q;
+        return {
+          ...q,
+          ...(patch.text !== undefined
+            ? { text: normalizeGapUnderscores(patch.text).slice(0, 560) }
+            : {}),
+          ...(patch.answer !== undefined ? { answer: patch.answer.slice(0, 460) } : {}),
+          ...(patch.explanation !== undefined
+            ? { explanation: patch.explanation.slice(0, 460) || undefined }
+            : {}),
+        };
+      }),
+    };
+  });
+
+  const nextExercises = syncExercisesFromSheets(nextSheets);
+  return {
+    ...lesson,
+    sheets: nextSheets,
+    exercises: nextExercises,
+    exerciseCount: nextExercises.length,
+    updatedAt: new Date().toISOString(),
+  };
+}
+
+export interface DozentenBackupEnvelope {
+  app: 'GoGermany Dozent-Studio';
+  version: 1;
+  exportedAt: string;
+  count: number;
+  lessons: DozentenStudioLesson[];
+}
+
+/**
+ * Serializes saved Dozent-Studio courses into a portable JSON backup string.
+ */
+export function serializeDozentenBackupJson(lessons: DozentenStudioLesson[]): string {
+  const envelope: DozentenBackupEnvelope = {
+    app: 'GoGermany Dozent-Studio',
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    count: lessons.length,
+    lessons,
+  };
+  return JSON.stringify(envelope, null, 2);
+}
+
+/**
+ * Parses and sanitizes a JSON backup string (supports backup envelope `{ lessons: [...] }`,
+ * an array of lessons `[...]`, or a single lesson object `{ topic/title, ... }`).
+ */
+export function parseDozentenBackupJson(rawText: string): DozentenStudioLesson[] {
+  const trimmed = String(rawText ?? '').trim();
+  if (!trimmed) {
+    throw new Error('Die ausgewählte JSON-Datei ist leer.');
+  }
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(trimmed);
+  } catch {
+    throw new Error('Die ausgewählte Datei enthält kein gültiges JSON-Format.');
+  }
+
+  let candidates: unknown[] = [];
+  if (Array.isArray(parsed)) {
+    candidates = parsed;
+  } else if (parsed && typeof parsed === 'object') {
+    const obj = parsed as Record<string, unknown>;
+    if (Array.isArray(obj.lessons)) {
+      candidates = obj.lessons;
+    } else if (
+      typeof obj.topic === 'string' ||
+      typeof obj.title === 'string' ||
+      Array.isArray(obj.sheets) ||
+      Array.isArray(obj.exercises)
+    ) {
+      candidates = [obj];
+    }
+  }
+
+  const sanitized: DozentenStudioLesson[] = [];
+  for (const item of candidates.slice(0, 80)) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
+    const rec = item as Record<string, unknown>;
+    const topic =
+      typeof rec.topic === 'string' && rec.topic.trim()
+        ? rec.topic.trim()
+        : typeof rec.title === 'string' && rec.title.trim()
+          ? rec.title.trim()
+          : '';
+    if (!topic) continue;
+
+    const categoryLabel =
+      typeof rec.categoryLabel === 'string' && rec.categoryLabel.trim()
+        ? rec.categoryLabel.trim()
+        : 'Importierter Kurs';
+    const level = normalizeDozentenLevel(rec.level);
+    const supportLang = normalizeDozentenSupportLang(rec.supportLang);
+    const exerciseTypes = normalizeDozentenExerciseTypes(rec.exerciseTypes);
+
+    sanitized.push(
+      sanitizeDozentenLesson(rec, {
+        id: typeof rec.id === 'string' ? rec.id : undefined,
+        topic,
+        categoryLabel,
+        level,
+        supportLang,
+        includeLesson: rec.includeLesson !== false,
+        includeExercises: rec.includeExercises !== false,
+        includeSolutions: rec.includeSolutions !== false,
+        exerciseCount: normalizeDozentenExerciseCount(rec.exerciseCount),
+        exerciseTypes,
+      })
+    );
+  }
+
+  if (sanitized.length === 0) {
+    throw new Error('In der JSON-Datei wurden keine gültigen GoGermany-Kurse gefunden.');
+  }
+
+  return sanitized;
+}
+
 

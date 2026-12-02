@@ -86,10 +86,13 @@ export interface AdjPrepEntry {
   level: DozentenLevel;
 }
 
+export type DozentenPrintMode = 'complete' | 'student' | 'worksheets' | 'solutions';
+
 export interface DozentenGenerateRequest {
   topic: string;
   categoryLabel: string;
   level: DozentenLevel;
+  focusTense?: string;
   supportLang: DozentenSupportLang;
   includeLesson: boolean;
   includeExercises: boolean;

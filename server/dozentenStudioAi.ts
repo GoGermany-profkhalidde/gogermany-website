@@ -46,6 +46,7 @@ interface NormalizedPromptInput {
   topic: string;
   categoryLabel: string;
   level: string;
+  focusTense: string;
   supportLang: 'de' | 'ar' | 'fr';
   includeLesson: boolean;
   includeExercises: boolean;
@@ -145,6 +146,10 @@ function getSupportInstruction(supportLang: 'de' | 'ar' | 'fr'): string {
 }
 
 function buildLessonPartPrompt(req: NormalizedPromptInput): string {
+  const focusBlock =
+    req.focusTense && req.focusTense !== 'Alle Formen (Standard)'
+      ? `\nSCHWERPUNKT / ZEITFORM: ${req.focusTense} (richte Tabellen, Beispiele und Analysen gezielt auf diesen Schwerpunkt aus!)`
+      : '';
   const listFocusBlock =
     req.selectedListItems.length > 0
       ? `\nWICHTIGE VORGABE AUS DER VERB-/STRUKTURLISTE (unbedingt gezielt in Tabellen & Einzelanalyse einbauen):\n- ${req.selectedListItems.join('\n- ')}\n`
@@ -153,11 +158,11 @@ function buildLessonPartPrompt(req: NormalizedPromptInput): string {
     ? `\nZUSÄTZLICHE DOZENTEN-HINWEISE VON PROF. KHALID:\n${req.customNotes}\n`
     : '';
 
-  return `Du bist ein DaF-Grammatikautor und erstellst für das Dozent-Studio von GoGermany (gogermany.eu) den hochstrukturierten GRAMMATIK-TEIL (Teil 1) im Stil von mein-deutschbuch.de.
+  return `Du bist ein DaF-Grammatikautor und erstellst für das Dozent-Studio von GoGermany (gogermany.eu) eine EXTREM DETAILLIERTE GRAMMATIK-LEKTION (Teil 1 – Grammatik-Handbuch) im Stil von mein-deutschbuch.de.
 
 THEMA: ${req.topic}
 KATEGORIE: ${req.categoryLabel}
-NIVEAU: ${req.level}
+NIVEAU: ${req.level}${focusBlock}
 ${getSupportInstruction(req.supportLang)}${listFocusBlock}${customNotesBlock}
 
 STRENGE REGELN:
@@ -172,14 +177,14 @@ STRENGE REGELN:
     "learningGoals": ["3–4 präzise Lernziele für Niveau ${req.level}"],
     "tables": [
       {
-        "title": "Satzbau-Tabelle: ...",
-        "headers": ["Position 1", "Finites Verb (Pos. 2)", "Mittelfeld", "Satzende (Infinitiv / Partizip)"],
-        "rows": [["4 bis 6 realistische Beispielsätze als 4-spaltige Zeilen"]]
+        "title": "Satzbau-Tabelle: Exakte Wortstellung",
+        "headers": ["Position 1", "Verb 1 (Position 2)", "Mittelfeld", "Satzende (Verb 2 / Infinitiv / Partizip)"],
+        "rows": [["4 bis 5 klare, alltagsnahe Beispielsätze als 4-spaltige Zeilen"]]
       },
       {
         "title": "Formen- & Konjugationstabelle",
         "headers": ["Person", "..."],
-        "rows": [["Alle Personen ich, du, er/sie/es, wir, ihr, sie/Sie — ggf. weitere Tabelle für Präteritum / Konjunktiv II"]]
+        "rows": [["Vollständige Übersicht aller Personen (ich, du, er/sie/es, wir, ihr, sie/Sie) bzw. aller Kasus/Endungen — ggf. mit zusätzlicher Tabelle für Präteritum / Konjunktiv II"]]
       }
     ],
     "detailedSections": [
@@ -189,12 +194,13 @@ STRENGE REGELN:
         "summarySupport": "",
         "usages": [
           {
-            "meaningTitle": "Konkrete Bedeutung (z. B. Erlaubnis erteilen, Verbot aussprechen, Fähigkeit, Möglichkeit, Notwendigkeit, Auftrag weitergeben, Gerücht, subjektive Vermutung)",
+            "meaningTitle": "Konkrete Bedeutung / Funktion (z. B. Erlaubnis erteilen, Verbot aussprechen, Fähigkeit, Möglichkeit, Notwendigkeit, Auftrag weitergeben, Gerücht, subjektive Vermutung)",
             "meaningSupport": "",
             "examples": [
               {"sentence": "Authentischer Beispielsatz 1 mit [[Hervorhebung]]", "contextNote": "kurze Erklärung für Klammer ( ... )", "translationSupport": ""},
               {"sentence": "Authentischer Beispielsatz 2 mit [[Hervorhebung]]", "contextNote": "kurze Erklärung für Klammer ( ... )", "translationSupport": ""},
-              {"sentence": "Authentischer Beispielsatz 3 mit [[Hervorhebung]]", "contextNote": "kurze Erklärung für Klammer ( ... )", "translationSupport": ""}
+              {"sentence": "Authentischer Beispielsatz 3 mit [[Hervorhebung]]", "contextNote": "kurze Erklärung für Klammer ( ... )", "translationSupport": ""},
+              {"sentence": "Authentischer Beispielsatz 4 mit [[Hervorhebung]]", "contextNote": "kurze Erklärung für Klammer ( ... )", "translationSupport": ""}
             ]
           }
         ]
@@ -202,10 +208,10 @@ STRENGE REGELN:
     ],
     "specialCases": [
       {
-        "title": "Sonderfall / Ausnahme (z. B. Vollverb-Gebrauch, nicht müssen vs. nicht dürfen, Doppelinfinitiv im Perfekt)",
-        "explanationDe": "Klare Erklärung mit [[Hervorhebung]]",
+        "title": "Sonderfall, Verneinung oder Kontrastpaar (z. B. nicht müssen vs. nicht dürfen, wenn vs. als, stehen vs. stellen, Vollverb-Gebrauch, Doppelinfinitiv)",
+        "explanationDe": "Klare Erklärung mit [[Hervorhebung]] und eindeutiger Abgrenzung",
         "explanationSupport": "",
-        "examples": ["Beispielsatz 1", "Beispielsatz 2"]
+        "examples": ["Beispielsatz 1 (kurze Erklärung)", "Beispielsatz 2 (kurze Erklärung)", "Beispielsatz 3 (kurze Erklärung)"]
       }
     ],
     "rules": [
@@ -213,7 +219,7 @@ STRENGE REGELN:
     ],
     "merksaetze": ["4–5 prägnante Merksätze"],
     "typicalMistakes": [
-      {"wrong": "falscher Satz", "correct": "richtiger Satz", "tipDe": "kurze Erklärung", "tipSupport": ""}
+      {"wrong": "typischer Lernenden-Fehler", "correct": "korrekter Satz", "tipDe": "klare Begründung / Kontrastregel", "tipSupport": ""}
     ],
     "examples": [
       {"german": "Kontrast- oder Prüfungsbeispiel mit [[Hervorhebung]]", "translationSupport": "", "grammarNote": "kurzer Hinweis"}
@@ -222,9 +228,10 @@ STRENGE REGELN:
 }
 
 WICHTIGE INHALTS-QUALITÄT:
-- Tabelle 1 MUSS exakt die 4 Spalten ["Position 1", "Finites Verb (Pos. 2)", "Mittelfeld", "Satzende (Infinitiv / Partizip)"] enthalten.
-- "detailedSections": Behandle JEDES Unterthema bzw. JEDES einzelne Verb in einem eigenen Abschnitt; schreibe zu JEDER Bedeutung MINDESTENS 3 authentische Beispielsätze mit prägnanter "contextNote".
-- "specialCases": 2 bis 4 zentrale Sonderfälle & Ausnahmen mit Beispielen.
+- Tabelle 1 MUSS exakt die 4 Spalten ["Position 1", "Verb 1 (Position 2)", "Mittelfeld", "Satzende (Verb 2 / Infinitiv / Partizip)"] mit 4–5 klaren Beispielsätzen enthalten.
+- Tabelle 2 MUSS eine vollständige Formen-/Konjugations-/Deklinationstabelle mit allen Personen bzw. Fällen liefern.
+- "detailedSections": Tiefgehende Einzelanalyse aller Bedeutungen & Regeln; schreibe zu JEDER Bedeutung 3–4 authentische Beispielsätze mit prägnanter "contextNote" in Klammern.
+- "specialCases": 2 bis 4 zentrale Sonderfälle, Verneinungen & Kontrastpaare mit jeweils 3 klaren Beispielen.
 
 Gib ausschließlich gültiges JSON ohne Markdown-Codeblöcke und ohne Zusatztext zurück.`;
 }
@@ -233,6 +240,10 @@ function buildSingleSheetPrompt(
   req: NormalizedPromptInput,
   sheet: SheetPlanItem
 ): string {
+  const focusBlock =
+    req.focusTense && req.focusTense !== 'Alle Formen (Standard)'
+      ? `\nSCHWERPUNKT / ZEITFORM: ${req.focusTense} (halte alle 25 Sätze konsistent an diesem Schwerpunkt aus!)`
+      : '';
   const listFocusBlock =
     req.selectedListItems.length > 0
       ? `\nVERWENDE GEZIELT DIESE VERBEN / STRUKTUREN AUS DER LISTE:\n- ${req.selectedListItems.slice(0, 20).join('\n- ')}\n`
@@ -249,7 +260,7 @@ Erstelle Blatt ${sheet.sheetNumber} von ${sheet.totalSheets} als reines, druckfe
 
 THEMA: ${req.topic}
 KATEGORIE: ${req.categoryLabel}
-NIVEAU: ${req.level}
+NIVEAU: ${req.level}${focusBlock}
 BLATT: Blatt ${sheet.sheetNumber} von ${sheet.totalSheets} (${sheet.rangeLabel})
 DIDAKTISCHER FOKUS: ${sheet.didacticBrief}${listFocusBlock}${customNotesBlock}
 
@@ -411,8 +422,12 @@ async function runJsonTaskWithFallback(
 }
 
 function buildCompactLessonFallbackPrompt(req: NormalizedPromptInput): string {
+  const focusHint =
+    req.focusTense && req.focusTense !== 'Alle Formen (Standard)'
+      ? ` | Schwerpunkt: ${req.focusTense}`
+      : '';
   return `Du bist ein DaF-Grammatikautor für GoGermany (gogermany.eu). Erstelle Teil 1 (Grammatik im Stil von mein-deutschbuch.de) kompakt aber vollständig als reines JSON ohne Markdown.
-Thema: ${req.topic} | Kategorie: ${req.categoryLabel} | Niveau: ${req.level}
+Thema: ${req.topic} | Kategorie: ${req.categoryLabel} | Niveau: ${req.level}${focusHint}
 ${getSupportInstruction(req.supportLang)}
 JSON-Struktur:
 {
@@ -422,7 +437,7 @@ JSON-Struktur:
     "introSupport": "",
     "learningGoals": ["3 Lernziele"],
     "tables": [
-      {"title": "Satzbau-Tabelle", "headers": ["Position 1", "Finites Verb (Pos. 2)", "Mittelfeld", "Satzende (Infinitiv / Partizip)"], "rows": [["4 Beispielzeilen"]]},
+      {"title": "Satzbau-Tabelle", "headers": ["Position 1", "Verb 1 (Position 2)", "Mittelfeld", "Satzende (Verb 2 / Infinitiv / Partizip)"], "rows": [["4 Beispielzeilen"]]},
       {"title": "Formen- & Konjugationstabelle", "headers": ["Person", "..."], "rows": [["alle Personen"]]}
     ],
     "detailedSections": [
@@ -478,6 +493,10 @@ export async function generateDozentenStudioLessonWithAi(
   const exerciseMode: 'mixed' | 'selected' =
     rawInput.exerciseMode === 'selected' ? 'selected' : 'mixed';
   const exerciseTypes = normalizeDozentenExerciseTypes(rawInput.exerciseTypes);
+  const focusTense =
+    typeof rawInput.focusTense === 'string' && rawInput.focusTense.trim()
+      ? rawInput.focusTense.trim().slice(0, 120)
+      : 'Alle Formen (Standard)';
   const customNotes =
     typeof rawInput.customNotes === 'string' ? rawInput.customNotes.trim().slice(0, 600) : '';
   const selectedListItems = Array.isArray(rawInput.selectedListItems)
@@ -491,6 +510,7 @@ export async function generateDozentenStudioLessonWithAi(
     topic,
     categoryLabel,
     level,
+    focusTense,
     supportLang,
     includeLesson,
     includeExercises,
@@ -700,10 +720,13 @@ export async function generateDozentenStudioLessonWithAi(
   }
 
   if (lessonPartRaw || assembledSheets.length > 0) {
+    const customFocusSubtopic =
+      focusTense && focusTense !== 'Alle Formen (Standard)' ? focusTense : undefined;
     const firstSubtopic =
-      typeof assembledSheets[0]?.subtopic === 'string'
+      customFocusSubtopic ||
+      (typeof assembledSheets[0]?.subtopic === 'string'
         ? (assembledSheets[0].subtopic as string)
-        : undefined;
+        : undefined);
 
     const mergedRaw: Record<string, unknown> = {
       topic,

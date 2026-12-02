@@ -36,6 +36,18 @@ export const DOZENTEN_EXERCISE_COUNTS: readonly DozentenExerciseCount[] = [
   100,
 ] as const;
 
+export const DOZENTEN_FOCUS_TENSE_PRESETS: readonly string[] = [
+  'Alle Formen (Standard)',
+  'Nur Präsens',
+  'Präsens & Präteritum',
+  'Perfekt & Präteritum',
+  'Konjunktiv II (Höflichkeit & Irrealis)',
+  'Passiv (Vorgangs- & Zustandspassiv)',
+  'Nebensätze & Satzbau',
+  'Verneinung & Fragesätze',
+  'Prüfungstraining & Kontext',
+] as const;
+
 export const DOZENTEN_EXERCISE_TYPE_META: ReadonlyArray<{
   id: DozentenExerciseType;
   label: string;

@@ -30,11 +30,17 @@ import {
   normalizeDozentenSheetCount,
   normalizeDozentenSupportLang,
   normalizeGapUnderscores,
+  parseDozentenBackupJson,
   parseDozentenJsonRobust,
   parseHighlightedTokens,
+  parseWordBankInput,
   resolveDozentenWorksheetSheets,
   sanitizeDozentenLesson,
+  serializeDozentenBackupJson,
   splitBlankSegments,
+  updateLessonHeaderAndIntro,
+  updateLessonSheetMeta,
+  updateLessonSheetQuestion,
 } from './dozentenStudioLogic';
 import { computeSheetPlan } from '../../server/dozentenStudioAi';
 
@@ -918,6 +924,236 @@ test('official GoGermany A4 sheets format (1–4 sheets × 25 tasks = 01–100) 
   assert.ok(completeHtml.includes('GoGermany Lösungsblatt'));
   assert.ok(completeHtml.includes('ANTW_100'));
 });
+
+test('all 4 print modes (complete, student, worksheets, solutions) strictly separate Teil 1, Worksheets, and Lösungsblatt', () => {
+  const lesson = sanitizeDozentenLesson(
+    {
+      topic: 'Modalverben',
+      level: 'A2',
+      subtopic: 'Präsens & Präteritum',
+      title: 'Modalverben – Niveau A2',
+      lessonPart: {
+        introDe: 'EINZIGARTIGER_LEKTIONSTEXT_TEIL_1',
+        learningGoals: ['Modalverben im Präsens und Präteritum nutzen'],
+        tables: [
+          {
+            title: 'Satzbau-Tabelle: Exakte Wortstellung',
+            headers: [
+              'Position 1',
+              'Verb 1 (Position 2)',
+              'Mittelfeld',
+              'Satzende (Verb 2 / Infinitiv / Partizip)',
+            ],
+            rows: [['Ich', 'muss', 'heute pünktlich', 'kommen.']],
+          },
+        ],
+        rules: [],
+        merksaetze: ['Infinitiv immer am Satzende.'],
+        typicalMistakes: [],
+        examples: [],
+      },
+      sheets: [
+        {
+          sheetNumber: 1,
+          totalSheets: 1,
+          subtopic: 'Präsens & Präteritum',
+          title: 'Übung 1: Modalverben einsetzen',
+          rangeLabel: 'Aufgaben 01 – 25',
+          instruction: 'Ergänzen Sie die passenden Modalverben.',
+          wordBank: ['dürfen (5×)', 'können (5×)'],
+          questions: [
+            {
+              num: '01',
+              text: 'Im Lesesaal ______________ man nicht laut sprechen.',
+              answer: 'GEHEIME_ANTWORT_01',
+            },
+          ],
+        },
+      ],
+    },
+    {
+      topic: 'Modalverben',
+      categoryLabel: 'Grammatik · Verben',
+      level: 'A2',
+      supportLang: 'de',
+      includeLesson: true,
+      includeExercises: true,
+      includeSolutions: true,
+      exerciseCount: 25,
+      exerciseTypes: ['lueckentext'],
+    }
+  );
+
+  const completeHtml = buildDozentenA4PrintHtml(lesson, 'complete');
+  const studentHtml = buildDozentenA4PrintHtml(lesson, 'student');
+  const worksheetsHtml = buildDozentenA4PrintHtml(lesson, 'worksheets');
+  const solutionsHtml = buildDozentenA4PrintHtml(lesson, 'solutions');
+
+  // 1. Komplettes Paket: Lektion + Übungsblätter + Lösungsblatt
+  assert.ok(completeHtml.includes('EINZIGARTIGER_LEKTIONSTEXT_TEIL_1'));
+  assert.ok(completeHtml.includes('Übung 1: Modalverben einsetzen'));
+  assert.ok(completeHtml.includes('GEHEIME_ANTWORT_01'));
+
+  // 2. Schüler-Material: Lektion + Übungsblätter, OHNE Lösungsblatt
+  assert.ok(studentHtml.includes('EINZIGARTIGER_LEKTIONSTEXT_TEIL_1'));
+  assert.ok(studentHtml.includes('Übung 1: Modalverben einsetzen'));
+  assert.ok(!studentHtml.includes('GEHEIME_ANTWORT_01'));
+  assert.ok(!studentHtml.includes('GoGermany Lösungsblatt'));
+
+  // 3. Nur Übungsblätter: NUR Blatt 1–4, OHNE Teil 1 Lektion UND OHNE Lösungsblatt
+  assert.ok(!worksheetsHtml.includes('EINZIGARTIGER_LEKTIONSTEXT_TEIL_1'));
+  assert.ok(!worksheetsHtml.includes('Teil 1: Strukturierte Erklärung'));
+  assert.ok(worksheetsHtml.includes('Übung 1: Modalverben einsetzen'));
+  assert.ok(worksheetsHtml.includes('class="gg-a4-sheet last-page"'));
+  assert.ok(!worksheetsHtml.includes('GEHEIME_ANTWORT_01'));
+  assert.ok(!worksheetsHtml.includes('GoGermany Lösungsblatt'));
+
+  // 4. Nur Lösungsblatt: NUR Lösungsschlüssel
+  assert.ok(!solutionsHtml.includes('EINZIGARTIGER_LEKTIONSTEXT_TEIL_1'));
+  assert.ok(!solutionsHtml.includes('class="gg-a4-sheet'));
+  assert.ok(solutionsHtml.includes('GoGermany Lösungsblatt'));
+  assert.ok(solutionsHtml.includes('GEHEIME_ANTWORT_01'));
+});
+
+test('Live-Editor helpers update lesson intro, wordBank, question gaps, and answers while keeping sheets & exercises synced', () => {
+  assert.deepEqual(
+    parseWordBankInput('dürfen (4×) · können (5×), müssen (5×); dürfen (4×)'),
+    ['dürfen (4×)', 'können (5×)', 'müssen (5×)']
+  );
+
+  const initial = sanitizeDozentenLesson(
+    {
+      topic: 'Modalverben',
+      level: 'A2',
+      title: 'Modalverben A2',
+      lessonPart: {
+        introDe: 'Alte Einführung',
+        learningGoals: [],
+        rules: [],
+        tables: [],
+        merksaetze: ['Merksatz 1'],
+        typicalMistakes: [],
+        examples: [],
+      },
+      sheets: [
+        {
+          sheetNumber: 1,
+          totalSheets: 1,
+          subtopic: 'Präsens',
+          title: 'Übung 1',
+          rangeLabel: 'Aufgaben 01 – 25',
+          instruction: 'Alte Anweisung',
+          wordBank: ['dürfen (2×)'],
+          questions: [
+            { num: '01', text: 'Ich ____ heute arbeiten.', answer: 'muss' },
+            { num: '02', text: 'Du ____ hier nicht parken.', answer: 'darfst' },
+          ],
+        },
+      ],
+    },
+    {
+      topic: 'Modalverben',
+      categoryLabel: 'Grammatik · Verben',
+      level: 'A2',
+      supportLang: 'de',
+      includeLesson: true,
+      includeExercises: true,
+      includeSolutions: true,
+      exerciseCount: 25,
+      exerciseTypes: ['lueckentext'],
+    }
+  );
+
+  let edited = updateLessonHeaderAndIntro(initial, {
+    title: 'Modalverben Intensiv A2',
+    introDe: 'Neue bearbeitete Einführung.',
+    merksaetze: ['Neuer Merksatz A', 'Neuer Merksatz B'],
+  });
+  edited = updateLessonSheetMeta(edited, 1, {
+    title: 'Übung 1: Aktualisiert',
+    instruction: 'Neue gemeinsame Arbeitsanweisung.',
+    wordBank: parseWordBankInput('können (3×) · müssen (4×)'),
+  });
+  edited = updateLessonSheetQuestion(edited, 1, '01', {
+    text: 'Wir ____ morgen früh ____ .',
+    answer: 'müssen / abfahren',
+    explanation: 'Satzklammer mit Infinitiv am Ende.',
+  });
+
+  assert.equal(edited.title, 'Modalverben Intensiv A2');
+  assert.equal(edited.lessonPart?.introDe, 'Neue bearbeitete Einführung.');
+  assert.deepEqual(edited.lessonPart?.merksaetze, ['Neuer Merksatz A', 'Neuer Merksatz B']);
+  assert.equal(edited.sheets?.[0].title, 'Übung 1: Aktualisiert');
+  assert.deepEqual(edited.sheets?.[0].wordBank, ['können (3×)', 'müssen (4×)']);
+  assert.equal(edited.sheets?.[0].questions[0].text, 'Wir ______________ morgen früh ______________ .');
+  assert.equal(edited.sheets?.[0].questions[0].answer, 'müssen / abfahren');
+
+  // Exercises stay 100% synchronized for interactive mode and Firestore storage
+  assert.equal(edited.exercises[0].prompt, 'Wir ______________ morgen früh ______________ .');
+  assert.equal(edited.exercises[0].answer, 'müssen / abfahren');
+  assert.equal(edited.exercises[0].blockTitle, 'Übung 1: Aktualisiert');
+  assert.deepEqual(edited.exercises[0].blockWordBank, ['können (3×)', 'müssen (4×)']);
+
+  // Print output immediately reflects live edits
+  const wsHtml = buildDozentenA4PrintHtml(edited, 'worksheets');
+  assert.ok(wsHtml.includes('Übung 1: Aktualisiert'));
+  assert.ok(wsHtml.includes('können (3×) · müssen (4×)'));
+  assert.ok(wsHtml.includes('Neue gemeinsame Arbeitsanweisung.'));
+});
+
+test('JSON backup export & import round-trips saved courses safely and rejects malformed files', () => {
+  const sample = sanitizeDozentenLesson(
+    {
+      id: 'course_modal_01',
+      topic: 'Modalverben',
+      level: 'B1',
+      subtopic: 'Präsens & Präteritum',
+      title: 'Modalverben B1 <script>evil()</script>',
+      sheets: [
+        {
+          sheetNumber: 1,
+          totalSheets: 1,
+          subtopic: 'Präsens',
+          title: 'Übung 1',
+          rangeLabel: 'Aufgaben 01 – 25',
+          instruction: 'Ergänzen Sie.',
+          wordBank: ['müssen (1×)'],
+          questions: [{ num: '01', text: 'Ich ______________ gehen.', answer: 'muss' }],
+        },
+      ],
+    },
+    {
+      id: 'course_modal_01',
+      topic: 'Modalverben',
+      categoryLabel: 'Grammatik · Verben',
+      level: 'B1',
+      supportLang: 'de',
+      includeLesson: false,
+      includeExercises: true,
+      includeSolutions: true,
+      exerciseCount: 25,
+      exerciseTypes: ['lueckentext'],
+    }
+  );
+
+  const json = serializeDozentenBackupJson([sample]);
+  const restored = parseDozentenBackupJson(json);
+  assert.equal(restored.length, 1);
+  assert.equal(restored[0].id, 'course_modal_01');
+  assert.equal(restored[0].topic, 'Modalverben');
+  assert.equal(restored[0].subtopic, 'Präsens & Präteritum');
+  assert.equal(restored[0].sheets?.[0].questions[0].answer, 'muss');
+
+  // Single-lesson JSON import also works
+  const singleRestored = parseDozentenBackupJson(JSON.stringify(sample));
+  assert.equal(singleRestored.length, 1);
+  assert.equal(singleRestored[0].topic, 'Modalverben');
+
+  // Invalid JSON throws a clean German error
+  assert.throws(() => parseDozentenBackupJson('{broken'), /kein gültiges JSON/);
+  assert.throws(() => parseDozentenBackupJson('{"lessons": []}'), /keine gültigen GoGermany-Kurse/);
+});
+
 
 
 

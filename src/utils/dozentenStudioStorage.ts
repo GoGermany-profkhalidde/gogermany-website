@@ -10,6 +10,7 @@ import {
 import { auth, db, handleFirestoreError, OperationType } from '../firebase';
 import type {
   DozentenGenerateRequest,
+  DozentenPrintMode,
   DozentenStudioLesson,
 } from '../types/dozentenStudio';
 import {
@@ -21,8 +22,10 @@ import {
   normalizeDozentenLevel,
   normalizeDozentenSheetCount,
   normalizeDozentenSupportLang,
+  parseDozentenBackupJson,
   parseDozentenJsonRobust,
   sanitizeDozentenLesson,
+  serializeDozentenBackupJson,
   type DozentenFallbackMeta,
 } from './dozentenStudioLogic';
 import { generateCustomWorksheet, getTopicsForLevel } from './exerciseGeneratorEngine';
@@ -115,10 +118,51 @@ function saveLocalDozentenLessons(lessons: DozentenStudioLesson[]): void {
   }
 }
 
-function upsertLocalDozentenLesson(lesson: DozentenStudioLesson): void {
+export function upsertLocalDozentenLesson(lesson: DozentenStudioLesson): void {
   const existing = loadLocalDozentenLessons();
   const next = [lesson, ...existing.filter((item) => item.id !== lesson.id)];
   saveLocalDozentenLessons(next);
+}
+
+/**
+ * Triggers a safe browser download of a GoGermany Dozent-Studio JSON backup file (never uses window.open).
+ */
+export function exportDozentenBackupToFile(
+  lessons: DozentenStudioLesson[],
+  customFilename?: string
+): void {
+  if (typeof document === 'undefined' || lessons.length === 0) return;
+  const json = serializeDozentenBackupJson(lessons);
+  const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const dateStamp = new Date().toISOString().slice(0, 10);
+  const filename = customFilename || `gogermany-dozenten-studio-backup-${dateStamp}.json`;
+
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  link.style.display = 'none';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/**
+ * Imports and merges courses from a JSON backup string into LocalStorage.
+ */
+export function importDozentenBackupFromJson(rawText: string): {
+  importedCount: number;
+  lessons: DozentenStudioLesson[];
+} {
+  const imported = parseDozentenBackupJson(rawText);
+  const existing = loadLocalDozentenLessons();
+  const merged = mergeLessons(imported, existing);
+  saveLocalDozentenLessons(merged);
+  return {
+    importedCount: imported.length,
+    lessons: merged,
+  };
 }
 
 function removeLocalDozentenLesson(lessonId: string): void {
@@ -293,16 +337,20 @@ function buildCompactAssistantLessonPrompt(req: DozentenGenerateRequest): string
       : '';
 
   const notesHint = req.customNotes ? `\nDozenten-Hinweise: ${req.customNotes}` : '';
+  const focusHint =
+    req.focusTense && req.focusTense.trim() && req.focusTense !== 'Alle Formen (Standard)'
+      ? `\nSchwerpunkt / Zeitform: ${req.focusTense.trim()}`
+      : '';
 
   return `Du bist ein DaF-Lehrmittelautor für das Dozent-Studio von GoGermany (gogermany.eu). Antworte AUSSCHLIESSLICH mit gültigem JSON ohne Einleitung, ohne Wiederholung der Anfrage und ohne Markdown-Codeblöcke.
-Thema: ${req.topic} | Kategorie: ${req.categoryLabel} | Niveau: ${req.level} | Anzahl Blätter: ${sheetCount} (je 25 Aufgaben)
+Thema: ${req.topic} | Kategorie: ${req.categoryLabel} | Niveau: ${req.level} | Anzahl Blätter: ${sheetCount} (je 25 Aufgaben)${focusHint}
 ${supportNote}${listHint}${notesHint}
 
 EXAKTES JSON-SCHEMA:
 {
   "topic": "${req.topic}",
   "level": "${req.level}",
-  "subtopic": "Grundlagen & Anwendung",
+  "subtopic": "${req.focusTense && req.focusTense !== 'Alle Formen (Standard)' ? req.focusTense : 'Grundlagen & Anwendung'}",
   "title": "${req.topic} – Niveau ${req.level}",
   ${
     req.includeLesson
@@ -311,7 +359,7 @@ EXAKTES JSON-SCHEMA:
     "introSupport": "",
     "learningGoals": ["3 Lernziele"],
     "tables": [
-      {"title": "Satzbau-Tabelle", "headers": ["Position 1", "Finites Verb (Pos. 2)", "Mittelfeld", "Satzende (Infinitiv / Partizip)"], "rows": [["Ich", "muss", "heute lange", "arbeiten."]]}
+      {"title": "Satzbau-Tabelle", "headers": ["Position 1", "Verb 1 (Position 2)", "Mittelfeld", "Satzende (Verb 2 / Infinitiv / Partizip)"], "rows": [["Ich", "muss", "heute lange", "arbeiten."]]}
     ],
     "detailedSections": [],
     "specialCases": [],
@@ -491,11 +539,16 @@ function buildDeterministicLocalFallbackLesson(
     `[DozentenStudio] KI-Backend temporär nicht erreichbar (${diagnosticReason}). Nutze lokalen GoGermany Grammatik-Generator als Fallback.`
   );
 
+  const customFocus =
+    req.focusTense && req.focusTense.trim() && req.focusTense !== 'Alle Formen (Standard)'
+      ? req.focusTense.trim()
+      : undefined;
+
   return sanitizeDozentenLesson(
     {
       topic: req.topic,
       level: req.level,
-      subtopic: subtopics[0],
+      subtopic: customFocus || subtopics[0],
       title: `${req.topic} (${req.level})`,
       lessonPart: req.includeLesson
         ? {
@@ -760,7 +813,7 @@ export async function requestGenerateDozentenLesson(
  */
 export function printDozentenLessonA4(
   lesson: DozentenStudioLesson,
-  mode: 'student' | 'solutions' | 'complete'
+  mode: DozentenPrintMode
 ): void {
   if (typeof document === 'undefined') return;
   const html = buildDozentenA4PrintHtml(lesson, mode);
@@ -776,9 +829,11 @@ export function printDozentenLessonA4(
   iframe.title =
     mode === 'solutions'
       ? 'GoGermany Lösungsblatt A4'
-      : mode === 'complete'
-        ? 'GoGermany Arbeitsblatt & Lösungsblatt A4'
-        : 'GoGermany Schüler-Arbeitsblatt A4';
+      : mode === 'worksheets'
+        ? 'GoGermany Übungsblätter A4'
+        : mode === 'complete'
+          ? 'GoGermany Komplettes Paket A4'
+          : 'GoGermany Schüler-Material A4';
 
   const cleanup = () => {
     window.setTimeout(() => {

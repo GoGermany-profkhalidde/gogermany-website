@@ -1,6 +1,7 @@
 import {
   ArrowLeft,
   BookOpen,
+  Download,
   FolderOpen,
   GraduationCap,
   Printer,
@@ -8,8 +9,9 @@ import {
   Sparkles,
   Table2,
   Trash2,
+  Upload,
 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { DOZENTEN_LEVELS } from '../../data/dozentenStudioCatalog';
 import type { UserProfile } from '../../types/account';
 import type {
@@ -25,10 +27,13 @@ import type {
 import { canAccessDozentenStudio } from '../../utils/dozentenStudioLogic';
 import {
   deleteDozentenLesson,
+  exportDozentenBackupToFile,
+  importDozentenBackupFromJson,
   listSavedDozentenLessons,
   printDozentenLessonA4,
   requestGenerateDozentenLesson,
   saveDozentenLesson,
+  upsertLocalDozentenLesson,
 } from '../../utils/dozentenStudioStorage';
 import { DozentenLessonViewer } from './DozentenLessonViewer';
 import { DozentenPresentationModal } from './DozentenPresentationModal';
@@ -54,10 +59,11 @@ export function DozentenStudioScreen({
   const [activeVerbListId, setActiveVerbListId] = useState<DozentenVerbListId>('starke-verben');
 
   // Generator configuration state
-  const [selectedTopic, setSelectedTopic] = useState('Konjunktiv II der Höflichkeit');
+  const [selectedTopic, setSelectedTopic] = useState('Modalverben');
   const [selectedCategoryLabel, setSelectedCategoryLabel] = useState('Grammatik · Verben');
-  const [level, setLevel] = useState<DozentenLevel>('B1');
-  const [supportLang, setSupportLang] = useState<DozentenSupportLang>('ar');
+  const [level, setLevel] = useState<DozentenLevel>('A2');
+  const [focusTense, setFocusTense] = useState<string>('Alle Formen (Standard)');
+  const [supportLang, setSupportLang] = useState<DozentenSupportLang>('de');
   const [includeLesson, setIncludeLesson] = useState(true);
   const [includeExercises, setIncludeExercises] = useState(true);
   const [includeSolutions, setIncludeSolutions] = useState(true);
@@ -78,7 +84,9 @@ export function DozentenStudioScreen({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [saveStatusMessage, setSaveStatusMessage] = useState<string | null>(null);
+  const [backupStatusMessage, setBackupStatusMessage] = useState<string | null>(null);
   const [showPresentation, setShowPresentation] = useState(false);
+  const savedTabImportRef = useRef<HTMLInputElement | null>(null);
 
   const authorized = canAccessDozentenStudio(currentUser);
 
@@ -140,6 +148,7 @@ export function DozentenStudioScreen({
       topic: override?.topic ?? selectedTopic,
       categoryLabel: override?.categoryLabel ?? selectedCategoryLabel,
       level: override?.level ?? level,
+      focusTense: override?.focusTense ?? focusTense,
       supportLang: override?.supportLang ?? supportLang,
       includeLesson: override?.includeLesson ?? includeLesson,
       includeExercises: override?.includeExercises ?? includeExercises,
@@ -157,6 +166,15 @@ export function DozentenStudioScreen({
       const lesson = await requestGenerateDozentenLesson(requestPayload, legacyAdminToken);
       setActiveLesson(lesson);
       setActiveTab('generator');
+      // Auto-save every generated course immediately (LocalStorage + Firestore when authenticated)
+      const { lesson: persisted, savedToCloud } = await saveDozentenLesson(lesson, true);
+      setActiveLesson(persisted);
+      setSavedLessons((prev) => [persisted, ...prev.filter((item) => item.id !== persisted.id)]);
+      setSaveStatusMessage(
+        savedToCloud
+          ? 'Automatisch in „Gespeicherte Kurse“ (LocalStorage & Cloud) gesichert.'
+          : 'Automatisch in „Gespeicherte Kurse“ (LocalStorage) gesichert.'
+      );
     } catch (err) {
       setErrorMessage(
         err instanceof Error
@@ -188,6 +206,12 @@ export function DozentenStudioScreen({
     });
   };
 
+  const handleUpdateActiveLesson = (updated: DozentenStudioLesson) => {
+    setActiveLesson(updated);
+    upsertLocalDozentenLesson(updated);
+    setSavedLessons((prev) => [updated, ...prev.filter((item) => item.id !== updated.id)]);
+  };
+
   const handleSaveActiveLesson = async () => {
     if (!activeLesson) return;
     setIsSaving(true);
@@ -199,8 +223,8 @@ export function DozentenStudioScreen({
       setSavedLessons((prev) => [lesson, ...prev.filter((item) => item.id !== lesson.id)]);
       setSaveStatusMessage(
         savedToCloud
-          ? 'In „Meine gespeicherten Lektionen“ und in der Cloud gespeichert.'
-          : 'Lokal in „Meine gespeicherten Lektionen“ gespeichert.'
+          ? 'In „Gespeicherte Kurse“ und in der Cloud gespeichert.'
+          : 'Lokal in „Gespeicherte Kurse“ gespeichert.'
       );
     } finally {
       setIsSaving(false);
@@ -212,6 +236,36 @@ export function DozentenStudioScreen({
     setSavedLessons((prev) => prev.filter((item) => item.id !== lessonId));
     if (activeLesson?.id === lessonId) {
       setActiveLesson(null);
+    }
+  };
+
+  const handleExportBackup = () => {
+    if (savedLessons.length === 0) return;
+    exportDozentenBackupToFile(savedLessons);
+    setBackupStatusMessage(
+      `JSON-Backup mit ${savedLessons.length} ${savedLessons.length === 1 ? 'Kurs' : 'Kursen'} heruntergeladen.`
+    );
+  };
+
+  const handleImportBackup = async (file: File) => {
+    setBackupStatusMessage(null);
+    setErrorMessage(null);
+    try {
+      const rawText = await file.text();
+      const { importedCount, lessons } = importDozentenBackupFromJson(rawText);
+      setSavedLessons(lessons);
+      if (lessons[0] && !activeLesson) {
+        setActiveLesson(lessons[0]);
+      }
+      setBackupStatusMessage(
+        `${importedCount} ${importedCount === 1 ? 'Kurs' : 'Kurse'} erfolgreich aus JSON importiert.`
+      );
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error
+          ? err.message
+          : 'Die JSON-Backup-Datei konnte nicht eingelesen werden.'
+      );
     }
   };
 
@@ -327,6 +381,7 @@ export function DozentenStudioScreen({
                 selectedTopic={selectedTopic}
                 selectedCategoryLabel={selectedCategoryLabel}
                 level={level}
+                focusTense={focusTense}
                 supportLang={supportLang}
                 includeLesson={includeLesson}
                 includeExercises={includeExercises}
@@ -338,6 +393,9 @@ export function DozentenStudioScreen({
                 customNotes={customNotes}
                 selectedListItems={selectedListItems}
                 isGenerating={isGenerating}
+                savedLessons={savedLessons}
+                activeLessonId={activeLesson?.id ?? null}
+                backupStatusMessage={backupStatusMessage}
                 onSelectTopic={(topic, catLabel, suggestedLevel) => {
                   setSelectedTopic(topic);
                   setSelectedCategoryLabel(catLabel);
@@ -345,6 +403,7 @@ export function DozentenStudioScreen({
                   if (suggestedLevel) setLevel(suggestedLevel);
                 }}
                 onChangeLevel={setLevel}
+                onChangeFocusTense={setFocusTense}
                 onChangeSupportLang={setSupportLang}
                 onChangeIncludeLesson={setIncludeLesson}
                 onChangeIncludeExercises={setIncludeExercises}
@@ -359,6 +418,14 @@ export function DozentenStudioScreen({
                   setActiveVerbListId(listId);
                   setActiveTab('verblists');
                 }}
+                onLoadSavedLesson={(item) => {
+                  setActiveLesson(item);
+                  setSaveStatusMessage(null);
+                }}
+                onPrintSavedLesson={(item) => printDozentenLessonA4(item, 'worksheets')}
+                onDeleteSavedLesson={(id) => void handleDeleteSaved(id)}
+                onExportBackup={handleExportBackup}
+                onImportBackup={(file) => void handleImportBackup(file)}
                 onGenerate={handleGenerate}
               />
             </div>
@@ -371,6 +438,7 @@ export function DozentenStudioScreen({
                   isSaved={isActiveLessonSaved}
                   isSaving={isSaving}
                   saveStatusMessage={saveStatusMessage}
+                  onUpdateLesson={handleUpdateActiveLesson}
                   onSave={handleSaveActiveLesson}
                   onOpenPresentation={() => setShowPresentation(true)}
                 />
@@ -381,20 +449,20 @@ export function DozentenStudioScreen({
                   </div>
                   <div className="space-y-1.5 max-w-lg mx-auto">
                     <h2 className="text-lg font-extrabold text-[#0F1B33]">
-                      Bereit für deine nächste Unterrichts-Lektion
+                      Autoren- &amp; Unterrichts-Studio bereit
                     </h2>
                     <p className="text-sm text-slate-600 leading-relaxed">
-                      Wähle links ein Grammatik-Thema (Kategorie A), eine Verb- oder Strukturliste
-                      (Kategorie B), ein Praxisthema (Kategorie C) oder ein freies eigenes Thema und
-                      klicke auf <strong>„Lektion &amp; Übungen generieren“</strong>.
+                      Wähle links Niveau (A1–C2), Thema, Schwerpunkt/Zeitform und Anzahl der
+                      Übungsblätter (1–4 Blätter à 25 Aufgaben) und klicke auf{' '}
+                      <strong>„Kurs &amp; Übungen generieren“</strong>.
                     </p>
                   </div>
                   <div className="pt-2 flex flex-wrap items-center justify-center gap-2 text-xs text-slate-500">
-                    <span>Teil 1: Satzbau, Tabellen &amp; Einzelanalyse</span>
+                    <span>Tab 1: Grammatik-Handbuch (mein-deutschbuch.de Stil)</span>
                     <span>·</span>
-                    <span>Teil 2: Offizielle GoGermany A4-Arbeitsblätter (1–4 Blätter · je 25 Aufgaben)</span>
+                    <span>Tab 2: GoGermany A4-Übungsblätter (01–100)</span>
                     <span>·</span>
-                    <span>Teil 3: Separates Lösungsblatt (01–100)</span>
+                    <span>Tab 3: Lösungsblatt &amp; Live-Editor</span>
                   </div>
                 </div>
               )}
@@ -457,6 +525,34 @@ export function DozentenStudioScreen({
                     {lvl}
                   </button>
                 ))}
+                <button
+                  type="button"
+                  disabled={savedLessons.length === 0}
+                  onClick={handleExportBackup}
+                  className="ml-2 inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-800 hover:bg-slate-50 disabled:opacity-40 whitespace-nowrap cursor-pointer"
+                >
+                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>JSON-Backup</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => savedTabImportRef.current?.click()}
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-800 hover:bg-slate-50 whitespace-nowrap cursor-pointer"
+                >
+                  <Upload className="h-3.5 w-3.5 text-[#C81E1E]" aria-hidden="true" />
+                  <span>JSON importieren</span>
+                </button>
+                <input
+                  ref={savedTabImportRef}
+                  type="file"
+                  accept="application/json,.json"
+                  className="hidden"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) void handleImportBackup(f);
+                    e.target.value = '';
+                  }}
+                />
               </div>
             </div>
 
@@ -509,22 +605,20 @@ export function DozentenStudioScreen({
                       </button>
                       <button
                         type="button"
-                        onClick={() => printDozentenLessonA4(item, 'student')}
+                        onClick={() => printDozentenLessonA4(item, 'complete')}
                         className="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
                       >
                         <Printer className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Arbeitsblatt A4</span>
+                        <span>Komplett</span>
                       </button>
-                      {item.exercises.length > 0 && (
-                        <button
-                          type="button"
-                          onClick={() => printDozentenLessonA4(item, 'solutions')}
-                          className="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
-                        >
-                          <Printer className="h-3.5 w-3.5 text-[#C81E1E]" aria-hidden="true" />
-                          <span>Lösungsblatt</span>
-                        </button>
-                      )}
+                      <button
+                        type="button"
+                        onClick={() => printDozentenLessonA4(item, 'worksheets')}
+                        className="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                      >
+                        <Printer className="h-3.5 w-3.5 text-[#C81E1E]" aria-hidden="true" />
+                        <span>Nur Übungen</span>
+                      </button>
                       <button
                         type="button"
                         onClick={() => void handleDeleteSaved(item.id)}
