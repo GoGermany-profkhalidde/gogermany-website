@@ -85,12 +85,10 @@ export function evaluateProtectedKeyEvent(
   }
 
   // 8. Ctrl/Cmd + C (Copy) and Ctrl/Cmd + X (Cut)
-  // Always block copy/cut outside editable form fields; also block copy inside protected content
+  // Block copy/cut everywhere outside editable form fields so students can edit their own text in inputs/textareas
   if (mod && !event.shiftKey && (key === 'c' || key === 'x')) {
-    if (isEditableInput && key === 'x') {
-      // Allow students to edit their own writing drafts cleanly with Cut if needed?
-      // User requested disabling copy & cut across the site, so block both consistently.
-      return { blocked: true, reason: 'cut', triggerBlurOverlay: false };
+    if (isEditableInput) {
+      return { blocked: false, reason: null, triggerBlurOverlay: false };
     }
     return {
       blocked: true,
@@ -113,6 +111,23 @@ export function isEditableElementTarget(
   if (isContentEditable) return true;
   const upper = (tagName || '').toUpperCase();
   return upper === 'INPUT' || upper === 'TEXTAREA' || upper === 'SELECT';
+}
+
+/**
+ * Determines whether a copy, cut, contextmenu, or dragstart event should be blocked.
+ * Always allows Admin bypass and editable form fields, while blocking all protected
+ * learning/reading content (including dragging highlighted text).
+ */
+export function shouldBlockContentProtectionEvent(params: {
+  isAdminBypass: boolean;
+  tagName?: string | null;
+  isContentEditable?: boolean;
+}): boolean {
+  if (params.isAdminBypass) return false;
+  if (isEditableElementTarget(params.tagName, Boolean(params.isContentEditable))) {
+    return false;
+  }
+  return true;
 }
 
 export const ADMIN_PROTECTION_BYPASS_EMAIL = 'prof.khalid.de@gmail.com';

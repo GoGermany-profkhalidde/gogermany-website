@@ -43,6 +43,7 @@ import { PedagogicalExplanationCard } from './PedagogicalExplanationCard';
 import { ExamListeningAudioPlayer } from './ExamListeningAudioPlayer';
 import { ExamWritingPanel } from './ExamWritingPanel';
 import { ExamSpeakingPanel } from './ExamSpeakingPanel';
+import { usePauseSelectionTranslateInExam } from '../../hooks/useSelectionTranslate';
 
 interface ExamRunnerViewProps {
   exam: ExamCenterModelExam;
@@ -102,6 +103,8 @@ export const ExamRunnerView: React.FC<ExamRunnerViewProps> = ({
     loadExamHighlights(exam.id)
   );
   const [isSubmitted, setIsSubmitted] = useState(false);
+  // Automatischer Prüfungsschutz während laufender Echtzeit-Prüfungssimulation
+  usePauseSelectionTranslateInExam(mode === 'exam' && !isSubmitted, 'exam-center-simulation');
   const [verdict, setVerdict] = useState<ExamEvaluationVerdict | null>(null);
   const [retryQuestionIds, setRetryQuestionIds] = useState<string[] | null>(null);
   const [autoSubmittedOnTimeout, setAutoSubmittedOnTimeout] = useState(false);

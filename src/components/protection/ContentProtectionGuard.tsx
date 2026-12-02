@@ -6,6 +6,7 @@ import {
   WATERMARK_TEXT,
   evaluateProtectedKeyEvent,
   isEditableElementTarget,
+  shouldBlockContentProtectionEvent,
 } from '../../utils/contentProtectionLogic';
 
 interface ContentProtectionGuardProps {
@@ -75,8 +76,24 @@ export function ContentProtectionGuard({
       return;
     }
 
-    // 1. Block Copy & Cut
+    const resolveTargetElement = (target: EventTarget | null): HTMLElement | null => {
+      if (target instanceof HTMLElement) return target;
+      if (target instanceof Node) return target.parentElement;
+      return null;
+    };
+
+    const isProtectedEvent = (target: EventTarget | null): boolean => {
+      const el = resolveTargetElement(target);
+      return shouldBlockContentProtectionEvent({
+        isAdminBypass,
+        tagName: el?.tagName,
+        isContentEditable: Boolean(el?.isContentEditable),
+      });
+    };
+
+    // 1. Block Copy & Cut outside editable inputs (while allowing text highlighting for translation)
     const handleCopyOrCut = (e: ClipboardEvent) => {
+      if (!isProtectedEvent(e.target)) return;
       e.preventDefault();
       try {
         e.clipboardData?.setData('text/plain', '');
@@ -86,19 +103,18 @@ export function ContentProtectionGuard({
       triggerWarningToast();
     };
 
-    // 2. Block Right-Click Context Menu
+    // 2. Block Right-Click Context Menu outside editable inputs
     const handleContextMenu = (e: MouseEvent) => {
+      if (!isProtectedEvent(e.target)) return;
       e.preventDefault();
       triggerWarningToast();
     };
 
-    // 3. Block Image & Media Dragging
+    // 3. Block ALL Text & Media Dragging outside editable inputs (prevents drag-copying highlighted text)
     const handleDragStart = (e: DragEvent) => {
-      const target = e.target as HTMLElement | null;
-      if (target && (target.tagName === 'IMG' || target.closest('img, picture, video, svg'))) {
-        e.preventDefault();
-        triggerWarningToast();
-      }
+      if (!isProtectedEvent(e.target)) return;
+      e.preventDefault();
+      triggerWarningToast();
     };
 
     // 4. Block Prohibited Keyboard Shortcuts (Ctrl+C/X/U/S/P, F12, PrintScreen, screenshot chords)

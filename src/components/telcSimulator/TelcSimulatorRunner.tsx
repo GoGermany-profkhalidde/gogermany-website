@@ -33,6 +33,7 @@ import {
   insertTextAtCursor,
 } from '../../utils/telcSimulatorEngine';
 import { TelcResultsDashboard } from './TelcResultsDashboard';
+import { usePauseSelectionTranslateInExam } from '../../hooks/useSelectionTranslate';
 
 interface TelcSimulatorRunnerProps {
   exam: TelcSimExamSet;
@@ -61,6 +62,9 @@ export const TelcSimulatorRunner: React.FC<TelcSimulatorRunnerProps> = ({
   const [saSampleRevealed, setSaSampleRevealed] = useState(false);
   const [finalEvaluation, setFinalEvaluation] = useState<TelcExamEvaluation | null>(null);
   const [showSubmitConfirm, setShowSubmitConfirm] = useState(false);
+
+  // Automatischer Prüfungsschutz: Pausiert das Übersetzungs-Pop-up im Modus "Echte Prüfungssimulation"
+  usePauseSelectionTranslateInExam(mode === 'exam' && !finalEvaluation, 'telc-simulator-exam');
 
   // Authentic 2-phase telc exam countdown timer: Phase 1 = 90 min (LV + SB), Phase 2 = 30 min (Schreiben)
   const lvSbSeconds = (exam.durationMinutes || 90) * 60;
