@@ -87,10 +87,6 @@ Rules:
       timeoutMs: number;
     }> = [
       {
-        model: 'gemini-2.5-flash',
-        timeoutMs: 14_000,
-      },
-      {
         model: 'gemini-3.1-flash-lite',
         thinkingLevel: ThinkingLevel.MINIMAL,
         timeoutMs: 16_000,

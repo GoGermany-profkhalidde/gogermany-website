@@ -21,8 +21,8 @@ import {
   resolveGeminiApiKey,
 } from './aiAssistant.ts';
 
-const PRIMARY_MODEL = 'gemini-2.5-flash';
-const FALLBACK_MODEL = 'gemini-4-hydrogen';
+const PRIMARY_MODEL = 'gemini-4-hydrogen';
+const FALLBACK_MODEL = 'gemini-3.1-flash-lite';
 const GENERATION_TIMEOUT_MS = 65_000;
 const MAX_OUTPUT_TOKENS = 16_384;
 
@@ -226,7 +226,7 @@ interface GeminiAttemptConfig {
   label: string;
   model: string;
   useSchema: boolean;
-  useLowThinking: boolean;
+  thinkingLevel?: ThinkingLevel;
 }
 
 async function callGeminiWithTimeout(
@@ -248,8 +248,8 @@ async function callGeminiWithTimeout(
     if (attempt.useSchema) {
       config.responseSchema = DOZENTEN_LESSON_SCHEMA;
     }
-    if (attempt.useLowThinking) {
-      config.thinkingConfig = { thinkingLevel: ThinkingLevel.LOW };
+    if (attempt.thinkingLevel) {
+      config.thinkingConfig = { thinkingLevel: attempt.thinkingLevel };
     }
 
     const response = await ai.models.generateContent({
@@ -341,9 +341,24 @@ export async function generateDozentenStudioLessonWithAi(
   });
 
   const attempts: GeminiAttemptConfig[] = [
-    { label: 'gemini-2.5-flash (schema)', model: PRIMARY_MODEL, useSchema: true, useLowThinking: false },
-    { label: 'gemini-2.5-flash (json)', model: PRIMARY_MODEL, useSchema: false, useLowThinking: false },
-    { label: 'gemini-4-hydrogen (json)', model: FALLBACK_MODEL, useSchema: false, useLowThinking: true },
+    {
+      label: 'gemini-4-hydrogen (schema)',
+      model: PRIMARY_MODEL,
+      useSchema: true,
+      thinkingLevel: ThinkingLevel.LOW,
+    },
+    {
+      label: 'gemini-4-hydrogen (json)',
+      model: PRIMARY_MODEL,
+      useSchema: false,
+      thinkingLevel: ThinkingLevel.LOW,
+    },
+    {
+      label: 'gemini-3.1-flash-lite (json)',
+      model: FALLBACK_MODEL,
+      useSchema: false,
+      thinkingLevel: ThinkingLevel.MINIMAL,
+    },
   ];
 
   let lastError: unknown;
