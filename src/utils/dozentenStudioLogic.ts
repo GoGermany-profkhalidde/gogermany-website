@@ -20,7 +20,7 @@ import {
 } from '../data/dozentenStudioCatalog';
 
 const VALID_LEVELS = new Set<string>(DOZENTEN_LEVELS);
-const VALID_COUNTS = new Set<number>([10, 20, 50, ...DOZENTEN_EXERCISE_COUNTS]);
+const VALID_COUNTS = new Set<number>([10, 20, 36, 50, ...DOZENTEN_EXERCISE_COUNTS]);
 const VALID_EXERCISE_TYPES = new Set<string>(
   DOZENTEN_EXERCISE_TYPE_META.map((item) => item.id)
 );
@@ -84,6 +84,14 @@ export function formatWorksheetHeader(
   exerciseNumber = 1
 ): string {
   return `Niveau ${level} | ${topic} – Übung ${exerciseNumber}`;
+}
+
+/**
+ * Counts how many fill-in Schreiblinien (4+ consecutive underscores) appear in a prompt.
+ */
+export function countFillGaps(prompt: string): number {
+  const matches = String(prompt ?? '').match(/_{4,}/g);
+  return matches ? matches.length : 0;
 }
 
 export function filterTopicGroups(
@@ -612,13 +620,15 @@ export function sanitizeDozentenLesson(
 
   const VALID_BLOCK_LAYOUTS = new Set<string>([
     'wordbank',
+    'lueckentext-double-gap',
+    'lueckentext-context',
     'table-transform',
     'table-build',
     'standard',
   ]);
-  const normalizePartLabel = (val: unknown): 'A' | 'B' | 'C' | undefined => {
+  const normalizePartLabel = (val: unknown): 'A' | 'B' | 'C' | 'D' | undefined => {
     const s = typeof val === 'string' ? val.trim().toUpperCase().replace(/[^A-Z]/g, '') : '';
-    if (s === 'A' || s === 'B' || s === 'C') return s;
+    if (s === 'A' || s === 'B' || s === 'C' || s === 'D') return s;
     return undefined;
   };
   const normalizeWordBank = (val: unknown): string[] | undefined => {
@@ -906,21 +916,43 @@ export function groupDozentenExercisesIntoBlocks(
 
 /**
  * Checks a student's live classroom input against the exercise answer (case/whitespace/punctuation tolerant).
+ * Supports both single-gap alternative answers ("weil er krank ist / da er krank ist")
+ * and multi-gap combined answers ("muss / aufstehen" matching "muss / aufstehen" or "muss aufstehen").
  */
-export function evaluateClassroomAnswer(studentInput: string, expectedAnswer: string): boolean {
+export function evaluateClassroomAnswer(
+  studentInput: string,
+  expectedAnswer: string,
+  gapCount = 1
+): boolean {
   const normalize = (v: string) =>
     v
       .trim()
       .toLowerCase()
       .replace(/[.,!?;:„“"']/g, '')
       .replace(/\s+/g, ' ');
+  const normalizeCombined = (v: string) =>
+    normalize(v.replace(/\s*(?:\/|\||,|;|\.\.\.|…)\s*/g, ' '));
+
   const userNorm = normalize(studentInput);
   if (!userNorm) return false;
-  const variants = expectedAnswer
-    .split(/\s*(?:\/|\||oder)\s*/i)
-    .map(normalize)
-    .filter(Boolean);
-  return variants.includes(userNorm);
+
+  const expectedNorm = normalize(expectedAnswer);
+  if (userNorm === expectedNorm) return true;
+
+  if (normalizeCombined(studentInput) === normalizeCombined(expectedAnswer)) {
+    return true;
+  }
+
+  // For single-gap exercises, "/" or "oder" denotes alternative acceptable solutions
+  if (gapCount <= 1) {
+    const variants = expectedAnswer
+      .split(/\s*(?:\/|\||oder)\s*/i)
+      .map(normalize)
+      .filter(Boolean);
+    return variants.includes(userNorm);
+  }
+
+  return false;
 }
 
 /**

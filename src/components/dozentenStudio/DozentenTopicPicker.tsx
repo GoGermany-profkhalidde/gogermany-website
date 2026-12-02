@@ -583,9 +583,9 @@ export function DozentenTopicPicker({
               className="mt-0.5 h-4 w-4 rounded border-slate-300 text-[#0F1B33] focus:ring-[#0F1B33]"
             />
             <span>
-              <strong className="block text-slate-900">Teil 2: Übungen (Arbeitsblatt)</strong>
+              <strong className="block text-slate-900">Teil 2: Lückentext-Arbeitsblatt (A–D)</strong>
               <span className="text-slate-500">
-                10, 15, 20 oder 30 interaktive &amp; druckbare Aufgaben
+                4 Lückentext-Blöcke mit Schreiblinien (______________) · Standard: 01.–36.
               </span>
             </span>
           </label>
@@ -614,7 +614,7 @@ export function DozentenTopicPicker({
           <div className="space-y-3 rounded-lg bg-slate-50 p-3 border border-slate-200/80">
             <div>
               <div className="mb-1.5 text-xs font-bold text-slate-700">Anzahl der Aufgaben</div>
-              <div className="grid grid-cols-4 gap-1.5">
+              <div className="grid grid-cols-3 gap-1.5">
                 {DOZENTEN_EXERCISE_COUNTS.map((cnt) => (
                   <button
                     key={cnt}

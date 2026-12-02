@@ -10,10 +10,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import {
-  DOZENTEN_EXERCISE_TYPE_META,
-  DOZENTEN_LEVELS,
-} from '../../data/dozentenStudioCatalog';
+import { DOZENTEN_LEVELS } from '../../data/dozentenStudioCatalog';
 import type { UserProfile } from '../../types/account';
 import type {
   DozentenExerciseCount,
@@ -63,11 +60,9 @@ export function DozentenStudioScreen({
   const [includeLesson, setIncludeLesson] = useState(true);
   const [includeExercises, setIncludeExercises] = useState(true);
   const [includeSolutions, setIncludeSolutions] = useState(true);
-  const [exerciseCount, setExerciseCount] = useState<DozentenExerciseCount>(30);
-  const [exerciseMode, setExerciseMode] = useState<'mixed' | 'selected'>('mixed');
-  const [exerciseTypes, setExerciseTypes] = useState<DozentenExerciseType[]>(
-    DOZENTEN_EXERCISE_TYPE_META.map((m) => m.id)
-  );
+  const [exerciseCount, setExerciseCount] = useState<DozentenExerciseCount>(36);
+  const [exerciseMode, setExerciseMode] = useState<'mixed' | 'selected'>('selected');
+  const [exerciseTypes, setExerciseTypes] = useState<DozentenExerciseType[]>(['lueckentext']);
   const [customNotes, setCustomNotes] = useState('');
   const [selectedListItems, setSelectedListItems] = useState<string[]>([]);
 
@@ -385,7 +380,7 @@ export function DozentenStudioScreen({
                   <div className="pt-2 flex flex-wrap items-center justify-center gap-2 text-xs text-slate-500">
                     <span>Teil 1: Satzbau, Tabellen &amp; Einzelanalyse</span>
                     <span>·</span>
-                    <span>Teil 2: Arbeitsblatt A/B/C (01.–30.)</span>
+                    <span>Teil 2: 4 Lückentext-Blöcke A–D (01.–36.)</span>
                     <span>·</span>
                     <span>Teil 3: Lösungsblatt</span>
                     <span>·</span>

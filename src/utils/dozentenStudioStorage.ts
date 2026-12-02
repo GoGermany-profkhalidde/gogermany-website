@@ -336,40 +336,47 @@ Erstelle eine hochstrukturierte Grammatik-Lektion und umfangreiche Übungen als 
       "blockNumber": 1,
       "partLabel": "A",
       "layout": "wordbank",
-      "title": "A) Passende Wörter / Formen einsetzen.",
+      "title": "A) Grundformen im Präsens einsetzen.",
       "type": "lueckentext",
-      "typeLabel": "Lückentext mit Wortkasten",
-      "instruction": "NUR EINE gemeinsame Arbeitsanweisung für Teil A",
-      "wordBank": ["10-12 alphabetisch sortierte Wörter"],
-      "items": [{"number": 1, "prompt": "Satz mit Schreiblinie ____________.", "answer": "Lösung", "explanation": "kurz"}]
+      "typeLabel": "Lückentext (Präsens mit Wortkasten)",
+      "instruction": "Setzen Sie die passenden Formen aus dem Wortkasten im Präsens richtig ein.",
+      "wordBank": ["10-12 alphabetisch sortierte Grundformen"],
+      "items": [{"number": 1, "prompt": "Satz im Präsens mit Schreiblinie ______________ .", "answer": "Lösung", "explanation": "kurz"}]
     },
     {
       "blockNumber": 2,
       "partLabel": "B",
-      "layout": "table-transform",
-      "title": "B) Fragen stellen / Sätze umformen.",
-      "type": "umformung",
-      "typeLabel": "Tabellen-Übung",
-      "instruction": "NUR EINE gemeinsame Arbeitsanweisung für Teil B",
-      "tableColumns": ["Ausgangssatz", "Pos. 1 / W-Frage", "Verb 1", "Mittelfeld", "Verb 2"],
-      "exampleRow": ["Muster-Ausgangssatz (Bsp.)", "Wann", "fährt", "er nach Berlin", "?"],
-      "items": [{"number": 11, "prompt": "Ausgangssatz", "answer": "vollständiger Zielsatz", "answerColumns": ["...", "...", "...", "..."], "explanation": "kurz"}]
+      "layout": "lueckentext-double-gap",
+      "title": "B) Modalverb + Vollverb im Satz (2 Lücken).",
+      "type": "lueckentext",
+      "typeLabel": "Lückentext (2 Lücken)",
+      "instruction": "Ergänzen Sie das passende Modalverb (Position 2) und das Vollverb (Satzende) in der richtigen Form.",
+      "items": [{"number": 10, "prompt": "Morgen ______________ wir früh ______________ . (müssen / aufstehen)", "answer": "müssen / aufstehen", "explanation": "kurz"}]
     },
     {
       "blockNumber": 3,
       "partLabel": "C",
-      "layout": "table-build",
-      "title": "C) Sätze bauen.",
-      "type": "satzbau",
-      "typeLabel": "Sätze bauen",
-      "instruction": "Ordnen Sie die Satzglieder. Deklinieren Sie die Artikel. Konjugieren Sie die Verben.",
-      "tableColumns": ["Satzbausteine", "Position 1 (Subjekt)", "Verb 1 (Pos. 2)", "Mittelfeld", "Satzende (Verb 2)"],
-      "exampleRow": ["wir / morgen / früh aufstehen / müssen", "Wir", "müssen", "morgen früh", "aufstehen."],
-      "items": [{"number": 21, "prompt": "Baustein 1 / Baustein 2 / Verb", "answer": "fertiger Satz", "answerColumns": ["...", "...", "...", "..."], "explanation": "kurz"}]
+      "layout": "wordbank",
+      "title": "C) Vergangenheitsformen im Präteritum einsetzen.",
+      "type": "lueckentext",
+      "typeLabel": "Lückentext (Präteritum mit Wortkasten)",
+      "instruction": "Setzen Sie die passenden Verben aus dem Wortkasten im Präteritum richtig ein.",
+      "wordBank": ["10-12 alphabetisch sortierte Verben"],
+      "items": [{"number": 19, "prompt": "Gestern ______________ er lange arbeiten.", "answer": "musste", "explanation": "kurz"}]
+    },
+    {
+      "blockNumber": 4,
+      "partLabel": "D",
+      "layout": "lueckentext-context",
+      "title": "D) Freies Ergänzen nach Kontext und Bedeutung.",
+      "type": "lueckentext",
+      "typeLabel": "Lückentext (Kontext & Bedeutung)",
+      "instruction": "Ergänzen Sie die passende Form frei anhand des Kontexts bzw. der Bedeutung in Klammern.",
+      "items": [{"number": 28, "prompt": "Hier ______________ man nicht rauchen. (Verbot)", "answer": "darf", "explanation": "kurz"}]
     }
   ]
 }
-Anforderungen: ${req.includeLesson ? 'Teil 1 (lessonPart) ausführlich im Stil von mein-deutschbuch.de: Satzbau-Tabelle (4 Spalten) + Konjugationstabelle, detailedSections mit >=3 Beispielsätzen + contextNote je Regel, plus specialCases.' : 'lessonPart weglassen.'} ${req.includeExercises ? `Insgesamt ${req.exerciseCount} Aufgaben durchgehend nummeriert (01. bis ${String(req.exerciseCount).padStart(2, '0')}.) in Teil A (Wortkasten), Teil B (Tabelle mit Bsp.-Zeile) und Teil C (Sätze bauen Tabelle mit / und Bsp.-Zeile). Typen-Hinweis: ${typeList}. Niemals Arbeitsanweisungen vor einzelnen Sätzen wiederholen!` : 'exerciseBlocks: [].'}`;
+Anforderungen: ${req.includeLesson ? 'Teil 1 (lessonPart) ausführlich im Stil von mein-deutschbuch.de: Satzbau-Tabelle (4 Spalten) + Konjugationstabelle, detailedSections mit >=3 Beispielsätzen + contextNote je Regel, plus specialCases.' : 'lessonPart weglassen.'} ${req.includeExercises ? `Erstelle AUSSCHLIESSLICH Lückentext-Übungen mit Schreiblinien (______________) — insgesamt ${req.exerciseCount} Aufgaben durchgehend nummeriert (01. bis ${String(req.exerciseCount).padStart(2, '0')}.) in 4 Blöcken: A (Grundformen Präsens mit Wortkasten), B (Modalverb + Vollverb mit 2 Lücken), C (Vergangenheitsformen Präteritum mit Wortkasten), D (Freies Ergänzen nach Kontext/Bedeutung). Typ-Fokus: ${typeList}. Genau EINE Arbeitsanweisung pro Block!` : 'exerciseBlocks: [].'}`;
 }
 
 function buildDeterministicLocalFallbackLesson(
@@ -401,12 +408,7 @@ function buildDeterministicLocalFallbackLesson(
     level: req.level,
     selectedTopicIds: selectedIds,
     sublevelFilter: 'ALL',
-    format:
-      req.exerciseTypes.length === 1 && req.exerciseTypes[0] === 'multiple-choice'
-        ? 'mc'
-        : req.exerciseTypes.length === 1 && req.exerciseTypes[0] === 'lueckentext'
-          ? 'fill'
-          : 'mixed',
+    format: 'fill',
     count: req.includeExercises ? req.exerciseCount : 5,
     seed: Date.now() % 100_000,
   });
@@ -432,22 +434,21 @@ function buildDeterministicLocalFallbackLesson(
             item.options.find((o) => o.key === item.correctKey)?.label || item.options[0]?.label || '—';
           return {
             number: idx + 1,
-            type: 'multiple-choice' as const,
-            typeLabel: getExerciseTypeLabel('multiple-choice'),
-            instruction: 'Wählen Sie die grammatikalisch richtige Option aus.',
-            prompt: `${item.sentenceBefore} ______ ${item.sentenceAfter}`.replace(/\s+/g, ' ').trim(),
-            options: item.options.map((o) => o.label),
+            type: 'lueckentext' as const,
+            typeLabel: getExerciseTypeLabel('lueckentext'),
+            instruction: 'Ergänzen Sie die passende Form auf die Schreiblinie.',
+            prompt: `${item.sentenceBefore} ______________ ${item.sentenceAfter}`.replace(/\s+/g, ' ').trim(),
             answer: correctOption,
             explanation: item.explanation,
           };
         }
-        const prompt = item.segments.join(' ______ ').replace(/\s+/g, ' ').trim();
+        const prompt = item.segments.join(' ______________ ').replace(/\s+/g, ' ').trim();
         const answer = item.gaps.map((g) => g.canonicalAnswer).join(' / ');
         return {
           number: idx + 1,
           type: 'lueckentext' as const,
           typeLabel: getExerciseTypeLabel('lueckentext'),
-          instruction: worksheet.exerciseInstruction || 'Ergänzen Sie die passende Form.',
+          instruction: worksheet.exerciseInstruction || 'Ergänzen Sie die passende Form auf die Schreiblinie.',
           prompt,
           hint: item.hint,
           answer,
@@ -464,7 +465,7 @@ function buildDeterministicLocalFallbackLesson(
   }));
 
   const examples = exercises.slice(0, 6).map((ex) => ({
-    german: ex.prompt.replace(/______/g, `[[${ex.answer}]]`),
+    german: ex.prompt.replace(/_{4,}/g, `[[${ex.answer}]]`),
     grammarNote: ex.explanation,
   }));
 

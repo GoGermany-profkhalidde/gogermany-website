@@ -28,8 +28,9 @@ const BLOCK_PART_TIMEOUT_MS = 55_000;
 
 interface BlockPlanItem {
   blockNumber: number;
-  partLabel: 'A' | 'B' | 'C';
-  layout: 'wordbank' | 'table-transform' | 'table-build';
+  partLabel: 'A' | 'B' | 'C' | 'D';
+  layout: 'wordbank' | 'lueckentext-double-gap' | 'lueckentext-context';
+  variant: 'praesens-wordbank' | 'double-gap' | 'praeteritum-wordbank' | 'free-context';
   startNum: number;
   count: number;
   type: DozentenExerciseType;
@@ -57,44 +58,62 @@ export function computeBlockDistribution(
   _exerciseMode: 'mixed' | 'selected',
   _exerciseTypes: DozentenExerciseType[]
 ): BlockPlanItem[] {
-  const safeTotal = Math.max(12, Math.min(65, Math.floor(totalCount || 30)));
-  const countA = Math.floor(safeTotal / 3) + (safeTotal % 3 >= 1 ? 1 : 0);
-  const countB = Math.floor(safeTotal / 3) + (safeTotal % 3 >= 2 ? 1 : 0);
-  const countC = safeTotal - countA - countB;
+  const safeTotal = Math.max(12, Math.min(65, Math.floor(totalCount || 36)));
+  const base = Math.floor(safeTotal / 4);
+  const rem = safeTotal % 4;
+  const countA = base + (rem >= 1 ? 1 : 0);
+  const countB = base + (rem >= 2 ? 1 : 0);
+  const countC = base + (rem >= 3 ? 1 : 0);
+  const countD = safeTotal - countA - countB - countC;
 
   return [
     {
       blockNumber: 1,
       partLabel: 'A',
       layout: 'wordbank',
+      variant: 'praesens-wordbank',
       startNum: 1,
       count: countA,
       type: 'lueckentext',
-      titleHint: 'A) Passende Wörter / Formen einsetzen.',
+      titleHint: 'A) Grundformen im Präsens einsetzen.',
       suggestion:
-        'Lückensätze mit klaren Schreiblinien („____________“) und einem alphabetisch sortierten Wortkasten (10–12 Wörter/Infinitive) über den Sätzen',
+        'Ausschließlich Lückentext-Sätze im Präsens mit Schreiblinien (______________) und alphabetisch sortiertem Wortkasten',
     },
     {
       blockNumber: 2,
       partLabel: 'B',
-      layout: 'table-transform',
+      layout: 'lueckentext-double-gap',
+      variant: 'double-gap',
       startNum: countA + 1,
       count: countB,
-      type: 'umformung',
-      titleHint: 'B) Tabellen-Übung: Fragen stellen / Sätze umformen.',
+      type: 'lueckentext',
+      titleHint: 'B) Modalverb + Vollverb im Satz (2 Lücken).',
       suggestion:
-        'Tabellen-Übung mit Ausgangssatz links, grammatischen Satzglied-Spalten rechts und einer vollständig ausgefüllten ersten Musterzeile (Bsp.)',
+        'Ausschließlich Lückentext-Sätze mit EXAKT 2 Schreiblinien (______________ ... ______________) für Modalverb auf Position 2 + Vollverb am Satzende',
     },
     {
       blockNumber: 3,
       partLabel: 'C',
-      layout: 'table-build',
+      layout: 'wordbank',
+      variant: 'praeteritum-wordbank',
       startNum: countA + countB + 1,
       count: countC,
-      type: 'satzbau',
-      titleHint: 'C) Sätze bauen.',
+      type: 'lueckentext',
+      titleHint: 'C) Vergangenheitsformen im Präteritum einsetzen.',
       suggestion:
-        'Tabellen-Übung mit ungeordneten/unflektierten Satzbausteinen getrennt durch „ / “ links, Satzbau-Raster rechts und einer vollständig ausgefüllten ersten Musterzeile (Bsp.)',
+        'Ausschließlich Lückentext-Sätze im Präteritum mit Schreiblinien (______________) und alphabetisch sortiertem Wortkasten',
+    },
+    {
+      blockNumber: 4,
+      partLabel: 'D',
+      layout: 'lueckentext-context',
+      variant: 'free-context',
+      startNum: countA + countB + countC + 1,
+      count: countD,
+      type: 'lueckentext',
+      titleHint: 'D) Freies Ergänzen nach Kontext und Bedeutung.',
+      suggestion:
+        'Ausschließlich Lückentext-Sätze mit Schreiblinien (______________) ohne Wortkasten zum freien Ergänzen nach Kontext/Bedeutung',
     },
   ];
 }
@@ -209,118 +228,152 @@ function buildSingleExerciseBlockPrompt(
   const startStr = String(block.startNum).padStart(2, '0');
   const endStr = String(block.startNum + block.count - 1).padStart(2, '0');
 
-  if (block.layout === 'wordbank') {
-    return `Du bist ein DaF-Lehrmittelautor für GoGermany (gogermany.eu) und erstellst TEIL A eines druckfertigen Arbeitsblatts exakt im Layout von mein-deutschbuch.de.
+  if (block.variant === 'praesens-wordbank') {
+    return `Du bist ein DaF-Lehrmittelautor für GoGermany (gogermany.eu) und erstellst BLOCK A eines reinen Lückentext-Arbeitsblatts.
 
 KOPFZEILE: Niveau ${req.level} | ${req.topic} – Übung 1
 THEMA: ${req.topic} | KATEGORIE: ${req.categoryLabel} | NIVEAU: ${req.level}
-TEILÜBUNG: Teil A (Aufgaben ${startStr}. bis ${endStr}. — EXAKT ${block.count} Aufgaben)${listFocusBlock}${customNotesBlock}
+BLOCK A: Grundformen im Präsens mit Wortkasten (Aufgaben ${startStr}. bis ${endStr}. — EXAKT ${block.count} Aufgaben)${listFocusBlock}${customNotesBlock}
 
-STRENGE REGELN FÜR TEIL A (MEIN-DEUTSCHBUCH.DE):
-1. "title": Beginnt mit „A) “ + kurzer, themenpassender Titel (z. B. „A) Passende Modalverben und Vollverben einsetzen.“ oder passend zu „${req.topic}“).
-2. "instruction": NUR EINE EINZIGE präzise Arbeitsanweisung (z. B. „Setzen Sie die passenden Wörter / Verben in der richtigen Form ein.“). Wiederhole die Arbeitsanweisung NIEMALS vor einzelnen Sätzen!
-3. "wordBank": Ein ALPHABETISCH sortiertes Array mit EXAKT 10 bis 12 passenden Wörtern/Infinitiven/Formen, die in den Sätzen eingesetzt werden.
-4. "items": EXAKT ${block.count} verschiedene, alltagsnahe deutsche Sätze, durchgehend nummeriert von ${block.startNum} bis ${block.startNum + block.count - 1}.
-   - Verwende klare Schreiblinien „____________“ für die Lücken in "prompt".
-   - Fülle "answer" mit der exakten Lösung (bei mehreren Lücken mit „ / “ getrennt) und "explanation" mit einer kurzen Begründung (max. 8–10 Wörter).
+STRENGE REGELN FÜR BLOCK A (AUSSCHLIESSLICH LÜCKENTEXT):
+1. Erstelle AUSSCHLIESSLICH Lückentext-Übungen mit Schreiblinien „______________“ (KEINE Tabellen, KEINE Multiple-Choice-Optionen, KEINE Satzbau-Aufgaben).
+2. "title": Beginnt mit „A) “ (z. B. „A) Grundformen im Präsens einsetzen.“ — passend zu „${req.topic}“).
+3. "instruction": GENAU EINE einzige gemeinsame Arbeitsanweisung für den gesamten Block A (z. B. „Setzen Sie die passenden Grundformen aus dem Wortkasten im Präsens richtig ein.“). Wiederhole die Anweisung NIEMALS vor einzelnen Sätzen!
+4. "wordBank": Ein ALPHABETISCH sortiertes Array mit 10 bis 12 passenden Grundformen/Infinitiven/Wörtern für Block A.
+5. "items": EXAKT ${block.count} verschiedene, alltagsnahe deutsche Sätze im Präsens, durchgehend nummeriert von ${block.startNum} bis ${block.startNum + block.count - 1}:
+   - Jeder "prompt" enthält genau eine klare Schreiblinie „______________“ für die einzusetzende Präsensform.
+   - KEIN "options"-Feld, KEINE "tableColumns".
+   - "answer": Exakte konjugierte/deklinierte Lösung für die Lücke.
+   - "explanation": Sehr kurze grammatische Begründung (max. 8–10 Wörter).
 
 Antworte AUSSCHLIESSLICH mit gültigem JSON (ohne Markdown-Codeblöcke, ohne Einleitung):
 {
   "blockNumber": ${block.blockNumber},
   "partLabel": "A",
   "layout": "wordbank",
-  "title": "A) Passende Wörter / Formen einsetzen.",
+  "title": "A) Grundformen im Präsens einsetzen.",
   "type": "lueckentext",
-  "typeLabel": "Lückentext mit Wortkasten",
-  "instruction": "Setzen Sie die passenden Wörter in der richtigen Form ein.",
-  "wordBank": ["alphabetisch", "sortierte", "Wörter", "(10 bis 12 Einträge)"],
+  "typeLabel": "Lückentext (Präsens mit Wortkasten)",
+  "instruction": "Setzen Sie die passenden Formen aus dem Wortkasten im Präsens richtig ein.",
+  "wordBank": ["alphabetisch", "sortierte", "Grundformen", "(10 bis 12 Einträge)"],
   "items": [
     {
       "number": ${block.startNum},
-      "prompt": "Satz mit klarer Schreiblinie ____________ im Alltagskontext.",
-      "answer": "richtige Form",
-      "explanation": "kurze Begründung"
+      "prompt": "Im Deutschkurs ______________ wir jeden Tag viele neue Wörter lernen.",
+      "answer": "müssen",
+      "explanation": "1. Person Plural Präsens (Notwendigkeit)"
     }
   ]
 }`;
   }
 
-  if (block.layout === 'table-transform') {
-    return `Du bist ein DaF-Lehrmittelautor für GoGermany (gogermany.eu) und erstellst TEIL B (Tabellen-Übung) eines druckfertigen Arbeitsblatts exakt im Layout von mein-deutschbuch.de.
+  if (block.variant === 'double-gap') {
+    return `Du bist ein DaF-Lehrmittelautor für GoGermany (gogermany.eu) und erstellst BLOCK B eines reinen Lückentext-Arbeitsblatts.
 
 KOPFZEILE: Niveau ${req.level} | ${req.topic} – Übung 1
 THEMA: ${req.topic} | KATEGORIE: ${req.categoryLabel} | NIVEAU: ${req.level}
-TEILÜBUNG: Teil B (Aufgaben ${startStr}. bis ${endStr}. — EXAKT ${block.count} Aufgaben)${listFocusBlock}${customNotesBlock}
+BLOCK B: Modalverb + Vollverb im Satz mit 2 Lücken (Aufgaben ${startStr}. bis ${endStr}. — EXAKT ${block.count} Aufgaben)${listFocusBlock}${customNotesBlock}
 
-STRENGE REGELN FÜR TEIL B (TABELLEN-ÜBUNG IM MEIN-DEUTSCHBUCH.DE-STIL):
-1. "title": Beginnt mit „B) “ + kurzer, themenpassender Titel (z. B. „B) Ergänzungsfragen stellen.“ oder „B) Sätze ins Präteritum / Passiv / Konjunktiv II umformen.“ — exakt passend zu „${req.topic}“).
-2. "instruction": NUR EINE EINZIGE präzise Arbeitsanweisung für die gesamte Tabelle. Wiederhole die Anweisung NIEMALS in den Zeilen!
-3. "tableColumns": Array aus 4 bis 5 Spaltenüberschriften: Spalte 0 = Ausgangsspalte (z. B. „Ausgangssatz“), Spalten 1..n = grammatische Satzglied-Spalten (z. B. ["Ausgangssatz", "W-Frage / Pos. 1", "Verb 1", "Mittelfeld", "Verb 2"]).
-4. "exampleRow" (SEHR WICHTIG!): Array mit EXAKT derselben Spaltenanzahl wie "tableColumns" — ein VOLLSTÄNDIG AUSGEFÜLLTES Musterbeispiel („Bsp.“) als allererste Tabellenzeile!
-5. "items": EXAKT ${block.count} verschiedene, alltagsnahe Aufgaben, durchgehend nummeriert von ${block.startNum} bis ${block.startNum + block.count - 1}:
-   - "prompt": Der vorgegebene Ausgangssatz (linke Spalte).
-   - "answer": Der vollständige, korrekt umgeformte Ziel-Satz für das Lösungsblatt.
-   - "answerColumns": Array mit den Antwort-Zellen für Spalten 1..n (exakt tableColumns.length - 1 Einträge).
+STRENGE REGELN FÜR BLOCK B (AUSSCHLIESSLICH LÜCKENTEXT MIT 2 LÜCKEN):
+1. Erstelle AUSSCHLIESSLICH Lückentext-Übungen mit Schreiblinien „______________“ (KEINE Tabellen, KEINE Multiple-Choice-Optionen, KEINE Satzbau-Tabellen).
+2. "title": „B) Modalverb + Vollverb im Satz (2 Lücken).“ (thematisch eingebettet in „${req.topic}“).
+3. "instruction": GENAU EINE einzige gemeinsame Arbeitsanweisung für den gesamten Block B (z. B. „Ergänzen Sie das passende Modalverb (Position 2) und das Vollverb (Satzende) in der richtigen Form.“). Wiederhole die Anweisung NIEMALS vor einzelnen Sätzen!
+4. "items": EXAKT ${block.count} verschiedene, alltagsnahe deutsche Sätze, durchgehend nummeriert von ${block.startNum} bis ${block.startNum + block.count - 1}:
+   - JEDER "prompt" MUSS EXAKT ZWEI Schreiblinien „______________“ enthalten: Lücke 1 für das konjugierte Modalverb (Position 2) und Lücke 2 für das Vollverb im Infinitiv am Satzende (Satzklammer), ggf. mit kurzem Verb-Impuls in Klammern am Satzende, z. B. „Morgen ______________ ich meine Eltern am Bahnhof ______________ . (müssen / abholen)“.
+   - KEIN "options"-Feld, KEINE "tableColumns", KEIN "wordBank".
+   - "answer": Beide Lösungen exakt durch „ / “ getrennt, z. B. „muss / abholen“.
    - "explanation": Sehr kurze grammatische Begründung (max. 8–10 Wörter).
 
 Antworte AUSSCHLIESSLICH mit gültigem JSON (ohne Markdown-Codeblöcke, ohne Einleitung):
 {
   "blockNumber": ${block.blockNumber},
   "partLabel": "B",
-  "layout": "table-transform",
-  "title": "B) Sätze umformen / Fragen stellen.",
-  "type": "umformung",
-  "typeLabel": "Tabellen-Übung",
-  "instruction": "Eine einzige klare Arbeitsanweisung für alle Aufgaben in Teil B.",
-  "tableColumns": ["Ausgangssatz", "Pos. 1 / W-Frage", "Verb 1", "Mittelfeld", "Verb 2"],
-  "exampleRow": ["Vollständiger Ausgangssatz", "Wann", "fährt", "der Zug nach München", "ab?"],
+  "layout": "lueckentext-double-gap",
+  "title": "B) Modalverb + Vollverb im Satz (2 Lücken).",
+  "type": "lueckentext",
+  "typeLabel": "Lückentext (2 Lücken · Satzklammer)",
+  "instruction": "Ergänzen Sie das passende Modalverb (Position 2) und das Vollverb (Satzende) in der richtigen Form.",
   "items": [
     {
       "number": ${block.startNum},
-      "prompt": "Vorgegebener Ausgangssatz für die linke Spalte.",
-      "answer": "Vollständiger umgeformter Satz.",
-      "answerColumns": ["Pos. 1", "Verb 1", "Mittelfeld", "Verb 2"],
-      "explanation": "kurze Begründung"
+      "prompt": "Am Wochenende ______________ wir unsere Großeltern in Köln ______________ . (wollen / besuchen)",
+      "answer": "wollen / besuchen",
+      "explanation": "Satzklammer: wollen (Pos. 2) + Infinitiv am Ende"
     }
   ]
 }`;
   }
 
-  return `Du bist ein DaF-Lehrmittelautor für GoGermany (gogermany.eu) und erstellst TEIL C (Sätze bauen — Tabellen-Übung) eines druckfertigen Arbeitsblatts exakt im Layout von mein-deutschbuch.de.
+  if (block.variant === 'praeteritum-wordbank') {
+    return `Du bist ein DaF-Lehrmittelautor für GoGermany (gogermany.eu) und erstellst BLOCK C eines reinen Lückentext-Arbeitsblatts.
 
 KOPFZEILE: Niveau ${req.level} | ${req.topic} – Übung 1
 THEMA: ${req.topic} | KATEGORIE: ${req.categoryLabel} | NIVEAU: ${req.level}
-TEILÜBUNG: Teil C (Aufgaben ${startStr}. bis ${endStr}. — EXAKT ${block.count} Aufgaben)${listFocusBlock}${customNotesBlock}
+BLOCK C: Vergangenheitsformen im Präteritum mit Wortkasten (Aufgaben ${startStr}. bis ${endStr}. — EXAKT ${block.count} Aufgaben)${listFocusBlock}${customNotesBlock}
 
-STRENGE REGELN FÜR TEIL C (SÄTZE BAUEN IM MEIN-DEUTSCHBUCH.DE-STIL):
-1. "title": „C) Sätze bauen.“
-2. "instruction": NUR EINE EINZIGE präzise Arbeitsanweisung (z. B. „Ordnen Sie die Satzglieder. Deklinieren Sie die Artikel. Konjugieren Sie die Verben.“ — passend zu „${req.topic}“).
-3. "tableColumns": Array aus 4 bis 5 Spaltenüberschriften: Spalte 0 = „Satzbausteine“, Spalten 1..n = Satzbau-Raster passend zum Thema (z. B. ["Satzbausteine", "Position 1 (Subjekt)", "Verb 1 (Pos. 2)", "Mittelfeld", "Satzende (Verb 2)"]).
-4. "exampleRow" (SEHR WICHTIG!): Array mit EXAKT derselben Spaltenanzahl wie "tableColumns" — ein VOLLSTÄNDIG AUSGEFÜLLTES Musterbeispiel („Bsp.“) mit Schrägstrich-Bausteinen links (z. B. „wir / morgen / früh aufstehen / müssen“) und den fertig deklinierten/konjugierten Satzgliedern rechts!
-5. "items": EXAKT ${block.count} verschiedene, alltagsnahe Aufgaben, durchgehend nummeriert von ${block.startNum} bis ${block.startNum + block.count - 1}:
-   - "prompt": Ungeordnete bzw. unflektierte Satzbausteine getrennt durch „ / “ (z. B. „Der Junge / ein Bleistift / stehlen“ oder „meine Schwester / am Samstag / ein Kuchen / backen / wollen“).
-   - "answer": Der vollständige, grammatikalisch korrekte fertige deutsche Satz für das Lösungsblatt.
-   - "answerColumns": Array mit den fertig geordneten/flektierten Zellen für Spalten 1..n (exakt tableColumns.length - 1 Einträge).
+STRENGE REGELN FÜR BLOCK C (AUSSCHLIESSLICH LÜCKENTEXT IM PRÄTERITUM):
+1. Erstelle AUSSCHLIESSLICH Lückentext-Übungen mit Schreiblinien „______________“ (KEINE Tabellen, KEINE Multiple-Choice-Optionen, KEINE Satzbau-Tabellen).
+2. "title": „C) Vergangenheitsformen im Präteritum einsetzen.“ (passend zu „${req.topic}“).
+3. "instruction": GENAU EINE einzige gemeinsame Arbeitsanweisung für den gesamten Block C (z. B. „Setzen Sie die passenden Verben aus dem Wortkasten im Präteritum richtig ein.“). Wiederhole die Anweisung NIEMALS vor einzelnen Sätzen!
+4. "wordBank": Ein ALPHABETISCH sortiertes Array mit 10 bis 12 passenden Infinitiven/Verben für Block C.
+5. "items": EXAKT ${block.count} verschiedene, alltagsnahe deutsche Sätze mit klarem Vergangenheitsbezug (z. B. gestern, früher, letztes Jahr, als Kind), durchgehend nummeriert von ${block.startNum} bis ${block.startNum + block.count - 1}:
+   - Jeder "prompt" enthält eine klare Schreiblinie „______________“ für die Präteritumform.
+   - KEIN "options"-Feld, KEINE "tableColumns".
+   - "answer": Exakte konjugierte Präteritumform (z. B. „musste“, „konnten“, „durfte“, „wollte“).
    - "explanation": Sehr kurze grammatische Begründung (max. 8–10 Wörter).
 
 Antworte AUSSCHLIESSLICH mit gültigem JSON (ohne Markdown-Codeblöcke, ohne Einleitung):
 {
   "blockNumber": ${block.blockNumber},
   "partLabel": "C",
-  "layout": "table-build",
-  "title": "C) Sätze bauen.",
-  "type": "satzbau",
-  "typeLabel": "Sätze bauen",
-  "instruction": "Ordnen Sie die Satzglieder. Deklinieren Sie die Artikel. Konjugieren Sie die Verben.",
-  "tableColumns": ["Satzbausteine", "Position 1 (Subjekt)", "Verb 1 (Pos. 2)", "Mittelfeld", "Satzende (Verb 2)"],
-  "exampleRow": ["wir / morgen / früh aufstehen / müssen", "Wir", "müssen", "morgen früh", "aufstehen."],
+  "layout": "wordbank",
+  "title": "C) Vergangenheitsformen im Präteritum einsetzen.",
+  "type": "lueckentext",
+  "typeLabel": "Lückentext (Präteritum mit Wortkasten)",
+  "instruction": "Setzen Sie die passenden Verben aus dem Wortkasten im Präteritum richtig ein.",
+  "wordBank": ["alphabetisch", "sortierte", "Verben", "(10 bis 12 Einträge)"],
   "items": [
     {
       "number": ${block.startNum},
-      "prompt": "Der Junge / ein Bleistift / mitbringen / sollen",
-      "answer": "Der Junge soll einen Bleistift mitbringen.",
-      "answerColumns": ["Der Junge", "soll", "einen Bleistift", "mitbringen."],
-      "explanation": "Akkusativ maskulin + Satzklammer"
+      "prompt": "Gestern ______________ ich wegen des Staus leider zu spät zum Termin kommen.",
+      "answer": "musste",
+      "explanation": "Präteritum von müssen ohne Umlaut (1. Pers. Sg.)"
+    }
+  ]
+}`;
+  }
+
+  return `Du bist ein DaF-Lehrmittelautor für GoGermany (gogermany.eu) und erstellst BLOCK D eines reinen Lückentext-Arbeitsblatts.
+
+KOPFZEILE: Niveau ${req.level} | ${req.topic} – Übung 1
+THEMA: ${req.topic} | KATEGORIE: ${req.categoryLabel} | NIVEAU: ${req.level}
+BLOCK D: Freies Ergänzen nach Kontext/Bedeutung (Aufgaben ${startStr}. bis ${endStr}. — EXAKT ${block.count} Aufgaben)${listFocusBlock}${customNotesBlock}
+
+STRENGE REGELN FÜR BLOCK D (AUSSCHLIESSLICH LÜCKENTEXT NACH KONTEXT/BEDEUTUNG):
+1. Erstelle AUSSCHLIESSLICH Lückentext-Übungen mit Schreiblinien „______________“ (KEINE Tabellen, KEINE Multiple-Choice-Optionen, KEIN Wortkasten).
+2. "title": „D) Freies Ergänzen nach Kontext und Bedeutung.“
+3. "instruction": GENAU EINE einzige gemeinsame Arbeitsanweisung für den gesamten Block D (z. B. „Ergänzen Sie die passende Form frei anhand des Kontexts bzw. der angegebenen Bedeutung.“). Wiederhole die Anweisung NIEMALS vor einzelnen Sätzen!
+4. "items": EXAKT ${block.count} verschiedene, alltagsnahe deutsche Sätze, durchgehend nummeriert von ${block.startNum} bis ${block.startNum + block.count - 1}:
+   - Jeder "prompt" enthält eine klare Schreiblinie „______________“ und einen eindeutigen Kontext (plus ggf. präzise Bedeutungsangabe in Klammern wie „(Verbot)“, „(Pflicht)“, „(Fähigkeit)“, „(Empfehlung)“, „(höfliche Bitte)“, „(keine Notwendigkeit)“), sodass die Lösung eindeutig bestimmbar ist.
+   - KEIN "options"-Feld, KEINE "tableColumns", KEIN "wordBank".
+   - "answer": Exakte Lösung für die Lücke.
+   - "explanation": Sehr kurze grammatische/semantische Begründung (max. 8–10 Wörter).
+
+Antworte AUSSCHLIESSLICH mit gültigem JSON (ohne Markdown-Codeblöcke, ohne Einleitung):
+{
+  "blockNumber": ${block.blockNumber},
+  "partLabel": "D",
+  "layout": "lueckentext-context",
+  "title": "D) Freies Ergänzen nach Kontext und Bedeutung.",
+  "type": "lueckentext",
+  "typeLabel": "Lückentext (Kontext & Bedeutung)",
+  "instruction": "Ergänzen Sie die passende Form frei anhand des Kontexts bzw. der Bedeutung in Klammern.",
+  "items": [
+    {
+      "number": ${block.startNum},
+      "prompt": "Im gesamten Krankenhaus ______________ man nicht rauchen. (strenges Verbot)",
+      "answer": "darf",
+      "explanation": "nicht dürfen drückt ein striktes Verbot aus"
     }
   ]
 }`;
@@ -703,6 +756,14 @@ export async function generateDozentenStudioLessonWithAi(
     if (outcome.repaired) anyRepaired = true;
 
     if (Array.isArray(outcome.parsed.items) && outcome.parsed.items.length > 0) {
+      // Strictly enforce Lückentext-only items (strip any accidental options/tables)
+      const cleanedItems = outcome.parsed.items
+        .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+        .map((it) => ({
+          ...it,
+          type: 'lueckentext',
+          options: undefined,
+        }));
       assembledBlocks.push({
         blockNumber: plan.blockNumber,
         partLabel: plan.partLabel,
@@ -711,26 +772,19 @@ export async function generateDozentenStudioLessonWithAi(
           typeof outcome.parsed.title === 'string' && outcome.parsed.title.trim()
             ? outcome.parsed.title.trim()
             : plan.titleHint,
-        type:
-          typeof outcome.parsed.type === 'string' && outcome.parsed.type.trim()
-            ? outcome.parsed.type.trim()
-            : plan.type,
+        type: 'lueckentext',
         typeLabel:
           typeof outcome.parsed.typeLabel === 'string' && outcome.parsed.typeLabel.trim()
             ? outcome.parsed.typeLabel.trim()
-            : getExerciseTypeLabel(plan.type),
+            : getExerciseTypeLabel('lueckentext'),
         instruction:
           typeof outcome.parsed.instruction === 'string' && outcome.parsed.instruction.trim()
             ? outcome.parsed.instruction.trim()
-            : 'Bearbeite die folgenden Aufgaben.',
-        ...(outcome.parsed.wordBank ? { wordBank: outcome.parsed.wordBank } : {}),
-        ...(Array.isArray(outcome.parsed.tableColumns)
-          ? { tableColumns: outcome.parsed.tableColumns }
+            : 'Ergänzen Sie die passenden Formen in die Lücken.',
+        ...(plan.layout === 'wordbank' && outcome.parsed.wordBank
+          ? { wordBank: outcome.parsed.wordBank }
           : {}),
-        ...(Array.isArray(outcome.parsed.exampleRow)
-          ? { exampleRow: outcome.parsed.exampleRow }
-          : {}),
-        items: outcome.parsed.items,
+        items: cleanedItems,
       });
     } else if (Array.isArray(outcome.parsed.exerciseBlocks)) {
       for (const b of outcome.parsed.exerciseBlocks) {

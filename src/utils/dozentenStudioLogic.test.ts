@@ -15,6 +15,7 @@ import {
   buildDozentenA4PrintHtml,
   buildReadableFallbackLesson,
   canAccessDozentenStudio,
+  countFillGaps,
   escapeHtmlStrict,
   evaluateClassroomAnswer,
   extractJsonBlock,
@@ -31,6 +32,7 @@ import {
   parseHighlightedTokens,
   sanitizeDozentenLesson,
 } from './dozentenStudioLogic';
+import { computeBlockDistribution } from '../../server/dozentenStudioAi';
 
 function makeUser(overrides: Partial<UserProfile>): UserProfile {
   return {
@@ -746,6 +748,129 @@ test('mein-deutschbuch.de A/B/C 30-item worksheet format enforces Kopfzeile, alp
   assert.ok(solutionHtml.includes('LÖSUNG_B_11'));
   assert.ok(solutionHtml.includes('LÖSUNG_C_30'));
 });
+
+test('4-block Lückentext-only format (A–D, 01.–36.) splits evenly, checks 2-gap answers, and prints Wortkasten on A & C without tables or leaked answers', () => {
+  assert.equal(normalizeDozentenExerciseCount(36), 36);
+  assert.equal(countFillGaps('Ich ______________ früh aufstehen.'), 1);
+  assert.equal(countFillGaps('Morgen ______________ wir früh ______________ .'), 2);
+  assert.equal(evaluateClassroomAnswer('muss / aufstehen', 'muss / aufstehen', 2), true);
+  assert.equal(evaluateClassroomAnswer('muss aufstehen', 'muss / aufstehen', 2), true);
+  assert.equal(evaluateClassroomAnswer('muss', 'muss / aufstehen', 2), false);
+
+  const plan = computeBlockDistribution(36, 'selected', ['lueckentext']);
+  assert.equal(plan.length, 4);
+  assert.deepEqual(
+    plan.map((p) => [p.partLabel, p.startNum, p.count, p.type]),
+    [
+      ['A', 1, 9, 'lueckentext'],
+      ['B', 10, 9, 'lueckentext'],
+      ['C', 19, 9, 'lueckentext'],
+      ['D', 28, 9, 'lueckentext'],
+    ]
+  );
+
+  const makeItems = (start: number, count: number, prefix: string, doubleGap = false) =>
+    Array.from({ length: count }, (_, idx) => ({
+      number: start + idx,
+      prompt: doubleGap
+        ? `Satz ${prefix}${idx + 1}: Morgen ______________ wir früh ______________ .`
+        : `Satz ${prefix}${idx + 1}: Heute ______________ ich pünktlich kommen.`,
+      answer: doubleGap ? `LÖSUNG_${prefix}_${idx + 1}_1 / LÖSUNG_${prefix}_${idx + 1}_2` : `LÖSUNG_${prefix}_${idx + 1}`,
+      explanation: `Kurzregel ${prefix}${idx + 1}`,
+    }));
+
+  const lesson = sanitizeDozentenLesson(
+    {
+      title: 'Modalverben – Niveau B1',
+      exerciseBlocks: [
+        {
+          blockNumber: 1,
+          partLabel: 'A',
+          layout: 'wordbank',
+          title: 'A) Grundformen im Präsens einsetzen.',
+          type: 'lueckentext',
+          instruction: 'Setzen Sie die passenden Formen aus dem Wortkasten im Präsens richtig ein.',
+          wordBank: ['wollen', 'dürfen', 'können', 'müssen', 'sollen'],
+          items: makeItems(1, 9, 'A'),
+        },
+        {
+          blockNumber: 2,
+          partLabel: 'B',
+          layout: 'lueckentext-double-gap',
+          title: 'B) Modalverb + Vollverb im Satz (2 Lücken).',
+          type: 'lueckentext',
+          instruction: 'Ergänzen Sie das passende Modalverb und das Vollverb in der richtigen Form.',
+          items: makeItems(10, 9, 'B', true),
+        },
+        {
+          blockNumber: 3,
+          partLabel: 'C',
+          layout: 'wordbank',
+          title: 'C) Vergangenheitsformen im Präteritum einsetzen.',
+          type: 'lueckentext',
+          instruction: 'Setzen Sie die passenden Verben aus dem Wortkasten im Präteritum richtig ein.',
+          wordBank: ['wollen', 'müssen', 'können', 'dürfen'],
+          items: makeItems(19, 9, 'C'),
+        },
+        {
+          blockNumber: 4,
+          partLabel: 'D',
+          layout: 'lueckentext-context',
+          title: 'D) Freies Ergänzen nach Kontext und Bedeutung.',
+          type: 'lueckentext',
+          instruction: 'Ergänzen Sie die passende Form frei anhand des Kontexts bzw. der Bedeutung.',
+          items: makeItems(28, 9, 'D'),
+        },
+      ],
+    },
+    {
+      topic: 'Modalverben',
+      categoryLabel: 'Grammatik · Verben',
+      level: 'B1',
+      supportLang: 'de',
+      includeLesson: false,
+      includeExercises: true,
+      includeSolutions: true,
+      exerciseCount: 36,
+      exerciseTypes: ['lueckentext'],
+    }
+  );
+
+  assert.equal(lesson.exercises.length, 36);
+  assert.ok(lesson.exercises.every((ex) => ex.type === 'lueckentext' && !ex.options));
+  const blocks = groupDozentenExercisesIntoBlocks(lesson.exercises);
+  assert.equal(blocks.length, 4);
+  assert.deepEqual(
+    blocks.map((b) => b.partLabel),
+    ['A', 'B', 'C', 'D']
+  );
+  assert.deepEqual(blocks[0].wordBank, ['dürfen', 'können', 'müssen', 'sollen', 'wollen']);
+  assert.equal(blocks[1].wordBank, undefined);
+  assert.deepEqual(blocks[2].wordBank, ['dürfen', 'können', 'müssen', 'wollen']);
+  assert.equal(blocks[3].wordBank, undefined);
+
+  const studentHtml = buildDozentenA4PrintHtml(lesson, 'student');
+  const solutionHtml = buildDozentenA4PrintHtml(lesson, 'solutions');
+
+  // Exclusively Lückentext (no ws-table), continuous 01.–36., 2 Wortkasten boxes (A & C), 1 instruction per block
+  assert.ok(!studentHtml.includes('<table class="ws-table">'));
+  assert.ok(studentHtml.includes('______________'));
+  assert.ok(studentHtml.includes('01.'));
+  assert.ok(studentHtml.includes('10.'));
+  assert.ok(studentHtml.includes('19.'));
+  assert.ok(studentHtml.includes('28.'));
+  assert.ok(studentHtml.includes('36.'));
+  assert.equal((studentHtml.match(/class="word-bank"/g) || []).length, 2);
+  assert.ok(!studentHtml.includes('LÖSUNG_A_1'));
+  assert.ok(!studentHtml.includes('LÖSUNG_D_9'));
+
+  assert.ok(solutionHtml.includes('Lösungsschlüssel (01. – 36.)'));
+  assert.ok(solutionHtml.includes('D) Freies Ergänzen nach Kontext und Bedeutung.'));
+  assert.ok(solutionHtml.includes('LÖSUNG_A_1'));
+  assert.ok(solutionHtml.includes('LÖSUNG_B_1_1 / LÖSUNG_B_1_2'));
+  assert.ok(solutionHtml.includes('LÖSUNG_D_9'));
+});
+
 
 
 

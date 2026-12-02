@@ -1,6 +1,6 @@
 export type DozentenLevel = 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2';
 export type DozentenSupportLang = 'de' | 'ar' | 'fr';
-export type DozentenExerciseCount = 10 | 15 | 20 | 30 | 45 | 50 | 60 | 65;
+export type DozentenExerciseCount = 10 | 15 | 20 | 30 | 36 | 45 | 50 | 60 | 65;
 
 export type DozentenExerciseType =
   | 'lueckentext'
@@ -168,7 +168,13 @@ export interface DozentenLessonPart {
   examples: DozentenExampleSentence[];
 }
 
-export type DozentenBlockLayout = 'wordbank' | 'table-transform' | 'table-build' | 'standard';
+export type DozentenBlockLayout =
+  | 'wordbank'
+  | 'lueckentext-double-gap'
+  | 'lueckentext-context'
+  | 'table-transform'
+  | 'table-build'
+  | 'standard';
 
 export interface DozentenExerciseItem {
   number: number;
@@ -180,26 +186,26 @@ export interface DozentenExerciseItem {
   hint?: string;
   answer: string;
   explanation: string;
-  /** Optional exercise block grouping ("A)", "B)", "C)" / "Übung 1", ...) with one shared instruction */
+  /** Optional exercise block grouping ("A)", "B)", "C)", "D)" / "Übung 1", ...) with one shared instruction */
   blockNumber?: number;
-  blockPart?: 'A' | 'B' | 'C';
+  blockPart?: 'A' | 'B' | 'C' | 'D';
   blockLayout?: DozentenBlockLayout;
   blockTitle?: string;
   blockInstruction?: string;
-  /** Alphabetically sorted word bank (10–12 entries) stored on first item of Teil A */
+  /** Alphabetically sorted word bank (10–12 entries) stored on first item of Wortkasten blocks (A / C) */
   blockWordBank?: string[];
-  /** Column headers for Teil B / Teil C structured tables */
+  /** Column headers for optional structured tables */
   blockTableColumns?: string[];
-  /** Completely filled model example row ("Bsp.") shown as row 1 of Teil B / Teil C tables */
+  /** Completely filled model example row ("Bsp.") shown as row 1 of structured tables */
   blockExampleRow?: string[];
-  /** Optional per-column solution breakdown for Teil B / Teil C tables */
+  /** Optional per-column solution breakdown for structured tables */
   answerColumns?: string[];
   itemNumberInBlock?: number;
 }
 
 export interface DozentenExerciseBlock {
   blockNumber: number;
-  partLabel?: 'A' | 'B' | 'C';
+  partLabel?: 'A' | 'B' | 'C' | 'D';
   layout?: DozentenBlockLayout;
   blockTitle: string;
   instruction: string;

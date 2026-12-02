@@ -14,6 +14,7 @@ import {
 import { Fragment, useState } from 'react';
 import type { DozentenStudioLesson } from '../../types/dozentenStudio';
 import {
+  countFillGaps,
   evaluateClassroomAnswer,
   formatExerciseNumber,
   formatWorksheetHeader,
@@ -63,12 +64,24 @@ export function DozentenLessonViewer({
 }: DozentenLessonViewerProps) {
   const [activeTab, setActiveTab] = useState<ViewerTab>('all');
   const [answers, setAnswers] = useState<Record<number, string>>({});
+  const [gapAnswers, setGapAnswers] = useState<Record<number, [string, string]>>({});
   const [tableAnswers, setTableAnswers] = useState<Record<number, Record<number, string>>>({});
   const [checkedMap, setCheckedMap] = useState<Record<number, boolean | null>>({});
   const [revealedMap, setRevealedMap] = useState<Record<number, boolean>>({});
   const [showAllSolutions, setShowAllSolutions] = useState(false);
 
   const supportDir = lesson.supportLang === 'ar' ? 'rtl' : 'ltr';
+
+  const handleDoubleGapChange = (exerciseNumber: number, gapIdx: 0 | 1, value: string) => {
+    setGapAnswers((prev) => {
+      const current: [string, string] = prev[exerciseNumber] ? [...prev[exerciseNumber]] : ['', ''];
+      current[gapIdx] = value;
+      const combined = current.map((v) => v.trim()).filter(Boolean).join(' / ');
+      setAnswers((prevAns) => ({ ...prevAns, [exerciseNumber]: combined }));
+      return { ...prev, [exerciseNumber]: current };
+    });
+    setCheckedMap((prev) => ({ ...prev, [exerciseNumber]: null }));
+  };
 
   const handleTableCellChange = (
     exerciseNumber: number,
@@ -104,7 +117,8 @@ export function DozentenLessonViewer({
       if (!val.trim()) {
         next[ex.number] = null;
       } else {
-        next[ex.number] = evaluateClassroomAnswer(val, ex.answer);
+        const gaps = Math.max(1, countFillGaps(ex.prompt));
+        next[ex.number] = evaluateClassroomAnswer(val, ex.answer, gaps);
       }
     }
     setCheckedMap(next);
@@ -112,6 +126,7 @@ export function DozentenLessonViewer({
 
   const handleResetExercises = () => {
     setAnswers({});
+    setGapAnswers({});
     setTableAnswers({});
     setCheckedMap({});
     setRevealedMap({});
@@ -1033,6 +1048,30 @@ export function DozentenLessonViewer({
                                   placeholder="Antwort im Unterricht eingeben oder besprechen..."
                                   className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#0F1B33] focus:outline-none"
                                 />
+                              ) : countFillGaps(ex.prompt) >= 2 ||
+                                block.layout === 'lueckentext-double-gap' ? (
+                                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                                  <input
+                                    type="text"
+                                    aria-label={`Aufgabe ${numLabel} – Lücke 1`}
+                                    value={gapAnswers[ex.number]?.[0] || ''}
+                                    onChange={(e) =>
+                                      handleDoubleGapChange(ex.number, 0, e.target.value)
+                                    }
+                                    placeholder="Lücke 1 (Pos. 2 / Modalverb)..."
+                                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#0F1B33] focus:outline-none"
+                                  />
+                                  <input
+                                    type="text"
+                                    aria-label={`Aufgabe ${numLabel} – Lücke 2`}
+                                    value={gapAnswers[ex.number]?.[1] || ''}
+                                    onChange={(e) =>
+                                      handleDoubleGapChange(ex.number, 1, e.target.value)
+                                    }
+                                    placeholder="Lücke 2 (Satzende / Vollverb)..."
+                                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#0F1B33] focus:outline-none"
+                                  />
+                                </div>
                               ) : (
                                 <input
                                   type="text"
@@ -1097,7 +1136,7 @@ export function DozentenLessonViewer({
                 Lösungsschlüssel (01. – {formatExerciseNumber(lesson.exercises.length)}.)
               </div>
               <p className="text-xs text-slate-500">
-                Durchgehend nummeriert nach Teilen A, B, C (wird beim Schüler-Arbeitsblatt ausgeblendet).
+                Durchgehend nummeriert nach Blöcken A–D (wird beim Schüler-Arbeitsblatt ausgeblendet).
               </p>
             </div>
             <button
