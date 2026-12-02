@@ -74,27 +74,31 @@ Analyze and translate the highlighted German text into ${langLabel}.
 Return strictly valid JSON matching the schema.
 Rules:
 - "translation": Natural, accurate, concise translation in ${langLabel}.
-- "meaningExplanation": Clear, easy-to-understand explanation (1–2 short sentences, max 30 words) in ${langLabel} explaining the exact meaning, nuance, or practical usage in everyday/exam German.
+- "meaning": Clear, easy-to-understand explanation (1–2 short sentences, max 35 words) combining concise German grammar info (e.g. Artikel der/die/das, Plural or Verbform) + clear explanation in ${langLabel} of the exact meaning and usage in everyday/exam German.
 - ${
       isShort
         ? 'For a single German word or short phrase: set "wordType" in German (e.g. Nomen, Verb, Adjektiv, Adverb, Präposition, Redewendung); set "article" to "der", "die", "das", or "die (Pl.)" ONLY if it is a German noun (otherwise ""); set "forms" to the Plural or key Verbformen in German (e.g. "Pl. die Prüfungszentren" for nouns, "bewerben · bewarb · hat beworben" for verbs, or "" if not applicable).'
-        : 'For a full sentence or clause: set "wordType" to "Satz", "article" to "", "forms" to "", and explain the meaning, context, or key grammatical structure simply in "meaningExplanation".'
+        : 'For a full sentence or clause: set "wordType" to "Satz", "article" to "", "forms" to "", and explain the meaning, context, or key grammatical structure simply in "meaning".'
     }`;
 
     const modelCandidates: Array<{
       model: string;
-      thinkingLevel: ThinkingLevel;
+      thinkingLevel?: ThinkingLevel;
       timeoutMs: number;
     }> = [
       {
+        model: 'gemini-2.5-flash',
+        timeoutMs: 14_000,
+      },
+      {
         model: 'gemini-3.1-flash-lite',
         thinkingLevel: ThinkingLevel.MINIMAL,
-        timeoutMs: 22_000,
+        timeoutMs: 16_000,
       },
       {
         model: 'gemini-4-hydrogen',
         thinkingLevel: ThinkingLevel.LOW,
-        timeoutMs: 30_000,
+        timeoutMs: 20_000,
       },
     ];
 
@@ -116,10 +120,10 @@ Rules:
                     type: Type.STRING,
                     description: 'Natural translation in the requested target language.',
                   },
-                  meaningExplanation: {
+                  meaning: {
                     type: Type.STRING,
                     description:
-                      'Short, learner-friendly explanation of meaning and usage (1-2 sentences) in the requested target language.',
+                      'Short explanation of meaning, German article (der/die/das) or verb form, and practical usage in German + target language.',
                   },
                   wordType: {
                     type: Type.STRING,
@@ -139,13 +143,15 @@ Rules:
                 },
                 required: [
                   'translation',
-                  'meaningExplanation',
+                  'meaning',
                   'wordType',
                   'article',
                   'forms',
                 ],
               },
-              thinkingConfig: { thinkingLevel: candidate.thinkingLevel },
+              ...(candidate.thinkingLevel
+                ? { thinkingConfig: { thinkingLevel: candidate.thinkingLevel } }
+                : {}),
               abortSignal: AbortSignal.timeout(candidate.timeoutMs),
             },
           });
@@ -161,6 +167,7 @@ Rules:
 
           const parsed = JSON.parse(rawJson) as {
             translation?: string;
+            meaning?: string;
             meaningExplanation?: string;
             wordType?: string;
             article?: string;
@@ -172,14 +179,18 @@ Rules:
             throw new Error('Missing translation field');
           }
 
+          const meaningText = (parsed.meaning || parsed.meaningExplanation || '').trim();
+
           const result: SelectionTranslationResult = {
             sourceText: cleanedText,
             targetLang: params.targetLang,
             translation,
-            meaningExplanation: (parsed.meaningExplanation || '').trim(),
+            meaning: meaningText,
+            meaningExplanation: meaningText,
             wordType: (parsed.wordType || '').trim() || undefined,
             article: (parsed.article || '').trim() || undefined,
             forms: (parsed.forms || '').trim() || undefined,
+            provider: 'gemini',
             cached: false,
           };
 
@@ -198,7 +209,7 @@ Rules:
             break;
           }
           if (attempt < 2) {
-            await new Promise((resolve) => setTimeout(resolve, 350));
+            await new Promise((resolve) => setTimeout(resolve, 300));
           }
         }
       }

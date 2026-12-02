@@ -5,13 +5,20 @@ import {
   shouldBlockContentProtectionEvent,
 } from './contentProtectionLogic';
 import {
+  DEFAULT_CLOUD_RUN_API_BASE,
   TRANSLATION_LANG_TABS,
+  buildAssistantTranslationPrompt,
+  buildMyMemoryUrl,
   buildTranslationCacheKey,
   computePopoverPosition,
+  decodeBasicHtmlEntities,
   getGermanArticleTone,
   isSingleWordOrShortPhrase,
   isTranslatableSelection,
   normalizeSelectedText,
+  parseMyMemoryResponse,
+  parseSelectionTranslationJson,
+  resolveSelectionTranslateApiUrl,
   shouldActivateSelectionTranslate,
 } from './selectionTranslateLogic';
 
@@ -85,6 +92,81 @@ test('TRANSLATION_LANG_TABS provides Arabic (default) and French, and getGermanA
   assert.equal(getGermanArticleTone('das'), 'das');
   assert.equal(getGermanArticleTone('die (Pl.)'), 'plural');
   assert.equal(getGermanArticleTone(''), 'neutral');
+});
+
+test('resolveSelectionTranslateApiUrl routes localhost/run.app locally and gogermany.eu to Cloud Run backend', () => {
+  assert.equal(
+    resolveSelectionTranslateApiUrl('/api/ai/translate-selection', undefined, 'localhost'),
+    '/api/ai/translate-selection'
+  );
+  assert.equal(
+    resolveSelectionTranslateApiUrl(
+      '/api/ai/translate-selection',
+      undefined,
+      'gogermany-app.europe-west2.run.app'
+    ),
+    '/api/ai/translate-selection'
+  );
+  assert.equal(
+    resolveSelectionTranslateApiUrl('/api/ai/translate-selection', undefined, 'gogermany.eu'),
+    `${DEFAULT_CLOUD_RUN_API_BASE}/api/ai/translate-selection`
+  );
+  assert.equal(
+    resolveSelectionTranslateApiUrl('/api/deutschland/assistant', 'https://custom.run.app/'),
+    'https://custom.run.app/api/deutschland/assistant'
+  );
+});
+
+test('parseSelectionTranslationJson extracts JSON wrapped in markdown or prose and populates meaning', () => {
+  const raw =
+    'Hier ist die Antwort:\n```json\n{"translation":"مركز الامتحانات","meaning":"das Prüfungszentrum (Pl. die Prüfungszentren) – مكان إجراء امتحانات اللغة","article":"das","wordType":"Nomen","forms":"Pl. die Prüfungszentren"}\n```\nHinweis: Orientierung.';
+  const parsed = parseSelectionTranslationJson(raw, 'Prüfungszentrum', 'ar', 'assistant');
+  assert.ok(parsed);
+  assert.equal(parsed.translation, 'مركز الامتحانات');
+  assert.equal(parsed.article, 'das');
+  assert.equal(parsed.wordType, 'Nomen');
+  assert.equal(parsed.forms, 'Pl. die Prüfungszentren');
+  assert.equal(parsed.meaning, parsed.meaningExplanation);
+  assert.equal(parsed.provider, 'assistant');
+  assert.ok(buildAssistantTranslationPrompt('Prüfungszentrum', 'fr').includes('Französisch'));
+});
+
+test('buildMyMemoryUrl and parseMyMemoryResponse handle DE->AR and DE->FR cleanly and reject warning banners', () => {
+  assert.equal(
+    buildMyMemoryUrl('Guten Tag', 'ar'),
+    'https://api.mymemory.translated.net/get?q=Guten%20Tag&langpair=de|ar'
+  );
+  assert.equal(
+    buildMyMemoryUrl('Prüfungszentrum', 'fr'),
+    'https://api.mymemory.translated.net/get?q=Pr%C3%BCfungszentrum&langpair=de|fr'
+  );
+  assert.equal(decodeBasicHtmlEntities('l&#39;examen &amp; &quot;test&quot;'), 'l\'examen & "test"');
+
+  const parsedFr = parseMyMemoryResponse(
+    {
+      responseData: { translatedText: 'Centre d&#39;examen' },
+      matches: [],
+    },
+    'Prüfungszentrum',
+    'fr'
+  );
+  assert.ok(parsedFr);
+  assert.equal(parsedFr.translation, "Centre d'examen");
+  assert.equal(parsedFr.wordType, 'Nomen');
+  assert.equal(parsedFr.provider, 'mymemory');
+  assert.ok(parsedFr.meaningExplanation.includes('Prüfungszentrum'));
+
+  // Falls back to matches array if primary responseData contains a MyMemory warning
+  const parsedWarningFallback = parseMyMemoryResponse(
+    {
+      responseData: { translatedText: 'MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS' },
+      matches: [{ translation: 'التدريب المهني' }],
+    },
+    'Ausbildung',
+    'ar'
+  );
+  assert.ok(parsedWarningFallback);
+  assert.equal(parsedWarningFallback.translation, 'التدريب المهني');
 });
 
 test('Copy protection blocks copy/cut/drag/contextmenu on reading text but allows editable inputs and Admin', () => {

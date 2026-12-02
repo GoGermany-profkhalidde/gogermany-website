@@ -5,7 +5,7 @@ import {
   getCachedSelectionTranslation,
   useSelectionTranslate,
 } from '../../hooks/useSelectionTranslate';
-import { resolveApiUrl } from '../../utils/apiClient';
+import { fetchSelectionTranslationWithFallback } from '../../utils/selectionTranslateClient';
 import {
   TRANSLATION_LANG_TABS,
   computePopoverPosition,
@@ -284,27 +284,15 @@ export function SelectionTranslatePopover() {
 
     const run = async () => {
       try {
-        const res = await fetch(resolveApiUrl('/api/ai/translate-selection'), {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ text, targetLang }),
-          signal: controller.signal,
-        });
-        const data = (await res.json().catch(() => ({}))) as {
-          result?: SelectionTranslationResult;
-          error?: string;
-        };
+        const translated = await fetchSelectionTranslationWithFallback(
+          text,
+          targetLang,
+          controller.signal
+        );
         if (controller.signal.aborted) return;
 
-        if (!res.ok || !data.result) {
-          throw new Error(
-            data.error ||
-              'Übersetzung & Bedeutung konnte gerade nicht geladen werden. Bitte erneut versuchen.'
-          );
-        }
-
-        cacheSelectionTranslation(data.result);
-        setResult(data.result);
+        cacheSelectionTranslation(translated);
+        setResult(translated);
         setErrorMsg(null);
       } catch (err) {
         if (controller.signal.aborted) return;
@@ -544,7 +532,7 @@ export function SelectionTranslatePopover() {
                   </div>
                 )}
 
-              {result.meaningExplanation && (
+              {(result.meaning || result.meaningExplanation) && (
                 <p
                   data-testid="selection-translate-meaning"
                   dir={activeLangMeta.dir}
@@ -554,7 +542,7 @@ export function SelectionTranslatePopover() {
                       : 'text-left text-xs font-medium leading-relaxed text-slate-700'
                   }
                 >
-                  {result.meaningExplanation}
+                  {result.meaning || result.meaningExplanation}
                 </p>
               )}
             </div>
