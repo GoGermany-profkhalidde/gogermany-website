@@ -20,6 +20,7 @@ import {
   extractJsonBlock,
   filterReferenceEntries,
   filterTopicGroups,
+  groupDozentenExercisesIntoBlocks,
   normalizeDozentenExerciseCount,
   normalizeDozentenExerciseTypes,
   normalizeDozentenLevel,
@@ -124,6 +125,8 @@ test('input normalizers enforce safe defaults and allowlists', () => {
   assert.equal(normalizeDozentenSupportLang('fr'), 'fr');
   assert.equal(normalizeDozentenSupportLang('es'), 'de');
   assert.equal(normalizeDozentenExerciseCount(30), 30);
+  assert.equal(normalizeDozentenExerciseCount(45), 45);
+  assert.equal(normalizeDozentenExerciseCount(50), 50);
   assert.equal(normalizeDozentenExerciseCount(99), 15);
   assert.deepEqual(normalizeDozentenExerciseTypes(['lueckentext', 'bad', 'lueckentext']), [
     'lueckentext',
@@ -331,5 +334,116 @@ test('buildReadableFallbackLesson converts non-JSON prose into a clean readable 
   const printHtml = buildDozentenA4PrintHtml(lesson, 'student');
   assert.ok(printHtml.includes('Konjunktiv II drückt Wünsche'));
   assert.ok(!printHtml.includes('<script>alert(1)</script>'));
+});
+
+test('sanitizeDozentenLesson strips intro chatter and renders exerciseBlocks with ONLY ONE shared instruction per block', () => {
+  const lesson = sanitizeDozentenLesson(
+    {
+      title: 'Hier ist deine Lektion zu Modalverben: Modalverben im Präsens & Präteritum (B1)',
+      lessonPart: {
+        introDe: 'Gerne erstelle ich dir das Arbeitsblatt. Modalverben modifizieren die Aussage des Vollverbs.',
+        learningGoals: ['Modalverben im Präsens und Präteritum sicher anwenden'],
+        rules: [
+          {
+            stepNumber: 1,
+            title: 'Bedeutungsnuancen',
+            explanationDe: '[[können]] (Fähigkeit/Erlaubnis), [[müssen]] (Pflicht), [[dürfen]] (Erlaubnis/Verbot).',
+            formula: 'Subjekt + Modalverb (Pos. 2) + ... + Infinitiv (Ende)',
+          },
+        ],
+        tables: [],
+        merksaetze: ['Im Hauptsatz steht der Infinitiv immer am Satzende.'],
+        typicalMistakes: [],
+        examples: [],
+      },
+      exerciseBlocks: [
+        {
+          blockNumber: 1,
+          title: 'Übung 1: Lückentexte',
+          type: 'lueckentext',
+          typeLabel: 'Lückentext',
+          instruction: 'Ergänzen Sie die passenden Modalverben in der richtigen Form.',
+          items: [
+            {
+              number: 1,
+              prompt: 'Ich ______ morgen früh aufstehen. (Pflicht)',
+              answer: 'muss',
+              explanation: 'müssen drückt Notwendigkeit/Pflicht aus.',
+            },
+            {
+              number: 2,
+              prompt: 'Hier ______ man nicht rauchen. (Verbot)',
+              answer: 'darf',
+              explanation: 'nicht dürfen drückt ein Verbot aus.',
+            },
+            {
+              number: 3,
+              prompt: 'Sie ______ sehr gut Deutsch sprechen. (Fähigkeit)',
+              answer: 'kann',
+              explanation: 'können drückt Fähigkeit aus.',
+            },
+          ],
+        },
+        {
+          blockNumber: 2,
+          title: 'Übung 2: Satzbau & Umformung',
+          type: 'umformung',
+          typeLabel: 'Umformungsübung',
+          instruction: 'Setzen Sie die Sätze ins Präteritum.',
+          items: [
+            {
+              number: 1,
+              prompt: 'Wir müssen lange warten.',
+              answer: 'Wir mussten lange warten.',
+              explanation: 'Präteritum von müssen ohne Umlaut.',
+            },
+            {
+              number: 2,
+              prompt: 'Er will Arzt werden.',
+              answer: 'Er wollte Arzt werden.',
+              explanation: 'Präteritum von wollen.',
+            },
+          ],
+        },
+      ],
+    },
+    {
+      topic: 'Modalverben',
+      categoryLabel: 'Grammatik · Verben',
+      level: 'B1',
+      supportLang: 'de',
+      includeLesson: true,
+      includeExercises: true,
+      includeSolutions: true,
+      exerciseCount: 50,
+      exerciseTypes: ['lueckentext', 'umformung'],
+    }
+  );
+
+  // Intro chatter stripped from title and introDe
+  assert.equal(lesson.title, 'Modalverben im Präsens & Präteritum (B1)');
+  assert.equal(lesson.lessonPart?.introDe, 'Modalverben modifizieren die Aussage des Vollverbs.');
+  assert.equal(lesson.exercises.length, 5);
+
+  const blocks = groupDozentenExercisesIntoBlocks(lesson.exercises);
+  assert.equal(blocks.length, 2);
+  assert.equal(blocks[0].items.length, 3);
+  assert.equal(blocks[1].items.length, 2);
+
+  // Student A4 HTML prints each block's shared instruction EXACTLY ONCE (never repeated per sentence!)
+  const studentHtml = buildDozentenA4PrintHtml(lesson, 'student');
+  const block1InstrMatches = studentHtml.match(
+    /Ergänzen Sie die passenden Modalverben in der richtigen Form\./g
+  );
+  const block2InstrMatches = studentHtml.match(/Setzen Sie die Sätze ins Präteritum\./g);
+  assert.equal(block1InstrMatches?.length, 1);
+  assert.equal(block2InstrMatches?.length, 1);
+  assert.ok(!studentHtml.includes('Wir mussten lange warten.'));
+
+  // Solution A4 HTML groups solutions by block cleanly
+  const solutionHtml = buildDozentenA4PrintHtml(lesson, 'solutions');
+  assert.ok(solutionHtml.includes('Übung 1: Lückentexte'));
+  assert.ok(solutionHtml.includes('Übung 2: Satzbau &amp; Umformung'));
+  assert.ok(solutionHtml.includes('Wir mussten lange warten.'));
 });
 

@@ -1,6 +1,6 @@
 export type DozentenLevel = 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2';
 export type DozentenSupportLang = 'de' | 'ar' | 'fr';
-export type DozentenExerciseCount = 10 | 15 | 20 | 30;
+export type DozentenExerciseCount = 10 | 15 | 20 | 30 | 45 | 50;
 
 export type DozentenExerciseType =
   | 'lueckentext'
@@ -150,6 +150,19 @@ export interface DozentenExerciseItem {
   hint?: string;
   answer: string;
   explanation: string;
+  /** Optional exercise block grouping ("Übung 1", "Übung 2", ...) with one shared instruction */
+  blockNumber?: number;
+  blockTitle?: string;
+  blockInstruction?: string;
+  itemNumberInBlock?: number;
+}
+
+export interface DozentenExerciseBlock {
+  blockNumber: number;
+  blockTitle: string;
+  instruction: string;
+  typeLabel: string;
+  items: DozentenExerciseItem[];
 }
 
 export interface DozentenStudioLesson {

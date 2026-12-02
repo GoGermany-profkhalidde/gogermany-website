@@ -15,6 +15,7 @@ import { useState } from 'react';
 import type { DozentenStudioLesson } from '../../types/dozentenStudio';
 import {
   evaluateClassroomAnswer,
+  groupDozentenExercisesIntoBlocks,
   parseHighlightedTokens,
 } from '../../utils/dozentenStudioLogic';
 import { printDozentenLessonA4 } from '../../utils/dozentenStudioStorage';
@@ -110,6 +111,7 @@ export function DozentenLessonViewer({
 
   const checkedValues = Object.values(checkedMap).filter((v) => v !== null);
   const correctCount = checkedValues.filter((v) => v === true).length;
+  const exerciseBlocks = groupDozentenExercisesIntoBlocks(lesson.exercises);
 
   const showPart1 =
     lesson.includeLesson &&
@@ -536,148 +538,180 @@ export function DozentenLessonViewer({
             </div>
           </div>
 
-          <div className="space-y-3">
-            {lesson.exercises.map((ex) => {
-              const userVal = answers[ex.number] || '';
-              const checkState = checkedMap[ex.number];
-              const isRevealed = Boolean(revealedMap[ex.number]);
-              return (
-                <div
-                  key={ex.number}
-                  className="rounded-xl border border-slate-200 bg-slate-50/40 p-4 space-y-2.5"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <div className="flex items-center gap-2">
-                      <span className="font-extrabold text-[#0F1B33] tabular-nums">
-                        Aufgabe {ex.number}
-                      </span>
-                      <span className="text-slate-400">·</span>
-                      <span className="font-semibold text-slate-600">{ex.typeLabel}</span>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setRevealedMap((prev) => ({ ...prev, [ex.number]: !prev[ex.number] }))
-                      }
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F1B33] hover:underline cursor-pointer"
-                    >
-                      {isRevealed ? (
-                        <>
-                          <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>Lösung ausblenden</span>
-                        </>
-                      ) : (
-                        <>
-                          <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>Lösung zeigen</span>
-                        </>
-                      )}
-                    </button>
+          <div className="space-y-6">
+            {exerciseBlocks.map((block) => (
+              <div
+                key={`block-${block.blockNumber}`}
+                data-testid={`dozenten-exercise-block-${block.blockNumber}`}
+                className="space-y-3"
+              >
+                {/* SINGLE shared block heading & instruction — never repeated before individual items */}
+                <div className="rounded-xl border-l-4 border-[#0F1B33] bg-slate-100/90 px-4 py-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="text-sm sm:text-base font-extrabold text-[#0F1B33]">
+                      {block.blockTitle}
+                    </h3>
+                    <span className="text-xs font-semibold text-slate-500 tabular-nums">
+                      {block.items.length} Aufgaben
+                    </span>
                   </div>
-
-                  <div className="text-xs font-semibold text-slate-600">{ex.instruction}</div>
-                  <div className="text-sm sm:text-base font-medium text-slate-900">
-                    <HighlightSpan text={ex.prompt} />
-                  </div>
-                  {ex.hint && (
-                    <div className="text-xs text-slate-500">Hinweis: {ex.hint}</div>
-                  )}
-
-                  {/* Interactive Input */}
-                  {ex.options && ex.options.length > 0 ? (
-                    <div className="grid grid-cols-1 gap-2 pt-1 sm:grid-cols-2">
-                      {ex.options.map((opt, oIdx) => {
-                        const selected = userVal === opt;
-                        return (
-                          <button
-                            key={oIdx}
-                            type="button"
-                            onClick={() => {
-                              setAnswers((prev) => ({ ...prev, [ex.number]: opt }));
-                              setCheckedMap((prev) => ({ ...prev, [ex.number]: null }));
-                            }}
-                            className={`rounded-lg border px-3 py-2 text-left text-xs sm:text-sm font-medium transition-colors cursor-pointer ${
-                              selected
-                                ? 'border-[#0F1B33] bg-[#0F1B33] text-white'
-                                : 'border-slate-300 bg-white text-slate-800 hover:border-slate-400'
-                            }`}
-                          >
-                            <span className="mr-1.5 font-bold opacity-75">
-                              {String.fromCharCode(65 + oIdx)})
-                            </span>
-                            {opt}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  ) : ex.type === 'schreib-sprech' ? (
-                    <textarea
-                      rows={2}
-                      value={userVal}
-                      onChange={(e) => {
-                        setAnswers((prev) => ({ ...prev, [ex.number]: e.target.value }));
-                        setCheckedMap((prev) => ({ ...prev, [ex.number]: null }));
-                      }}
-                      placeholder="Antwort im Unterricht eingeben oder besprechen..."
-                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#0F1B33] focus:outline-none"
-                    />
-                  ) : (
-                    <input
-                      type="text"
-                      value={userVal}
-                      onChange={(e) => {
-                        setAnswers((prev) => ({ ...prev, [ex.number]: e.target.value }));
-                        setCheckedMap((prev) => ({ ...prev, [ex.number]: null }));
-                      }}
-                      placeholder="Antwort eintippen..."
-                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#0F1B33] focus:outline-none"
-                    />
-                  )}
-
-                  {/* Immediate Feedback */}
-                  {checkState === true && (
-                    <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-700">
-                      <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                      <span>Richtig!</span>
-                    </div>
-                  )}
-                  {checkState === false && (
-                    <div className="flex items-center gap-1.5 text-xs font-bold text-rose-700">
-                      <XCircle className="h-4 w-4" aria-hidden="true" />
-                      <span>Noch nicht ganz richtig — prüfe die Lösung.</span>
-                    </div>
-                  )}
-
-                  {/* Per-item Solution */}
-                  {isRevealed && (
-                    <div className="rounded-lg border border-emerald-200 bg-emerald-50/80 px-3 py-2 text-xs sm:text-sm">
-                      <div className="font-bold text-emerald-900">Lösung: {ex.answer}</div>
-                      {ex.explanation && (
-                        <div className="mt-0.5 text-xs text-emerald-800">{ex.explanation}</div>
-                      )}
-                    </div>
-                  )}
+                  <p
+                    data-testid={`dozenten-block-instruction-${block.blockNumber}`}
+                    className="mt-1 text-xs sm:text-sm font-semibold text-slate-700"
+                  >
+                    {block.instruction}
+                  </p>
                 </div>
-              );
-            })}
+
+                <div className="space-y-2.5">
+                  {block.items.map((ex) => {
+                    const itemNum = ex.itemNumberInBlock ?? ex.number;
+                    const userVal = answers[ex.number] || '';
+                    const checkState = checkedMap[ex.number];
+                    const isRevealed = Boolean(revealedMap[ex.number]);
+                    return (
+                      <div
+                        key={ex.number}
+                        className="rounded-xl border border-slate-200 bg-slate-50/40 p-3.5 sm:p-4 space-y-2"
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="text-sm sm:text-base font-medium text-slate-900 leading-snug">
+                            <span className="mr-2 font-extrabold text-[#0F1B33] tabular-nums">
+                              {itemNum}.
+                            </span>
+                            <HighlightSpan text={ex.prompt} />
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setRevealedMap((prev) => ({
+                                ...prev,
+                                [ex.number]: !prev[ex.number],
+                              }))
+                            }
+                            className="shrink-0 inline-flex items-center gap-1 text-xs font-semibold text-[#0F1B33] hover:underline cursor-pointer"
+                          >
+                            {isRevealed ? (
+                              <>
+                                <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
+                                <span className="hidden sm:inline">Verbergen</span>
+                              </>
+                            ) : (
+                              <>
+                                <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                                <span className="hidden sm:inline">Lösung</span>
+                              </>
+                            )}
+                          </button>
+                        </div>
+
+                        {ex.hint && (
+                          <div className="pl-6 text-xs text-slate-500">Hinweis: {ex.hint}</div>
+                        )}
+
+                        {/* Interactive Input */}
+                        <div className="pl-0 sm:pl-6">
+                          {ex.options && ex.options.length > 0 ? (
+                            <div className="grid grid-cols-1 gap-2 pt-1 sm:grid-cols-2">
+                              {ex.options.map((opt, oIdx) => {
+                                const selected = userVal === opt;
+                                return (
+                                  <button
+                                    key={oIdx}
+                                    type="button"
+                                    onClick={() => {
+                                      setAnswers((prev) => ({ ...prev, [ex.number]: opt }));
+                                      setCheckedMap((prev) => ({ ...prev, [ex.number]: null }));
+                                    }}
+                                    className={`rounded-lg border px-3 py-2 text-left text-xs sm:text-sm font-medium transition-colors cursor-pointer ${
+                                      selected
+                                        ? 'border-[#0F1B33] bg-[#0F1B33] text-white'
+                                        : 'border-slate-300 bg-white text-slate-800 hover:border-slate-400'
+                                    }`}
+                                  >
+                                    <span className="mr-1.5 font-bold opacity-75">
+                                      {String.fromCharCode(65 + oIdx)})
+                                    </span>
+                                    {opt}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          ) : ex.type === 'schreib-sprech' ? (
+                            <textarea
+                              rows={2}
+                              value={userVal}
+                              onChange={(e) => {
+                                setAnswers((prev) => ({ ...prev, [ex.number]: e.target.value }));
+                                setCheckedMap((prev) => ({ ...prev, [ex.number]: null }));
+                              }}
+                              placeholder="Antwort im Unterricht eingeben oder besprechen..."
+                              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#0F1B33] focus:outline-none"
+                            />
+                          ) : (
+                            <input
+                              type="text"
+                              value={userVal}
+                              onChange={(e) => {
+                                setAnswers((prev) => ({ ...prev, [ex.number]: e.target.value }));
+                                setCheckedMap((prev) => ({ ...prev, [ex.number]: null }));
+                              }}
+                              placeholder="Antwort eintippen..."
+                              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#0F1B33] focus:outline-none"
+                            />
+                          )}
+
+                          {/* Immediate Feedback */}
+                          {checkState === true && (
+                            <div className="mt-1.5 flex items-center gap-1.5 text-xs font-bold text-emerald-700">
+                              <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                              <span>Richtig!</span>
+                            </div>
+                          )}
+                          {checkState === false && (
+                            <div className="mt-1.5 flex items-center gap-1.5 text-xs font-bold text-rose-700">
+                              <XCircle className="h-4 w-4" aria-hidden="true" />
+                              <span>Noch nicht ganz richtig — prüfe die Lösung.</span>
+                            </div>
+                          )}
+
+                          {/* Per-item Solution */}
+                          {isRevealed && (
+                            <div className="mt-2 rounded-lg border border-emerald-200 bg-emerald-50/80 px-3 py-2 text-xs sm:text-sm">
+                              <div className="font-bold text-emerald-900">Lösung: {ex.answer}</div>
+                              {ex.explanation && (
+                                <div className="mt-0.5 text-xs text-emerald-800">
+                                  {ex.explanation}
+                                </div>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
           </div>
         </section>
       )}
 
-      {/* TEIL 3: SEPARATES LÖSUNGSBLATT FÜR DEN LEHRER */}
+      {/* TEIL 3: SEPARATER KOMPAKTER LÖSUNGSSCHLÜSSEL NACH ÜBUNGSBLÖCKEN */}
       {showPart3 && (
         <section
           data-testid="dozenten-part3-solutions"
-          className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xs space-y-4 select-text"
+          className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xs space-y-5 select-text"
         >
+          <hr className="border-t-2 border-dashed border-slate-300" />
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
             <div>
               <div className="text-xs font-bold uppercase tracking-wider text-[#0F1B33]">
-                Teil 3 · Separates Lösungsblatt für den Dozenten
+                Teil 3 · Separater Lösungsschlüssel für den Dozenten
               </div>
               <p className="text-xs text-slate-500">
-                Nummerierte Musterlösungen mit kurzer Begründung (wird beim Schüler-Arbeitsblatt ausgeblendet).
+                Kompakt nach Übungsblöcken nummeriert (wird beim Schüler-Arbeitsblatt ausgeblendet).
               </p>
             </div>
             <button
@@ -690,19 +724,32 @@ export function DozentenLessonViewer({
             </button>
           </div>
 
-          <div className="divide-y divide-slate-100">
-            {lesson.exercises.map((ex) => (
-              <div key={ex.number} className="py-2.5 text-sm">
-                <div className="flex flex-wrap items-baseline gap-2">
-                  <span className="font-extrabold text-[#0F1B33] tabular-nums">{ex.number}.</span>
-                  <span className="text-xs font-semibold text-slate-400">[{ex.typeLabel}]</span>
-                  <span className="font-bold text-emerald-800">{ex.answer}</span>
+          <div className="space-y-5">
+            {exerciseBlocks.map((block) => (
+              <div key={`sol-block-${block.blockNumber}`} className="space-y-2">
+                <h3 className="rounded-md border-l-3 border-[#C81E1E] bg-slate-50 px-3 py-1.5 text-xs sm:text-sm font-extrabold text-[#0F1B33]">
+                  {block.blockTitle}
+                </h3>
+                <div className="divide-y divide-slate-100">
+                  {block.items.map((ex) => {
+                    const itemNum = ex.itemNumberInBlock ?? ex.number;
+                    return (
+                      <div key={ex.number} className="py-2 text-sm">
+                        <div className="flex flex-wrap items-baseline gap-2">
+                          <span className="font-extrabold text-[#0F1B33] tabular-nums">
+                            {itemNum}.
+                          </span>
+                          <span className="font-bold text-emerald-800">{ex.answer}</span>
+                        </div>
+                        {ex.explanation && (
+                          <div className="mt-0.5 pl-6 text-xs text-slate-600">
+                            {ex.explanation}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
-                {ex.explanation && (
-                  <div className="mt-0.5 pl-6 text-xs text-slate-600">
-                    Begründung: {ex.explanation}
-                  </div>
-                )}
               </div>
             ))}
           </div>

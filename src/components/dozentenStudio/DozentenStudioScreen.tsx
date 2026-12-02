@@ -63,7 +63,7 @@ export function DozentenStudioScreen({
   const [includeLesson, setIncludeLesson] = useState(true);
   const [includeExercises, setIncludeExercises] = useState(true);
   const [includeSolutions, setIncludeSolutions] = useState(true);
-  const [exerciseCount, setExerciseCount] = useState<DozentenExerciseCount>(15);
+  const [exerciseCount, setExerciseCount] = useState<DozentenExerciseCount>(45);
   const [exerciseMode, setExerciseMode] = useState<'mixed' | 'selected'>('mixed');
   const [exerciseTypes, setExerciseTypes] = useState<DozentenExerciseType[]>(
     DOZENTEN_EXERCISE_TYPE_META.map((m) => m.id)
@@ -385,7 +385,7 @@ export function DozentenStudioScreen({
                   <div className="pt-2 flex flex-wrap items-center justify-center gap-2 text-xs text-slate-500">
                     <span>Teil 1: Regeln &amp; Tabellen</span>
                     <span>·</span>
-                    <span>Teil 2: 10–30 Übungen</span>
+                    <span>Teil 2: 15–50 Übungen in Blöcken</span>
                     <span>·</span>
                     <span>Teil 3: Lösungsblatt</span>
                     <span>·</span>

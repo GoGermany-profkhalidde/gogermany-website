@@ -349,9 +349,12 @@ interface ModelAttemptSpec {
 
 function getAssistantModelCandidates(): ModelAttemptSpec[] {
   const specs: ModelAttemptSpec[] = [];
-  const customModel = (process.env.GEMINI_MODEL || '').trim();
-  if (customModel && /^[a-z0-9._-]+$/i.test(customModel)) {
-    specs.push({ model: customModel });
+  const rawCustomModel = (process.env.GEMINI_MODEL || '').trim();
+  const validModelMatch = rawCustomModel.match(
+    /^(?:models\/)?(gemini-[a-z0-9][a-z0-9._-]{2,60})$/i
+  );
+  if (validModelMatch?.[1]) {
+    specs.push({ model: validModelMatch[1] });
   }
   const defaults: ModelAttemptSpec[] = [
     { model: 'gemini-3.1-flash-lite', thinkingLevel: ThinkingLevel.MINIMAL },
@@ -398,7 +401,7 @@ export async function generateAssistantReply(
           thinkingConfig?: { thinkingLevel: ThinkingLevel };
         } = {
           systemInstruction,
-          abortSignal: AbortSignal.timeout(15_000),
+          abortSignal: AbortSignal.timeout(30_000),
         };
 
         if (candidate.thinkingLevel) {

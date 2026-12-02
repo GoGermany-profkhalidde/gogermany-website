@@ -1,5 +1,6 @@
 import type { UserProfile } from '../types/account';
 import type {
+  DozentenExerciseBlock,
   DozentenExerciseCount,
   DozentenExerciseItem,
   DozentenExerciseType,
@@ -16,7 +17,7 @@ import {
 } from '../data/dozentenStudioCatalog';
 
 const VALID_LEVELS = new Set<string>(DOZENTEN_LEVELS);
-const VALID_COUNTS = new Set<number>(DOZENTEN_EXERCISE_COUNTS);
+const VALID_COUNTS = new Set<number>([10, ...DOZENTEN_EXERCISE_COUNTS]);
 const VALID_EXERCISE_TYPES = new Set<string>(
   DOZENTEN_EXERCISE_TYPE_META.map((item) => item.id)
 );
@@ -415,7 +416,16 @@ export function sanitizeDozentenLesson(
         ? fallbackMeta.id
         : `doz_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 
-  const title = safeStr(raw.title, 180) || `${fallbackMeta.level}: ${fallbackMeta.topic}`;
+  const stripAiIntroChatter = (text: string): string =>
+    text
+      .replace(
+        /^(?:gerne\s+(?:erstelle|präsentiere|liefere)\s+ich[^.!?\n]*[.!?]\s*|hier\s+(?:ist|findest\s+du|finden\s+Sie)\s+(?:deine|Ihre|die)\s+(?:gewünschte\s+)?(?:lektion|übersicht|arbeitsblatt)[^.!?\n]*[.!?:]\s*)+/i,
+        ''
+      )
+      .trim();
+
+  const title =
+    stripAiIntroChatter(safeStr(raw.title, 180)) || `${fallbackMeta.level}: ${fallbackMeta.topic}`;
 
   let lessonPart: DozentenLessonPart | undefined;
   const rawLesson = raw.lessonPart;
@@ -423,46 +433,46 @@ export function sanitizeDozentenLesson(
     const lp = rawLesson as Record<string, unknown>;
     const rules = Array.isArray(lp.rules)
       ? lp.rules
-          .slice(0, 10)
+          .slice(0, 12)
           .filter((r): r is Record<string, unknown> => Boolean(r && typeof r === 'object'))
           .map((r, idx) => ({
             stepNumber: typeof r.stepNumber === 'number' && r.stepNumber > 0 ? r.stepNumber : idx + 1,
             title: safeStr(r.title, 140) || `Schritt ${idx + 1}`,
-            explanationDe: safeStr(r.explanationDe, 900),
-            explanationSupport: safeStr(r.explanationSupport, 700) || undefined,
-            formula: safeStr(r.formula, 240) || undefined,
+            explanationDe: safeStr(r.explanationDe, 1600),
+            explanationSupport: safeStr(r.explanationSupport, 1000) || undefined,
+            formula: safeStr(r.formula, 280) || undefined,
             signalWords: Array.isArray(r.signalWords)
               ? r.signalWords
                   .filter((w): w is string => typeof w === 'string' && w.trim().length > 0)
-                  .slice(0, 12)
-                  .map((w) => w.trim().slice(0, 50))
+                  .slice(0, 16)
+                  .map((w) => w.trim().slice(0, 60))
               : [],
           }))
       : [];
 
     const tables = Array.isArray(lp.tables)
       ? lp.tables
-          .slice(0, 5)
+          .slice(0, 6)
           .filter((t): t is Record<string, unknown> => Boolean(t && typeof t === 'object'))
           .map((t, idx) => {
             const headers = Array.isArray(t.headers)
               ? t.headers
                   .filter((h): h is string => typeof h === 'string')
-                  .slice(0, 7)
-                  .map((h) => h.trim().slice(0, 60))
+                  .slice(0, 8)
+                  .map((h) => h.trim().slice(0, 70))
               : [];
             const rows = Array.isArray(t.rows)
               ? t.rows
-                  .slice(0, 20)
+                  .slice(0, 25)
                   .filter((row): row is unknown[] => Array.isArray(row))
                   .map((row) =>
                     row
-                      .slice(0, Math.max(headers.length, 7))
-                      .map((cell) => (typeof cell === 'string' ? cell.trim().slice(0, 140) : String(cell ?? '').slice(0, 140)))
+                      .slice(0, Math.max(headers.length, 8))
+                      .map((cell) => (typeof cell === 'string' ? cell.trim().slice(0, 160) : String(cell ?? '').slice(0, 160)))
                   )
               : [];
             return {
-              title: safeStr(t.title, 140) || `Übersichtstabelle ${idx + 1}`,
+              title: safeStr(t.title, 160) || `Übersichtstabelle ${idx + 1}`,
               headers,
               rows,
             };
@@ -473,32 +483,32 @@ export function sanitizeDozentenLesson(
     const merksaetze = Array.isArray(lp.merksaetze)
       ? lp.merksaetze
           .filter((m): m is string => typeof m === 'string' && m.trim().length > 0)
-          .slice(0, 8)
-          .map((m) => m.trim().slice(0, 260))
+          .slice(0, 10)
+          .map((m) => m.trim().slice(0, 320))
       : [];
 
     const typicalMistakes = Array.isArray(lp.typicalMistakes)
       ? lp.typicalMistakes
-          .slice(0, 6)
+          .slice(0, 10)
           .filter((m): m is Record<string, unknown> => Boolean(m && typeof m === 'object'))
           .map((m) => ({
-            wrong: safeStr(m.wrong, 220),
-            correct: safeStr(m.correct, 220),
-            tipDe: safeStr(m.tipDe, 320),
-            tipSupport: safeStr(m.tipSupport, 320) || undefined,
+            wrong: safeStr(m.wrong, 240),
+            correct: safeStr(m.correct, 240),
+            tipDe: safeStr(m.tipDe, 340),
+            tipSupport: safeStr(m.tipSupport, 340) || undefined,
           }))
           .filter((m) => m.wrong || m.correct)
       : [];
 
     const examples = Array.isArray(lp.examples)
       ? lp.examples
-          .slice(0, 10)
+          .slice(0, 15)
           .filter((ex): ex is Record<string, unknown> => Boolean(ex && typeof ex === 'object'))
           .map((ex) => ({
-            german: safeStr(ex.german, 280),
-            highlight: safeStr(ex.highlight, 80) || undefined,
-            translationSupport: safeStr(ex.translationSupport, 280) || undefined,
-            grammarNote: safeStr(ex.grammarNote, 180) || undefined,
+            german: safeStr(ex.german, 320),
+            highlight: safeStr(ex.highlight, 100) || undefined,
+            translationSupport: safeStr(ex.translationSupport, 320) || undefined,
+            grammarNote: safeStr(ex.grammarNote, 240) || undefined,
           }))
           .filter((ex) => ex.german.length > 0)
       : [];
@@ -506,13 +516,13 @@ export function sanitizeDozentenLesson(
     const learningGoals = Array.isArray(lp.learningGoals)
       ? lp.learningGoals
           .filter((g): g is string => typeof g === 'string' && g.trim().length > 0)
-          .slice(0, 6)
-          .map((g) => g.trim().slice(0, 180))
+          .slice(0, 8)
+          .map((g) => g.trim().slice(0, 220))
       : [];
 
     lessonPart = {
-      introDe: safeStr(lp.introDe, 700),
-      introSupport: safeStr(lp.introSupport, 600) || undefined,
+      introDe: stripAiIntroChatter(safeStr(lp.introDe, 1100)),
+      introSupport: safeStr(lp.introSupport, 900) || undefined,
       learningGoals,
       rules,
       tables,
@@ -522,10 +532,74 @@ export function sanitizeDozentenLesson(
     };
   }
 
-  const rawExercises = Array.isArray(raw.exercises) ? raw.exercises : [];
-  const exercises: DozentenExerciseItem[] = fallbackMeta.includeExercises
-    ? rawExercises
-        .slice(0, 35)
+  // Support BOTH grouped `exerciseBlocks` (preferred: 1 instruction per block) AND legacy flat `exercises`
+  const collectedExercises: DozentenExerciseItem[] = [];
+  if (fallbackMeta.includeExercises) {
+    const rawBlocks = Array.isArray(raw.exerciseBlocks) ? raw.exerciseBlocks : [];
+    if (rawBlocks.length > 0) {
+      let globalNumber = 1;
+      for (let bIdx = 0; bIdx < rawBlocks.length && collectedExercises.length < 65; bIdx += 1) {
+        const block = rawBlocks[bIdx];
+        if (!block || typeof block !== 'object') continue;
+        const bObj = block as Record<string, unknown>;
+        const blockNumber =
+          typeof bObj.blockNumber === 'number' && bObj.blockNumber > 0
+            ? Math.floor(bObj.blockNumber)
+            : bIdx + 1;
+        const rawBlockType = typeof bObj.type === 'string' ? bObj.type.trim() : '';
+        const defaultBlockType: DozentenExerciseType = VALID_EXERCISE_TYPES.has(rawBlockType)
+          ? (rawBlockType as DozentenExerciseType)
+          : fallbackMeta.exerciseTypes[bIdx % fallbackMeta.exerciseTypes.length] || 'lueckentext';
+        const blockTypeLabel = safeStr(bObj.typeLabel, 80) || getExerciseTypeLabel(defaultBlockType);
+        const rawBlockTitle = safeStr(bObj.title, 160);
+        const blockTitle = rawBlockTitle
+          ? rawBlockTitle
+          : `Übung ${blockNumber}: ${blockTypeLabel}`;
+        const blockInstruction =
+          safeStr(bObj.instruction, 280) || 'Bearbeite die folgenden Aufgaben.';
+        const blockItems = Array.isArray(bObj.items) ? bObj.items : [];
+
+        let itemInBlock = 1;
+        for (const rawItem of blockItems) {
+          if (collectedExercises.length >= 65) break;
+          if (!rawItem || typeof rawItem !== 'object') continue;
+          const item = rawItem as Record<string, unknown>;
+          const prompt = safeStr(item.prompt, 560);
+          if (!prompt) continue;
+          const itemRawType = typeof item.type === 'string' ? item.type.trim() : '';
+          const type: DozentenExerciseType = VALID_EXERCISE_TYPES.has(itemRawType)
+            ? (itemRawType as DozentenExerciseType)
+            : defaultBlockType;
+          const options = Array.isArray(item.options)
+            ? item.options
+                .filter((o): o is string => typeof o === 'string' && o.trim().length > 0)
+                .slice(0, 5)
+                .map((o) => o.trim().slice(0, 140))
+            : undefined;
+          collectedExercises.push({
+            number: globalNumber,
+            type,
+            typeLabel: safeStr(item.typeLabel, 60) || blockTypeLabel,
+            instruction: blockInstruction,
+            prompt,
+            options: options && options.length >= 2 ? options : undefined,
+            hint: safeStr(item.hint, 180) || undefined,
+            answer: safeStr(item.answer, 460) || '—',
+            explanation: safeStr(item.explanation, 460) || '',
+            blockNumber,
+            blockTitle,
+            blockInstruction,
+            itemNumberInBlock: itemInBlock,
+          });
+          globalNumber += 1;
+          itemInBlock += 1;
+        }
+      }
+    }
+
+    if (collectedExercises.length === 0 && Array.isArray(raw.exercises)) {
+      const flat = raw.exercises
+        .slice(0, 65)
         .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === 'object'))
         .map((item, idx) => {
           const rawType = typeof item.type === 'string' ? item.type.trim() : '';
@@ -538,20 +612,38 @@ export function sanitizeDozentenLesson(
                 .slice(0, 5)
                 .map((o) => o.trim().slice(0, 140))
             : undefined;
+          const blockNumber =
+            typeof item.blockNumber === 'number' && item.blockNumber > 0
+              ? Math.floor(item.blockNumber)
+              : undefined;
+          const blockTitle = safeStr(item.blockTitle, 160) || undefined;
+          const blockInstruction = safeStr(item.blockInstruction, 280) || undefined;
+          const itemNumberInBlock =
+            typeof item.itemNumberInBlock === 'number' && item.itemNumberInBlock > 0
+              ? Math.floor(item.itemNumberInBlock)
+              : undefined;
           return {
             number: idx + 1,
             type,
             typeLabel: safeStr(item.typeLabel, 60) || getExerciseTypeLabel(type),
-            instruction: safeStr(item.instruction, 220) || 'Bearbeite die Aufgabe:',
-            prompt: safeStr(item.prompt, 520),
+            instruction: blockInstruction || safeStr(item.instruction, 280) || 'Bearbeite die Aufgaben:',
+            prompt: safeStr(item.prompt, 560),
             options: options && options.length >= 2 ? options : undefined,
             hint: safeStr(item.hint, 180) || undefined,
-            answer: safeStr(item.answer, 420) || '—',
-            explanation: safeStr(item.explanation, 420) || '',
+            answer: safeStr(item.answer, 460) || '—',
+            explanation: safeStr(item.explanation, 460) || '',
+            ...(blockNumber !== undefined ? { blockNumber } : {}),
+            ...(blockTitle ? { blockTitle } : {}),
+            ...(blockInstruction ? { blockInstruction } : {}),
+            ...(itemNumberInBlock !== undefined ? { itemNumberInBlock } : {}),
           };
         })
-        .filter((ex) => ex.prompt.length > 0)
-    : [];
+        .filter((ex) => ex.prompt.length > 0);
+      collectedExercises.push(...flat);
+    }
+  }
+
+  const exercises = collectedExercises;
 
   const rawFallbackText = safeStr(raw.rawFallbackText, 14_000) || undefined;
   const fallbackNotice = safeStr(raw.fallbackNotice, 360) || undefined;
@@ -575,6 +667,78 @@ export function sanitizeDozentenLesson(
     createdAt: safeStr(raw.createdAt, 40) || nowIso,
     updatedAt: safeStr(raw.updatedAt, 40) || nowIso,
   };
+}
+
+/**
+ * Groups lesson exercises into clean Übungsblöcke ("Übung 1", "Übung 2", ...)
+ * with ONLY ONE shared instruction per block (never repeating instructions before every sentence).
+ */
+export function groupDozentenExercisesIntoBlocks(
+  exercises: DozentenExerciseItem[]
+): DozentenExerciseBlock[] {
+  if (!exercises || exercises.length === 0) return [];
+
+  const blocks: DozentenExerciseBlock[] = [];
+  const hasExplicitBlocks = exercises.some(
+    (ex) => typeof ex.blockNumber === 'number' || Boolean(ex.blockTitle)
+  );
+
+  if (hasExplicitBlocks) {
+    const map = new Map<string, DozentenExerciseBlock>();
+    for (const ex of exercises) {
+      const bNum = ex.blockNumber ?? 1;
+      const key = `${bNum}::${ex.blockTitle || ''}`;
+      let block = map.get(key);
+      if (!block) {
+        const cleanTitle = ex.blockTitle?.trim() || `Übung ${bNum}: ${ex.typeLabel}`;
+        block = {
+          blockNumber: bNum,
+          blockTitle: cleanTitle,
+          instruction: (ex.blockInstruction || ex.instruction || 'Bearbeite die Aufgaben.').trim(),
+          typeLabel: ex.typeLabel,
+          items: [],
+        };
+        map.set(key, block);
+        blocks.push(block);
+      }
+      block.items.push({
+        ...ex,
+        itemNumberInBlock: ex.itemNumberInBlock ?? block.items.length + 1,
+      });
+    }
+    return blocks.map((b, idx) => ({
+      ...b,
+      blockNumber: idx + 1,
+      items: b.items.map((item, iIdx) => ({
+        ...item,
+        itemNumberInBlock: iIdx + 1,
+      })),
+    }));
+  }
+
+  // Legacy flat exercises: group consecutive items sharing the same normalized instruction & type
+  const norm = (s: string) => s.trim().toLowerCase().replace(/\s+/g, ' ');
+  for (const ex of exercises) {
+    const prev = blocks[blocks.length - 1];
+    const exInstr = (ex.blockInstruction || ex.instruction || 'Bearbeite die Aufgaben.').trim();
+    if (prev && norm(prev.instruction) === norm(exInstr) && prev.typeLabel === ex.typeLabel) {
+      prev.items.push({
+        ...ex,
+        itemNumberInBlock: prev.items.length + 1,
+      });
+    } else {
+      const nextNum = blocks.length + 1;
+      blocks.push({
+        blockNumber: nextNum,
+        blockTitle: `Übung ${nextNum}: ${ex.typeLabel}`,
+        instruction: exInstr,
+        typeLabel: ex.typeLabel,
+        items: [{ ...ex, itemNumberInBlock: 1 }],
+      });
+    }
+  }
+
+  return blocks;
 }
 
 /**
@@ -950,45 +1114,52 @@ export function buildDozentenA4PrintHtml(
       }
     }
 
-    if (lesson.includeExercises && lesson.exercises.length > 0) {
+    const blocks = groupDozentenExercisesIntoBlocks(lesson.exercises);
+    if (lesson.includeExercises && blocks.length > 0) {
       bodyHtml += `<h2 class="section-title">Teil 2: Übungen (${lesson.exercises.length} Aufgaben)</h2>`;
-      for (const ex of lesson.exercises) {
-        const needsWriteLines =
-          !ex.options &&
-          (ex.type === 'satzbau' ||
-            ex.type === 'fehlerkorrektur' ||
-            ex.type === 'umformung' ||
-            ex.type === 'schreib-sprech');
+      for (const block of blocks) {
         bodyHtml += `
-          <div class="exercise-item">
-            <div class="exercise-head">
-              <span class="exercise-num">Aufgabe ${ex.number}</span>
-              <span>${escapeHtmlStrict(ex.typeLabel)}</span>
-            </div>
-            <div style="font-size:9pt;color:#334155;font-weight:600;">${escapeHtmlStrict(ex.instruction)}</div>
-            <div class="exercise-prompt">${renderHighlightedHtml(ex.prompt)}</div>
-            ${
-              ex.hint
-                ? `<div style="font-size:8.5pt;color:#475569;">Hinweis: ${escapeHtmlStrict(ex.hint)}</div>`
-                : ''
-            }
-            ${
-              ex.options && ex.options.length > 0
-                ? `<div class="mc-options">${ex.options
-                    .map(
-                      (opt, idx) =>
-                        `<div>☐ ${String.fromCharCode(65 + idx)}) ${escapeHtmlStrict(opt)}</div>`
-                    )
-                    .join('')}</div>`
-                : ''
-            }
-            ${
-              needsWriteLines
-                ? `<div class="write-line"></div>${ex.type === 'schreib-sprech' ? '<div class="write-line"></div>' : ''}`
-                : ''
-            }
+          <div style="margin:12px 0 6px 0;padding:7px 10px;background:#f1f5f9;border-left:4px solid #0f1b33;border-radius:4px;page-break-after:avoid;break-after:avoid;">
+            <div style="font-size:10.5pt;font-weight:800;color:#0f1b33;">${escapeHtmlStrict(block.blockTitle)}</div>
+            <div style="font-size:9.5pt;font-weight:600;color:#334155;margin-top:2px;">${escapeHtmlStrict(block.instruction)}</div>
           </div>
         `;
+        for (const ex of block.items) {
+          const itemNum = ex.itemNumberInBlock ?? ex.number;
+          const needsWriteLines =
+            !ex.options &&
+            (ex.type === 'satzbau' ||
+              ex.type === 'fehlerkorrektur' ||
+              ex.type === 'umformung' ||
+              ex.type === 'schreib-sprech');
+          bodyHtml += `
+            <div class="exercise-item">
+              <div class="exercise-prompt">
+                <strong style="color:#0f1b33;margin-right:6px;">${itemNum}.</strong>${renderHighlightedHtml(ex.prompt)}
+              </div>
+              ${
+                ex.hint
+                  ? `<div style="font-size:8.5pt;color:#475569;margin-left:18px;">Hinweis: ${escapeHtmlStrict(ex.hint)}</div>`
+                  : ''
+              }
+              ${
+                ex.options && ex.options.length > 0
+                  ? `<div class="mc-options" style="margin-left:18px;">${ex.options
+                      .map(
+                        (opt, idx) =>
+                          `<div>☐ ${String.fromCharCode(65 + idx)}) ${escapeHtmlStrict(opt)}</div>`
+                      )
+                      .join('')}</div>`
+                  : ''
+              }
+              ${
+                needsWriteLines
+                  ? `<div class="write-line" style="margin-left:18px;"></div>${ex.type === 'schreib-sprech' ? '<div class="write-line" style="margin-left:18px;"></div>' : ''}`
+                  : ''
+              }
+            </div>
+          `;
+        }
       }
     }
     if (
@@ -1002,25 +1173,34 @@ export function buildDozentenA4PrintHtml(
       `;
     }
   } else {
+    const blocks = groupDozentenExercisesIntoBlocks(lesson.exercises);
+    bodyHtml += `<hr style="border:0;border-top:2px solid #0f1b33;margin:6px 0 10px 0;" />`;
     bodyHtml += `<h2 class="section-title">Teil 3: Lösungsblatt für den Dozenten (${lesson.exercises.length} Lösungen)</h2>`;
-    if (lesson.exercises.length === 0) {
+    if (blocks.length === 0) {
       bodyHtml += `<p>Für diese Lektion wurden keine Übungsaufgaben erzeugt.</p>`;
     } else {
-      for (const ex of lesson.exercises) {
+      for (const block of blocks) {
         bodyHtml += `
-          <div class="solution-item">
-            <div>
-              <strong>${ex.number}.</strong>
-              <span style="color:#475569;font-size:9pt;">[${escapeHtmlStrict(ex.typeLabel)}]</span>
-              <span class="solution-answer"> ${escapeHtmlStrict(ex.answer)}</span>
-            </div>
-            ${
-              ex.explanation
-                ? `<div class="solution-reason">Begründung: ${escapeHtmlStrict(ex.explanation)}</div>`
-                : ''
-            }
+          <div style="margin:10px 0 4px 0;padding:4px 8px;background:#f8fafc;border-left:3px solid #c81e1e;font-size:10pt;font-weight:800;color:#0f1b33;page-break-after:avoid;break-after:avoid;">
+            ${escapeHtmlStrict(block.blockTitle)}
           </div>
         `;
+        for (const ex of block.items) {
+          const itemNum = ex.itemNumberInBlock ?? ex.number;
+          bodyHtml += `
+            <div class="solution-item">
+              <div>
+                <strong>${itemNum}.</strong>
+                <span class="solution-answer"> ${escapeHtmlStrict(ex.answer)}</span>
+              </div>
+              ${
+                ex.explanation
+                  ? `<div class="solution-reason">${escapeHtmlStrict(ex.explanation)}</div>`
+                  : ''
+              }
+            </div>
+          `;
+        }
       }
     }
   }

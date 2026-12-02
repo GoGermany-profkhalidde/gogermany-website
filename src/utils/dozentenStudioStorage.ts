@@ -199,9 +199,9 @@ export async function saveDozentenLesson(
     includeLesson: enriched.includeLesson,
     includeExercises: enriched.includeExercises,
     includeSolutions: enriched.includeSolutions,
-    exerciseCount: enriched.exercises.length,
+    exerciseCount: Math.min(enriched.exercises.length, 65),
     exerciseTypes: enriched.exerciseTypes.slice(0, 7),
-    exercises: enriched.exercises.slice(0, 35),
+    exercises: enriched.exercises.slice(0, 65),
     ...(enriched.lessonPart ? { lessonPart: enriched.lessonPart } : {}),
   });
 
@@ -292,30 +292,39 @@ function buildCompactAssistantLessonPrompt(req: DozentenGenerateRequest): string
 
   const notesHint = req.customNotes ? `\nDozenten-Hinweise: ${req.customNotes}` : '';
 
-  return `Du bist Prof. Khalid (GoGermany). Antworte AUSSCHLIESSLICH mit gültigem JSON (ohne Markdown-Codeblock, ohne Text davor oder danach) für eine komplette DaF-Unterrichtslektion.
+  return `Du bist ein erfahrener DaF-Dozent für das Dozenten-Studio von GoGermany (gogermany.eu). Antworte AUSSCHLIESSLICH mit gültigem JSON (keine Einleitung, kein Markdown-Codeblock, kein Text außerhalb des JSON).
 Thema: ${req.topic}
 Kategorie: ${req.categoryLabel}
 Niveau: ${req.level}
 ${supportNote}${listHint}${notesHint}
 
-Erstelle das JSON mit dieser Struktur:
+Erstelle extrem detailliertes Unterrichtsmaterial als JSON:
 {
-  "title": "string",
+  "title": "Klare Arbeitsblatt-Überschrift ohne Einleitung",
   "lessonPart": {
-    "introDe": "string",
+    "introDe": "Direkte inhaltliche Einführung ohne Vorrede",
     "introSupport": "string",
-    "learningGoals": ["3 Lernziele"],
-    "rules": [{"stepNumber": 1, "title": "string", "explanationDe": "string mit [[Hervorhebung]]", "explanationSupport": "string", "formula": "string", "signalWords": ["string"]}],
+    "learningGoals": ["3-4 Lernziele"],
+    "rules": [{"stepNumber": 1, "title": "string", "explanationDe": "Detaillierte Regel mit Bedeutungsnuancen, Satzbau (Pos. 2 + Satzklammer, Nebensatz) und [[Hervorhebung]]", "explanationSupport": "string", "formula": "string", "signalWords": ["string"]}],
     "tables": [{"title": "string", "headers": ["string"], "rows": [["string"]]}],
-    "merksaetze": ["3 Merksätze"],
+    "merksaetze": ["4-5 Merksätze & Besonderheiten"],
     "typicalMistakes": [{"wrong": "string", "correct": "string", "tipDe": "string", "tipSupport": "string"}],
     "examples": [{"german": "string mit [[Hervorhebung]]", "translationSupport": "string", "grammarNote": "string"}]
   },
-  "exercises": [
-    {"number": 1, "type": "lueckentext|multiple-choice|satzbau|fehlerkorrektur|umformung|dialog|schreib-sprech", "typeLabel": "string", "instruction": "string", "prompt": "string", "options": ["nur bei multiple-choice"], "hint": "string", "answer": "string", "explanation": "string"}
+  "exerciseBlocks": [
+    {
+      "blockNumber": 1,
+      "title": "Übung 1: ...",
+      "type": "lueckentext|multiple-choice|satzbau|fehlerkorrektur|umformung|dialog|schreib-sprech",
+      "typeLabel": "string",
+      "instruction": "NUR EINE gemeinsame Arbeitsanweisung für alle Aufgaben dieses Blocks",
+      "items": [
+        {"number": 1, "prompt": "Reiner Satz ohne wiederholte Arbeitsanweisung", "options": ["nur bei multiple-choice"], "hint": "string", "answer": "kompakte Lösung", "explanation": "kurze Begründung"}
+      ]
+    }
   ]
 }
-Anforderungen: ${req.includeLesson ? 'Teil 1 (lessonPart) komplett ausfüllen (3-4 Regeln, 1-2 Tabellen, 6 Beispielsätze).' : 'lessonPart weglassen.'} ${req.includeExercises ? `Exakt ${req.exerciseCount} Übungen aus den Typen: ${typeList}.` : 'exercises: [].'}`;
+Anforderungen: ${req.includeLesson ? 'Teil 1 (lessonPart) extrem detailliert (4-6 Regeln, 2-3 Tabellen, 8 Beispielsätze).' : 'lessonPart weglassen.'} ${req.includeExercises ? `Insgesamt ${req.exerciseCount} Aufgaben in 2-3 Blöcken (je 15-20 Items pro Block) aus: ${typeList}. Niemals die Arbeitsanweisung vor einzelnen Sätzen wiederholen!` : 'exerciseBlocks: [].'}`;
 }
 
 function buildDeterministicLocalFallbackLesson(
@@ -467,15 +476,23 @@ function tryExtractLessonFromPayload(
   if (outer.parsed) {
     const obj = outer.parsed;
 
+    // Streamed keep-alive JSON error { error: "..." } -> do not treat as lesson
+    if (typeof obj.error === 'string' && !obj.lesson && !obj.lessonPart && !obj.exercises && !obj.exerciseBlocks) {
+      console.error(`[DozentenStudio] ${sourceLabel} meldete Serverfehler: ${obj.error}`);
+      return null;
+    }
+
     // Case 1: { lesson: { ... } }
     if (obj.lesson && typeof obj.lesson === 'object' && !Array.isArray(obj.lesson)) {
       return sanitizeDozentenLesson(obj.lesson as Record<string, unknown>, meta);
     }
 
-    // Case 2: Direct lesson object { title, lessonPart, exercises }
+    // Case 2: Direct lesson object { title, lessonPart, exercises / exerciseBlocks }
     if (
       typeof obj.title === 'string' &&
-      (obj.lessonPart !== undefined || Array.isArray(obj.exercises))
+      (obj.lessonPart !== undefined ||
+        Array.isArray(obj.exercises) ||
+        Array.isArray(obj.exerciseBlocks))
     ) {
       return sanitizeDozentenLesson(obj, meta);
     }
@@ -546,6 +563,7 @@ export async function requestGenerateDozentenLesson(
   try {
     const response = await fetch(primaryEndpoint, {
       method: 'POST',
+      credentials: 'include',
       headers: {
         'Content-Type': 'application/json',
         Accept: 'application/json',
@@ -596,6 +614,7 @@ export async function requestGenerateDozentenLesson(
   try {
     const response = await fetch(assistantEndpoint, {
       method: 'POST',
+      credentials: 'include',
       headers: {
         'Content-Type': 'application/json',
         Accept: 'application/json',

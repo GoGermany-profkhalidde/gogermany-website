@@ -1757,17 +1757,37 @@ async function createApp(): Promise<http.Server> {
     }
 
     const body = req.body && typeof req.body === 'object' ? req.body : {};
+
+    // Flush JSON headers early and send valid RFC-8259 leading whitespace keep-alives
+    // so reverse proxies never time out an idle connection during 45–50 exercise generation.
+    res.status(200);
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('X-Accel-Buffering', 'no');
+    res.flushHeaders();
+    res.write(' ');
+
+    const keepAliveTimer = setInterval(() => {
+      if (!res.writableEnded) {
+        res.write(' ');
+      }
+    }, 8_000);
+
     try {
       const lesson = await generateDozentenStudioLessonWithAi(body);
-      res.json({ lesson });
-    } catch (err) {
-      if (err instanceof AssistantApiError) {
-        res.status(err.status).json({ error: err.message });
-        return;
+      clearInterval(keepAliveTimer);
+      if (!res.writableEnded) {
+        res.end(JSON.stringify({ lesson }));
       }
-      res.status(502).json({
-        error: 'Die Unterrichts-Lektion konnte gerade nicht generiert werden.',
-      });
+    } catch (err) {
+      clearInterval(keepAliveTimer);
+      const errMsg =
+        err instanceof AssistantApiError
+          ? err.message
+          : 'Die Unterrichts-Lektion konnte gerade nicht generiert werden.';
+      if (!res.writableEnded) {
+        res.end(JSON.stringify({ error: errMsg }));
+      }
     }
   });
 

@@ -404,8 +404,9 @@ export function DozentenPresentationModal({
             <div className="space-y-6">
               <div className="flex items-center justify-between gap-2">
                 <div className="text-sm font-bold uppercase tracking-widest text-[#FBBF24] tabular-nums">
-                  Übung {currentSlide.exercise.number} von {lesson.exercises.length} ·{' '}
-                  {currentSlide.exercise.typeLabel}
+                  {currentSlide.exercise.blockTitle
+                    ? `${currentSlide.exercise.blockTitle} · Nr. ${currentSlide.exercise.itemNumberInBlock ?? currentSlide.exercise.number}`
+                    : `Übung ${currentSlide.exercise.number} von ${lesson.exercises.length} · ${currentSlide.exercise.typeLabel}`}
                 </div>
                 <button
                   type="button"
@@ -418,7 +419,7 @@ export function DozentenPresentationModal({
               </div>
 
               <div className="text-lg font-semibold text-slate-300">
-                {currentSlide.exercise.instruction}
+                {currentSlide.exercise.blockInstruction || currentSlide.exercise.instruction}
               </div>
 
               <div
