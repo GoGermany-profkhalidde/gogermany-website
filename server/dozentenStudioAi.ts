@@ -28,6 +28,9 @@ const BLOCK_PART_TIMEOUT_MS = 55_000;
 
 interface BlockPlanItem {
   blockNumber: number;
+  partLabel: 'A' | 'B' | 'C';
+  layout: 'wordbank' | 'table-transform' | 'table-build';
+  startNum: number;
   count: number;
   type: DozentenExerciseType;
   titleHint: string;
@@ -51,130 +54,47 @@ interface NormalizedPromptInput {
 
 export function computeBlockDistribution(
   totalCount: number,
-  exerciseMode: 'mixed' | 'selected',
-  exerciseTypes: DozentenExerciseType[]
+  _exerciseMode: 'mixed' | 'selected',
+  _exerciseTypes: DozentenExerciseType[]
 ): BlockPlanItem[] {
-  const safeTypes: DozentenExerciseType[] =
-    exerciseTypes.length > 0 ? exerciseTypes : ['lueckentext', 'umformung'];
+  const safeTotal = Math.max(12, Math.min(65, Math.floor(totalCount || 30)));
+  const countA = Math.floor(safeTotal / 3) + (safeTotal % 3 >= 1 ? 1 : 0);
+  const countB = Math.floor(safeTotal / 3) + (safeTotal % 3 >= 2 ? 1 : 0);
+  const countC = safeTotal - countA - countB;
 
-  const pickType = (idx: number, preferred: DozentenExerciseType): DozentenExerciseType => {
-    if (exerciseMode === 'selected') {
-      return safeTypes[idx % safeTypes.length];
-    }
-    return safeTypes.includes(preferred) ? preferred : safeTypes[idx % safeTypes.length];
-  };
-
-  if (totalCount >= 65) {
-    return [
-      {
-        blockNumber: 1,
-        count: 25,
-        type: pickType(0, 'lueckentext'),
-        titleHint: 'Übung 1: Formen & Konjugation',
-        suggestion:
-          '25 nummerierte Lückensätze mit „________“ und dem Infinitiv bzw. Signalwort in Klammern am Satzende, z. B.: „Monika ________ am Wochenende mit ihrem Mann nach Berlin fahren. (möchten)“',
-      },
-      {
-        blockNumber: 2,
-        count: 20,
-        type: pickType(1, 'lueckentext'),
-        titleHint: 'Übung 2: Bedeutung & Kontext',
-        suggestion:
-          '20 nummerierte Lückensätze mit „________“ und der geforderten Bedeutung/Situation in Klammern am Satzende, z. B.: „Im Museum ________ man nicht fotografieren. (Verbot)“',
-      },
-      {
-        blockNumber: 3,
-        count: 20,
-        type: pickType(2, 'umformung'),
-        titleHint: 'Übung 3: Satzbau & Umformung',
-        suggestion:
-          '20 nummerierte Ausgangssätze zum Umformen (z. B. ins Präteritum/Perfekt setzen oder mit passendem Modalverb/passender Zielstruktur neu formulieren)',
-      },
-    ];
-  }
-  if (totalCount >= 60) {
-    return [
-      {
-        blockNumber: 1,
-        count: 20,
-        type: pickType(0, 'lueckentext'),
-        titleHint: 'Übung 1: Formen & Konjugation',
-        suggestion:
-          '20 nummerierte Lückensätze mit „________“ und dem Infinitiv bzw. Signalwort in Klammern am Satzende, z. B.: „Monika ________ am Wochenende mit ihrem Mann nach Berlin fahren. (möchten)“',
-      },
-      {
-        blockNumber: 2,
-        count: 20,
-        type: pickType(1, 'lueckentext'),
-        titleHint: 'Übung 2: Bedeutung & Kontext',
-        suggestion:
-          '20 nummerierte Lückensätze mit „________“ und der geforderten Bedeutung/Situation in Klammern am Satzende, z. B.: „Im Museum ________ man nicht fotografieren. (Verbot)“',
-      },
-      {
-        blockNumber: 3,
-        count: 20,
-        type: pickType(2, 'umformung'),
-        titleHint: 'Übung 3: Satzbau & Umformung',
-        suggestion:
-          '20 nummerierte Ausgangssätze zum Umformen (z. B. ins Präteritum/Perfekt setzen oder mit passender Zielstruktur umformulieren)',
-      },
-    ];
-  }
-  if (totalCount >= 45) {
-    return [
-      {
-        blockNumber: 1,
-        count: 15,
-        type: pickType(0, 'lueckentext'),
-        titleHint: 'Übung 1: Formen & Konjugation',
-        suggestion:
-          '15 nummerierte Lückensätze mit „________“ und Infinitiv/Hinweis in Klammern am Satzende',
-      },
-      {
-        blockNumber: 2,
-        count: 15,
-        type: pickType(1, 'lueckentext'),
-        titleHint: 'Übung 2: Bedeutung & Kontext',
-        suggestion:
-          '15 nummerierte Lückensätze mit „________“ und Bedeutung/Kontext in Klammern am Satzende',
-      },
-      {
-        blockNumber: 3,
-        count: 15,
-        type: pickType(2, 'umformung'),
-        titleHint: 'Übung 3: Satzbau & Umformung',
-        suggestion:
-          '15 nummerierte Ausgangssätze zum Umformen (Präteritum / Satzklammer / Umformulierung)',
-      },
-    ];
-  }
-  if (totalCount >= 30) {
-    return [
-      {
-        blockNumber: 1,
-        count: 15,
-        type: pickType(0, 'lueckentext'),
-        titleHint: 'Übung 1: Formen & Konjugation',
-        suggestion:
-          '15 nummerierte Lückensätze mit „________“ und Infinitiv/Hinweis in Klammern am Satzende',
-      },
-      {
-        blockNumber: 2,
-        count: 15,
-        type: pickType(1, 'umformung'),
-        titleHint: 'Übung 2: Bedeutung, Kontext & Umformung',
-        suggestion:
-          '15 nummerierte Aufgaben zu Bedeutung, Kontext oder Satzumformung',
-      },
-    ];
-  }
   return [
     {
       blockNumber: 1,
-      count: totalCount,
-      type: pickType(0, 'lueckentext'),
-      titleHint: `Übung 1: ${getExerciseTypeLabel(pickType(0, 'lueckentext'))}`,
-      suggestion: `${totalCount} nummerierte Sätze im Stil von mein-deutschbuch.de mit „________“ und Hinweis in Klammern am Satzende`,
+      partLabel: 'A',
+      layout: 'wordbank',
+      startNum: 1,
+      count: countA,
+      type: 'lueckentext',
+      titleHint: 'A) Passende Wörter / Formen einsetzen.',
+      suggestion:
+        'Lückensätze mit klaren Schreiblinien („____________“) und einem alphabetisch sortierten Wortkasten (10–12 Wörter/Infinitive) über den Sätzen',
+    },
+    {
+      blockNumber: 2,
+      partLabel: 'B',
+      layout: 'table-transform',
+      startNum: countA + 1,
+      count: countB,
+      type: 'umformung',
+      titleHint: 'B) Tabellen-Übung: Fragen stellen / Sätze umformen.',
+      suggestion:
+        'Tabellen-Übung mit Ausgangssatz links, grammatischen Satzglied-Spalten rechts und einer vollständig ausgefüllten ersten Musterzeile (Bsp.)',
+    },
+    {
+      blockNumber: 3,
+      partLabel: 'C',
+      layout: 'table-build',
+      startNum: countA + countB + 1,
+      count: countC,
+      type: 'satzbau',
+      titleHint: 'C) Sätze bauen.',
+      suggestion:
+        'Tabellen-Übung mit ungeordneten/unflektierten Satzbausteinen getrennt durch „ / “ links, Satzbau-Raster rechts und einer vollständig ausgefüllten ersten Musterzeile (Bsp.)',
     },
   ];
 }
@@ -286,40 +206,121 @@ function buildSingleExerciseBlockPrompt(
     ? `\nDOZENTEN-HINWEIS: ${req.customNotes}\n`
     : '';
 
-  const mcNote =
-    block.type === 'multiple-choice'
-      ? 'Füge bei JEDEM Item das Feld "options" mit genau 4 plausiblen Auswahlmöglichkeiten ein.'
-      : 'Lasse das Feld "options" weg (nur reiner Satz in "prompt").';
+  const startStr = String(block.startNum).padStart(2, '0');
+  const endStr = String(block.startNum + block.count - 1).padStart(2, '0');
 
-  return `Du bist ein DaF-Grammatikautor für GoGermany (gogermany.eu) und erstellst EXAKT EINEN hochwertigen Übungsblock im Stil von mein-deutschbuch.de.
+  if (block.layout === 'wordbank') {
+    return `Du bist ein DaF-Lehrmittelautor für GoGermany (gogermany.eu) und erstellst TEIL A eines druckfertigen Arbeitsblatts exakt im Layout von mein-deutschbuch.de.
 
-THEMA: ${req.topic}
-KATEGORIE: ${req.categoryLabel}
-NIVEAU: ${req.level}
-ÜBUNGSBLOCK: ${block.titleHint} (Block ${block.blockNumber}, Typ: ${block.type})
-AUFGABENANZAHL: EXAKT ${block.count} nummerierte Aufgaben (1 bis ${block.count})
-AUFGABENSTIL: ${block.suggestion}${listFocusBlock}${customNotesBlock}
+KOPFZEILE: Niveau ${req.level} | ${req.topic} – Übung 1
+THEMA: ${req.topic} | KATEGORIE: ${req.categoryLabel} | NIVEAU: ${req.level}
+TEILÜBUNG: Teil A (Aufgaben ${startStr}. bis ${endStr}. — EXAKT ${block.count} Aufgaben)${listFocusBlock}${customNotesBlock}
 
-STRENGE REGELN:
-1. NUR EINE gemeinsame Arbeitsanweisung ("instruction") als Überschrift für den gesamten Block. Wiederhole die Aufgabenstellung NIEMALS vor einzelnen Sätzen in "prompt"!
-2. Erstelle EXAKT ${block.count} verschiedene, authentische, alltagsnahe Sätze (Alltag, Arbeit, Studium, Reisen, Gesundheit, Familie) ohne Wiederholungen.
-3. Bei Lückentexten nutze „________“ als Lücke und setze den Hinweis in Klammern direkt ans Satzende (z. B. „(möchten)“ oder „(Verbot)“).
-4. ${mcNote}
-5. Fülle zu jeder Aufgabe "answer" (exakte, kompakte Musterlösung) und "explanation" (sehr kurz, max. 8–12 Wörter) für den separaten Lösungsschlüssel.
+STRENGE REGELN FÜR TEIL A (MEIN-DEUTSCHBUCH.DE):
+1. "title": Beginnt mit „A) “ + kurzer, themenpassender Titel (z. B. „A) Passende Modalverben und Vollverben einsetzen.“ oder passend zu „${req.topic}“).
+2. "instruction": NUR EINE EINZIGE präzise Arbeitsanweisung (z. B. „Setzen Sie die passenden Wörter / Verben in der richtigen Form ein.“). Wiederhole die Arbeitsanweisung NIEMALS vor einzelnen Sätzen!
+3. "wordBank": Ein ALPHABETISCH sortiertes Array mit EXAKT 10 bis 12 passenden Wörtern/Infinitiven/Formen, die in den Sätzen eingesetzt werden.
+4. "items": EXAKT ${block.count} verschiedene, alltagsnahe deutsche Sätze, durchgehend nummeriert von ${block.startNum} bis ${block.startNum + block.count - 1}.
+   - Verwende klare Schreiblinien „____________“ für die Lücken in "prompt".
+   - Fülle "answer" mit der exakten Lösung (bei mehreren Lücken mit „ / “ getrennt) und "explanation" mit einer kurzen Begründung (max. 8–10 Wörter).
 
 Antworte AUSSCHLIESSLICH mit gültigem JSON (ohne Markdown-Codeblöcke, ohne Einleitung):
 {
   "blockNumber": ${block.blockNumber},
-  "title": "${block.titleHint}",
-  "type": "${block.type}",
-  "typeLabel": "${getExerciseTypeLabel(block.type)}",
-  "instruction": "Eine einzige präzise Arbeitsanweisung für alle ${block.count} Aufgaben",
+  "partLabel": "A",
+  "layout": "wordbank",
+  "title": "A) Passende Wörter / Formen einsetzen.",
+  "type": "lueckentext",
+  "typeLabel": "Lückentext mit Wortkasten",
+  "instruction": "Setzen Sie die passenden Wörter in der richtigen Form ein.",
+  "wordBank": ["alphabetisch", "sortierte", "Wörter", "(10 bis 12 Einträge)"],
   "items": [
     {
-      "number": 1,
-      "prompt": "Reiner Satz ohne wiederholte Arbeitsanweisung",
-      "answer": "kompakte Musterlösung",
-      "explanation": "sehr kurze Begründung"
+      "number": ${block.startNum},
+      "prompt": "Satz mit klarer Schreiblinie ____________ im Alltagskontext.",
+      "answer": "richtige Form",
+      "explanation": "kurze Begründung"
+    }
+  ]
+}`;
+  }
+
+  if (block.layout === 'table-transform') {
+    return `Du bist ein DaF-Lehrmittelautor für GoGermany (gogermany.eu) und erstellst TEIL B (Tabellen-Übung) eines druckfertigen Arbeitsblatts exakt im Layout von mein-deutschbuch.de.
+
+KOPFZEILE: Niveau ${req.level} | ${req.topic} – Übung 1
+THEMA: ${req.topic} | KATEGORIE: ${req.categoryLabel} | NIVEAU: ${req.level}
+TEILÜBUNG: Teil B (Aufgaben ${startStr}. bis ${endStr}. — EXAKT ${block.count} Aufgaben)${listFocusBlock}${customNotesBlock}
+
+STRENGE REGELN FÜR TEIL B (TABELLEN-ÜBUNG IM MEIN-DEUTSCHBUCH.DE-STIL):
+1. "title": Beginnt mit „B) “ + kurzer, themenpassender Titel (z. B. „B) Ergänzungsfragen stellen.“ oder „B) Sätze ins Präteritum / Passiv / Konjunktiv II umformen.“ — exakt passend zu „${req.topic}“).
+2. "instruction": NUR EINE EINZIGE präzise Arbeitsanweisung für die gesamte Tabelle. Wiederhole die Anweisung NIEMALS in den Zeilen!
+3. "tableColumns": Array aus 4 bis 5 Spaltenüberschriften: Spalte 0 = Ausgangsspalte (z. B. „Ausgangssatz“), Spalten 1..n = grammatische Satzglied-Spalten (z. B. ["Ausgangssatz", "W-Frage / Pos. 1", "Verb 1", "Mittelfeld", "Verb 2"]).
+4. "exampleRow" (SEHR WICHTIG!): Array mit EXAKT derselben Spaltenanzahl wie "tableColumns" — ein VOLLSTÄNDIG AUSGEFÜLLTES Musterbeispiel („Bsp.“) als allererste Tabellenzeile!
+5. "items": EXAKT ${block.count} verschiedene, alltagsnahe Aufgaben, durchgehend nummeriert von ${block.startNum} bis ${block.startNum + block.count - 1}:
+   - "prompt": Der vorgegebene Ausgangssatz (linke Spalte).
+   - "answer": Der vollständige, korrekt umgeformte Ziel-Satz für das Lösungsblatt.
+   - "answerColumns": Array mit den Antwort-Zellen für Spalten 1..n (exakt tableColumns.length - 1 Einträge).
+   - "explanation": Sehr kurze grammatische Begründung (max. 8–10 Wörter).
+
+Antworte AUSSCHLIESSLICH mit gültigem JSON (ohne Markdown-Codeblöcke, ohne Einleitung):
+{
+  "blockNumber": ${block.blockNumber},
+  "partLabel": "B",
+  "layout": "table-transform",
+  "title": "B) Sätze umformen / Fragen stellen.",
+  "type": "umformung",
+  "typeLabel": "Tabellen-Übung",
+  "instruction": "Eine einzige klare Arbeitsanweisung für alle Aufgaben in Teil B.",
+  "tableColumns": ["Ausgangssatz", "Pos. 1 / W-Frage", "Verb 1", "Mittelfeld", "Verb 2"],
+  "exampleRow": ["Vollständiger Ausgangssatz", "Wann", "fährt", "der Zug nach München", "ab?"],
+  "items": [
+    {
+      "number": ${block.startNum},
+      "prompt": "Vorgegebener Ausgangssatz für die linke Spalte.",
+      "answer": "Vollständiger umgeformter Satz.",
+      "answerColumns": ["Pos. 1", "Verb 1", "Mittelfeld", "Verb 2"],
+      "explanation": "kurze Begründung"
+    }
+  ]
+}`;
+  }
+
+  return `Du bist ein DaF-Lehrmittelautor für GoGermany (gogermany.eu) und erstellst TEIL C (Sätze bauen — Tabellen-Übung) eines druckfertigen Arbeitsblatts exakt im Layout von mein-deutschbuch.de.
+
+KOPFZEILE: Niveau ${req.level} | ${req.topic} – Übung 1
+THEMA: ${req.topic} | KATEGORIE: ${req.categoryLabel} | NIVEAU: ${req.level}
+TEILÜBUNG: Teil C (Aufgaben ${startStr}. bis ${endStr}. — EXAKT ${block.count} Aufgaben)${listFocusBlock}${customNotesBlock}
+
+STRENGE REGELN FÜR TEIL C (SÄTZE BAUEN IM MEIN-DEUTSCHBUCH.DE-STIL):
+1. "title": „C) Sätze bauen.“
+2. "instruction": NUR EINE EINZIGE präzise Arbeitsanweisung (z. B. „Ordnen Sie die Satzglieder. Deklinieren Sie die Artikel. Konjugieren Sie die Verben.“ — passend zu „${req.topic}“).
+3. "tableColumns": Array aus 4 bis 5 Spaltenüberschriften: Spalte 0 = „Satzbausteine“, Spalten 1..n = Satzbau-Raster passend zum Thema (z. B. ["Satzbausteine", "Position 1 (Subjekt)", "Verb 1 (Pos. 2)", "Mittelfeld", "Satzende (Verb 2)"]).
+4. "exampleRow" (SEHR WICHTIG!): Array mit EXAKT derselben Spaltenanzahl wie "tableColumns" — ein VOLLSTÄNDIG AUSGEFÜLLTES Musterbeispiel („Bsp.“) mit Schrägstrich-Bausteinen links (z. B. „wir / morgen / früh aufstehen / müssen“) und den fertig deklinierten/konjugierten Satzgliedern rechts!
+5. "items": EXAKT ${block.count} verschiedene, alltagsnahe Aufgaben, durchgehend nummeriert von ${block.startNum} bis ${block.startNum + block.count - 1}:
+   - "prompt": Ungeordnete bzw. unflektierte Satzbausteine getrennt durch „ / “ (z. B. „Der Junge / ein Bleistift / stehlen“ oder „meine Schwester / am Samstag / ein Kuchen / backen / wollen“).
+   - "answer": Der vollständige, grammatikalisch korrekte fertige deutsche Satz für das Lösungsblatt.
+   - "answerColumns": Array mit den fertig geordneten/flektierten Zellen für Spalten 1..n (exakt tableColumns.length - 1 Einträge).
+   - "explanation": Sehr kurze grammatische Begründung (max. 8–10 Wörter).
+
+Antworte AUSSCHLIESSLICH mit gültigem JSON (ohne Markdown-Codeblöcke, ohne Einleitung):
+{
+  "blockNumber": ${block.blockNumber},
+  "partLabel": "C",
+  "layout": "table-build",
+  "title": "C) Sätze bauen.",
+  "type": "satzbau",
+  "typeLabel": "Sätze bauen",
+  "instruction": "Ordnen Sie die Satzglieder. Deklinieren Sie die Artikel. Konjugieren Sie die Verben.",
+  "tableColumns": ["Satzbausteine", "Position 1 (Subjekt)", "Verb 1 (Pos. 2)", "Mittelfeld", "Satzende (Verb 2)"],
+  "exampleRow": ["wir / morgen / früh aufstehen / müssen", "Wir", "müssen", "morgen früh", "aufstehen."],
+  "items": [
+    {
+      "number": ${block.startNum},
+      "prompt": "Der Junge / ein Bleistift / mitbringen / sollen",
+      "answer": "Der Junge soll einen Bleistift mitbringen.",
+      "answerColumns": ["Der Junge", "soll", "einen Bleistift", "mitbringen."],
+      "explanation": "Akkusativ maskulin + Satzklammer"
     }
   ]
 }`;
@@ -704,6 +705,8 @@ export async function generateDozentenStudioLessonWithAi(
     if (Array.isArray(outcome.parsed.items) && outcome.parsed.items.length > 0) {
       assembledBlocks.push({
         blockNumber: plan.blockNumber,
+        partLabel: plan.partLabel,
+        layout: plan.layout,
         title:
           typeof outcome.parsed.title === 'string' && outcome.parsed.title.trim()
             ? outcome.parsed.title.trim()
@@ -720,6 +723,13 @@ export async function generateDozentenStudioLessonWithAi(
           typeof outcome.parsed.instruction === 'string' && outcome.parsed.instruction.trim()
             ? outcome.parsed.instruction.trim()
             : 'Bearbeite die folgenden Aufgaben.',
+        ...(outcome.parsed.wordBank ? { wordBank: outcome.parsed.wordBank } : {}),
+        ...(Array.isArray(outcome.parsed.tableColumns)
+          ? { tableColumns: outcome.parsed.tableColumns }
+          : {}),
+        ...(Array.isArray(outcome.parsed.exampleRow)
+          ? { exampleRow: outcome.parsed.exampleRow }
+          : {}),
         items: outcome.parsed.items,
       });
     } else if (Array.isArray(outcome.parsed.exerciseBlocks)) {

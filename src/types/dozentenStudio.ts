@@ -168,6 +168,8 @@ export interface DozentenLessonPart {
   examples: DozentenExampleSentence[];
 }
 
+export type DozentenBlockLayout = 'wordbank' | 'table-transform' | 'table-build' | 'standard';
+
 export interface DozentenExerciseItem {
   number: number;
   type: DozentenExerciseType;
@@ -178,18 +180,33 @@ export interface DozentenExerciseItem {
   hint?: string;
   answer: string;
   explanation: string;
-  /** Optional exercise block grouping ("Übung 1", "Übung 2", ...) with one shared instruction */
+  /** Optional exercise block grouping ("A)", "B)", "C)" / "Übung 1", ...) with one shared instruction */
   blockNumber?: number;
+  blockPart?: 'A' | 'B' | 'C';
+  blockLayout?: DozentenBlockLayout;
   blockTitle?: string;
   blockInstruction?: string;
+  /** Alphabetically sorted word bank (10–12 entries) stored on first item of Teil A */
+  blockWordBank?: string[];
+  /** Column headers for Teil B / Teil C structured tables */
+  blockTableColumns?: string[];
+  /** Completely filled model example row ("Bsp.") shown as row 1 of Teil B / Teil C tables */
+  blockExampleRow?: string[];
+  /** Optional per-column solution breakdown for Teil B / Teil C tables */
+  answerColumns?: string[];
   itemNumberInBlock?: number;
 }
 
 export interface DozentenExerciseBlock {
   blockNumber: number;
+  partLabel?: 'A' | 'B' | 'C';
+  layout?: DozentenBlockLayout;
   blockTitle: string;
   instruction: string;
   typeLabel: string;
+  wordBank?: string[];
+  tableColumns?: string[];
+  exampleRow?: string[];
   items: DozentenExerciseItem[];
 }
 

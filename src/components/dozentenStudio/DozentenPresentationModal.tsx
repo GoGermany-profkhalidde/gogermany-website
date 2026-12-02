@@ -15,7 +15,12 @@ import type {
   DozentenSpecialCase,
   DozentenStudioLesson,
 } from '../../types/dozentenStudio';
-import { parseHighlightedTokens } from '../../utils/dozentenStudioLogic';
+import {
+  formatExerciseNumber,
+  formatWorksheetHeader,
+  groupDozentenExercisesIntoBlocks,
+  parseHighlightedTokens,
+} from '../../utils/dozentenStudioLogic';
 
 interface DozentenPresentationModalProps {
   lesson: DozentenStudioLesson;
@@ -63,6 +68,14 @@ export function DozentenPresentationModal({
   const [revealedSolution, setRevealedSolution] = useState(false);
 
   const supportDir = lesson.supportLang === 'ar' ? 'rtl' : 'ltr';
+
+  const blockMetaByNumber = useMemo(() => {
+    const map = new Map<number, ReturnType<typeof groupDozentenExercisesIntoBlocks>[number]>();
+    for (const b of groupDozentenExercisesIntoBlocks(lesson.exercises)) {
+      map.set(b.blockNumber, b);
+    }
+    return map;
+  }, [lesson.exercises]);
 
   const slides = useMemo<PresentationSlide[]>(() => {
     const list: PresentationSlide[] = [];
@@ -520,94 +533,174 @@ export function DozentenPresentationModal({
             </div>
           )}
 
-          {currentSlide.kind === 'exercise' && (
-            <div className="space-y-6">
-              <div className="flex items-center justify-between gap-2">
-                <div className="text-sm font-bold uppercase tracking-widest text-[#FBBF24] tabular-nums">
-                  {currentSlide.exercise.blockTitle
-                    ? `${currentSlide.exercise.blockTitle} · Nr. ${currentSlide.exercise.itemNumberInBlock ?? currentSlide.exercise.number}`
-                    : `Übung ${currentSlide.exercise.number} von ${lesson.exercises.length} · ${currentSlide.exercise.typeLabel}`}
-                </div>
-                <button
-                  type="button"
-                  onClick={() => speakGerman(currentSlide.exercise.prompt)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/20 cursor-pointer"
-                >
-                  <Volume2 className="h-4 w-4" />
-                  <span>Vorlesen</span>
-                </button>
-              </div>
-
-              <div className="text-lg font-semibold text-slate-300">
-                {currentSlide.exercise.blockInstruction || currentSlide.exercise.instruction}
-              </div>
-
-              <div
-                className={`${titleSizeClass} rounded-2xl border border-white/15 bg-white/5 p-6 font-bold text-white leading-snug`}
-              >
-                <HighlightText text={currentSlide.exercise.prompt} />
-              </div>
-
-              {currentSlide.exercise.options && currentSlide.exercise.options.length > 0 && (
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  {currentSlide.exercise.options.map((opt, idx) => (
-                    <div
-                      key={idx}
-                      className={`rounded-xl border border-white/20 bg-white/10 px-5 py-3.5 ${bodySizeClass} font-semibold text-white`}
-                    >
-                      <span className="mr-2 font-extrabold text-[#FBBF24]">
-                        {String.fromCharCode(65 + idx)})
-                      </span>
-                      {opt}
+          {currentSlide.kind === 'exercise' && (() => {
+            const ex = currentSlide.exercise;
+            const blockMeta = blockMetaByNumber.get(ex.blockNumber ?? 1);
+            const numLabel = formatExerciseNumber(ex.number);
+            const answerCols =
+              blockMeta?.tableColumns && blockMeta.tableColumns.length >= 2
+                ? blockMeta.tableColumns.slice(1)
+                : [];
+            return (
+              <div className="space-y-6">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div className="text-xs font-semibold text-slate-400">
+                      {formatWorksheetHeader(lesson.level, lesson.topic, 1)}
                     </div>
-                  ))}
-                </div>
-              )}
-
-              {currentSlide.exercise.hint && (
-                <div className="text-base text-slate-300">
-                  Hinweis: <span className="font-semibold text-white">{currentSlide.exercise.hint}</span>
-                </div>
-              )}
-
-              <div className="pt-2">
-                <button
-                  type="button"
-                  data-testid="dozenten-presentation-reveal-btn"
-                  onClick={() => setRevealedSolution((v) => !v)}
-                  className="inline-flex items-center gap-2 rounded-xl bg-[#FBBF24] px-5 py-3 text-base font-extrabold text-[#0B1426] hover:bg-[#FDE047] cursor-pointer"
-                >
-                  {revealedSolution ? (
-                    <>
-                      <EyeOff className="h-5 w-5" aria-hidden="true" />
-                      <span>Lösung verbergen</span>
-                    </>
-                  ) : (
-                    <>
-                      <Eye className="h-5 w-5" aria-hidden="true" />
-                      <span>Lösung einblenden</span>
-                    </>
-                  )}
-                </button>
-
-                {revealedSolution && (
-                  <div className="mt-4 rounded-xl border border-emerald-400/40 bg-emerald-500/15 p-5 space-y-2">
-                    <div className="text-xs font-bold uppercase tracking-wider text-emerald-300">
-                      Musterlösung
+                    <div className="text-sm font-bold uppercase tracking-widest text-[#FBBF24] tabular-nums">
+                      {ex.blockTitle
+                        ? `${ex.blockTitle} · Nr. ${numLabel}.`
+                        : `Aufgabe ${numLabel}. von ${formatExerciseNumber(lesson.exercises.length)}. · ${ex.typeLabel}`}
                     </div>
-                    <div className={`${titleSizeClass} font-extrabold text-emerald-200`}>
-                      {currentSlide.exercise.answer}
-                    </div>
-                    {currentSlide.exercise.explanation && (
-                      <div className={`${bodySizeClass} text-emerald-100/90`}>
-                        {currentSlide.exercise.explanation}
-                      </div>
-                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => speakGerman(ex.prompt)}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/20 cursor-pointer"
+                  >
+                    <Volume2 className="h-4 w-4" />
+                    <span>Vorlesen</span>
+                  </button>
+                </div>
+
+                <div className="text-lg font-semibold text-slate-300">
+                  {ex.blockInstruction || ex.instruction}
+                </div>
+
+                {blockMeta?.wordBank && blockMeta.wordBank.length > 0 && (
+                  <div className="rounded-xl border border-[#FBBF24]/40 bg-[#FBBF24]/10 px-4 py-3 text-sm sm:text-base font-semibold text-amber-100">
+                    <span className="mr-2 text-xs font-extrabold uppercase tracking-wider text-[#FBBF24]">
+                      Wortkasten:
+                    </span>
+                    {blockMeta.wordBank.join(', ')}
                   </div>
                 )}
+
+                {blockMeta?.tableColumns &&
+                  blockMeta.tableColumns.length >= 2 &&
+                  blockMeta.exampleRow &&
+                  blockMeta.exampleRow.length > 0 && (
+                    <div className="overflow-x-auto rounded-xl border border-amber-400/35 bg-amber-400/10">
+                      <table className="w-full border-collapse text-left text-xs sm:text-sm">
+                        <thead>
+                          <tr className="border-b border-amber-400/25 text-[#FBBF24]">
+                            <th className="px-3 py-2 font-bold">Muster</th>
+                            {blockMeta.tableColumns.map((col, idx) => (
+                              <th key={idx} className="px-3 py-2 font-bold">
+                                {col}
+                              </th>
+                            ))}
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr className="text-amber-50">
+                            <td className="px-3 py-2 font-extrabold text-[#FBBF24]">Bsp.</td>
+                            {blockMeta.tableColumns.map((_, idx) => (
+                              <td key={idx} className="px-3 py-2 font-semibold">
+                                {blockMeta.exampleRow?.[idx] || '—'}
+                              </td>
+                            ))}
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+
+                <div
+                  className={`${titleSizeClass} rounded-2xl border border-white/15 bg-white/5 p-6 font-bold text-white leading-snug`}
+                >
+                  <span className="mr-3 text-[#FBBF24] tabular-nums">{numLabel}.</span>
+                  <HighlightText text={ex.prompt} />
+                </div>
+
+                {ex.options && ex.options.length > 0 && (
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    {ex.options.map((opt, idx) => (
+                      <div
+                        key={idx}
+                        className={`rounded-xl border border-white/20 bg-white/10 px-5 py-3.5 ${bodySizeClass} font-semibold text-white`}
+                      >
+                        <span className="mr-2 font-extrabold text-[#FBBF24]">
+                          {String.fromCharCode(65 + idx)})
+                        </span>
+                        {opt}
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {ex.hint && (
+                  <div className="text-base text-slate-300">
+                    Hinweis: <span className="font-semibold text-white">{ex.hint}</span>
+                  </div>
+                )}
+
+                <div className="pt-2">
+                  <button
+                    type="button"
+                    data-testid="dozenten-presentation-reveal-btn"
+                    onClick={() => setRevealedSolution((v) => !v)}
+                    className="inline-flex items-center gap-2 rounded-xl bg-[#FBBF24] px-5 py-3 text-base font-extrabold text-[#0B1426] hover:bg-[#FDE047] cursor-pointer"
+                  >
+                    {revealedSolution ? (
+                      <>
+                        <EyeOff className="h-5 w-5" aria-hidden="true" />
+                        <span>Lösung verbergen</span>
+                      </>
+                    ) : (
+                      <>
+                        <Eye className="h-5 w-5" aria-hidden="true" />
+                        <span>Lösung einblenden</span>
+                      </>
+                    )}
+                  </button>
+
+                  {revealedSolution && (
+                    <div className="mt-4 rounded-xl border border-emerald-400/40 bg-emerald-500/15 p-5 space-y-3">
+                      <div className="text-xs font-bold uppercase tracking-wider text-emerald-300">
+                        Musterlösung · Nr. {numLabel}.
+                      </div>
+                      <div className={`${titleSizeClass} font-extrabold text-emerald-200`}>
+                        {ex.answer}
+                      </div>
+                      {ex.answerColumns &&
+                        answerCols.length === ex.answerColumns.length &&
+                        answerCols.length > 0 && (
+                          <div className="overflow-x-auto rounded-lg border border-emerald-400/30 bg-emerald-950/40">
+                            <table className="w-full border-collapse text-left text-xs sm:text-sm">
+                              <thead>
+                                <tr className="border-b border-emerald-400/25 text-emerald-300">
+                                  {answerCols.map((col, idx) => (
+                                    <th key={idx} className="px-3 py-1.5 font-bold">
+                                      {col}
+                                    </th>
+                                  ))}
+                                </tr>
+                              </thead>
+                              <tbody>
+                                <tr className="text-emerald-100 font-bold">
+                                  {ex.answerColumns.map((val, idx) => (
+                                    <td key={idx} className="px-3 py-2">
+                                      {val}
+                                    </td>
+                                  ))}
+                                </tr>
+                              </tbody>
+                            </table>
+                          </div>
+                        )}
+                      {ex.explanation && (
+                        <div className={`${bodySizeClass} text-emerald-100/90`}>
+                          {ex.explanation}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
               </div>
-            </div>
-          )}
+            );
+          })()}
         </div>
       </main>
 

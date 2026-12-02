@@ -1,5 +1,6 @@
 import type { UserProfile } from '../types/account';
 import type {
+  DozentenBlockLayout,
   DozentenDetailedSection,
   DozentenExerciseBlock,
   DozentenExerciseCount,
@@ -70,6 +71,19 @@ export function normalizeDozentenExerciseTypes(raw: unknown): DozentenExerciseTy
 
 export function getExerciseTypeLabel(type: DozentenExerciseType): string {
   return EXERCISE_TYPE_LABELS[type] || 'Übung';
+}
+
+export function formatExerciseNumber(num: number): string {
+  const safe = Math.max(1, Math.floor(Number.isFinite(num) ? num : 1));
+  return String(safe).padStart(2, '0');
+}
+
+export function formatWorksheetHeader(
+  level: DozentenLevel,
+  topic: string,
+  exerciseNumber = 1
+): string {
+  return `Niveau ${level} | ${topic} – Übung ${exerciseNumber}`;
 }
 
 export function filterTopicGroups(
@@ -596,6 +610,43 @@ export function sanitizeDozentenLesson(
     };
   }
 
+  const VALID_BLOCK_LAYOUTS = new Set<string>([
+    'wordbank',
+    'table-transform',
+    'table-build',
+    'standard',
+  ]);
+  const normalizePartLabel = (val: unknown): 'A' | 'B' | 'C' | undefined => {
+    const s = typeof val === 'string' ? val.trim().toUpperCase().replace(/[^A-Z]/g, '') : '';
+    if (s === 'A' || s === 'B' || s === 'C') return s;
+    return undefined;
+  };
+  const normalizeWordBank = (val: unknown): string[] | undefined => {
+    const list: string[] = Array.isArray(val)
+      ? val.filter((w): w is string => typeof w === 'string')
+      : typeof val === 'string'
+        ? val.split(/[,;·|]+/)
+        : [];
+    const cleaned = Array.from(
+      new Set(
+        list
+          .map((w) => w.trim().slice(0, 60))
+          .filter((w) => w.length > 0)
+      )
+    )
+      .slice(0, 18)
+      .sort((a, b) => a.localeCompare(b, 'de', { sensitivity: 'base' }));
+    return cleaned.length > 0 ? cleaned : undefined;
+  };
+  const normalizeStringRow = (val: unknown, maxItems: number, maxLen: number): string[] | undefined => {
+    if (!Array.isArray(val)) return undefined;
+    const cleaned = val
+      .slice(0, maxItems)
+      .map((cell) => (typeof cell === 'string' ? cell.trim().slice(0, maxLen) : String(cell ?? '').trim().slice(0, maxLen)))
+      .filter((_, idx) => idx < maxItems);
+    return cleaned.some((c) => c.length > 0) ? cleaned : undefined;
+  };
+
   // Support BOTH grouped `exerciseBlocks` (preferred: 1 instruction per block) AND legacy flat `exercises`
   const collectedExercises: DozentenExerciseItem[] = [];
   if (fallbackMeta.includeExercises) {
@@ -610,6 +661,15 @@ export function sanitizeDozentenLesson(
           typeof bObj.blockNumber === 'number' && bObj.blockNumber > 0
             ? Math.floor(bObj.blockNumber)
             : bIdx + 1;
+        const blockPart = normalizePartLabel(bObj.partLabel ?? bObj.part);
+        const rawLayout = typeof bObj.layout === 'string' ? bObj.layout.trim() : '';
+        const blockLayout: DozentenBlockLayout | undefined = VALID_BLOCK_LAYOUTS.has(rawLayout)
+          ? (rawLayout as DozentenBlockLayout)
+          : undefined;
+        const blockWordBank = normalizeWordBank(bObj.wordBank);
+        const blockTableColumns = normalizeStringRow(bObj.tableColumns, 7, 70);
+        const blockExampleRow = normalizeStringRow(bObj.exampleRow, 7, 180);
+
         const rawBlockType = typeof bObj.type === 'string' ? bObj.type.trim() : '';
         const defaultBlockType: DozentenExerciseType = VALID_EXERCISE_TYPES.has(rawBlockType)
           ? (rawBlockType as DozentenExerciseType)
@@ -618,7 +678,9 @@ export function sanitizeDozentenLesson(
         const rawBlockTitle = safeStr(bObj.title, 160);
         const blockTitle = rawBlockTitle
           ? rawBlockTitle
-          : `Übung ${blockNumber}: ${blockTypeLabel}`;
+          : blockPart
+            ? `${blockPart}) ${blockTypeLabel}`
+            : `Übung ${blockNumber}: ${blockTypeLabel}`;
         const blockInstruction =
           safeStr(bObj.instruction, 280) || 'Bearbeite die folgenden Aufgaben.';
         const blockItems = Array.isArray(bObj.items) ? bObj.items : [];
@@ -640,6 +702,11 @@ export function sanitizeDozentenLesson(
                 .slice(0, 5)
                 .map((o) => o.trim().slice(0, 140))
             : undefined;
+          const answerColumns = normalizeStringRow(item.answerColumns, 7, 160);
+          const answerText =
+            safeStr(item.answer, 460) ||
+            (answerColumns ? answerColumns.filter(Boolean).join(' ') : '') ||
+            '—';
           collectedExercises.push({
             number: globalNumber,
             type,
@@ -648,11 +715,17 @@ export function sanitizeDozentenLesson(
             prompt,
             options: options && options.length >= 2 ? options : undefined,
             hint: safeStr(item.hint, 180) || undefined,
-            answer: safeStr(item.answer, 460) || '—',
+            answer: answerText,
             explanation: safeStr(item.explanation, 460) || '',
             blockNumber,
+            ...(blockPart ? { blockPart } : {}),
+            ...(blockLayout ? { blockLayout } : {}),
             blockTitle,
             blockInstruction,
+            ...(itemInBlock === 1 && blockWordBank ? { blockWordBank } : {}),
+            ...(itemInBlock === 1 && blockTableColumns ? { blockTableColumns } : {}),
+            ...(itemInBlock === 1 && blockExampleRow ? { blockExampleRow } : {}),
+            ...(answerColumns ? { answerColumns } : {}),
             itemNumberInBlock: itemInBlock,
           });
           globalNumber += 1;
@@ -680,8 +753,17 @@ export function sanitizeDozentenLesson(
             typeof item.blockNumber === 'number' && item.blockNumber > 0
               ? Math.floor(item.blockNumber)
               : undefined;
+          const blockPart = normalizePartLabel(item.blockPart);
+          const rawLayout = typeof item.blockLayout === 'string' ? item.blockLayout.trim() : '';
+          const blockLayout: DozentenBlockLayout | undefined = VALID_BLOCK_LAYOUTS.has(rawLayout)
+            ? (rawLayout as DozentenBlockLayout)
+            : undefined;
           const blockTitle = safeStr(item.blockTitle, 160) || undefined;
           const blockInstruction = safeStr(item.blockInstruction, 280) || undefined;
+          const blockWordBank = normalizeWordBank(item.blockWordBank);
+          const blockTableColumns = normalizeStringRow(item.blockTableColumns, 7, 70);
+          const blockExampleRow = normalizeStringRow(item.blockExampleRow, 7, 180);
+          const answerColumns = normalizeStringRow(item.answerColumns, 7, 160);
           const itemNumberInBlock =
             typeof item.itemNumberInBlock === 'number' && item.itemNumberInBlock > 0
               ? Math.floor(item.itemNumberInBlock)
@@ -697,8 +779,14 @@ export function sanitizeDozentenLesson(
             answer: safeStr(item.answer, 460) || '—',
             explanation: safeStr(item.explanation, 460) || '',
             ...(blockNumber !== undefined ? { blockNumber } : {}),
+            ...(blockPart ? { blockPart } : {}),
+            ...(blockLayout ? { blockLayout } : {}),
             ...(blockTitle ? { blockTitle } : {}),
             ...(blockInstruction ? { blockInstruction } : {}),
+            ...(blockWordBank ? { blockWordBank } : {}),
+            ...(blockTableColumns ? { blockTableColumns } : {}),
+            ...(blockExampleRow ? { blockExampleRow } : {}),
+            ...(answerColumns ? { answerColumns } : {}),
             ...(itemNumberInBlock !== undefined ? { itemNumberInBlock } : {}),
           };
         })
@@ -734,7 +822,7 @@ export function sanitizeDozentenLesson(
 }
 
 /**
- * Groups lesson exercises into clean Übungsblöcke ("Übung 1", "Übung 2", ...)
+ * Groups lesson exercises into clean Übungsblöcke ("A)", "B)", "C)" / "Übung 1", ...)
  * with ONLY ONE shared instruction per block (never repeating instructions before every sentence).
  */
 export function groupDozentenExercisesIntoBlocks(
@@ -744,7 +832,7 @@ export function groupDozentenExercisesIntoBlocks(
 
   const blocks: DozentenExerciseBlock[] = [];
   const hasExplicitBlocks = exercises.some(
-    (ex) => typeof ex.blockNumber === 'number' || Boolean(ex.blockTitle)
+    (ex) => typeof ex.blockNumber === 'number' || Boolean(ex.blockTitle) || Boolean(ex.blockPart)
   );
 
   if (hasExplicitBlocks) {
@@ -757,13 +845,24 @@ export function groupDozentenExercisesIntoBlocks(
         const cleanTitle = ex.blockTitle?.trim() || `Übung ${bNum}: ${ex.typeLabel}`;
         block = {
           blockNumber: bNum,
+          ...(ex.blockPart ? { partLabel: ex.blockPart } : {}),
+          ...(ex.blockLayout ? { layout: ex.blockLayout } : {}),
           blockTitle: cleanTitle,
           instruction: (ex.blockInstruction || ex.instruction || 'Bearbeite die Aufgaben.').trim(),
           typeLabel: ex.typeLabel,
+          ...(ex.blockWordBank ? { wordBank: ex.blockWordBank } : {}),
+          ...(ex.blockTableColumns ? { tableColumns: ex.blockTableColumns } : {}),
+          ...(ex.blockExampleRow ? { exampleRow: ex.blockExampleRow } : {}),
           items: [],
         };
         map.set(key, block);
         blocks.push(block);
+      } else {
+        if (!block.wordBank && ex.blockWordBank) block.wordBank = ex.blockWordBank;
+        if (!block.tableColumns && ex.blockTableColumns) block.tableColumns = ex.blockTableColumns;
+        if (!block.exampleRow && ex.blockExampleRow) block.exampleRow = ex.blockExampleRow;
+        if (!block.partLabel && ex.blockPart) block.partLabel = ex.blockPart;
+        if (!block.layout && ex.blockLayout) block.layout = ex.blockLayout;
       }
       block.items.push({
         ...ex,
@@ -1077,6 +1176,64 @@ export function buildDozentenA4PrintHtml(
       height: 18px;
       margin-top: 6px;
     }
+    .worksheet-banner {
+      background: #0f1b33;
+      color: #ffffff;
+      padding: 6px 10px;
+      border-radius: 5px;
+      font-size: 10pt;
+      font-weight: 800;
+      margin: 14px 0 8px 0;
+      letter-spacing: 0.01em;
+      page-break-after: avoid;
+      break-after: avoid;
+    }
+    .word-bank {
+      border: 1.5px solid #0f1b33;
+      background: #f8fafc;
+      border-radius: 6px;
+      padding: 8px 12px;
+      margin: 6px 0 10px 0;
+      font-size: 10pt;
+      font-weight: 700;
+      color: #0f1b33;
+      line-height: 1.6;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+    .ws-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 8px 0 12px 0;
+      font-size: 9pt;
+      page-break-inside: auto;
+    }
+    .ws-table tr {
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+    .ws-table th {
+      background: #0f1b33;
+      color: #ffffff;
+      font-weight: 700;
+      padding: 5px 6px;
+    }
+    .ws-table td {
+      border: 1px solid #cbd5e1;
+      padding: 6px 6px;
+      vertical-align: middle;
+    }
+    .ws-table tr.bsp-row td {
+      background: #fef9c3 !important;
+      font-weight: 700;
+      color: #0f1b33;
+    }
+    .ws-dots {
+      color: #64748b;
+      letter-spacing: 1px;
+      font-family: 'Courier New', monospace;
+      font-size: 9pt;
+    }
     .solution-item {
       border-bottom: 1px solid #e2e8f0;
       padding: 6px 0;
@@ -1293,7 +1450,8 @@ export function buildDozentenA4PrintHtml(
 
     const blocks = groupDozentenExercisesIntoBlocks(lesson.exercises);
     if (lesson.includeExercises && blocks.length > 0) {
-      bodyHtml += `<h2 class="section-title">Teil 2: Übungen (${lesson.exercises.length} Aufgaben)</h2>`;
+      const wsHeader = formatWorksheetHeader(lesson.level, lesson.topic, 1);
+      bodyHtml += `<div class="worksheet-banner">${escapeHtmlStrict(wsHeader)}</div>`;
       for (const block of blocks) {
         bodyHtml += `
           <div style="margin:12px 0 6px 0;padding:7px 10px;background:#f1f5f9;border-left:4px solid #0f1b33;border-radius:4px;page-break-after:avoid;break-after:avoid;">
@@ -1301,41 +1459,84 @@ export function buildDozentenA4PrintHtml(
             <div style="font-size:9.5pt;font-weight:600;color:#334155;margin-top:2px;">${escapeHtmlStrict(block.instruction)}</div>
           </div>
         `;
-        for (const ex of block.items) {
-          const itemNum = ex.itemNumberInBlock ?? ex.number;
-          const needsWriteLines =
-            !ex.options &&
-            (ex.type === 'satzbau' ||
-              ex.type === 'fehlerkorrektur' ||
-              ex.type === 'umformung' ||
-              ex.type === 'schreib-sprech');
+
+        if (block.wordBank && block.wordBank.length > 0) {
+          bodyHtml += `<div class="word-bank">${block.wordBank.map((w) => escapeHtmlStrict(w)).join(', ')}</div>`;
+        }
+
+        if (block.tableColumns && block.tableColumns.length >= 2) {
+          const answerColCount = block.tableColumns.length - 1;
           bodyHtml += `
-            <div class="exercise-item">
-              <div class="exercise-prompt">
-                <strong style="color:#0f1b33;margin-right:6px;">${itemNum}.</strong>${renderHighlightedHtml(ex.prompt)}
-              </div>
-              ${
-                ex.hint
-                  ? `<div style="font-size:8.5pt;color:#475569;margin-left:18px;">Hinweis: ${escapeHtmlStrict(ex.hint)}</div>`
-                  : ''
-              }
-              ${
-                ex.options && ex.options.length > 0
-                  ? `<div class="mc-options" style="margin-left:18px;">${ex.options
-                      .map(
-                        (opt, idx) =>
-                          `<div>☐ ${String.fromCharCode(65 + idx)}) ${escapeHtmlStrict(opt)}</div>`
-                      )
-                      .join('')}</div>`
-                  : ''
-              }
-              ${
-                needsWriteLines
-                  ? `<div class="write-line" style="margin-left:18px;"></div>${ex.type === 'schreib-sprech' ? '<div class="write-line" style="margin-left:18px;"></div>' : ''}`
-                  : ''
-              }
-            </div>
+            <table class="ws-table">
+              <thead>
+                <tr>
+                  <th style="width:36px;">Nr.</th>
+                  ${block.tableColumns.map((col) => `<th>${escapeHtmlStrict(col)}</th>`).join('')}
+                </tr>
+              </thead>
+              <tbody>
+                ${
+                  block.exampleRow && block.exampleRow.length > 0
+                    ? `<tr class="bsp-row">
+                        <td>Bsp.</td>
+                        ${block.tableColumns
+                          .map((_, cIdx) => `<td>${renderHighlightedHtml(block.exampleRow?.[cIdx] ?? '')}</td>`)
+                          .join('')}
+                      </tr>`
+                    : ''
+                }
+                ${block.items
+                  .map((ex) => {
+                    const numStr = `${formatExerciseNumber(ex.number)}.`;
+                    return `<tr>
+                      <td><strong>${numStr}</strong></td>
+                      <td>${renderHighlightedHtml(ex.prompt)}</td>
+                      ${Array.from({ length: answerColCount })
+                        .map(() => `<td class="ws-dots">................</td>`)
+                        .join('')}
+                    </tr>`;
+                  })
+                  .join('')}
+              </tbody>
+            </table>
           `;
+        } else {
+          for (const ex of block.items) {
+            const numStr = `${formatExerciseNumber(ex.number)}.`;
+            const needsWriteLines =
+              !ex.options &&
+              (ex.type === 'satzbau' ||
+                ex.type === 'fehlerkorrektur' ||
+                ex.type === 'umformung' ||
+                ex.type === 'schreib-sprech');
+            bodyHtml += `
+              <div class="exercise-item">
+                <div class="exercise-prompt">
+                  <strong style="color:#0f1b33;margin-right:6px;">${numStr}</strong>${renderHighlightedHtml(ex.prompt)}
+                </div>
+                ${
+                  ex.hint
+                    ? `<div style="font-size:8.5pt;color:#475569;margin-left:24px;">Hinweis: ${escapeHtmlStrict(ex.hint)}</div>`
+                    : ''
+                }
+                ${
+                  ex.options && ex.options.length > 0
+                    ? `<div class="mc-options" style="margin-left:24px;">${ex.options
+                        .map(
+                          (opt, idx) =>
+                            `<div>☐ ${String.fromCharCode(65 + idx)}) ${escapeHtmlStrict(opt)}</div>`
+                        )
+                        .join('')}</div>`
+                    : ''
+                }
+                ${
+                  needsWriteLines
+                    ? `<div class="write-line" style="margin-left:24px;"></div>${ex.type === 'schreib-sprech' ? '<div class="write-line" style="margin-left:24px;"></div>' : ''}`
+                    : ''
+                }
+              </div>
+            `;
+          }
         }
       }
     }
@@ -1354,8 +1555,11 @@ export function buildDozentenA4PrintHtml(
     }
   } else {
     const blocks = groupDozentenExercisesIntoBlocks(lesson.exercises);
+    const totalPadded = formatExerciseNumber(lesson.exercises.length || 1);
+    const wsHeader = formatWorksheetHeader(lesson.level, lesson.topic, 1);
     bodyHtml += `<hr style="border:0;border-top:2px solid #0f1b33;margin:6px 0 10px 0;" />`;
-    bodyHtml += `<h2 class="section-title">Teil 3: Lösungsblatt für den Dozenten (${lesson.exercises.length} Lösungen)</h2>`;
+    bodyHtml += `<div class="worksheet-banner">${escapeHtmlStrict(wsHeader)} · Lösungsschlüssel</div>`;
+    bodyHtml += `<h2 class="section-title">Lösungsschlüssel (01. – ${totalPadded}.)</h2>`;
     if (blocks.length === 0) {
       bodyHtml += `<p>Für diese Lektion wurden keine Übungsaufgaben erzeugt.</p>`;
     } else {
@@ -1366,11 +1570,11 @@ export function buildDozentenA4PrintHtml(
           </div>
         `;
         for (const ex of block.items) {
-          const itemNum = ex.itemNumberInBlock ?? ex.number;
+          const numStr = `${formatExerciseNumber(ex.number)}.`;
           bodyHtml += `
             <div class="solution-item">
               <div>
-                <strong>${itemNum}.</strong>
+                <strong>${numStr}</strong>
                 <span class="solution-answer"> ${escapeHtmlStrict(ex.answer)}</span>
               </div>
               ${

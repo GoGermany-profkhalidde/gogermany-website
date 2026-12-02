@@ -20,6 +20,8 @@ import {
   extractJsonBlock,
   filterReferenceEntries,
   filterTopicGroups,
+  formatExerciseNumber,
+  formatWorksheetHeader,
   groupDozentenExercisesIntoBlocks,
   normalizeDozentenExerciseCount,
   normalizeDozentenExerciseTypes,
@@ -225,16 +227,16 @@ test('sanitizeDozentenLesson and buildDozentenA4PrintHtml separate student sheet
   assert.ok(!studentHtml.includes('<script>alert(1)</script>'));
   assert.ok(studentHtml.includes('&lt;script&gt;alert(1)&lt;/script&gt;'));
 
-  // Student A4 worksheet includes GoGermany header, Name/Datum fields, rules & exercises, and ZERO solutions
+  // Student A4 worksheet includes GoGermany header, Name/Datum fields, Kopfzeile, rules & exercises, and ZERO solutions
   assert.ok(studentHtml.includes('Name:'));
   assert.ok(studentHtml.includes('Datum:'));
   assert.ok(studentHtml.includes('Teil 1: Strukturierte Erklärung'));
-  assert.ok(studentHtml.includes('Teil 2: Übungen'));
+  assert.ok(studentHtml.includes('Niveau B1 | Konjunktiv II – Übung 1'));
   assert.ok(!studentHtml.includes('SECRETLÖSUNG_HÄTTE'));
   assert.ok(!studentHtml.includes('SECRETLÖSUNG_MC'));
 
   // Teacher solution sheet includes numbered answers and explanations
-  assert.ok(solutionHtml.includes('Teil 3: Lösungsblatt'));
+  assert.ok(solutionHtml.includes('Lösungsschlüssel (01. – 02.)'));
   assert.ok(solutionHtml.includes('SECRETLÖSUNG_HÄTTE'));
   assert.ok(solutionHtml.includes('SECRETLÖSUNG_MC'));
   assert.ok(solutionHtml.includes('Irrealer Bedingungssatz verlangt Konjunktiv II.'));
@@ -586,5 +588,164 @@ test('mein-deutschbuch.de lesson structure (Satzbau table, detailedSections, spe
   assert.ok(solutionHtml.includes('LÖSUNG_B3_20'));
   assert.ok(solutionHtml.includes('Übung 3: Satzbau &amp; Umformung'));
 });
+
+test('mein-deutschbuch.de A/B/C 30-item worksheet format enforces Kopfzeile, alphabetical Wortkasten, Bsp. tables, continuous 01.–30. numbering, and zero leaked answers', () => {
+  assert.equal(formatExerciseNumber(1), '01');
+  assert.equal(formatExerciseNumber(9), '09');
+  assert.equal(formatExerciseNumber(10), '10');
+  assert.equal(formatExerciseNumber(30), '30');
+  assert.equal(formatWorksheetHeader('B1', 'Modalverben', 1), 'Niveau B1 | Modalverben – Übung 1');
+
+  const partAItems = Array.from({ length: 10 }, (_, idx) => ({
+    number: idx + 1,
+    prompt: `Aufgabe A${idx + 1}: Morgen ____________ ich früh aufstehen.`,
+    answer: `LÖSUNG_A_${idx + 1}`,
+    explanation: `Begründung A${idx + 1}`,
+  }));
+
+  const partBItems = Array.from({ length: 10 }, (_, idx) => ({
+    number: idx + 11,
+    prompt: `Er muss morgen arbeiten. (Satz ${idx + 11})`,
+    answer: `LÖSUNG_B_${idx + 11}`,
+    answerColumns: ['Wann', 'muss', 'er', `arbeiten?_${idx + 11}`],
+    explanation: `Begründung B${idx + 11}`,
+  }));
+
+  const partCItems = Array.from({ length: 10 }, (_, idx) => ({
+    number: idx + 21,
+    prompt: `wir / morgen / früh aufstehen / müssen (Satz ${idx + 21})`,
+    answer: `LÖSUNG_C_${idx + 21}`,
+    answerColumns: ['Wir', 'müssen', 'morgen früh', `aufstehen._${idx + 21}`],
+    explanation: `Begründung C${idx + 21}`,
+  }));
+
+  const lesson = sanitizeDozentenLesson(
+    {
+      title: 'Modalverben im Präsens – Niveau B1',
+      lessonPart: {
+        introDe: 'Modalverben bilden eine Satzklammer.',
+        learningGoals: ['Modalverben sicher im Satz anwenden'],
+        tables: [],
+        rules: [],
+        merksaetze: [],
+        typicalMistakes: [],
+        examples: [],
+      },
+      exerciseBlocks: [
+        {
+          blockNumber: 1,
+          partLabel: 'A',
+          layout: 'wordbank',
+          title: 'A) Passende Modalverben einsetzen.',
+          type: 'lueckentext',
+          typeLabel: 'Lückentext',
+          instruction: 'Setzen Sie die passenden Modalverben in der richtigen Form ein.',
+          wordBank: ['wollen', 'dürfen', 'können', 'sollen', 'müssen', 'mögen', 'dürfen', '<b>xss</b>'],
+          items: partAItems,
+        },
+        {
+          blockNumber: 2,
+          partLabel: 'B',
+          layout: 'table-transform',
+          title: 'B) Ergänzungsfragen stellen.',
+          type: 'umformung',
+          typeLabel: 'Umformungsübung',
+          instruction: 'Bilden Sie passende W-Fragen im Präsens.',
+          tableColumns: ['Ausgangssatz', 'W-Frage', 'Verb 1', 'Mittelfeld', 'Verb 2'],
+          exampleRow: ['Anna kann gut singen.', 'Was', 'kann', 'Anna gut', 'singen?'],
+          items: partBItems,
+        },
+        {
+          blockNumber: 3,
+          partLabel: 'C',
+          layout: 'table-build',
+          title: 'C) Sätze bauen.',
+          type: 'satzbau',
+          typeLabel: 'Satzbau',
+          instruction: 'Ordnen Sie die Satzglieder. Deklinieren Sie die Artikel. Konjugieren Sie die Verben.',
+          tableColumns: [
+            'Satzbausteine',
+            'Position 1 (Subjekt)',
+            'Verb 1 (Pos. 2)',
+            'Mittelfeld',
+            'Satzende (Verb 2)',
+          ],
+          exampleRow: [
+            'der Junge / ein Bleistift / suchen / müssen',
+            'Der Junge',
+            'muss',
+            'einen Bleistift',
+            'suchen.',
+          ],
+          items: partCItems,
+        },
+      ],
+    },
+    {
+      topic: 'Modalverben',
+      categoryLabel: 'Grammatik · Verben',
+      level: 'B1',
+      supportLang: 'de',
+      includeLesson: true,
+      includeExercises: true,
+      includeSolutions: true,
+      exerciseCount: 30,
+      exerciseTypes: ['lueckentext', 'umformung', 'satzbau'],
+    }
+  );
+
+  assert.equal(lesson.exercises.length, 30);
+  const blocks = groupDozentenExercisesIntoBlocks(lesson.exercises);
+  assert.equal(blocks.length, 3);
+  assert.equal(blocks[0].partLabel, 'A');
+  assert.equal(blocks[1].partLabel, 'B');
+  assert.equal(blocks[2].partLabel, 'C');
+
+  // Wortkasten is deduplicated & sorted alphabetically (de locale)
+  assert.deepEqual(blocks[0].wordBank, [
+    '<b>xss</b>',
+    'dürfen',
+    'können',
+    'mögen',
+    'müssen',
+    'sollen',
+    'wollen',
+  ]);
+  assert.equal(blocks[1].tableColumns?.length, 5);
+  assert.equal(blocks[1].exampleRow?.[0], 'Anna kann gut singen.');
+  assert.equal(blocks[2].exampleRow?.[1], 'Der Junge');
+
+  const studentHtml = buildDozentenA4PrintHtml(lesson, 'student');
+  const solutionHtml = buildDozentenA4PrintHtml(lesson, 'solutions');
+
+  // Kopfzeile, alphabetical Wortkasten (with XSS escaped), Bsp. rows, dotted cells, continuous 01.–30.
+  assert.ok(studentHtml.includes('Niveau B1 | Modalverben – Übung 1'));
+  assert.ok(studentHtml.includes('&lt;b&gt;xss&lt;/b&gt;, dürfen, können, mögen, müssen, sollen, wollen'));
+  assert.ok(studentHtml.includes('Bsp.'));
+  assert.ok(studentHtml.includes('Anna kann gut singen.'));
+  assert.ok(studentHtml.includes('Der Junge'));
+  assert.ok(studentHtml.includes('................'));
+  assert.ok(studentHtml.includes('01.'));
+  assert.ok(studentHtml.includes('11.'));
+  assert.ok(studentHtml.includes('21.'));
+  assert.ok(studentHtml.includes('30.'));
+
+  // Zero leaked solutions or answerColumns on student sheet
+  assert.ok(!studentHtml.includes('LÖSUNG_A_1'));
+  assert.ok(!studentHtml.includes('LÖSUNG_B_11'));
+  assert.ok(!studentHtml.includes('LÖSUNG_C_30'));
+  assert.ok(!studentHtml.includes('arbeiten?_11'));
+  assert.ok(!studentHtml.includes('aufstehen._30'));
+
+  // Separate Lösungsschlüssel (01. – 30.) has all 3 parts & answers
+  assert.ok(solutionHtml.includes('Lösungsschlüssel (01. – 30.)'));
+  assert.ok(solutionHtml.includes('A) Passende Modalverben einsetzen.'));
+  assert.ok(solutionHtml.includes('B) Ergänzungsfragen stellen.'));
+  assert.ok(solutionHtml.includes('C) Sätze bauen.'));
+  assert.ok(solutionHtml.includes('LÖSUNG_A_1'));
+  assert.ok(solutionHtml.includes('LÖSUNG_B_11'));
+  assert.ok(solutionHtml.includes('LÖSUNG_C_30'));
+});
+
 
 

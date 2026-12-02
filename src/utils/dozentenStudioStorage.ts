@@ -334,17 +334,42 @@ Erstelle eine hochstrukturierte Grammatik-Lektion und umfangreiche Übungen als 
   "exerciseBlocks": [
     {
       "blockNumber": 1,
-      "title": "Übung 1: Formen & Konjugation",
-      "type": "lueckentext|umformung|multiple-choice|satzbau|fehlerkorrektur|dialog|schreib-sprech",
-      "typeLabel": "string",
-      "instruction": "NUR EINE gemeinsame Arbeitsanweisung für alle Aufgaben dieses Blocks",
-      "items": [
-        {"number": 1, "prompt": "Reiner Lückensatz mit ________ und Hinweis in Klammern (Infinitiv / Kontext)", "options": ["nur bei multiple-choice"], "hint": "string", "answer": "kompakte Lösung", "explanation": "sehr kurze Begründung"}
-      ]
+      "partLabel": "A",
+      "layout": "wordbank",
+      "title": "A) Passende Wörter / Formen einsetzen.",
+      "type": "lueckentext",
+      "typeLabel": "Lückentext mit Wortkasten",
+      "instruction": "NUR EINE gemeinsame Arbeitsanweisung für Teil A",
+      "wordBank": ["10-12 alphabetisch sortierte Wörter"],
+      "items": [{"number": 1, "prompt": "Satz mit Schreiblinie ____________.", "answer": "Lösung", "explanation": "kurz"}]
+    },
+    {
+      "blockNumber": 2,
+      "partLabel": "B",
+      "layout": "table-transform",
+      "title": "B) Fragen stellen / Sätze umformen.",
+      "type": "umformung",
+      "typeLabel": "Tabellen-Übung",
+      "instruction": "NUR EINE gemeinsame Arbeitsanweisung für Teil B",
+      "tableColumns": ["Ausgangssatz", "Pos. 1 / W-Frage", "Verb 1", "Mittelfeld", "Verb 2"],
+      "exampleRow": ["Muster-Ausgangssatz (Bsp.)", "Wann", "fährt", "er nach Berlin", "?"],
+      "items": [{"number": 11, "prompt": "Ausgangssatz", "answer": "vollständiger Zielsatz", "answerColumns": ["...", "...", "...", "..."], "explanation": "kurz"}]
+    },
+    {
+      "blockNumber": 3,
+      "partLabel": "C",
+      "layout": "table-build",
+      "title": "C) Sätze bauen.",
+      "type": "satzbau",
+      "typeLabel": "Sätze bauen",
+      "instruction": "Ordnen Sie die Satzglieder. Deklinieren Sie die Artikel. Konjugieren Sie die Verben.",
+      "tableColumns": ["Satzbausteine", "Position 1 (Subjekt)", "Verb 1 (Pos. 2)", "Mittelfeld", "Satzende (Verb 2)"],
+      "exampleRow": ["wir / morgen / früh aufstehen / müssen", "Wir", "müssen", "morgen früh", "aufstehen."],
+      "items": [{"number": 21, "prompt": "Baustein 1 / Baustein 2 / Verb", "answer": "fertiger Satz", "answerColumns": ["...", "...", "...", "..."], "explanation": "kurz"}]
     }
   ]
 }
-Anforderungen: ${req.includeLesson ? 'Teil 1 (lessonPart) im Stil von mein-deutschbuch.de: Satzbau-Tabelle (4 Spalten) + Konjugationstabelle, detailedSections mit JEDEM Unterthema/Verb einzeln und MINDESTENS 3 Beispielsätzen + contextNote je Bedeutung, plus specialCases.' : 'lessonPart weglassen.'} ${req.includeExercises ? `Insgesamt ${req.exerciseCount} Aufgaben in 2-3 Blöcken (Übung 1 Formen & Konjugation, Übung 2 Bedeutung & Kontext, Übung 3 Satzbau/Umformung) aus: ${typeList}. Niemals die Arbeitsanweisung vor einzelnen Sätzen wiederholen!` : 'exerciseBlocks: [].'}`;
+Anforderungen: ${req.includeLesson ? 'Teil 1 (lessonPart) ausführlich im Stil von mein-deutschbuch.de: Satzbau-Tabelle (4 Spalten) + Konjugationstabelle, detailedSections mit >=3 Beispielsätzen + contextNote je Regel, plus specialCases.' : 'lessonPart weglassen.'} ${req.includeExercises ? `Insgesamt ${req.exerciseCount} Aufgaben durchgehend nummeriert (01. bis ${String(req.exerciseCount).padStart(2, '0')}.) in Teil A (Wortkasten), Teil B (Tabelle mit Bsp.-Zeile) und Teil C (Sätze bauen Tabelle mit / und Bsp.-Zeile). Typen-Hinweis: ${typeList}. Niemals Arbeitsanweisungen vor einzelnen Sätzen wiederholen!` : 'exerciseBlocks: [].'}`;
 }
 
 function buildDeterministicLocalFallbackLesson(
