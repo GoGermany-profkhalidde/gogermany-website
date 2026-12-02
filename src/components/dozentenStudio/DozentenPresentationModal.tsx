@@ -8,9 +8,11 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import type {
+  DozentenDetailedSection,
   DozentenExerciseItem,
   DozentenGrammarTable,
   DozentenRuleStep,
+  DozentenSpecialCase,
   DozentenStudioLesson,
 } from '../../types/dozentenStudio';
 import { parseHighlightedTokens } from '../../utils/dozentenStudioLogic';
@@ -24,8 +26,10 @@ type FontScale = 'normal' | 'large' | 'xlarge';
 
 type PresentationSlide =
   | { kind: 'intro' }
-  | { kind: 'rule'; rule: DozentenRuleStep }
   | { kind: 'table'; table: DozentenGrammarTable }
+  | { kind: 'detailedSection'; section: DozentenDetailedSection }
+  | { kind: 'specialCases'; cases: DozentenSpecialCase[] }
+  | { kind: 'rule'; rule: DozentenRuleStep }
   | { kind: 'mistakes' }
   | { kind: 'examples' }
   | { kind: 'exercise'; exercise: DozentenExerciseItem };
@@ -64,11 +68,19 @@ export function DozentenPresentationModal({
     const list: PresentationSlide[] = [];
     if (lesson.includeLesson && lesson.lessonPart) {
       list.push({ kind: 'intro' });
-      for (const rule of lesson.lessonPart.rules) {
-        list.push({ kind: 'rule', rule });
-      }
       for (const table of lesson.lessonPart.tables) {
         list.push({ kind: 'table', table });
+      }
+      if (lesson.lessonPart.detailedSections) {
+        for (const section of lesson.lessonPart.detailedSections) {
+          list.push({ kind: 'detailedSection', section });
+        }
+      }
+      if (lesson.lessonPart.specialCases && lesson.lessonPart.specialCases.length > 0) {
+        list.push({ kind: 'specialCases', cases: lesson.lessonPart.specialCases });
+      }
+      for (const rule of lesson.lessonPart.rules) {
+        list.push({ kind: 'rule', rule });
       }
       if (
         lesson.lessonPart.merksaetze.length > 0 ||
@@ -317,6 +329,114 @@ export function DozentenPresentationModal({
                     ))}
                   </tbody>
                 </table>
+              </div>
+            </div>
+          )}
+
+          {currentSlide.kind === 'detailedSection' && (
+            <div className="space-y-5">
+              <div className="text-sm font-bold uppercase tracking-widest text-[#FBBF24]">
+                Detaillierte Einzelanalyse
+              </div>
+              <h2 className={`${titleSizeClass} font-extrabold text-white`}>
+                {currentSlide.section.heading}
+              </h2>
+              {currentSlide.section.summaryDe && (
+                <p className={`${bodySizeClass} text-slate-200`}>
+                  <HighlightText text={currentSlide.section.summaryDe} />
+                </p>
+              )}
+              {currentSlide.section.summarySupport && (
+                <p dir={supportDir} className="text-base text-slate-300">
+                  {currentSlide.section.summarySupport}
+                </p>
+              )}
+              <div className="space-y-4">
+                {currentSlide.section.usages.map((usage, uIdx) => (
+                  <div
+                    key={uIdx}
+                    className="rounded-xl border border-white/15 bg-white/5 p-5 space-y-2.5"
+                  >
+                    <div className="text-lg font-extrabold text-[#FBBF24]">
+                      ▸ {usage.meaningTitle}
+                      {usage.meaningSupport && (
+                        <span dir={supportDir} className="ml-2 text-sm font-normal text-slate-300">
+                          ({usage.meaningSupport})
+                        </span>
+                      )}
+                    </div>
+                    <ul className="space-y-2">
+                      {usage.examples.map((ex, eIdx) => (
+                        <li
+                          key={eIdx}
+                          className="flex items-start justify-between gap-3 text-slate-100"
+                        >
+                          <div className={bodySizeClass}>
+                            <span className="mr-2 text-[#FBBF24]">•</span>
+                            <HighlightText text={ex.sentence} />
+                            {ex.contextNote && (
+                              <span className="ml-2 text-base italic text-slate-300">
+                                ({ex.contextNote})
+                              </span>
+                            )}
+                            {ex.translationSupport && (
+                              <div dir={supportDir} className="mt-0.5 text-sm text-slate-300">
+                                {ex.translationSupport}
+                              </div>
+                            )}
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => speakGerman(ex.sentence)}
+                            aria-label="Beispielsatz vorlesen"
+                            className="shrink-0 rounded-lg border border-white/20 bg-white/10 p-2 text-white hover:bg-white/20 cursor-pointer"
+                          >
+                            <Volume2 className="h-4 w-4" aria-hidden="true" />
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {currentSlide.kind === 'specialCases' && (
+            <div className="space-y-5">
+              <div className="text-sm font-bold uppercase tracking-widest text-[#FBBF24]">
+                Vertiefung
+              </div>
+              <h2 className={`${titleSizeClass} font-extrabold text-white`}>
+                Sonderfälle &amp; Ausnahmen
+              </h2>
+              <div className="space-y-4">
+                {currentSlide.cases.map((sc, scIdx) => (
+                  <div
+                    key={scIdx}
+                    className="rounded-xl border border-white/15 bg-white/5 p-5 space-y-2"
+                  >
+                    <div className="text-lg font-extrabold text-[#FBBF24]">{sc.title}</div>
+                    <p className={`${bodySizeClass} text-slate-100`}>
+                      <HighlightText text={sc.explanationDe} />
+                    </p>
+                    {sc.explanationSupport && (
+                      <p dir={supportDir} className="text-base text-slate-300">
+                        {sc.explanationSupport}
+                      </p>
+                    )}
+                    {sc.examples.length > 0 && (
+                      <ul className="space-y-1.5 pt-1">
+                        {sc.examples.map((ex, eIdx) => (
+                          <li key={eIdx} className={`${bodySizeClass} text-slate-200`}>
+                            <span className="mr-2 font-bold text-[#FBBF24]">→</span>
+                            <HighlightText text={ex} />
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                ))}
               </div>
             </div>
           )}

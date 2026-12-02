@@ -2022,12 +2022,12 @@ service cloud.firestore {
         && data.includeSolutions is bool
         && data.exerciseCount is int
         && data.exerciseCount >= 0
-        && data.exerciseCount <= 65
+        && data.exerciseCount <= 75
         && data.exerciseTypes is list
         && data.exerciseTypes.size() <= 7
         && isOptionalMap(data, 'lessonPart', 12)
         && data.exercises is list
-        && data.exercises.size() <= 65
+        && data.exercises.size() <= 75
         && (data.exercises.size() == 0 || data.exercises[0] is map)
         && isValidId(data.createdByUid)
         && data.createdAt is timestamp

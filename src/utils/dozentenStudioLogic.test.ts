@@ -447,3 +447,144 @@ test('sanitizeDozentenLesson strips intro chatter and renders exerciseBlocks wit
   assert.ok(solutionHtml.includes('Wir mussten lange warten.'));
 });
 
+test('mein-deutschbuch.de lesson structure (Satzbau table, detailedSections, specialCases, 60/65 counts) sanitizes & prints cleanly', () => {
+  assert.equal(normalizeDozentenExerciseCount(60), 60);
+  assert.equal(normalizeDozentenExerciseCount(65), 65);
+
+  const blockItems = (prefix: string, count: number) =>
+    Array.from({ length: count }, (_, idx) => ({
+      number: idx + 1,
+      prompt: `${prefix} Satz ${idx + 1}: Monika ________ nach Berlin fahren. (möchten)`,
+      answer: `LÖSUNG_${prefix}_${idx + 1}`,
+      explanation: `Kurzbegründung ${idx + 1}`,
+    }));
+
+  const lesson = sanitizeDozentenLesson(
+    {
+      title: 'Modalverben im Deutschen – Niveau B1',
+      lessonPart: {
+        introDe: 'Modalverben stehen im Hauptsatz auf Position 2 und bilden eine Satzklammer.',
+        learningGoals: ['Alle 6 Modalverben nach Bedeutung sicher unterscheiden'],
+        tables: [
+          {
+            title: 'Satzbau-Tabelle: Satzklammer im Hauptsatz',
+            headers: [
+              'Position 1',
+              'Finites Verb (Pos. 2)',
+              'Mittelfeld',
+              'Satzende (Infinitiv / Partizip)',
+            ],
+            rows: [['Ich', '[[muss]]', 'heute pünktlich', '[[aufstehen]].']],
+          },
+          {
+            title: 'Konjugationstabelle im Präsens',
+            headers: ['Person', 'dürfen', 'können'],
+            rows: [['ich', 'darf', 'kann']],
+          },
+        ],
+        detailedSections: [
+          {
+            heading: '1. dürfen',
+            summaryDe: 'Drückt Erlaubnis oder mit Negation ein striktes Verbot aus.',
+            usages: [
+              {
+                meaningTitle: 'Erlaubnis erteilen',
+                examples: [
+                  {
+                    sentence: 'Du [[darfst]] heute länger aufbleiben.',
+                    contextNote: 'Erlaubnis der Eltern',
+                  },
+                  {
+                    sentence: 'Hier [[darf]] man kostenlos parken.',
+                    contextNote: 'behördliche Erlaubnis',
+                  },
+                  {
+                    sentence: '[[Darf]] ich das Fenster öffnen? <img src=x onerror=alert(1)>',
+                    contextNote: 'höfliche Bitte um Erlaubnis',
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+        specialCases: [
+          {
+            title: 'Unterschied: nicht müssen vs. nicht dürfen',
+            explanationDe: '[[nicht müssen]] bedeutet keine Pflicht; [[nicht dürfen]] bedeutet Verbot.',
+            examples: ['Du musst heute nicht kochen. (keine Pflicht)', 'Hier darf man nicht rauchen. (Verbot)'],
+          },
+        ],
+        rules: [],
+        merksaetze: ['Bei Modalverben sind ich und er/sie/es im Präsens endungslos.'],
+        typicalMistakes: [],
+        examples: [],
+      },
+      exerciseBlocks: [
+        {
+          blockNumber: 1,
+          title: 'Übung 1: Formen & Konjugation',
+          type: 'lueckentext',
+          typeLabel: 'Lückentext',
+          instruction: 'Setzen Sie das angegebene Modalverb in der richtigen Form ein.',
+          items: blockItems('B1', 25),
+        },
+        {
+          blockNumber: 2,
+          title: 'Übung 2: Bedeutung & Kontext',
+          type: 'lueckentext',
+          typeLabel: 'Lückentext',
+          instruction: 'Ergänzen Sie das passende Modalverb gemäß dem Hinweis in Klammern.',
+          items: blockItems('B2', 20),
+        },
+        {
+          blockNumber: 3,
+          title: 'Übung 3: Satzbau & Umformung',
+          type: 'umformung',
+          typeLabel: 'Umformungsübung',
+          instruction: 'Formen Sie die Sätze ins Präteritum um.',
+          items: blockItems('B3', 20),
+        },
+      ],
+    },
+    {
+      topic: 'Modalverben',
+      categoryLabel: 'Grammatik · Verben',
+      level: 'B1',
+      supportLang: 'de',
+      includeLesson: true,
+      includeExercises: true,
+      includeSolutions: true,
+      exerciseCount: 65,
+      exerciseTypes: ['lueckentext', 'umformung'],
+    }
+  );
+
+  assert.equal(lesson.exercises.length, 65);
+  assert.equal(lesson.lessonPart?.detailedSections?.length, 1);
+  assert.equal(lesson.lessonPart?.detailedSections?.[0].usages[0].examples.length, 3);
+  assert.equal(lesson.lessonPart?.specialCases?.length, 1);
+
+  const studentHtml = buildDozentenA4PrintHtml(lesson, 'student');
+  const solutionHtml = buildDozentenA4PrintHtml(lesson, 'solutions');
+
+  // Tables appear BEFORE detailedSections, which appear BEFORE specialCases
+  const idxTable = studentHtml.indexOf('Satzbau-Tabelle: Satzklammer im Hauptsatz');
+  const idxDetailed = studentHtml.indexOf('Detaillierte Einzelanalyse');
+  const idxSpecial = studentHtml.indexOf('Sonderfälle &amp; Ausnahmen');
+  assert.ok(idxTable > 0 && idxDetailed > idxTable && idxSpecial > idxDetailed);
+
+  // Parenthetical context notes & XSS escaping work cleanly
+  assert.ok(studentHtml.includes('(Erlaubnis der Eltern)'));
+  assert.ok(studentHtml.includes('(höfliche Bitte um Erlaubnis)'));
+  assert.ok(!studentHtml.includes('<img src=x onerror=alert(1)>'));
+  assert.ok(studentHtml.includes('&lt;img src=x onerror=alert(1)&gt;'));
+
+  // Zero answers leaked into student sheet; all 65 answers present in solution sheet
+  assert.ok(!studentHtml.includes('LÖSUNG_B1_1'));
+  assert.ok(!studentHtml.includes('LÖSUNG_B3_20'));
+  assert.ok(solutionHtml.includes('LÖSUNG_B1_1'));
+  assert.ok(solutionHtml.includes('LÖSUNG_B3_20'));
+  assert.ok(solutionHtml.includes('Übung 3: Satzbau &amp; Umformung'));
+});
+
+

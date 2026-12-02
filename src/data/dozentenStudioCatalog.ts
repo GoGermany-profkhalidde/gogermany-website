@@ -18,10 +18,10 @@ export const DOZENTEN_LEVELS: readonly DozentenLevel[] = [
 
 export const DOZENTEN_EXERCISE_COUNTS: readonly DozentenExerciseCount[] = [
   15,
-  20,
   30,
   45,
-  50,
+  60,
+  65,
 ] as const;
 
 export const DOZENTEN_EXERCISE_TYPE_META: ReadonlyArray<{

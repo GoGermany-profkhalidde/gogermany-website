@@ -23,8 +23,8 @@ import {
 
 const PRIMARY_MODEL = 'gemini-4-hydrogen';
 const FALLBACK_MODEL = 'gemini-3.1-flash-lite';
-const GENERATION_TIMEOUT_MS = 55_000;
-const MAX_OUTPUT_TOKENS = 24_576;
+const GENERATION_TIMEOUT_MS = 95_000;
+const MAX_OUTPUT_TOKENS = 32_768;
 
 const DOZENTEN_LESSON_SCHEMA = {
   type: Type.OBJECT,
@@ -78,6 +78,57 @@ const DOZENTEN_LESSON_SCHEMA = {
             required: ['title', 'headers', 'rows'],
           },
         },
+        detailedSections: {
+          type: Type.ARRAY,
+          items: {
+            type: Type.OBJECT,
+            properties: {
+              heading: { type: Type.STRING },
+              summaryDe: { type: Type.STRING },
+              summarySupport: { type: Type.STRING },
+              usages: {
+                type: Type.ARRAY,
+                items: {
+                  type: Type.OBJECT,
+                  properties: {
+                    meaningTitle: { type: Type.STRING },
+                    meaningSupport: { type: Type.STRING },
+                    examples: {
+                      type: Type.ARRAY,
+                      items: {
+                        type: Type.OBJECT,
+                        properties: {
+                          sentence: { type: Type.STRING },
+                          contextNote: { type: Type.STRING },
+                          translationSupport: { type: Type.STRING },
+                        },
+                        required: ['sentence', 'contextNote'],
+                      },
+                    },
+                  },
+                  required: ['meaningTitle', 'examples'],
+                },
+              },
+            },
+            required: ['heading', 'usages'],
+          },
+        },
+        specialCases: {
+          type: Type.ARRAY,
+          items: {
+            type: Type.OBJECT,
+            properties: {
+              title: { type: Type.STRING },
+              explanationDe: { type: Type.STRING },
+              explanationSupport: { type: Type.STRING },
+              examples: {
+                type: Type.ARRAY,
+                items: { type: Type.STRING },
+              },
+            },
+            required: ['title', 'explanationDe', 'examples'],
+          },
+        },
         merksaetze: {
           type: Type.ARRAY,
           items: { type: Type.STRING },
@@ -109,7 +160,7 @@ const DOZENTEN_LESSON_SCHEMA = {
           },
         },
       },
-      required: ['introDe', 'learningGoals', 'rules', 'tables', 'merksaetze', 'typicalMistakes', 'examples'],
+      required: ['introDe', 'learningGoals', 'tables', 'detailedSections', 'specialCases', 'rules', 'merksaetze', 'typicalMistakes', 'examples'],
     },
     exerciseBlocks: {
       type: Type.ARRAY,
@@ -151,9 +202,15 @@ function computeBlockDistribution(
   totalCount: number,
   exerciseMode: 'mixed' | 'selected',
   exerciseTypes: DozentenExerciseType[]
-): Array<{ blockNumber: number; count: number; type: DozentenExerciseType; suggestion: string }> {
+): Array<{
+  blockNumber: number;
+  count: number;
+  type: DozentenExerciseType;
+  titleHint: string;
+  suggestion: string;
+}> {
   const safeTypes: DozentenExerciseType[] =
-    exerciseTypes.length > 0 ? exerciseTypes : ['lueckentext', 'umformung', 'multiple-choice'];
+    exerciseTypes.length > 0 ? exerciseTypes : ['lueckentext', 'umformung'];
 
   const pickType = (idx: number, preferred: DozentenExerciseType): DozentenExerciseType => {
     if (exerciseMode === 'selected') {
@@ -162,24 +219,108 @@ function computeBlockDistribution(
     return safeTypes.includes(preferred) ? preferred : safeTypes[idx % safeTypes.length];
   };
 
-  if (totalCount >= 50) {
+  if (totalCount >= 65) {
     return [
-      { blockNumber: 1, count: 20, type: pickType(0, 'lueckentext'), suggestion: 'Lückentexte (20 Sätze)' },
-      { blockNumber: 2, count: 15, type: pickType(1, 'umformung'), suggestion: 'Satzbau / Umformung (15 Sätze)' },
-      { blockNumber: 3, count: 15, type: pickType(2, 'multiple-choice'), suggestion: 'Kontext- & Bedeutungsübung (15 Sätze)' },
+      {
+        blockNumber: 1,
+        count: 25,
+        type: pickType(0, 'lueckentext'),
+        titleHint: 'Übung 1: Formen & Konjugation',
+        suggestion:
+          '25 nummerierte Lückensätze mit „________“ und dem Infinitiv bzw. Signalwort in Klammern am Satzende, z. B.: „Monika ________ am Wochenende mit ihrem Mann nach Berlin fahren. (möchten)“',
+      },
+      {
+        blockNumber: 2,
+        count: 20,
+        type: pickType(1, 'lueckentext'),
+        titleHint: 'Übung 2: Bedeutung & Kontext',
+        suggestion:
+          '20 nummerierte Lückensätze mit „________“ und der geforderten Bedeutung/Situation in Klammern am Satzende, z. B.: „Im Museum ________ man nicht fotografieren. (Verbot)“',
+      },
+      {
+        blockNumber: 3,
+        count: 20,
+        type: pickType(2, 'umformung'),
+        titleHint: 'Übung 3: Satzbau & Umformung',
+        suggestion:
+          '20 nummerierte Ausgangssätze zum Umformen (z. B. ins Präteritum/Perfekt setzen oder mit passendem Modalverb/passender Zielstruktur neu formulieren)',
+      },
+    ];
+  }
+  if (totalCount >= 60) {
+    return [
+      {
+        blockNumber: 1,
+        count: 20,
+        type: pickType(0, 'lueckentext'),
+        titleHint: 'Übung 1: Formen & Konjugation',
+        suggestion:
+          '20 nummerierte Lückensätze mit „________“ und dem Infinitiv bzw. Signalwort in Klammern am Satzende, z. B.: „Monika ________ am Wochenende mit ihrem Mann nach Berlin fahren. (möchten)“',
+      },
+      {
+        blockNumber: 2,
+        count: 20,
+        type: pickType(1, 'lueckentext'),
+        titleHint: 'Übung 2: Bedeutung & Kontext',
+        suggestion:
+          '20 nummerierte Lückensätze mit „________“ und der geforderten Bedeutung/Situation in Klammern am Satzende, z. B.: „Im Museum ________ man nicht fotografieren. (Verbot)“',
+      },
+      {
+        blockNumber: 3,
+        count: 20,
+        type: pickType(2, 'umformung'),
+        titleHint: 'Übung 3: Satzbau & Umformung',
+        suggestion:
+          '20 nummerierte Ausgangssätze zum Umformen (z. B. ins Präteritum/Perfekt setzen oder mit passender Zielstruktur umformulieren)',
+      },
     ];
   }
   if (totalCount >= 45) {
     return [
-      { blockNumber: 1, count: 15, type: pickType(0, 'lueckentext'), suggestion: 'Lückentexte (15 Sätze)' },
-      { blockNumber: 2, count: 15, type: pickType(1, 'umformung'), suggestion: 'Satzbau / Umformung (15 Sätze)' },
-      { blockNumber: 3, count: 15, type: pickType(2, 'fehlerkorrektur'), suggestion: 'Kontext-, Fehler- & Bedeutungsübung (15 Sätze)' },
+      {
+        blockNumber: 1,
+        count: 15,
+        type: pickType(0, 'lueckentext'),
+        titleHint: 'Übung 1: Formen & Konjugation',
+        suggestion:
+          '15 nummerierte Lückensätze mit „________“ und Infinitiv/Hinweis in Klammern am Satzende',
+      },
+      {
+        blockNumber: 2,
+        count: 15,
+        type: pickType(1, 'lueckentext'),
+        titleHint: 'Übung 2: Bedeutung & Kontext',
+        suggestion:
+          '15 nummerierte Lückensätze mit „________“ und Bedeutung/Kontext in Klammern am Satzende',
+      },
+      {
+        blockNumber: 3,
+        count: 15,
+        type: pickType(2, 'umformung'),
+        titleHint: 'Übung 3: Satzbau & Umformung',
+        suggestion:
+          '15 nummerierte Ausgangssätze zum Umformen (Präteritum / Satzklammer / Umformulierung)',
+      },
     ];
   }
   if (totalCount >= 30) {
     return [
-      { blockNumber: 1, count: 15, type: pickType(0, 'lueckentext'), suggestion: 'Lückentexte (15 Sätze)' },
-      { blockNumber: 2, count: 15, type: pickType(1, 'umformung'), suggestion: 'Satzbau / Umformung / Kontext (15 Sätze)' },
+      {
+        blockNumber: 1,
+        count: 15,
+        type: pickType(0, 'lueckentext'),
+        titleHint: 'Übung 1: Formen & Konjugation',
+        suggestion:
+          '15 nummerierte Lückensätze mit „________“ und Infinitiv/Hinweis in Klammern am Satzende',
+      },
+      {
+        blockNumber: 2,
+        count: 15,
+        type: pickType(1, 'umformung'),
+        titleHint: 'Übung 2: Bedeutung, Kontext & Umformung',
+        suggestion:
+          '15 nummerierte Aufgaben zu Bedeutung, Kontext oder Satzumformung',
+      },
     ];
   }
   return [
@@ -187,7 +328,8 @@ function computeBlockDistribution(
       blockNumber: 1,
       count: totalCount,
       type: pickType(0, 'lueckentext'),
-      suggestion: `${getExerciseTypeLabel(pickType(0, 'lueckentext'))} (${totalCount} Sätze)`,
+      titleHint: `Übung 1: ${getExerciseTypeLabel(pickType(0, 'lueckentext'))}`,
+      suggestion: `${totalCount} nummerierte Sätze im Stil von mein-deutschbuch.de mit „________“ und Hinweis in Klammern am Satzende`,
     },
   ];
 }
@@ -210,29 +352,29 @@ function buildPrompt(
 ): string {
   const supportInstruction =
     req.supportLang === 'ar'
-      ? 'Zweisprachige Hilfesprache: ARABISCH (Hocharabisch / العربية الفصحى المبسطة). Fülle introSupport, explanationSupport, tipSupport und translationSupport bei allen Regeln, Fehlern und Beispielsätzen mit präzisem, leicht verständlichem Arabisch aus. Alle deutschen Felder bleiben 100 % auf reinem Deutsch.'
+      ? 'Zweisprachige Hilfesprache: ARABISCH (Hocharabisch / العربية الفصحى المبسطة). Fülle introSupport, summarySupport, meaningSupport, explanationSupport, tipSupport und translationSupport prägnant auf Arabisch aus. Alle deutschen Felder bleiben 100 % auf reinem Deutsch.'
       : req.supportLang === 'fr'
-        ? 'Zweisprachige Hilfesprache: FRANZÖSISCH (Français clair et pédagogique). Fülle introSupport, explanationSupport, tipSupport und translationSupport bei allen Regeln, Fehlern und Beispielsätzen mit präzisem Französisch aus. Alle deutschen Felder bleiben 100 % auf reinem Deutsch.'
-        : 'Hilfesprache: NUR DEUTSCH. Lasse introSupport, explanationSupport, tipSupport und translationSupport leer ("").';
+        ? 'Zweisprachige Hilfesprache: FRANZÖSISCH (Français clair et pédagogique). Fülle introSupport, summarySupport, meaningSupport, explanationSupport, tipSupport und translationSupport prägnant auf Französisch aus. Alle deutschen Felder bleiben 100 % auf reinem Deutsch.'
+        : 'Hilfesprache: NUR DEUTSCH. Lasse alle Support-Felder (introSupport, summarySupport, meaningSupport, explanationSupport, tipSupport, translationSupport) leer ("").';
 
   const blockPlan = computeBlockDistribution(req.exerciseCount, req.exerciseMode, req.exerciseTypes);
   const blockPlanText = blockPlan
     .map(
       (b) =>
-        `   - Block ${b.blockNumber} (blockNumber: ${b.blockNumber}, type: "${b.type}", typeLabel: "${getExerciseTypeLabel(b.type)}"): EXAKT ${b.count} nummerierte Aufgaben (1 bis ${b.count}) — ${b.suggestion}`
+        `   - Block ${b.blockNumber} (blockNumber: ${b.blockNumber}, title: "${b.titleHint}", type: "${b.type}", typeLabel: "${getExerciseTypeLabel(b.type)}"): EXAKT ${b.count} nummerierte Aufgaben (1 bis ${b.count}) — ${b.suggestion}`
     )
     .join('\n');
 
   const listFocusBlock =
     req.selectedListItems.length > 0
-      ? `\nWICHTIGE VORGABE AUS DER VERB-/STRUKTURLISTE (unbedingt gezielt in Tabellen, Beispielen und Übungsblöcken einbauen):\n- ${req.selectedListItems.join('\n- ')}\n`
+      ? `\nWICHTIGE VORGABE AUS DER VERB-/STRUKTURLISTE (unbedingt gezielt in Tabellen, Einzelanalyse und Übungsblöcken einbauen):\n- ${req.selectedListItems.join('\n- ')}\n`
       : '';
 
   const customNotesBlock = req.customNotes
     ? `\nZUSÄTZLICHE DOZENTEN-HINWEISE VON PROF. KHALID:\n${req.customNotes}\n`
     : '';
 
-  return `Du bist ein erfahrener DaF-Dozent (Deutsch als Fremdsprache) für das Dozenten-Studio von GoGermany (gogermany.eu). Erstelle sofort das fertige, druckreife Unterrichtsmaterial für das gewählte Thema und GER-Niveau ${req.level}.
+  return `Du bist ein DaF-Grammatikautor und erstellst für das Dozenten-Studio von GoGermany (gogermany.eu) hochstrukturierte Grammatik-Lektionen und umfangreiche Übungsblätter im Stil von mein-deutschbuch.de.
 
 THEMA: ${req.topic}
 KATEGORIE: ${req.categoryLabel}
@@ -241,43 +383,50 @@ ${supportInstruction}${listFocusBlock}${customNotesBlock}
 
 STRENGE REGELN FÜR DIE AUSGABE:
 1. KEINE EINLEITUNG & KEINE WIEDERHOLUNG:
-   - Wiederhole niemals die Anfrage oder das Thema als Einleitungssatz (kein „Hier ist deine Lektion zu...“, kein „Gerne erstelle ich...“).
-   - "title" beginnt direkt mit der klaren, professionellen Arbeitsblatt-Überschrift (z. B. „${req.topic} – Niveau ${req.level}“).
-   - "introDe" steigt ohne Vorrede direkt in die inhaltliche Erklärung ein.
+   - Starte in "title" sofort mit dem reinen Titel des Themas (z. B. „${req.topic} – Niveau ${req.level}“).
+   - Schreibe NIEMALS einleitende Floskeln oder Wiederholungen der Anfrage (kein „Hier ist deine Lektion...“, kein „Gerne erstelle ich...“).
+   - "introDe" gibt in 2–3 präzisen Sätzen die direkte sachliche Einführung ohne Vorrede.
 
-2. EXTREM DETAILLIERTE LEKTION & GRAMMATIK-ERKLÄRUNG (lessonPart):
+2. DETAILLIERTER GRAMMATIK-TEIL IM STIL VON MEIN-DEUTSCHBUCH.DE (lessonPart):
 ${
   req.includeLesson
-    ? `   - Erkläre das Thema „${req.topic}“ umfassend, systematisch und tiefgehend für eine volle Unterrichtsstunde auf Niveau ${req.level}.
-   - Markiere Schlüsselwörter, Endungen, Verbformen, Präpositionen und Satzklammern gezielt mit doppelten eckigen Klammern: z. B. [[muss ... lernen]], [[weil]], [[auf den]], [[-en]] (keine Verschachtelung).
-   - learningGoals: 3–4 präzise Lernziele („Nach dieser Lektion können die Teilnehmenden ...“).
-   - rules (4 bis 7 detaillierte, nummerierte Schritte):
-     * Gib zu jeder Regel die exakte Bedeutung, feine Bedeutungsnuancen und konkrete Verwendungszwecke an (z. B. bei Modalverben: Fähigkeit, Erlaubnis, Pflicht/Notwendigkeit, Verbot, Wunsch, Empfehlung, subjektive Vermutung ab B1/B2).
-     * Erkläre den exakten Satzbau (Position 2 + Satzklammer am Satzende, Nebensatzstellung mit Verb am Ende, Frage- und Negationsstellung) inklusive klarer "formula" und "signalWords".
-   - tables (2 bis 4 vollständige, übersichtliche Konjugations- und Strukturtabellen):
-     * Vollständige Formen- und Strukturtabellen passend zum Thema (z. B. Präsens, Präteritum, Konjunktiv II / Perfekt mit Doppelinfinitiv oder vollständige Deklinations-/Präpositionstabellen mit 6 bis 14 Zeilen).
-   - examples (8 bis 10 klare, alltags- und prüfungsnahe Beispielsätze):
-     * Zeigen Satzbau (Position 2 + Satzklammer, Nebensatzstellung) und Bedeutungsnuancen mit [[Markierungen]] und präzisem "grammarNote".
-   - merksaetze (4 bis 6 prägnante Merksätze & Besonderheiten für die Tafel).
-   - typicalMistakes (4 bis 6 typische Lernerfehler mit wrong, correct, tipDe und Besonderheiten).`
-    : '   - lessonPart wird NICHT benötigt (kann weggelassen werden).'
+    ? `   - Markiere Schlüsselformen, Verbklammern, Endungen und Präpositionen mit doppelten eckigen Klammern: z. B. [[darf ... rauchen]], [[musste]], [[weil]] (keine Verschachtelung).
+   - learningGoals: 3–4 präzise Lernziele für Niveau ${req.level}.
+   - tables (Zwingend ganz oben im Grammatik-Teil — 2 bis 4 vollständige Tabellen):
+     * TABELLE 1 (Satzbau-Tabelle): Zeige sofort die exakte Satzstellung mit GENAU diesen 4 Spalten:
+       headers: ["Position 1", "Finites Verb (Pos. 2)", "Mittelfeld", "Satzende (Infinitiv / Partizip)"]
+       und 4 bis 6 klaren, realistischen Beispielsätzen als Zeilen (Aussagesatz, Zeitangabe auf Pos. 1, Negation, Frage/Nebensatz).
+     * TABELLE 2 (und ggf. 3–4 — Formen- & Konjugationstabellen): Vollständige Übersichtstabelle aller Formen (alle Personen ich, du, er/sie/es, wir, ihr, sie/Sie — passend zum Thema Präsens, Präteritum, Konjunktiv II bzw. vollständige Deklination/Kasus).
+   - detailedSections (HERZSTÜCK — Detaillierte Einzelanalyse wie bei mein-deutschbuch.de):
+     * Behandle JEDES Unterthema bzw. JEDES einzelne Verb (z. B. bei Modalverben: dürfen, können, mögen/möchten, müssen, sollen, wollen jeweils in einem eigenen Objekt; bei Kasus/Präpositionen/Nebensätzen jede Einzelstruktur einzeln) in einem eigenen Abschnitt mit "heading" (z. B. „1. dürfen“, „2. können“, ...).
+     * Liste in "usages" JEDE einzelne Verwendungsbedeutung als eigenen Unterpunkt auf (z. B. „Erlaubnis erteilen“, „Verbot aussprechen (mit Negation)“, „Fähigkeit“, „Möglichkeit“, „Notwendigkeit / Pflicht“, „Auftrag weitergeben“, „Gerücht“, „subjektive Vermutung“).
+     * Schreibe zu JEDER Bedeutung in "examples" MINDESTENS 3 authentische, alltagsnahe Beispielsätze!
+     * Fülle zu JEDEM Beispielsatz "contextNote" mit einer kurzen, präzisen Erklärung der Bedeutung/Situation (wird in Klammern „( ... )“ direkt hinter dem Satz angezeigt, z. B. „Erlaubnis der Eltern“, „gesetzliches Verbot im Museum“, „höfliche Frage nach Erlaubnis“).
+   - specialCases (Sonderfälle & Ausnahmen — 2 bis 5 Einträge):
+     * Erkläre wichtige Sonderregeln und Ausnahmen klar mit Beispielen (z. B. bei Modalverben: „Modalverben als Vollverben ohne zweites Verb“, „Unterschied: nicht müssen (keine Pflicht) vs. nicht dürfen (Verbot)“, „Perfekt mit Doppelinfinitiv“, oder entsprechende Ausnahmen des gewählten Themas).
+   - rules (2 bis 4 kompakte Struktur-/Satzbauregeln mit "formula" und "signalWords" für schnelle Tafel-Übersicht).
+   - merksaetze (4 bis 6 prägnante Merksätze).
+   - typicalMistakes (4 bis 6 typische Lernerfehler mit wrong, correct, tipDe).
+   - examples (4 bis 6 zusammenfassende Prüfungs- oder Kontrastbeispiele).`
+    : '   - lessonPart weglassen.'
 }
 
-3. UMFANGREICHE ÜBUNGEN IN ÜBUNGSBLÖCKEN MIT NUR EINER ARBEITSANWEISUNG PRO BLOCK (exerciseBlocks):
+3. UMFANGREICHER ÜBUNGSTEIL IM STIL VON MEIN-DEUTSCHBUCH.DE (exerciseBlocks):
 ${
   req.includeExercises
-    ? `   - Erstelle INSGESAMT ${req.exerciseCount} abwechslungsreiche, didaktisch aufgebaute Aufgaben, aufgeteilt in folgende Übungsblöcke:
+    ? `   - Erstelle INSGESAMT ${req.exerciseCount} hochwertige, nummerierte Aufgaben, aufgeteilt in folgende Übungsblöcke:
 ${blockPlanText}
-   - WICHTIG — GENAU EINE ARBEITSANWEISUNG PRO BLOCK:
-     * Jeder Block in "exerciseBlocks" besitzt GENAU EINEN "title" (z. B. „Übung 1: Lückentexte“) und GENAU EINE gemeinsame "instruction" als Überschrift für alle Items dieses Blocks (z. B. „Ergänzen Sie die passenden Modalverben in der richtigen Form.“).
-     * Die einzelnen Aufgaben in "items" (nummeriert von 1 bis zur Blockanzahl) enthalten NUR den reinen Satz/Prompt ("prompt"), optional "options" (NUR bei type "multiple-choice": genau 3–4 Optionen), optional "hint" (z. B. Infinitiv/Bedeutung in Klammern), "answer" und "explanation".
-     * Wiederhole die Arbeitsanweisung NIEMALS im "prompt" der einzelnen Sätze!
-     * Nutze bei Lückentexten „______“ für Lücken; bei Satzbau/Umformung gib die klare Ausgangsform oder Wortbausteine an; bei Fehlerkorrektur gib einen realistischen Satz mit genau einem klaren Fehler vor.`
+   - STRENGE BLOCK-REGELN:
+     * NUR EINE gemeinsame Arbeitsanweisung ("instruction") als Überschrift pro Übungsblock (z. B. „Setzen Sie das in Klammern angegebene Modalverb in der richtigen Form ein.“).
+     * Wiederhole die Aufgabenstellung NIEMALS vor einzelnen Sätzen!
+     * Nummeriere die Aufgaben innerhalb jedes Blocks sauber ab 1 (1, 2, 3, ... bis zur Blockanzahl).
+     * Verwende bei Lückentexten „________“ als deutliche Schreiblücke und setze bei Übung 1 den Infinitiv/das Stichwort in Klammern ans Satzende (z. B. „Monika ________ am Wochenende nach Berlin fahren. (möchten)“) und bei Übung 2 die Bedeutung/Situation in Klammern ans Satzende (z. B. „Im Museum ________ man nicht fotografieren. (Verbot)“).
+     * Verwende authentische, alltagsnahe deutsche Sätze (Alltag, Arbeit, Studium, Reisen, Gesundheit, Gesellschaft) ohne Wiederholungen.`
     : '   - exerciseBlocks: leeres Array [].'
 }
 
 4. SEPARATER KOMPAKTER LÖSUNGSSCHLÜSSEL:
-   - Fülle in jedem Übungs-Item "answer" mit der exakten, kompakten Musterlösung und "explanation" mit einer kurzen, klaren Begründung (max. 1 Satz), damit der Lösungsschlüssel sauber nach Übungsblöcken getrennt gedruckt werden kann.
+   - Fülle in jedem Item "answer" mit der exakten, kompakten Musterlösung und "explanation" mit einer sehr kurzen, präzisen Begründung (max. 8–12 Wörter), damit der Lösungsschlüssel sauber nach Übung 1, Übung 2, Übung 3 getrennt auf A4 gedruckt werden kann.
 
 Gib ausschließlich gültiges, vollständiges JSON ohne Markdown-Codeblöcke und ohne Zusatztext außerhalb des JSON-Objekts zurück.`;
 }
@@ -420,7 +569,7 @@ export async function generateDozentenStudioLessonWithAi(
       label: 'gemini-3.1-flash-lite (fast-json)',
       model: FALLBACK_MODEL,
       useSchema: false,
-      maxOutputTokens: 16_384,
+      maxOutputTokens: 24_576,
       thinkingLevel: ThinkingLevel.MINIMAL,
     },
     {

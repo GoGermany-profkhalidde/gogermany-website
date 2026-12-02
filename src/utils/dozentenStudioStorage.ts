@@ -199,9 +199,9 @@ export async function saveDozentenLesson(
     includeLesson: enriched.includeLesson,
     includeExercises: enriched.includeExercises,
     includeSolutions: enriched.includeSolutions,
-    exerciseCount: Math.min(enriched.exercises.length, 65),
+    exerciseCount: Math.min(enriched.exercises.length, 75),
     exerciseTypes: enriched.exerciseTypes.slice(0, 7),
-    exercises: enriched.exercises.slice(0, 65),
+    exercises: enriched.exercises.slice(0, 75),
     ...(enriched.lessonPart ? { lessonPart: enriched.lessonPart } : {}),
   });
 
@@ -292,39 +292,59 @@ function buildCompactAssistantLessonPrompt(req: DozentenGenerateRequest): string
 
   const notesHint = req.customNotes ? `\nDozenten-Hinweise: ${req.customNotes}` : '';
 
-  return `Du bist ein erfahrener DaF-Dozent für das Dozenten-Studio von GoGermany (gogermany.eu). Antworte AUSSCHLIESSLICH mit gültigem JSON (keine Einleitung, kein Markdown-Codeblock, kein Text außerhalb des JSON).
+  return `Du bist ein DaF-Grammatikautor für das Dozenten-Studio von GoGermany (gogermany.eu) im Stil von mein-deutschbuch.de. Antworte AUSSCHLIESSLICH mit gültigem JSON (keine Einleitung, kein Markdown-Codeblock, kein Text außerhalb des JSON).
 Thema: ${req.topic}
 Kategorie: ${req.categoryLabel}
 Niveau: ${req.level}
 ${supportNote}${listHint}${notesHint}
 
-Erstelle extrem detailliertes Unterrichtsmaterial als JSON:
+Erstelle eine hochstrukturierte Grammatik-Lektion und umfangreiche Übungen als JSON:
 {
-  "title": "Klare Arbeitsblatt-Überschrift ohne Einleitung",
+  "title": "Reiner Titel des Themas ohne Einleitung",
   "lessonPart": {
-    "introDe": "Direkte inhaltliche Einführung ohne Vorrede",
+    "introDe": "Direkte sachliche Einführung ohne Vorrede",
     "introSupport": "string",
     "learningGoals": ["3-4 Lernziele"],
-    "rules": [{"stepNumber": 1, "title": "string", "explanationDe": "Detaillierte Regel mit Bedeutungsnuancen, Satzbau (Pos. 2 + Satzklammer, Nebensatz) und [[Hervorhebung]]", "explanationSupport": "string", "formula": "string", "signalWords": ["string"]}],
-    "tables": [{"title": "string", "headers": ["string"], "rows": [["string"]]}],
-    "merksaetze": ["4-5 Merksätze & Besonderheiten"],
+    "tables": [
+      {"title": "Satzbau-Tabelle", "headers": ["Position 1", "Finites Verb (Pos. 2)", "Mittelfeld", "Satzende (Infinitiv / Partizip)"], "rows": [["Ich", "muss", "heute lange", "arbeiten."]]},
+      {"title": "Formen- & Konjugationstabelle", "headers": ["Person", "..."], "rows": [["ich", "..."]]}
+    ],
+    "detailedSections": [
+      {
+        "heading": "1. Einzelthema / Verb",
+        "summaryDe": "Kurze Übersicht",
+        "summarySupport": "string",
+        "usages": [
+          {
+            "meaningTitle": "Konkrete Bedeutung (z. B. Erlaubnis / Verbot / Fähigkeit)",
+            "meaningSupport": "string",
+            "examples": [
+              {"sentence": "Authentischer Beispielsatz mit [[Hervorhebung]]", "contextNote": "kurze Erklärung für Klammer ( ... )", "translationSupport": "string"}
+            ]
+          }
+        ]
+      }
+    ],
+    "specialCases": [{"title": "Sonderfall / Ausnahme", "explanationDe": "Klare Regel", "explanationSupport": "string", "examples": ["Beispielsatz"]}],
+    "rules": [{"stepNumber": 1, "title": "Satzbauregel", "explanationDe": "string", "explanationSupport": "string", "formula": "string", "signalWords": ["string"]}],
+    "merksaetze": ["4-5 Merksätze"],
     "typicalMistakes": [{"wrong": "string", "correct": "string", "tipDe": "string", "tipSupport": "string"}],
     "examples": [{"german": "string mit [[Hervorhebung]]", "translationSupport": "string", "grammarNote": "string"}]
   },
   "exerciseBlocks": [
     {
       "blockNumber": 1,
-      "title": "Übung 1: ...",
-      "type": "lueckentext|multiple-choice|satzbau|fehlerkorrektur|umformung|dialog|schreib-sprech",
+      "title": "Übung 1: Formen & Konjugation",
+      "type": "lueckentext|umformung|multiple-choice|satzbau|fehlerkorrektur|dialog|schreib-sprech",
       "typeLabel": "string",
       "instruction": "NUR EINE gemeinsame Arbeitsanweisung für alle Aufgaben dieses Blocks",
       "items": [
-        {"number": 1, "prompt": "Reiner Satz ohne wiederholte Arbeitsanweisung", "options": ["nur bei multiple-choice"], "hint": "string", "answer": "kompakte Lösung", "explanation": "kurze Begründung"}
+        {"number": 1, "prompt": "Reiner Lückensatz mit ________ und Hinweis in Klammern (Infinitiv / Kontext)", "options": ["nur bei multiple-choice"], "hint": "string", "answer": "kompakte Lösung", "explanation": "sehr kurze Begründung"}
       ]
     }
   ]
 }
-Anforderungen: ${req.includeLesson ? 'Teil 1 (lessonPart) extrem detailliert (4-6 Regeln, 2-3 Tabellen, 8 Beispielsätze).' : 'lessonPart weglassen.'} ${req.includeExercises ? `Insgesamt ${req.exerciseCount} Aufgaben in 2-3 Blöcken (je 15-20 Items pro Block) aus: ${typeList}. Niemals die Arbeitsanweisung vor einzelnen Sätzen wiederholen!` : 'exerciseBlocks: [].'}`;
+Anforderungen: ${req.includeLesson ? 'Teil 1 (lessonPart) im Stil von mein-deutschbuch.de: Satzbau-Tabelle (4 Spalten) + Konjugationstabelle, detailedSections mit JEDEM Unterthema/Verb einzeln und MINDESTENS 3 Beispielsätzen + contextNote je Bedeutung, plus specialCases.' : 'lessonPart weglassen.'} ${req.includeExercises ? `Insgesamt ${req.exerciseCount} Aufgaben in 2-3 Blöcken (Übung 1 Formen & Konjugation, Übung 2 Bedeutung & Kontext, Übung 3 Satzbau/Umformung) aus: ${typeList}. Niemals die Arbeitsanweisung vor einzelnen Sätzen wiederholen!` : 'exerciseBlocks: [].'}`;
 }
 
 function buildDeterministicLocalFallbackLesson(

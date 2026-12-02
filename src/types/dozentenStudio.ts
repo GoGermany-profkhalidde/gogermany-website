@@ -1,6 +1,6 @@
 export type DozentenLevel = 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2';
 export type DozentenSupportLang = 'de' | 'ar' | 'fr';
-export type DozentenExerciseCount = 10 | 15 | 20 | 30 | 45 | 50;
+export type DozentenExerciseCount = 10 | 15 | 20 | 30 | 45 | 50 | 60 | 65;
 
 export type DozentenExerciseType =
   | 'lueckentext'
@@ -129,12 +129,40 @@ export interface DozentenExampleSentence {
   grammarNote?: string;
 }
 
+export interface DozentenDetailedUsageExample {
+  sentence: string;
+  contextNote?: string;
+  translationSupport?: string;
+}
+
+export interface DozentenDetailedUsage {
+  meaningTitle: string;
+  meaningSupport?: string;
+  examples: DozentenDetailedUsageExample[];
+}
+
+export interface DozentenDetailedSection {
+  heading: string;
+  summaryDe?: string;
+  summarySupport?: string;
+  usages: DozentenDetailedUsage[];
+}
+
+export interface DozentenSpecialCase {
+  title: string;
+  explanationDe: string;
+  explanationSupport?: string;
+  examples: string[];
+}
+
 export interface DozentenLessonPart {
   introDe: string;
   introSupport?: string;
   learningGoals: string[];
   rules: DozentenRuleStep[];
   tables: DozentenGrammarTable[];
+  detailedSections?: DozentenDetailedSection[];
+  specialCases?: DozentenSpecialCase[];
   merksaetze: string[];
   typicalMistakes: DozentenMistakeNote[];
   examples: DozentenExampleSentence[];

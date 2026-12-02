@@ -1,11 +1,13 @@
 import type { UserProfile } from '../types/account';
 import type {
+  DozentenDetailedSection,
   DozentenExerciseBlock,
   DozentenExerciseCount,
   DozentenExerciseItem,
   DozentenExerciseType,
   DozentenLessonPart,
   DozentenLevel,
+  DozentenSpecialCase,
   DozentenStudioLesson,
   DozentenSupportLang,
   DozentenTopicGroup,
@@ -17,7 +19,7 @@ import {
 } from '../data/dozentenStudioCatalog';
 
 const VALID_LEVELS = new Set<string>(DOZENTEN_LEVELS);
-const VALID_COUNTS = new Set<number>([10, ...DOZENTEN_EXERCISE_COUNTS]);
+const VALID_COUNTS = new Set<number>([10, 20, 50, ...DOZENTEN_EXERCISE_COUNTS]);
 const VALID_EXERCISE_TYPES = new Set<string>(
   DOZENTEN_EXERCISE_TYPE_META.map((item) => item.id)
 );
@@ -520,12 +522,74 @@ export function sanitizeDozentenLesson(
           .map((g) => g.trim().slice(0, 220))
       : [];
 
+    const detailedSections: DozentenDetailedSection[] = Array.isArray(lp.detailedSections)
+      ? lp.detailedSections
+          .slice(0, 12)
+          .filter((sec): sec is Record<string, unknown> => Boolean(sec && typeof sec === 'object'))
+          .map((sec) => {
+            const usages = Array.isArray(sec.usages)
+              ? sec.usages
+                  .slice(0, 10)
+                  .filter((u): u is Record<string, unknown> => Boolean(u && typeof u === 'object'))
+                  .map((u) => {
+                    const exs = Array.isArray(u.examples)
+                      ? u.examples
+                          .slice(0, 6)
+                          .filter(
+                            (ex): ex is Record<string, unknown> =>
+                              Boolean(ex && typeof ex === 'object')
+                          )
+                          .map((ex) => ({
+                            sentence: safeStr(ex.sentence, 340),
+                            contextNote: safeStr(ex.contextNote, 240) || undefined,
+                            translationSupport: safeStr(ex.translationSupport, 340) || undefined,
+                          }))
+                          .filter((ex) => ex.sentence.length > 0)
+                      : [];
+                    return {
+                      meaningTitle: safeStr(u.meaningTitle, 160),
+                      meaningSupport: safeStr(u.meaningSupport, 220) || undefined,
+                      examples: exs,
+                    };
+                  })
+                  .filter((u) => u.meaningTitle.length > 0 || u.examples.length > 0)
+              : [];
+            return {
+              heading: safeStr(sec.heading, 160),
+              summaryDe: safeStr(sec.summaryDe, 600) || undefined,
+              summarySupport: safeStr(sec.summarySupport, 600) || undefined,
+              usages,
+            };
+          })
+          .filter((sec) => sec.heading.length > 0 && sec.usages.length > 0)
+      : [];
+
+    const specialCases: DozentenSpecialCase[] = Array.isArray(lp.specialCases)
+      ? lp.specialCases
+          .slice(0, 8)
+          .filter((sc): sc is Record<string, unknown> => Boolean(sc && typeof sc === 'object'))
+          .map((sc) => ({
+            title: safeStr(sc.title, 180),
+            explanationDe: safeStr(sc.explanationDe, 900),
+            explanationSupport: safeStr(sc.explanationSupport, 700) || undefined,
+            examples: Array.isArray(sc.examples)
+              ? sc.examples
+                  .filter((ex): ex is string => typeof ex === 'string' && ex.trim().length > 0)
+                  .slice(0, 6)
+                  .map((ex) => ex.trim().slice(0, 320))
+              : [],
+          }))
+          .filter((sc) => sc.title.length > 0 && (sc.explanationDe.length > 0 || sc.examples.length > 0))
+      : [];
+
     lessonPart = {
       introDe: stripAiIntroChatter(safeStr(lp.introDe, 1100)),
       introSupport: safeStr(lp.introSupport, 900) || undefined,
       learningGoals,
       rules,
       tables,
+      ...(detailedSections.length > 0 ? { detailedSections } : {}),
+      ...(specialCases.length > 0 ? { specialCases } : {}),
       merksaetze,
       typicalMistakes,
       examples,
@@ -538,7 +602,7 @@ export function sanitizeDozentenLesson(
     const rawBlocks = Array.isArray(raw.exerciseBlocks) ? raw.exerciseBlocks : [];
     if (rawBlocks.length > 0) {
       let globalNumber = 1;
-      for (let bIdx = 0; bIdx < rawBlocks.length && collectedExercises.length < 65; bIdx += 1) {
+      for (let bIdx = 0; bIdx < rawBlocks.length && collectedExercises.length < 75; bIdx += 1) {
         const block = rawBlocks[bIdx];
         if (!block || typeof block !== 'object') continue;
         const bObj = block as Record<string, unknown>;
@@ -561,7 +625,7 @@ export function sanitizeDozentenLesson(
 
         let itemInBlock = 1;
         for (const rawItem of blockItems) {
-          if (collectedExercises.length >= 65) break;
+          if (collectedExercises.length >= 75) break;
           if (!rawItem || typeof rawItem !== 'object') continue;
           const item = rawItem as Record<string, unknown>;
           const prompt = safeStr(item.prompt, 560);
@@ -599,7 +663,7 @@ export function sanitizeDozentenLesson(
 
     if (collectedExercises.length === 0 && Array.isArray(raw.exercises)) {
       const flat = raw.exercises
-        .slice(0, 65)
+        .slice(0, 75)
         .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === 'object'))
         .map((item, idx) => {
           const rawType = typeof item.type === 'string' ? item.type.trim() : '';
@@ -926,6 +990,52 @@ export function buildDozentenA4PrintHtml(
       break-inside: avoid;
     }
     .warn-title { font-weight: 800; color: #92400e; margin-bottom: 4px; }
+    .detail-section {
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 9px 11px;
+      margin: 10px 0;
+      background: #ffffff;
+    }
+    .detail-heading {
+      font-size: 11pt;
+      font-weight: 800;
+      color: #0f1b33;
+      border-bottom: 1.5px solid #e2e8f0;
+      padding-bottom: 3px;
+      margin-bottom: 6px;
+      page-break-after: avoid;
+      break-after: avoid;
+    }
+    .usage-block {
+      margin: 6px 0 8px 0;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+    .usage-title {
+      font-weight: 700;
+      color: #c81e1e;
+      font-size: 9.8pt;
+      margin-bottom: 3px;
+    }
+    .usage-examples {
+      margin: 2px 0 0 0;
+      padding-left: 16px;
+      font-size: 9.5pt;
+    }
+    .usage-examples li { margin-bottom: 3px; }
+    .ctx-note { color: #475569; font-style: italic; font-size: 9pt; }
+    .special-box {
+      border: 1px solid #94a3b8;
+      border-left: 4px solid #0f1b33;
+      background: #f8fafc;
+      border-radius: 6px;
+      padding: 8px 10px;
+      margin: 10px 0;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+    .special-title { font-weight: 800; color: #0f1b33; margin-bottom: 3px; font-size: 10pt; }
     .mistake-row { margin: 4px 0; font-size: 9.5pt; }
     .wrong { color: #b91c1c; text-decoration: line-through; }
     .right { color: #047857; font-weight: 700; }
@@ -1033,6 +1143,92 @@ export function buildDozentenA4PrintHtml(
         }</div>`;
       }
 
+      // 1. Satzbau-Tabelle & Formen-/Konjugationstabellen direkt am Anfang (mein-deutschbuch.de Stil)
+      for (const table of lp.tables) {
+        bodyHtml += `
+          <div class="block">
+            <div style="font-weight:700;margin-bottom:4px;">${escapeHtmlStrict(table.title)}</div>
+            <table>
+              <thead><tr>${table.headers.map((h) => `<th>${escapeHtmlStrict(h)}</th>`).join('')}</tr></thead>
+              <tbody>
+                ${table.rows
+                  .map(
+                    (row) =>
+                      `<tr>${row.map((cell) => `<td>${renderHighlightedHtml(cell)}</td>`).join('')}</tr>`
+                  )
+                  .join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      // 2. Detaillierte Einzelanalyse (jedes Unterthema / Verb einzeln mit Bedeutungen & >=3 Beispielsätzen)
+      if (lp.detailedSections && lp.detailedSections.length > 0) {
+        bodyHtml += `<h3 style="font-size:10.8pt;font-weight:800;color:#0f1b33;margin:12px 0 6px 0;page-break-after:avoid;break-after:avoid;">Detaillierte Einzelanalyse &amp; Bedeutungen</h3>`;
+        for (const sec of lp.detailedSections) {
+          bodyHtml += `<div class="detail-section">`;
+          bodyHtml += `<div class="detail-heading">${escapeHtmlStrict(sec.heading)}</div>`;
+          if (sec.summaryDe) {
+            bodyHtml += `<div style="margin-bottom:5px;font-size:9.5pt;">${renderHighlightedHtml(sec.summaryDe)}</div>`;
+          }
+          if (sec.summarySupport) {
+            bodyHtml += `<div class="support" dir="${supportDir}" style="margin-bottom:6px;">${escapeHtmlStrict(sec.summarySupport)}</div>`;
+          }
+          for (const usage of sec.usages) {
+            bodyHtml += `<div class="usage-block">`;
+            bodyHtml += `<div class="usage-title">▸ ${escapeHtmlStrict(usage.meaningTitle)}${
+              usage.meaningSupport
+                ? ` <span style="font-weight:500;color:#475569;" dir="${supportDir}">(${escapeHtmlStrict(usage.meaningSupport)})</span>`
+                : ''
+            }</div>`;
+            if (usage.examples.length > 0) {
+              bodyHtml += `<ul class="usage-examples">`;
+              for (const ex of usage.examples) {
+                bodyHtml += `<li>${renderHighlightedHtml(ex.sentence)}${
+                  ex.contextNote
+                    ? ` <span class="ctx-note">(${escapeHtmlStrict(ex.contextNote)})</span>`
+                    : ''
+                }${
+                  ex.translationSupport
+                    ? `<div class="support" dir="${supportDir}">${escapeHtmlStrict(ex.translationSupport)}</div>`
+                    : ''
+                }</li>`;
+              }
+              bodyHtml += `</ul>`;
+            }
+            bodyHtml += `</div>`;
+          }
+          bodyHtml += `</div>`;
+        }
+      }
+
+      // 3. Sonderfälle & Ausnahmen
+      if (lp.specialCases && lp.specialCases.length > 0) {
+        bodyHtml += `<h3 style="font-size:10.8pt;font-weight:800;color:#0f1b33;margin:12px 0 6px 0;page-break-after:avoid;break-after:avoid;">Sonderfälle &amp; Ausnahmen</h3>`;
+        for (const sc of lp.specialCases) {
+          bodyHtml += `
+            <div class="special-box">
+              <div class="special-title">${escapeHtmlStrict(sc.title)}</div>
+              <div>${renderHighlightedHtml(sc.explanationDe)}</div>
+              ${
+                sc.explanationSupport
+                  ? `<div class="support" dir="${supportDir}">${escapeHtmlStrict(sc.explanationSupport)}</div>`
+                  : ''
+              }
+              ${
+                sc.examples.length > 0
+                  ? `<ul class="usage-examples">${sc.examples
+                      .map((ex) => `<li>${renderHighlightedHtml(ex)}</li>`)
+                      .join('')}</ul>`
+                  : ''
+              }
+            </div>
+          `;
+        }
+      }
+
+      // 4. Schritt-für-Schritt-Regeln (ergänzend / kompakt)
       if (lp.rules.length > 0) {
         for (const rule of lp.rules) {
           bodyHtml += `
@@ -1055,25 +1251,6 @@ export function buildDozentenA4PrintHtml(
             </div>
           `;
         }
-      }
-
-      for (const table of lp.tables) {
-        bodyHtml += `
-          <div class="block">
-            <div style="font-weight:700;margin-bottom:4px;">${escapeHtmlStrict(table.title)}</div>
-            <table>
-              <thead><tr>${table.headers.map((h) => `<th>${escapeHtmlStrict(h)}</th>`).join('')}</tr></thead>
-              <tbody>
-                ${table.rows
-                  .map(
-                    (row) =>
-                      `<tr>${row.map((cell) => `<td>${renderHighlightedHtml(cell)}</td>`).join('')}</tr>`
-                  )
-                  .join('')}
-              </tbody>
-            </table>
-          </div>
-        `;
       }
 
       if (lp.merksaetze.length > 0 || lp.typicalMistakes.length > 0) {
@@ -1164,7 +1341,10 @@ export function buildDozentenA4PrintHtml(
     }
     if (
       lesson.rawFallbackText &&
-      (!lesson.lessonPart || lesson.lessonPart.rules.length === 0) &&
+      (!lesson.lessonPart ||
+        (lesson.lessonPart.rules.length === 0 &&
+          lesson.lessonPart.tables.length === 0 &&
+          !(lesson.lessonPart.detailedSections && lesson.lessonPart.detailedSections.length > 0))) &&
       lesson.exercises.length === 0
     ) {
       bodyHtml += `
