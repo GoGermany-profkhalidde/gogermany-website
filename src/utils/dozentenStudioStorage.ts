@@ -15,10 +15,11 @@ import type {
 import {
   buildDozentenA4PrintHtml,
   buildReadableFallbackLesson,
-  getExerciseTypeLabel,
+  formatExerciseNumber,
   normalizeDozentenExerciseCount,
   normalizeDozentenExerciseTypes,
   normalizeDozentenLevel,
+  normalizeDozentenSheetCount,
   normalizeDozentenSupportLang,
   parseDozentenJsonRobust,
   sanitizeDozentenLesson,
@@ -193,15 +194,19 @@ export async function saveDozentenLesson(
   const baseFields: Record<string, unknown> = stripUndefinedDeep({
     title: enriched.title,
     topic: enriched.topic,
+    ...(enriched.subtopic ? { subtopic: enriched.subtopic } : {}),
     categoryLabel: enriched.categoryLabel,
     level: enriched.level,
     supportLang: enriched.supportLang,
     includeLesson: enriched.includeLesson,
     includeExercises: enriched.includeExercises,
     includeSolutions: enriched.includeSolutions,
-    exerciseCount: Math.min(enriched.exercises.length, 75),
+    exerciseCount: Math.min(enriched.exercises.length, 100),
     exerciseTypes: enriched.exerciseTypes.slice(0, 7),
-    exercises: enriched.exercises.slice(0, 75),
+    exercises: enriched.exercises.slice(0, 100),
+    ...(enriched.sheets && enriched.sheets.length > 0
+      ? { sheets: enriched.sheets.slice(0, 4) }
+      : {}),
     ...(enriched.lessonPart ? { lessonPart: enriched.lessonPart } : {}),
   });
 
@@ -274,16 +279,13 @@ function isHtmlDocumentResponse(rawText: string, contentType: string): boolean {
 }
 
 function buildCompactAssistantLessonPrompt(req: DozentenGenerateRequest): string {
+  const sheetCount = normalizeDozentenSheetCount(req.sheetCount, req.exerciseCount);
   const supportNote =
     req.supportLang === 'ar'
       ? 'Ergänze arabische Übersetzungen/Erklärungen in introSupport, explanationSupport, tipSupport und translationSupport.'
       : req.supportLang === 'fr'
         ? 'Ergänze französische Übersetzungen/Erklärungen in introSupport, explanationSupport, tipSupport und translationSupport.'
         : 'Sprache: nur Deutsch (Support-Felder leer lassen).';
-
-  const typeList = req.exerciseTypes
-    .map((t) => `${t} (${getExerciseTypeLabel(t)})`)
-    .join(', ');
 
   const listHint =
     req.selectedListItems && req.selectedListItems.length > 0
@@ -292,91 +294,50 @@ function buildCompactAssistantLessonPrompt(req: DozentenGenerateRequest): string
 
   const notesHint = req.customNotes ? `\nDozenten-Hinweise: ${req.customNotes}` : '';
 
-  return `Du bist ein DaF-Grammatikautor für das Dozenten-Studio von GoGermany (gogermany.eu) im Stil von mein-deutschbuch.de. Antworte AUSSCHLIESSLICH mit gültigem JSON (keine Einleitung, kein Markdown-Codeblock, kein Text außerhalb des JSON).
-Thema: ${req.topic}
-Kategorie: ${req.categoryLabel}
-Niveau: ${req.level}
+  return `Du bist ein DaF-Lehrmittelautor für das Dozent-Studio von GoGermany (gogermany.eu). Antworte AUSSCHLIESSLICH mit gültigem JSON ohne Einleitung, ohne Wiederholung der Anfrage und ohne Markdown-Codeblöcke.
+Thema: ${req.topic} | Kategorie: ${req.categoryLabel} | Niveau: ${req.level} | Anzahl Blätter: ${sheetCount} (je 25 Aufgaben)
 ${supportNote}${listHint}${notesHint}
 
-Erstelle eine hochstrukturierte Grammatik-Lektion und umfangreiche Übungen als JSON:
+EXAKTES JSON-SCHEMA:
 {
-  "title": "Reiner Titel des Themas ohne Einleitung",
-  "lessonPart": {
+  "topic": "${req.topic}",
+  "level": "${req.level}",
+  "subtopic": "Grundlagen & Anwendung",
+  "title": "${req.topic} – Niveau ${req.level}",
+  ${
+    req.includeLesson
+      ? `"lessonPart": {
     "introDe": "Direkte sachliche Einführung ohne Vorrede",
-    "introSupport": "string",
-    "learningGoals": ["3-4 Lernziele"],
+    "introSupport": "",
+    "learningGoals": ["3 Lernziele"],
     "tables": [
-      {"title": "Satzbau-Tabelle", "headers": ["Position 1", "Finites Verb (Pos. 2)", "Mittelfeld", "Satzende (Infinitiv / Partizip)"], "rows": [["Ich", "muss", "heute lange", "arbeiten."]]},
-      {"title": "Formen- & Konjugationstabelle", "headers": ["Person", "..."], "rows": [["ich", "..."]]}
+      {"title": "Satzbau-Tabelle", "headers": ["Position 1", "Finites Verb (Pos. 2)", "Mittelfeld", "Satzende (Infinitiv / Partizip)"], "rows": [["Ich", "muss", "heute lange", "arbeiten."]]}
     ],
-    "detailedSections": [
-      {
-        "heading": "1. Einzelthema / Verb",
-        "summaryDe": "Kurze Übersicht",
-        "summarySupport": "string",
-        "usages": [
-          {
-            "meaningTitle": "Konkrete Bedeutung (z. B. Erlaubnis / Verbot / Fähigkeit)",
-            "meaningSupport": "string",
-            "examples": [
-              {"sentence": "Authentischer Beispielsatz mit [[Hervorhebung]]", "contextNote": "kurze Erklärung für Klammer ( ... )", "translationSupport": "string"}
-            ]
-          }
-        ]
-      }
-    ],
-    "specialCases": [{"title": "Sonderfall / Ausnahme", "explanationDe": "Klare Regel", "explanationSupport": "string", "examples": ["Beispielsatz"]}],
-    "rules": [{"stepNumber": 1, "title": "Satzbauregel", "explanationDe": "string", "explanationSupport": "string", "formula": "string", "signalWords": ["string"]}],
-    "merksaetze": ["4-5 Merksätze"],
-    "typicalMistakes": [{"wrong": "string", "correct": "string", "tipDe": "string", "tipSupport": "string"}],
-    "examples": [{"german": "string mit [[Hervorhebung]]", "translationSupport": "string", "grammarNote": "string"}]
-  },
-  "exerciseBlocks": [
+    "detailedSections": [],
+    "specialCases": [],
+    "rules": [{"stepNumber": 1, "title": "Kernregel", "explanationDe": "string", "explanationSupport": "", "formula": "string", "signalWords": ["string"]}],
+    "merksaetze": ["3 Merksätze"],
+    "typicalMistakes": [{"wrong": "string", "correct": "string", "tipDe": "string", "tipSupport": ""}],
+    "examples": [{"german": "string mit [[Hervorhebung]]", "translationSupport": "", "grammarNote": "string"}]
+  },`
+      : ''
+  }
+  "sheets": [
     {
-      "blockNumber": 1,
-      "partLabel": "A",
-      "layout": "wordbank",
-      "title": "A) Grundformen im Präsens einsetzen.",
-      "type": "lueckentext",
-      "typeLabel": "Lückentext (Präsens mit Wortkasten)",
-      "instruction": "Setzen Sie die passenden Formen aus dem Wortkasten im Präsens richtig ein.",
-      "wordBank": ["10-12 alphabetisch sortierte Grundformen"],
-      "items": [{"number": 1, "prompt": "Satz im Präsens mit Schreiblinie ______________ .", "answer": "Lösung", "explanation": "kurz"}]
-    },
-    {
-      "blockNumber": 2,
-      "partLabel": "B",
-      "layout": "lueckentext-double-gap",
-      "title": "B) Modalverb + Vollverb im Satz (2 Lücken).",
-      "type": "lueckentext",
-      "typeLabel": "Lückentext (2 Lücken)",
-      "instruction": "Ergänzen Sie das passende Modalverb (Position 2) und das Vollverb (Satzende) in der richtigen Form.",
-      "items": [{"number": 10, "prompt": "Morgen ______________ wir früh ______________ . (müssen / aufstehen)", "answer": "müssen / aufstehen", "explanation": "kurz"}]
-    },
-    {
-      "blockNumber": 3,
-      "partLabel": "C",
-      "layout": "wordbank",
-      "title": "C) Vergangenheitsformen im Präteritum einsetzen.",
-      "type": "lueckentext",
-      "typeLabel": "Lückentext (Präteritum mit Wortkasten)",
-      "instruction": "Setzen Sie die passenden Verben aus dem Wortkasten im Präteritum richtig ein.",
-      "wordBank": ["10-12 alphabetisch sortierte Verben"],
-      "items": [{"number": 19, "prompt": "Gestern ______________ er lange arbeiten.", "answer": "musste", "explanation": "kurz"}]
-    },
-    {
-      "blockNumber": 4,
-      "partLabel": "D",
-      "layout": "lueckentext-context",
-      "title": "D) Freies Ergänzen nach Kontext und Bedeutung.",
-      "type": "lueckentext",
-      "typeLabel": "Lückentext (Kontext & Bedeutung)",
-      "instruction": "Ergänzen Sie die passende Form frei anhand des Kontexts bzw. der Bedeutung in Klammern.",
-      "items": [{"number": 28, "prompt": "Hier ______________ man nicht rauchen. (Verbot)", "answer": "darf", "explanation": "kurz"}]
+      "sheetNumber": 1,
+      "totalSheets": ${sheetCount},
+      "subtopic": "Grundlagen",
+      "title": "Übung 1: ${req.topic} im Kontext einsetzen",
+      "rangeLabel": "Aufgaben 01 – 25",
+      "instruction": "Eine einzige gemeinsame Arbeitsanweisung für alle 25 Sätze dieses Blatts.",
+      "wordBank": ["begriff1 (5×)", "begriff2 (5×)"],
+      "questions": [
+        { "num": "01", "text": "Beispielsatz mit genau einer Schreiblinie ______________ im Text.", "answer": "Lösung" }
+      ]
     }
   ]
 }
-Anforderungen: ${req.includeLesson ? 'Teil 1 (lessonPart) ausführlich im Stil von mein-deutschbuch.de: Satzbau-Tabelle (4 Spalten) + Konjugationstabelle, detailedSections mit >=3 Beispielsätzen + contextNote je Regel, plus specialCases.' : 'lessonPart weglassen.'} ${req.includeExercises ? `Erstelle AUSSCHLIESSLICH Lückentext-Übungen mit Schreiblinien (______________) — insgesamt ${req.exerciseCount} Aufgaben durchgehend nummeriert (01. bis ${String(req.exerciseCount).padStart(2, '0')}.) in 4 Blöcken: A (Grundformen Präsens mit Wortkasten), B (Modalverb + Vollverb mit 2 Lücken), C (Vergangenheitsformen Präteritum mit Wortkasten), D (Freies Ergänzen nach Kontext/Bedeutung). Typ-Fokus: ${typeList}. Genau EINE Arbeitsanweisung pro Block!` : 'exerciseBlocks: [].'}`;
+STRENGE REGELN: ${req.includeExercises ? `Erzeuge genau ${sheetCount} Blatt/Blätter mit EXAKT 25 nummerierten Lückentext-Aufgaben pro Blatt (Blatt 1: 01–25, Blatt 2: 26–50, Blatt 3: 51–75, Blatt 4: 76–100). Jede Lücke nutzt einheitlich ______________ (14 Unterstriche). Nur EINE gemeinsame "instruction" pro Blatt! Alphabetisch sortierte "wordBank" mit Häufigkeitsangabe wie "(4×)" oder [] bei freiem Ergänzen.` : 'sheets: [].'}`;
 }
 
 function buildDeterministicLocalFallbackLesson(
@@ -384,6 +345,9 @@ function buildDeterministicLocalFallbackLesson(
   meta: DozentenFallbackMeta,
   diagnosticReason: string
 ): DozentenStudioLesson {
+  const sheetCount = normalizeDozentenSheetCount(req.sheetCount, req.exerciseCount);
+  const totalTasks = sheetCount * 25;
+
   const levelTopics = getTopicsForLevel(req.level);
   const queryTokens = req.topic
     .toLowerCase()
@@ -404,12 +368,45 @@ function buildDeterministicLocalFallbackLesson(
   const bestTopic = scoredTopics[0]?.bank;
   const selectedIds = bestTopic ? [bestTopic.id] : [];
 
+  // Collect enough fill-in items across level topics to populate 1–4 sheets × 25 tasks
+  const rawCollected: Array<{ text: string; answer: string; explanation: string }> = [];
+  let seedOffset = 0;
+  while (req.includeExercises && rawCollected.length < totalTasks && seedOffset < 6) {
+    const ws = generateCustomWorksheet({
+      level: req.level,
+      selectedTopicIds: seedOffset === 0 ? selectedIds : [],
+      sublevelFilter: 'ALL',
+      format: 'fill',
+      count: 30,
+      seed: (Date.now() + seedOffset * 997) % 100_000,
+    });
+    for (const item of ws.items) {
+      if (rawCollected.length >= totalTasks) break;
+      if (item.type === 'mc') {
+        const correctOption =
+          item.options.find((o) => o.key === item.correctKey)?.label || item.options[0]?.label || '—';
+        rawCollected.push({
+          text: `${item.sentenceBefore} ______________ ${item.sentenceAfter}`.replace(/\s+/g, ' ').trim(),
+          answer: correctOption,
+          explanation: item.explanation,
+        });
+      } else {
+        rawCollected.push({
+          text: item.segments.join(' ______________ ').replace(/\s+/g, ' ').trim(),
+          answer: item.gaps.map((g) => g.canonicalAnswer).join(' / '),
+          explanation: item.explanation,
+        });
+      }
+    }
+    seedOffset += 1;
+  }
+
   const worksheet = generateCustomWorksheet({
     level: req.level,
     selectedTopicIds: selectedIds,
     sublevelFilter: 'ALL',
     format: 'fill',
-    count: req.includeExercises ? req.exerciseCount : 5,
+    count: 10,
     seed: Date.now() % 100_000,
   });
 
@@ -427,34 +424,55 @@ function buildDeterministicLocalFallbackLesson(
     });
   }
 
-  const exercises = req.includeExercises
-    ? worksheet.items.slice(0, req.exerciseCount).map((item, idx) => {
-        if (item.type === 'mc') {
-          const correctOption =
-            item.options.find((o) => o.key === item.correctKey)?.label || item.options[0]?.label || '—';
-          return {
-            number: idx + 1,
-            type: 'lueckentext' as const,
-            typeLabel: getExerciseTypeLabel('lueckentext'),
-            instruction: 'Ergänzen Sie die passende Form auf die Schreiblinie.',
-            prompt: `${item.sentenceBefore} ______________ ${item.sentenceAfter}`.replace(/\s+/g, ' ').trim(),
-            answer: correctOption,
-            explanation: item.explanation,
-          };
+  const subtopics = [
+    'Grundlagen & Kernformen',
+    'Satzklammer & Anwendung',
+    'Verneinung, Fragen & Zeiten',
+    'Kontext & Besonderheiten',
+  ];
+
+  const sheets = req.includeExercises
+    ? Array.from({ length: sheetCount }, (_, sIdx) => {
+        const startIdx = sIdx * 25;
+        const slice = rawCollected.slice(startIdx, startIdx + 25);
+        const startNum = startIdx + 1;
+        const endNum = startIdx + slice.length;
+
+        // Build frequency-annotated word bank for sheets 1–3 when answers are concise
+        let wordBank: string[] = [];
+        if (sIdx < 3) {
+          const freq = new Map<string, number>();
+          for (const q of slice) {
+            const token = q.answer.split('/')[0].trim();
+            if (token && token.length <= 28) {
+              freq.set(token, (freq.get(token) || 0) + 1);
+            }
+          }
+          if (freq.size >= 2 && freq.size <= 16) {
+            wordBank = Array.from(freq.entries())
+              .sort((a, b) => a[0].localeCompare(b[0], 'de', { sensitivity: 'base' }))
+              .map(([word, count]) => `${word} (${count}×)`);
+          }
         }
-        const prompt = item.segments.join(' ______________ ').replace(/\s+/g, ' ').trim();
-        const answer = item.gaps.map((g) => g.canonicalAnswer).join(' / ');
+
         return {
-          number: idx + 1,
-          type: 'lueckentext' as const,
-          typeLabel: getExerciseTypeLabel('lueckentext'),
-          instruction: worksheet.exerciseInstruction || 'Ergänzen Sie die passende Form auf die Schreiblinie.',
-          prompt,
-          hint: item.hint,
-          answer,
-          explanation: item.explanation,
+          sheetNumber: sIdx + 1,
+          totalSheets: sheetCount,
+          subtopic: subtopics[sIdx] || `Blatt ${sIdx + 1}`,
+          title: `Übung ${sIdx + 1}: ${req.topic} – ${subtopics[sIdx] || 'Training'}`,
+          rangeLabel: `Aufgaben ${formatExerciseNumber(startNum)} – ${formatExerciseNumber(endNum || startNum)}`,
+          instruction:
+            worksheet.exerciseInstruction ||
+            'Ergänzen Sie die passenden Formen korrekt auf den Schreiblinien.',
+          wordBank,
+          questions: slice.map((q, qIdx) => ({
+            num: formatExerciseNumber(startNum + qIdx),
+            text: q.text,
+            answer: q.answer,
+            explanation: q.explanation,
+          })),
         };
-      })
+      }).filter((s) => s.questions.length > 0)
     : [];
 
   const rules = worksheet.tables.slice(0, 3).map((t, idx) => ({
@@ -464,8 +482,8 @@ function buildDeterministicLocalFallbackLesson(
     signalWords: t.columns.map((c) => c.label).slice(0, 5),
   }));
 
-  const examples = exercises.slice(0, 6).map((ex) => ({
-    german: ex.prompt.replace(/_{4,}/g, `[[${ex.answer}]]`),
+  const examples = rawCollected.slice(0, 6).map((ex) => ({
+    german: ex.text.replace(/_{4,}/g, `[[${ex.answer}]]`),
     grammarNote: ex.explanation,
   }));
 
@@ -475,6 +493,9 @@ function buildDeterministicLocalFallbackLesson(
 
   return sanitizeDozentenLesson(
     {
+      topic: req.topic,
+      level: req.level,
+      subtopic: subtopics[0],
       title: `${req.topic} (${req.level})`,
       lessonPart: req.includeLesson
         ? {
@@ -484,7 +505,7 @@ function buildDeterministicLocalFallbackLesson(
             learningGoals: [
               `Kernstrukturen zum Thema „${req.topic}“ auf Niveau ${req.level} sicher anwenden.`,
               'Typische Fehler in Prüfungen und im Alltag gezielt vermeiden.',
-              'Übungen interaktiv im Unterricht besprechen und als A4-Arbeitsblatt einsetzen.',
+              'Übungen interaktiv im Unterricht besprechen und als GoGermany A4-Arbeitsblatt einsetzen.',
             ],
             rules:
               rules.length > 0
@@ -505,9 +526,9 @@ function buildDeterministicLocalFallbackLesson(
             examples,
           }
         : undefined,
-      exercises,
+      sheets,
       fallbackNotice:
-        'Hinweis: Der KI-Dienst war kurzfristig stark ausgelastet oder nicht erreichbar – die Lektion wurde direkt über den integrierten GoGermany Grammatik-Generator erstellt. Du kannst sie sofort nutzen oder in wenigen Sekunden erneut per KI generieren.',
+        'Hinweis: Der KI-Dienst war kurzfristig stark ausgelastet oder nicht erreichbar – die GoGermany A4-Arbeitsblätter wurden direkt über den integrierten Grammatik-Generator erstellt. Du kannst sie sofort drucken oder erneut per KI generieren.',
     },
     meta
   );
@@ -527,6 +548,7 @@ function tryExtractLessonFromPayload(
       typeof obj.error === 'string' &&
       !obj.lesson &&
       !obj.lessonPart &&
+      !obj.sheets &&
       !obj.exercises &&
       !obj.exerciseBlocks
     ) {
@@ -538,12 +560,13 @@ function tryExtractLessonFromPayload(
       return { lesson: sanitizeDozentenLesson(obj.lesson as Record<string, unknown>, meta) };
     }
 
-    // Case 2: Direct lesson object { title, lessonPart, exercises / exerciseBlocks }
+    // Case 2: Direct lesson object { topic/title, lessonPart, sheets / exercises / exerciseBlocks }
     if (
-      typeof obj.title === 'string' &&
-      (obj.lessonPart !== undefined ||
-        Array.isArray(obj.exercises) ||
-        Array.isArray(obj.exerciseBlocks))
+      Array.isArray(obj.sheets) ||
+      (typeof obj.title === 'string' &&
+        (obj.lessonPart !== undefined ||
+          Array.isArray(obj.exercises) ||
+          Array.isArray(obj.exerciseBlocks)))
     ) {
       return { lesson: sanitizeDozentenLesson(obj, meta) };
     }
@@ -732,12 +755,12 @@ export async function requestGenerateDozentenLesson(
 }
 
 /**
- * Prints an A4-formatted Schüler-Arbeitsblatt or Lösungsblatt via a hidden sandboxed iframe
- * (never uses window.open, cleanly compatible with iframe & desktop/mobile browsers).
+ * Prints an official GoGermany A4 Schüler-Arbeitsblatt, Lösungsblatt, or Complete pack (sheets + solutions)
+ * via a hidden sandboxed iframe (never uses window.open).
  */
 export function printDozentenLessonA4(
   lesson: DozentenStudioLesson,
-  mode: 'student' | 'solutions'
+  mode: 'student' | 'solutions' | 'complete'
 ): void {
   if (typeof document === 'undefined') return;
   const html = buildDozentenA4PrintHtml(lesson, mode);
@@ -750,7 +773,12 @@ export function printDozentenLessonA4(
   iframe.style.height = '0';
   iframe.style.border = '0';
   iframe.setAttribute('aria-hidden', 'true');
-  iframe.title = mode === 'student' ? 'Schüler-Arbeitsblatt A4' : 'Lösungsblatt A4';
+  iframe.title =
+    mode === 'solutions'
+      ? 'GoGermany Lösungsblatt A4'
+      : mode === 'complete'
+        ? 'GoGermany Arbeitsblatt & Lösungsblatt A4'
+        : 'GoGermany Schüler-Arbeitsblatt A4';
 
   const cleanup = () => {
     window.setTimeout(() => {

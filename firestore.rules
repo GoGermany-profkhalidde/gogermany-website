@@ -1990,6 +1990,7 @@ service cloud.firestore {
           'id',
           'title',
           'topic',
+          'subtopic',
           'categoryLabel',
           'level',
           'supportLang',
@@ -1999,6 +2000,7 @@ service cloud.firestore {
           'exerciseCount',
           'exerciseTypes',
           'lessonPart',
+          'sheets',
           'exercises',
           'createdByUid',
           'createdAt',
@@ -2012,6 +2014,7 @@ service cloud.firestore {
         && data.topic is string
         && data.topic.size() >= 2
         && data.topic.size() <= 220
+        && isOptionalString(data, 'subtopic', 140)
         && data.categoryLabel is string
         && data.categoryLabel.size() >= 2
         && data.categoryLabel.size() <= 120
@@ -2022,12 +2025,13 @@ service cloud.firestore {
         && data.includeSolutions is bool
         && data.exerciseCount is int
         && data.exerciseCount >= 0
-        && data.exerciseCount <= 75
+        && data.exerciseCount <= 100
         && data.exerciseTypes is list
         && data.exerciseTypes.size() <= 7
         && isOptionalMap(data, 'lessonPart', 12)
+        && isOptionalListOfMaps(data, 'sheets', 4)
         && data.exercises is list
-        && data.exercises.size() <= 75
+        && data.exercises.size() <= 100
         && (data.exercises.size() == 0 || data.exercises[0] is map)
         && isValidId(data.createdByUid)
         && data.createdAt is timestamp
@@ -2055,6 +2059,7 @@ service cloud.firestore {
         && incoming().diff(existing()).affectedKeys().hasOnly([
           'title',
           'topic',
+          'subtopic',
           'categoryLabel',
           'level',
           'supportLang',
@@ -2064,6 +2069,7 @@ service cloud.firestore {
           'exerciseCount',
           'exerciseTypes',
           'lessonPart',
+          'sheets',
           'exercises',
           'updatedAt'
         ]);

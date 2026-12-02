@@ -573,7 +573,7 @@ export function DozentenPresentationModal({
                     <span className="mr-2 text-xs font-extrabold uppercase tracking-wider text-[#FBBF24]">
                       Wortkasten:
                     </span>
-                    {blockMeta.wordBank.join(', ')}
+                    {blockMeta.wordBank.join(' · ')}
                   </div>
                 )}
 

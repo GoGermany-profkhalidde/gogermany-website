@@ -17,6 +17,7 @@ import type {
   DozentenExerciseType,
   DozentenGenerateRequest,
   DozentenLevel,
+  DozentenSheetCount,
   DozentenStudioLesson,
   DozentenSupportLang,
   DozentenVerbListId,
@@ -60,7 +61,8 @@ export function DozentenStudioScreen({
   const [includeLesson, setIncludeLesson] = useState(true);
   const [includeExercises, setIncludeExercises] = useState(true);
   const [includeSolutions, setIncludeSolutions] = useState(true);
-  const [exerciseCount, setExerciseCount] = useState<DozentenExerciseCount>(36);
+  const [sheetCount, setSheetCount] = useState<DozentenSheetCount>(2);
+  const [exerciseCount, setExerciseCount] = useState<DozentenExerciseCount>(50);
   const [exerciseMode, setExerciseMode] = useState<'mixed' | 'selected'>('selected');
   const [exerciseTypes, setExerciseTypes] = useState<DozentenExerciseType[]>(['lueckentext']);
   const [customNotes, setCustomNotes] = useState('');
@@ -123,11 +125,17 @@ export function DozentenStudioScreen({
     });
   };
 
+  const handleChangeSheetCount = (nextSheets: DozentenSheetCount) => {
+    setSheetCount(nextSheets);
+    setExerciseCount((nextSheets * 25) as DozentenExerciseCount);
+  };
+
   const handleGenerate = async (override?: Partial<DozentenGenerateRequest>) => {
     setErrorMessage(null);
     setSaveStatusMessage(null);
     setIsGenerating(true);
 
+    const effectiveSheets = override?.sheetCount ?? sheetCount;
     const requestPayload: DozentenGenerateRequest = {
       topic: override?.topic ?? selectedTopic,
       categoryLabel: override?.categoryLabel ?? selectedCategoryLabel,
@@ -136,7 +144,9 @@ export function DozentenStudioScreen({
       includeLesson: override?.includeLesson ?? includeLesson,
       includeExercises: override?.includeExercises ?? includeExercises,
       includeSolutions: override?.includeSolutions ?? includeSolutions,
-      exerciseCount: override?.exerciseCount ?? exerciseCount,
+      sheetCount: effectiveSheets,
+      exerciseCount:
+        override?.exerciseCount ?? ((effectiveSheets * 25) as DozentenExerciseCount),
       exerciseMode: override?.exerciseMode ?? exerciseMode,
       exerciseTypes: override?.exerciseTypes ?? exerciseTypes,
       customNotes: override?.customNotes ?? customNotes,
@@ -211,7 +221,7 @@ export function DozentenStudioScreen({
       className="min-h-screen bg-[#F8FAFC] text-slate-900"
     >
       {/* Top Admin-Only Studio Header */}
-      <header className="sticky top-0 z-30 border-b border-white/10 bg-[#0F1B33] text-white">
+      <header className="print:hidden sticky top-0 z-30 border-b border-white/10 bg-[#0F1B33] text-white">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3 min-w-0">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#FBBF24] text-[#0B1426]">
@@ -311,8 +321,8 @@ export function DozentenStudioScreen({
 
         {/* TAB 1: GENERATOR & INTERACTIVE LESSON WORKSPACE */}
         {activeTab === 'generator' && (
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
-            <div className="lg:col-span-5 xl:col-span-4">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start print:block">
+            <div className="print:hidden lg:col-span-5 xl:col-span-4">
               <DozentenTopicPicker
                 selectedTopic={selectedTopic}
                 selectedCategoryLabel={selectedCategoryLabel}
@@ -321,6 +331,7 @@ export function DozentenStudioScreen({
                 includeLesson={includeLesson}
                 includeExercises={includeExercises}
                 includeSolutions={includeSolutions}
+                sheetCount={sheetCount}
                 exerciseCount={exerciseCount}
                 exerciseMode={exerciseMode}
                 exerciseTypes={exerciseTypes}
@@ -338,6 +349,7 @@ export function DozentenStudioScreen({
                 onChangeIncludeLesson={setIncludeLesson}
                 onChangeIncludeExercises={setIncludeExercises}
                 onChangeIncludeSolutions={setIncludeSolutions}
+                onChangeSheetCount={handleChangeSheetCount}
                 onChangeExerciseCount={setExerciseCount}
                 onChangeExerciseMode={setExerciseMode}
                 onToggleExerciseType={handleToggleExerciseType}
@@ -351,7 +363,7 @@ export function DozentenStudioScreen({
               />
             </div>
 
-            <div className="lg:col-span-7 xl:col-span-8">
+            <div className="lg:col-span-7 xl:col-span-8 print:w-full">
               {activeLesson ? (
                 <DozentenLessonViewer
                   key={activeLesson.id}
@@ -380,11 +392,9 @@ export function DozentenStudioScreen({
                   <div className="pt-2 flex flex-wrap items-center justify-center gap-2 text-xs text-slate-500">
                     <span>Teil 1: Satzbau, Tabellen &amp; Einzelanalyse</span>
                     <span>·</span>
-                    <span>Teil 2: 4 Lückentext-Blöcke A–D (01.–36.)</span>
+                    <span>Teil 2: Offizielle GoGermany A4-Arbeitsblätter (1–4 Blätter · je 25 Aufgaben)</span>
                     <span>·</span>
-                    <span>Teil 3: Lösungsblatt</span>
-                    <span>·</span>
-                    <span>A4-Druck &amp; Präsentationsmodus</span>
+                    <span>Teil 3: Separates Lösungsblatt (01–100)</span>
                   </div>
                 </div>
               )}
@@ -475,7 +485,11 @@ export function DozentenStudioScreen({
                       <p className="mt-0.5 text-xs text-slate-600">
                         {item.includeLesson ? 'Lektion' : ''}
                         {item.includeLesson && item.exercises.length > 0 ? ' · ' : ''}
-                        {item.exercises.length > 0 ? `${item.exercises.length} Übungen` : ''}
+                        {item.sheets && item.sheets.length > 0
+                          ? `${item.sheets.length} A4-${item.sheets.length === 1 ? 'Blatt' : 'Blätter'} (${item.exercises.length} Aufgaben)`
+                          : item.exercises.length > 0
+                            ? `${item.exercises.length} Übungen`
+                            : ''}
                         {item.supportLang !== 'de'
                           ? ` · Hilfe: ${item.supportLang === 'ar' ? 'العربية' : 'Français'}`
                           : ''}

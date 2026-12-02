@@ -203,6 +203,32 @@ body.gg-admin-unprotected [role="tab"] {
     break-inside: avoid;
     page-break-inside: avoid;
   }
+
+  .gg-a4-sheet {
+    break-after: page;
+    page-break-after: always;
+    box-shadow: none !important;
+    border: none !important;
+    margin: 0 !important;
+    max-width: none !important;
+    width: 100% !important;
+  }
+
+  .gg-a4-sheet:last-of-type {
+    break-after: auto;
+    page-break-after: auto;
+  }
+
+  .gg-a4-solutions-sheet {
+    break-before: page;
+    page-break-before: always;
+    box-shadow: none !important;
+    border: none !important;
+    margin: 0 !important;
+    max-width: none !important;
+    width: 100% !important;
+  }
 }
+
 
 

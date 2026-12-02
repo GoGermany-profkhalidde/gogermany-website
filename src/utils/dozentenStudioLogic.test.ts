@@ -27,12 +27,16 @@ import {
   normalizeDozentenExerciseCount,
   normalizeDozentenExerciseTypes,
   normalizeDozentenLevel,
+  normalizeDozentenSheetCount,
   normalizeDozentenSupportLang,
+  normalizeGapUnderscores,
   parseDozentenJsonRobust,
   parseHighlightedTokens,
+  resolveDozentenWorksheetSheets,
   sanitizeDozentenLesson,
+  splitBlankSegments,
 } from './dozentenStudioLogic';
-import { computeBlockDistribution } from '../../server/dozentenStudioAi';
+import { computeSheetPlan } from '../../server/dozentenStudioAi';
 
 function makeUser(overrides: Partial<UserProfile>): UserProfile {
   return {
@@ -128,10 +132,15 @@ test('input normalizers enforce safe defaults and allowlists', () => {
   assert.equal(normalizeDozentenSupportLang('ar'), 'ar');
   assert.equal(normalizeDozentenSupportLang('fr'), 'fr');
   assert.equal(normalizeDozentenSupportLang('es'), 'de');
-  assert.equal(normalizeDozentenExerciseCount(30), 30);
-  assert.equal(normalizeDozentenExerciseCount(45), 45);
+  assert.equal(normalizeDozentenExerciseCount(25), 25);
   assert.equal(normalizeDozentenExerciseCount(50), 50);
-  assert.equal(normalizeDozentenExerciseCount(99), 15);
+  assert.equal(normalizeDozentenExerciseCount(75), 75);
+  assert.equal(normalizeDozentenExerciseCount(100), 100);
+  assert.equal(normalizeDozentenExerciseCount(99), 25);
+  assert.equal(normalizeDozentenSheetCount(1), 1);
+  assert.equal(normalizeDozentenSheetCount(4), 4);
+  assert.equal(normalizeDozentenSheetCount(9, 75), 3);
+  assert.equal(normalizeDozentenSheetCount(undefined, undefined), 2);
   assert.deepEqual(normalizeDozentenExerciseTypes(['lueckentext', 'bad', 'lueckentext']), [
     'lueckentext',
   ]);
@@ -229,19 +238,22 @@ test('sanitizeDozentenLesson and buildDozentenA4PrintHtml separate student sheet
   assert.ok(!studentHtml.includes('<script>alert(1)</script>'));
   assert.ok(studentHtml.includes('&lt;script&gt;alert(1)&lt;/script&gt;'));
 
-  // Student A4 worksheet includes GoGermany header, Name/Datum fields, Kopfzeile, rules & exercises, and ZERO solutions
+  // Student A4 worksheet includes GoGermany header, German flag, Name/Kurs/Datum fields, rules & exercises, and ZERO solutions
+  assert.ok(studentHtml.includes('GoGermany'));
+  assert.ok(studentHtml.includes('Dozent-Studio · Deutsch als Fremdsprache (gogermany.eu)'));
   assert.ok(studentHtml.includes('Name:'));
+  assert.ok(studentHtml.includes('Kurs / Gruppe:'));
   assert.ok(studentHtml.includes('Datum:'));
   assert.ok(studentHtml.includes('Teil 1: Strukturierte Erklärung'));
-  assert.ok(studentHtml.includes('Niveau B1 | Konjunktiv II – Übung 1'));
+  assert.ok(studentHtml.includes('class="blank-line"'));
   assert.ok(!studentHtml.includes('SECRETLÖSUNG_HÄTTE'));
   assert.ok(!studentHtml.includes('SECRETLÖSUNG_MC'));
 
-  // Teacher solution sheet includes numbered answers and explanations
-  assert.ok(solutionHtml.includes('Lösungsschlüssel (01. – 02.)'));
+  // Teacher solution sheet includes numbered answers cleanly
+  assert.ok(solutionHtml.includes('GoGermany Lösungsblatt'));
+  assert.ok(solutionHtml.includes('Aufgaben 01 – 02'));
   assert.ok(solutionHtml.includes('SECRETLÖSUNG_HÄTTE'));
   assert.ok(solutionHtml.includes('SECRETLÖSUNG_MC'));
-  assert.ok(solutionHtml.includes('Irrealer Bedingungssatz verlangt Konjunktiv II.'));
 });
 
 test('extractJsonBlock and parseDozentenJsonRobust strip markdown fences, prose, and trailing commas', () => {
@@ -720,9 +732,9 @@ test('mein-deutschbuch.de A/B/C 30-item worksheet format enforces Kopfzeile, alp
   const studentHtml = buildDozentenA4PrintHtml(lesson, 'student');
   const solutionHtml = buildDozentenA4PrintHtml(lesson, 'solutions');
 
-  // Kopfzeile, alphabetical Wortkasten (with XSS escaped), Bsp. rows, dotted cells, continuous 01.–30.
-  assert.ok(studentHtml.includes('Niveau B1 | Modalverben – Übung 1'));
-  assert.ok(studentHtml.includes('&lt;b&gt;xss&lt;/b&gt;, dürfen, können, mögen, müssen, sollen, wollen'));
+  // Legacy table layout still renders safely with escaped XSS, Bsp. rows, dotted cells, and continuous 01.–30.
+  assert.ok(studentHtml.includes('GoGermany'));
+  assert.ok(studentHtml.includes('&lt;b&gt;xss&lt;/b&gt; · dürfen · können · mögen · müssen · sollen · wollen'));
   assert.ok(studentHtml.includes('Bsp.'));
   assert.ok(studentHtml.includes('Anna kann gut singen.'));
   assert.ok(studentHtml.includes('Der Junge'));
@@ -739,8 +751,9 @@ test('mein-deutschbuch.de A/B/C 30-item worksheet format enforces Kopfzeile, alp
   assert.ok(!studentHtml.includes('arbeiten?_11'));
   assert.ok(!studentHtml.includes('aufstehen._30'));
 
-  // Separate Lösungsschlüssel (01. – 30.) has all 3 parts & answers
-  assert.ok(solutionHtml.includes('Lösungsschlüssel (01. – 30.)'));
+  // Separate GoGermany Lösungsblatt has all 3 parts & answers
+  assert.ok(solutionHtml.includes('GoGermany Lösungsblatt'));
+  assert.ok(solutionHtml.includes('Aufgaben 01 – 30'));
   assert.ok(solutionHtml.includes('A) Passende Modalverben einsetzen.'));
   assert.ok(solutionHtml.includes('B) Ergänzungsfragen stellen.'));
   assert.ok(solutionHtml.includes('C) Sätze bauen.'));
@@ -749,127 +762,163 @@ test('mein-deutschbuch.de A/B/C 30-item worksheet format enforces Kopfzeile, alp
   assert.ok(solutionHtml.includes('LÖSUNG_C_30'));
 });
 
-test('4-block Lückentext-only format (A–D, 01.–36.) splits evenly, checks 2-gap answers, and prints Wortkasten on A & C without tables or leaked answers', () => {
-  assert.equal(normalizeDozentenExerciseCount(36), 36);
+test('official GoGermany A4 sheets format (1–4 sheets × 25 tasks = 01–100) plans, sanitizes, and prints with German flag, red banner, wordBank, blank lines, and separate compact Lösungsblatt', () => {
+  assert.equal(normalizeGapUnderscores('Ich ____ heute ______ kommen.'), 'Ich ______________ heute ______________ kommen.');
+  assert.deepEqual(
+    splitBlankSegments('Im Lesesaal ______________ man nicht sprechen.'),
+    ['Im Lesesaal ', ' man nicht sprechen.']
+  );
   assert.equal(countFillGaps('Ich ______________ früh aufstehen.'), 1);
   assert.equal(countFillGaps('Morgen ______________ wir früh ______________ .'), 2);
   assert.equal(evaluateClassroomAnswer('muss / aufstehen', 'muss / aufstehen', 2), true);
   assert.equal(evaluateClassroomAnswer('muss aufstehen', 'muss / aufstehen', 2), true);
   assert.equal(evaluateClassroomAnswer('muss', 'muss / aufstehen', 2), false);
 
-  const plan = computeBlockDistribution(36, 'selected', ['lueckentext']);
-  assert.equal(plan.length, 4);
+  const plan4 = computeSheetPlan(4, 'Modalverben');
+  assert.equal(plan4.length, 4);
   assert.deepEqual(
-    plan.map((p) => [p.partLabel, p.startNum, p.count, p.type]),
+    plan4.map((p) => [p.sheetNumber, p.startNum, p.endNum, p.rangeLabel, p.needsWordBank]),
     [
-      ['A', 1, 9, 'lueckentext'],
-      ['B', 10, 9, 'lueckentext'],
-      ['C', 19, 9, 'lueckentext'],
-      ['D', 28, 9, 'lueckentext'],
+      [1, 1, 25, 'Aufgaben 01 – 25', true],
+      [2, 26, 50, 'Aufgaben 26 – 50', true],
+      [3, 51, 75, 'Aufgaben 51 – 75', true],
+      [4, 76, 100, 'Aufgaben 76 – 100', false],
     ]
   );
 
-  const makeItems = (start: number, count: number, prefix: string, doubleGap = false) =>
-    Array.from({ length: count }, (_, idx) => ({
-      number: start + idx,
-      prompt: doubleGap
-        ? `Satz ${prefix}${idx + 1}: Morgen ______________ wir früh ______________ .`
-        : `Satz ${prefix}${idx + 1}: Heute ______________ ich pünktlich kommen.`,
-      answer: doubleGap ? `LÖSUNG_${prefix}_${idx + 1}_1 / LÖSUNG_${prefix}_${idx + 1}_2` : `LÖSUNG_${prefix}_${idx + 1}`,
-      explanation: `Kurzregel ${prefix}${idx + 1}`,
-    }));
+  const make25Questions = (start: number, prefix: string, doubleGap = false) =>
+    Array.from({ length: 25 }, (_, idx) => {
+      const n = start + idx;
+      return {
+        num: formatExerciseNumber(n),
+        text: doubleGap
+          ? `Satz ${prefix}${n}: Morgen ______ wir früh ______ .`
+          : `Satz ${prefix}${n}: Im Lesesaal der Bibliothek ____ man nicht laut sprechen.`,
+        answer: doubleGap ? `ANTW_${n}_A / ANTW_${n}_B` : `ANTW_${n}`,
+      };
+    });
 
   const lesson = sanitizeDozentenLesson(
     {
-      title: 'Modalverben – Niveau B1',
-      exerciseBlocks: [
+      topic: 'Modalverben',
+      level: 'A2',
+      subtopic: 'Präsens Grundlagen',
+      sheets: [
         {
-          blockNumber: 1,
-          partLabel: 'A',
-          layout: 'wordbank',
-          title: 'A) Grundformen im Präsens einsetzen.',
-          type: 'lueckentext',
-          instruction: 'Setzen Sie die passenden Formen aus dem Wortkasten im Präsens richtig ein.',
-          wordBank: ['wollen', 'dürfen', 'können', 'müssen', 'sollen'],
-          items: makeItems(1, 9, 'A'),
+          sheetNumber: 1,
+          totalSheets: 4,
+          subtopic: 'Präsens Grundlagen',
+          title: 'Übung 1: Passende Modalverben im Präsens einsetzen',
+          rangeLabel: 'Aufgaben 01 – 25',
+          instruction: 'Ergänzen Sie die passenden Modalverben in der richtigen Präsensform.',
+          wordBank: ['wollen (3×)', 'dürfen (4×)', 'können (5×)', 'müssen (5×)', 'sollen (3×)', 'möchten (3×)', 'mögen (2×)'],
+          questions: make25Questions(1, 'S1_'),
         },
         {
-          blockNumber: 2,
-          partLabel: 'B',
-          layout: 'lueckentext-double-gap',
-          title: 'B) Modalverb + Vollverb im Satz (2 Lücken).',
-          type: 'lueckentext',
-          instruction: 'Ergänzen Sie das passende Modalverb und das Vollverb in der richtigen Form.',
-          items: makeItems(10, 9, 'B', true),
+          sheetNumber: 2,
+          totalSheets: 4,
+          subtopic: 'Satzklammer (2 Lücken)',
+          title: 'Übung 2: Modalverb und Vollverb im Satz (2 Lücken)',
+          rangeLabel: 'Aufgaben 26 – 50',
+          instruction: 'Ergänzen Sie das Modalverb auf Position 2 und den Infinitiv am Satzende.',
+          wordBank: ['können (6×)', 'müssen (6×)', 'dürfen (5×)', 'wollen (4×)', 'sollen (4×)'],
+          questions: make25Questions(26, 'S2_', true),
         },
         {
-          blockNumber: 3,
-          partLabel: 'C',
-          layout: 'wordbank',
-          title: 'C) Vergangenheitsformen im Präteritum einsetzen.',
-          type: 'lueckentext',
-          instruction: 'Setzen Sie die passenden Verben aus dem Wortkasten im Präteritum richtig ein.',
-          wordBank: ['wollen', 'müssen', 'können', 'dürfen'],
-          items: makeItems(19, 9, 'C'),
+          sheetNumber: 3,
+          totalSheets: 4,
+          subtopic: 'Präteritum & Verneinung',
+          title: 'Übung 3: Modalverben im Präteritum und mit Verneinung',
+          rangeLabel: 'Aufgaben 51 – 75',
+          instruction: 'Ergänzen Sie die passende Präteritumform.',
+          wordBank: ['durfte (6×)', 'konnte (7×)', 'musste (6×)', 'wollte (6×)'],
+          questions: make25Questions(51, 'S3_'),
         },
         {
-          blockNumber: 4,
-          partLabel: 'D',
-          layout: 'lueckentext-context',
-          title: 'D) Freies Ergänzen nach Kontext und Bedeutung.',
-          type: 'lueckentext',
-          instruction: 'Ergänzen Sie die passende Form frei anhand des Kontexts bzw. der Bedeutung.',
-          items: makeItems(28, 9, 'D'),
+          sheetNumber: 4,
+          totalSheets: 4,
+          subtopic: 'Freies Ergänzen nach Kontext',
+          title: 'Übung 4: Freies Ergänzen nach Bedeutung und Kontext',
+          rangeLabel: 'Aufgaben 76 – 100',
+          instruction: 'Ergänzen Sie das passende Modalverb frei nach dem Kontext.',
+          wordBank: [],
+          questions: make25Questions(76, 'S4_'),
         },
       ],
     },
     {
       topic: 'Modalverben',
       categoryLabel: 'Grammatik · Verben',
-      level: 'B1',
+      level: 'A2',
       supportLang: 'de',
       includeLesson: false,
       includeExercises: true,
       includeSolutions: true,
-      exerciseCount: 36,
+      exerciseCount: 100,
       exerciseTypes: ['lueckentext'],
     }
   );
 
-  assert.equal(lesson.exercises.length, 36);
-  assert.ok(lesson.exercises.every((ex) => ex.type === 'lueckentext' && !ex.options));
-  const blocks = groupDozentenExercisesIntoBlocks(lesson.exercises);
-  assert.equal(blocks.length, 4);
-  assert.deepEqual(
-    blocks.map((b) => b.partLabel),
-    ['A', 'B', 'C', 'D']
-  );
-  assert.deepEqual(blocks[0].wordBank, ['dürfen', 'können', 'müssen', 'sollen', 'wollen']);
-  assert.equal(blocks[1].wordBank, undefined);
-  assert.deepEqual(blocks[2].wordBank, ['dürfen', 'können', 'müssen', 'wollen']);
-  assert.equal(blocks[3].wordBank, undefined);
+  assert.equal(lesson.sheets?.length, 4);
+  assert.equal(lesson.exercises.length, 100);
+  const resolved = resolveDozentenWorksheetSheets(lesson);
+  assert.equal(resolved.length, 4);
+  assert.equal(resolved[0].questions.length, 25);
+  assert.equal(resolved[3].questions.length, 25);
+  // Word bank sorted alphabetically preserving frequency counts
+  assert.deepEqual(resolved[0].wordBank, [
+    'dürfen (4×)',
+    'können (5×)',
+    'möchten (3×)',
+    'mögen (2×)',
+    'müssen (5×)',
+    'sollen (3×)',
+    'wollen (3×)',
+  ]);
+  // Sheet 4 has empty wordBank for free completion
+  assert.deepEqual(resolved[3].wordBank, []);
+  // Gaps normalized uniformly to 14 underscores
+  assert.ok(resolved[0].questions[0].text.includes('______________'));
 
   const studentHtml = buildDozentenA4PrintHtml(lesson, 'student');
   const solutionHtml = buildDozentenA4PrintHtml(lesson, 'solutions');
+  const completeHtml = buildDozentenA4PrintHtml(lesson, 'complete');
 
-  // Exclusively Lückentext (no ws-table), continuous 01.–36., 2 Wortkasten boxes (A & C), 1 instruction per block
-  assert.ok(!studentHtml.includes('<table class="ws-table">'));
-  assert.ok(studentHtml.includes('______________'));
-  assert.ok(studentHtml.includes('01.'));
-  assert.ok(studentHtml.includes('10.'));
-  assert.ok(studentHtml.includes('19.'));
-  assert.ok(studentHtml.includes('28.'));
-  assert.ok(studentHtml.includes('36.'));
-  assert.equal((studentHtml.match(/class="word-bank"/g) || []).length, 2);
-  assert.ok(!studentHtml.includes('LÖSUNG_A_1'));
-  assert.ok(!studentHtml.includes('LÖSUNG_D_9'));
+  // Official GoGermany A4 worksheet markers: flag SVG, branding, red banner, 3-col student row, wordBank on 3 sheets only, blank-line spans, page breaks
+  assert.ok(studentHtml.includes('<svg class="gg-flag"'));
+  assert.ok(studentHtml.includes('GoGermany'));
+  assert.ok(studentHtml.includes('Dozent-Studio · Deutsch als Fremdsprache (gogermany.eu)'));
+  assert.ok(studentHtml.includes('Blatt 1 von 4:'));
+  assert.ok(studentHtml.includes('Blatt 4 von 4:'));
+  assert.ok(studentHtml.includes('Aufgaben 01 – 25'));
+  assert.ok(studentHtml.includes('Aufgaben 76 – 100'));
+  assert.ok(studentHtml.includes('Kurs / Gruppe:'));
+  assert.ok(studentHtml.includes('dürfen (4×) · können (5×)'));
+  assert.equal((studentHtml.match(/class="gg-wordbank"/g) || []).length, 3);
+  assert.equal((studentHtml.match(/class="gg-a4-sheet/g) || []).length, 4);
+  assert.ok(studentHtml.includes('class="blank-line"'));
+  assert.ok(studentHtml.includes('Seite 1 von 4'));
+  assert.ok(studentHtml.includes('Seite 4 von 4'));
 
-  assert.ok(solutionHtml.includes('Lösungsschlüssel (01. – 36.)'));
-  assert.ok(solutionHtml.includes('D) Freies Ergänzen nach Kontext und Bedeutung.'));
-  assert.ok(solutionHtml.includes('LÖSUNG_A_1'));
-  assert.ok(solutionHtml.includes('LÖSUNG_B_1_1 / LÖSUNG_B_1_2'));
-  assert.ok(solutionHtml.includes('LÖSUNG_D_9'));
+  // Zero leaked answers in student mode
+  assert.ok(!studentHtml.includes('ANTW_1'));
+  assert.ok(!studentHtml.includes('ANTW_100'));
+  assert.ok(!studentHtml.includes('GoGermany Lösungsblatt'));
+
+  // Solutions mode contains all 100 answers grouped by sheet
+  assert.ok(solutionHtml.includes('GoGermany Lösungsblatt'));
+  assert.ok(solutionHtml.includes('Aufgaben 01 – 100'));
+  assert.ok(solutionHtml.includes('ANTW_1'));
+  assert.ok(solutionHtml.includes('ANTW_26_A / ANTW_26_B'));
+  assert.ok(solutionHtml.includes('ANTW_100'));
+
+  // Complete mode contains all 4 A4 student sheets + separate Lösungsblatt with page break
+  assert.equal((completeHtml.match(/class="gg-a4-sheet/g) || []).length, 4);
+  assert.ok(completeHtml.includes('class="gg-solutions-page with-break-before"'));
+  assert.ok(completeHtml.includes('GoGermany Lösungsblatt'));
+  assert.ok(completeHtml.includes('ANTW_100'));
 });
+
 
 
 

@@ -4,6 +4,7 @@ import {
   CheckCircle2,
   Eye,
   EyeOff,
+  PenLine,
   Presentation,
   Printer,
   RotateCcw,
@@ -17,9 +18,10 @@ import {
   countFillGaps,
   evaluateClassroomAnswer,
   formatExerciseNumber,
-  formatWorksheetHeader,
   groupDozentenExercisesIntoBlocks,
   parseHighlightedTokens,
+  resolveDozentenWorksheetSheets,
+  splitBlankSegments,
 } from '../../utils/dozentenStudioLogic';
 import { printDozentenLessonA4 } from '../../utils/dozentenStudioStorage';
 
@@ -54,6 +56,20 @@ function HighlightSpan({ text }: { text: string }) {
   );
 }
 
+function GermanFlagIcon() {
+  return (
+    <svg
+      viewBox="0 0 36 24"
+      className="h-5 w-7 shrink-0 rounded-[2px] border border-slate-200 shadow-2xs"
+      aria-hidden="true"
+    >
+      <rect width="36" height="8" y="0" fill="#111827" />
+      <rect width="36" height="8" y="8" fill="#DC2626" />
+      <rect width="36" height="8" y="16" fill="#FACC15" />
+    </svg>
+  );
+}
+
 export function DozentenLessonViewer({
   lesson,
   isSaved,
@@ -63,6 +79,10 @@ export function DozentenLessonViewer({
   onOpenPresentation,
 }: DozentenLessonViewerProps) {
   const [activeTab, setActiveTab] = useState<ViewerTab>('all');
+  const [includeSolutionsInPrint, setIncludeSolutionsInPrint] = useState<boolean>(
+    lesson.includeSolutions
+  );
+  const [interactiveMode, setInteractiveMode] = useState(false);
   const [answers, setAnswers] = useState<Record<number, string>>({});
   const [gapAnswers, setGapAnswers] = useState<Record<number, [string, string]>>({});
   const [tableAnswers, setTableAnswers] = useState<Record<number, Record<number, string>>>({});
@@ -148,6 +168,14 @@ export function DozentenLessonViewer({
   const checkedValues = Object.values(checkedMap).filter((v) => v !== null);
   const correctCount = checkedValues.filter((v) => v === true).length;
   const exerciseBlocks = groupDozentenExercisesIntoBlocks(lesson.exercises);
+  const worksheetSheets = resolveDozentenWorksheetSheets(lesson);
+  const totalWorksheetQuestions = worksheetSheets.reduce(
+    (sum, s) => sum + s.questions.length,
+    0
+  );
+  const hasLegacyTables =
+    !(lesson.sheets && lesson.sheets.length > 0) &&
+    exerciseBlocks.some((b) => Boolean(b.tableColumns && b.tableColumns.length >= 2));
 
   const showPart1 =
     lesson.includeLesson &&
@@ -155,22 +183,39 @@ export function DozentenLessonViewer({
     (activeTab === 'all' || activeTab === 'lesson');
   const showPart2 =
     lesson.includeExercises &&
-    lesson.exercises.length > 0 &&
+    (worksheetSheets.length > 0 || lesson.exercises.length > 0) &&
     (activeTab === 'all' || activeTab === 'exercises');
   const showPart3 =
     lesson.includeSolutions &&
-    lesson.exercises.length > 0 &&
-    (activeTab === 'all' || activeTab === 'solutions');
+    (worksheetSheets.length > 0 || lesson.exercises.length > 0) &&
+    (activeTab === 'solutions' ||
+      (includeSolutionsInPrint && (activeTab === 'all' || activeTab === 'exercises')));
+
+  const handlePrintA4 = () => {
+    const mode =
+      includeSolutionsInPrint && lesson.includeSolutions && worksheetSheets.length > 0
+        ? 'complete'
+        : 'student';
+    printDozentenLessonA4(lesson, mode);
+  };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       {/* Sticky Classroom Action & Export Bar */}
-      <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs space-y-3">
+      <div className="print:hidden rounded-xl border border-slate-200 bg-white p-4 shadow-xs space-y-3">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
           <div className="min-w-0">
             <div className="text-xs font-semibold text-slate-500">
               Niveau <strong className="text-[#0F1B33]">{lesson.level}</strong> ·{' '}
               {lesson.categoryLabel}
+              {worksheetSheets.length > 0 && (
+                <span>
+                  {' '}
+                  · {worksheetSheets.length}{' '}
+                  {worksheetSheets.length === 1 ? 'A4-Blatt' : 'A4-Blätter'} (
+                  {totalWorksheetQuestions} Aufgaben)
+                </span>
+              )}
               {lesson.supportLang !== 'de' && (
                 <span>
                   {' '}
@@ -200,12 +245,41 @@ export function DozentenLessonViewer({
             <button
               type="button"
               data-testid="dozenten-print-student-btn"
-              onClick={() => printDozentenLessonA4(lesson, 'student')}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-800 transition-colors hover:border-[#0F1B33] hover:bg-slate-50 whitespace-nowrap cursor-pointer"
+              onClick={handlePrintA4}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#C81E1E] px-3 py-2 text-xs font-bold text-white transition-colors hover:bg-[#A81818] whitespace-nowrap cursor-pointer"
             >
-              <Printer className="h-3.5 w-3.5 text-[#0F1B33]" aria-hidden="true" />
-              <span>🖨️ Schüler-Arbeitsblatt drucken (A4)</span>
+              <Printer className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>
+                🖨️ A4 drucken
+                {includeSolutionsInPrint && lesson.includeSolutions
+                  ? ' (inkl. Lösungen)'
+                  : ' (nur Schüler)'}
+              </span>
             </button>
+
+            {lesson.includeSolutions && lesson.exercises.length > 0 && (
+              <button
+                type="button"
+                data-testid="dozenten-toggle-solutions-sheet-btn"
+                onClick={() => setIncludeSolutionsInPrint((prev) => !prev)}
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-bold transition-colors whitespace-nowrap cursor-pointer ${
+                  includeSolutionsInPrint
+                    ? 'border-emerald-300 bg-emerald-50 text-emerald-900 hover:bg-emerald-100'
+                    : 'border-slate-300 bg-slate-50 text-slate-600 hover:bg-slate-100'
+                }`}
+              >
+                {includeSolutionsInPrint ? (
+                  <Eye className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
+                ) : (
+                  <EyeOff className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
+                )}
+                <span>
+                  {includeSolutionsInPrint
+                    ? 'Lösungsblatt mitdrucken: AN'
+                    : 'Lösungsblatt ausblenden: AUS'}
+                </span>
+              </button>
+            )}
 
             {lesson.exercises.length > 0 && (
               <button
@@ -215,7 +289,7 @@ export function DozentenLessonViewer({
                 className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-800 transition-colors hover:border-[#0F1B33] hover:bg-slate-50 whitespace-nowrap cursor-pointer"
               >
                 <Printer className="h-3.5 w-3.5 text-[#C81E1E]" aria-hidden="true" />
-                <span>🖨️ Lösungsblatt drucken (A4)</span>
+                <span>Nur Lösungsblatt</span>
               </button>
             )}
 
@@ -256,39 +330,105 @@ export function DozentenLessonViewer({
         )}
 
         {/* Section Tabs */}
-        <div className="flex flex-wrap items-center gap-1 border-t border-slate-100 pt-3">
-          {(
-            [
-              { id: 'all', label: 'Komplettansicht', show: true },
-              { id: 'lesson', label: 'Teil 1: Unterrichts-Lektion', show: lesson.includeLesson && Boolean(lesson.lessonPart) },
-              {
-                id: 'exercises',
-                label: `Teil 2: Übungen (${lesson.exercises.length})`,
-                show: lesson.includeExercises && lesson.exercises.length > 0,
-              },
-              {
-                id: 'solutions',
-                label: 'Teil 3: Lösungsblatt',
-                show: lesson.includeSolutions && lesson.exercises.length > 0,
-              },
-            ] as const
-          )
-            .filter((tab) => tab.show)
-            .map((tab) => (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
+          <div className="flex flex-wrap items-center gap-1">
+            {(
+              [
+                { id: 'all', label: 'Komplettansicht', show: true },
+                {
+                  id: 'lesson',
+                  label: 'Teil 1: Unterrichts-Lektion',
+                  show: lesson.includeLesson && Boolean(lesson.lessonPart),
+                },
+                {
+                  id: 'exercises',
+                  label: `Teil 2: A4-Arbeitsblätter (${worksheetSheets.length})`,
+                  show: lesson.includeExercises && worksheetSheets.length > 0,
+                },
+                {
+                  id: 'solutions',
+                  label: 'Teil 3: Lösungsblatt',
+                  show: lesson.includeSolutions && worksheetSheets.length > 0,
+                },
+              ] as const
+            )
+              .filter((tab) => tab.show)
+              .map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
+                    activeTab === tab.id
+                      ? 'bg-[#0F1B33] text-white'
+                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+          </div>
+
+          {showPart2 && !hasLegacyTables && (
+            <div className="flex flex-wrap items-center gap-1.5">
               <button
-                key={tab.id}
                 type="button"
-                onClick={() => setActiveTab(tab.id)}
-                className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
-                  activeTab === tab.id
-                    ? 'bg-[#0F1B33] text-white'
-                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                data-testid="dozenten-toggle-interactive-btn"
+                onClick={() => setInteractiveMode((v) => !v)}
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-bold transition-colors cursor-pointer ${
+                  interactiveMode
+                    ? 'border-[#0F1B33] bg-[#0F1B33] text-white'
+                    : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
                 }`}
               >
-                {tab.label}
+                <PenLine className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{interactiveMode ? 'Interaktiv: AN' : 'Interaktiv ausfüllen'}</span>
               </button>
-            ))}
+
+              {interactiveMode && (
+                <>
+                  <button
+                    type="button"
+                    data-testid="dozenten-check-answers-btn"
+                    onClick={handleCheckAll}
+                    className="inline-flex items-center gap-1 rounded-lg bg-emerald-700 px-2.5 py-1 text-xs font-bold text-white hover:bg-emerald-800 cursor-pointer"
+                  >
+                    <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Prüfen</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleResetExercises}
+                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Reset</span>
+                  </button>
+                </>
+              )}
+
+              <button
+                type="button"
+                data-testid="dozenten-toggle-all-solutions-btn"
+                onClick={handleToggleAllSolutions}
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
+              >
+                {showAllSolutions ? (
+                  <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
+                ) : (
+                  <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                )}
+                <span>{showAllSolutions ? 'Lösungen zu' : 'Alle Lösungen'}</span>
+              </button>
+            </div>
+          )}
         </div>
+
+        {interactiveMode && checkedValues.length > 0 && (
+          <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-800 tabular-nums">
+            Ergebnis: {correctCount} / {checkedValues.length} geprüfte Antworten richtig
+          </div>
+        )}
       </div>
 
       {/* READABLE RAW TEXT FALLBACK (if Gemini returned readable non-JSON prose) */}
@@ -667,75 +807,227 @@ export function DozentenLessonViewer({
         </section>
       )}
 
-      {/* TEIL 2: ARBEITSBLATT IM MEIN-DEUTSCHBUCH.DE-FORMAT (A / B / C · 01.–30.) */}
-      {showPart2 && (
+      {/* TEIL 2: OFFIZIELLE GOGERMANY A4-ARBEITSBLÄTTER (JE 25 AUFGABEN PRO A4-SEITE) */}
+      {showPart2 && !hasLegacyTables && (
+        <section
+          data-testid="dozenten-part2-exercises"
+          className="space-y-6 select-text"
+        >
+          {worksheetSheets.map((sheet) => (
+            <article
+              key={`a4-sheet-${sheet.sheetNumber}`}
+              data-testid={`dozenten-a4-sheet-${sheet.sheetNumber}`}
+              className="gg-a4-sheet mx-auto max-w-[210mm] rounded-lg border border-slate-200 bg-white px-5 py-6 shadow-sm sm:px-9 sm:py-8 print:border-0 print:p-0 print:shadow-none break-after-page"
+            >
+              {/* Offizielle GoGermany Kopfzeile */}
+              <header className="flex flex-wrap items-end justify-between gap-3 border-b-2 border-slate-900 pb-3">
+                <div className="flex items-center gap-2.5">
+                  <GermanFlagIcon />
+                  <div>
+                    <div className="text-lg sm:text-xl font-extrabold leading-none tracking-tight text-slate-900">
+                      GoGermany
+                    </div>
+                    <div className="mt-1 text-[11px] font-medium text-slate-600">
+                      Dozent-Studio · Deutsch als Fremdsprache (gogermany.eu)
+                    </div>
+                  </div>
+                </div>
+                <div className="text-right text-xs leading-snug text-slate-800">
+                  <div>
+                    <span className="font-bold text-slate-900">Niveau:</span>{' '}
+                    <span className="font-extrabold text-[#0F1B33]">{lesson.level}</span>
+                  </div>
+                  <div>
+                    <span className="font-bold text-slate-900">
+                      Blatt {sheet.sheetNumber} von {sheet.totalSheets}:
+                    </span>{' '}
+                    <span>{sheet.subtopic || lesson.topic}</span>
+                  </div>
+                </div>
+              </header>
+
+              {/* Übungs-Banner */}
+              <div
+                data-testid={`dozenten-sheet-banner-${sheet.sheetNumber}`}
+                className="mt-4 flex flex-wrap items-center justify-between gap-2 border-l-4 border-red-600 bg-slate-100 px-4 py-2.5 text-sm font-bold text-slate-900"
+              >
+                <span>{sheet.title}</span>
+                <span className="shrink-0 text-xs sm:text-sm font-extrabold text-[#0F1B33] tabular-nums">
+                  {sheet.rangeLabel}
+                </span>
+              </div>
+
+              {/* Schüler-Zeile: 3 gleich große Felder mit Linie darunter */}
+              <div className="mt-4 grid grid-cols-1 gap-4 text-xs font-semibold text-slate-700 sm:grid-cols-3">
+                <div className="flex items-end gap-2">
+                  <span className="shrink-0">Name:</span>
+                  <span className="flex-1 border-b border-slate-500 pb-2" />
+                </div>
+                <div className="flex items-end gap-2">
+                  <span className="shrink-0">Kurs / Gruppe:</span>
+                  <span className="flex-1 border-b border-slate-500 pb-2" />
+                </div>
+                <div className="flex items-end gap-2">
+                  <span className="shrink-0">Datum:</span>
+                  <span className="flex-1 border-b border-slate-500 pb-2" />
+                </div>
+              </div>
+
+              {/* Arbeitsanweisung (exakt 1 gemeinsame Anweisung pro Blatt, kursiv) */}
+              <p
+                data-testid={`dozenten-sheet-instruction-${sheet.sheetNumber}`}
+                className="mt-4 text-sm italic text-slate-700"
+              >
+                {sheet.instruction}
+              </p>
+
+              {/* Wortkasten (nur wenn wordBank.length > 0) */}
+              {sheet.wordBank.length > 0 && (
+                <div
+                  data-testid={`dozenten-word-bank-${sheet.sheetNumber}`}
+                  className="mt-3 rounded border border-slate-300 bg-slate-50 px-4 py-2.5 text-xs sm:text-sm font-semibold text-slate-900 leading-relaxed"
+                >
+                  <span className="mr-2 font-extrabold uppercase tracking-wide text-red-700">
+                    Wortkasten:
+                  </span>
+                  <span>{sheet.wordBank.join(' · ')}</span>
+                </div>
+              )}
+
+              {/* 25 Aufgaben (kompakt, damit alle 25 sauber auf EINE A4-Seite passen) */}
+              <ol className="mt-4 space-y-1.5 text-[13px] sm:text-sm leading-snug text-slate-900">
+                {sheet.questions.map((q) => {
+                  const qNum = Number.parseInt(q.num, 10) || 1;
+                  const segments = splitBlankSegments(q.text);
+                  const gapCount = Math.max(0, segments.length - 1);
+                  const isRevealed = Boolean(revealedMap[qNum]);
+                  const checkState = checkedMap[qNum];
+
+                  return (
+                    <li
+                      key={`${sheet.sheetNumber}-${q.num}`}
+                      className="rounded px-1 py-0.5 transition-colors hover:bg-slate-50/80 print:hover:bg-transparent"
+                    >
+                      <div className="flex items-baseline justify-between gap-2">
+                        <div className="flex items-baseline gap-2.5 min-w-0 flex-1">
+                          <span className="w-7 shrink-0 font-bold text-[#0F1B33] tabular-nums">
+                            {q.num}.
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            {segments.map((seg, sIdx) => (
+                              <Fragment key={sIdx}>
+                                <HighlightSpan text={seg} />
+                                {sIdx < gapCount && (
+                                  <>
+                                    {interactiveMode ? (
+                                      <>
+                                        <input
+                                          type="text"
+                                          aria-label={`Aufgabe ${q.num} – Lücke ${sIdx + 1}`}
+                                          value={
+                                            gapCount >= 2
+                                              ? gapAnswers[qNum]?.[sIdx as 0 | 1] || ''
+                                              : answers[qNum] || ''
+                                          }
+                                          onChange={(e) => {
+                                            if (gapCount >= 2 && (sIdx === 0 || sIdx === 1)) {
+                                              handleDoubleGapChange(qNum, sIdx, e.target.value);
+                                            } else {
+                                              setAnswers((prev) => ({
+                                                ...prev,
+                                                [qNum]: e.target.value,
+                                              }));
+                                              setCheckedMap((prev) => ({
+                                                ...prev,
+                                                [qNum]: null,
+                                              }));
+                                            }
+                                          }}
+                                          className="print:hidden mx-1 inline-block w-32 border-b-2 border-[#0F1B33] bg-slate-50 px-1.5 py-0.5 text-xs font-semibold text-[#0F1B33] focus:bg-amber-50 focus:outline-none"
+                                        />
+                                        <span className="hidden print:inline-block min-w-[130px] border-b border-slate-800 mx-1 align-baseline" />
+                                      </>
+                                    ) : (
+                                      <span
+                                        aria-label="Schreiblinie"
+                                        className="border-b border-slate-800 inline-block min-w-[130px] mx-1 align-baseline"
+                                      >
+                                        &nbsp;
+                                      </span>
+                                    )}
+                                  </>
+                                )}
+                              </Fragment>
+                            ))}
+
+                            {interactiveMode && checkState === true && (
+                              <CheckCircle2
+                                className="ml-1.5 inline h-3.5 w-3.5 text-emerald-600 print:hidden"
+                                aria-label="Richtig"
+                              />
+                            )}
+                            {interactiveMode && checkState === false && (
+                              <XCircle
+                                className="ml-1.5 inline h-3.5 w-3.5 text-rose-600 print:hidden"
+                                aria-label="Falsch"
+                              />
+                            )}
+                          </div>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setRevealedMap((prev) => ({
+                              ...prev,
+                              [qNum]: !prev[qNum],
+                            }))
+                          }
+                          aria-label={`Lösung für Aufgabe ${q.num} umschalten`}
+                          className="print:hidden shrink-0 rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-[#0F1B33] cursor-pointer"
+                        >
+                          {isRevealed ? (
+                            <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
+                          ) : (
+                            <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                          )}
+                        </button>
+                      </div>
+
+                      {isRevealed && (
+                        <div className="print:hidden mt-1 ml-9 rounded border border-emerald-200 bg-emerald-50/90 px-2.5 py-1 text-xs text-emerald-950">
+                          <span className="font-bold">Lösung {q.num}:</span> {q.answer}
+                          {q.explanation && (
+                            <span className="ml-1.5 text-emerald-800">({q.explanation})</span>
+                          )}
+                        </div>
+                      )}
+                    </li>
+                  );
+                })}
+              </ol>
+
+              {/* Offizielle GoGermany Fußzeile */}
+              <footer className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-300 pt-2.5 text-[11px] text-slate-500">
+                <span>
+                  GoGermany · Dozent-Studio (gogermany.eu) – {lesson.topic} {lesson.level} Blatt{' '}
+                  {sheet.sheetNumber}
+                </span>
+                <span className="font-semibold tabular-nums">
+                  Seite {sheet.sheetNumber} von {sheet.totalSheets}
+                </span>
+              </footer>
+            </article>
+          ))}
+        </section>
+      )}
+
+      {/* LEGACY TABELLEN-ARBEITSBLATT FALLBACK (nur für ältere gespeicherte Tabellen-Übungen) */}
+      {showPart2 && hasLegacyTables && (
         <section
           data-testid="dozenten-part2-exercises"
           className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xs space-y-5 select-text"
         >
-          {/* Kopfzeile exakt im mein-deutschbuch.de-Format */}
-          <div className="space-y-3 border-b border-slate-200 pb-4">
-            <div
-              data-testid="dozenten-worksheet-header"
-              className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[#0F1B33] px-4 py-2.5 text-white"
-            >
-              <span className="text-sm sm:text-base font-extrabold tracking-tight">
-                {formatWorksheetHeader(lesson.level, lesson.topic, 1)}
-              </span>
-              <span className="text-xs font-semibold text-amber-300 tabular-nums">
-                Aufgaben 01. – {formatExerciseNumber(lesson.exercises.length)}.
-              </span>
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <div className="text-xs font-bold uppercase tracking-wider text-[#C81E1E]">
-                  Teil 2 · Interaktives Arbeitsblatt ({lesson.exercises.length} Aufgaben)
-                </div>
-                {checkedValues.length > 0 && (
-                  <div className="mt-1 text-xs font-bold text-emerald-700 tabular-nums">
-                    Ergebnis: {correctCount} / {checkedValues.length} geprüfte Antworten richtig
-                  </div>
-                )}
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  data-testid="dozenten-check-answers-btn"
-                  onClick={handleCheckAll}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F1B33] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#192B4D] cursor-pointer"
-                >
-                  <CheckCircle2 className="h-3.5 w-3.5 text-[#FBBF24]" aria-hidden="true" />
-                  <span>Antworten prüfen</span>
-                </button>
-
-                <button
-                  type="button"
-                  data-testid="dozenten-toggle-all-solutions-btn"
-                  onClick={handleToggleAllSolutions}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
-                >
-                  {showAllSolutions ? (
-                    <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
-                  ) : (
-                    <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                  )}
-                  <span>{showAllSolutions ? 'Alle Lösungen ausblenden' : 'Alle Lösungen zeigen'}</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleResetExercises}
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
-                >
-                  <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Zurücksetzen</span>
-                </button>
-              </div>
-            </div>
-          </div>
-
           <div className="space-y-6">
             {exerciseBlocks.map((block) => {
               const firstNum = block.items[0]?.number ?? 1;
@@ -749,372 +1041,107 @@ export function DozentenLessonViewer({
                   data-testid={`dozenten-exercise-block-${block.blockNumber}`}
                   className="space-y-3"
                 >
-                  {/* SINGLE shared block heading & instruction — never repeated before individual items */}
-                  <div className="rounded-xl border-l-4 border-[#0F1B33] bg-slate-100/90 px-4 py-3">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <h3 className="text-sm sm:text-base font-extrabold text-[#0F1B33]">
-                        {block.blockTitle}
-                      </h3>
-                      <span className="text-xs font-semibold text-slate-500 tabular-nums">
-                        {formatExerciseNumber(firstNum)}. – {formatExerciseNumber(lastNum)}. ({block.items.length} Aufgaben)
+                  <div className="border-l-4 border-red-600 bg-slate-100 px-4 py-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2 font-bold text-slate-900">
+                      <span>{block.blockTitle}</span>
+                      <span className="text-xs font-extrabold text-[#0F1B33] tabular-nums">
+                        Aufgaben {formatExerciseNumber(firstNum)} – {formatExerciseNumber(lastNum)}
                       </span>
                     </div>
-                    <p
-                      data-testid={`dozenten-block-instruction-${block.blockNumber}`}
-                      className="mt-1 text-xs sm:text-sm font-semibold text-slate-700"
-                    >
+                    <p className="mt-1 text-xs sm:text-sm italic text-slate-700">
                       {block.instruction}
                     </p>
                   </div>
 
-                  {/* Alphabetischer Wortkasten (Teil A) */}
                   {block.wordBank && block.wordBank.length > 0 && (
-                    <div
-                      data-testid="dozenten-word-bank"
-                      className="rounded-xl border-2 border-[#0F1B33]/80 bg-slate-50 px-4 py-3 text-sm font-semibold text-[#0F1B33] leading-relaxed"
-                    >
-                      <span className="mr-2 text-xs font-extrabold uppercase tracking-wider text-[#C81E1E]">
-                        Wortkasten:
-                      </span>
-                      <span>{block.wordBank.join(', ')}</span>
+                    <div className="rounded border border-slate-300 bg-slate-50 px-4 py-2.5 text-sm font-semibold text-slate-900">
+                      <span className="mr-2 font-extrabold uppercase text-red-700">Wortkasten:</span>
+                      <span>{block.wordBank.join(' · ')}</span>
                     </div>
                   )}
 
-                  {/* Tabellen-Übung (Teil B & Teil C) mit ausgefüllter Bsp.-Zeile */}
                   {isTableBlock && block.tableColumns ? (
-                    <div className="overflow-x-auto rounded-xl border border-slate-300 bg-white">
-                      <table
-                        data-testid={`dozenten-worksheet-table-${block.blockNumber}`}
-                        className="w-full min-w-[680px] border-collapse text-left text-xs sm:text-sm"
-                      >
+                    <div className="overflow-x-auto rounded-lg border border-slate-300 bg-white">
+                      <table className="w-full min-w-[640px] border-collapse text-left text-xs sm:text-sm">
                         <thead>
                           <tr className="bg-[#0F1B33] text-white">
-                            <th className="w-14 border-r border-white/15 px-2.5 py-2.5 font-bold">
-                              Nr.
-                            </th>
+                            <th className="w-14 border-r border-white/15 px-2.5 py-2 font-bold">Nr.</th>
                             {block.tableColumns.map((col, cIdx) => (
-                              <th
-                                key={cIdx}
-                                className="border-r border-white/15 px-3 py-2.5 font-bold last:border-r-0"
-                              >
+                              <th key={cIdx} className="border-r border-white/15 px-3 py-2 font-bold last:border-r-0">
                                 {col}
                               </th>
                             ))}
-                            <th className="w-20 px-2.5 py-2.5 text-right font-bold">Lösung</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-200">
                           {block.exampleRow && block.exampleRow.length > 0 && (
-                            <tr
-                              data-testid={`dozenten-table-example-row-${block.blockNumber}`}
-                              className="bg-amber-50/95 font-semibold text-[#0F1B33]"
-                            >
-                              <td className="border-r border-amber-200 px-2.5 py-2.5 font-extrabold text-[#C81E1E]">
-                                Bsp.
-                              </td>
+                            <tr className="bg-amber-50/95 font-semibold text-[#0F1B33]">
+                              <td className="border-r border-amber-200 px-2.5 py-2 font-extrabold text-red-700">Bsp.</td>
                               {block.tableColumns.map((_, cIdx) => (
-                                <td
-                                  key={cIdx}
-                                  className="border-r border-amber-200 px-3 py-2.5 last:border-r-0"
-                                >
+                                <td key={cIdx} className="border-r border-amber-200 px-3 py-2 last:border-r-0">
                                   <HighlightSpan text={block.exampleRow?.[cIdx] || '—'} />
                                 </td>
                               ))}
-                              <td className="px-2.5 py-2.5 text-right text-[11px] font-bold uppercase tracking-wide text-amber-800">
-                                Muster
-                              </td>
                             </tr>
                           )}
-
                           {block.items.map((ex, rIdx) => {
                             const numLabel = formatExerciseNumber(ex.number);
                             const rowInputs = tableAnswers[ex.number] || {};
-                            const checkState = checkedMap[ex.number];
-                            const isRevealed = Boolean(revealedMap[ex.number]);
                             return (
-                              <Fragment key={`item-${ex.number}`}>
-                                <tr
-                                  className={rIdx % 2 === 1 ? 'bg-slate-50/50' : 'bg-white'}
-                                >
-                                  <td className="border-r border-slate-200 px-2.5 py-2.5 align-top font-extrabold text-[#0F1B33] tabular-nums">
-                                    <div className="flex items-center gap-1">
-                                      <span>{numLabel}.</span>
-                                      {checkState === true && (
-                                        <CheckCircle2
-                                          className="h-3.5 w-3.5 shrink-0 text-emerald-600"
-                                          aria-label="Richtig"
-                                        />
-                                      )}
-                                      {checkState === false && (
-                                        <XCircle
-                                          className="h-3.5 w-3.5 shrink-0 text-rose-600"
-                                          aria-label="Falsch"
-                                        />
-                                      )}
-                                    </div>
-                                  </td>
-                                  <td className="border-r border-slate-200 px-3 py-2.5 align-top font-medium text-slate-900">
-                                    <HighlightSpan text={ex.prompt} />
-                                    {ex.hint && (
-                                      <div className="mt-0.5 text-[11px] text-slate-500">
-                                        ({ex.hint})
-                                      </div>
-                                    )}
-                                  </td>
-                                  {tableAnswerCols.map((colLabel, colIdx) => (
-                                    <td
-                                      key={colIdx}
-                                      className="border-r border-slate-200 px-2 py-2 align-top"
-                                    >
-                                      <input
-                                        type="text"
-                                        aria-label={`Aufgabe ${numLabel} – ${colLabel}`}
-                                        value={rowInputs[colIdx] || ''}
-                                        onChange={(e) =>
-                                          handleTableCellChange(
-                                            ex.number,
-                                            colIdx,
-                                            e.target.value,
-                                            tableAnswerCols.length
-                                          )
-                                        }
-                                        placeholder="................"
-                                        className="w-full min-w-[90px] rounded-md border border-slate-300 bg-white px-2 py-1.5 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0F1B33] focus:outline-none"
-                                      />
-                                    </td>
-                                  ))}
-                                  <td className="px-2.5 py-2.5 align-top text-right">
-                                    <button
-                                      type="button"
-                                      onClick={() =>
-                                        setRevealedMap((prev) => ({
-                                          ...prev,
-                                          [ex.number]: !prev[ex.number],
-                                        }))
+                              <tr key={ex.number} className={rIdx % 2 === 1 ? 'bg-slate-50/50' : 'bg-white'}>
+                                <td className="border-r border-slate-200 px-2.5 py-2 font-bold text-[#0F1B33] tabular-nums">
+                                  {numLabel}.
+                                </td>
+                                <td className="border-r border-slate-200 px-3 py-2 text-slate-900">
+                                  <HighlightSpan text={ex.prompt} />
+                                </td>
+                                {tableAnswerCols.map((colLabel, colIdx) => (
+                                  <td key={colIdx} className="border-r border-slate-200 px-2 py-1.5 last:border-r-0">
+                                    <input
+                                      type="text"
+                                      aria-label={`Aufgabe ${numLabel} – ${colLabel}`}
+                                      value={rowInputs[colIdx] || ''}
+                                      onChange={(e) =>
+                                        handleTableCellChange(
+                                          ex.number,
+                                          colIdx,
+                                          e.target.value,
+                                          tableAnswerCols.length
+                                        )
                                       }
-                                      className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F1B33] hover:underline cursor-pointer"
-                                    >
-                                      {isRevealed ? (
-                                        <>
-                                          <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
-                                          <span className="hidden sm:inline">Zu</span>
-                                        </>
-                                      ) : (
-                                        <>
-                                          <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                                          <span className="hidden sm:inline">Lösung</span>
-                                        </>
-                                      )}
-                                    </button>
+                                      placeholder="................"
+                                      className="w-full min-w-[90px] rounded border border-slate-300 bg-white px-2 py-1 text-xs text-slate-900 focus:border-[#0F1B33] focus:outline-none"
+                                    />
                                   </td>
-                                </tr>
-
-                                {isRevealed && (
-                                  <tr
-                                    className="bg-emerald-50/90 text-xs sm:text-sm text-emerald-950"
-                                  >
-                                    <td className="border-r border-emerald-200 px-2.5 py-2 font-bold text-emerald-700">
-                                      ✓
-                                    </td>
-                                    {ex.answerColumns &&
-                                    ex.answerColumns.length === tableAnswerCols.length ? (
-                                      <>
-                                        <td className="border-r border-emerald-200 px-3 py-2 text-xs text-emerald-900">
-                                          <div className="font-bold">{ex.answer}</div>
-                                          {ex.explanation && (
-                                            <div className="mt-0.5 text-[11px] text-emerald-800">
-                                              {ex.explanation}
-                                            </div>
-                                          )}
-                                        </td>
-                                        {ex.answerColumns.map((cellVal, cIdx) => (
-                                          <td
-                                            key={cIdx}
-                                            className="border-r border-emerald-200 px-3 py-2 font-bold text-emerald-900"
-                                          >
-                                            {cellVal}
-                                          </td>
-                                        ))}
-                                        <td className="px-2.5 py-2" />
-                                      </>
-                                    ) : (
-                                      <td
-                                        colSpan={tableAnswerCols.length + 2}
-                                        className="px-3 py-2"
-                                      >
-                                        <span className="font-bold text-emerald-900">
-                                          Lösung: {ex.answer}
-                                        </span>
-                                        {ex.explanation && (
-                                          <span className="ml-2 text-xs text-emerald-800">
-                                            ({ex.explanation})
-                                          </span>
-                                        )}
-                                      </td>
-                                    )}
-                                  </tr>
-                                )}
-                              </Fragment>
+                                ))}
+                              </tr>
                             );
                           })}
                         </tbody>
                       </table>
                     </div>
                   ) : (
-                    /* Standard / Teil A Liste mit durchgehender Nummerierung 01.–10. */
-                    <div className="space-y-2.5">
-                      {block.items.map((ex) => {
-                        const numLabel = formatExerciseNumber(ex.number);
-                        const userVal = answers[ex.number] || '';
-                        const checkState = checkedMap[ex.number];
-                        const isRevealed = Boolean(revealedMap[ex.number]);
-                        return (
-                          <div
-                            key={ex.number}
-                            className="rounded-xl border border-slate-200 bg-slate-50/40 p-3.5 sm:p-4 space-y-2"
-                          >
-                            <div className="flex items-start justify-between gap-3">
-                              <div className="text-sm sm:text-base font-medium text-slate-900 leading-snug">
-                                <span className="mr-2 font-extrabold text-[#0F1B33] tabular-nums">
-                                  {numLabel}.
-                                </span>
-                                <HighlightSpan text={ex.prompt} />
-                              </div>
-
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setRevealedMap((prev) => ({
-                                    ...prev,
-                                    [ex.number]: !prev[ex.number],
-                                  }))
-                                }
-                                className="shrink-0 inline-flex items-center gap-1 text-xs font-semibold text-[#0F1B33] hover:underline cursor-pointer"
-                              >
-                                {isRevealed ? (
-                                  <>
-                                    <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
-                                    <span className="hidden sm:inline">Verbergen</span>
-                                  </>
-                                ) : (
-                                  <>
-                                    <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                                    <span className="hidden sm:inline">Lösung</span>
-                                  </>
+                    <ol className="space-y-1.5 text-sm text-slate-900">
+                      {block.items.map((ex) => (
+                        <li key={ex.number} className="flex items-baseline gap-2.5">
+                          <span className="w-7 shrink-0 font-bold text-[#0F1B33] tabular-nums">
+                            {formatExerciseNumber(ex.number)}.
+                          </span>
+                          <span>
+                            {splitBlankSegments(ex.prompt).map((seg, sIdx, arr) => (
+                              <Fragment key={sIdx}>
+                                <HighlightSpan text={seg} />
+                                {sIdx < arr.length - 1 && (
+                                  <span className="border-b border-slate-800 inline-block min-w-[130px] mx-1 align-baseline">
+                                    &nbsp;
+                                  </span>
                                 )}
-                              </button>
-                            </div>
-
-                            {ex.hint && (
-                              <div className="pl-6 text-xs text-slate-500">Hinweis: {ex.hint}</div>
-                            )}
-
-                            {/* Interactive Input */}
-                            <div className="pl-0 sm:pl-6">
-                              {ex.options && ex.options.length > 0 ? (
-                                <div className="grid grid-cols-1 gap-2 pt-1 sm:grid-cols-2">
-                                  {ex.options.map((opt, oIdx) => {
-                                    const selected = userVal === opt;
-                                    return (
-                                      <button
-                                        key={oIdx}
-                                        type="button"
-                                        onClick={() => {
-                                          setAnswers((prev) => ({ ...prev, [ex.number]: opt }));
-                                          setCheckedMap((prev) => ({ ...prev, [ex.number]: null }));
-                                        }}
-                                        className={`rounded-lg border px-3 py-2 text-left text-xs sm:text-sm font-medium transition-colors cursor-pointer ${
-                                          selected
-                                            ? 'border-[#0F1B33] bg-[#0F1B33] text-white'
-                                            : 'border-slate-300 bg-white text-slate-800 hover:border-slate-400'
-                                        }`}
-                                      >
-                                        <span className="mr-1.5 font-bold opacity-75">
-                                          {String.fromCharCode(65 + oIdx)})
-                                        </span>
-                                        {opt}
-                                      </button>
-                                    );
-                                  })}
-                                </div>
-                              ) : ex.type === 'schreib-sprech' ? (
-                                <textarea
-                                  rows={2}
-                                  value={userVal}
-                                  onChange={(e) => {
-                                    setAnswers((prev) => ({ ...prev, [ex.number]: e.target.value }));
-                                    setCheckedMap((prev) => ({ ...prev, [ex.number]: null }));
-                                  }}
-                                  placeholder="Antwort im Unterricht eingeben oder besprechen..."
-                                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#0F1B33] focus:outline-none"
-                                />
-                              ) : countFillGaps(ex.prompt) >= 2 ||
-                                block.layout === 'lueckentext-double-gap' ? (
-                                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                                  <input
-                                    type="text"
-                                    aria-label={`Aufgabe ${numLabel} – Lücke 1`}
-                                    value={gapAnswers[ex.number]?.[0] || ''}
-                                    onChange={(e) =>
-                                      handleDoubleGapChange(ex.number, 0, e.target.value)
-                                    }
-                                    placeholder="Lücke 1 (Pos. 2 / Modalverb)..."
-                                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#0F1B33] focus:outline-none"
-                                  />
-                                  <input
-                                    type="text"
-                                    aria-label={`Aufgabe ${numLabel} – Lücke 2`}
-                                    value={gapAnswers[ex.number]?.[1] || ''}
-                                    onChange={(e) =>
-                                      handleDoubleGapChange(ex.number, 1, e.target.value)
-                                    }
-                                    placeholder="Lücke 2 (Satzende / Vollverb)..."
-                                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#0F1B33] focus:outline-none"
-                                  />
-                                </div>
-                              ) : (
-                                <input
-                                  type="text"
-                                  value={userVal}
-                                  onChange={(e) => {
-                                    setAnswers((prev) => ({ ...prev, [ex.number]: e.target.value }));
-                                    setCheckedMap((prev) => ({ ...prev, [ex.number]: null }));
-                                  }}
-                                  placeholder="Antwort eintippen..."
-                                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#0F1B33] focus:outline-none"
-                                />
-                              )}
-
-                              {/* Immediate Feedback */}
-                              {checkState === true && (
-                                <div className="mt-1.5 flex items-center gap-1.5 text-xs font-bold text-emerald-700">
-                                  <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                                  <span>Richtig!</span>
-                                </div>
-                              )}
-                              {checkState === false && (
-                                <div className="mt-1.5 flex items-center gap-1.5 text-xs font-bold text-rose-700">
-                                  <XCircle className="h-4 w-4" aria-hidden="true" />
-                                  <span>Noch nicht ganz richtig — prüfe die Lösung.</span>
-                                </div>
-                              )}
-
-                              {/* Per-item Solution */}
-                              {isRevealed && (
-                                <div className="mt-2 rounded-lg border border-emerald-200 bg-emerald-50/80 px-3 py-2 text-xs sm:text-sm">
-                                  <div className="font-bold text-emerald-900">Lösung: {ex.answer}</div>
-                                  {ex.explanation && (
-                                    <div className="mt-0.5 text-xs text-emerald-800">
-                                      {ex.explanation}
-                                    </div>
-                                  )}
-                                </div>
-                              )}
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
+                              </Fragment>
+                            ))}
+                          </span>
+                        </li>
+                      ))}
+                    </ol>
                   )}
                 </div>
               );
@@ -1123,58 +1150,80 @@ export function DozentenLessonViewer({
         </section>
       )}
 
-      {/* TEIL 3: SEPARATER KOMPAKTER LÖSUNGSSCHLÜSSEL (01. – 30.) */}
-      {showPart3 && (
+      {/* TEIL 3: SEPARATES KOMPAKTES GOGERMANY LÖSUNGSBLATT (01 – 100) */}
+      {showPart3 && worksheetSheets.length > 0 && (
         <section
           data-testid="dozenten-part3-solutions"
-          className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xs space-y-5 select-text"
+          className="gg-a4-solutions-sheet mx-auto max-w-[210mm] rounded-lg border border-slate-200 bg-white px-5 py-6 shadow-sm sm:px-9 sm:py-8 print:border-0 print:p-0 print:shadow-none break-before-page select-text"
         >
-          <hr className="border-t-2 border-dashed border-slate-300" />
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
-            <div>
-              <div className="text-xs font-bold uppercase tracking-wider text-[#0F1B33]">
-                Lösungsschlüssel (01. – {formatExerciseNumber(lesson.exercises.length)}.)
+          {/* Offizielle GoGermany Kopfzeile für Lösungsblatt */}
+          <header className="flex flex-wrap items-end justify-between gap-3 border-b-2 border-slate-900 pb-3">
+            <div className="flex items-center gap-2.5">
+              <GermanFlagIcon />
+              <div>
+                <div className="text-lg sm:text-xl font-extrabold leading-none tracking-tight text-slate-900">
+                  GoGermany · Lösungsblatt
+                </div>
+                <div className="mt-1 text-[11px] font-medium text-slate-600">
+                  Dozent-Studio · Deutsch als Fremdsprache (gogermany.eu)
+                </div>
               </div>
-              <p className="text-xs text-slate-500">
-                Durchgehend nummeriert nach Blöcken A–D (wird beim Schüler-Arbeitsblatt ausgeblendet).
-              </p>
             </div>
-            <button
-              type="button"
-              onClick={() => printDozentenLessonA4(lesson, 'solutions')}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-800 hover:border-[#0F1B33] cursor-pointer"
-            >
-              <Printer className="h-3.5 w-3.5 text-[#C81E1E]" aria-hidden="true" />
-              <span>Lösungsblatt drucken (A4)</span>
-            </button>
+            <div className="text-right text-xs leading-snug text-slate-800">
+              <div>
+                <span className="font-bold text-slate-900">Niveau:</span>{' '}
+                <span className="font-extrabold text-[#0F1B33]">{lesson.level}</span>
+              </div>
+              <div>
+                <span className="font-bold text-slate-900">Thema:</span>{' '}
+                <span>{lesson.topic}</span>
+              </div>
+            </div>
+          </header>
+
+          {/* Lösungs-Banner */}
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-l-4 border-red-600 bg-slate-100 px-4 py-2.5 text-sm font-bold text-slate-900">
+            <span>Kompakter Lösungsschlüssel (für Dozenten)</span>
+            <span className="text-xs sm:text-sm font-extrabold text-[#0F1B33] tabular-nums">
+              Aufgaben 01 – {formatExerciseNumber(totalWorksheetQuestions)}
+            </span>
           </div>
 
-          <div className="space-y-5">
-            {exerciseBlocks.map((block) => (
-              <div key={`sol-block-${block.blockNumber}`} className="space-y-2">
-                <h3 className="rounded-md border-l-3 border-[#C81E1E] bg-slate-50 px-3 py-1.5 text-xs sm:text-sm font-extrabold text-[#0F1B33]">
-                  {block.blockTitle}
-                </h3>
-                <div className="divide-y divide-slate-100">
-                  {block.items.map((ex) => (
-                    <div key={ex.number} className="py-2 text-sm">
-                      <div className="flex flex-wrap items-baseline gap-2">
-                        <span className="font-extrabold text-[#0F1B33] tabular-nums">
-                          {formatExerciseNumber(ex.number)}.
-                        </span>
-                        <span className="font-bold text-emerald-800">{ex.answer}</span>
-                      </div>
-                      {ex.explanation && (
-                        <div className="mt-0.5 pl-7 text-xs text-slate-600">
-                          {ex.explanation}
-                        </div>
-                      )}
+          <div className="mt-4 space-y-5">
+            {worksheetSheets.map((sheet) => (
+              <div key={`sol-sheet-${sheet.sheetNumber}`} className="space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-1 text-xs sm:text-sm font-extrabold text-[#0F1B33]">
+                  <span>
+                    Blatt {sheet.sheetNumber}: {sheet.title}
+                  </span>
+                  <span className="text-xs font-bold text-slate-500 tabular-nums">
+                    {sheet.rangeLabel}
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 sm:grid-cols-4 md:grid-cols-5">
+                  {sheet.questions.map((q) => (
+                    <div
+                      key={`sol-${sheet.sheetNumber}-${q.num}`}
+                      className="rounded border border-slate-200/80 bg-slate-50/70 px-2.5 py-1.5 text-xs leading-snug"
+                    >
+                      <span className="mr-1 font-extrabold text-[#0F1B33] tabular-nums">
+                        {q.num}.
+                      </span>
+                      <span className="font-bold text-emerald-900">{q.answer}</span>
                     </div>
                   ))}
                 </div>
               </div>
             ))}
           </div>
+
+          {/* Fußzeile Lösungsblatt */}
+          <footer className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-slate-300 pt-2.5 text-[11px] text-slate-500">
+            <span>
+              GoGermany · Dozent-Studio (gogermany.eu) – Lösungsblatt {lesson.topic} {lesson.level}
+            </span>
+            <span className="font-semibold">Lösungsblatt (vertraulich für Dozenten)</span>
+          </footer>
         </section>
       )}
     </div>

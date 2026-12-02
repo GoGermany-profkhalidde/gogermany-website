@@ -3,6 +3,7 @@ import type {
   DozentenExerciseCount,
   DozentenExerciseType,
   DozentenLevel,
+  DozentenSheetCount,
   DozentenTopicGroup,
   DozentenTopicItem,
 } from '../types/dozentenStudio';
@@ -16,13 +17,23 @@ export const DOZENTEN_LEVELS: readonly DozentenLevel[] = [
   'C2',
 ] as const;
 
+export const DOZENTEN_SHEET_COUNTS: ReadonlyArray<{
+  sheets: DozentenSheetCount;
+  tasks: DozentenExerciseCount;
+  label: string;
+  rangeLabel: string;
+}> = [
+  { sheets: 1, tasks: 25, label: '1 Blatt', rangeLabel: '01 – 25' },
+  { sheets: 2, tasks: 50, label: '2 Blätter', rangeLabel: '01 – 50' },
+  { sheets: 3, tasks: 75, label: '3 Blätter', rangeLabel: '01 – 75' },
+  { sheets: 4, tasks: 100, label: '4 Blätter', rangeLabel: '01 – 100' },
+];
+
 export const DOZENTEN_EXERCISE_COUNTS: readonly DozentenExerciseCount[] = [
-  15,
-  30,
-  36,
-  45,
-  60,
-  65,
+  25,
+  50,
+  75,
+  100,
 ] as const;
 
 export const DOZENTEN_EXERCISE_TYPE_META: ReadonlyArray<{

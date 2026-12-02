@@ -8,10 +8,13 @@ import type {
   DozentenExerciseType,
   DozentenLessonPart,
   DozentenLevel,
+  DozentenSheetCount,
   DozentenSpecialCase,
   DozentenStudioLesson,
   DozentenSupportLang,
   DozentenTopicGroup,
+  DozentenWorksheetQuestion,
+  DozentenWorksheetSheet,
 } from '../types/dozentenStudio';
 import {
   DOZENTEN_EXERCISE_COUNTS,
@@ -20,7 +23,7 @@ import {
 } from '../data/dozentenStudioCatalog';
 
 const VALID_LEVELS = new Set<string>(DOZENTEN_LEVELS);
-const VALID_COUNTS = new Set<number>([10, 20, 36, 50, ...DOZENTEN_EXERCISE_COUNTS]);
+const VALID_COUNTS = new Set<number>([10, 15, 20, 25, 30, 36, 45, 50, 60, 65, 75, 100, ...DOZENTEN_EXERCISE_COUNTS]);
 const VALID_EXERCISE_TYPES = new Set<string>(
   DOZENTEN_EXERCISE_TYPE_META.map((item) => item.id)
 );
@@ -55,7 +58,25 @@ export function normalizeDozentenSupportLang(raw: unknown): DozentenSupportLang 
 
 export function normalizeDozentenExerciseCount(raw: unknown): DozentenExerciseCount {
   const n = Number(raw);
-  return VALID_COUNTS.has(n) ? (n as DozentenExerciseCount) : 15;
+  return VALID_COUNTS.has(n) ? (n as DozentenExerciseCount) : 25;
+}
+
+export function normalizeDozentenSheetCount(
+  raw: unknown,
+  exerciseCountFallback?: unknown
+): DozentenSheetCount {
+  const n = Math.floor(Number(raw));
+  if (n === 1 || n === 2 || n === 3 || n === 4) {
+    return n;
+  }
+  const ex = Math.floor(Number(exerciseCountFallback));
+  if (Number.isFinite(ex) && ex > 0) {
+    if (ex <= 25) return 1;
+    if (ex <= 50) return 2;
+    if (ex <= 75) return 3;
+    return 4;
+  }
+  return 2;
 }
 
 export function normalizeDozentenExerciseTypes(raw: unknown): DozentenExerciseType[] {
@@ -92,6 +113,21 @@ export function formatWorksheetHeader(
 export function countFillGaps(prompt: string): number {
   const matches = String(prompt ?? '').match(/_{4,}/g);
   return matches ? matches.length : 0;
+}
+
+/**
+ * Normalizes any fill-in underscore run (4+ underscores) to exactly 14 underscores (`______________`).
+ */
+export function normalizeGapUnderscores(text: string): string {
+  return String(text ?? '').replace(/_{4,}/g, '______________');
+}
+
+/**
+ * Splits a sentence on fill-in underscore gaps (`_{4,}`) so UI and A4 print templates can render
+ * crisp writing lines between segments.
+ */
+export function splitBlankSegments(text: string): string[] {
+  return String(text ?? '').split(/_{4,}/g);
 }
 
 export function filterTopicGroups(
@@ -181,6 +217,21 @@ function renderHighlightedHtml(text: string): string {
         ? `<mark class="hl">${escapeHtmlStrict(seg.text)}</mark>`
         : escapeHtmlStrict(seg.text)
     )
+    .join('');
+}
+
+function renderBlankLineHtml(text: string): string {
+  const segments = splitBlankSegments(text);
+  if (segments.length <= 1) {
+    return renderHighlightedHtml(text);
+  }
+  return segments
+    .map((seg, idx) => {
+      const escapedSeg = renderHighlightedHtml(seg);
+      return idx < segments.length - 1
+        ? `${escapedSeg}<span class="blank-line" aria-hidden="true"></span>`
+        : escapedSeg;
+    })
     .join('');
 }
 
@@ -644,7 +695,7 @@ export function sanitizeDozentenLesson(
           .filter((w) => w.length > 0)
       )
     )
-      .slice(0, 18)
+      .slice(0, 24)
       .sort((a, b) => a.localeCompare(b, 'de', { sensitivity: 'base' }));
     return cleaned.length > 0 ? cleaned : undefined;
   };
@@ -657,13 +708,115 @@ export function sanitizeDozentenLesson(
     return cleaned.some((c) => c.length > 0) ? cleaned : undefined;
   };
 
-  // Support BOTH grouped `exerciseBlocks` (preferred: 1 instruction per block) AND legacy flat `exercises`
+  const topSubtopic = safeStr(raw.subtopic, 140) || undefined;
+  const collectedSheets: DozentenWorksheetSheet[] = [];
   const collectedExercises: DozentenExerciseItem[] = [];
+
   if (fallbackMeta.includeExercises) {
-    const rawBlocks = Array.isArray(raw.exerciseBlocks) ? raw.exerciseBlocks : [];
-    if (rawBlocks.length > 0) {
+    // Priority 1: Official GoGermany A4 Sheets format (`raw.sheets`)
+    const rawSheets = Array.isArray(raw.sheets) ? raw.sheets : [];
+    if (rawSheets.length > 0) {
       let globalNumber = 1;
-      for (let bIdx = 0; bIdx < rawBlocks.length && collectedExercises.length < 75; bIdx += 1) {
+      const maxSheets = Math.min(rawSheets.length, 4);
+      for (let sIdx = 0; sIdx < maxSheets && collectedExercises.length < 100; sIdx += 1) {
+        const sObj = rawSheets[sIdx];
+        if (!sObj || typeof sObj !== 'object') continue;
+        const sheetRec = sObj as Record<string, unknown>;
+        const rawQuestions = Array.isArray(sheetRec.questions)
+          ? sheetRec.questions
+          : Array.isArray(sheetRec.items)
+            ? sheetRec.items
+            : [];
+        if (rawQuestions.length === 0) continue;
+
+        const sheetNumber = sIdx + 1;
+        const sheetSubtopic =
+          safeStr(sheetRec.subtopic, 120) ||
+          (sIdx === 0 ? topSubtopic : undefined) ||
+          `Übungsblatt ${sheetNumber}`;
+        const sheetTitle =
+          safeStr(sheetRec.title, 180) ||
+          `Übung ${sheetNumber}: ${fallbackMeta.topic} (${sheetSubtopic})`;
+        const sheetInstruction =
+          safeStr(sheetRec.instruction, 280) ||
+          'Ergänzen Sie die passenden Formen in den Lücken.';
+        const sheetWordBank = normalizeWordBank(sheetRec.wordBank) ?? [];
+        const startNum = globalNumber;
+
+        const sanitizedQuestions: DozentenWorksheetQuestion[] = [];
+        let itemInSheet = 1;
+        for (const rawQ of rawQuestions) {
+          if (collectedExercises.length >= 100 || sanitizedQuestions.length >= 25) break;
+          if (!rawQ || typeof rawQ !== 'object') continue;
+          const qObj = rawQ as Record<string, unknown>;
+          const rawText = safeStr(qObj.text ?? qObj.prompt, 560);
+          if (!rawText) continue;
+          const normalizedText = normalizeGapUnderscores(rawText);
+          const answerText = safeStr(qObj.answer, 460) || '—';
+          const explanationText = safeStr(qObj.explanation, 460) || '';
+          const numStr = formatExerciseNumber(globalNumber);
+
+          sanitizedQuestions.push({
+            num: numStr,
+            text: normalizedText,
+            answer: answerText,
+            ...(explanationText ? { explanation: explanationText } : {}),
+          });
+
+          const partMap: Array<'A' | 'B' | 'C' | 'D'> = ['A', 'B', 'C', 'D'];
+          collectedExercises.push({
+            number: globalNumber,
+            type: 'lueckentext',
+            typeLabel: getExerciseTypeLabel('lueckentext'),
+            instruction: sheetInstruction,
+            prompt: normalizedText,
+            answer: answerText,
+            explanation: explanationText,
+            blockNumber: sheetNumber,
+            blockPart: partMap[sIdx % 4],
+            blockLayout:
+              sheetWordBank.length > 0
+                ? 'wordbank'
+                : countFillGaps(normalizedText) >= 2
+                  ? 'lueckentext-double-gap'
+                  : 'lueckentext-context',
+            blockTitle: sheetTitle,
+            blockInstruction: sheetInstruction,
+            ...(itemInSheet === 1 && sheetWordBank.length > 0 ? { blockWordBank: sheetWordBank } : {}),
+            itemNumberInBlock: itemInSheet,
+          });
+
+          globalNumber += 1;
+          itemInSheet += 1;
+        }
+
+        if (sanitizedQuestions.length > 0) {
+          const endNum = globalNumber - 1;
+          const computedRange = `Aufgaben ${formatExerciseNumber(startNum)} – ${formatExerciseNumber(endNum)}`;
+          collectedSheets.push({
+            sheetNumber,
+            totalSheets: 0, // filled right after loop
+            subtopic: sheetSubtopic,
+            title: sheetTitle,
+            rangeLabel: safeStr(sheetRec.rangeLabel, 60) || computedRange,
+            instruction: sheetInstruction,
+            wordBank: sheetWordBank,
+            questions: sanitizedQuestions,
+          });
+        }
+      }
+
+      const finalTotalSheets = collectedSheets.length;
+      for (const sh of collectedSheets) {
+        sh.totalSheets = finalTotalSheets;
+      }
+    }
+
+    // Priority 2: Legacy/grouped `exerciseBlocks`
+    const rawBlocks = Array.isArray(raw.exerciseBlocks) ? raw.exerciseBlocks : [];
+    if (collectedExercises.length === 0 && rawBlocks.length > 0) {
+      let globalNumber = 1;
+      for (let bIdx = 0; bIdx < rawBlocks.length && collectedExercises.length < 100; bIdx += 1) {
         const block = rawBlocks[bIdx];
         if (!block || typeof block !== 'object') continue;
         const bObj = block as Record<string, unknown>;
@@ -697,7 +850,7 @@ export function sanitizeDozentenLesson(
 
         let itemInBlock = 1;
         for (const rawItem of blockItems) {
-          if (collectedExercises.length >= 75) break;
+          if (collectedExercises.length >= 100) break;
           if (!rawItem || typeof rawItem !== 'object') continue;
           const item = rawItem as Record<string, unknown>;
           const prompt = safeStr(item.prompt, 560);
@@ -744,9 +897,10 @@ export function sanitizeDozentenLesson(
       }
     }
 
+    // Priority 3: Legacy flat `exercises`
     if (collectedExercises.length === 0 && Array.isArray(raw.exercises)) {
       const flat = raw.exercises
-        .slice(0, 75)
+        .slice(0, 100)
         .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === 'object'))
         .map((item, idx) => {
           const rawType = typeof item.type === 'string' ? item.type.trim() : '';
@@ -814,6 +968,7 @@ export function sanitizeDozentenLesson(
     id,
     title,
     topic: fallbackMeta.topic.trim().slice(0, 220),
+    ...(topSubtopic ? { subtopic: topSubtopic } : {}),
     categoryLabel: fallbackMeta.categoryLabel.trim().slice(0, 120),
     level: fallbackMeta.level,
     supportLang: fallbackMeta.supportLang,
@@ -823,6 +978,7 @@ export function sanitizeDozentenLesson(
     exerciseCount: exercises.length || fallbackMeta.exerciseCount,
     exerciseTypes: fallbackMeta.exerciseTypes,
     lessonPart,
+    ...(collectedSheets.length > 0 ? { sheets: collectedSheets } : {}),
     exercises,
     ...(rawFallbackText ? { rawFallbackText } : {}),
     ...(fallbackNotice ? { fallbackNotice } : {}),
@@ -956,549 +1112,610 @@ export function evaluateClassroomAnswer(
 }
 
 /**
- * Generates clean, XSS-safe, A4-optimized print HTML for either:
- * - 'student': Schüler-Arbeitsblatt (with Name/Datum header, Teil 1 + Teil 2, STRICTLY WITHOUT solutions!)
- * - 'solutions': Separates Lösungsblatt für den Lehrer (numbered answers + brief justifications)
+ * Resolves a lesson's exercises into official GoGermany A4 worksheet sheets (1 to 4 sheets, up to 25 tasks each).
+ * - If `lesson.sheets` is already populated, normalizes sheet numbers, totals, and rangeLabels.
+ * - Otherwise converts legacy `exercises` / `exerciseBlocks` into clean sheets so every lesson renders
+ *   in the official GoGermany A4 layout.
+ */
+export function resolveDozentenWorksheetSheets(
+  lesson: DozentenStudioLesson
+): DozentenWorksheetSheet[] {
+  if (!lesson.includeExercises) return [];
+
+  if (Array.isArray(lesson.sheets) && lesson.sheets.length > 0) {
+    const total = lesson.sheets.length;
+    return lesson.sheets.map((sheet, idx) => {
+      const firstNum = sheet.questions[0]?.num || formatExerciseNumber(idx * 25 + 1);
+      const lastNum =
+        sheet.questions[sheet.questions.length - 1]?.num ||
+        formatExerciseNumber(idx * 25 + sheet.questions.length);
+      return {
+        ...sheet,
+        sheetNumber: idx + 1,
+        totalSheets: total,
+        subtopic: sheet.subtopic || lesson.subtopic || `Blatt ${idx + 1}`,
+        rangeLabel: sheet.rangeLabel || `Aufgaben ${firstNum} – ${lastNum}`,
+        wordBank: Array.isArray(sheet.wordBank) ? sheet.wordBank : [],
+      };
+    });
+  }
+
+  if (!lesson.exercises || lesson.exercises.length === 0) return [];
+
+  // Derive sheets from exercise blocks (or chunks of 25 if ungrouped)
+  const blocks = groupDozentenExercisesIntoBlocks(lesson.exercises);
+  const derived: DozentenWorksheetSheet[] = [];
+
+  for (const block of blocks) {
+    for (let offset = 0; offset < block.items.length; offset += 25) {
+      const slice = block.items.slice(offset, offset + 25);
+      if (slice.length === 0) continue;
+      const startNum = slice[0].number;
+      const endNum = slice[slice.length - 1].number;
+      const sheetNumber = derived.length + 1;
+      derived.push({
+        sheetNumber,
+        totalSheets: 0,
+        subtopic:
+          block.partLabel === 'A'
+            ? 'Grundlagen'
+            : block.partLabel === 'B'
+              ? 'Satzklammer (2 Lücken)'
+              : block.partLabel === 'C'
+                ? 'Vertiefung'
+                : block.partLabel === 'D'
+                  ? 'Kontext & Anwendung'
+                  : lesson.subtopic || `Übung ${sheetNumber}`,
+        title: block.blockTitle,
+        rangeLabel: `Aufgaben ${formatExerciseNumber(startNum)} – ${formatExerciseNumber(endNum)}`,
+        instruction: block.instruction,
+        wordBank: offset === 0 && block.wordBank ? block.wordBank : [],
+        questions: slice.map((ex) => ({
+          num: formatExerciseNumber(ex.number),
+          text: normalizeGapUnderscores(ex.prompt),
+          answer: ex.answer,
+          ...(ex.explanation ? { explanation: ex.explanation } : {}),
+        })),
+      });
+    }
+  }
+
+  const totalSheets = derived.length;
+  return derived.map((s, idx) => ({
+    ...s,
+    sheetNumber: idx + 1,
+    totalSheets,
+  }));
+}
+
+const GERMAN_FLAG_SVG = `<svg class="gg-flag" viewBox="0 0 36 24" width="28" height="19" aria-hidden="true"><rect width="36" height="8" y="0" fill="#111827"/><rect width="36" height="8" y="8" fill="#DC2626"/><rect width="36" height="8" y="16" fill="#FACC15"/></svg>`;
+
+/**
+ * Generates clean, XSS-safe, official GoGermany A4 print HTML for:
+ * - 'student': Official GoGermany A4 Schüler-Arbeitsblätter (1 page per 25-item sheet, STRICTLY WITHOUT solutions!)
+ * - 'solutions': Separates kompaktes GoGermany Lösungsblatt für den Lehrer (01–100 grouped by sheet)
+ * - 'complete': Schüler-Arbeitsblätter + separates Lösungsblatt mit Seitenumbruch (`break-before: page`)
  */
 export function buildDozentenA4PrintHtml(
   lesson: DozentenStudioLesson,
-  mode: 'student' | 'solutions'
+  mode: 'student' | 'solutions' | 'complete'
 ): string {
   const supportDir = lesson.supportLang === 'ar' ? 'rtl' : 'ltr';
-  const supportLabel =
-    lesson.supportLang === 'ar'
-      ? 'العربية'
-      : lesson.supportLang === 'fr'
-        ? 'Français'
-        : 'Deutsch';
+  const sheets = resolveDozentenWorksheetSheets(lesson);
+  const blocks = groupDozentenExercisesIntoBlocks(lesson.exercises);
+  const hasLegacyTables =
+    !(lesson.sheets && lesson.sheets.length > 0) &&
+    blocks.some((b) => Boolean(b.tableColumns && b.tableColumns.length >= 2));
 
   const css = `
-    @page { size: A4 portrait; margin: 16mm 15mm 16mm 15mm; }
-    * { box-sizing: border-box; }
-    body {
-      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
-      color: #0f172a;
-      background: #ffffff;
-      font-size: 10.5pt;
-      line-height: 1.5;
+    @page { size: A4 portrait; margin: 10mm 12mm 10mm 12mm; }
+    * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    html, body {
       margin: 0;
       padding: 0;
+      background: #ffffff;
+      color: #0f172a;
+      font-family: 'Plus Jakarta Sans', 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
     }
-    .sheet-header {
-      border-bottom: 2px solid #0f1b33;
-      padding-bottom: 10px;
-      margin-bottom: 14px;
+
+    /* Official GoGermany A4 Worksheet Page */
+    .gg-a4-sheet {
+      width: 100%;
+      min-height: 274mm;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: #ffffff;
+      page-break-after: always;
+      break-after: page;
+    }
+    .gg-a4-sheet.last-page {
+      page-break-after: auto;
+      break-after: auto;
+    }
+    .gg-lesson-page {
+      width: 100%;
+      background: #ffffff;
+      font-size: 9.8pt;
+      line-height: 1.46;
+      page-break-after: always;
+      break-after: page;
+    }
+    .gg-lesson-page.last-page {
+      page-break-after: auto;
+      break-after: auto;
+    }
+    .gg-solutions-page {
+      width: 100%;
+      background: #ffffff;
+      font-size: 9.4pt;
+      line-height: 1.38;
+    }
+    .gg-solutions-page.with-break-before {
+      page-break-before: always;
+      break-before: page;
+    }
+
+    /* Header (Kopfzeile) */
+    .gg-header {
       display: flex;
       justify-content: space-between;
       align-items: flex-end;
       gap: 12px;
+      border-bottom: 2px solid #0f172a;
+      padding-bottom: 6px;
+      margin-bottom: 8px;
     }
-    .brand {
-      font-size: 14pt;
+    .gg-brand-wrap {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+    .gg-flag {
+      display: block;
+      border-radius: 2px;
+      border: 0.5px solid #cbd5e1;
+      flex-shrink: 0;
+    }
+    .gg-brand-title {
+      font-size: 13.5pt;
       font-weight: 800;
-      color: #0f1b33;
+      color: #0f172a;
       letter-spacing: -0.02em;
+      line-height: 1.1;
     }
-    .brand span { color: #c81e1e; }
-    .brand-sub {
-      font-size: 8.5pt;
+    .gg-brand-sub {
+      font-size: 8pt;
       color: #475569;
       margin-top: 2px;
     }
-    .meta-right {
+    .gg-meta-right {
       text-align: right;
-      font-size: 9pt;
+      font-size: 8.6pt;
+      color: #1e293b;
+      line-height: 1.35;
+    }
+    .gg-meta-right strong {
+      color: #0f172a;
+      font-weight: 800;
+    }
+
+    /* Übungs-Banner */
+    .gg-banner {
+      background: #f1f5f9;
+      border-left: 4px solid #dc2626;
+      padding: 6px 11px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 9.6pt;
+      color: #0f172a;
+      margin-bottom: 8px;
+    }
+    .gg-banner-range {
+      white-space: nowrap;
+      font-size: 8.8pt;
+      color: #334155;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Schüler-Zeile */
+    .gg-student-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 7px;
+      font-size: 8.6pt;
       color: #334155;
     }
-    .level-tag {
-      display: inline-block;
-      font-weight: 800;
-      color: #0f1b33;
-      border: 1.5px solid #0f1b33;
-      padding: 2px 8px;
-      border-radius: 4px;
-      margin-bottom: 3px;
-    }
-    .student-fields {
-      display: grid;
-      grid-template-columns: 1.6fr 1fr 0.8fr;
-      gap: 12px;
-      margin-bottom: 14px;
-      padding: 8px 10px;
-      border: 1px solid #cbd5e1;
-      border-radius: 6px;
-      background: #f8fafc;
-      font-size: 9.5pt;
-    }
-    .student-fields .field {
-      border-bottom: 1px dotted #64748b;
+    .gg-student-field {
+      border-bottom: 1px solid #64748b;
       padding-bottom: 2px;
+      font-weight: 600;
     }
-    h1.doc-title {
-      font-size: 15pt;
+
+    /* Arbeitsanweisung */
+    .gg-instruction {
+      font-style: italic;
+      color: #334155;
+      font-size: 8.9pt;
+      margin: 0 0 7px 0;
+    }
+
+    /* Wortkasten */
+    .gg-wordbank {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      padding: 5px 10px;
+      margin-bottom: 8px;
+      font-size: 8.6pt;
+      font-weight: 600;
+      color: #0f172a;
+      line-height: 1.4;
+    }
+
+    /* 25 Aufgaben calibrated to fit cleanly onto ONE A4 page */
+    .gg-questions {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 3.5px;
+    }
+    .gg-question-row {
+      display: flex;
+      align-items: baseline;
+      gap: 7px;
+      font-size: 9.1pt;
+      line-height: 1.35;
+      color: #0f172a;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+    .gg-q-num {
       font-weight: 800;
       color: #0f1b33;
-      margin: 0 0 4px 0;
+      min-width: 22px;
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
     }
-    .doc-subtitle {
-      font-size: 9.5pt;
-      color: #475569;
-      margin: 0 0 14px 0;
+    .gg-q-text {
+      flex: 1;
     }
-    h2.section-title {
-      font-size: 11.5pt;
-      font-weight: 800;
-      color: #0f1b33;
-      border-bottom: 1px solid #cbd5e1;
-      padding-bottom: 4px;
-      margin: 16px 0 10px 0;
-      page-break-after: avoid;
-      break-after: avoid;
+    .blank-line {
+      display: inline-block;
+      min-width: 112px;
+      border-bottom: 1px solid #1e293b;
+      margin: 0 3px;
+      height: 0.95em;
+      vertical-align: baseline;
     }
-    .block {
+
+    /* Footer (Fußzeile) */
+    .gg-footer {
+      border-top: 1px solid #cbd5e1;
+      padding-top: 5px;
+      margin-top: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 7.8pt;
+      color: #64748b;
+    }
+
+    /* Compact Lösungsblatt */
+    .gg-sol-sheet-block {
       margin-bottom: 10px;
       page-break-inside: avoid;
       break-inside: avoid;
     }
-    .rule-card {
-      border: 1px solid #e2e8f0;
-      border-radius: 6px;
-      padding: 8px 10px;
-      margin-bottom: 8px;
-      page-break-inside: avoid;
-      break-inside: avoid;
-    }
-    .rule-title { font-weight: 700; color: #0f1b33; margin-bottom: 3px; }
-    .formula {
-      font-family: 'Courier New', monospace;
-      font-weight: 700;
+    .gg-sol-sheet-head {
       background: #f1f5f9;
-      padding: 4px 8px;
-      border-radius: 4px;
-      margin-top: 5px;
-      display: inline-block;
-      font-size: 9.5pt;
-    }
-    .hl {
-      background: #fef08a;
+      border-left: 4px solid #dc2626;
+      padding: 5px 10px;
+      display: flex;
+      justify-content: space-between;
+      font-weight: 700;
+      font-size: 9.2pt;
       color: #0f172a;
-      padding: 0 3px;
-      border-radius: 2px;
-      font-weight: 700;
+      margin-bottom: 6px;
     }
-    .support {
-      color: #334155;
-      font-size: 9.5pt;
-      margin-top: 3px;
+    .gg-sol-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 4px 10px;
+      font-size: 8.6pt;
     }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      margin: 8px 0 12px 0;
-      font-size: 9.5pt;
-      page-break-inside: avoid;
-      break-inside: avoid;
+    .gg-sol-grid.wide-answers {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-    th, td {
-      border: 1px solid #cbd5e1;
-      padding: 5px 7px;
-      text-align: left;
-      vertical-align: top;
+    .gg-sol-cell {
+      border-bottom: 1px solid #e2e8f0;
+      padding: 2.5px 2px;
+      display: flex;
+      gap: 4px;
+      align-items: baseline;
     }
-    th {
-      background: #0f1b33;
-      color: #ffffff;
-      font-weight: 700;
-    }
-    tr:nth-child(even) td { background: #f8fafc; }
-    .warn-box {
-      border: 1px solid #f59e0b;
-      background: #fffbeb;
-      border-radius: 6px;
-      padding: 8px 10px;
-      margin: 8px 0;
-      page-break-inside: avoid;
-      break-inside: avoid;
-    }
-    .warn-title { font-weight: 800; color: #92400e; margin-bottom: 4px; }
-    .detail-section {
-      border: 1px solid #cbd5e1;
-      border-radius: 6px;
-      padding: 9px 11px;
-      margin: 10px 0;
-      background: #ffffff;
-    }
-    .detail-heading {
-      font-size: 11pt;
+    .gg-sol-num {
       font-weight: 800;
       color: #0f1b33;
-      border-bottom: 1.5px solid #e2e8f0;
-      padding-bottom: 3px;
-      margin-bottom: 6px;
-      page-break-after: avoid;
-      break-after: avoid;
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
     }
-    .usage-block {
-      margin: 6px 0 8px 0;
-      page-break-inside: avoid;
-      break-inside: avoid;
-    }
-    .usage-title {
+    .gg-sol-ans {
       font-weight: 700;
-      color: #c81e1e;
-      font-size: 9.8pt;
-      margin-bottom: 3px;
+      color: #047857;
     }
-    .usage-examples {
-      margin: 2px 0 0 0;
-      padding-left: 16px;
-      font-size: 9.5pt;
+    .gg-sol-exp {
+      font-size: 7.8pt;
+      color: #475569;
+      margin-left: 4px;
     }
-    .usage-examples li { margin-bottom: 3px; }
-    .ctx-note { color: #475569; font-style: italic; font-size: 9pt; }
-    .special-box {
-      border: 1px solid #94a3b8;
-      border-left: 4px solid #0f1b33;
-      background: #f8fafc;
-      border-radius: 6px;
-      padding: 8px 10px;
-      margin: 10px 0;
-      page-break-inside: avoid;
-      break-inside: avoid;
-    }
-    .special-title { font-weight: 800; color: #0f1b33; margin-bottom: 3px; font-size: 10pt; }
-    .mistake-row { margin: 4px 0; font-size: 9.5pt; }
+
+    /* Teil 1 Grammatik-Lektion Styles */
+    h1.doc-title { font-size: 14pt; font-weight: 800; color: #0f1b33; margin: 0 0 3px 0; }
+    .doc-subtitle { font-size: 9pt; color: #475569; margin: 0 0 10px 0; }
+    h2.section-title { font-size: 11pt; font-weight: 800; color: #0f1b33; border-bottom: 1px solid #cbd5e1; padding-bottom: 3px; margin: 12px 0 8px 0; page-break-after: avoid; break-after: avoid; }
+    .block { margin-bottom: 8px; page-break-inside: avoid; break-inside: avoid; }
+    .rule-card { border: 1px solid #e2e8f0; border-radius: 5px; padding: 7px 9px; margin-bottom: 7px; page-break-inside: avoid; break-inside: avoid; }
+    .rule-title { font-weight: 700; color: #0f1b33; margin-bottom: 2px; }
+    .formula { font-family: 'Courier New', monospace; font-weight: 700; background: #f1f5f9; padding: 3px 7px; border-radius: 4px; margin-top: 4px; display: inline-block; font-size: 9pt; }
+    .hl { background: #fef08a; color: #0f172a; padding: 0 2px; border-radius: 2px; font-weight: 700; }
+    .support { color: #334155; font-size: 9pt; margin-top: 2px; }
+    table { width: 100%; border-collapse: collapse; margin: 6px 0 10px 0; font-size: 9pt; page-break-inside: avoid; break-inside: avoid; }
+    th, td { border: 1px solid #cbd5e1; padding: 4px 6px; text-align: left; vertical-align: top; }
+    th { background: #0f1b33; color: #ffffff; font-weight: 700; }
+    tr:nth-child(even) td { background: #f8fafc; }
+    .warn-box { border: 1px solid #f59e0b; background: #fffbeb; border-radius: 5px; padding: 7px 9px; margin: 7px 0; page-break-inside: avoid; break-inside: avoid; }
+    .warn-title { font-weight: 800; color: #92400e; margin-bottom: 3px; }
+    .detail-section { border: 1px solid #cbd5e1; border-radius: 5px; padding: 8px 10px; margin: 8px 0; background: #ffffff; }
+    .detail-heading { font-size: 10.2pt; font-weight: 800; color: #0f1b33; border-bottom: 1px solid #e2e8f0; padding-bottom: 2px; margin-bottom: 5px; page-break-after: avoid; break-after: avoid; }
+    .usage-block { margin: 5px 0 7px 0; page-break-inside: avoid; break-inside: avoid; }
+    .usage-title { font-weight: 700; color: #c81e1e; font-size: 9.4pt; margin-bottom: 2px; }
+    .usage-examples { margin: 2px 0 0 0; padding-left: 15px; font-size: 9pt; }
+    .usage-examples li { margin-bottom: 2px; }
+    .ctx-note { color: #475569; font-style: italic; font-size: 8.6pt; }
+    .special-box { border: 1px solid #94a3b8; border-left: 4px solid #0f1b33; background: #f8fafc; border-radius: 5px; padding: 7px 9px; margin: 8px 0; page-break-inside: avoid; break-inside: avoid; }
+    .special-title { font-weight: 800; color: #0f1b33; margin-bottom: 2px; font-size: 9.5pt; }
+    .mistake-row { margin: 3px 0; font-size: 9pt; }
     .wrong { color: #b91c1c; text-decoration: line-through; }
     .right { color: #047857; font-weight: 700; }
-    .examples-list {
-      margin: 6px 0;
-      padding-left: 18px;
-    }
-    .examples-list li {
-      margin-bottom: 5px;
-      page-break-inside: avoid;
-      break-inside: avoid;
-    }
-    .exercise-item {
-      border: 1px solid #e2e8f0;
-      border-radius: 6px;
-      padding: 8px 10px;
-      margin-bottom: 8px;
-      page-break-inside: avoid;
-      break-inside: avoid;
-    }
-    .exercise-head {
-      display: flex;
-      justify-content: space-between;
-      font-size: 8.5pt;
-      color: #475569;
-      margin-bottom: 3px;
-    }
-    .exercise-num { font-weight: 800; color: #0f1b33; font-size: 10pt; }
-    .exercise-prompt { margin: 4px 0; font-size: 10.5pt; }
-    .mc-options {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 4px 12px;
-      margin-top: 5px;
-      font-size: 9.5pt;
-    }
-    .write-line {
-      border-bottom: 1px solid #94a3b8;
-      height: 18px;
-      margin-top: 6px;
-    }
-    .worksheet-banner {
-      background: #0f1b33;
-      color: #ffffff;
-      padding: 6px 10px;
-      border-radius: 5px;
-      font-size: 10pt;
-      font-weight: 800;
-      margin: 14px 0 8px 0;
-      letter-spacing: 0.01em;
-      page-break-after: avoid;
-      break-after: avoid;
-    }
-    .word-bank {
-      border: 1.5px solid #0f1b33;
-      background: #f8fafc;
-      border-radius: 6px;
-      padding: 8px 12px;
-      margin: 6px 0 10px 0;
-      font-size: 10pt;
-      font-weight: 700;
-      color: #0f1b33;
-      line-height: 1.6;
-      page-break-inside: avoid;
-      break-inside: avoid;
-    }
-    .ws-table {
-      width: 100%;
-      border-collapse: collapse;
-      margin: 8px 0 12px 0;
-      font-size: 9pt;
-      page-break-inside: auto;
-    }
-    .ws-table tr {
-      page-break-inside: avoid;
-      break-inside: avoid;
-    }
-    .ws-table th {
-      background: #0f1b33;
-      color: #ffffff;
-      font-weight: 700;
-      padding: 5px 6px;
-    }
-    .ws-table td {
-      border: 1px solid #cbd5e1;
-      padding: 6px 6px;
-      vertical-align: middle;
-    }
-    .ws-table tr.bsp-row td {
-      background: #fef9c3 !important;
-      font-weight: 700;
-      color: #0f1b33;
-    }
-    .ws-dots {
-      color: #64748b;
-      letter-spacing: 1px;
-      font-family: 'Courier New', monospace;
-      font-size: 9pt;
-    }
-    .solution-item {
-      border-bottom: 1px solid #e2e8f0;
-      padding: 6px 0;
-      page-break-inside: avoid;
-      break-inside: avoid;
-    }
-    .solution-answer { font-weight: 800; color: #047857; }
-    .solution-reason { font-size: 9pt; color: #475569; margin-top: 2px; }
-    .sheet-footer {
-      margin-top: 18px;
-      padding-top: 6px;
-      border-top: 1px solid #cbd5e1;
-      font-size: 8.5pt;
-      color: #64748b;
-      display: flex;
-      justify-content: space-between;
-    }
+    .examples-list { margin: 5px 0; padding-left: 17px; }
+    .examples-list li { margin-bottom: 4px; page-break-inside: avoid; break-inside: avoid; }
+    .ws-table { width: 100%; border-collapse: collapse; margin: 6px 0 10px 0; font-size: 8.8pt; page-break-inside: auto; }
+    .ws-table tr { page-break-inside: avoid; break-inside: avoid; }
+    .ws-table tr.bsp-row td { background: #fef9c3 !important; font-weight: 700; color: #0f1b33; }
+    .ws-dots { color: #64748b; letter-spacing: 1px; font-family: 'Courier New', monospace; font-size: 8.6pt; }
   `;
 
-  const headerHtml = `
-    <div class="sheet-header">
-      <div>
-        <div class="brand">GO<span>GERMANY</span> · Deutsch lernen mit Prof. Khalid</div>
-        <div class="brand-sub">gogermany.eu · ${
-          mode === 'student'
-            ? 'Schüler-Arbeitsblatt (Unterrichtsmaterial)'
-            : 'Lösungsblatt (Nur für Dozenten)'
-        }</div>
+  const renderHeader = (rightLine1: string, rightLine2: string) => `
+    <header class="gg-header">
+      <div class="gg-brand-wrap">
+        ${GERMAN_FLAG_SVG}
+        <div>
+          <div class="gg-brand-title">GoGermany</div>
+          <div class="gg-brand-sub">Dozent-Studio · Deutsch als Fremdsprache (gogermany.eu)</div>
+        </div>
       </div>
-      <div class="meta-right">
-        <div class="level-tag">Niveau ${escapeHtmlStrict(lesson.level)}</div>
-        <div>${escapeHtmlStrict(lesson.categoryLabel)}${
-          lesson.supportLang !== 'de' ? ` · Hilfe: ${escapeHtmlStrict(supportLabel)}` : ''
-        }</div>
+      <div class="gg-meta-right">
+        <div>${rightLine1}</div>
+        <div>${rightLine2}</div>
       </div>
-    </div>
+    </header>
   `;
 
-  const studentFieldsHtml =
-    mode === 'student'
-      ? `
-      <div class="student-fields">
-        <div class="field"><strong>Name:</strong></div>
-        <div class="field"><strong>Datum:</strong></div>
-        <div class="field"><strong>Kurs / Punkte:</strong></div>
-      </div>
-    `
-      : '';
+  let pagesHtml = '';
+  const includeStudentPages = mode === 'student' || mode === 'complete';
+  const includeSolutionPage = mode === 'solutions' || mode === 'complete';
 
-  let bodyHtml = `
-    <h1 class="doc-title">${escapeHtmlStrict(lesson.title)}</h1>
-    <p class="doc-subtitle">Thema: ${escapeHtmlStrict(lesson.topic)}</p>
-  `;
+  // 1. Optional Teil 1 (Grammatik-Lektion)
+  if (includeStudentPages && lesson.includeLesson && lesson.lessonPart) {
+    const lp = lesson.lessonPart;
+    const isLast = !lesson.includeExercises && !includeSolutionPage;
+    let lessonBody = '';
+    lessonBody += renderHeader(
+      `<strong>Niveau:</strong> ${escapeHtmlStrict(lesson.level)}`,
+      `<strong>Grammatik-Lektion:</strong> ${escapeHtmlStrict(lesson.topic)}`
+    );
+    lessonBody += `<h1 class="doc-title">${escapeHtmlStrict(lesson.title)}</h1>`;
+    lessonBody += `<p class="doc-subtitle">Thema: ${escapeHtmlStrict(lesson.topic)}</p>`;
+    lessonBody += `<h2 class="section-title">Teil 1: Strukturierte Erklärung &amp; Regeln</h2>`;
 
-  if (mode === 'student') {
-    if (lesson.includeLesson && lesson.lessonPart) {
-      const lp = lesson.lessonPart;
-      bodyHtml += `<h2 class="section-title">Teil 1: Strukturierte Erklärung &amp; Regeln</h2>`;
-      if (lp.introDe) {
-        bodyHtml += `<div class="block"><p>${renderHighlightedHtml(lp.introDe)}</p>${
-          lp.introSupport
-            ? `<p class="support" dir="${supportDir}">${escapeHtmlStrict(lp.introSupport)}</p>`
-            : ''
-        }</div>`;
-      }
+    if (lp.introDe) {
+      lessonBody += `<div class="block"><p>${renderHighlightedHtml(lp.introDe)}</p>${
+        lp.introSupport
+          ? `<p class="support" dir="${supportDir}">${escapeHtmlStrict(lp.introSupport)}</p>`
+          : ''
+      }</div>`;
+    }
 
-      // 1. Satzbau-Tabelle & Formen-/Konjugationstabellen direkt am Anfang (mein-deutschbuch.de Stil)
-      for (const table of lp.tables) {
-        bodyHtml += `
-          <div class="block">
-            <div style="font-weight:700;margin-bottom:4px;">${escapeHtmlStrict(table.title)}</div>
-            <table>
-              <thead><tr>${table.headers.map((h) => `<th>${escapeHtmlStrict(h)}</th>`).join('')}</tr></thead>
-              <tbody>
-                ${table.rows
-                  .map(
-                    (row) =>
-                      `<tr>${row.map((cell) => `<td>${renderHighlightedHtml(cell)}</td>`).join('')}</tr>`
-                  )
-                  .join('')}
-              </tbody>
-            </table>
-          </div>
-        `;
-      }
+    for (const table of lp.tables) {
+      lessonBody += `
+        <div class="block">
+          <div style="font-weight:700;margin-bottom:4px;">${escapeHtmlStrict(table.title)}</div>
+          <table>
+            <thead><tr>${table.headers.map((h) => `<th>${escapeHtmlStrict(h)}</th>`).join('')}</tr></thead>
+            <tbody>
+              ${table.rows
+                .map(
+                  (row) =>
+                    `<tr>${row.map((cell) => `<td>${renderHighlightedHtml(cell)}</td>`).join('')}</tr>`
+                )
+                .join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
 
-      // 2. Detaillierte Einzelanalyse (jedes Unterthema / Verb einzeln mit Bedeutungen & >=3 Beispielsätzen)
-      if (lp.detailedSections && lp.detailedSections.length > 0) {
-        bodyHtml += `<h3 style="font-size:10.8pt;font-weight:800;color:#0f1b33;margin:12px 0 6px 0;page-break-after:avoid;break-after:avoid;">Detaillierte Einzelanalyse &amp; Bedeutungen</h3>`;
-        for (const sec of lp.detailedSections) {
-          bodyHtml += `<div class="detail-section">`;
-          bodyHtml += `<div class="detail-heading">${escapeHtmlStrict(sec.heading)}</div>`;
-          if (sec.summaryDe) {
-            bodyHtml += `<div style="margin-bottom:5px;font-size:9.5pt;">${renderHighlightedHtml(sec.summaryDe)}</div>`;
-          }
-          if (sec.summarySupport) {
-            bodyHtml += `<div class="support" dir="${supportDir}" style="margin-bottom:6px;">${escapeHtmlStrict(sec.summarySupport)}</div>`;
-          }
-          for (const usage of sec.usages) {
-            bodyHtml += `<div class="usage-block">`;
-            bodyHtml += `<div class="usage-title">▸ ${escapeHtmlStrict(usage.meaningTitle)}${
-              usage.meaningSupport
-                ? ` <span style="font-weight:500;color:#475569;" dir="${supportDir}">(${escapeHtmlStrict(usage.meaningSupport)})</span>`
-                : ''
-            }</div>`;
-            if (usage.examples.length > 0) {
-              bodyHtml += `<ul class="usage-examples">`;
-              for (const ex of usage.examples) {
-                bodyHtml += `<li>${renderHighlightedHtml(ex.sentence)}${
-                  ex.contextNote
-                    ? ` <span class="ctx-note">(${escapeHtmlStrict(ex.contextNote)})</span>`
-                    : ''
-                }${
-                  ex.translationSupport
-                    ? `<div class="support" dir="${supportDir}">${escapeHtmlStrict(ex.translationSupport)}</div>`
-                    : ''
-                }</li>`;
-              }
-              bodyHtml += `</ul>`;
+    if (lp.detailedSections && lp.detailedSections.length > 0) {
+      lessonBody += `<h3 style="font-size:10.4pt;font-weight:800;color:#0f1b33;margin:10px 0 5px 0;page-break-after:avoid;break-after:avoid;">Detaillierte Einzelanalyse &amp; Bedeutungen</h3>`;
+      for (const sec of lp.detailedSections) {
+        lessonBody += `<div class="detail-section">`;
+        lessonBody += `<div class="detail-heading">${escapeHtmlStrict(sec.heading)}</div>`;
+        if (sec.summaryDe) {
+          lessonBody += `<div style="margin-bottom:4px;font-size:9.2pt;">${renderHighlightedHtml(sec.summaryDe)}</div>`;
+        }
+        if (sec.summarySupport) {
+          lessonBody += `<div class="support" dir="${supportDir}" style="margin-bottom:5px;">${escapeHtmlStrict(sec.summarySupport)}</div>`;
+        }
+        for (const usage of sec.usages) {
+          lessonBody += `<div class="usage-block">`;
+          lessonBody += `<div class="usage-title">▸ ${escapeHtmlStrict(usage.meaningTitle)}${
+            usage.meaningSupport
+              ? ` <span style="font-weight:500;color:#475569;" dir="${supportDir}">(${escapeHtmlStrict(usage.meaningSupport)})</span>`
+              : ''
+          }</div>`;
+          if (usage.examples.length > 0) {
+            lessonBody += `<ul class="usage-examples">`;
+            for (const ex of usage.examples) {
+              lessonBody += `<li>${renderHighlightedHtml(ex.sentence)}${
+                ex.contextNote
+                  ? ` <span class="ctx-note">(${escapeHtmlStrict(ex.contextNote)})</span>`
+                  : ''
+              }${
+                ex.translationSupport
+                  ? `<div class="support" dir="${supportDir}">${escapeHtmlStrict(ex.translationSupport)}</div>`
+                  : ''
+              }</li>`;
             }
-            bodyHtml += `</div>`;
+            lessonBody += `</ul>`;
           }
-          bodyHtml += `</div>`;
+          lessonBody += `</div>`;
         }
+        lessonBody += `</div>`;
       }
+    }
 
-      // 3. Sonderfälle & Ausnahmen
-      if (lp.specialCases && lp.specialCases.length > 0) {
-        bodyHtml += `<h3 style="font-size:10.8pt;font-weight:800;color:#0f1b33;margin:12px 0 6px 0;page-break-after:avoid;break-after:avoid;">Sonderfälle &amp; Ausnahmen</h3>`;
-        for (const sc of lp.specialCases) {
-          bodyHtml += `
-            <div class="special-box">
-              <div class="special-title">${escapeHtmlStrict(sc.title)}</div>
-              <div>${renderHighlightedHtml(sc.explanationDe)}</div>
-              ${
-                sc.explanationSupport
-                  ? `<div class="support" dir="${supportDir}">${escapeHtmlStrict(sc.explanationSupport)}</div>`
-                  : ''
-              }
-              ${
-                sc.examples.length > 0
-                  ? `<ul class="usage-examples">${sc.examples
-                      .map((ex) => `<li>${renderHighlightedHtml(ex)}</li>`)
-                      .join('')}</ul>`
-                  : ''
-              }
-            </div>
-          `;
-        }
-      }
-
-      // 4. Schritt-für-Schritt-Regeln (ergänzend / kompakt)
-      if (lp.rules.length > 0) {
-        for (const rule of lp.rules) {
-          bodyHtml += `
-            <div class="rule-card">
-              <div class="rule-title">${rule.stepNumber}. ${escapeHtmlStrict(rule.title)}</div>
-              <div>${renderHighlightedHtml(rule.explanationDe)}</div>
-              ${
-                rule.explanationSupport
-                  ? `<div class="support" dir="${supportDir}">${escapeHtmlStrict(rule.explanationSupport)}</div>`
-                  : ''
-              }
-              ${rule.formula ? `<div class="formula">${escapeHtmlStrict(rule.formula)}</div>` : ''}
-              ${
-                rule.signalWords && rule.signalWords.length > 0
-                  ? `<div style="margin-top:4px;font-size:9pt;"><strong>Signalwörter / Endungen:</strong> ${rule.signalWords
-                      .map((w) => `<mark class="hl">${escapeHtmlStrict(w)}</mark>`)
-                      .join(' · ')}</div>`
-                  : ''
-              }
-            </div>
-          `;
-        }
-      }
-
-      if (lp.merksaetze.length > 0 || lp.typicalMistakes.length > 0) {
-        bodyHtml += `<div class="warn-box"><div class="warn-title">Achtung · Merksätze &amp; typische Fehler</div>`;
-        for (const m of lp.merksaetze) {
-          bodyHtml += `<div style="margin:3px 0;">• ${renderHighlightedHtml(m)}</div>`;
-        }
-        for (const err of lp.typicalMistakes) {
-          bodyHtml += `
-            <div class="mistake-row">
-              ✗ <span class="wrong">${escapeHtmlStrict(err.wrong)}</span>
-              &nbsp;→&nbsp;
-              ✓ <span class="right">${escapeHtmlStrict(err.correct)}</span>
-              ${err.tipDe ? ` — ${escapeHtmlStrict(err.tipDe)}` : ''}
-            </div>
-          `;
-        }
-        bodyHtml += `</div>`;
-      }
-
-      if (lp.examples.length > 0) {
-        bodyHtml += `<div class="block"><div style="font-weight:700;margin-bottom:4px;">Alltagsnahe Beispielsätze</div><ol class="examples-list">`;
-        for (const ex of lp.examples) {
-          bodyHtml += `<li>
-            <div>${renderHighlightedHtml(ex.german)}${
-              ex.grammarNote
-                ? ` <span style="font-size:8.5pt;color:#475569;">(${escapeHtmlStrict(ex.grammarNote)})</span>`
-                : ''
-            }</div>
+    if (lp.specialCases && lp.specialCases.length > 0) {
+      lessonBody += `<h3 style="font-size:10.4pt;font-weight:800;color:#0f1b33;margin:10px 0 5px 0;page-break-after:avoid;break-after:avoid;">Sonderfälle &amp; Ausnahmen</h3>`;
+      for (const sc of lp.specialCases) {
+        lessonBody += `
+          <div class="special-box">
+            <div class="special-title">${escapeHtmlStrict(sc.title)}</div>
+            <div>${renderHighlightedHtml(sc.explanationDe)}</div>
             ${
-              ex.translationSupport
-                ? `<div class="support" dir="${supportDir}">${escapeHtmlStrict(ex.translationSupport)}</div>`
+              sc.explanationSupport
+                ? `<div class="support" dir="${supportDir}">${escapeHtmlStrict(sc.explanationSupport)}</div>`
                 : ''
             }
-          </li>`;
-        }
-        bodyHtml += `</ol></div>`;
+            ${
+              sc.examples.length > 0
+                ? `<ul class="usage-examples">${sc.examples
+                    .map((ex) => `<li>${renderHighlightedHtml(ex)}</li>`)
+                    .join('')}</ul>`
+                : ''
+            }
+          </div>
+        `;
       }
     }
 
-    const blocks = groupDozentenExercisesIntoBlocks(lesson.exercises);
-    if (lesson.includeExercises && blocks.length > 0) {
-      const wsHeader = formatWorksheetHeader(lesson.level, lesson.topic, 1);
-      bodyHtml += `<div class="worksheet-banner">${escapeHtmlStrict(wsHeader)}</div>`;
-      for (const block of blocks) {
-        bodyHtml += `
-          <div style="margin:12px 0 6px 0;padding:7px 10px;background:#f1f5f9;border-left:4px solid #0f1b33;border-radius:4px;page-break-after:avoid;break-after:avoid;">
-            <div style="font-size:10.5pt;font-weight:800;color:#0f1b33;">${escapeHtmlStrict(block.blockTitle)}</div>
-            <div style="font-size:9.5pt;font-weight:600;color:#334155;margin-top:2px;">${escapeHtmlStrict(block.instruction)}</div>
+    if (lp.rules.length > 0) {
+      for (const rule of lp.rules) {
+        lessonBody += `
+          <div class="rule-card">
+            <div class="rule-title">${rule.stepNumber}. ${escapeHtmlStrict(rule.title)}</div>
+            <div>${renderHighlightedHtml(rule.explanationDe)}</div>
+            ${
+              rule.explanationSupport
+                ? `<div class="support" dir="${supportDir}">${escapeHtmlStrict(rule.explanationSupport)}</div>`
+                : ''
+            }
+            ${rule.formula ? `<div class="formula">${escapeHtmlStrict(rule.formula)}</div>` : ''}
+            ${
+              rule.signalWords && rule.signalWords.length > 0
+                ? `<div style="margin-top:4px;font-size:8.8pt;"><strong>Signalwörter / Endungen:</strong> ${rule.signalWords
+                    .map((w) => `<mark class="hl">${escapeHtmlStrict(w)}</mark>`)
+                    .join(' · ')}</div>`
+                : ''
+            }
           </div>
         `;
+      }
+    }
 
+    if (lp.merksaetze.length > 0 || lp.typicalMistakes.length > 0) {
+      lessonBody += `<div class="warn-box"><div class="warn-title">Achtung · Merksätze &amp; typische Fehler</div>`;
+      for (const m of lp.merksaetze) {
+        lessonBody += `<div style="margin:2px 0;">• ${renderHighlightedHtml(m)}</div>`;
+      }
+      for (const err of lp.typicalMistakes) {
+        lessonBody += `
+          <div class="mistake-row">
+            ✗ <span class="wrong">${escapeHtmlStrict(err.wrong)}</span>
+            &nbsp;→&nbsp;
+            ✓ <span class="right">${escapeHtmlStrict(err.correct)}</span>
+            ${err.tipDe ? ` — ${escapeHtmlStrict(err.tipDe)}` : ''}
+          </div>
+        `;
+      }
+      lessonBody += `</div>`;
+    }
+
+    if (lp.examples.length > 0) {
+      lessonBody += `<div class="block"><div style="font-weight:700;margin-bottom:3px;">Alltagsnahe Beispielsätze</div><ol class="examples-list">`;
+      for (const ex of lp.examples) {
+        lessonBody += `<li>
+          <div>${renderHighlightedHtml(ex.german)}${
+            ex.grammarNote
+              ? ` <span style="font-size:8.5pt;color:#475569;">(${escapeHtmlStrict(ex.grammarNote)})</span>`
+              : ''
+          }</div>
+          ${
+            ex.translationSupport
+              ? `<div class="support" dir="${supportDir}">${escapeHtmlStrict(ex.translationSupport)}</div>`
+              : ''
+          }
+        </li>`;
+      }
+      lessonBody += `</ol></div>`;
+    }
+
+    lessonBody += `
+      <footer class="gg-footer">
+        <span>GoGermany · Dozent-Studio (gogermany.eu) – ${escapeHtmlStrict(lesson.topic)} ${escapeHtmlStrict(lesson.level)}</span>
+        <span>Grammatik-Lektion</span>
+      </footer>
+    `;
+
+    pagesHtml += `<section class="gg-lesson-page${isLast ? ' last-page' : ''}">${lessonBody}</section>`;
+  }
+
+  // 2. Official GoGermany A4 Exercise Sheets (each sheet = 1 dedicated A4 page)
+  if (includeStudentPages && lesson.includeExercises) {
+    if (hasLegacyTables) {
+      // Legacy saved table-based worksheets preserved cleanly inside official GoGermany A4 frame
+      const isLast = !includeSolutionPage;
+      let legacyHtml = renderHeader(
+        `<strong>Niveau:</strong> ${escapeHtmlStrict(lesson.level)}`,
+        `<strong>${escapeHtmlStrict(formatWorksheetHeader(lesson.level, lesson.topic, 1))}</strong>`
+      );
+      legacyHtml += `
+        <div class="gg-student-row">
+          <div class="gg-student-field">Name:</div>
+          <div class="gg-student-field">Kurs / Gruppe:</div>
+          <div class="gg-student-field">Datum:</div>
+        </div>
+      `;
+      for (const block of blocks) {
+        legacyHtml += `
+          <div class="gg-banner">
+            <span>${escapeHtmlStrict(block.blockTitle)}</span>
+            <span class="gg-banner-range">Aufgaben ${formatExerciseNumber(block.items[0]?.number ?? 1)} – ${formatExerciseNumber(block.items[block.items.length - 1]?.number ?? 1)}</span>
+          </div>
+          <p class="gg-instruction">${escapeHtmlStrict(block.instruction)}</p>
+        `;
         if (block.wordBank && block.wordBank.length > 0) {
-          bodyHtml += `<div class="word-bank">${block.wordBank.map((w) => escapeHtmlStrict(w)).join(', ')}</div>`;
+          legacyHtml += `<div class="gg-wordbank">${block.wordBank.map((w) => escapeHtmlStrict(w)).join(' · ')}</div>`;
         }
-
         if (block.tableColumns && block.tableColumns.length >= 2) {
           const answerColCount = block.tableColumns.length - 1;
-          bodyHtml += `
+          legacyHtml += `
             <table class="ws-table">
               <thead>
                 <tr>
@@ -1518,130 +1735,185 @@ export function buildDozentenA4PrintHtml(
                     : ''
                 }
                 ${block.items
-                  .map((ex) => {
-                    const numStr = `${formatExerciseNumber(ex.number)}.`;
-                    return `<tr>
-                      <td><strong>${numStr}</strong></td>
+                  .map(
+                    (ex) => `<tr>
+                      <td><strong>${formatExerciseNumber(ex.number)}.</strong></td>
                       <td>${renderHighlightedHtml(ex.prompt)}</td>
                       ${Array.from({ length: answerColCount })
                         .map(() => `<td class="ws-dots">................</td>`)
                         .join('')}
-                    </tr>`;
-                  })
+                    </tr>`
+                  )
                   .join('')}
               </tbody>
             </table>
           `;
         } else {
-          for (const ex of block.items) {
-            const numStr = `${formatExerciseNumber(ex.number)}.`;
-            const needsWriteLines =
-              !ex.options &&
-              (ex.type === 'satzbau' ||
-                ex.type === 'fehlerkorrektur' ||
-                ex.type === 'umformung' ||
-                ex.type === 'schreib-sprech');
-            bodyHtml += `
-              <div class="exercise-item">
-                <div class="exercise-prompt">
-                  <strong style="color:#0f1b33;margin-right:6px;">${numStr}</strong>${renderHighlightedHtml(ex.prompt)}
-                </div>
-                ${
-                  ex.hint
-                    ? `<div style="font-size:8.5pt;color:#475569;margin-left:24px;">Hinweis: ${escapeHtmlStrict(ex.hint)}</div>`
-                    : ''
-                }
-                ${
-                  ex.options && ex.options.length > 0
-                    ? `<div class="mc-options" style="margin-left:24px;">${ex.options
-                        .map(
-                          (opt, idx) =>
-                            `<div>☐ ${String.fromCharCode(65 + idx)}) ${escapeHtmlStrict(opt)}</div>`
-                        )
-                        .join('')}</div>`
-                    : ''
-                }
-                ${
-                  needsWriteLines
-                    ? `<div class="write-line" style="margin-left:24px;"></div>${ex.type === 'schreib-sprech' ? '<div class="write-line" style="margin-left:24px;"></div>' : ''}`
-                    : ''
-                }
-              </div>
-            `;
-          }
+          legacyHtml += `<ol class="gg-questions">${block.items
+            .map(
+              (ex) => `<li class="gg-question-row">
+                <span class="gg-q-num">${formatExerciseNumber(ex.number)}.</span>
+                <span class="gg-q-text">${renderBlankLineHtml(ex.prompt)}</span>
+              </li>`
+            )
+            .join('')}</ol>`;
         }
       }
-    }
-    if (
-      lesson.rawFallbackText &&
-      (!lesson.lessonPart ||
-        (lesson.lessonPart.rules.length === 0 &&
-          lesson.lessonPart.tables.length === 0 &&
-          !(lesson.lessonPart.detailedSections && lesson.lessonPart.detailedSections.length > 0))) &&
-      lesson.exercises.length === 0
-    ) {
-      bodyHtml += `
-        <h2 class="section-title">Generierter Unterrichtstext</h2>
-        <div style="white-space:pre-wrap;line-height:1.6;font-size:10pt;border:1px solid #cbd5e1;border-radius:6px;padding:10px 12px;background:#ffffff;">${escapeHtmlStrict(lesson.rawFallbackText)}</div>
+      legacyHtml += `
+        <footer class="gg-footer">
+          <span>GoGermany · Dozent-Studio (gogermany.eu) – ${escapeHtmlStrict(lesson.topic)} ${escapeHtmlStrict(lesson.level)} Blatt 1</span>
+          <span>Seite 1 von 1</span>
+        </footer>
       `;
-    }
-  } else {
-    const blocks = groupDozentenExercisesIntoBlocks(lesson.exercises);
-    const totalPadded = formatExerciseNumber(lesson.exercises.length || 1);
-    const wsHeader = formatWorksheetHeader(lesson.level, lesson.topic, 1);
-    bodyHtml += `<hr style="border:0;border-top:2px solid #0f1b33;margin:6px 0 10px 0;" />`;
-    bodyHtml += `<div class="worksheet-banner">${escapeHtmlStrict(wsHeader)} · Lösungsschlüssel</div>`;
-    bodyHtml += `<h2 class="section-title">Lösungsschlüssel (01. – ${totalPadded}.)</h2>`;
-    if (blocks.length === 0) {
-      bodyHtml += `<p>Für diese Lektion wurden keine Übungsaufgaben erzeugt.</p>`;
-    } else {
-      for (const block of blocks) {
-        bodyHtml += `
-          <div style="margin:10px 0 4px 0;padding:4px 8px;background:#f8fafc;border-left:3px solid #c81e1e;font-size:10pt;font-weight:800;color:#0f1b33;page-break-after:avoid;break-after:avoid;">
-            ${escapeHtmlStrict(block.blockTitle)}
-          </div>
+      pagesHtml += `<section class="gg-a4-sheet${isLast ? ' last-page' : ''}">${legacyHtml}</section>`;
+    } else if (sheets.length > 0) {
+      sheets.forEach((sheet, idx) => {
+        const isLast = idx === sheets.length - 1 && !includeSolutionPage;
+        const subtopicLabel = sheet.subtopic || lesson.subtopic || lesson.topic;
+        const headerHtml = renderHeader(
+          `<strong>Niveau:</strong> ${escapeHtmlStrict(lesson.level)}`,
+          `<strong>Blatt ${sheet.sheetNumber} von ${sheet.totalSheets}:</strong> ${escapeHtmlStrict(subtopicLabel)}`
+        );
+
+        const wordBankHtml =
+          sheet.wordBank.length > 0
+            ? `<div class="gg-wordbank">${sheet.wordBank.map((w) => escapeHtmlStrict(w)).join(' · ')}</div>`
+            : '';
+
+        const questionsHtml = sheet.questions
+          .map(
+            (q) => `<li class="gg-question-row">
+              <span class="gg-q-num">${escapeHtmlStrict(q.num)}.</span>
+              <span class="gg-q-text">${renderBlankLineHtml(q.text)}</span>
+            </li>`
+          )
+          .join('');
+
+        const footerHtml = `
+          <footer class="gg-footer">
+            <span>GoGermany · Dozent-Studio (gogermany.eu) – ${escapeHtmlStrict(lesson.topic)} ${escapeHtmlStrict(lesson.level)} Blatt ${sheet.sheetNumber}</span>
+            <span>Seite ${sheet.sheetNumber} von ${sheet.totalSheets}</span>
+          </footer>
         `;
-        for (const ex of block.items) {
-          const numStr = `${formatExerciseNumber(ex.number)}.`;
-          bodyHtml += `
-            <div class="solution-item">
-              <div>
-                <strong>${numStr}</strong>
-                <span class="solution-answer"> ${escapeHtmlStrict(ex.answer)}</span>
+
+        pagesHtml += `
+          <section class="gg-a4-sheet${isLast ? ' last-page' : ''}">
+            <div>
+              ${headerHtml}
+              <div class="gg-banner">
+                <span>${escapeHtmlStrict(sheet.title)}</span>
+                <span class="gg-banner-range">${escapeHtmlStrict(sheet.rangeLabel)}</span>
               </div>
-              ${
-                ex.explanation
-                  ? `<div class="solution-reason">${escapeHtmlStrict(ex.explanation)}</div>`
-                  : ''
-              }
+              <div class="gg-student-row">
+                <div class="gg-student-field">Name:</div>
+                <div class="gg-student-field">Kurs / Gruppe:</div>
+                <div class="gg-student-field">Datum:</div>
+              </div>
+              <p class="gg-instruction">${escapeHtmlStrict(sheet.instruction)}</p>
+              ${wordBankHtml}
+              <ol class="gg-questions">${questionsHtml}</ol>
             </div>
-          `;
-        }
-      }
+            ${footerHtml}
+          </section>
+        `;
+      });
     }
   }
 
-  const footerHtml = `
-    <div class="sheet-footer">
-      <span>© GoGermany (gogermany.eu) · Prof. Khalid</span>
-      <span>${mode === 'student' ? 'Schüler-Arbeitsblatt · A4' : 'Dozenten-Lösungsblatt · A4'}</span>
-    </div>
-  `;
+  // Raw fallback text (when AI returned non-JSON prose)
+  if (
+    includeStudentPages &&
+    lesson.rawFallbackText &&
+    (!lesson.lessonPart ||
+      (lesson.lessonPart.rules.length === 0 &&
+        lesson.lessonPart.tables.length === 0 &&
+        !(lesson.lessonPart.detailedSections && lesson.lessonPart.detailedSections.length > 0))) &&
+    lesson.exercises.length === 0
+  ) {
+    pagesHtml += `
+      <section class="gg-lesson-page last-page">
+        ${renderHeader(
+          `<strong>Niveau:</strong> ${escapeHtmlStrict(lesson.level)}`,
+          `<strong>Thema:</strong> ${escapeHtmlStrict(lesson.topic)}`
+        )}
+        <h2 class="section-title">Generierter Unterrichtstext</h2>
+        <div style="white-space:pre-wrap;line-height:1.55;font-size:10pt;border:1px solid #cbd5e1;border-radius:6px;padding:10px 12px;">${escapeHtmlStrict(lesson.rawFallbackText)}</div>
+      </section>
+    `;
+  }
+
+  // 3. Separate Compact GoGermany Lösungsblatt
+  if (includeSolutionPage) {
+    const totalCount = lesson.exercises.length;
+    const totalPadded = formatExerciseNumber(totalCount || 1);
+    const hasBreakBefore = mode === 'complete' && pagesHtml.length > 0;
+    let solHtml = renderHeader(
+      `<strong>Niveau:</strong> ${escapeHtmlStrict(lesson.level)}`,
+      `<strong>Lösungsblatt:</strong> Aufgaben 01 – ${escapeHtmlStrict(totalPadded)}`
+    );
+    solHtml += `
+      <div class="gg-banner">
+        <span>GoGermany Lösungsblatt · ${escapeHtmlStrict(lesson.topic)} (${escapeHtmlStrict(lesson.level)})</span>
+        <span class="gg-banner-range">Lösungsschlüssel (01. – ${escapeHtmlStrict(totalPadded)}.)</span>
+      </div>
+    `;
+
+    if (sheets.length === 0) {
+      solHtml += `<p>Für diese Lektion wurden keine Übungsaufgaben erzeugt.</p>`;
+    } else {
+      for (const sheet of sheets) {
+        const avgAnsLen =
+          sheet.questions.reduce((acc, q) => acc + q.answer.length, 0) /
+          Math.max(1, sheet.questions.length);
+        const wideGrid = avgAnsLen > 18;
+        solHtml += `
+          <div class="gg-sol-sheet-block">
+            <div class="gg-sol-sheet-head">
+              <span>Blatt ${sheet.sheetNumber}: ${escapeHtmlStrict(sheet.title)}</span>
+              <span class="gg-banner-range">${escapeHtmlStrict(sheet.rangeLabel)}</span>
+            </div>
+            <div class="gg-sol-grid${wideGrid ? ' wide-answers' : ''}">
+              ${sheet.questions
+                .map(
+                  (q) => `<div class="gg-sol-cell">
+                    <span class="gg-sol-num">${escapeHtmlStrict(q.num)}.</span>
+                    <span class="gg-sol-ans">${escapeHtmlStrict(q.answer)}</span>
+                    ${
+                      mode === 'solutions' && wideGrid && q.explanation
+                        ? `<span class="gg-sol-exp">(${escapeHtmlStrict(q.explanation)})</span>`
+                        : ''
+                    }
+                  </div>`
+                )
+                .join('')}
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    solHtml += `
+      <footer class="gg-footer">
+        <span>GoGermany · Dozent-Studio (gogermany.eu) – Lösungsblatt ${escapeHtmlStrict(lesson.topic)} ${escapeHtmlStrict(lesson.level)}</span>
+        <span>Lösungsblatt (Nur für Dozenten)</span>
+      </footer>
+    `;
+
+    pagesHtml += `<section class="gg-solutions-page${hasBreakBefore ? ' with-break-before' : ''}">${solHtml}</section>`;
+  }
 
   return `<!DOCTYPE html>
 <html lang="de">
 <head>
   <meta charset="utf-8" />
   <title>${escapeHtmlStrict(lesson.title)} — ${
-    mode === 'student' ? 'Arbeitsblatt' : 'Lösungsblatt'
+    mode === 'solutions' ? 'Lösungsblatt' : 'GoGermany Arbeitsblatt'
   }</title>
   <style>${css}</style>
 </head>
 <body>
-  ${headerHtml}
-  ${studentFieldsHtml}
-  ${bodyHtml}
-  ${footerHtml}
+  ${pagesHtml}
 </body>
 </html>`;
 }
+

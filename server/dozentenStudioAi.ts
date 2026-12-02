@@ -2,14 +2,16 @@ import { ThinkingLevel } from '@google/genai';
 import type {
   DozentenExerciseType,
   DozentenGenerateRequest,
+  DozentenSheetCount,
   DozentenStudioLesson,
 } from '../src/types/dozentenStudio.ts';
 import {
   buildReadableFallbackLesson,
-  getExerciseTypeLabel,
+  formatExerciseNumber,
   normalizeDozentenExerciseCount,
   normalizeDozentenExerciseTypes,
   normalizeDozentenLevel,
+  normalizeDozentenSheetCount,
   normalizeDozentenSupportLang,
   parseDozentenJsonRobust,
   sanitizeDozentenLesson,
@@ -24,18 +26,20 @@ import {
 const PRIMARY_MODEL = 'gemini-4-hydrogen';
 const FALLBACK_MODEL = 'gemini-3.1-flash-lite';
 const LESSON_PART_TIMEOUT_MS = 75_000;
-const BLOCK_PART_TIMEOUT_MS = 55_000;
+const SHEET_PART_TIMEOUT_MS = 60_000;
 
-interface BlockPlanItem {
-  blockNumber: number;
-  partLabel: 'A' | 'B' | 'C' | 'D';
-  layout: 'wordbank' | 'lueckentext-double-gap' | 'lueckentext-context';
-  variant: 'praesens-wordbank' | 'double-gap' | 'praeteritum-wordbank' | 'free-context';
+export interface SheetPlanItem {
+  sheetNumber: number;
+  totalSheets: DozentenSheetCount;
   startNum: number;
+  endNum: number;
   count: number;
-  type: DozentenExerciseType;
+  rangeLabel: string;
+  focusKey: 'grundlagen' | 'doppelluecke' | 'verneinung-fragen' | 'kontext-besonderheiten';
+  subtopicHint: string;
   titleHint: string;
-  suggestion: string;
+  needsWordBank: boolean;
+  didacticBrief: string;
 }
 
 interface NormalizedPromptInput {
@@ -46,6 +50,7 @@ interface NormalizedPromptInput {
   includeLesson: boolean;
   includeExercises: boolean;
   includeSolutions: boolean;
+  sheetCount: DozentenSheetCount;
   exerciseCount: number;
   exerciseMode: 'mixed' | 'selected';
   exerciseTypes: DozentenExerciseType[];
@@ -53,69 +58,80 @@ interface NormalizedPromptInput {
   selectedListItems: string[];
 }
 
-export function computeBlockDistribution(
-  totalCount: number,
-  _exerciseMode: 'mixed' | 'selected',
-  _exerciseTypes: DozentenExerciseType[]
-): BlockPlanItem[] {
-  const safeTotal = Math.max(12, Math.min(65, Math.floor(totalCount || 36)));
-  const base = Math.floor(safeTotal / 4);
-  const rem = safeTotal % 4;
-  const countA = base + (rem >= 1 ? 1 : 0);
-  const countB = base + (rem >= 2 ? 1 : 0);
-  const countC = base + (rem >= 3 ? 1 : 0);
-  const countD = safeTotal - countA - countB - countC;
+/**
+ * Computes the official GoGermany A4 worksheet plan (1 to 4 sheets, EXACTLY 25 tasks per sheet:
+ * Blatt 1: 01–25, Blatt 2: 26–50, Blatt 3: 51–75, Blatt 4: 76–100).
+ */
+export function computeSheetPlan(
+  sheetCount: DozentenSheetCount,
+  topic: string
+): SheetPlanItem[] {
+  const safeSheets: DozentenSheetCount =
+    sheetCount === 1 || sheetCount === 2 || sheetCount === 3 || sheetCount === 4
+      ? sheetCount
+      : 2;
 
-  return [
+  const templates: Array<{
+    focusKey: SheetPlanItem['focusKey'];
+    subtopicHint: string;
+    titleHint: string;
+    needsWordBank: boolean;
+    didacticBrief: string;
+  }> = [
     {
-      blockNumber: 1,
-      partLabel: 'A',
-      layout: 'wordbank',
-      variant: 'praesens-wordbank',
-      startNum: 1,
-      count: countA,
-      type: 'lueckentext',
-      titleHint: 'A) Grundformen im Präsens einsetzen.',
-      suggestion:
-        'Ausschließlich Lückentext-Sätze im Präsens mit Schreiblinien (______________) und alphabetisch sortiertem Wortkasten',
+      focusKey: 'grundlagen',
+      subtopicHint: 'Grundlagen & Kernformen',
+      titleHint: `Übung 1: ${topic} – Grundlagen sicher anwenden`,
+      needsWordBank: true,
+      didacticBrief:
+        'Blatt 1 legt den Fokus auf die GRUNDLAGEN (Kernformen / Präsens / Grundgebrauch). Nutze genau 1 klare Lücke (______________) pro Satz und erstelle einen alphabetisch sortierten Wortkasten ("wordBank") inklusive exakter Häufigkeitsangabe in Klammern wie ["dürfen (4×)", "können (5×)", ...], sodass die Summe aller Häufigkeiten exakt 25 ergibt (falls kein Wortkasten sinnvoll ist, "wordBank": []).',
     },
     {
-      blockNumber: 2,
-      partLabel: 'B',
-      layout: 'lueckentext-double-gap',
-      variant: 'double-gap',
-      startNum: countA + 1,
-      count: countB,
-      type: 'lueckentext',
-      titleHint: 'B) Modalverb + Vollverb im Satz (2 Lücken).',
-      suggestion:
-        'Ausschließlich Lückentext-Sätze mit EXAKT 2 Schreiblinien (______________ ... ______________) für Modalverb auf Position 2 + Vollverb am Satzende',
+      focusKey: 'doppelluecke',
+      subtopicHint: 'Satzklammer & 2 Lücken',
+      titleHint: `Übung 2: ${topic} – Kombination & Satzstruktur (2 Lücken)`,
+      needsWordBank: true,
+      didacticBrief:
+        'Blatt 2 trainiert ZUSAMMENGESETZTE STRUKTUREN / VERB + VOLLVERB / 2 LÜCKEN (z. B. Modalverb/Hilfsverb auf Position 2 + Vollverb/Partizip/Präposition + Kasus mit 2 Schreiblinien ______________ ... ______________ im Satz). Falls thematisch passend, gib einen alphabetisch sortierten Wortkasten mit Häufigkeitsangaben an, sonst "wordBank": []. Bei 2 Lücken trenne die Lösung in "answer" mit " / " (z. B. "muss / abholen").',
     },
     {
-      blockNumber: 3,
-      partLabel: 'C',
-      layout: 'wordbank',
-      variant: 'praeteritum-wordbank',
-      startNum: countA + countB + 1,
-      count: countC,
-      type: 'lueckentext',
-      titleHint: 'C) Vergangenheitsformen im Präteritum einsetzen.',
-      suggestion:
-        'Ausschließlich Lückentext-Sätze im Präteritum mit Schreiblinien (______________) und alphabetisch sortiertem Wortkasten',
+      focusKey: 'verneinung-fragen',
+      subtopicHint: 'Verneinung, Fragen & Zeiten',
+      titleHint: `Übung 3: ${topic} – Verneinung, Fragesätze & Tempuswechsel`,
+      needsWordBank: true,
+      didacticBrief:
+        'Blatt 3 fokussiert VERNEINUNG, FRAGESÄTZE (Ja/Nein- & W-Fragen) sowie ZEITFORMEN (z. B. Präteritum / Perfekt / Konjunktiv je nach Thema & Niveau). Falls thematisch sinnvoll, liefere einen alphabetisch sortierten Wortkasten mit Häufigkeitsangaben wie ["nicht dürfen (3×)", ...] oder Infinitiven mit "(N×)"; sonst "wordBank": [].',
     },
     {
-      blockNumber: 4,
-      partLabel: 'D',
-      layout: 'lueckentext-context',
-      variant: 'free-context',
-      startNum: countA + countB + countC + 1,
-      count: countD,
-      type: 'lueckentext',
-      titleHint: 'D) Freies Ergänzen nach Kontext und Bedeutung.',
-      suggestion:
-        'Ausschließlich Lückentext-Sätze mit Schreiblinien (______________) ohne Wortkasten zum freien Ergänzen nach Kontext/Bedeutung',
+      focusKey: 'kontext-besonderheiten',
+      subtopicHint: 'Kontext & Besonderheiten',
+      titleHint: `Übung 4: ${topic} – Freies Ergänzen nach Kontext & Nuancen`,
+      needsWordBank: false,
+      didacticBrief:
+        'Blatt 4 prüft FREIES ERGÄNZEN NACH KONTEXT, BEDEUTUNGSNUANCEN & SONDERFÄLLEN. "wordBank" MUSS hier leer sein ([]). Jeder Satz bietet einen so eindeutigen alltagsnahen Kontext (oder einen präzisen Bedeutungs-/Strukturhinweis am Satzende in Klammern), dass die Lösung eindeutig bestimmbar ist.',
     },
   ];
+
+  const plan: SheetPlanItem[] = [];
+  for (let i = 0; i < safeSheets; i += 1) {
+    const startNum = i * 25 + 1;
+    const endNum = startNum + 24;
+    const tpl = templates[i];
+    plan.push({
+      sheetNumber: i + 1,
+      totalSheets: safeSheets,
+      startNum,
+      endNum,
+      count: 25,
+      rangeLabel: `Aufgaben ${formatExerciseNumber(startNum)} – ${formatExerciseNumber(endNum)}`,
+      focusKey: tpl.focusKey,
+      subtopicHint: tpl.subtopicHint,
+      titleHint: tpl.titleHint,
+      needsWordBank: tpl.needsWordBank,
+      didacticBrief: tpl.didacticBrief,
+    });
+  }
+  return plan;
 }
 
 function getSupportInstruction(supportLang: 'de' | 'ar' | 'fr'): string {
@@ -137,7 +153,7 @@ function buildLessonPartPrompt(req: NormalizedPromptInput): string {
     ? `\nZUSÄTZLICHE DOZENTEN-HINWEISE VON PROF. KHALID:\n${req.customNotes}\n`
     : '';
 
-  return `Du bist ein DaF-Grammatikautor und erstellst für das Dozenten-Studio von GoGermany (gogermany.eu) den hochstrukturierten GRAMMATIK-TEIL (Teil 1) im Stil von mein-deutschbuch.de.
+  return `Du bist ein DaF-Grammatikautor und erstellst für das Dozent-Studio von GoGermany (gogermany.eu) den hochstrukturierten GRAMMATIK-TEIL (Teil 1) im Stil von mein-deutschbuch.de.
 
 THEMA: ${req.topic}
 KATEGORIE: ${req.categoryLabel}
@@ -213,167 +229,56 @@ WICHTIGE INHALTS-QUALITÄT:
 Gib ausschließlich gültiges JSON ohne Markdown-Codeblöcke und ohne Zusatztext zurück.`;
 }
 
-function buildSingleExerciseBlockPrompt(
+function buildSingleSheetPrompt(
   req: NormalizedPromptInput,
-  block: BlockPlanItem
+  sheet: SheetPlanItem
 ): string {
   const listFocusBlock =
     req.selectedListItems.length > 0
-      ? `\nVERWENDE GEZIELT DIESE VERBEN / STRUKTUREN:\n- ${req.selectedListItems.slice(0, 18).join('\n- ')}\n`
+      ? `\nVERWENDE GEZIELT DIESE VERBEN / STRUKTUREN AUS DER LISTE:\n- ${req.selectedListItems.slice(0, 20).join('\n- ')}\n`
       : '';
   const customNotesBlock = req.customNotes
-    ? `\nDOZENTEN-HINWEIS: ${req.customNotes}\n`
+    ? `\nDOZENTEN-HINWEIS VON PROF. KHALID: ${req.customNotes}\n`
     : '';
 
-  const startStr = String(block.startNum).padStart(2, '0');
-  const endStr = String(block.startNum + block.count - 1).padStart(2, '0');
+  const startStr = formatExerciseNumber(sheet.startNum);
+  const endStr = formatExerciseNumber(sheet.endNum);
 
-  if (block.variant === 'praesens-wordbank') {
-    return `Du bist ein DaF-Lehrmittelautor für GoGermany (gogermany.eu) und erstellst BLOCK A eines reinen Lückentext-Arbeitsblatts.
+  return `Du bist ein erfahrener DaF-Lehrmittelautor für das offizielle GoGermany A4-Arbeitsblatt-System (gogermany.eu).
+Erstelle Blatt ${sheet.sheetNumber} von ${sheet.totalSheets} als reines, druckfertiges Lückentext-Arbeitsblatt.
 
-KOPFZEILE: Niveau ${req.level} | ${req.topic} – Übung 1
-THEMA: ${req.topic} | KATEGORIE: ${req.categoryLabel} | NIVEAU: ${req.level}
-BLOCK A: Grundformen im Präsens mit Wortkasten (Aufgaben ${startStr}. bis ${endStr}. — EXAKT ${block.count} Aufgaben)${listFocusBlock}${customNotesBlock}
+THEMA: ${req.topic}
+KATEGORIE: ${req.categoryLabel}
+NIVEAU: ${req.level}
+BLATT: Blatt ${sheet.sheetNumber} von ${sheet.totalSheets} (${sheet.rangeLabel})
+DIDAKTISCHER FOKUS: ${sheet.didacticBrief}${listFocusBlock}${customNotesBlock}
 
-STRENGE REGELN FÜR BLOCK A (AUSSCHLIESSLICH LÜCKENTEXT):
-1. Erstelle AUSSCHLIESSLICH Lückentext-Übungen mit Schreiblinien „______________“ (KEINE Tabellen, KEINE Multiple-Choice-Optionen, KEINE Satzbau-Aufgaben).
-2. "title": Beginnt mit „A) “ (z. B. „A) Grundformen im Präsens einsetzen.“ — passend zu „${req.topic}“).
-3. "instruction": GENAU EINE einzige gemeinsame Arbeitsanweisung für den gesamten Block A (z. B. „Setzen Sie die passenden Grundformen aus dem Wortkasten im Präsens richtig ein.“). Wiederhole die Anweisung NIEMALS vor einzelnen Sätzen!
-4. "wordBank": Ein ALPHABETISCH sortiertes Array mit 10 bis 12 passenden Grundformen/Infinitiven/Wörtern für Block A.
-5. "items": EXAKT ${block.count} verschiedene, alltagsnahe deutsche Sätze im Präsens, durchgehend nummeriert von ${block.startNum} bis ${block.startNum + block.count - 1}:
-   - Jeder "prompt" enthält genau eine klare Schreiblinie „______________“ für die einzusetzende Präsensform.
-   - KEIN "options"-Feld, KEINE "tableColumns".
-   - "answer": Exakte konjugierte/deklinierte Lösung für die Lücke.
-   - "explanation": Sehr kurze grammatische Begründung (max. 8–10 Wörter).
-
-Antworte AUSSCHLIESSLICH mit gültigem JSON (ohne Markdown-Codeblöcke, ohne Einleitung):
-{
-  "blockNumber": ${block.blockNumber},
-  "partLabel": "A",
-  "layout": "wordbank",
-  "title": "A) Grundformen im Präsens einsetzen.",
-  "type": "lueckentext",
-  "typeLabel": "Lückentext (Präsens mit Wortkasten)",
-  "instruction": "Setzen Sie die passenden Formen aus dem Wortkasten im Präsens richtig ein.",
-  "wordBank": ["alphabetisch", "sortierte", "Grundformen", "(10 bis 12 Einträge)"],
-  "items": [
-    {
-      "number": ${block.startNum},
-      "prompt": "Im Deutschkurs ______________ wir jeden Tag viele neue Wörter lernen.",
-      "answer": "müssen",
-      "explanation": "1. Person Plural Präsens (Notwendigkeit)"
-    }
-  ]
-}`;
+STRENGE REGELN FÜR DIE KI-INHALTE:
+1. KEINE EINLEITUNG, KEINE WIEDERHOLUNG DER FRAGE, KEIN MARKDOWN: Antworte AUSSCHLIESSLICH mit gültigem JSON!
+2. EXAKT 25 AUFGABEN: "questions" MUSS EXAKT 25 verschiedene, alltagsnahe, grammatikalisch präzise deutsche Lückentext-Sätze enthalten, zweistellig nummeriert von "${startStr}" bis "${endStr}".
+3. NUR EINE ARBEITSANWEISUNG: Schreibe genau EINE einzige gemeinsame Arbeitsanweisung in "instruction" – wiederhole die Aufgabenstellung NIEMALS vor den Einzelsätzen!
+4. EINHEITLICHE SCHREIBLINIEN: Alle Lücken im Satz MÜSSEN einheitlich mit exakt 14 Unterstrichen dargestellt werden: ______________
+5. WORTKASTEN ("wordBank"): ${
+    sheet.needsWordBank
+      ? 'Falls ein Wortkasten für dieses Thema sinnvoll ist (z. B. Verben, Präpositionen, Konnektoren, Artikel, Pronomen), fülle "wordBank" alphabetisch sortiert inklusive exakter Häufigkeitsangabe wie ["dürfen (4×)", "können (5×)", ...]. Falls freies Ergänzen besser passt, setze "wordBank": [].'
+      : 'Für dieses Blatt (freies Ergänzen nach Kontext & Besonderheiten) MUSS "wordBank" leer sein: [].'
   }
+6. KOMPAKTE A4-SATZLÄNGE: Jeder Satz soll präzise, natürlich und 1-zeilig auf A4 druckbar sein (ca. 7–15 Wörter pro Satz), damit alle 25 Aufgaben sauber auf eine einzige A4-Seite passen!
 
-  if (block.variant === 'double-gap') {
-    return `Du bist ein DaF-Lehrmittelautor für GoGermany (gogermany.eu) und erstellst BLOCK B eines reinen Lückentext-Arbeitsblatts.
-
-KOPFZEILE: Niveau ${req.level} | ${req.topic} – Übung 1
-THEMA: ${req.topic} | KATEGORIE: ${req.categoryLabel} | NIVEAU: ${req.level}
-BLOCK B: Modalverb + Vollverb im Satz mit 2 Lücken (Aufgaben ${startStr}. bis ${endStr}. — EXAKT ${block.count} Aufgaben)${listFocusBlock}${customNotesBlock}
-
-STRENGE REGELN FÜR BLOCK B (AUSSCHLIESSLICH LÜCKENTEXT MIT 2 LÜCKEN):
-1. Erstelle AUSSCHLIESSLICH Lückentext-Übungen mit Schreiblinien „______________“ (KEINE Tabellen, KEINE Multiple-Choice-Optionen, KEINE Satzbau-Tabellen).
-2. "title": „B) Modalverb + Vollverb im Satz (2 Lücken).“ (thematisch eingebettet in „${req.topic}“).
-3. "instruction": GENAU EINE einzige gemeinsame Arbeitsanweisung für den gesamten Block B (z. B. „Ergänzen Sie das passende Modalverb (Position 2) und das Vollverb (Satzende) in der richtigen Form.“). Wiederhole die Anweisung NIEMALS vor einzelnen Sätzen!
-4. "items": EXAKT ${block.count} verschiedene, alltagsnahe deutsche Sätze, durchgehend nummeriert von ${block.startNum} bis ${block.startNum + block.count - 1}:
-   - JEDER "prompt" MUSS EXAKT ZWEI Schreiblinien „______________“ enthalten: Lücke 1 für das konjugierte Modalverb (Position 2) und Lücke 2 für das Vollverb im Infinitiv am Satzende (Satzklammer), ggf. mit kurzem Verb-Impuls in Klammern am Satzende, z. B. „Morgen ______________ ich meine Eltern am Bahnhof ______________ . (müssen / abholen)“.
-   - KEIN "options"-Feld, KEINE "tableColumns", KEIN "wordBank".
-   - "answer": Beide Lösungen exakt durch „ / “ getrennt, z. B. „muss / abholen“.
-   - "explanation": Sehr kurze grammatische Begründung (max. 8–10 Wörter).
-
-Antworte AUSSCHLIESSLICH mit gültigem JSON (ohne Markdown-Codeblöcke, ohne Einleitung):
+EXAKTES JSON-SCHEMA:
 {
-  "blockNumber": ${block.blockNumber},
-  "partLabel": "B",
-  "layout": "lueckentext-double-gap",
-  "title": "B) Modalverb + Vollverb im Satz (2 Lücken).",
-  "type": "lueckentext",
-  "typeLabel": "Lückentext (2 Lücken · Satzklammer)",
-  "instruction": "Ergänzen Sie das passende Modalverb (Position 2) und das Vollverb (Satzende) in der richtigen Form.",
-  "items": [
+  "sheetNumber": ${sheet.sheetNumber},
+  "totalSheets": ${sheet.totalSheets},
+  "subtopic": "${sheet.subtopicHint}",
+  "title": "${sheet.titleHint}",
+  "rangeLabel": "${sheet.rangeLabel}",
+  "instruction": "Eine einzige klare Arbeitsanweisung für alle 25 Sätze dieses Blatts.",
+  "wordBank": ${sheet.needsWordBank ? '["begriff1 (4×)", "begriff2 (5×)"]' : '[]'},
+  "questions": [
     {
-      "number": ${block.startNum},
-      "prompt": "Am Wochenende ______________ wir unsere Großeltern in Köln ______________ . (wollen / besuchen)",
-      "answer": "wollen / besuchen",
-      "explanation": "Satzklammer: wollen (Pos. 2) + Infinitiv am Ende"
-    }
-  ]
-}`;
-  }
-
-  if (block.variant === 'praeteritum-wordbank') {
-    return `Du bist ein DaF-Lehrmittelautor für GoGermany (gogermany.eu) und erstellst BLOCK C eines reinen Lückentext-Arbeitsblatts.
-
-KOPFZEILE: Niveau ${req.level} | ${req.topic} – Übung 1
-THEMA: ${req.topic} | KATEGORIE: ${req.categoryLabel} | NIVEAU: ${req.level}
-BLOCK C: Vergangenheitsformen im Präteritum mit Wortkasten (Aufgaben ${startStr}. bis ${endStr}. — EXAKT ${block.count} Aufgaben)${listFocusBlock}${customNotesBlock}
-
-STRENGE REGELN FÜR BLOCK C (AUSSCHLIESSLICH LÜCKENTEXT IM PRÄTERITUM):
-1. Erstelle AUSSCHLIESSLICH Lückentext-Übungen mit Schreiblinien „______________“ (KEINE Tabellen, KEINE Multiple-Choice-Optionen, KEINE Satzbau-Tabellen).
-2. "title": „C) Vergangenheitsformen im Präteritum einsetzen.“ (passend zu „${req.topic}“).
-3. "instruction": GENAU EINE einzige gemeinsame Arbeitsanweisung für den gesamten Block C (z. B. „Setzen Sie die passenden Verben aus dem Wortkasten im Präteritum richtig ein.“). Wiederhole die Anweisung NIEMALS vor einzelnen Sätzen!
-4. "wordBank": Ein ALPHABETISCH sortiertes Array mit 10 bis 12 passenden Infinitiven/Verben für Block C.
-5. "items": EXAKT ${block.count} verschiedene, alltagsnahe deutsche Sätze mit klarem Vergangenheitsbezug (z. B. gestern, früher, letztes Jahr, als Kind), durchgehend nummeriert von ${block.startNum} bis ${block.startNum + block.count - 1}:
-   - Jeder "prompt" enthält eine klare Schreiblinie „______________“ für die Präteritumform.
-   - KEIN "options"-Feld, KEINE "tableColumns".
-   - "answer": Exakte konjugierte Präteritumform (z. B. „musste“, „konnten“, „durfte“, „wollte“).
-   - "explanation": Sehr kurze grammatische Begründung (max. 8–10 Wörter).
-
-Antworte AUSSCHLIESSLICH mit gültigem JSON (ohne Markdown-Codeblöcke, ohne Einleitung):
-{
-  "blockNumber": ${block.blockNumber},
-  "partLabel": "C",
-  "layout": "wordbank",
-  "title": "C) Vergangenheitsformen im Präteritum einsetzen.",
-  "type": "lueckentext",
-  "typeLabel": "Lückentext (Präteritum mit Wortkasten)",
-  "instruction": "Setzen Sie die passenden Verben aus dem Wortkasten im Präteritum richtig ein.",
-  "wordBank": ["alphabetisch", "sortierte", "Verben", "(10 bis 12 Einträge)"],
-  "items": [
-    {
-      "number": ${block.startNum},
-      "prompt": "Gestern ______________ ich wegen des Staus leider zu spät zum Termin kommen.",
-      "answer": "musste",
-      "explanation": "Präteritum von müssen ohne Umlaut (1. Pers. Sg.)"
-    }
-  ]
-}`;
-  }
-
-  return `Du bist ein DaF-Lehrmittelautor für GoGermany (gogermany.eu) und erstellst BLOCK D eines reinen Lückentext-Arbeitsblatts.
-
-KOPFZEILE: Niveau ${req.level} | ${req.topic} – Übung 1
-THEMA: ${req.topic} | KATEGORIE: ${req.categoryLabel} | NIVEAU: ${req.level}
-BLOCK D: Freies Ergänzen nach Kontext/Bedeutung (Aufgaben ${startStr}. bis ${endStr}. — EXAKT ${block.count} Aufgaben)${listFocusBlock}${customNotesBlock}
-
-STRENGE REGELN FÜR BLOCK D (AUSSCHLIESSLICH LÜCKENTEXT NACH KONTEXT/BEDEUTUNG):
-1. Erstelle AUSSCHLIESSLICH Lückentext-Übungen mit Schreiblinien „______________“ (KEINE Tabellen, KEINE Multiple-Choice-Optionen, KEIN Wortkasten).
-2. "title": „D) Freies Ergänzen nach Kontext und Bedeutung.“
-3. "instruction": GENAU EINE einzige gemeinsame Arbeitsanweisung für den gesamten Block D (z. B. „Ergänzen Sie die passende Form frei anhand des Kontexts bzw. der angegebenen Bedeutung.“). Wiederhole die Anweisung NIEMALS vor einzelnen Sätzen!
-4. "items": EXAKT ${block.count} verschiedene, alltagsnahe deutsche Sätze, durchgehend nummeriert von ${block.startNum} bis ${block.startNum + block.count - 1}:
-   - Jeder "prompt" enthält eine klare Schreiblinie „______________“ und einen eindeutigen Kontext (plus ggf. präzise Bedeutungsangabe in Klammern wie „(Verbot)“, „(Pflicht)“, „(Fähigkeit)“, „(Empfehlung)“, „(höfliche Bitte)“, „(keine Notwendigkeit)“), sodass die Lösung eindeutig bestimmbar ist.
-   - KEIN "options"-Feld, KEINE "tableColumns", KEIN "wordBank".
-   - "answer": Exakte Lösung für die Lücke.
-   - "explanation": Sehr kurze grammatische/semantische Begründung (max. 8–10 Wörter).
-
-Antworte AUSSCHLIESSLICH mit gültigem JSON (ohne Markdown-Codeblöcke, ohne Einleitung):
-{
-  "blockNumber": ${block.blockNumber},
-  "partLabel": "D",
-  "layout": "lueckentext-context",
-  "title": "D) Freies Ergänzen nach Kontext und Bedeutung.",
-  "type": "lueckentext",
-  "typeLabel": "Lückentext (Kontext & Bedeutung)",
-  "instruction": "Ergänzen Sie die passende Form frei anhand des Kontexts bzw. der Bedeutung in Klammern.",
-  "items": [
-    {
-      "number": ${block.startNum},
-      "prompt": "Im gesamten Krankenhaus ______________ man nicht rauchen. (strenges Verbot)",
-      "answer": "darf",
-      "explanation": "nicht dürfen drückt ein striktes Verbot aus"
+      "num": "${startStr}",
+      "text": "Im Lesesaal der Bibliothek ______________ man nicht laut sprechen; alle brauchen Ruhe.",
+      "answer": "darf"
     }
   ]
 }`;
@@ -450,7 +355,6 @@ async function callGeminiStreamWithTimeout(
 
     return { text: collected.trim(), finishReason, timedOut: false };
   } catch (err) {
-    // If we already streamed substantial JSON before the timeout/abort, return it for repair!
     if ((timedOut || isAbortError(err)) && collected.trim().length >= 300) {
       return { text: collected.trim(), finishReason: 'TIMEOUT_SALVAGE', timedOut: true };
     }
@@ -565,11 +469,12 @@ export async function generateDozentenStudioLessonWithAi(
   if (!includeLesson && !includeExercises) {
     throw new AssistantApiError(
       400,
-      'Bitte wähle mindestens Teil 1 (Unterrichts-Lektion) oder Teil 2 (Übungen) aus.'
+      'Bitte wähle mindestens Teil 1 (Unterrichts-Lektion) oder Teil 2 (A4-Arbeitsblätter) aus.'
     );
   }
 
-  const exerciseCount = normalizeDozentenExerciseCount(rawInput.exerciseCount);
+  const sheetCount = normalizeDozentenSheetCount(rawInput.sheetCount, rawInput.exerciseCount);
+  const exerciseCount = normalizeDozentenExerciseCount(sheetCount * 25);
   const exerciseMode: 'mixed' | 'selected' =
     rawInput.exerciseMode === 'selected' ? 'selected' : 'mixed';
   const exerciseTypes = normalizeDozentenExerciseTypes(rawInput.exerciseTypes);
@@ -590,6 +495,7 @@ export async function generateDozentenStudioLessonWithAi(
     includeLesson,
     includeExercises,
     includeSolutions,
+    sheetCount,
     exerciseCount,
     exerciseMode,
     exerciseTypes,
@@ -641,33 +547,31 @@ export async function generateDozentenStudioLessonWithAi(
     },
   ];
 
-  const blockAttempts: GeminiAttemptConfig[] = [
+  const sheetAttempts: GeminiAttemptConfig[] = [
     {
-      label: 'gemini-3.1-flash-lite (block-1)',
+      label: 'gemini-3.1-flash-lite (sheet-1)',
       model: FALLBACK_MODEL,
       maxOutputTokens: 8_192,
-      timeoutMs: BLOCK_PART_TIMEOUT_MS,
+      timeoutMs: SHEET_PART_TIMEOUT_MS,
       thinkingLevel: ThinkingLevel.MINIMAL,
     },
     {
-      label: 'gemini-4-hydrogen (block-2)',
+      label: 'gemini-4-hydrogen (sheet-2)',
       model: PRIMARY_MODEL,
       maxOutputTokens: 8_192,
-      timeoutMs: BLOCK_PART_TIMEOUT_MS,
+      timeoutMs: SHEET_PART_TIMEOUT_MS,
       thinkingLevel: ThinkingLevel.LOW,
     },
     {
-      label: 'gemini-3.1-flash-lite (block-3)',
+      label: 'gemini-3.1-flash-lite (sheet-3)',
       model: FALLBACK_MODEL,
       maxOutputTokens: 8_192,
-      timeoutMs: BLOCK_PART_TIMEOUT_MS,
+      timeoutMs: SHEET_PART_TIMEOUT_MS,
       thinkingLevel: ThinkingLevel.MINIMAL,
     },
   ];
 
-  const blockPlan = includeExercises
-    ? computeBlockDistribution(exerciseCount, exerciseMode, exerciseTypes)
-    : [];
+  const sheetPlan = includeExercises ? computeSheetPlan(sheetCount, topic) : [];
 
   const isLessonValid = (obj: Record<string, unknown>) =>
     Boolean(
@@ -676,9 +580,16 @@ export async function generateDozentenStudioLessonWithAi(
         Array.isArray(obj.detailedSections)
     );
 
+  const isSheetValid = (obj: Record<string, unknown>) =>
+    Boolean(
+      (Array.isArray(obj.questions) && obj.questions.length > 0) ||
+        (Array.isArray(obj.sheets) && obj.sheets.length > 0) ||
+        (Array.isArray(obj.items) && obj.items.length > 0)
+    );
+
   // 2-Lane Execution (max 2 concurrent Gemini requests to prevent 503 burst throttling):
   // Lane 1: Teil 1 (Grammatik-Lektion) with automatic compact fallback if full prompt hits 503.
-  // Lane 2: Exercise blocks run sequentially with a brief stagger alongside Lane 1 (~20–30s total).
+  // Lane 2: GoGermany A4 Sheets (1–4 sheets × 25 tasks) sequentially with a 350ms stagger.
   const lessonLane = includeLesson
     ? (async () => {
         const primary = await runJsonTaskWithFallback(
@@ -701,33 +612,31 @@ export async function generateDozentenStudioLessonWithAi(
       })()
     : Promise.resolve(null);
 
-  const blocksLane = (async () => {
+  const sheetsLane = (async () => {
     const results: Array<{
       parsed: Record<string, unknown> | null;
       repaired: boolean;
       rawText: string;
       lastError?: unknown;
     }> = [];
-    for (let idx = 0; idx < blockPlan.length; idx += 1) {
+    for (let idx = 0; idx < sheetPlan.length; idx += 1) {
       if (idx > 0 || includeLesson) {
         await new Promise((resolve) => setTimeout(resolve, 350));
       }
-      const block = blockPlan[idx];
+      const planItem = sheetPlan[idx];
       const res = await runJsonTaskWithFallback(
         apiKey,
-        `Übungsblock-${block.blockNumber}`,
-        buildSingleExerciseBlockPrompt(normalizedInput, block),
-        blockAttempts,
-        (obj) =>
-          (Array.isArray(obj.items) && obj.items.length > 0) ||
-          (Array.isArray(obj.exerciseBlocks) && obj.exerciseBlocks.length > 0)
+        `GoGermany-Blatt-${planItem.sheetNumber}`,
+        buildSingleSheetPrompt(normalizedInput, planItem),
+        sheetAttempts,
+        isSheetValid
       );
       results.push(res);
     }
     return results;
   })();
 
-  const [lessonOutcome, blockOutcomes] = await Promise.all([lessonLane, blocksLane]);
+  const [lessonOutcome, sheetOutcomes] = await Promise.all([lessonLane, sheetsLane]);
 
   let title = `${topic} – Niveau ${level}`;
   let lessonPartRaw: Record<string, unknown> | undefined;
@@ -748,86 +657,87 @@ export async function generateDozentenStudioLessonWithAi(
     if (lessonOutcome.repaired) anyRepaired = true;
   }
 
-  const assembledBlocks: Record<string, unknown>[] = [];
-  for (let i = 0; i < blockOutcomes.length; i += 1) {
-    const outcome = blockOutcomes[i];
-    const plan = blockPlan[i];
+  const assembledSheets: Record<string, unknown>[] = [];
+  for (let i = 0; i < sheetOutcomes.length; i += 1) {
+    const outcome = sheetOutcomes[i];
+    const plan = sheetPlan[i];
     if (!outcome?.parsed) continue;
     if (outcome.repaired) anyRepaired = true;
 
-    if (Array.isArray(outcome.parsed.items) && outcome.parsed.items.length > 0) {
-      // Strictly enforce Lückentext-only items (strip any accidental options/tables)
-      const cleanedItems = outcome.parsed.items
-        .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
-        .map((it) => ({
-          ...it,
-          type: 'lueckentext',
-          options: undefined,
-        }));
-      assembledBlocks.push({
-        blockNumber: plan.blockNumber,
-        partLabel: plan.partLabel,
-        layout: plan.layout,
-        title:
-          typeof outcome.parsed.title === 'string' && outcome.parsed.title.trim()
-            ? outcome.parsed.title.trim()
-            : plan.titleHint,
-        type: 'lueckentext',
-        typeLabel:
-          typeof outcome.parsed.typeLabel === 'string' && outcome.parsed.typeLabel.trim()
-            ? outcome.parsed.typeLabel.trim()
-            : getExerciseTypeLabel('lueckentext'),
-        instruction:
-          typeof outcome.parsed.instruction === 'string' && outcome.parsed.instruction.trim()
-            ? outcome.parsed.instruction.trim()
-            : 'Ergänzen Sie die passenden Formen in die Lücken.',
-        ...(plan.layout === 'wordbank' && outcome.parsed.wordBank
-          ? { wordBank: outcome.parsed.wordBank }
-          : {}),
-        items: cleanedItems,
-      });
-    } else if (Array.isArray(outcome.parsed.exerciseBlocks)) {
-      for (const b of outcome.parsed.exerciseBlocks) {
-        if (b && typeof b === 'object') {
-          assembledBlocks.push(b as Record<string, unknown>);
-        }
-      }
-    }
+    const sourceSheet =
+      Array.isArray(outcome.parsed.sheets) &&
+      outcome.parsed.sheets[0] &&
+      typeof outcome.parsed.sheets[0] === 'object'
+        ? (outcome.parsed.sheets[0] as Record<string, unknown>)
+        : outcome.parsed;
+
+    const rawQuestions = Array.isArray(sourceSheet.questions)
+      ? sourceSheet.questions
+      : Array.isArray(sourceSheet.items)
+        ? sourceSheet.items
+        : [];
+    if (rawQuestions.length === 0) continue;
+
+    assembledSheets.push({
+      sheetNumber: plan.sheetNumber,
+      totalSheets: plan.totalSheets,
+      subtopic:
+        typeof sourceSheet.subtopic === 'string' && sourceSheet.subtopic.trim()
+          ? sourceSheet.subtopic.trim()
+          : plan.subtopicHint,
+      title:
+        typeof sourceSheet.title === 'string' && sourceSheet.title.trim()
+          ? sourceSheet.title.trim()
+          : plan.titleHint,
+      rangeLabel: plan.rangeLabel,
+      instruction:
+        typeof sourceSheet.instruction === 'string' && sourceSheet.instruction.trim()
+          ? sourceSheet.instruction.trim()
+          : 'Ergänzen Sie die passenden Formen in den Lücken.',
+      wordBank: plan.needsWordBank && Array.isArray(sourceSheet.wordBank) ? sourceSheet.wordBank : [],
+      questions: rawQuestions,
+    });
   }
 
-  // If we obtained either the lesson part OR at least one exercise block, assemble & return!
-  if (lessonPartRaw || assembledBlocks.length > 0) {
+  if (lessonPartRaw || assembledSheets.length > 0) {
+    const firstSubtopic =
+      typeof assembledSheets[0]?.subtopic === 'string'
+        ? (assembledSheets[0].subtopic as string)
+        : undefined;
+
     const mergedRaw: Record<string, unknown> = {
+      topic,
+      level,
+      ...(firstSubtopic ? { subtopic: firstSubtopic } : {}),
       title,
       ...(lessonPartRaw ? { lessonPart: lessonPartRaw } : {}),
-      exerciseBlocks: assembledBlocks,
+      sheets: assembledSheets,
     };
 
     const sanitized = sanitizeDozentenLesson(mergedRaw, fallbackMeta);
     if (anyRepaired && includeExercises && sanitized.exercises.length < exerciseCount) {
       sanitized.fallbackNotice =
-        'Hinweis: Ein sehr umfangreicher Abschnitt wurde automatisch bereinigt und vollständig lesbar aufbereitet.';
+        'Hinweis: Ein sehr umfangreiches Blatt wurde automatisch bereinigt und vollständig druckfertig aufbereitet.';
     } else if (includeLesson && !lessonPartRaw) {
       sanitized.fallbackNotice =
-        'Hinweis: Die Übungsblöcke wurden vollständig erstellt. Für den ausführlichen Grammatik-Teil klicke bei Bedarf noch einmal auf „Generieren“.';
-    } else if (includeExercises && assembledBlocks.length < blockPlan.length) {
+        'Hinweis: Die GoGermany A4-Arbeitsblätter wurden vollständig erstellt. Für den ausführlichen Grammatik-Teil klicke bei Bedarf noch einmal auf „Generieren“.';
+    } else if (includeExercises && assembledSheets.length < sheetPlan.length) {
       sanitized.fallbackNotice =
-        'Hinweis: Die Grammatik-Lektion und die erzeugten Übungsblöcke sind direkt einsatzbereit.';
+        'Hinweis: Die erstellten GoGermany A4-Arbeitsblätter sind direkt einsatz- und druckbereit.';
     }
     return sanitized;
   }
 
-  // If raw readable text was captured on any task, show it cleanly instead of an empty error
   const salvagedRaw =
     lessonOutcome?.rawText ||
-    blockOutcomes.find((o) => o?.rawText && o.rawText.length >= 40)?.rawText ||
+    sheetOutcomes.find((o) => o?.rawText && o.rawText.length >= 40)?.rawText ||
     '';
   if (salvagedRaw.trim().length >= 40) {
     return buildReadableFallbackLesson(salvagedRaw, fallbackMeta);
   }
 
   const firstErr =
-    lessonOutcome?.lastError ?? blockOutcomes.find((o) => o?.lastError)?.lastError;
+    lessonOutcome?.lastError ?? sheetOutcomes.find((o) => o?.lastError)?.lastError;
   if (isTransientCapacityError(firstErr)) {
     throw new AssistantApiError(
       503,

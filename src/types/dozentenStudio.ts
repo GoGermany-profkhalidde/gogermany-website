@@ -1,6 +1,7 @@
 export type DozentenLevel = 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2';
 export type DozentenSupportLang = 'de' | 'ar' | 'fr';
-export type DozentenExerciseCount = 10 | 15 | 20 | 30 | 36 | 45 | 50 | 60 | 65;
+export type DozentenSheetCount = 1 | 2 | 3 | 4;
+export type DozentenExerciseCount = 10 | 15 | 20 | 25 | 30 | 36 | 45 | 50 | 60 | 65 | 75 | 100;
 
 export type DozentenExerciseType =
   | 'lueckentext'
@@ -93,6 +94,7 @@ export interface DozentenGenerateRequest {
   includeLesson: boolean;
   includeExercises: boolean;
   includeSolutions: boolean;
+  sheetCount?: DozentenSheetCount;
   exerciseCount: DozentenExerciseCount;
   exerciseMode: 'mixed' | 'selected';
   exerciseTypes: DozentenExerciseType[];
@@ -216,10 +218,29 @@ export interface DozentenExerciseBlock {
   items: DozentenExerciseItem[];
 }
 
+export interface DozentenWorksheetQuestion {
+  num: string;
+  text: string;
+  answer: string;
+  explanation?: string;
+}
+
+export interface DozentenWorksheetSheet {
+  sheetNumber: number;
+  totalSheets: number;
+  subtopic?: string;
+  title: string;
+  rangeLabel: string;
+  instruction: string;
+  wordBank: string[];
+  questions: DozentenWorksheetQuestion[];
+}
+
 export interface DozentenStudioLesson {
   id: string;
   title: string;
   topic: string;
+  subtopic?: string;
   categoryLabel: string;
   level: DozentenLevel;
   supportLang: DozentenSupportLang;
@@ -229,6 +250,7 @@ export interface DozentenStudioLesson {
   exerciseCount: number;
   exerciseTypes: DozentenExerciseType[];
   lessonPart?: DozentenLessonPart;
+  sheets?: DozentenWorksheetSheet[];
   exercises: DozentenExerciseItem[];
   rawFallbackText?: string;
   fallbackNotice?: string;

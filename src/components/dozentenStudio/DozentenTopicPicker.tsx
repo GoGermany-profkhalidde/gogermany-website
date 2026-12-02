@@ -13,9 +13,9 @@ import { useMemo, useState } from 'react';
 import {
   CATEGORY_A_GRAMMAR_GROUPS,
   CATEGORY_C_PRACTICAL_GROUPS,
-  DOZENTEN_EXERCISE_COUNTS,
   DOZENTEN_EXERCISE_TYPE_META,
   DOZENTEN_LEVELS,
+  DOZENTEN_SHEET_COUNTS,
 } from '../../data/dozentenStudioCatalog';
 import { VERB_LIST_TABS } from '../../data/dozentenStudioLists';
 import type {
@@ -23,6 +23,7 @@ import type {
   DozentenExerciseType,
   DozentenGenerateRequest,
   DozentenLevel,
+  DozentenSheetCount,
   DozentenSupportLang,
   DozentenTopicItem,
   DozentenVerbListId,
@@ -37,6 +38,7 @@ interface DozentenTopicPickerProps {
   includeLesson: boolean;
   includeExercises: boolean;
   includeSolutions: boolean;
+  sheetCount: DozentenSheetCount;
   exerciseCount: DozentenExerciseCount;
   exerciseMode: 'mixed' | 'selected';
   exerciseTypes: DozentenExerciseType[];
@@ -49,6 +51,7 @@ interface DozentenTopicPickerProps {
   onChangeIncludeLesson: (val: boolean) => void;
   onChangeIncludeExercises: (val: boolean) => void;
   onChangeIncludeSolutions: (val: boolean) => void;
+  onChangeSheetCount: (count: DozentenSheetCount) => void;
   onChangeExerciseCount: (count: DozentenExerciseCount) => void;
   onChangeExerciseMode: (mode: 'mixed' | 'selected') => void;
   onToggleExerciseType: (type: DozentenExerciseType) => void;
@@ -66,7 +69,8 @@ export function DozentenTopicPicker({
   includeLesson,
   includeExercises,
   includeSolutions,
-  exerciseCount,
+  sheetCount,
+  exerciseCount: _exerciseCount,
   exerciseMode,
   exerciseTypes,
   customNotes,
@@ -78,7 +82,8 @@ export function DozentenTopicPicker({
   onChangeIncludeLesson,
   onChangeIncludeExercises,
   onChangeIncludeSolutions,
-  onChangeExerciseCount,
+  onChangeSheetCount,
+  onChangeExerciseCount: _onChangeExerciseCount,
   onChangeExerciseMode,
   onToggleExerciseType,
   onChangeCustomNotes,
@@ -583,9 +588,11 @@ export function DozentenTopicPicker({
               className="mt-0.5 h-4 w-4 rounded border-slate-300 text-[#0F1B33] focus:ring-[#0F1B33]"
             />
             <span>
-              <strong className="block text-slate-900">Teil 2: Lückentext-Arbeitsblatt (A–D)</strong>
+              <strong className="block text-slate-900">
+                Teil 2: Offizielle GoGermany A4-Arbeitsblätter
+              </strong>
               <span className="text-slate-500">
-                4 Lückentext-Blöcke mit Schreiblinien (______________) · Standard: 01.–36.
+                1–4 druckfertige A4-Blätter · exakt 25 Lückentext-Aufgaben pro Blatt
               </span>
             </span>
           </label>
@@ -600,34 +607,55 @@ export function DozentenTopicPicker({
             />
             <span className={!includeExercises ? 'opacity-50' : ''}>
               <strong className="block text-slate-900">
-                Teil 3: Separates Lösungsblatt für den Lehrer
+                Teil 3: Separates GoGermany Lösungsblatt
               </strong>
               <span className="text-slate-500">
-                Nummerierte Musterlösungen mit kurzer Begründung
+                Kompakter Lösungsschlüssel (01–100) nach Blättern · im Druck ein-/ausblendbar
               </span>
             </span>
           </label>
         </div>
 
-        {/* Exercise Count & Type Options */}
+        {/* Sheet Count & Exercise Options */}
         {includeExercises && (
           <div className="space-y-3 rounded-lg bg-slate-50 p-3 border border-slate-200/80">
             <div>
-              <div className="mb-1.5 text-xs font-bold text-slate-700">Anzahl der Aufgaben</div>
-              <div className="grid grid-cols-3 gap-1.5">
-                {DOZENTEN_EXERCISE_COUNTS.map((cnt) => (
+              <div className="mb-1.5 flex items-center justify-between text-xs font-bold text-slate-700">
+                <span>Anzahl der A4-Blätter</span>
+                <span className="text-[11px] font-semibold text-slate-500 tabular-nums">
+                  je 25 Aufgaben · {sheetCount * 25} gesamt
+                </span>
+              </div>
+              <div className="grid grid-cols-2 gap-1.5">
+                {DOZENTEN_SHEET_COUNTS.map((opt) => (
                   <button
-                    key={cnt}
+                    key={opt.sheets}
                     type="button"
-                    data-testid={`dozenten-count-${cnt}`}
-                    onClick={() => onChangeExerciseCount(cnt)}
-                    className={`rounded-md py-1.5 text-xs font-bold tabular-nums transition-colors cursor-pointer ${
-                      exerciseCount === cnt
+                    data-testid={`dozenten-sheet-count-${opt.sheets}`}
+                    onClick={() => onChangeSheetCount(opt.sheets)}
+                    className={`rounded-md px-2.5 py-2 text-left transition-colors cursor-pointer ${
+                      sheetCount === opt.sheets
                         ? 'bg-[#0F1B33] text-white'
                         : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
                     }`}
                   >
-                    {cnt} Aufgaben
+                    <div className="flex items-center justify-between gap-1 text-xs font-extrabold">
+                      <span>{opt.label}</span>
+                      <span
+                        className={`text-[10px] font-bold tabular-nums ${
+                          sheetCount === opt.sheets ? 'text-[#FBBF24]' : 'text-slate-400'
+                        }`}
+                      >
+                        {opt.tasks} Aufg.
+                      </span>
+                    </div>
+                    <div
+                      className={`mt-0.5 text-[10px] tabular-nums ${
+                        sheetCount === opt.sheets ? 'text-slate-200' : 'text-slate-500'
+                      }`}
+                    >
+                      Aufgaben {opt.rangeLabel}
+                    </div>
                   </button>
                 ))}
               </div>
