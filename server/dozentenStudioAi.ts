@@ -408,7 +408,7 @@ async function callGeminiStreamWithTimeout(
 
 async function runJsonTaskWithFallback(
   apiKey: string,
-  taskName: string,
+  _taskName: string,
   prompt: string,
   attempts: GeminiAttemptConfig[],
   validateParsed: (obj: Record<string, unknown>) => boolean
@@ -416,51 +416,67 @@ async function runJsonTaskWithFallback(
   let lastError: unknown;
   let bestRawText = '';
 
-  for (const attempt of attempts) {
-    const maxTries = 2;
-    for (let tryNum = 1; tryNum <= maxTries; tryNum += 1) {
-      try {
-        const { text: rawText } = await callGeminiStreamWithTimeout(apiKey, attempt, prompt);
-        if (!rawText) {
-          throw new Error('Leere Modellantwort');
-        }
-        if (rawText.length > bestRawText.length) {
-          bestRawText = rawText;
-        }
+  for (let i = 0; i < attempts.length; i += 1) {
+    const attempt = attempts[i];
+    try {
+      const { text: rawText } = await callGeminiStreamWithTimeout(apiKey, attempt, prompt);
+      if (!rawText) {
+        throw new Error('Leere Modellantwort');
+      }
+      if (rawText.length > bestRawText.length) {
+        bestRawText = rawText;
+      }
 
-        const parseResult = parseDozentenJsonRobust(rawText);
-        if (parseResult.parsed && validateParsed(parseResult.parsed)) {
-          return {
-            parsed: parseResult.parsed,
-            repaired: parseResult.repaired,
-            rawText,
-          };
-        }
+      const parseResult = parseDozentenJsonRobust(rawText);
+      if (parseResult.parsed && validateParsed(parseResult.parsed)) {
+        return {
+          parsed: parseResult.parsed,
+          repaired: parseResult.repaired,
+          rawText,
+        };
+      }
 
-        lastError = new Error(parseResult.errorReason || 'Struktur unvollständig');
-        break; // Try next model rather than retrying identical parse failure
-      } catch (err) {
-        lastError = err;
+      lastError = new Error(parseResult.errorReason || 'Struktur unvollständig');
+    } catch (err) {
+      lastError = err;
+      const isLast = i === attempts.length - 1;
+      if (!isLast) {
         const transient = isTransientCapacityError(err);
-        if (transient && tryNum < maxTries) {
-          await new Promise((resolve) => setTimeout(resolve, 1_400 * tryNum));
-          continue;
-        }
-        // On abort/timeout, immediately move to the faster fallback model instead of retrying the same slow model
-        if (isAbortError(err)) {
-          break;
-        }
-        break;
+        const baseDelay = transient ? 1_600 * (i + 1) : isAbortError(err) ? 400 : 800;
+        const jitter = Math.floor(Math.random() * 600);
+        await new Promise((resolve) => setTimeout(resolve, baseDelay + jitter));
       }
     }
   }
 
-  console.log(
-    `[dozentenStudioAi] ${taskName} exhausted all attempts: ${
-      lastError instanceof Error ? lastError.message.slice(0, 140) : String(lastError)
-    }`
-  );
   return { parsed: null, repaired: false, rawText: bestRawText, lastError };
+}
+
+function buildCompactLessonFallbackPrompt(req: NormalizedPromptInput): string {
+  return `Du bist ein DaF-Grammatikautor für GoGermany (gogermany.eu). Erstelle Teil 1 (Grammatik im Stil von mein-deutschbuch.de) kompakt aber vollständig als reines JSON ohne Markdown.
+Thema: ${req.topic} | Kategorie: ${req.categoryLabel} | Niveau: ${req.level}
+${getSupportInstruction(req.supportLang)}
+JSON-Struktur:
+{
+  "title": "${req.topic} – Niveau ${req.level}",
+  "lessonPart": {
+    "introDe": "2 präzise Einführungssätze",
+    "introSupport": "",
+    "learningGoals": ["3 Lernziele"],
+    "tables": [
+      {"title": "Satzbau-Tabelle", "headers": ["Position 1", "Finites Verb (Pos. 2)", "Mittelfeld", "Satzende (Infinitiv / Partizip)"], "rows": [["4 Beispielzeilen"]]},
+      {"title": "Formen- & Konjugationstabelle", "headers": ["Person", "..."], "rows": [["alle Personen"]]}
+    ],
+    "detailedSections": [
+      {"heading": "1. Einzelthema", "summaryDe": "Kurzregel", "summarySupport": "", "usages": [{"meaningTitle": "Bedeutung", "meaningSupport": "", "examples": [{"sentence": "Satz 1", "contextNote": "Situation"}, {"sentence": "Satz 2", "contextNote": "Situation"}, {"sentence": "Satz 3", "contextNote": "Situation"}]}]}
+    ],
+    "specialCases": [{"title": "Sonderfall", "explanationDe": "Erklärung", "explanationSupport": "", "examples": ["Beispiel"]}],
+    "rules": [{"stepNumber": 1, "title": "Satzbau", "explanationDe": "Kurzregel", "explanationSupport": "", "formula": "Formel", "signalWords": ["Signal"]}],
+    "merksaetze": ["3 Merksätze"],
+    "typicalMistakes": [{"wrong": "falsch", "correct": "richtig", "tipDe": "Tipp", "tipSupport": ""}],
+    "examples": [{"german": "Beispiel", "translationSupport": "", "grammarNote": "Hinweis"}]
+  }
+}`;
 }
 
 export async function generateDozentenStudioLessonWithAi(
@@ -539,37 +555,59 @@ export async function generateDozentenStudioLessonWithAi(
     exerciseTypes,
   };
 
+  // Interleaved model fallback chain so transient 503 spikes on one model fail over immediately
   const lessonAttempts: GeminiAttemptConfig[] = [
     {
-      label: 'gemini-4-hydrogen (lesson-part)',
+      label: 'gemini-3.1-flash-lite (lesson-1)',
+      model: FALLBACK_MODEL,
+      maxOutputTokens: 16_384,
+      timeoutMs: LESSON_PART_TIMEOUT_MS,
+      thinkingLevel: ThinkingLevel.MINIMAL,
+    },
+    {
+      label: 'gemini-4-hydrogen (lesson-2)',
       model: PRIMARY_MODEL,
       maxOutputTokens: 16_384,
       timeoutMs: LESSON_PART_TIMEOUT_MS,
       thinkingLevel: ThinkingLevel.LOW,
     },
     {
-      label: 'gemini-3.1-flash-lite (lesson-part)',
+      label: 'gemini-3.1-flash-lite (lesson-3)',
       model: FALLBACK_MODEL,
       maxOutputTokens: 16_384,
       timeoutMs: LESSON_PART_TIMEOUT_MS,
       thinkingLevel: ThinkingLevel.MINIMAL,
+    },
+    {
+      label: 'gemini-4-hydrogen (lesson-4)',
+      model: PRIMARY_MODEL,
+      maxOutputTokens: 16_384,
+      timeoutMs: LESSON_PART_TIMEOUT_MS,
+      thinkingLevel: ThinkingLevel.LOW,
     },
   ];
 
   const blockAttempts: GeminiAttemptConfig[] = [
     {
-      label: 'gemini-3.1-flash-lite (exercise-block)',
+      label: 'gemini-3.1-flash-lite (block-1)',
       model: FALLBACK_MODEL,
       maxOutputTokens: 8_192,
       timeoutMs: BLOCK_PART_TIMEOUT_MS,
       thinkingLevel: ThinkingLevel.MINIMAL,
     },
     {
-      label: 'gemini-4-hydrogen (exercise-block)',
+      label: 'gemini-4-hydrogen (block-2)',
       model: PRIMARY_MODEL,
       maxOutputTokens: 8_192,
       timeoutMs: BLOCK_PART_TIMEOUT_MS,
       thinkingLevel: ThinkingLevel.LOW,
+    },
+    {
+      label: 'gemini-3.1-flash-lite (block-3)',
+      model: FALLBACK_MODEL,
+      maxOutputTokens: 8_192,
+      timeoutMs: BLOCK_PART_TIMEOUT_MS,
+      thinkingLevel: ThinkingLevel.MINIMAL,
     },
   ];
 
@@ -577,39 +615,65 @@ export async function generateDozentenStudioLessonWithAi(
     ? computeBlockDistribution(exerciseCount, exerciseMode, exerciseTypes)
     : [];
 
-  // Run Teil 1 (Grammatik-Lektion) and all Exercise Blocks IN PARALLEL!
-  // This reduces total generation time from ~100s+ (risking abort) to ~15–30s and prevents JSON truncation.
-  const lessonPromise = includeLesson
-    ? runJsonTaskWithFallback(
-        apiKey,
-        'Teil-1-Grammatik',
-        buildLessonPartPrompt(normalizedInput),
-        lessonAttempts,
-        (obj) =>
-          Boolean(
-            (obj.lessonPart && typeof obj.lessonPart === 'object') ||
-              Array.isArray(obj.tables) ||
-              Array.isArray(obj.detailedSections)
-          )
-      )
+  const isLessonValid = (obj: Record<string, unknown>) =>
+    Boolean(
+      (obj.lessonPart && typeof obj.lessonPart === 'object') ||
+        Array.isArray(obj.tables) ||
+        Array.isArray(obj.detailedSections)
+    );
+
+  // 2-Lane Execution (max 2 concurrent Gemini requests to prevent 503 burst throttling):
+  // Lane 1: Teil 1 (Grammatik-Lektion) with automatic compact fallback if full prompt hits 503.
+  // Lane 2: Exercise blocks run sequentially with a brief stagger alongside Lane 1 (~20–30s total).
+  const lessonLane = includeLesson
+    ? (async () => {
+        const primary = await runJsonTaskWithFallback(
+          apiKey,
+          'Teil-1-Grammatik',
+          buildLessonPartPrompt(normalizedInput),
+          lessonAttempts,
+          isLessonValid
+        );
+        if (primary.parsed) return primary;
+
+        await new Promise((resolve) => setTimeout(resolve, 2_000));
+        return runJsonTaskWithFallback(
+          apiKey,
+          'Teil-1-Kompakt',
+          buildCompactLessonFallbackPrompt(normalizedInput),
+          lessonAttempts.slice(0, 2),
+          isLessonValid
+        );
+      })()
     : Promise.resolve(null);
 
-  const blockPromises = blockPlan.map((block) =>
-    runJsonTaskWithFallback(
-      apiKey,
-      `Übungsblock-${block.blockNumber}`,
-      buildSingleExerciseBlockPrompt(normalizedInput, block),
-      blockAttempts,
-      (obj) =>
-        (Array.isArray(obj.items) && obj.items.length > 0) ||
-        (Array.isArray(obj.exerciseBlocks) && obj.exerciseBlocks.length > 0)
-    )
-  );
+  const blocksLane = (async () => {
+    const results: Array<{
+      parsed: Record<string, unknown> | null;
+      repaired: boolean;
+      rawText: string;
+      lastError?: unknown;
+    }> = [];
+    for (let idx = 0; idx < blockPlan.length; idx += 1) {
+      if (idx > 0 || includeLesson) {
+        await new Promise((resolve) => setTimeout(resolve, 350));
+      }
+      const block = blockPlan[idx];
+      const res = await runJsonTaskWithFallback(
+        apiKey,
+        `Übungsblock-${block.blockNumber}`,
+        buildSingleExerciseBlockPrompt(normalizedInput, block),
+        blockAttempts,
+        (obj) =>
+          (Array.isArray(obj.items) && obj.items.length > 0) ||
+          (Array.isArray(obj.exerciseBlocks) && obj.exerciseBlocks.length > 0)
+      );
+      results.push(res);
+    }
+    return results;
+  })();
 
-  const [lessonOutcome, ...blockOutcomes] = await Promise.all([
-    lessonPromise,
-    ...blockPromises,
-  ]);
+  const [lessonOutcome, blockOutcomes] = await Promise.all([lessonLane, blocksLane]);
 
   let title = `${topic} – Niveau ${level}`;
   let lessonPartRaw: Record<string, unknown> | undefined;
