@@ -1,7 +1,9 @@
 import {
   ArrowLeft,
   BookOpen,
+  ClipboardCheck,
   Download,
+  FileCheck2,
   FolderOpen,
   GraduationCap,
   Printer,
@@ -14,6 +16,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { DOZENTEN_LEVELS } from '../../data/dozentenStudioCatalog';
 import type { UserProfile } from '../../types/account';
+import type { DozentenExamPaper, ExamInstitute } from '../../types/dozentenExam';
 import type {
   DozentenExerciseCount,
   DozentenExerciseType,
@@ -24,6 +27,15 @@ import type {
   DozentenSupportLang,
   DozentenVerbListId,
 } from '../../types/dozentenStudio';
+import {
+  deleteLocalDozentenExam,
+  exportDozentenExamsBackupToFile,
+  importDozentenExamsBackupFromJson,
+  loadLocalDozentenExams,
+  printDozentenExamA4,
+  requestGenerateDozentenExam,
+  upsertLocalDozentenExam,
+} from '../../utils/dozentenExamStorage';
 import { canAccessDozentenStudio } from '../../utils/dozentenStudioLogic';
 import {
   deleteDozentenLesson,
@@ -35,6 +47,8 @@ import {
   saveDozentenLesson,
   upsertLocalDozentenLesson,
 } from '../../utils/dozentenStudioStorage';
+import { DozentenExamSidebar } from './DozentenExamSidebar';
+import { DozentenExamViewer } from './DozentenExamViewer';
 import { DozentenLessonViewer } from './DozentenLessonViewer';
 import { DozentenPresentationModal } from './DozentenPresentationModal';
 import { DozentenTopicPicker } from './DozentenTopicPicker';
@@ -48,6 +62,7 @@ interface DozentenStudioScreenProps {
 }
 
 type StudioTab = 'generator' | 'verblists' | 'saved';
+type StudioMode = 'grammar' | 'exam';
 
 export function DozentenStudioScreen({
   currentUser,
@@ -56,6 +71,7 @@ export function DozentenStudioScreen({
   onBackHome,
 }: DozentenStudioScreenProps) {
   const [activeTab, setActiveTab] = useState<StudioTab>('generator');
+  const [studioMode, setStudioMode] = useState<StudioMode>('grammar');
   const [activeVerbListId, setActiveVerbListId] = useState<DozentenVerbListId>('starke-verben');
 
   // Generator configuration state
@@ -88,6 +104,16 @@ export function DozentenStudioScreen({
   const [showPresentation, setShowPresentation] = useState(false);
   const savedTabImportRef = useRef<HTMLInputElement | null>(null);
 
+  // Prüfungs-Generator (telc · Goethe · ÖSD) state
+  const [examInstitute, setExamInstitute] = useState<ExamInstitute>('telc Deutsch');
+  const [examLevel, setExamLevel] = useState<DozentenLevel>('B2');
+  const [examTitle, setExamTitle] = useState<string>('Arbeit & Beruf');
+  const [activeExam, setActiveExam] = useState<DozentenExamPaper | null>(null);
+  const [savedExams, setSavedExams] = useState<DozentenExamPaper[]>([]);
+  const [isGeneratingExam, setIsGeneratingExam] = useState(false);
+  const [examSaveStatus, setExamSaveStatus] = useState<string | null>(null);
+  const [examBackupStatus, setExamBackupStatus] = useState<string | null>(null);
+
   const authorized = canAccessDozentenStudio(currentUser);
 
   useEffect(() => {
@@ -96,6 +122,7 @@ export function DozentenStudioScreen({
     listSavedDozentenLessons().then((items) => {
       if (active) setSavedLessons(items);
     });
+    setSavedExams(loadLocalDozentenExams());
     return () => {
       active = false;
     };
@@ -269,6 +296,75 @@ export function DozentenStudioScreen({
     }
   };
 
+  // ===== PRÜFUNGS-GENERATOR HANDLERS =====
+  const handleGenerateExam = async () => {
+    setErrorMessage(null);
+    setExamSaveStatus(null);
+    setIsGeneratingExam(true);
+    try {
+      const exam = await requestGenerateDozentenExam(
+        {
+          institute: examInstitute,
+          level: examLevel,
+          title: examTitle.trim(),
+        },
+        legacyAdminToken
+      );
+      setActiveExam(exam);
+      const updatedList = upsertLocalDozentenExam(exam);
+      setSavedExams(updatedList);
+      setExamSaveStatus(
+        'Automatisch in „Gespeicherte Prüfungen“ (LocalStorage) gesichert.'
+      );
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error
+          ? err.message
+          : 'Die Prüfung konnte gerade nicht generiert werden.'
+      );
+    } finally {
+      setIsGeneratingExam(false);
+    }
+  };
+
+  const handleDeleteSavedExam = (examId: string) => {
+    const next = deleteLocalDozentenExam(examId);
+    setSavedExams(next);
+    if (activeExam?.id === examId) {
+      setActiveExam(null);
+    }
+  };
+
+  const handleExportExamsBackup = () => {
+    if (savedExams.length === 0) return;
+    exportDozentenExamsBackupToFile(savedExams);
+    setExamBackupStatus(
+      `JSON-Backup mit ${savedExams.length} ${savedExams.length === 1 ? 'Prüfung' : 'Prüfungen'} heruntergeladen.`
+    );
+  };
+
+  const handleImportExamsBackup = async (file: File) => {
+    setExamBackupStatus(null);
+    setErrorMessage(null);
+    try {
+      const rawText = await file.text();
+      const { importedCount, exams } = importDozentenExamsBackupFromJson(rawText);
+      setSavedExams(exams);
+      if (exams[0] && !activeExam) {
+        setActiveExam(exams[0]);
+      }
+      setExamBackupStatus(
+        `${importedCount} ${importedCount === 1 ? 'Prüfung' : 'Prüfungen'} erfolgreich aus JSON importiert.`
+      );
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error
+          ? err.message
+          : 'Die Prüfungs-Backup-Datei konnte nicht eingelesen werden.'
+      );
+    }
+  };
+
   return (
     <div
       data-testid="dozenten-studio-screen"
@@ -357,7 +453,9 @@ export function DozentenStudioScreen({
               }`}
             >
               <FolderOpen className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Meine gespeicherten Lektionen ({savedLessons.length})</span>
+              <span>
+                Gespeicherte Kurse / Prüfungen ({savedLessons.length + savedExams.length})
+              </span>
             </button>
           </div>
         </div>
@@ -373,96 +471,223 @@ export function DozentenStudioScreen({
           </div>
         )}
 
-        {/* TAB 1: GENERATOR & INTERACTIVE LESSON WORKSPACE */}
+        {/* TAB 1: GENERATOR & INTERACTIVE WORKSPACE (MODE A: GRAMMATIK | MODE B: PRÜFUNGEN) */}
         {activeTab === 'generator' && (
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start print:block">
-            <div className="print:hidden lg:col-span-5 xl:col-span-4">
-              <DozentenTopicPicker
-                selectedTopic={selectedTopic}
-                selectedCategoryLabel={selectedCategoryLabel}
-                level={level}
-                focusTense={focusTense}
-                supportLang={supportLang}
-                includeLesson={includeLesson}
-                includeExercises={includeExercises}
-                includeSolutions={includeSolutions}
-                sheetCount={sheetCount}
-                exerciseCount={exerciseCount}
-                exerciseMode={exerciseMode}
-                exerciseTypes={exerciseTypes}
-                customNotes={customNotes}
-                selectedListItems={selectedListItems}
-                isGenerating={isGenerating}
-                savedLessons={savedLessons}
-                activeLessonId={activeLesson?.id ?? null}
-                backupStatusMessage={backupStatusMessage}
-                onSelectTopic={(topic, catLabel, suggestedLevel) => {
-                  setSelectedTopic(topic);
-                  setSelectedCategoryLabel(catLabel);
-                  setSelectedListItems([]);
-                  if (suggestedLevel) setLevel(suggestedLevel);
-                }}
-                onChangeLevel={setLevel}
-                onChangeFocusTense={setFocusTense}
-                onChangeSupportLang={setSupportLang}
-                onChangeIncludeLesson={setIncludeLesson}
-                onChangeIncludeExercises={setIncludeExercises}
-                onChangeIncludeSolutions={setIncludeSolutions}
-                onChangeSheetCount={handleChangeSheetCount}
-                onChangeExerciseCount={setExerciseCount}
-                onChangeExerciseMode={setExerciseMode}
-                onToggleExerciseType={handleToggleExerciseType}
-                onChangeCustomNotes={setCustomNotes}
-                onClearListItems={() => setSelectedListItems([])}
-                onOpenVerbList={(listId) => {
-                  setActiveVerbListId(listId);
-                  setActiveTab('verblists');
-                }}
-                onLoadSavedLesson={(item) => {
-                  setActiveLesson(item);
-                  setSaveStatusMessage(null);
-                }}
-                onPrintSavedLesson={(item) => printDozentenLessonA4(item, 'worksheets')}
-                onDeleteSavedLesson={(id) => void handleDeleteSaved(id)}
-                onExportBackup={handleExportBackup}
-                onImportBackup={(file) => void handleImportBackup(file)}
-                onGenerate={handleGenerate}
-              />
+            <div className="print:hidden lg:col-span-5 xl:col-span-4 space-y-4">
+              {/* 2-MODE SWITCHER AT THE VERY TOP OF THE LEFT CONTROL SIDEBAR */}
+              <div
+                role="tablist"
+                aria-label="Dozent-Studio Modus"
+                data-testid="dozenten-mode-switcher"
+                className="grid grid-cols-2 gap-1.5 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xs"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={studioMode === 'grammar'}
+                  data-testid="dozenten-mode-grammar"
+                  onClick={() => {
+                    setStudioMode('grammar');
+                    setErrorMessage(null);
+                  }}
+                  className={`flex flex-col items-start justify-center rounded-lg px-3 py-2 text-left transition-colors cursor-pointer ${
+                    studioMode === 'grammar'
+                      ? 'bg-[#0F1B33] text-white shadow-xs'
+                      : 'text-slate-700 hover:bg-slate-100 hover:text-[#0F1B33]'
+                  }`}
+                >
+                  <span className="flex items-center gap-1.5 text-xs font-extrabold leading-tight">
+                    <BookOpen className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>Grammatik &amp; Übungen</span>
+                  </span>
+                  <span
+                    className={`mt-0.5 text-[10px] font-medium leading-tight ${
+                      studioMode === 'grammar' ? 'text-slate-300' : 'text-slate-500'
+                    }`}
+                  >
+                    Lektionen &amp; A4-Blätter
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={studioMode === 'exam'}
+                  data-testid="dozenten-mode-exam"
+                  onClick={() => {
+                    setStudioMode('exam');
+                    setErrorMessage(null);
+                  }}
+                  className={`flex flex-col items-start justify-center rounded-lg px-3 py-2 text-left transition-colors cursor-pointer ${
+                    studioMode === 'exam'
+                      ? 'bg-[#C81E1E] text-white shadow-xs'
+                      : 'text-slate-700 hover:bg-slate-100 hover:text-[#0F1B33]'
+                  }`}
+                >
+                  <span className="flex items-center gap-1.5 text-xs font-extrabold leading-tight">
+                    <ClipboardCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>Prüfungen</span>
+                  </span>
+                  <span
+                    className={`mt-0.5 text-[10px] font-semibold leading-tight ${
+                      studioMode === 'exam' ? 'text-rose-100' : 'text-slate-500'
+                    }`}
+                  >
+                    telc · Goethe · ÖSD
+                  </span>
+                </button>
+              </div>
+
+              {studioMode === 'grammar' ? (
+                <DozentenTopicPicker
+                  selectedTopic={selectedTopic}
+                  selectedCategoryLabel={selectedCategoryLabel}
+                  level={level}
+                  focusTense={focusTense}
+                  supportLang={supportLang}
+                  includeLesson={includeLesson}
+                  includeExercises={includeExercises}
+                  includeSolutions={includeSolutions}
+                  sheetCount={sheetCount}
+                  exerciseCount={exerciseCount}
+                  exerciseMode={exerciseMode}
+                  exerciseTypes={exerciseTypes}
+                  customNotes={customNotes}
+                  selectedListItems={selectedListItems}
+                  isGenerating={isGenerating}
+                  savedLessons={savedLessons}
+                  activeLessonId={activeLesson?.id ?? null}
+                  backupStatusMessage={backupStatusMessage}
+                  onSelectTopic={(topic, catLabel, suggestedLevel) => {
+                    setSelectedTopic(topic);
+                    setSelectedCategoryLabel(catLabel);
+                    setSelectedListItems([]);
+                    if (suggestedLevel) setLevel(suggestedLevel);
+                  }}
+                  onChangeLevel={setLevel}
+                  onChangeFocusTense={setFocusTense}
+                  onChangeSupportLang={setSupportLang}
+                  onChangeIncludeLesson={setIncludeLesson}
+                  onChangeIncludeExercises={setIncludeExercises}
+                  onChangeIncludeSolutions={setIncludeSolutions}
+                  onChangeSheetCount={handleChangeSheetCount}
+                  onChangeExerciseCount={setExerciseCount}
+                  onChangeExerciseMode={setExerciseMode}
+                  onToggleExerciseType={handleToggleExerciseType}
+                  onChangeCustomNotes={setCustomNotes}
+                  onClearListItems={() => setSelectedListItems([])}
+                  onOpenVerbList={(listId) => {
+                    setActiveVerbListId(listId);
+                    setActiveTab('verblists');
+                  }}
+                  onLoadSavedLesson={(item) => {
+                    setActiveLesson(item);
+                    setSaveStatusMessage(null);
+                  }}
+                  onPrintSavedLesson={(item) => printDozentenLessonA4(item, 'worksheets')}
+                  onDeleteSavedLesson={(id) => void handleDeleteSaved(id)}
+                  onExportBackup={handleExportBackup}
+                  onImportBackup={(file) => void handleImportBackup(file)}
+                  onGenerate={handleGenerate}
+                />
+              ) : (
+                <DozentenExamSidebar
+                  institute={examInstitute}
+                  level={examLevel}
+                  title={examTitle}
+                  isGenerating={isGeneratingExam}
+                  savedExams={savedExams}
+                  activeExamId={activeExam?.id ?? null}
+                  backupStatusMessage={examBackupStatus}
+                  onChangeInstitute={setExamInstitute}
+                  onChangeLevel={setExamLevel}
+                  onChangeTitle={setExamTitle}
+                  onGenerate={() => void handleGenerateExam()}
+                  onLoadExam={(item) => {
+                    setActiveExam(item);
+                    setExamSaveStatus(null);
+                  }}
+                  onPrintExam={(item, mode) => printDozentenExamA4(item, mode)}
+                  onDeleteExam={handleDeleteSavedExam}
+                  onExportBackup={handleExportExamsBackup}
+                  onImportBackup={(file) => void handleImportExamsBackup(file)}
+                />
+              )}
             </div>
 
             <div className="lg:col-span-7 xl:col-span-8 print:w-full">
-              {activeLesson ? (
-                <DozentenLessonViewer
-                  key={activeLesson.id}
-                  lesson={activeLesson}
-                  isSaved={isActiveLessonSaved}
-                  isSaving={isSaving}
-                  saveStatusMessage={saveStatusMessage}
-                  onUpdateLesson={handleUpdateActiveLesson}
-                  onSave={handleSaveActiveLesson}
-                  onOpenPresentation={() => setShowPresentation(true)}
+              {studioMode === 'grammar' ? (
+                activeLesson ? (
+                  <DozentenLessonViewer
+                    key={activeLesson.id}
+                    lesson={activeLesson}
+                    isSaved={isActiveLessonSaved}
+                    isSaving={isSaving}
+                    saveStatusMessage={saveStatusMessage}
+                    onUpdateLesson={handleUpdateActiveLesson}
+                    onSave={handleSaveActiveLesson}
+                    onOpenPresentation={() => setShowPresentation(true)}
+                  />
+                ) : (
+                  <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 sm:p-12 text-center space-y-4">
+                    <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-slate-100 text-[#0F1B33]">
+                      <BookOpen className="h-6 w-6" aria-hidden="true" />
+                    </div>
+                    <div className="space-y-1.5 max-w-lg mx-auto">
+                      <h2 className="text-lg font-extrabold text-[#0F1B33]">
+                        Autoren- &amp; Unterrichts-Studio bereit
+                      </h2>
+                      <p className="text-sm text-slate-600 leading-relaxed">
+                        Wähle links Niveau (A1–C2), Thema, Schwerpunkt/Zeitform und Anzahl der
+                        Übungsblätter (1–4 Blätter à 25 Aufgaben) und klicke auf{' '}
+                        <strong>„Kurs &amp; Übungen generieren“</strong>.
+                      </p>
+                    </div>
+                    <div className="pt-2 flex flex-wrap items-center justify-center gap-2 text-xs text-slate-500">
+                      <span>Tab 1: Grammatik-Handbuch (mein-deutschbuch.de Stil)</span>
+                      <span>·</span>
+                      <span>Tab 2: GoGermany A4-Übungsblätter (01–100)</span>
+                      <span>·</span>
+                      <span>Tab 3: Lösungsblatt &amp; Live-Editor</span>
+                    </div>
+                  </div>
+                )
+              ) : activeExam ? (
+                <DozentenExamViewer
+                  key={activeExam.id}
+                  exam={activeExam}
+                  saveStatusMessage={examSaveStatus}
                 />
               ) : (
-                <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 sm:p-12 text-center space-y-4">
-                  <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-slate-100 text-[#0F1B33]">
-                    <BookOpen className="h-6 w-6" aria-hidden="true" />
+                <div
+                  data-testid="dozenten-exam-empty-state"
+                  className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 sm:p-12 text-center space-y-4"
+                >
+                  <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-rose-50 text-[#C81E1E]">
+                    <ClipboardCheck className="h-6 w-6" aria-hidden="true" />
                   </div>
-                  <div className="space-y-1.5 max-w-lg mx-auto">
+                  <div className="space-y-1.5 max-w-xl mx-auto">
                     <h2 className="text-lg font-extrabold text-[#0F1B33]">
-                      Autoren- &amp; Unterrichts-Studio bereit
+                      Prüfungs-Generator (telc · Goethe · ÖSD) bereit
                     </h2>
                     <p className="text-sm text-slate-600 leading-relaxed">
-                      Wähle links Niveau (A1–C2), Thema, Schwerpunkt/Zeitform und Anzahl der
-                      Übungsblätter (1–4 Blätter à 25 Aufgaben) und klicke auf{' '}
-                      <strong>„Kurs &amp; Übungen generieren“</strong>.
+                      Wähle links Prüfungsinstitut, Niveau (A1–C2) und gib einfach einen
+                      Prüfungstitel / ein Thema ein (oder klicke auf{' '}
+                      <strong>„Zufallsthema vorschlagen“</strong>). Mit einem Klick auf{' '}
+                      <strong>„Komplette Prüfung generieren“</strong> entsteht ein druckfertiger
+                      Original-Modelltest.
                     </p>
                   </div>
                   <div className="pt-2 flex flex-wrap items-center justify-center gap-2 text-xs text-slate-500">
-                    <span>Tab 1: Grammatik-Handbuch (mein-deutschbuch.de Stil)</span>
+                    <span>1. Lesen (T1–T3)</span>
                     <span>·</span>
-                    <span>Tab 2: GoGermany A4-Übungsblätter (01–100)</span>
+                    <span>2. Sprachbausteine (T1–T2)</span>
                     <span>·</span>
-                    <span>Tab 3: Lösungsblatt &amp; Live-Editor</span>
+                    <span>3. Hören + Audio-Simulation &amp; Transkript</span>
+                    <span>·</span>
+                    <span>4. Schreiben &amp; Sprechen (A &amp; B)</span>
+                    <span>·</span>
+                    <span>5. GoGermany A4-Antwortbogen &amp; Prüferheft</span>
                   </div>
                 </div>
               )}
@@ -630,6 +855,89 @@ export function DozentenStudioScreen({
                     </div>
                   </article>
                 ))}
+              </div>
+            )}
+
+            {/* Gespeicherte Prüfungen (telc · Goethe · ÖSD) */}
+            {savedExams.length > 0 && (
+              <div className="pt-4 space-y-3 border-t border-slate-200">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-sm font-extrabold text-[#0F1B33]">
+                    Gespeicherte Prüfungen – telc · Goethe · ÖSD ({savedExams.length})
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={handleExportExamsBackup}
+                    className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-800 hover:bg-slate-50 cursor-pointer"
+                  >
+                    <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Prüfungen JSON-Backup</span>
+                  </button>
+                </div>
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                  {savedExams.map((exam) => (
+                    <article
+                      key={exam.id}
+                      className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs flex flex-col justify-between gap-3"
+                    >
+                      <div>
+                        <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
+                          <span className="font-extrabold text-[#C81E1E]">
+                            {exam.institute} · Niveau {exam.level}
+                          </span>
+                          <span className="tabular-nums">
+                            {new Date(exam.updatedAt || exam.createdAt).toLocaleDateString('de-DE')}
+                          </span>
+                        </div>
+                        <h4 className="mt-1 text-base font-extrabold text-[#0F1B33]">
+                          {exam.title}
+                        </h4>
+                        <p className="mt-0.5 text-xs text-slate-600 tabular-nums">
+                          {exam.spec.totalMinutes} Min. · {exam.spec.totalPoints} Pkt. · 60
+                          Aufgaben + Schreiben &amp; Sprechen
+                        </p>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setActiveExam(exam);
+                            setStudioMode('exam');
+                            setActiveTab('generator');
+                          }}
+                          className="rounded-lg bg-[#0F1B33] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#192B4D] cursor-pointer"
+                        >
+                          Öffnen
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => printDozentenExamA4(exam, 'student')}
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                        >
+                          <Printer className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Schülerheft</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => printDozentenExamA4(exam, 'teacher')}
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                        >
+                          <FileCheck2 className="h-3.5 w-3.5 text-[#C81E1E]" aria-hidden="true" />
+                          <span>Prüferheft</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteSavedExam(exam.id)}
+                          aria-label="Prüfung löschen"
+                          className="ml-auto rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 cursor-pointer"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </article>
+                  ))}
+                </div>
               </div>
             )}
           </section>

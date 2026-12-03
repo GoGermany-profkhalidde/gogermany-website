@@ -66,6 +66,7 @@ import {
 } from './server/examCenterAi.ts';
 import { generateVideoLessonWithAi } from './server/videoStudioAi.ts';
 import { generateDozentenStudioLessonWithAi } from './server/dozentenStudioAi.ts';
+import { generateDozentenExamWithAi } from './server/dozentenExamAi.ts';
 import {
   askDeutschlandAssistant,
   fetchOfficialGermanNews,
@@ -1787,6 +1788,73 @@ async function createApp(): Promise<http.Server> {
         err instanceof AssistantApiError
           ? err.message
           : 'Die Unterrichts-Lektion konnte gerade nicht generiert werden.';
+      if (!res.writableEnded) {
+        res.end(JSON.stringify({ error: errMsg }));
+      }
+    }
+  });
+
+  // Admin-only Dozenten-Studio Full Exam Generator (telc · Goethe · ÖSD)
+  app.post('/api/admin/dozenten-studio/generate-exam', async (req, res) => {
+    const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+    const limit = aiExamRateLimiter.check(`dozenten-exam:${clientIp}`);
+    if (!limit.allowed) {
+      res.status(429).json({
+        error: `Zu viele Anfragen. Bitte warte ${limit.retryAfterSeconds} Sekunden.`,
+      });
+      return;
+    }
+
+    const token = extractBearerToken(req);
+    if (!token) {
+      res.status(401).json({ error: 'Admin-Anmeldung erforderlich.' });
+      return;
+    }
+    let isAuthorizedAdmin = false;
+    try {
+      const fb = await verifyFirebaseIdToken(token);
+      if (fb?.isDozentEmail) isAuthorizedAdmin = true;
+    } catch {
+      // Fall through to legacy HMAC token check
+    }
+    if (!isAuthorizedAdmin) {
+      const legacy = verifyToken(token, SESSION_SECRET);
+      if (legacy?.role === 'admin') isAuthorizedAdmin = true;
+    }
+    if (!isAuthorizedAdmin) {
+      res.status(403).json({ error: 'Nur für Prof. Khalid (Admin) erlaubt.' });
+      return;
+    }
+
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+
+    req.setTimeout(0);
+    res.setTimeout(0);
+    res.status(200);
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('X-Accel-Buffering', 'no');
+    res.flushHeaders();
+    res.write(' ');
+
+    const keepAliveTimer = setInterval(() => {
+      if (!res.writableEnded) {
+        res.write(' ');
+      }
+    }, 8_000);
+
+    try {
+      const exam = await generateDozentenExamWithAi(body);
+      clearInterval(keepAliveTimer);
+      if (!res.writableEnded) {
+        res.end(JSON.stringify({ exam }));
+      }
+    } catch (err) {
+      clearInterval(keepAliveTimer);
+      const errMsg =
+        err instanceof AssistantApiError
+          ? err.message
+          : 'Die Prüfung konnte gerade nicht generiert werden.';
       if (!res.writableEnded) {
         res.end(JSON.stringify({ error: errMsg }));
       }

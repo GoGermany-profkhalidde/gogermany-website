@@ -1,0 +1,179 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {
+  buildDozentenExamA4PrintHtml,
+  buildListeningSpeechQueue,
+  EXAM_INSTITUTES,
+  extractExamAnswerKey,
+  getOfficialExamSpec,
+  parseExamBackupJson,
+  pickRandomExamTopic,
+  sanitizeDozentenExamPaper,
+  serializeExamBackupJson,
+} from './dozentenExamLogic';
+
+test('getOfficialExamSpec returns institute-specific titles and realistic totals across levels', () => {
+  const telcB2 = getOfficialExamSpec('telc Deutsch', 'B2');
+  assert.equal(telcB2.sprachbausteineTitle, 'Sprachbausteine');
+  assert.equal(telcB2.totalPoints, 300);
+  assert.equal(telcB2.passingPoints, 180);
+
+  const goetheB1 = getOfficialExamSpec('Goethe-Zertifikat', 'B1');
+  assert.equal(goetheB1.sprachbausteineTitle, 'Wortschatz & Strukturen');
+  assert.ok(goetheB1.totalMinutes > 100);
+
+  const osdC1 = getOfficialExamSpec('ÖSD', 'C1');
+  assert.equal(osdC1.sprachbausteineTitle, 'Wortschatz & Strukturen');
+  assert.equal(osdC1.level, 'C1');
+  assert.equal(EXAM_INSTITUTES.length, 3);
+});
+
+test('pickRandomExamTopic avoids repeating current topic', () => {
+  for (let i = 0; i < 15; i += 1) {
+    const next = pickRandomExamTopic('Arbeit & Beruf');
+    assert.notEqual(next.toLowerCase(), 'arbeit & beruf');
+    assert.ok(next.length > 3);
+  }
+});
+
+test('sanitizeDozentenExamPaper guarantees full 60-item structure and extracts complete answer key', () => {
+  const exam = sanitizeDozentenExamPaper(
+    {
+      leseverstehen: {
+        teil1: {
+          headlines: [{ key: 'a', text: 'Neue Arbeitszeiten im Büro' }],
+          texts: [{ number: 1, text: 'Kurztext eins.', correctHeadline: 'f' }],
+        },
+        teil2: {
+          articleTitle: 'Zukunft der Arbeit',
+          articleParagraphs: ['Absatz 1.', 'Absatz 2.'],
+          questions: [
+            {
+              number: 6,
+              question: 'Was betont der Artikel?',
+              options: { a: 'Flexibilität', b: 'Lärm', c: 'Urlaub' },
+              correctKey: 'b',
+            },
+          ],
+        },
+      },
+      hoerverstehen: {
+        teil1: {
+          items: [
+            {
+              number: 41,
+              label: 'Nachricht 1',
+              transcript: 'GEHEIMES_TRANSKRIPT_TEIL1_TEST',
+              statement: 'Die Bahn fährt pünktlich.',
+              isTrue: false,
+            },
+          ],
+        },
+      },
+      schreiben: {
+        modelAnswer: {
+          salutation: 'Sehr geehrte Frau Weber,',
+          paragraphs: ['GEHEIME_MUSTERLOESUNG_SCHREIBEN_TEST'],
+          closing: 'Mit freundlichen Grüßen',
+        },
+      },
+    },
+    {
+      institute: 'telc Deutsch',
+      level: 'B2',
+      topic: 'Arbeit & Beruf',
+    }
+  );
+
+  assert.equal(exam.leseverstehen.teil1.headlines.length, 10);
+  assert.equal(exam.leseverstehen.teil1.texts.length, 5);
+  assert.equal(exam.leseverstehen.teil2.questions.length, 5);
+  assert.equal(exam.leseverstehen.teil3.ads.length, 12);
+  assert.equal(exam.leseverstehen.teil3.situations.length, 10);
+  assert.equal(exam.sprachbausteine.teil1.items.length, 10);
+  assert.equal(exam.sprachbausteine.teil2.wordBank.length, 15);
+  assert.equal(exam.sprachbausteine.teil2.items.length, 10);
+  assert.equal(exam.hoerverstehen.teil1.items.length, 5);
+  assert.equal(exam.hoerverstehen.teil2.statements.length, 10);
+  assert.equal(exam.hoerverstehen.teil3.items.length, 5);
+  assert.ok(exam.schreiben.contentPoints.length >= 4);
+
+  const keys = extractExamAnswerKey(exam);
+  assert.equal(keys.length, 60);
+  assert.equal(keys[0].number, 1);
+  assert.equal(keys[0].answer, 'f');
+  assert.equal(keys[5].number, 6);
+  assert.equal(keys[5].answer, 'b');
+  assert.equal(keys[40].number, 41);
+  assert.equal(keys[40].answer, 'F');
+  assert.equal(keys[59].number, 60);
+});
+
+test('buildListeningSpeechQueue generates playable segments for each part and all parts', () => {
+  const exam = sanitizeDozentenExamPaper(
+    {},
+    { institute: 'Goethe-Zertifikat', level: 'B1', topic: 'Umwelt & Klima' }
+  );
+
+  const t1 = buildListeningSpeechQueue(exam, 'teil1');
+  const t2 = buildListeningSpeechQueue(exam, 'teil2');
+  const t3 = buildListeningSpeechQueue(exam, 'teil3');
+  const all = buildListeningSpeechQueue(exam, 'all');
+
+  assert.equal(t1.length, 6); // intro + 5 items
+  assert.ok(t2.length >= 3); // intro + dialogue lines
+  assert.equal(t3.length, 6); // intro + 5 items
+  assert.equal(all.length, t1.length + t2.length + t3.length);
+});
+
+test('A4 Print HTML strictly separates Student Booklet (no transcripts/solutions) from Teacher Booklet', () => {
+  const exam = sanitizeDozentenExamPaper(
+    {
+      hoerverstehen: {
+        teil1: {
+          items: [
+            {
+              number: 41,
+              label: 'Radiomeldung 1',
+              transcript: 'NUR_FUER_PRUEFER_TRANSKRIPT_999',
+              statement: 'Sichtbare Schüleraussage 41',
+              isTrue: true,
+            },
+          ],
+        },
+      },
+      schreiben: {
+        modelAnswer: {
+          salutation: 'Sehr geehrte Damen und Herren,',
+          paragraphs: ['NUR_FUER_DOZENTEN_MUSTERBRIEF_888'],
+          closing: 'Mit freundlichen Grüßen',
+        },
+      },
+    },
+    { institute: 'telc Deutsch', level: 'B2', topic: 'Digitalisierung' }
+  );
+
+  const studentHtml = buildDozentenExamA4PrintHtml(exam, 'student');
+  assert.ok(studentHtml.includes('Offizieller Antwortbogen'));
+  assert.ok(studentHtml.includes('Sichtbare Schüleraussage 41'));
+  assert.ok(!studentHtml.includes('NUR_FUER_PRUEFER_TRANSKRIPT_999'));
+  assert.ok(!studentHtml.includes('NUR_FUER_DOZENTEN_MUSTERBRIEF_888'));
+
+  const teacherHtml = buildDozentenExamA4PrintHtml(exam, 'teacher');
+  assert.ok(teacherHtml.includes('Lösungsschlüssel'));
+  assert.ok(teacherHtml.includes('NUR_FUER_PRUEFER_TRANSKRIPT_999'));
+  assert.ok(teacherHtml.includes('NUR_FUER_DOZENTEN_MUSTERBRIEF_888'));
+});
+
+test('JSON backup serialization and parsing round-trips saved exams accurately', () => {
+  const exam = sanitizeDozentenExamPaper(
+    {},
+    { id: 'exam-test-1', institute: 'ÖSD', level: 'B1', topic: 'Gesundheit' }
+  );
+  const json = serializeExamBackupJson([exam]);
+  const restored = parseExamBackupJson(json);
+  assert.equal(restored.length, 1);
+  assert.equal(restored[0].id, 'exam-test-1');
+  assert.equal(restored[0].institute, 'ÖSD');
+  assert.equal(restored[0].topic, 'Gesundheit');
+});
