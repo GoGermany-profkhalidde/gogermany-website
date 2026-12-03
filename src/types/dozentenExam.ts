@@ -4,10 +4,38 @@ export type ExamInstitute = 'telc Deutsch' | 'Goethe-Zertifikat' | 'ÖSD';
 
 export type ExamPrintMode = 'student' | 'teacher';
 
+export type ExamGenerationChunkPart = 1 | 2 | 3;
+
+export type ExamApiErrorCode =
+  | 'MISSING_API_KEY'
+  | 'INVALID_API_KEY'
+  | 'RATE_LIMITED'
+  | 'UPSTREAM_OVERLOADED'
+  | 'TIMEOUT'
+  | 'NETWORK_OFFLINE'
+  | 'SERVER_UNREACHABLE'
+  | 'AUTH_REQUIRED'
+  | 'INVALID_INPUT'
+  | 'UPSTREAM_ERROR';
+
 export interface DozentenExamGenerateRequest {
   institute: ExamInstitute;
   level: DozentenLevel;
   title: string;
+}
+
+export interface DozentenExamChunkRequest extends DozentenExamGenerateRequest {
+  part: ExamGenerationChunkPart;
+}
+
+export interface ExamGenerationProgress {
+  currentStep: ExamGenerationChunkPart;
+  totalSteps: 3;
+  completedSteps: ExamGenerationChunkPart[];
+  percent: number;
+  label: string;
+  sublabel?: string;
+  retryNote?: string;
 }
 
 export interface ExamOfficialSpec {
@@ -262,6 +290,11 @@ export interface DozentenExamPaper {
   schreiben: ExamSchreiben;
   sprechen: ExamSprechen;
   notice?: string;
+  loadedParts?: {
+    part1: boolean;
+    part2: boolean;
+    part3: boolean;
+  };
   createdAt: string;
   updatedAt: string;
 }

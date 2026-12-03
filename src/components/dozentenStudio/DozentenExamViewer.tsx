@@ -5,13 +5,14 @@ import {
   EyeOff,
   FileCheck2,
   Headphones,
+  Loader2,
   MessageSquare,
   PenLine,
   Printer,
   SlidersHorizontal,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import type { DozentenExamPaper } from '../../types/dozentenExam';
+import type { DozentenExamPaper, ExamGenerationProgress } from '../../types/dozentenExam';
 import { extractExamAnswerKey } from '../../utils/dozentenExamLogic';
 import { printDozentenExamA4 } from '../../utils/dozentenExamStorage';
 import { DozentenExamAudioPlayer } from './DozentenExamAudioPlayer';
@@ -19,6 +20,7 @@ import { DozentenExamAudioPlayer } from './DozentenExamAudioPlayer';
 interface DozentenExamViewerProps {
   exam: DozentenExamPaper;
   saveStatusMessage?: string | null;
+  generationProgress?: ExamGenerationProgress | null;
 }
 
 type ExamViewTab = 'lesen' | 'sprachbausteine' | 'hoeren' | 'schreiben-sprechen' | 'loesungen';
@@ -42,11 +44,18 @@ function renderGapText(text: string) {
   });
 }
 
-export function DozentenExamViewer({ exam, saveStatusMessage }: DozentenExamViewerProps) {
+export function DozentenExamViewer({
+  exam,
+  saveStatusMessage,
+  generationProgress,
+}: DozentenExamViewerProps) {
   const [activeTab, setActiveTab] = useState<ExamViewTab>('lesen');
   const [showSolutionsInline, setShowSolutionsInline] = useState(false);
   const [showTranscripts, setShowTranscripts] = useState(true);
   const [showModelAnswers, setShowModelAnswers] = useState(true);
+
+  const isPart2Loading = Boolean(generationProgress && !exam.loadedParts?.part2);
+  const isPart3Loading = Boolean(generationProgress && !exam.loadedParts?.part3);
 
   const answerKeys = useMemo(() => extractExamAnswerKey(exam), [exam]);
 
@@ -123,7 +132,37 @@ export function DozentenExamViewer({ exam, saveStatusMessage }: DozentenExamView
           </div>
         </div>
 
-        {saveStatusMessage && (
+        {generationProgress && (
+          <div
+            data-testid="exam-viewer-progress-banner"
+            className="print:hidden rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 space-y-1.5"
+            role="status"
+            aria-live="polite"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-extrabold text-[#0F1B33]">
+              <span className="inline-flex items-center gap-1.5">
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-[#C81E1E]" aria-hidden="true" />
+                <span>{generationProgress.label}</span>
+              </span>
+              <span className="tabular-nums text-[#C81E1E]">
+                Schritt {generationProgress.currentStep}/3 · {generationProgress.percent}%
+              </span>
+            </div>
+            <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
+              <div
+                className="h-full rounded-full bg-[#C81E1E] transition-all duration-500"
+                style={{ width: `${generationProgress.percent}%` }}
+              />
+            </div>
+            {generationProgress.retryNote && (
+              <div className="text-[11px] font-semibold text-amber-800">
+                {generationProgress.retryNote}
+              </div>
+            )}
+          </div>
+        )}
+
+        {saveStatusMessage && !generationProgress && (
           <div className="flex items-center gap-1.5 rounded-lg bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800">
             <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>{saveStatusMessage}</span>
@@ -144,15 +183,31 @@ export function DozentenExamViewer({ exam, saveStatusMessage }: DozentenExamView
         >
           {(
             [
-              { id: 'lesen', label: '1. Lesen', icon: BookOpen },
+              { id: 'lesen', label: '1. Lesen', icon: BookOpen, pending: false },
               {
                 id: 'sprachbausteine',
                 label: `2. ${exam.sprachbausteine.sectionTitle}`,
                 icon: SlidersHorizontal,
+                pending: isPart2Loading,
               },
-              { id: 'hoeren', label: '3. Hören & Transkript', icon: Headphones },
-              { id: 'schreiben-sprechen', label: '4. Schreiben & Sprechen', icon: PenLine },
-              { id: 'loesungen', label: '5. Antwortbogen & Lösungen', icon: FileCheck2 },
+              {
+                id: 'hoeren',
+                label: '3. Hören & Transkript',
+                icon: Headphones,
+                pending: isPart2Loading,
+              },
+              {
+                id: 'schreiben-sprechen',
+                label: '4. Schreiben & Sprechen',
+                icon: PenLine,
+                pending: isPart3Loading,
+              },
+              {
+                id: 'loesungen',
+                label: '5. Antwortbogen & Lösungen',
+                icon: FileCheck2,
+                pending: isPart2Loading || isPart3Loading,
+              },
             ] as const
           ).map((tab) => {
             const Icon = tab.icon;
@@ -171,7 +226,11 @@ export function DozentenExamViewer({ exam, saveStatusMessage }: DozentenExamView
                     : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                 }`}
               >
-                <Icon className="h-3 w-3 shrink-0" aria-hidden="true" />
+                {tab.pending ? (
+                  <Loader2 className="h-3 w-3 shrink-0 animate-spin text-[#C81E1E]" aria-hidden="true" />
+                ) : (
+                  <Icon className="h-3 w-3 shrink-0" aria-hidden="true" />
+                )}
                 <span>{tab.label}</span>
               </button>
             );

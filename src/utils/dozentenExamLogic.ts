@@ -1,6 +1,8 @@
 import type {
   DozentenExamPaper,
   ExamAnswerKeyEntry,
+  ExamApiErrorCode,
+  ExamGenerationChunkPart,
   ExamInstitute,
   ExamOfficialSpec,
   ExamPrintMode,
@@ -1716,3 +1718,186 @@ export function buildDozentenExamA4PrintHtml(
 
   return `<!doctype html><html lang="de"><head><meta charset="utf-8"/><title>${escapeHtml(exam.title)} – Dozenten- &amp; Prüferheft</title><style>${css}</style></head><body>${teacherPage1Keys}${teacherPage2Transcripts}${teacherPage3WritingSpeaking}</body></html>`;
 }
+
+/**
+ * Returns localized German progress labels for each of the 3 chunked generation steps.
+ */
+export function getExamStepDescriptor(
+  step: ExamGenerationChunkPart,
+  sprachbausteineTitle = 'Sprachbausteine'
+): { label: string; sublabel: string; targetPercent: number } {
+  if (step === 1) {
+    return {
+      label: 'Schritt 1/3: Teil 1 – Leseverstehen wird generiert...',
+      sublabel: 'Globalverstehen, Zeitungsartikel & Anzeigen (ca. 5 Sek.)',
+      targetPercent: 18,
+    };
+  }
+  if (step === 2) {
+    return {
+      label: `Schritt 2/3: Teil 2 (${sprachbausteineTitle}) & Teil 3 (Hörverstehen + Transkript)...`,
+      sublabel: 'Leseverstehen ist bereits sichtbar · Sprachbausteine & Audio-Texte laden nach (ca. 6 Sek.)',
+      targetPercent: 56,
+    };
+  }
+  return {
+    label: 'Schritt 3/3: Teil 4 (Schreiben & Sprechen) & Lösungsschlüssel...',
+    sublabel: 'Musterlösungen, Bewertungsbogen & Prüfungsheft werden abgeschlossen (ca. 5 Sek.)',
+    targetPercent: 86,
+  };
+}
+
+/**
+ * Progressively merges a completed server chunk (Step 1, 2, or 3) into a sanitized DozentenExamPaper
+ * while preserving the exam ID and previously loaded chunks.
+ */
+export function mergeExamChunkIntoPaper(
+  existing: DozentenExamPaper | null,
+  part: ExamGenerationChunkPart,
+  chunkData: Record<string, unknown>,
+  meta: {
+    id?: string;
+    institute: ExamInstitute;
+    level: DozentenLevel;
+    topic: string;
+  }
+): DozentenExamPaper {
+  const nowIso = new Date().toISOString();
+  const baseRaw: Record<string, unknown> = existing
+    ? {
+        id: existing.id,
+        title: existing.title,
+        institute: existing.institute,
+        level: existing.level,
+        topic: existing.topic,
+        leseverstehen: existing.leseverstehen,
+        sprachbausteine: existing.sprachbausteine,
+        hoerverstehen: existing.hoerverstehen,
+        schreiben: existing.schreiben,
+        sprechen: existing.sprechen,
+        createdAt: existing.createdAt,
+        updatedAt: nowIso,
+      }
+    : {
+        institute: meta.institute,
+        level: meta.level,
+        topic: meta.topic,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      };
+
+  if (part === 1) {
+    if (typeof chunkData.title === 'string' && chunkData.title.trim()) {
+      baseRaw.title = chunkData.title.trim();
+    }
+    if (chunkData.leseverstehen && typeof chunkData.leseverstehen === 'object') {
+      baseRaw.leseverstehen = chunkData.leseverstehen;
+    }
+  } else if (part === 2) {
+    if (chunkData.sprachbausteine && typeof chunkData.sprachbausteine === 'object') {
+      baseRaw.sprachbausteine = chunkData.sprachbausteine;
+    }
+    if (chunkData.hoerverstehen && typeof chunkData.hoerverstehen === 'object') {
+      baseRaw.hoerverstehen = chunkData.hoerverstehen;
+    }
+  } else if (part === 3) {
+    if (chunkData.schreiben && typeof chunkData.schreiben === 'object') {
+      baseRaw.schreiben = chunkData.schreiben;
+    }
+    if (chunkData.sprechen && typeof chunkData.sprechen === 'object') {
+      baseRaw.sprechen = chunkData.sprechen;
+    }
+  }
+
+  const sanitized = sanitizeDozentenExamPaper(baseRaw, {
+    id: existing?.id || meta.id,
+    institute: meta.institute,
+    level: meta.level,
+    topic: meta.topic,
+    createdAt: existing?.createdAt || nowIso,
+    updatedAt: nowIso,
+  });
+
+  const prevLoaded = existing?.loadedParts ?? {
+    part1: false,
+    part2: false,
+    part3: false,
+  };
+
+  return {
+    ...sanitized,
+    loadedParts: {
+      part1: prevLoaded.part1 || part === 1,
+      part2: prevLoaded.part2 || part === 2,
+      part3: prevLoaded.part3 || part === 3,
+    },
+  };
+}
+
+/**
+ * Identifies transient network/fetch/gateway failures that should trigger automatic retry.
+ */
+export function isRetryableNetworkError(err: unknown, httpStatus?: number): boolean {
+  if (typeof httpStatus === 'number') {
+    return httpStatus === 408 || httpStatus === 429 || httpStatus === 502 || httpStatus === 503 || httpStatus === 504;
+  }
+  if (err instanceof Error && err.name === 'AbortError') {
+    return true;
+  }
+  const msg = err instanceof Error ? err.message : String(err ?? '');
+  return /NetworkError|Failed to fetch|Load failed|fetch failed|network request failed|aborted|timeout|timed out|ECONNRESET|ERR_NETWORK/i.test(
+    msg
+  );
+}
+
+/**
+ * Formats clear, actionable German diagnostics instead of generic browser "NetworkError" strings.
+ */
+export function formatExamDiagnosticError(info: {
+  step?: ExamGenerationChunkPart;
+  errorCode?: ExamApiErrorCode | string;
+  serverMessage?: string;
+  httpStatus?: number;
+  offline?: boolean;
+  healthReachable?: boolean;
+  aiConfigured?: boolean;
+  retriesAttempted?: number;
+}): string {
+  const stepPrefix = info.step ? `Schritt ${info.step}/3` : 'Prüfungs-Generator';
+
+  if (info.errorCode === 'MISSING_API_KEY' || info.aiConfigured === false) {
+    return `${stepPrefix}: Kein Gemini-API-Schlüssel auf dem Server aktiv (GEMINI_API_KEY fehlt). Bitte hinterlege deinen API-Key in den Server-Einstellungen (Settings > Secrets).`;
+  }
+  if (info.errorCode === 'INVALID_API_KEY') {
+    return `${stepPrefix}: Der hinterlegte Gemini-API-Schlüssel ist ungültig oder nicht berechtigt. Bitte prüfe GEMINI_API_KEY in den Server-Einstellungen.`;
+  }
+  if (info.errorCode === 'AUTH_REQUIRED' || info.httpStatus === 401 || info.httpStatus === 403) {
+    return (
+      info.serverMessage ||
+      `${stepPrefix}: Admin-Sitzung abgelaufen. Bitte melde dich erneut als Prof. Khalid (Admin) an.`
+    );
+  }
+  if (info.errorCode === 'RATE_LIMITED' || info.httpStatus === 429) {
+    return `${stepPrefix}: Das Gemini-API-Limit (429) wurde kurzzeitig erreicht. Bitte warte 10–15 Sekunden und versuche es erneut.`;
+  }
+  if (info.errorCode === 'UPSTREAM_OVERLOADED' || info.httpStatus === 503) {
+    return `${stepPrefix}: Die Gemini-API ist momentan stark ausgelastet (503). Bitte versuche es in wenigen Sekunden erneut.`;
+  }
+  if (info.offline) {
+    return `${stepPrefix}: Keine Internetverbindung erkannt. Bitte prüfe deine Netzwerkverbindung und versuche es erneut.`;
+  }
+  if (info.healthReachable === false) {
+    return `${stepPrefix}: Der GoGermany-Backend-Server antwortet aktuell nicht (Verbindung fehlgeschlagen nach ${info.retriesAttempted ?? 2} automatischen Wiederholungen). Bitte lade die Seite neu oder prüfe, ob der Server läuft.`;
+  }
+  if (info.errorCode === 'TIMEOUT' || info.httpStatus === 504) {
+    return `${stepPrefix}: Zeitüberschreitung bei der KI-Antwort nach ${info.retriesAttempted ?? 2} Wiederholungen. Bitte klicke erneut auf „Komplette Prüfung generieren“.`;
+  }
+  if (info.serverMessage && !/NetworkError when attempting to fetch/i.test(info.serverMessage)) {
+    return `${stepPrefix}: ${info.serverMessage}`;
+  }
+  if (info.healthReachable === true) {
+    return `${stepPrefix}: Die Verbindung zum Server wurde während der KI-Antwort unterbrochen (auch nach ${info.retriesAttempted ?? 2} automatischen Wiederholungen). Der Server ist erreichbar – bitte versuche es direkt noch einmal.`;
+  }
+  return `${stepPrefix}: Verbindungsproblem bei der Prüfungserstellung. Bitte prüfe die Internet- und Serververbindung und versuche es erneut.`;
+}
+

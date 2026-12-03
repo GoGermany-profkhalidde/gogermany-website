@@ -686,9 +686,9 @@ export async function requestGenerateDozentenLesson(
   let lastDiagnostic = '';
 
   // TIER 1: Dedicated Dozenten-Studio Gemini Endpoint (/api/admin/dozenten-studio/generate)
-  // Includes 1 automatic retry if Gemini reports a transient 503 high-demand spike.
+  // Includes up to 2 automatic retries on transient network hiccups or 503 high-demand spikes.
   const primaryEndpoint = resolveSelectionTranslateApiUrl('/api/admin/dozenten-studio/generate');
-  for (let attempt = 1; attempt <= 2; attempt += 1) {
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
     try {
       const response = await fetch(primaryEndpoint, {
         method: 'POST',
@@ -728,10 +728,10 @@ export async function requestGenerateDozentenLesson(
           : `${primaryEndpoint} lieferte leere Antwort (Status ${response.status})`;
         console.warn(`[DozentenStudio] Tier 1 Versuch ${attempt} fehlgeschlagen: ${lastDiagnostic}`);
         if (
-          attempt === 1 &&
+          attempt < 3 &&
           /503|ausgelastet|high demand|UNAVAILABLE|temporär/i.test(lastDiagnostic)
         ) {
-          await new Promise((resolve) => setTimeout(resolve, 2_000));
+          await new Promise((resolve) => setTimeout(resolve, 1_200 * attempt));
           continue;
         }
         break;
@@ -743,6 +743,10 @@ export async function requestGenerateDozentenLesson(
         ? `${primaryEndpoint} lieferte HTML statt JSON (Status ${response.status})`
         : `${primaryEndpoint} Status ${response.status}: ${apiErr || rawText.slice(0, 160)}`;
       console.warn(`[DozentenStudio] Tier 1 Versuch ${attempt} fehlgeschlagen: ${lastDiagnostic}`);
+      if (attempt < 3 && (response.status === 502 || response.status === 503 || response.status === 504)) {
+        await new Promise((resolve) => setTimeout(resolve, 1_200 * attempt));
+        continue;
+      }
       break;
     } catch (err) {
       if (err instanceof Error && /Admin-Sitzung|Bitte melde dich/i.test(err.message)) {
@@ -750,7 +754,14 @@ export async function requestGenerateDozentenLesson(
       }
       const msg = err instanceof Error ? err.message : String(err);
       lastDiagnostic = `Netzwerkfehler bei ${primaryEndpoint}: ${msg}`;
-      console.warn(`[DozentenStudio] Tier 1 Fehler: ${lastDiagnostic}`);
+      console.warn(`[DozentenStudio] Tier 1 Versuch ${attempt} Fehler: ${lastDiagnostic}`);
+      if (
+        attempt < 3 &&
+        /NetworkError|Failed to fetch|Load failed|timeout|aborted/i.test(msg)
+      ) {
+        await new Promise((resolve) => setTimeout(resolve, 1_000 * attempt));
+        continue;
+      }
       break;
     }
   }

@@ -5,7 +5,11 @@ import {
   buildListeningSpeechQueue,
   EXAM_INSTITUTES,
   extractExamAnswerKey,
+  formatExamDiagnosticError,
+  getExamStepDescriptor,
   getOfficialExamSpec,
+  isRetryableNetworkError,
+  mergeExamChunkIntoPaper,
   parseExamBackupJson,
   pickRandomExamTopic,
   sanitizeDozentenExamPaper,
@@ -177,3 +181,115 @@ test('JSON backup serialization and parsing round-trips saved exams accurately',
   assert.equal(restored[0].institute, 'ÖSD');
   assert.equal(restored[0].topic, 'Gesundheit');
 });
+
+test('mergeExamChunkIntoPaper progressively merges Step 1 -> Step 2 -> Step 3 while preserving exam ID', () => {
+  const meta = { institute: 'telc Deutsch' as const, level: 'B2' as const, topic: 'Digitalisierung' };
+
+  const afterStep1 = mergeExamChunkIntoPaper(
+    null,
+    1,
+    {
+      title: 'telc Deutsch B2 – Digitalisierung',
+      leseverstehen: {
+        teil1: {
+          texts: [{ number: 1, text: 'Schritt-1-Text Eins.', correctHeadline: 'e' }],
+        },
+      },
+    },
+    meta
+  );
+
+  assert.equal(afterStep1.loadedParts?.part1, true);
+  assert.equal(afterStep1.loadedParts?.part2, false);
+  assert.equal(afterStep1.loadedParts?.part3, false);
+  assert.equal(afterStep1.leseverstehen.teil1.texts[0].text, 'Schritt-1-Text Eins.');
+
+  const afterStep2 = mergeExamChunkIntoPaper(
+    afterStep1,
+    2,
+    {
+      sprachbausteine: {
+        teil1: {
+          textTitle: 'E-Mail aus Schritt 2',
+          items: [{ number: 21, options: { a: 'weil', b: 'obwohl', c: 'damit' }, correctKey: 'c' }],
+        },
+      },
+      hoerverstehen: {
+        teil1: {
+          items: [
+            {
+              number: 41,
+              label: 'Radiomeldung 1',
+              transcript: 'Schritt-2-Hörtext',
+              statement: 'Aussage 41',
+              isTrue: false,
+            },
+          ],
+        },
+      },
+    },
+    meta
+  );
+
+  assert.equal(afterStep2.id, afterStep1.id);
+  assert.equal(afterStep2.loadedParts?.part1, true);
+  assert.equal(afterStep2.loadedParts?.part2, true);
+  assert.equal(afterStep2.loadedParts?.part3, false);
+  assert.equal(afterStep2.leseverstehen.teil1.texts[0].text, 'Schritt-1-Text Eins.');
+  assert.equal(afterStep2.sprachbausteine.teil1.textTitle, 'E-Mail aus Schritt 2');
+  assert.equal(afterStep2.hoerverstehen.teil1.items[0].transcript, 'Schritt-2-Hörtext');
+
+  const afterStep3 = mergeExamChunkIntoPaper(
+    afterStep2,
+    3,
+    {
+      schreiben: {
+        taskType: 'Beschwerde-E-Mail Schritt 3',
+      },
+      sprechen: {
+        teil2: {
+          thesisTitle: 'KI am Arbeitsplatz',
+        },
+      },
+    },
+    meta
+  );
+
+  assert.equal(afterStep3.id, afterStep1.id);
+  assert.equal(afterStep3.loadedParts?.part1, true);
+  assert.equal(afterStep3.loadedParts?.part2, true);
+  assert.equal(afterStep3.loadedParts?.part3, true);
+  assert.equal(afterStep3.schreiben.taskType, 'Beschwerde-E-Mail Schritt 3');
+  assert.equal(afterStep3.sprechen.teil2.thesisTitle, 'KI am Arbeitsplatz');
+  assert.equal(extractExamAnswerKey(afterStep3).length, 60);
+});
+
+test('isRetryableNetworkError and formatExamDiagnosticError provide clear diagnostics instead of generic NetworkError', () => {
+  assert.equal(
+    isRetryableNetworkError(new TypeError('NetworkError when attempting to fetch resource.')),
+    true
+  );
+  assert.equal(isRetryableNetworkError(new Error('Failed to fetch')), true);
+  assert.equal(isRetryableNetworkError(null, 503), true);
+  assert.equal(isRetryableNetworkError(null, 401), false);
+
+  const missingKeyMsg = formatExamDiagnosticError({
+    step: 1,
+    errorCode: 'MISSING_API_KEY',
+  });
+  assert.ok(missingKeyMsg.includes('GEMINI_API_KEY'));
+  assert.ok(!missingKeyMsg.includes('NetworkError'));
+
+  const serverDownMsg = formatExamDiagnosticError({
+    step: 2,
+    healthReachable: false,
+    retriesAttempted: 2,
+  });
+  assert.ok(serverDownMsg.includes('Schritt 2/3'));
+  assert.ok(serverDownMsg.includes('Backend-Server'));
+
+  assert.ok(getExamStepDescriptor(1).label.includes('Schritt 1/3'));
+  assert.ok(getExamStepDescriptor(2, 'Sprachbausteine').label.includes('Schritt 2/3'));
+  assert.ok(getExamStepDescriptor(3).label.includes('Schritt 3/3'));
+});
+

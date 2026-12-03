@@ -66,7 +66,10 @@ import {
 } from './server/examCenterAi.ts';
 import { generateVideoLessonWithAi } from './server/videoStudioAi.ts';
 import { generateDozentenStudioLessonWithAi } from './server/dozentenStudioAi.ts';
-import { generateDozentenExamWithAi } from './server/dozentenExamAi.ts';
+import {
+  generateDozentenExamPart,
+  generateDozentenExamWithAi,
+} from './server/dozentenExamAi.ts';
 import {
   askDeutschlandAssistant,
   fetchOfficialGermanNews,
@@ -1794,20 +1797,24 @@ async function createApp(): Promise<http.Server> {
     }
   });
 
-  // Admin-only Dozenten-Studio Full Exam Generator (telc · Goethe · ÖSD)
-  app.post('/api/admin/dozenten-studio/generate-exam', async (req, res) => {
+  // Admin-only Dozenten-Studio Chunked Exam Generator (Step 1/3, 2/3, 3/3 — fast, zero-timeout)
+  app.post('/api/admin/dozenten-studio/generate-exam-part', async (req, res) => {
     const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
-    const limit = aiExamRateLimiter.check(`dozenten-exam:${clientIp}`);
+    const limit = aiExamRateLimiter.check(`dozenten-exam-part:${clientIp}`);
     if (!limit.allowed) {
       res.status(429).json({
         error: `Zu viele Anfragen. Bitte warte ${limit.retryAfterSeconds} Sekunden.`,
+        errorCode: 'RATE_LIMITED',
       });
       return;
     }
 
     const token = extractBearerToken(req);
     if (!token) {
-      res.status(401).json({ error: 'Admin-Anmeldung erforderlich.' });
+      res.status(401).json({
+        error: 'Admin-Anmeldung erforderlich.',
+        errorCode: 'AUTH_REQUIRED',
+      });
       return;
     }
     let isAuthorizedAdmin = false;
@@ -1822,7 +1829,69 @@ async function createApp(): Promise<http.Server> {
       if (legacy?.role === 'admin') isAuthorizedAdmin = true;
     }
     if (!isAuthorizedAdmin) {
-      res.status(403).json({ error: 'Nur für Prof. Khalid (Admin) erlaubt.' });
+      res.status(403).json({
+        error: 'Nur für Prof. Khalid (Admin) erlaubt.',
+        errorCode: 'AUTH_REQUIRED',
+      });
+      return;
+    }
+
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    req.setTimeout(0);
+    res.setTimeout(0);
+    res.setHeader('Cache-Control', 'no-store');
+
+    try {
+      const result = await generateDozentenExamPart(body);
+      res.status(200).json(result);
+    } catch (err) {
+      const status = err instanceof AssistantApiError ? err.status : 502;
+      const errMsg =
+        err instanceof AssistantApiError
+          ? err.message
+          : 'Der Prüfungsteil konnte gerade nicht generiert werden.';
+      const errorCode =
+        err instanceof AssistantApiError ? err.errorCode || 'UPSTREAM_ERROR' : 'UPSTREAM_ERROR';
+      res.status(status).json({ error: errMsg, errorCode });
+    }
+  });
+
+  // Admin-only Dozenten-Studio Full Exam Generator (telc · Goethe · ÖSD — backward-compatible wrapper)
+  app.post('/api/admin/dozenten-studio/generate-exam', async (req, res) => {
+    const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+    const limit = aiExamRateLimiter.check(`dozenten-exam:${clientIp}`);
+    if (!limit.allowed) {
+      res.status(429).json({
+        error: `Zu viele Anfragen. Bitte warte ${limit.retryAfterSeconds} Sekunden.`,
+        errorCode: 'RATE_LIMITED',
+      });
+      return;
+    }
+
+    const token = extractBearerToken(req);
+    if (!token) {
+      res.status(401).json({
+        error: 'Admin-Anmeldung erforderlich.',
+        errorCode: 'AUTH_REQUIRED',
+      });
+      return;
+    }
+    let isAuthorizedAdmin = false;
+    try {
+      const fb = await verifyFirebaseIdToken(token);
+      if (fb?.isDozentEmail) isAuthorizedAdmin = true;
+    } catch {
+      // Fall through to legacy HMAC token check
+    }
+    if (!isAuthorizedAdmin) {
+      const legacy = verifyToken(token, SESSION_SECRET);
+      if (legacy?.role === 'admin') isAuthorizedAdmin = true;
+    }
+    if (!isAuthorizedAdmin) {
+      res.status(403).json({
+        error: 'Nur für Prof. Khalid (Admin) erlaubt.',
+        errorCode: 'AUTH_REQUIRED',
+      });
       return;
     }
 
@@ -1855,8 +1924,10 @@ async function createApp(): Promise<http.Server> {
         err instanceof AssistantApiError
           ? err.message
           : 'Die Prüfung konnte gerade nicht generiert werden.';
+      const errorCode =
+        err instanceof AssistantApiError ? err.errorCode || 'UPSTREAM_ERROR' : 'UPSTREAM_ERROR';
       if (!res.writableEnded) {
-        res.end(JSON.stringify({ error: errMsg }));
+        res.end(JSON.stringify({ error: errMsg, errorCode }));
       }
     }
   });

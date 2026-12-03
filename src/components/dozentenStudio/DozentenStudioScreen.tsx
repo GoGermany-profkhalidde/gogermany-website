@@ -16,7 +16,11 @@ import {
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { DOZENTEN_LEVELS } from '../../data/dozentenStudioCatalog';
 import type { UserProfile } from '../../types/account';
-import type { DozentenExamPaper, ExamInstitute } from '../../types/dozentenExam';
+import type {
+  DozentenExamPaper,
+  ExamGenerationProgress,
+  ExamInstitute,
+} from '../../types/dozentenExam';
 import type {
   DozentenExerciseCount,
   DozentenExerciseType,
@@ -33,7 +37,7 @@ import {
   importDozentenExamsBackupFromJson,
   loadLocalDozentenExams,
   printDozentenExamA4,
-  requestGenerateDozentenExam,
+  requestGenerateDozentenExamChunked,
   upsertLocalDozentenExam,
 } from '../../utils/dozentenExamStorage';
 import { canAccessDozentenStudio } from '../../utils/dozentenStudioLogic';
@@ -111,6 +115,7 @@ export function DozentenStudioScreen({
   const [activeExam, setActiveExam] = useState<DozentenExamPaper | null>(null);
   const [savedExams, setSavedExams] = useState<DozentenExamPaper[]>([]);
   const [isGeneratingExam, setIsGeneratingExam] = useState(false);
+  const [examProgress, setExamProgress] = useState<ExamGenerationProgress | null>(null);
   const [examSaveStatus, setExamSaveStatus] = useState<string | null>(null);
   const [examBackupStatus, setExamBackupStatus] = useState<string | null>(null);
 
@@ -296,25 +301,48 @@ export function DozentenStudioScreen({
     }
   };
 
-  // ===== PRÜFUNGS-GENERATOR HANDLERS =====
+  // ===== PRÜFUNGS-GENERATOR HANDLERS (3-STEP CHUNKED GENERATION) =====
   const handleGenerateExam = async () => {
     setErrorMessage(null);
     setExamSaveStatus(null);
     setIsGeneratingExam(true);
+    setExamProgress({
+      currentStep: 1,
+      totalSteps: 3,
+      completedSteps: [],
+      percent: 12,
+      label: 'Schritt 1/3: Teil 1 – Leseverstehen wird generiert...',
+      sublabel: 'Globalverstehen, Zeitungsartikel & Anzeigen (ca. 5 Sek.)',
+    });
+
     try {
-      const exam = await requestGenerateDozentenExam(
+      const completeExam = await requestGenerateDozentenExamChunked(
         {
           institute: examInstitute,
           level: examLevel,
           title: examTitle.trim(),
         },
-        legacyAdminToken
+        legacyAdminToken,
+        {
+          onProgress: (progress) => {
+            setExamProgress(progress);
+          },
+          onPartialExam: (partialExam, completedStep) => {
+            // Step 1 immediately displays Leseverstehen while Step 2 & 3 continue in background
+            setActiveExam(partialExam);
+            if (completedStep === 3) {
+              const updatedList = upsertLocalDozentenExam(partialExam);
+              setSavedExams(updatedList);
+            }
+          },
+        }
       );
-      setActiveExam(exam);
-      const updatedList = upsertLocalDozentenExam(exam);
+
+      setActiveExam(completeExam);
+      const updatedList = upsertLocalDozentenExam(completeExam);
       setSavedExams(updatedList);
       setExamSaveStatus(
-        'Automatisch in „Gespeicherte Prüfungen“ (LocalStorage) gesichert.'
+        'Alle 3 Schritte abgeschlossen · Automatisch in „Gespeicherte Prüfungen“ (LocalStorage) gesichert.'
       );
     } catch (err) {
       setErrorMessage(
@@ -324,6 +352,7 @@ export function DozentenStudioScreen({
       );
     } finally {
       setIsGeneratingExam(false);
+      setExamProgress(null);
     }
   };
 
@@ -596,6 +625,7 @@ export function DozentenStudioScreen({
                   level={examLevel}
                   title={examTitle}
                   isGenerating={isGeneratingExam}
+                  generationProgress={examProgress}
                   savedExams={savedExams}
                   activeExamId={activeExam?.id ?? null}
                   backupStatusMessage={examBackupStatus}
@@ -657,6 +687,7 @@ export function DozentenStudioScreen({
                   key={activeExam.id}
                   exam={activeExam}
                   saveStatusMessage={examSaveStatus}
+                  generationProgress={examProgress}
                 />
               ) : (
                 <div

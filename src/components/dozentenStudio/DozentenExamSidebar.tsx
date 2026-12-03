@@ -11,7 +11,11 @@ import {
 } from 'lucide-react';
 import { useMemo, useRef } from 'react';
 import { DOZENTEN_LEVELS } from '../../data/dozentenStudioCatalog';
-import type { DozentenExamPaper, ExamInstitute } from '../../types/dozentenExam';
+import type {
+  DozentenExamPaper,
+  ExamGenerationProgress,
+  ExamInstitute,
+} from '../../types/dozentenExam';
 import type { DozentenLevel } from '../../types/dozentenStudio';
 import {
   EXAM_INSTITUTES,
@@ -24,6 +28,7 @@ interface DozentenExamSidebarProps {
   level: DozentenLevel;
   title: string;
   isGenerating: boolean;
+  generationProgress?: ExamGenerationProgress | null;
   savedExams: DozentenExamPaper[];
   activeExamId?: string | null;
   backupStatusMessage?: string | null;
@@ -43,6 +48,7 @@ export function DozentenExamSidebar({
   level,
   title,
   isGenerating,
+  generationProgress,
   savedExams,
   activeExamId,
   backupStatusMessage,
@@ -176,7 +182,11 @@ export function DozentenExamSidebar({
           {isGenerating ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-              <span>Komplette Prüfung wird erstellt...</span>
+              <span>
+                {generationProgress
+                  ? `Schritt ${generationProgress.currentStep}/3 wird erstellt...`
+                  : 'Komplette Prüfung wird erstellt...'}
+              </span>
             </>
           ) : (
             <>
@@ -187,10 +197,63 @@ export function DozentenExamSidebar({
         </button>
 
         {isGenerating && (
-          <p className="text-[11px] text-slate-500 text-center">
-            Erstellt alle 5 Original-Prüfungsteile (60 Aufgaben + Hör-Transkripte + Musterlösungen).
-            Dies dauert ca. 20–40 Sekunden.
-          </p>
+          <div
+            data-testid="exam-sidebar-progress"
+            className="rounded-lg border border-slate-200 bg-slate-50 p-3 space-y-2"
+            role="status"
+            aria-live="polite"
+          >
+            <div className="flex items-center justify-between gap-2 text-[11px] font-extrabold text-[#0F1B33]">
+              <span className="truncate">
+                {generationProgress?.label || 'Schritt 1/3: Teil 1 – Leseverstehen wird generiert...'}
+              </span>
+              <span className="shrink-0 tabular-nums text-[#C81E1E]">
+                {generationProgress?.percent ?? 18}%
+              </span>
+            </div>
+            <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200">
+              <div
+                className="h-full rounded-full bg-[#C81E1E] transition-all duration-500"
+                style={{ width: `${generationProgress?.percent ?? 18}%` }}
+              />
+            </div>
+            <div className="grid grid-cols-3 gap-1 text-[10px] font-bold">
+              {(
+                [
+                  { step: 1, title: '1. Lesen' },
+                  { step: 2, title: '2. Sprache & Hören' },
+                  { step: 3, title: '3. Schreiben & Sprechen' },
+                ] as const
+              ).map((item) => {
+                const done = generationProgress?.completedSteps.includes(item.step);
+                const active = generationProgress?.currentStep === item.step;
+                return (
+                  <div
+                    key={item.step}
+                    className={`rounded px-1.5 py-1 text-center truncate ${
+                      done
+                        ? 'bg-emerald-100 text-emerald-800'
+                        : active
+                          ? 'bg-[#0F1B33] text-white'
+                          : 'bg-white text-slate-500 border border-slate-200'
+                    }`}
+                  >
+                    {done ? `✓ ${item.title}` : item.title}
+                  </div>
+                );
+              })}
+            </div>
+            {generationProgress?.sublabel && (
+              <p className="text-[11px] text-slate-600 leading-snug">
+                {generationProgress.sublabel}
+              </p>
+            )}
+            {generationProgress?.retryNote && (
+              <p className="rounded bg-amber-50 px-2 py-1 text-[11px] font-semibold text-amber-800">
+                {generationProgress.retryNote}
+              </p>
+            )}
+          </div>
         )}
       </section>
 

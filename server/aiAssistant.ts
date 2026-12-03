@@ -287,10 +287,12 @@ export function createRateLimiter(
 
 export class AssistantApiError extends Error {
   status: number;
+  errorCode?: string;
 
-  constructor(status: number, message: string) {
+  constructor(status: number, message: string, errorCode?: string) {
     super(message);
     this.status = status;
+    this.errorCode = errorCode;
   }
 }
 
@@ -307,6 +309,7 @@ export function resolveGeminiApiKey(
     env.GEMINI_API_KEY,
     env.GOOGLE_API_KEY,
     env.GOOGLE_GEMINI_API_KEY,
+    env.VITE_GEMINI_API_KEY,
   ];
   for (const raw of candidates) {
     const cleaned = (raw || '').trim().replace(/^["']|["']$/g, '');
