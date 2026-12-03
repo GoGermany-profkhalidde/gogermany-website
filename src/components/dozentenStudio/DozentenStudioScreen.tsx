@@ -691,6 +691,7 @@ export function DozentenStudioScreen({
                 <DozentenExamViewer
                   key={activeExam.id}
                   exam={activeExam}
+                  isAdmin={true}
                   saveStatusMessage={examSaveStatus}
                   generationProgress={examProgress}
                 />

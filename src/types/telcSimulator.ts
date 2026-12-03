@@ -238,7 +238,7 @@ export interface TelcSavedAttempt {
   completedAt: string;
 }
 
-export type TelcHubTab = 'exams' | 'listening' | 'speaking';
+export type TelcHubTab = 'archive' | 'exams' | 'listening' | 'speaking';
 
 export type TelcListeningPart = 1 | 2 | 3;
 

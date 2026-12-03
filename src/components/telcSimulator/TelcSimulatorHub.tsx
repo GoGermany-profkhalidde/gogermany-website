@@ -6,6 +6,7 @@ import {
   Download,
   Edit3,
   Headphones,
+  Layers,
   Mic,
   Play,
   Plus,
@@ -32,6 +33,7 @@ import {
   saveTelcSimAttempt,
 } from '../../utils/telcSimulatorStorage';
 import { TelcAdminImportModal } from './TelcAdminImportModal';
+import { TelcArchiveSection } from './TelcArchiveSection';
 import { TelcListeningView } from './TelcListeningView';
 import { TelcSimulatorRunner } from './TelcSimulatorRunner';
 import { TelcSpeakingView } from './TelcSpeakingView';
@@ -43,8 +45,9 @@ interface TelcSimulatorHubProps {
 
 export const TelcSimulatorHub: React.FC<TelcSimulatorHubProps> = ({
   isAdmin = false,
+  initialLevel,
 }) => {
-  const [activeHubTab, setActiveHubTab] = useState<TelcHubTab>('exams');
+  const [activeHubTab, setActiveHubTab] = useState<TelcHubTab>('archive');
   const [levelFilter, setLevelFilter] = useState<'all' | TelcSimLevel>('all');
   const [customExams, setCustomExams] = useState<TelcSimExamSet[]>([]);
   const [attempts, setAttempts] = useState<TelcSavedAttempt[]>(() => loadTelcSimAttempts());
@@ -205,29 +208,35 @@ export const TelcSimulatorHub: React.FC<TelcSimulatorHubProps> = ({
         </div>
       </section>
 
-      {/* Primary Module Switcher: Written Model Tests | Listening | Oral Exam */}
+      {/* Primary Module Switcher: Bilingual Archive | Written Model Tests | Listening | Oral Exam */}
       <nav
         aria-label="telc Trainingsbereiche"
-        className="grid grid-cols-1 sm:grid-cols-3 gap-3"
+        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"
       >
         {[
+          {
+            id: 'archive' as const,
+            icon: Layers,
+            title: 'Prüfungsarchiv (B1 & B2)',
+            subtitle: 'Themen-Katalog DE/AR · Version 1–3',
+          },
           {
             id: 'exams' as const,
             icon: BookOpenCheck,
             title: `Modelltests (${customExams.length + BUILT_IN_TELC_EXAMS.length})`,
-            subtitle: 'Leseverstehen, Sprachbausteine & Schreiben',
+            subtitle: 'Komplette 90-Min.-Simulation',
           },
           {
             id: 'listening' as const,
             icon: Headphones,
             title: `Hörverstehen (${TELC_LISTENING_TASKS.length} Aufgaben)`,
-            subtitle: 'Audio-Vorlesefunktion · Teil 1, 2 & 3',
+            subtitle: 'Audio-Vorlesefunktion · Teil 1–3',
           },
           {
             id: 'speaking' as const,
             icon: Mic,
             title: 'Mündliche Prüfung (Teil 1–3)',
-            subtitle: 'Sprechkarten, Diskussion & Planungsdialoge',
+            subtitle: 'Sprechkarten & Planungsdialoge',
           },
         ].map((tab) => {
           const Icon = tab.icon;
@@ -266,6 +275,13 @@ export const TelcSimulatorHub: React.FC<TelcSimulatorHubProps> = ({
           );
         })}
       </nav>
+
+      {activeHubTab === 'archive' && (
+        <TelcArchiveSection
+          initialLevel={initialLevel ?? 'B2'}
+          isAdmin={isAdmin}
+        />
+      )}
 
       {activeHubTab === 'listening' && <TelcListeningView />}
 

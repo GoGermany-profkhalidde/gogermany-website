@@ -4,6 +4,7 @@ import {
   Eye,
   EyeOff,
   FileCheck2,
+  Globe2,
   Headphones,
   Loader2,
   MessageSquare,
@@ -15,10 +16,12 @@ import { useMemo, useState } from 'react';
 import type { DozentenExamPaper, ExamGenerationProgress } from '../../types/dozentenExam';
 import { extractExamAnswerKey } from '../../utils/dozentenExamLogic';
 import { printDozentenExamA4 } from '../../utils/dozentenExamStorage';
+import { DozentenArchivePublishModal } from './DozentenArchivePublishModal';
 import { DozentenExamAudioPlayer } from './DozentenExamAudioPlayer';
 
 interface DozentenExamViewerProps {
   exam: DozentenExamPaper;
+  isAdmin?: boolean;
   saveStatusMessage?: string | null;
   generationProgress?: ExamGenerationProgress | null;
 }
@@ -46,6 +49,7 @@ function renderGapText(text: string) {
 
 export function DozentenExamViewer({
   exam,
+  isAdmin = true,
   saveStatusMessage,
   generationProgress,
 }: DozentenExamViewerProps) {
@@ -53,6 +57,8 @@ export function DozentenExamViewer({
   const [showSolutionsInline, setShowSolutionsInline] = useState(false);
   const [showTranscripts, setShowTranscripts] = useState(true);
   const [showModelAnswers, setShowModelAnswers] = useState(true);
+  const [publishModalOpen, setPublishModalOpen] = useState(false);
+  const [archivePublishMessage, setArchivePublishMessage] = useState<string | null>(null);
 
   const isPart2Loading = Boolean(generationProgress && !exam.loadedParts?.part2);
   const isPart3Loading = Boolean(generationProgress && !exam.loadedParts?.part3);
@@ -129,8 +135,38 @@ export function DozentenExamViewer({
               <FileCheck2 className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Dozenten- &amp; Prüferheft drucken</span>
             </button>
+            {isAdmin && (
+              <button
+                type="button"
+                data-testid="exam-publish-archive-btn"
+                onClick={() => setPublishModalOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400 bg-amber-50 px-3.5 py-2 text-xs font-extrabold text-[#0F1B33] transition-colors hover:bg-amber-100 whitespace-nowrap cursor-pointer"
+              >
+                <Globe2 className="h-3.5 w-3.5 text-amber-700" aria-hidden="true" />
+                <span>Für Schüler in B1/B2-Archiv veröffentlichen</span>
+              </button>
+            )}
           </div>
         </div>
+
+        {archivePublishMessage && (
+          <div
+            data-testid="exam-publish-archive-notice"
+            className="print:hidden flex items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-900"
+          >
+            <span className="inline-flex items-center gap-1.5">
+              <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-700" aria-hidden="true" />
+              <span>{archivePublishMessage}</span>
+            </span>
+            <button
+              type="button"
+              onClick={() => setArchivePublishMessage(null)}
+              className="text-[11px] font-extrabold underline cursor-pointer"
+            >
+              OK
+            </button>
+          </div>
+        )}
 
         {generationProgress && (
           <div
@@ -997,6 +1033,14 @@ export function DozentenExamViewer({
             ))}
           </div>
         </section>
+      )}
+
+      {isAdmin && publishModalOpen && (
+        <DozentenArchivePublishModal
+          exam={exam}
+          onClose={() => setPublishModalOpen(false)}
+          onPublished={(msg) => setArchivePublishMessage(msg)}
+        />
       )}
     </div>
   );
