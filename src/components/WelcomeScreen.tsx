@@ -299,20 +299,17 @@ export function WelcomeScreen({
                   </button>
                 )}
 
-                {/* Neues Plattform-Highlight: Ausbildungsplätze für Marokkaner (Direkt & Aktuell) */}
-                {onOpenAusbildungMarokko && (
+                {/* Admin/Dozent-Button im Header: kompakter Direktzugriff auf Dozent-Studio (nur für Admin/Dozent sichtbar) */}
+                {isAdmin && onOpenDozentenStudio && (
                   <button
                     type="button"
-                    data-testid="nav-ausbildung-marokko-btn"
-                    onClick={onOpenAusbildungMarokko}
-                    className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-xl border border-[#FBBF24]/60 bg-gradient-to-r from-[#C81E1E] to-[#991B1B] px-2.5 py-1.5 text-white shadow-sm transition-all hover:brightness-110 cursor-pointer"
+                    data-testid="nav-dozenten-studio-btn"
+                    onClick={onOpenDozentenStudio}
+                    title="Dozent-Studio (Kurse, Grammatik & A4-Übungen)"
+                    className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-xl border border-[#FBBF24]/60 bg-[#FBBF24]/15 px-2.5 py-1.5 text-[#FDE68A] shadow-sm transition-all hover:bg-[#FBBF24] hover:text-[#0B1426] cursor-pointer"
                   >
-                    <Briefcase className="h-3.5 w-3.5 text-[#FBBF24] shrink-0" aria-hidden="true" />
-                    <span className="hidden xl:inline">Ausbildungsplätze</span>
-                    <span className="xl:hidden">Ausbildung</span>
-                    <span className="rounded bg-[#FBBF24] px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-[#0F1B33] shrink-0">
-                      NEU
-                    </span>
+                    <GraduationCap className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>Dozent-Studio</span>
                   </button>
                 )}
 
@@ -407,19 +404,16 @@ export function WelcomeScreen({
                   )}
                 </button>
               )}
-              {onOpenAusbildungMarokko && (
+              {isAdmin && onOpenDozentenStudio && (
                 <button
                   type="button"
-                  data-testid="nav-ausbildung-marokko-mobile-btn"
-                  onClick={onOpenAusbildungMarokko}
-                  aria-label="Ausbildungsplätze für Marokkaner (Direkt & Aktuell)"
-                  className="flex-1 min-w-0 inline-flex h-8 items-center justify-center gap-1 rounded-lg border border-[#FBBF24]/60 bg-[#C81E1E] px-2 text-[11px] font-extrabold text-white transition-colors hover:brightness-110 whitespace-nowrap cursor-pointer"
+                  data-testid="nav-dozenten-studio-mobile-btn"
+                  onClick={onOpenDozentenStudio}
+                  aria-label="Dozent-Studio öffnen"
+                  className="inline-flex h-8 items-center justify-center gap-1 rounded-lg border border-[#FBBF24]/60 bg-[#FBBF24]/15 px-2.5 text-[11px] font-extrabold text-[#FDE68A] transition-colors hover:bg-[#FBBF24] hover:text-[#0B1426] whitespace-nowrap shrink-0 cursor-pointer"
                 >
-                  <Briefcase className="h-3.5 w-3.5 text-[#FBBF24] shrink-0" aria-hidden="true" />
-                  <span className="truncate">Ausbildung</span>
-                  <span className="rounded bg-[#FBBF24] px-1 py-0.5 text-[9px] font-extrabold text-[#0F1B33] shrink-0">
-                    NEU
-                  </span>
+                  <GraduationCap className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>Dozent-Studio</span>
                 </button>
               )}
               <button
@@ -495,95 +489,110 @@ export function WelcomeScreen({
                 </div>
               </div>
 
-              {/* Eigene Schnellzugriff-Karte oben rechts: GoGermany · Bewerbungs-Studio */}
-              {onOpenCareerStudio && (
+              {/* Eigene Schnellzugriff-Karte oben rechts: Ausbildungsplätze (NEU) + Bewerbungs-Studio */}
+              {(onOpenAusbildungMarokko || onOpenCareerStudio) && (
                 <aside
-                  aria-label="GoGermany Bewerbungs-Studio Schnellzugriff"
+                  aria-label="Ausbildungsplätze in Deutschland und Bewerbungs-Studio Schnellzugriff"
                   data-testid="hero-career-studio-card"
                   className="lg:col-span-5"
                 >
                   <div className="relative overflow-hidden rounded-2xl border border-[#FBBF24]/55 bg-gradient-to-br from-[#192847] via-[#13203A] to-[#0E182D] p-5 shadow-[0_14px_34px_rgba(0,0,0,0.3)] transition-all hover:border-[#FBBF24]/90">
                     <div
                       aria-hidden="true"
-                      className="pointer-events-none absolute -right-10 -top-10 h-28 w-28 rounded-full bg-[#FBBF24]/15 blur-2xl"
+                      className="pointer-events-none absolute -right-10 -top-10 h-28 w-28 rounded-full bg-[#C81E1E]/20 blur-2xl"
                     />
 
-                    <div className="relative z-10 space-y-3.5">
-                      <div className="flex items-start gap-3">
-                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#FBBF24] text-[#0B1426] shadow-sm">
-                          <Briefcase className="h-5 w-5" aria-hidden="true" />
-                        </div>
-
-                        <div className="min-w-0 flex-1 space-y-1">
-                          <h2 className="text-base sm:text-[17px] font-extrabold leading-snug text-white">
-                            <span dir="rtl" lang="ar" className="text-[#FDE68A]">
-                              أستوديو التقديم
-                            </span>{' '}
-                            <span aria-hidden="true" className="text-white/40">
-                              ·
-                            </span>{' '}
-                            <span dir="ltr" lang="de">
-                              Bewerbungs-Studio
-                            </span>
-                          </h2>
-                          <p
-                            dir="ltr"
-                            lang="de"
-                            className="text-xs sm:text-[13px] leading-relaxed text-slate-200"
-                          >
-                            Karriere, Ausbildung &amp; Jobsuche in Deutschland (CV &amp;
-                            Motivationsbrief)
-                          </p>
-                        </div>
-                      </div>
-
-                      <button
-                        type="button"
-                        data-testid="hero-open-career-studio-btn"
-                        onClick={() => onOpenCareerStudio('home')}
-                        className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#FBBF24] hover:bg-[#F59E0B] px-4 py-2.5 text-sm font-extrabold text-[#0B1426] shadow-sm transition-colors cursor-pointer"
-                      >
-                        {careerStudioLocked ? (
-                          <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
-                        ) : (
-                          <FileText className="h-4 w-4 shrink-0" aria-hidden="true" />
-                        )}
-                        <span>Jetzt erstellen →</span>
-                      </button>
-
-                      {/* Admin/Dozent-Erweiterung: Direktzugriff auf das Dozent-Studio im selben Kartenrahmen */}
-                      {isAdmin && onOpenDozentenStudio && (
+                    <div className="relative z-10 space-y-4">
+                      {/* 1. Ganz oben: Prominenter Highlight-Bereich Ausbildungsplätze in Deutschland (NEU) */}
+                      {onOpenAusbildungMarokko && (
                         <div
-                          data-testid="hero-dozenten-studio-section"
-                          className="border-t border-white/15 pt-3.5 space-y-3"
+                          data-testid="hero-ausbildung-marokko-section"
+                          className="space-y-3"
                         >
                           <div className="flex items-start gap-3">
-                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#C81E1E] text-white shadow-sm ring-1 ring-[#FBBF24]/50">
-                              <GraduationCap className="h-5 w-5" aria-hidden="true" />
+                            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#DC2626] to-[#991B1B] text-white shadow-sm ring-1 ring-[#FBBF24]/60">
+                              <Briefcase className="h-5 w-5 text-[#FBBF24]" aria-hidden="true" />
                             </div>
-                            <div className="min-w-0 flex-1 space-y-0.5">
-                              <div className="flex items-center gap-2">
-                                <h3 className="text-sm sm:text-[15px] font-extrabold leading-snug text-white">
-                                  Dozent-Studio
-                                </h3>
-                                <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#FBBF24]">
-                                  Admin
+
+                            <div className="min-w-0 flex-1 space-y-1">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <h2 className="text-base sm:text-[17px] font-extrabold leading-snug text-white">
+                                  Ausbildungsplätze in Deutschland
+                                </h2>
+                                <span className="rounded bg-[#DC2626] px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-white shadow-xs ring-1 ring-[#FBBF24]/60">
+                                  NEU
                                 </span>
                               </div>
-                              <p className="text-xs leading-relaxed text-slate-300">
-                                Kurse, Grammatik &amp; A4-Übungen
+                              <p
+                                dir="ltr"
+                                lang="de"
+                                className="text-xs sm:text-[13px] leading-relaxed text-slate-200"
+                              >
+                                Aktuelle Lehrstellen &amp; Direktbewerbung für Marokko
                               </p>
                             </div>
                           </div>
 
                           <button
                             type="button"
-                            data-testid="hero-open-dozenten-studio-btn"
-                            onClick={onOpenDozentenStudio}
-                            className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/20 bg-[#C81E1E] hover:bg-[#DC2626] px-4 py-2.5 text-sm font-extrabold text-white shadow-sm transition-colors cursor-pointer"
+                            data-testid="hero-open-ausbildung-marokko-btn"
+                            onClick={onOpenAusbildungMarokko}
+                            className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#FBBF24]/50 bg-gradient-to-r from-[#C81E1E] to-[#B91C1C] hover:from-[#DC2626] hover:to-[#C81E1E] px-4 py-2.5 text-sm font-extrabold text-white shadow-sm transition-all cursor-pointer"
                           >
-                            <GraduationCap className="h-4 w-4 shrink-0 text-[#FBBF24]" aria-hidden="true" />
-                            <span>Dozent-Studio öffnen →</span>
+                            <span>Ausbildungsplätze entdecken →</span>
+                          </button>
+                        </div>
+                      )}
+
+                      {/* 2. Direkt darunter in derselben Karte: أستوديو التقديم · Bewerbungs-Studio */}
+                      {onOpenCareerStudio && (
+                        <div
+                          className={
+                            onOpenAusbildungMarokko
+                              ? 'border-t border-white/15 pt-4 space-y-3'
+                              : 'space-y-3.5'
+                          }
+                        >
+                          <div className="flex items-start gap-3">
+                            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#FBBF24] text-[#0B1426] shadow-sm">
+                              <Briefcase className="h-5 w-5" aria-hidden="true" />
+                            </div>
+
+                            <div className="min-w-0 flex-1 space-y-1">
+                              <h2 className="text-base sm:text-[17px] font-extrabold leading-snug text-white">
+                                <span dir="rtl" lang="ar" className="text-[#FDE68A]">
+                                  أستوديو التقديم
+                                </span>{' '}
+                                <span aria-hidden="true" className="text-white/40">
+                                  ·
+                                </span>{' '}
+                                <span dir="ltr" lang="de">
+                                  Bewerbungs-Studio
+                                </span>
+                              </h2>
+                              <p
+                                dir="ltr"
+                                lang="de"
+                                className="text-xs sm:text-[13px] leading-relaxed text-slate-200"
+                              >
+                                Karriere, Ausbildung &amp; Jobsuche in Deutschland (CV &amp;
+                                Motivationsbrief)
+                              </p>
+                            </div>
+                          </div>
+
+                          <button
+                            type="button"
+                            data-testid="hero-open-career-studio-btn"
+                            onClick={() => onOpenCareerStudio('home')}
+                            className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#FBBF24] hover:bg-[#F59E0B] px-4 py-2.5 text-sm font-extrabold text-[#0B1426] shadow-sm transition-colors cursor-pointer"
+                          >
+                            {careerStudioLocked ? (
+                              <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
+                            ) : (
+                              <FileText className="h-4 w-4 shrink-0" aria-hidden="true" />
+                            )}
+                            <span>Jetzt erstellen →</span>
                           </button>
                         </div>
                       )}
