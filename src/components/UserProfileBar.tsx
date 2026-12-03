@@ -79,20 +79,6 @@ export function UserProfileBar({
         </button>
       )}
 
-      {isDozent && onOpenDozentenStudio && (
-        <button
-          type="button"
-          data-testid="header-dozenten-studio-button"
-          onClick={onOpenDozentenStudio}
-          title="Dozenten-Studio (Lektions- & Übungs-Generator)"
-          className="inline-flex h-8 sm:h-9 items-center gap-1.5 rounded-lg border border-[#FBBF24]/70 bg-[#FBBF24] px-2 sm:px-3 text-xs font-extrabold text-[#0B1426] transition-colors hover:bg-[#FDE047] whitespace-nowrap shrink-0 cursor-pointer"
-        >
-          <span aria-hidden="true">🎓</span>
-          <span className="hidden 2xl:inline">Dozenten-Studio</span>
-          <span className="2xl:hidden">Studio</span>
-        </button>
-      )}
-
       <button
         type="button"
         onClick={onOpenProfile}

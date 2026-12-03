@@ -257,8 +257,8 @@ export function WelcomeScreen({
       <div>
         {/* 1. Aufgeräumte Top-Navigation: maximal 4 klare Hauptpunkte für Besucher */}
         <header className="sticky top-0 z-30 border-b border-white/10 bg-[#0B1426]/95 backdrop-blur-md">
-          <div className="mx-auto max-w-7xl px-3 py-2.5 sm:px-5 sm:py-3">
-            <div className="flex items-center justify-between gap-2 sm:gap-3">
+          <div className="mx-auto max-w-[1440px] px-3 py-2.5 sm:px-5 sm:py-3">
+            <div className="flex items-center justify-between gap-2 whitespace-nowrap">
               <button
                 type="button"
                 onClick={scrollToTop}
@@ -268,125 +268,124 @@ export function WelcomeScreen({
                 <BrandLogo variant="dark" showSubtitle={false} size="sm" />
               </button>
 
-            <nav
-              aria-label="Hauptnavigation"
-              className="hidden md:flex items-center gap-1.5 lg:gap-2 text-xs font-semibold text-slate-200 min-w-0"
-            >
-              {/* Punkt 1: Startseite / الرئيسية */}
-              <button
-                type="button"
-                data-testid="nav-home-btn"
-                onClick={scrollToTop}
-                className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 text-slate-100 transition-colors hover:text-[#FBBF24] cursor-pointer"
+              <nav
+                aria-label="Hauptnavigation"
+                className="hidden md:flex items-center gap-1.5 xl:gap-2 text-xs font-semibold text-slate-200 whitespace-nowrap"
               >
-                <Home className="h-4 w-4 text-[#FBBF24]" aria-hidden="true" />
-                <span>Startseite / الرئيسية</span>
-              </button>
-
-              {/* Eigenständige Haupt-Rubrik: Grammatik & Wortschatz (A1–C2) */}
-              {onOpenGrammarVocab && (
+                {/* Punkt 1: Startseite / الرئيسية */}
                 <button
                   type="button"
-                  data-testid="nav-grammar-vocab-btn"
-                  onClick={onOpenGrammarVocab}
-                  className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-xl border border-emerald-400/35 bg-emerald-500/10 px-2.5 py-1.5 text-emerald-200 transition-colors hover:border-emerald-300 hover:bg-emerald-500/20 hover:text-white cursor-pointer"
+                  data-testid="nav-home-btn"
+                  onClick={scrollToTop}
+                  className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 text-slate-100 transition-colors hover:text-[#FBBF24] cursor-pointer"
                 >
-                  <BookOpen className="h-3.5 w-3.5 text-emerald-300" aria-hidden="true" />
-                  <span>Grammatik &amp; Wortschatz</span>
-                  {grammarVocabLocked && (
-                    <Lock className="h-3.5 w-3.5 text-amber-300/90" aria-hidden="true" />
-                  )}
+                  <Home className="h-3.5 w-3.5 text-[#FBBF24] shrink-0" aria-hidden="true" />
+                  <span>Startseite / الرئيسية</span>
                 </button>
-              )}
 
-              {/* Neues Plattform-Highlight: Ausbildungsplätze für Marokkaner (Direkt & Aktuell) */}
-              {onOpenAusbildungMarokko && (
-                <button
-                  type="button"
-                  data-testid="nav-ausbildung-marokko-btn"
-                  onClick={onOpenAusbildungMarokko}
-                  className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-xl border border-[#FBBF24]/60 bg-gradient-to-r from-[#C81E1E] to-[#991B1B] px-2.5 py-1.5 text-white shadow-sm transition-all hover:brightness-110 cursor-pointer"
-                >
-                  <Briefcase className="h-3.5 w-3.5 text-[#FBBF24]" aria-hidden="true" />
-                  <span className="hidden xl:inline">Ausbildungsplätze</span>
-                  <span className="xl:hidden">Ausbildung</span>
-                  <span className="rounded bg-[#FBBF24] px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-[#0F1B33]">
-                    NEU
-                  </span>
-                </button>
-              )}
+                {/* Eigenständige Haupt-Rubrik: Grammatik & Wortschatz (A1–C2) */}
+                {onOpenGrammarVocab && (
+                  <button
+                    type="button"
+                    data-testid="nav-grammar-vocab-btn"
+                    onClick={onOpenGrammarVocab}
+                    className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-xl border border-emerald-400/35 bg-emerald-500/10 px-2.5 py-1.5 text-emerald-200 transition-colors hover:border-emerald-300 hover:bg-emerald-500/20 hover:text-white cursor-pointer"
+                  >
+                    <BookOpen className="h-3.5 w-3.5 text-emerald-300 shrink-0" aria-hidden="true" />
+                    <span>Grammatik &amp; Wortschatz</span>
+                    {grammarVocabLocked && (
+                      <Lock className="h-3.5 w-3.5 text-amber-300/90 shrink-0" aria-hidden="true" />
+                    )}
+                  </button>
+                )}
 
-              {/* Punkt 2: ▶ Anleitung / طريقة الاستخدام */}
-              <button
-                type="button"
-                data-testid="nav-onboarding-video-btn"
-                onClick={() => setShowOnboardingVideo(true)}
-                className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-xl border border-amber-400/35 bg-amber-500/10 px-2.5 py-1.5 text-amber-200 transition-colors hover:border-amber-300 hover:bg-amber-500/20 hover:text-white cursor-pointer"
-              >
-                <span aria-hidden="true" className="text-[#FBBF24]">▶</span>
-                <span dir="ltr" lang="de">Anleitung</span>
-                <span aria-hidden="true" className="opacity-50">/</span>
-                <span dir="rtl" lang="ar">طريقة الاستخدام</span>
-              </button>
-            </nav>
-
-            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-              {/* Punkt 3: Prominenter Sprachumschalter العربية / Deutsch */}
-              <button
-                type="button"
-                onClick={() => onChangeLang(lang === 'de' ? 'ar' : 'de')}
-                aria-label="Sprache wechseln: العربية / Deutsch"
-                data-testid="lang-toggle-btn"
-                className="inline-flex h-9 sm:h-10 items-center gap-1.5 sm:gap-2 rounded-xl border border-white/20 bg-white/[0.08] px-2.5 sm:px-3.5 text-xs sm:text-sm font-bold text-white transition-colors hover:border-[#FBBF24]/70 hover:text-[#FBBF24] whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <Globe className="hidden sm:block h-4 w-4 text-[#FBBF24] shrink-0" aria-hidden="true" />
-                <span className="hidden sm:inline">
-                  <span className={lang === 'ar' ? 'text-[#FBBF24]' : 'text-slate-200'}>
-                    العربية
-                  </span>
-                  <span className="mx-1.5 text-slate-400">/</span>
-                  <span className={lang === 'de' ? 'text-[#FBBF24]' : 'text-slate-200'}>
-                    Deutsch
-                  </span>
-                </span>
-                <span className="sm:hidden">{lang === 'de' ? 'العربية' : 'DE'}</span>
-              </button>
-
-              {/* Glocke NUR für eingeloggte Nutzer; Hinweise-Zähler NUR für Prof. Khalid (Admin) */}
-              {currentUser && (
-                <button
-                  type="button"
-                  onClick={onToggleNotifications}
-                  data-testid="header-notifications-btn"
-                  aria-label={t(lang, 'notifications')}
-                  title={t(lang, 'notifications')}
-                  className="relative inline-flex h-9 sm:h-10 items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.06] px-2.5 sm:px-3 text-xs sm:text-sm font-semibold text-slate-100 transition-colors hover:border-[#FBBF24]/60 hover:text-[#FBBF24] whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  <Bell className="h-4 w-4 text-[#FBBF24]" aria-hidden="true" />
-                  {isAdmin && unreadNotifications > 0 && (
-                    <span
-                      data-testid="admin-unread-counter"
-                      className="font-mono text-xs font-bold text-[#FBBF24] tabular-nums"
-                    >
-                      ({unreadNotifications})
+                {/* Neues Plattform-Highlight: Ausbildungsplätze für Marokkaner (Direkt & Aktuell) */}
+                {onOpenAusbildungMarokko && (
+                  <button
+                    type="button"
+                    data-testid="nav-ausbildung-marokko-btn"
+                    onClick={onOpenAusbildungMarokko}
+                    className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-xl border border-[#FBBF24]/60 bg-gradient-to-r from-[#C81E1E] to-[#991B1B] px-2.5 py-1.5 text-white shadow-sm transition-all hover:brightness-110 cursor-pointer"
+                  >
+                    <Briefcase className="h-3.5 w-3.5 text-[#FBBF24] shrink-0" aria-hidden="true" />
+                    <span className="hidden xl:inline">Ausbildungsplätze</span>
+                    <span className="xl:hidden">Ausbildung</span>
+                    <span className="rounded bg-[#FBBF24] px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-[#0F1B33] shrink-0">
+                      NEU
                     </span>
-                  )}
-                </button>
-              )}
+                  </button>
+                )}
 
-              {/* Punkt 4: Login / Registrieren bzw. Benutzername + Abmelden (Admin-Button nur für Prof. Khalid) */}
-              <UserProfileBar
-                currentUser={currentUser}
-                lang={lang}
-                onOpenRegister={onOpenLogin}
-                onOpenProfile={onOpenProfile}
-                onOpenAdminFolder={onOpenAdminFolder}
-                onOpenDozentenStudio={isAdmin ? onOpenDozentenStudio : undefined}
-                onLogout={onLogout}
-                registerLabel="دخول / Login"
-                registerMobileLabel="دخول"
-              />
-            </div>
+                {/* Punkt 2: ▶ Anleitung / طريقة الاستخدام */}
+                <button
+                  type="button"
+                  data-testid="nav-onboarding-video-btn"
+                  onClick={() => setShowOnboardingVideo(true)}
+                  className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-xl border border-amber-400/35 bg-amber-500/10 px-2.5 py-1.5 text-amber-200 transition-colors hover:border-amber-300 hover:bg-amber-500/20 hover:text-white cursor-pointer"
+                >
+                  <span aria-hidden="true" className="text-[#FBBF24]">▶</span>
+                  <span dir="ltr" lang="de">Anleitung</span>
+                  <span aria-hidden="true" className="hidden 2xl:inline opacity-50">/</span>
+                  <span dir="rtl" lang="ar" className="hidden 2xl:inline">طريقة الاستخدام</span>
+                </button>
+              </nav>
+
+              <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 whitespace-nowrap">
+                {/* Punkt 3: Sprachumschalter العربية | Deutsch sauber im Flex-Fluss */}
+                <button
+                  type="button"
+                  onClick={() => onChangeLang(lang === 'de' ? 'ar' : 'de')}
+                  aria-label="Sprache wechseln: العربية | Deutsch"
+                  data-testid="lang-toggle-btn"
+                  className="inline-flex h-8 sm:h-9 items-center gap-1.5 rounded-xl border border-white/20 bg-white/[0.08] px-2.5 sm:px-3 text-xs font-bold text-white transition-colors hover:border-[#FBBF24]/70 hover:text-[#FBBF24] whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <Globe className="hidden sm:block h-3.5 w-3.5 text-[#FBBF24] shrink-0" aria-hidden="true" />
+                  <span className="hidden sm:inline">
+                    <span className={lang === 'ar' ? 'text-[#FBBF24]' : 'text-slate-200'}>
+                      العربية
+                    </span>
+                    <span className="mx-1 text-slate-400">|</span>
+                    <span className={lang === 'de' ? 'text-[#FBBF24]' : 'text-slate-200'}>
+                      Deutsch
+                    </span>
+                  </span>
+                  <span className="sm:hidden">{lang === 'de' ? 'العربية' : 'DE'}</span>
+                </button>
+
+                {/* Glocke NUR für eingeloggte Nutzer; Hinweise-Zähler NUR für Prof. Khalid (Admin) */}
+                {currentUser && (
+                  <button
+                    type="button"
+                    onClick={onToggleNotifications}
+                    data-testid="header-notifications-btn"
+                    aria-label={t(lang, 'notifications')}
+                    title={t(lang, 'notifications')}
+                    className="inline-flex h-8 sm:h-9 items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.06] px-2.5 text-xs font-semibold text-slate-100 transition-colors hover:border-[#FBBF24]/60 hover:text-[#FBBF24] whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <Bell className="h-3.5 w-3.5 text-[#FBBF24] shrink-0" aria-hidden="true" />
+                    {isAdmin && unreadNotifications > 0 && (
+                      <span
+                        data-testid="admin-unread-counter"
+                        className="font-mono text-xs font-bold text-[#FBBF24] tabular-nums"
+                      >
+                        ({unreadNotifications})
+                      </span>
+                    )}
+                  </button>
+                )}
+
+                {/* Punkt 4: Login / Registrieren bzw. Benutzername + Abmelden (ohne Studio-Button im Header) */}
+                <UserProfileBar
+                  currentUser={currentUser}
+                  lang={lang}
+                  onOpenRegister={onOpenLogin}
+                  onOpenProfile={onOpenProfile}
+                  onOpenAdminFolder={onOpenAdminFolder}
+                  onLogout={onLogout}
+                  registerLabel="دخول / Login"
+                  registerMobileLabel="دخول"
+                />
+              </div>
             </div>
           </div>
 
@@ -551,6 +550,43 @@ export function WelcomeScreen({
                         )}
                         <span>Jetzt erstellen →</span>
                       </button>
+
+                      {/* Admin/Dozent-Erweiterung: Direktzugriff auf das Dozent-Studio im selben Kartenrahmen */}
+                      {isAdmin && onOpenDozentenStudio && (
+                        <div
+                          data-testid="hero-dozenten-studio-section"
+                          className="border-t border-white/15 pt-3.5 space-y-3"
+                        >
+                          <div className="flex items-start gap-3">
+                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#C81E1E] text-white shadow-sm ring-1 ring-[#FBBF24]/50">
+                              <GraduationCap className="h-5 w-5" aria-hidden="true" />
+                            </div>
+                            <div className="min-w-0 flex-1 space-y-0.5">
+                              <div className="flex items-center gap-2">
+                                <h3 className="text-sm sm:text-[15px] font-extrabold leading-snug text-white">
+                                  Dozent-Studio
+                                </h3>
+                                <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#FBBF24]">
+                                  Admin
+                                </span>
+                              </div>
+                              <p className="text-xs leading-relaxed text-slate-300">
+                                Kurse, Grammatik &amp; A4-Übungen
+                              </p>
+                            </div>
+                          </div>
+
+                          <button
+                            type="button"
+                            data-testid="hero-open-dozenten-studio-btn"
+                            onClick={onOpenDozentenStudio}
+                            className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/20 bg-[#C81E1E] hover:bg-[#DC2626] px-4 py-2.5 text-sm font-extrabold text-white shadow-sm transition-colors cursor-pointer"
+                          >
+                            <GraduationCap className="h-4 w-4 shrink-0 text-[#FBBF24]" aria-hidden="true" />
+                            <span>Dozent-Studio öffnen →</span>
+                          </button>
+                        </div>
+                      )}
                     </div>
                   </div>
                 </aside>
