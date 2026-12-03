@@ -35,7 +35,13 @@ import { TemplateAndPresetBar } from './TemplateAndPresetBar';
 interface BewerbungsStudioScreenProps {
   onBackHome: () => void;
   initialView?: CareerStudioView;
-  prefill?: { fullName?: string; email?: string };
+  prefill?: {
+    fullName?: string;
+    email?: string;
+    targetProfession?: string;
+    targetEmployer?: string;
+    presetId?: CareerPresetId;
+  };
 }
 
 type ActivePrintDocument = 'cv' | 'cover-letter';
@@ -68,6 +74,46 @@ export const BewerbungsStudioScreen: React.FC<BewerbungsStudioScreenProps> = ({
   useEffect(() => {
     setActiveView(initialView);
   }, [initialView]);
+
+  // Apply optional profession/employer prefill when arriving from Ausbildungsplätze für Marokkaner
+  useEffect(() => {
+    const prof = prefill?.targetProfession?.trim();
+    const emp = prefill?.targetEmployer?.trim();
+    if (!prof && !emp) return;
+
+    const baseCv = prefill?.presetId
+      ? applyCareerPresetToWorkspace(prefill.presetId, cvData, coverInput)?.cv ?? cvData
+      : cvData;
+    const baseCover = prefill?.presetId
+      ? applyCareerPresetToWorkspace(prefill.presetId, cvData, coverInput)?.coverInput ?? coverInput
+      : coverInput;
+
+    const nextCv: CvData = {
+      ...baseCv,
+      goal: 'ausbildung',
+      targetTitle: prof ? `Bewerbung um einen Ausbildungsplatz als ${prof}` : baseCv.targetTitle,
+    };
+
+    const nextCover: CoverLetterInput = {
+      ...baseCover,
+      applicationType: 'ausbildung',
+      targetRole: prof || baseCover.targetRole,
+      targetOrganization: emp || baseCover.targetOrganization,
+    };
+
+    setCvData(nextCv);
+    setCoverInput(nextCover);
+    setCoverLetter(buildDin5008CoverLetter(nextCover));
+    if (prefill?.presetId) {
+      setActivePresetId(prefill.presetId);
+    }
+    setPresetNotice(
+      emp && prof
+        ? `Vorauswahl geladen: „${prof}“ bei „${emp}“. Dein Lebenslauf & Anschreiben sind sofort bearbeitbar!`
+        : `Vorauswahl geladen: „${prof || emp}“. Dein Lebenslauf & Anschreiben sind sofort bearbeitbar!`
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [prefill?.targetProfession, prefill?.targetEmployer, prefill?.presetId]);
 
   // Persist drafts locally so users never lose progress on refresh
   useEffect(() => {

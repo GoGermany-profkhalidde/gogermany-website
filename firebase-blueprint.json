@@ -724,6 +724,34 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "title", "topic", "categoryLabel", "level", "supportLang", "includeLesson", "includeExercises", "includeSolutions", "exerciseCount", "exerciseTypes", "exercises", "createdByUid", "createdAt", "updatedAt"]
+    },
+    "AusbildungMarokkoOffer": {
+      "title": "AusbildungMarokkoOffer",
+      "description": "Curated exclusive German Ausbildung offers and Morocco recruiting programs managed by Prof. Khalid on the Exklusiv-Board.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 4, "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 4, "maxLength": 180 },
+        "titleAr": { "type": "string", "minLength": 0, "maxLength": 200 },
+        "employer": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "location": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "sector": { "type": "string", "enum": ["pflege", "hotel_gastro", "handwerk_technik", "logistik_transport", "handel_baeckerei"] },
+        "minLevel": { "type": "string", "enum": ["A2 (Vorbereitung)", "B1", "B1 / B2", "B2"] },
+        "salaryInfo": { "type": "string", "minLength": 0, "maxLength": 140 },
+        "programType": { "type": "string", "enum": ["Direktpartner", "GIZ / THAMM Marokko", "Klinikverbund", "Hotellerie-Recruiting", "Handwerk & Technik"] },
+        "benefits": { "type": "array", "description": "Highlight advantages for Moroccan applicants (max 8 short strings)." },
+        "summaryDe": { "type": "string", "minLength": 10, "maxLength": 1200 },
+        "summaryAr": { "type": "string", "minLength": 0, "maxLength": 1200 },
+        "applyUrl": { "type": "string", "minLength": 10, "maxLength": 600, "pattern": "^https://.+" },
+        "isTopRecommendation": { "type": "boolean" },
+        "published": { "type": "boolean" },
+        "professionForStudio": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "studioPresetId": { "type": "string", "enum": ["pflege", "hotellerie", "technik", "studium", "fachkraft"] },
+        "createdByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "employer", "location", "sector", "minLevel", "programType", "benefits", "summaryDe", "applyUrl", "isTopRecommendation", "published", "professionForStudio", "studioPresetId", "createdByUid", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -794,6 +822,10 @@
     "/dozenten_studio_lessons/{lessonId}": {
       "schema": { "$ref": "#/entities/DozentenStudioLesson" },
       "description": "Strictly admin-only saved classroom lessons, A4 worksheets, and teacher solution sheets accessible exclusively to Prof. Khalid."
+    },
+    "/ausbildung_marokko_offers/{offerId}": {
+      "schema": { "$ref": "#/entities/AusbildungMarokkoOffer" },
+      "description": "Published exclusive Ausbildung offers for Moroccan applicants readable by all visitors and authored, spotlighted, edited, or deleted exclusively by Prof. Khalid."
     }
   }
 }

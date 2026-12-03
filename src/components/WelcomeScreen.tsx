@@ -68,6 +68,7 @@ interface WelcomeScreenProps {
   onOpenDictationTrainer?: () => void;
   onOpenPronunciationTrainer?: () => void;
   onOpenGrammarVocab?: () => void;
+  onOpenAusbildungMarokko?: () => void;
   grammarVocabLocked?: boolean;
   careerStudioLocked?: boolean;
   onOpenVipPortal?: () => void;
@@ -190,6 +191,7 @@ export function WelcomeScreen({
   onOpenDictationTrainer,
   onOpenPronunciationTrainer,
   onOpenGrammarVocab,
+  onOpenAusbildungMarokko,
   grammarVocabLocked = true,
   careerStudioLocked = true,
   onOpenVipPortal,
@@ -268,7 +270,7 @@ export function WelcomeScreen({
 
             <nav
               aria-label="Hauptnavigation"
-              className="hidden md:flex items-center gap-2.5 lg:gap-3.5 text-xs lg:text-sm font-semibold text-slate-200"
+              className="hidden md:flex items-center gap-1.5 lg:gap-2 text-xs font-semibold text-slate-200 min-w-0"
             >
               {/* Punkt 1: Startseite / الرئيسية */}
               <button
@@ -287,13 +289,30 @@ export function WelcomeScreen({
                   type="button"
                   data-testid="nav-grammar-vocab-btn"
                   onClick={onOpenGrammarVocab}
-                  className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-xl border border-emerald-400/35 bg-emerald-500/10 px-2.5 lg:px-3 py-2 text-emerald-200 transition-colors hover:border-emerald-300 hover:bg-emerald-500/20 hover:text-white cursor-pointer"
+                  className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-xl border border-emerald-400/35 bg-emerald-500/10 px-2.5 py-1.5 text-emerald-200 transition-colors hover:border-emerald-300 hover:bg-emerald-500/20 hover:text-white cursor-pointer"
                 >
-                  <BookOpen className="h-4 w-4 text-emerald-300" aria-hidden="true" />
+                  <BookOpen className="h-3.5 w-3.5 text-emerald-300" aria-hidden="true" />
                   <span>Grammatik &amp; Wortschatz</span>
                   {grammarVocabLocked && (
                     <Lock className="h-3.5 w-3.5 text-amber-300/90" aria-hidden="true" />
                   )}
+                </button>
+              )}
+
+              {/* Neues Plattform-Highlight: Ausbildungsplätze für Marokkaner (Direkt & Aktuell) */}
+              {onOpenAusbildungMarokko && (
+                <button
+                  type="button"
+                  data-testid="nav-ausbildung-marokko-btn"
+                  onClick={onOpenAusbildungMarokko}
+                  className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-xl border border-[#FBBF24]/60 bg-gradient-to-r from-[#C81E1E] to-[#991B1B] px-2.5 py-1.5 text-white shadow-sm transition-all hover:brightness-110 cursor-pointer"
+                >
+                  <Briefcase className="h-3.5 w-3.5 text-[#FBBF24]" aria-hidden="true" />
+                  <span className="hidden xl:inline">Ausbildungsplätze</span>
+                  <span className="xl:hidden">Ausbildung</span>
+                  <span className="rounded bg-[#FBBF24] px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-[#0F1B33]">
+                    NEU
+                  </span>
                 </button>
               )}
 
@@ -302,7 +321,7 @@ export function WelcomeScreen({
                 type="button"
                 data-testid="nav-onboarding-video-btn"
                 onClick={() => setShowOnboardingVideo(true)}
-                className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-xl border border-amber-400/35 bg-amber-500/10 px-2.5 lg:px-3 py-2 text-amber-200 transition-colors hover:border-amber-300 hover:bg-amber-500/20 hover:text-white cursor-pointer"
+                className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-xl border border-amber-400/35 bg-amber-500/10 px-2.5 py-1.5 text-amber-200 transition-colors hover:border-amber-300 hover:bg-amber-500/20 hover:text-white cursor-pointer"
               >
                 <span aria-hidden="true" className="text-[#FBBF24]">▶</span>
                 <span dir="ltr" lang="de">Anleitung</span>
@@ -387,6 +406,21 @@ export function WelcomeScreen({
                   {grammarVocabLocked && (
                     <Lock className="h-3 w-3 text-amber-300/90 shrink-0" aria-hidden="true" />
                   )}
+                </button>
+              )}
+              {onOpenAusbildungMarokko && (
+                <button
+                  type="button"
+                  data-testid="nav-ausbildung-marokko-mobile-btn"
+                  onClick={onOpenAusbildungMarokko}
+                  aria-label="Ausbildungsplätze für Marokkaner (Direkt & Aktuell)"
+                  className="flex-1 min-w-0 inline-flex h-8 items-center justify-center gap-1 rounded-lg border border-[#FBBF24]/60 bg-[#C81E1E] px-2 text-[11px] font-extrabold text-white transition-colors hover:brightness-110 whitespace-nowrap cursor-pointer"
+                >
+                  <Briefcase className="h-3.5 w-3.5 text-[#FBBF24] shrink-0" aria-hidden="true" />
+                  <span className="truncate">Ausbildung</span>
+                  <span className="rounded bg-[#FBBF24] px-1 py-0.5 text-[9px] font-extrabold text-[#0F1B33] shrink-0">
+                    NEU
+                  </span>
                 </button>
               )}
               <button

@@ -2076,6 +2076,130 @@ service cloud.firestore {
 
       allow delete: if isDozent() && isValidId(lessonId);
     }
+
+    // Standalone Validation Blueprint for /ausbildung_marokko_offers/{offerId}
+    function isValidAusbildungMarokkoOffer(data, offerId) {
+      return data.keys().hasAll([
+          'id',
+          'title',
+          'employer',
+          'location',
+          'sector',
+          'minLevel',
+          'programType',
+          'benefits',
+          'summaryDe',
+          'applyUrl',
+          'isTopRecommendation',
+          'published',
+          'professionForStudio',
+          'studioPresetId',
+          'createdByUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'title',
+          'titleAr',
+          'employer',
+          'location',
+          'sector',
+          'minLevel',
+          'salaryInfo',
+          'programType',
+          'benefits',
+          'summaryDe',
+          'summaryAr',
+          'applyUrl',
+          'isTopRecommendation',
+          'published',
+          'professionForStudio',
+          'studioPresetId',
+          'createdByUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == offerId
+        && data.title is string
+        && data.title.size() >= 4
+        && data.title.size() <= 180
+        && isOptionalString(data, 'titleAr', 200)
+        && data.employer is string
+        && data.employer.size() >= 2
+        && data.employer.size() <= 140
+        && data.location is string
+        && data.location.size() >= 2
+        && data.location.size() <= 140
+        && data.sector in ['pflege', 'hotel_gastro', 'handwerk_technik', 'logistik_transport', 'handel_baeckerei']
+        && data.minLevel in ['A2 (Vorbereitung)', 'B1', 'B1 / B2', 'B2']
+        && isOptionalString(data, 'salaryInfo', 140)
+        && data.programType in ['Direktpartner', 'GIZ / THAMM Marokko', 'Klinikverbund', 'Hotellerie-Recruiting', 'Handwerk & Technik']
+        && data.benefits is list
+        && data.benefits.size() <= 8
+        && (data.benefits.size() == 0 || data.benefits[0] is string)
+        && data.summaryDe is string
+        && data.summaryDe.size() >= 10
+        && data.summaryDe.size() <= 1200
+        && isOptionalString(data, 'summaryAr', 1200)
+        && data.applyUrl is string
+        && data.applyUrl.size() >= 10
+        && data.applyUrl.size() <= 600
+        && data.applyUrl.matches('^https://.+')
+        && data.isTopRecommendation is bool
+        && data.published is bool
+        && data.professionForStudio is string
+        && data.professionForStudio.size() >= 2
+        && data.professionForStudio.size() <= 140
+        && data.studioPresetId in ['pflege', 'hotellerie', 'technik', 'studium', 'fachkraft']
+        && isValidId(data.createdByUid)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /ausbildung_marokko_offers/{offerId} {
+      // Publicly readable when published == true; Prof. Khalid (dozent) can also read drafts
+      allow get: if isValidId(offerId) && (isDozent() || resource.data.published == true);
+      allow list: if isDozent() || resource.data.published == true;
+
+      // Exclusively authored, spotlighted, edited, or deleted by verified allowlisted lecturers
+      allow create: if isDozent()
+        && isValidId(offerId)
+        && isValidAusbildungMarokkoOffer(incoming(), offerId)
+        && incoming().createdByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isDozent()
+        && isValidId(offerId)
+        && isValidAusbildungMarokkoOffer(incoming(), offerId)
+        && incoming().id == existing().id
+        && incoming().createdByUid == existing().createdByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title',
+          'titleAr',
+          'employer',
+          'location',
+          'sector',
+          'minLevel',
+          'salaryInfo',
+          'programType',
+          'benefits',
+          'summaryDe',
+          'summaryAr',
+          'applyUrl',
+          'isTopRecommendation',
+          'published',
+          'professionForStudio',
+          'studioPresetId',
+          'updatedAt'
+        ]);
+
+      allow delete: if isDozent() && isValidId(offerId);
+    }
   }
 }
 

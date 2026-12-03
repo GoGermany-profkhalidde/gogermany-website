@@ -38,6 +38,7 @@ import { GrammarVocabLockedScreen } from './components/grammarWorksheets/Grammar
 import { BewerbungsStudioScreen } from './components/careerStudio/BewerbungsStudioScreen';
 import { CareerStudioLockedScreen } from './components/careerStudio/CareerStudioLockedScreen';
 import { DozentenStudioScreen } from './components/dozentenStudio/DozentenStudioScreen';
+import { AusbildungMarokkoScreen } from './components/ausbildungMarokko/AusbildungMarokkoScreen';
 import { VipPortalModal } from './components/vip/VipPortalModal';
 import {
   LegalDocumentModal,
@@ -71,7 +72,7 @@ import { ContactProvider } from './context/ContactContext';
 import type { DeutschlandSectionId } from './types/deutschlandCenter';
 import type { ExamCenterLevel, ExamCenterProvider } from './types/examCenter';
 import type { GrammarVocabTabId } from './types/grammarWorksheets';
-import type { CareerStudioView } from './types/careerStudio';
+import type { CareerPresetId, CareerStudioView } from './types/careerStudio';
 import type { PronunciationCategoryId } from './types/pronunciationTrainer';
 import { auth, authPersistenceReady } from './firebase';
 import { GrammatikView } from './components/exercises/GrammatikView';
@@ -236,6 +237,12 @@ type ViewState =
   | {
       view: 'career-studio';
       initialView?: CareerStudioView;
+      prefillProfession?: string;
+      prefillEmployer?: string;
+      prefillPresetId?: CareerPresetId;
+    }
+  | {
+      view: 'ausbildung-marokko';
     };
 
 function isExamLevel(val: string | null): val is ExamLevel {
@@ -293,7 +300,8 @@ function getInitialRequestedLevel(): ExamLevel | null {
       params.get('view') === 'exam-center' ||
       params.get('view') === 'learning-center' ||
       params.get('view') === 'deutschland-center' ||
-      params.get('view') === 'pronunciation-trainer'
+      params.get('view') === 'pronunciation-trainer' ||
+      params.get('view') === 'ausbildung-marokko'
     ) {
       return null;
     }
@@ -327,6 +335,9 @@ function getInitialView(): ViewState {
         view: 'pronunciation-trainer',
         initialCategory: 'a1-grundlagen',
       };
+    }
+    if (params.get('view') === 'ausbildung-marokko') {
+      return { view: 'ausbildung-marokko' };
     }
     if (params.get('view') === 'career-studio') {
       const toolParam = params.get('tool');
@@ -1889,16 +1900,36 @@ export default function App() {
         />
       )}
 
+      {/* Eigenständige Highlight-Rubrik: Ausbildungsplätze für Marokkaner (Direkt & Aktuell) */}
+      {route.view === 'ausbildung-marokko' && (
+        <AusbildungMarokkoScreen
+          isAdmin={isDozentUser}
+          onBackHome={() => setRoute({ view: 'welcome' })}
+          onOpenCareerStudioWithPrefill={({ profession, employer, presetId }) =>
+            setRoute({
+              view: 'career-studio',
+              initialView: 'cover-letter',
+              prefillProfession: profession,
+              prefillEmployer: employer,
+              prefillPresetId: presetId,
+            })
+          }
+        />
+      )}
+
       {/* GoGermany Bewerbungs-Studio (CV & Motivationsbrief – geschützt, erst nach Freischaltung durch Prof. Khalid) */}
       {route.view === 'career-studio' &&
         (careerStudioAccess.allowed ? (
           <BewerbungsStudioScreen
             initialView={route.initialView ?? 'home'}
-            prefill={
-              currentUser
+            prefill={{
+              ...(currentUser
                 ? { fullName: currentUser.fullName, email: currentUser.email }
-                : undefined
-            }
+                : {}),
+              ...(route.prefillProfession ? { targetProfession: route.prefillProfession } : {}),
+              ...(route.prefillEmployer ? { targetEmployer: route.prefillEmployer } : {}),
+              ...(route.prefillPresetId ? { presetId: route.prefillPresetId } : {}),
+            }}
             onBackHome={() => setRoute({ view: 'welcome' })}
           />
         ) : (
@@ -2192,6 +2223,7 @@ export default function App() {
           onOpenDictationTrainer={handleOpenDictationTrainer}
           onOpenPronunciationTrainer={() => handleOpenPronunciationTrainer()}
           onOpenGrammarVocab={() => setRoute({ view: 'grammar-worksheets' })}
+          onOpenAusbildungMarokko={() => setRoute({ view: 'ausbildung-marokko' })}
           grammarVocabLocked={!grammarVocabAccess.allowed}
           careerStudioLocked={!careerStudioAccess.allowed}
           onOpenVipPortal={handleOpenVipPortal}
