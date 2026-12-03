@@ -112,6 +112,7 @@ export function DozentenStudioScreen({
   const [examInstitute, setExamInstitute] = useState<ExamInstitute>('telc Deutsch');
   const [examLevel, setExamLevel] = useState<DozentenLevel>('B2');
   const [examTitle, setExamTitle] = useState<string>('Arbeit & Beruf');
+  const [examSourceText, setExamSourceText] = useState<string>('');
   const [activeExam, setActiveExam] = useState<DozentenExamPaper | null>(null);
   const [savedExams, setSavedExams] = useState<DozentenExamPaper[]>([]);
   const [isGeneratingExam, setIsGeneratingExam] = useState(false);
@@ -322,6 +323,7 @@ export function DozentenStudioScreen({
           institute: examInstitute,
           level: examLevel,
           title: examTitle.trim(),
+          sourceText: examSourceText.trim() || undefined,
         },
         legacyAdminToken,
         {
@@ -625,6 +627,7 @@ export function DozentenStudioScreen({
                   institute={examInstitute}
                   level={examLevel}
                   title={examTitle}
+                  sourceText={examSourceText}
                   isGenerating={isGeneratingExam}
                   generationProgress={examProgress}
                   savedExams={savedExams}
@@ -633,6 +636,7 @@ export function DozentenStudioScreen({
                   onChangeInstitute={setExamInstitute}
                   onChangeLevel={setExamLevel}
                   onChangeTitle={setExamTitle}
+                  onChangeSourceText={setExamSourceText}
                   onGenerate={() => void handleGenerateExam()}
                   onLoadExam={(item) => {
                     setActiveExam(item);

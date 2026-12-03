@@ -23,8 +23,8 @@ import {
   resolveGeminiApiKey,
 } from './aiAssistant.ts';
 
-const PRIMARY_MODEL = 'gemini-4-hydrogen';
-const FALLBACK_MODEL = 'gemini-3.1-flash-lite';
+export const PRIMARY_MODEL = 'gemini-4-hydrogen';
+export const FALLBACK_MODEL = 'gemini-3.1-flash-lite';
 const LESSON_PART_TIMEOUT_MS = 75_000;
 const SHEET_PART_TIMEOUT_MS = 60_000;
 
@@ -295,7 +295,7 @@ EXAKTES JSON-SCHEMA:
 }`;
 }
 
-interface GeminiAttemptConfig {
+export interface GeminiAttemptConfig {
   label: string;
   model: string;
   maxOutputTokens: number;
@@ -375,13 +375,19 @@ async function callGeminiStreamWithTimeout(
   }
 }
 
-async function runJsonTaskWithFallback(
+export async function runJsonTaskWithFallback(
   apiKey: string,
   _taskName: string,
   prompt: string,
   attempts: GeminiAttemptConfig[],
-  validateParsed: (obj: Record<string, unknown>) => boolean
-): Promise<{ parsed: Record<string, unknown> | null; repaired: boolean; rawText: string; lastError?: unknown }> {
+  validateParsed: (obj: Record<string, unknown>) => boolean | { valid: boolean; reason?: string }
+): Promise<{
+  parsed: Record<string, unknown> | null;
+  repaired: boolean;
+  rawText: string;
+  modelUsed?: string;
+  lastError?: unknown;
+}> {
   let lastError: unknown;
   let bestRawText = '';
 
@@ -397,15 +403,25 @@ async function runJsonTaskWithFallback(
       }
 
       const parseResult = parseDozentenJsonRobust(rawText);
-      if (parseResult.parsed && validateParsed(parseResult.parsed)) {
-        return {
-          parsed: parseResult.parsed,
-          repaired: parseResult.repaired,
-          rawText,
-        };
+      if (parseResult.parsed) {
+        const validation = validateParsed(parseResult.parsed);
+        const isValid = typeof validation === 'boolean' ? validation : validation.valid;
+        if (isValid) {
+          return {
+            parsed: parseResult.parsed,
+            repaired: parseResult.repaired,
+            rawText,
+            modelUsed: attempt.model,
+          };
+        }
+        const reason =
+          typeof validation === 'object' && validation.reason
+            ? validation.reason
+            : 'Struktur unvollständig';
+        lastError = new Error(reason);
+      } else {
+        lastError = new Error(parseResult.errorReason || 'Struktur unvollständig');
       }
-
-      lastError = new Error(parseResult.errorReason || 'Struktur unvollständig');
     } catch (err) {
       lastError = err;
       const isLast = i === attempts.length - 1;

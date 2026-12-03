@@ -22,6 +22,7 @@ export interface DozentenExamGenerateRequest {
   institute: ExamInstitute;
   level: DozentenLevel;
   title: string;
+  sourceText?: string;
 }
 
 export interface DozentenExamChunkRequest extends DozentenExamGenerateRequest {

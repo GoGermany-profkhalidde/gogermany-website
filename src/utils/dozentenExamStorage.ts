@@ -7,9 +7,6 @@ import type {
 } from '../types/dozentenExam';
 import {
   buildDozentenExamA4PrintHtml,
-  buildExamStep1ReadingPrompt,
-  buildExamStep2SprachbausteineListeningPrompt,
-  buildExamStep3WritingSpeakingPrompt,
   formatExamDiagnosticError,
   getExamStepDescriptor,
   getOfficialExamSpec,
@@ -120,11 +117,21 @@ function isHtmlDocumentResponse(rawText: string, contentType: string): boolean {
 function extractValidatedChunkData(
   rawText: string,
   part: ExamGenerationChunkPart,
-  level: DozentenExamGenerateRequest['level']
-): { data: Record<string, unknown> | null; reason?: string } {
+  level: DozentenExamGenerateRequest['level'],
+  sourceText?: string
+): { data: Record<string, unknown> | null; reason?: string; serverError?: string; technicalError?: string; errorCode?: string } {
   const outer = parseDozentenJsonRobust(rawText).parsed;
   if (!outer) {
     return { data: null, reason: 'Die KI-Antwort enthielt kein gültiges JSON.' };
+  }
+
+  if (typeof outer.error === 'string' && outer.error.trim() && !outer.data) {
+    return {
+      data: null,
+      serverError: outer.error.trim(),
+      technicalError: typeof outer.technicalError === 'string' ? outer.technicalError.trim() : undefined,
+      errorCode: typeof outer.errorCode === 'string' ? outer.errorCode.trim() : undefined,
+    };
   }
 
   const candidates: Record<string, unknown>[] = [];
@@ -133,20 +140,9 @@ function extractValidatedChunkData(
   }
   candidates.push(outer);
 
-  const nestedText =
-    typeof outer.reply === 'string'
-      ? outer.reply
-      : typeof outer.text === 'string'
-        ? outer.text
-        : '';
-  if (nestedText.trim()) {
-    const inner = parseDozentenJsonRobust(nestedText).parsed;
-    if (inner) candidates.push(inner);
-  }
-
   let lastReason = 'KI-Antwort enthielt unvollständige Prüfungsdaten.';
   for (const candidate of candidates) {
-    const check = validateExamChunkRealContent(part, candidate, level);
+    const check = validateExamChunkRealContent(part, candidate, level, sourceText);
     if (check.valid) {
       return { data: candidate };
     }
@@ -182,15 +178,14 @@ async function requestSingleExamChunkViaServerApi(
   token: string,
   onRetry?: (retryNumber: number, maxRetries: number) => void
 ): Promise<Record<string, unknown>> {
-  const primaryEndpoint = resolveSelectionTranslateApiUrl(
-    '/api/admin/dozenten-studio/generate-exam-part'
-  );
+  // Uses the EXACT same endpoint URL & keep-alive pipeline as Tab A ("Grammatik & Übungen")
+  const primaryEndpoint = resolveSelectionTranslateApiUrl('/api/admin/dozenten-studio/generate');
 
   let lastHttpStatus: number | undefined;
   let lastErrorCode: string | undefined;
   let lastServerMessage: string | undefined;
+  let lastTechnicalError: string | undefined;
 
-  // TIER 1: Dedicated chunked Gemini endpoint (/api/admin/dozenten-studio/generate-exam-part)
   for (let attempt = 1; attempt <= MAX_TRANSIENT_RETRIES + 1; attempt += 1) {
     try {
       const response = await fetchWithTimeout(primaryEndpoint, {
@@ -202,9 +197,11 @@ async function requestSingleExamChunkViaServerApi(
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
         body: JSON.stringify({
+          mode: 'exam-part',
           institute: req.institute,
           level: req.level,
           title: req.title,
+          sourceText: req.sourceText,
           part: step,
         }),
       });
@@ -219,27 +216,27 @@ async function requestSingleExamChunkViaServerApi(
         const errorCode =
           typeof parsedErr?.errorCode === 'string' ? parsedErr.errorCode : 'AUTH_REQUIRED';
         const serverMessage = typeof parsedErr?.error === 'string' ? parsedErr.error : undefined;
+        const technicalError =
+          typeof parsedErr?.technicalError === 'string' ? parsedErr.technicalError : undefined;
         throw new Error(
           formatExamDiagnosticError({
             step,
             httpStatus: response.status,
             errorCode,
             serverMessage,
+            technicalError,
           })
         );
       }
 
       if (response.ok && !isHtml) {
-        const extracted = extractValidatedChunkData(rawText, step, req.level);
+        const extracted = extractValidatedChunkData(rawText, step, req.level, req.sourceText);
         if (extracted.data) {
           return extracted.data;
         }
-        lastServerMessage = extracted.reason;
-      } else if (!isHtml) {
-        const parsedErr = parseDozentenJsonRobust(rawText).parsed;
-        lastErrorCode =
-          typeof parsedErr?.errorCode === 'string' ? parsedErr.errorCode : undefined;
-        lastServerMessage = typeof parsedErr?.error === 'string' ? parsedErr.error : undefined;
+        lastServerMessage = extracted.serverError || extracted.reason;
+        lastTechnicalError = extracted.technicalError;
+        lastErrorCode = extracted.errorCode;
 
         if (lastErrorCode === 'MISSING_API_KEY' || lastErrorCode === 'INVALID_API_KEY') {
           throw new Error(
@@ -248,17 +245,43 @@ async function requestSingleExamChunkViaServerApi(
               httpStatus: response.status,
               errorCode: lastErrorCode,
               serverMessage: lastServerMessage,
+              technicalError: lastTechnicalError,
+            })
+          );
+        }
+      } else if (!isHtml) {
+        const parsedErr = parseDozentenJsonRobust(rawText).parsed;
+        lastErrorCode =
+          typeof parsedErr?.errorCode === 'string' ? parsedErr.errorCode : undefined;
+        lastServerMessage =
+          typeof parsedErr?.error === 'string'
+            ? parsedErr.error
+            : `HTTP ${response.status}: ${rawText.slice(0, 180)}`;
+        lastTechnicalError =
+          typeof parsedErr?.technicalError === 'string' ? parsedErr.technicalError : undefined;
+
+        if (lastErrorCode === 'MISSING_API_KEY' || lastErrorCode === 'INVALID_API_KEY') {
+          throw new Error(
+            formatExamDiagnosticError({
+              step,
+              httpStatus: response.status,
+              errorCode: lastErrorCode,
+              serverMessage: lastServerMessage,
+              technicalError: lastTechnicalError,
             })
           );
         }
       } else {
-        lastServerMessage =
-          'Der GoGermany-KI-Server (/api/admin/dozenten-studio/generate-exam-part) ist auf diesem Hosting aktuell nicht aktiv (HTML statt JSON erhalten).';
+        lastServerMessage = `${primaryEndpoint} lieferte HTML statt JSON (HTTP ${response.status}).`;
       }
 
       if (
         attempt <= MAX_TRANSIENT_RETRIES &&
-        (!isHtml && (isRetryableNetworkError(null, response.status) || response.ok))
+        !isHtml &&
+        (isRetryableNetworkError(null, response.status) ||
+          response.ok ||
+          lastErrorCode === 'UPSTREAM_OVERLOADED' ||
+          lastErrorCode === 'RATE_LIMITED')
       ) {
         onRetry?.(attempt, MAX_TRANSIENT_RETRIES);
         await new Promise((r) => globalThis.setTimeout(r, 1_100 * attempt));
@@ -275,10 +298,14 @@ async function requestSingleExamChunkViaServerApi(
       ) {
         throw err;
       }
-      if (err instanceof Error && err.name === 'AbortError') {
-        lastErrorCode = 'TIMEOUT';
-      } else if (err instanceof Error && err.message) {
+      if (err instanceof Error) {
+        if (err.name === 'AbortError') {
+          lastErrorCode = 'TIMEOUT';
+        }
+        lastTechnicalError = err.message;
         lastServerMessage = err.message;
+      } else {
+        lastTechnicalError = String(err ?? '');
       }
       if (attempt <= MAX_TRANSIENT_RETRIES && isRetryableNetworkError(err)) {
         onRetry?.(attempt, MAX_TRANSIENT_RETRIES);
@@ -289,60 +316,6 @@ async function requestSingleExamChunkViaServerApi(
     }
   }
 
-  // TIER 2: Only if the dedicated /api/admin/dozenten-studio/generate-exam-part endpoint is not deployed (404/HTML),
-  // attempt the live /api/ai-assistant Gemini route (same real Gemini API & process.env.GEMINI_API_KEY)
-  const shouldTryAssistantFallback =
-    lastHttpStatus === 404 ||
-    (typeof lastServerMessage === 'string' && lastServerMessage.includes('HTML statt JSON'));
-
-  if (shouldTryAssistantFallback) {
-    const spec = getOfficialExamSpec(req.institute, req.level);
-    const assistantPrompt =
-      step === 1
-        ? buildExamStep1ReadingPrompt(req.institute, req.level, req.title, spec)
-        : step === 2
-          ? buildExamStep2SprachbausteineListeningPrompt(req.institute, req.level, req.title, spec)
-          : buildExamStep3WritingSpeakingPrompt(req.institute, req.level, req.title, spec);
-
-    const assistantEndpoint = resolveSelectionTranslateApiUrl('/api/ai-assistant');
-    try {
-      const response = await fetchWithTimeout(assistantEndpoint, {
-        method: 'POST',
-        credentials: 'include',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: JSON.stringify({
-          messages: [{ role: 'user', text: assistantPrompt }],
-          context: {
-            level: req.level,
-            category: 'dozenten-studio-exam',
-            exerciseTitle: `${req.institute} ${req.level}: ${req.title}`,
-          },
-        }),
-      });
-
-      const contentType = response.headers.get('content-type') || '';
-      const rawText = await response.text();
-      if (response.ok && !isHtmlDocumentResponse(rawText, contentType)) {
-        const extracted = extractValidatedChunkData(rawText, step, req.level);
-        if (extracted.data) {
-          return extracted.data;
-        }
-        if (extracted.reason) {
-          lastServerMessage = extracted.reason;
-        }
-      }
-    } catch (err) {
-      if (err instanceof Error && err.name === 'AbortError' && !lastErrorCode) {
-        lastErrorCode = 'TIMEOUT';
-      }
-    }
-  }
-
-  // NO PLACEHOLDER / MOCK FALLBACK EVER: Surface clear diagnostic error when Gemini API cannot be reached
   const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
   throw new Error(
     formatExamDiagnosticError({
@@ -350,6 +323,7 @@ async function requestSingleExamChunkViaServerApi(
       httpStatus: lastHttpStatus,
       errorCode: lastErrorCode,
       serverMessage: lastServerMessage,
+      technicalError: lastTechnicalError,
       offline,
       retriesAttempted: MAX_TRANSIENT_RETRIES,
     })
@@ -357,17 +331,21 @@ async function requestSingleExamChunkViaServerApi(
 }
 
 /**
- * Generates a full authentic exam across 3 fast sequential steps strictly via Google Gemini
- * (server-side process.env.GEMINI_API_KEY, gemini-2.5-flash). Never creates placeholder texts.
+ * Generates a full authentic exam across 3 fast sequential steps using Tab A's exact
+ * server-side Google Gemini helper (process.env.GEMINI_API_KEY). Never creates placeholder texts.
  */
 export async function requestGenerateDozentenExamChunked(
   req: DozentenExamGenerateRequest,
   legacyToken?: string | null,
   callbacks?: ChunkedExamGenerationCallbacks
 ): Promise<DozentenExamPaper> {
-  const topic = (req.title || '').trim();
+  const cleanedSource = (req.sourceText || '').trim();
+  const rawTopic = (req.title || '').trim();
+  const topic = rawTopic.length >= 2 ? rawTopic : cleanedSource.length >= 20 ? 'Eigener Prüfungstext' : '';
   if (topic.length < 2) {
-    throw new Error('Bitte gib einen Prüfungstitel oder ein Thema ein (mindestens 2 Zeichen).');
+    throw new Error(
+      'Bitte gib einen Prüfungstitel / ein Thema (min. 2 Zeichen) oder einen eigenen Ausgangstext ein.'
+    );
   }
 
   const token = await resolveAdminBearerToken(legacyToken);

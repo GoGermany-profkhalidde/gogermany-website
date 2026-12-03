@@ -1780,6 +1780,15 @@ async function createApp(): Promise<http.Server> {
     }, 8_000);
 
     try {
+      if (body.mode === 'exam-part') {
+        const result = await generateDozentenExamPart(body);
+        clearInterval(keepAliveTimer);
+        if (!res.writableEnded) {
+          res.end(JSON.stringify(result));
+        }
+        return;
+      }
+
       const lesson = await generateDozentenStudioLessonWithAi(body);
       clearInterval(keepAliveTimer);
       if (!res.writableEnded) {
@@ -1787,17 +1796,22 @@ async function createApp(): Promise<http.Server> {
       }
     } catch (err) {
       clearInterval(keepAliveTimer);
+      const technicalError = err instanceof Error ? err.message : String(err ?? 'Unbekannter Fehler');
       const errMsg =
         err instanceof AssistantApiError
           ? err.message
-          : 'Die Unterrichts-Lektion konnte gerade nicht generiert werden.';
+          : body.mode === 'exam-part'
+            ? `Prüfungsteil konnte nicht generiert werden (${technicalError}).`
+            : 'Die Unterrichts-Lektion konnte gerade nicht generiert werden.';
+      const errorCode =
+        err instanceof AssistantApiError ? err.errorCode || 'UPSTREAM_ERROR' : 'UPSTREAM_ERROR';
       if (!res.writableEnded) {
-        res.end(JSON.stringify({ error: errMsg }));
+        res.end(JSON.stringify({ error: errMsg, technicalError, errorCode }));
       }
     }
   });
 
-  // Admin-only Dozenten-Studio Chunked Exam Generator (Step 1/3, 2/3, 3/3 — fast, zero-timeout)
+  // Admin-only Dozenten-Studio Chunked Exam Generator (backward-compatible alias using identical keep-alive pipeline)
   app.post('/api/admin/dozenten-studio/generate-exam-part', async (req, res) => {
     const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
     const limit = aiExamRateLimiter.check(`dozenten-exam-part:${clientIp}`);
@@ -1839,20 +1853,37 @@ async function createApp(): Promise<http.Server> {
     const body = req.body && typeof req.body === 'object' ? req.body : {};
     req.setTimeout(0);
     res.setTimeout(0);
+    res.status(200);
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
     res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('X-Accel-Buffering', 'no');
+    res.flushHeaders();
+    res.write(' ');
+
+    const keepAliveTimer = setInterval(() => {
+      if (!res.writableEnded) {
+        res.write(' ');
+      }
+    }, 8_000);
 
     try {
       const result = await generateDozentenExamPart(body);
-      res.status(200).json(result);
+      clearInterval(keepAliveTimer);
+      if (!res.writableEnded) {
+        res.end(JSON.stringify(result));
+      }
     } catch (err) {
-      const status = err instanceof AssistantApiError ? err.status : 502;
+      clearInterval(keepAliveTimer);
+      const technicalError = err instanceof Error ? err.message : String(err ?? 'Unbekannter Fehler');
       const errMsg =
         err instanceof AssistantApiError
           ? err.message
-          : 'Der Prüfungsteil konnte gerade nicht generiert werden.';
+          : `Der Prüfungsteil konnte gerade nicht generiert werden (${technicalError}).`;
       const errorCode =
         err instanceof AssistantApiError ? err.errorCode || 'UPSTREAM_ERROR' : 'UPSTREAM_ERROR';
-      res.status(status).json({ error: errMsg, errorCode });
+      if (!res.writableEnded) {
+        res.end(JSON.stringify({ error: errMsg, technicalError, errorCode }));
+      }
     }
   });
 

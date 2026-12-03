@@ -27,6 +27,7 @@ interface DozentenExamSidebarProps {
   institute: ExamInstitute;
   level: DozentenLevel;
   title: string;
+  sourceText: string;
   isGenerating: boolean;
   generationProgress?: ExamGenerationProgress | null;
   savedExams: DozentenExamPaper[];
@@ -35,6 +36,7 @@ interface DozentenExamSidebarProps {
   onChangeInstitute: (val: ExamInstitute) => void;
   onChangeLevel: (val: DozentenLevel) => void;
   onChangeTitle: (val: string) => void;
+  onChangeSourceText: (val: string) => void;
   onGenerate: () => void;
   onLoadExam: (exam: DozentenExamPaper) => void;
   onPrintExam: (exam: DozentenExamPaper, mode: 'student' | 'teacher') => void;
@@ -47,6 +49,7 @@ export function DozentenExamSidebar({
   institute,
   level,
   title,
+  sourceText,
   isGenerating,
   generationProgress,
   savedExams,
@@ -55,6 +58,7 @@ export function DozentenExamSidebar({
   onChangeInstitute,
   onChangeLevel,
   onChangeTitle,
+  onChangeSourceText,
   onGenerate,
   onLoadExam,
   onPrintExam,
@@ -64,7 +68,9 @@ export function DozentenExamSidebar({
 }: DozentenExamSidebarProps) {
   const importInputRef = useRef<HTMLInputElement | null>(null);
   const spec = useMemo(() => getOfficialExamSpec(institute, level), [institute, level]);
-  const canGenerate = !isGenerating && title.trim().length >= 2;
+  const trimmedSource = sourceText.trim();
+  const sourceWordCount = trimmedSource ? trimmedSource.split(/\s+/).filter(Boolean).length : 0;
+  const canGenerate = !isGenerating && (title.trim().length >= 2 || trimmedSource.length >= 20);
 
   return (
     <div className="space-y-4">
@@ -156,6 +162,47 @@ export function DozentenExamSidebar({
             placeholder="z. B. Arbeit & Beruf, Umwelt & Klima, Gesundheit..."
             className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm font-semibold text-[#0F1B33] placeholder:font-normal placeholder:text-slate-400 focus:border-[#0F1B33] focus:outline-none"
           />
+        </div>
+
+        {/* 4. Eigener Ausgangstext / Prüfungsstoff (optional) */}
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <label
+              htmlFor="exam-source-text-input"
+              className="block text-xs font-bold text-slate-700"
+            >
+              4. Eigener Ausgangstext / Prüfungsstoff (optional)
+            </label>
+            {trimmedSource.length > 0 && (
+              <button
+                type="button"
+                data-testid="exam-source-text-clear-btn"
+                onClick={() => onChangeSourceText('')}
+                className="text-[11px] font-bold text-slate-500 hover:text-[#C81E1E] cursor-pointer"
+              >
+                Leeren
+              </button>
+            )}
+          </div>
+          <textarea
+            id="exam-source-text-input"
+            data-testid="exam-source-text-input"
+            rows={5}
+            maxLength={8000}
+            value={sourceText}
+            onChange={(e) => onChangeSourceText(e.target.value)}
+            placeholder="Füge hier deinen eigenen Text, Artikel oder Dialog ein – oder lasse das Feld leer, damit die KI alles neu erstellt."
+            className="w-full resize-y rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs leading-relaxed text-[#0F1B33] placeholder:text-slate-400 focus:border-[#0F1B33] focus:outline-none"
+          />
+          {trimmedSource.length > 0 && (
+            <p
+              data-testid="exam-source-text-active-hint"
+              className="rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-800"
+            >
+              Eigene Vorlage aktiv ({sourceWordCount} Wörter): Wird direkt für Leseverstehen,
+              Sprachbausteine und Prüfungsfragen verwendet.
+            </p>
+          )}
         </div>
 
         {/* Official Blueprint Summary */}

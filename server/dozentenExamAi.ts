@@ -15,29 +15,16 @@ import {
   sanitizeDozentenExamPaper,
   validateExamChunkRealContent,
 } from '../src/utils/dozentenExamLogic.ts';
+import { normalizeDozentenLevel } from '../src/utils/dozentenStudioLogic.ts';
+import { AssistantApiError, resolveGeminiApiKey } from './aiAssistant.ts';
 import {
-  normalizeDozentenLevel,
-  parseDozentenJsonRobust,
-} from '../src/utils/dozentenStudioLogic.ts';
-import {
-  AssistantApiError,
-  createGeminiClient,
-  resolveGeminiApiKey,
-} from './aiAssistant.ts';
+  FALLBACK_MODEL,
+  PRIMARY_MODEL,
+  runJsonTaskWithFallback,
+  type GeminiAttemptConfig,
+} from './dozentenStudioAi.ts';
 
-// Primary fast JSON model requested for authentic full-text chunked exam generation
-const PRIMARY_MODEL = 'gemini-2.5-flash';
-const FALLBACK_MODEL_1 = 'gemini-4-hydrogen';
-const FALLBACK_MODEL_2 = 'gemini-3.1-flash-lite';
 const CHUNK_TIMEOUT_MS = 65_000;
-
-interface AttemptCfg {
-  label: string;
-  model: string;
-  thinkingLevel?: ThinkingLevel;
-  thinkingBudget?: number;
-  timeoutMs: number;
-}
 
 function getErrorMessage(err: unknown): string {
   return err instanceof Error ? err.message : String(err ?? '');
@@ -62,11 +49,6 @@ function isTransientError(err: unknown): boolean {
   );
 }
 
-function isModelNotFoundError(err: unknown): boolean {
-  const msg = getErrorMessage(err);
-  return /\b404\b|NOT_FOUND|is not found|not supported for generateContent/i.test(msg);
-}
-
 function isAbortError(err: unknown): boolean {
   if (err instanceof Error && err.name === 'AbortError') return true;
   const msg = getErrorMessage(err);
@@ -75,161 +57,102 @@ function isAbortError(err: unknown): boolean {
 
 function classifyGeminiFailure(err: unknown, partLabel: string): AssistantApiError {
   if (err instanceof AssistantApiError) return err;
+  const rawDetail = getErrorMessage(err).trim().slice(0, 260);
+
   if (isInvalidKeyError(err)) {
     return new AssistantApiError(
       401,
-      'Der auf dem Server hinterlegte Gemini-API-Schlüssel ist ungültig oder hat keine Berechtigung. Bitte prüfe GEMINI_API_KEY in den Server-Einstellungen (Settings > Secrets).',
+      `Gemini-API-Schlüssel ungültig oder ohne Berechtigung (${partLabel}): ${rawDetail}`,
       'INVALID_API_KEY'
     );
   }
   if (isRateLimitError(err)) {
     return new AssistantApiError(
       429,
-      `Das Gemini-API-Kontingent wurde bei ${partLabel} kurzzeitig überschritten (429). Bitte warte wenige Sekunden und starte erneut.`,
+      `Gemini-API-Kontingent bei ${partLabel} überschritten (429): ${rawDetail}`,
       'RATE_LIMITED'
     );
   }
   if (isTransientError(err)) {
     return new AssistantApiError(
       503,
-      `Die Gemini-API war bei ${partLabel} kurzzeitig überlastet (503). Bitte versuche es in wenigen Sekunden erneut.`,
+      `Gemini-API bei ${partLabel} kurzzeitig überlastet (503): ${rawDetail}`,
       'UPSTREAM_OVERLOADED'
     );
   }
   if (isAbortError(err)) {
     return new AssistantApiError(
       504,
-      `Zeitüberschreitung (Timeout) bei ${partLabel}. Bitte versuche es erneut.`,
+      `Zeitüberschreitung (Timeout) bei ${partLabel}: ${rawDetail}`,
       'TIMEOUT'
     );
   }
-  const snippet = getErrorMessage(err).slice(0, 180);
   return new AssistantApiError(
     502,
-    `Fehler bei der KI-Generierung (${partLabel}): ${snippet || 'Unbekannter Serverfehler'}.`,
+    `Fehler bei ${partLabel}: ${rawDetail || 'Unbekannter Fehler der Gemini-API'}`,
     'UPSTREAM_ERROR'
   );
 }
 
-async function callGeminiJsonChunk(
-  apiKey: string,
-  attempt: AttemptCfg,
-  prompt: string
-): Promise<string> {
-  const ai = createGeminiClient(apiKey);
-  const controller = new AbortController();
-  let timedOut = false;
-  const timer = setTimeout(() => {
-    timedOut = true;
-    controller.abort();
-  }, attempt.timeoutMs);
-
-  try {
-    const config: Record<string, unknown> = {
-      responseMimeType: 'application/json',
-      maxOutputTokens: 8192,
-      temperature: 0.7,
-      abortSignal: controller.signal,
-    };
-    if (typeof attempt.thinkingBudget === 'number') {
-      config.thinkingConfig = { thinkingBudget: attempt.thinkingBudget };
-    } else if (attempt.thinkingLevel) {
-      config.thinkingConfig = { thinkingLevel: attempt.thinkingLevel };
-    }
-
-    const response = await ai.models.generateContent({
-      model: attempt.model,
-      contents: prompt,
-      config,
-    });
-
-    const text = typeof response.text === 'string' ? response.text.trim() : '';
-    if (!text) {
-      throw new Error('Leere Modellantwort von Google Gemini');
-    }
-    return text;
-  } catch (err) {
-    if (timedOut) {
-      throw new Error(`Timeout nach ${Math.round(attempt.timeoutMs / 1000)}s (${attempt.model})`);
-    }
-    throw err;
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-async function runChunkWithFallback(
+/**
+ * Reuses the EXACT same working @google/genai streaming helper (runJsonTaskWithFallback)
+ * and interleaved model chain as Tab A ("Grammatik & Übungen") — zero separate API setup.
+ */
+async function runExamChunkViaStudioHelper(
   apiKey: string,
   part: ExamGenerationChunkPart,
   level: DozentenLevel,
   prompt: string,
-  partLabel: string
+  partLabel: string,
+  sourceText?: string
 ): Promise<{ parsed: Record<string, unknown>; modelUsed: string }> {
-  const attempts: AttemptCfg[] = [
+  const attempts: GeminiAttemptConfig[] = [
     {
-      label: 'gemini-2.5-flash-1',
-      model: PRIMARY_MODEL,
-      thinkingBudget: 0,
+      label: `${FALLBACK_MODEL} (exam-${part}-1)`,
+      model: FALLBACK_MODEL,
+      maxOutputTokens: 16_384,
       timeoutMs: CHUNK_TIMEOUT_MS,
-    },
-    {
-      label: 'gemini-2.5-flash-retry',
-      model: PRIMARY_MODEL,
-      thinkingBudget: 0,
-      timeoutMs: CHUNK_TIMEOUT_MS,
-    },
-    {
-      label: 'gemini-4-hydrogen-fallback',
-      model: FALLBACK_MODEL_1,
-      thinkingLevel: ThinkingLevel.LOW,
-      timeoutMs: CHUNK_TIMEOUT_MS,
-    },
-    {
-      label: 'gemini-3.1-flash-lite-fallback',
-      model: FALLBACK_MODEL_2,
       thinkingLevel: ThinkingLevel.MINIMAL,
+    },
+    {
+      label: `${PRIMARY_MODEL} (exam-${part}-2)`,
+      model: PRIMARY_MODEL,
+      maxOutputTokens: 16_384,
       timeoutMs: CHUNK_TIMEOUT_MS,
+      thinkingLevel: ThinkingLevel.LOW,
+    },
+    {
+      label: `${FALLBACK_MODEL} (exam-${part}-3)`,
+      model: FALLBACK_MODEL,
+      maxOutputTokens: 16_384,
+      timeoutMs: CHUNK_TIMEOUT_MS,
+      thinkingLevel: ThinkingLevel.MINIMAL,
+    },
+    {
+      label: `${PRIMARY_MODEL} (exam-${part}-4)`,
+      model: PRIMARY_MODEL,
+      maxOutputTokens: 16_384,
+      timeoutMs: CHUNK_TIMEOUT_MS,
+      thinkingLevel: ThinkingLevel.LOW,
     },
   ];
 
-  let lastError: unknown;
-  let skipPrimary = false;
+  const outcome = await runJsonTaskWithFallback(
+    apiKey,
+    partLabel,
+    prompt,
+    attempts,
+    (candidate) => validateExamChunkRealContent(part, candidate, level, sourceText)
+  );
 
-  for (let i = 0; i < attempts.length; i += 1) {
-    const attempt = attempts[i];
-    if (skipPrimary && attempt.model === PRIMARY_MODEL) {
-      continue;
-    }
-
-    try {
-      const rawText = await callGeminiJsonChunk(apiKey, attempt, prompt);
-      const res = parseDozentenJsonRobust(rawText);
-      if (res.parsed) {
-        const quality = validateExamChunkRealContent(part, res.parsed, level);
-        if (quality.valid) {
-          return { parsed: res.parsed, modelUsed: attempt.model };
-        }
-        lastError = new Error(quality.reason || 'KI-Antwort enthielt unvollständige Prüfungsdaten.');
-      } else {
-        lastError = new Error(res.errorReason || 'JSON-Prüfungsstruktur unvollständig');
-      }
-    } catch (err) {
-      lastError = err;
-      if (isInvalidKeyError(err)) {
-        throw classifyGeminiFailure(err, partLabel);
-      }
-      if (attempt.model === PRIMARY_MODEL && isModelNotFoundError(err)) {
-        skipPrimary = true;
-        continue;
-      }
-      if (i < attempts.length - 1) {
-        const delay = isTransientError(err) ? 900 * (i + 1) : 450;
-        await new Promise((r) => setTimeout(r, delay));
-      }
-    }
+  if (outcome.parsed) {
+    return {
+      parsed: outcome.parsed,
+      modelUsed: outcome.modelUsed || PRIMARY_MODEL,
+    };
   }
 
-  throw classifyGeminiFailure(lastError, partLabel);
+  throw classifyGeminiFailure(outcome.lastError, partLabel);
 }
 
 function validateAndNormalizeChunkInput(rawInput: Partial<DozentenExamChunkRequest>) {
@@ -244,11 +167,15 @@ function validateAndNormalizeChunkInput(rawInput: Partial<DozentenExamChunkReque
 
   const institute = normalizeExamInstitute(rawInput.institute);
   const level = normalizeDozentenLevel(rawInput.level);
-  const topic = typeof rawInput.title === 'string' ? rawInput.title.trim().slice(0, 180) : '';
+  const sourceText =
+    typeof rawInput.sourceText === 'string' ? rawInput.sourceText.trim().slice(0, 8000) : '';
+  const rawTopic = typeof rawInput.title === 'string' ? rawInput.title.trim().slice(0, 180) : '';
+  const topic = rawTopic.length >= 2 ? rawTopic : sourceText.length >= 20 ? 'Eigener Prüfungstext' : '';
+
   if (topic.length < 2) {
     throw new AssistantApiError(
       400,
-      'Bitte gib einen Prüfungstitel oder ein Thema ein (mindestens 2 Zeichen).',
+      'Bitte gib einen Prüfungstitel / ein Thema (min. 2 Zeichen) oder einen eigenen Ausgangstext ein.',
       'INVALID_INPUT'
     );
   }
@@ -258,12 +185,12 @@ function validateAndNormalizeChunkInput(rawInput: Partial<DozentenExamChunkReque
     rawPart === 1 || rawPart === 2 || rawPart === 3 ? rawPart : 1;
 
   const spec = getOfficialExamSpec(institute, level);
-  return { apiKey, institute, level, topic, part, spec };
+  return { apiKey, institute, level, topic, sourceText: sourceText || undefined, part, spec };
 }
 
 /**
  * Generates ONE fast, authentic chunk of the exam (Step 1/3, Step 2/3, or Step 3/3)
- * exclusively via the real Google Gemini API (gemini-2.5-flash primary, strict anti-placeholder validation).
+ * exclusively via Tab A's proven Google Gemini helper (process.env.GEMINI_API_KEY, strict anti-placeholder validation).
  */
 export async function generateDozentenExamPart(
   rawInput: Partial<DozentenExamChunkRequest>
@@ -272,16 +199,17 @@ export async function generateDozentenExamPart(
   data: Record<string, unknown>;
   modelUsed: string;
 }> {
-  const { apiKey, institute, level, topic, part, spec } =
+  const { apiKey, institute, level, topic, sourceText, part, spec } =
     validateAndNormalizeChunkInput(rawInput);
 
   if (part === 1) {
-    const { parsed, modelUsed } = await runChunkWithFallback(
+    const { parsed, modelUsed } = await runExamChunkViaStudioHelper(
       apiKey,
       1,
       level,
-      buildExamStep1ReadingPrompt(institute, level, topic, spec),
-      'Schritt 1/3 (Leseverstehen)'
+      buildExamStep1ReadingPrompt(institute, level, topic, spec, sourceText),
+      'Schritt 1/3 (Leseverstehen)',
+      sourceText
     );
     return {
       part: 1,
@@ -296,12 +224,13 @@ export async function generateDozentenExamPart(
   }
 
   if (part === 2) {
-    const { parsed, modelUsed } = await runChunkWithFallback(
+    const { parsed, modelUsed } = await runExamChunkViaStudioHelper(
       apiKey,
       2,
       level,
-      buildExamStep2SprachbausteineListeningPrompt(institute, level, topic, spec),
-      'Schritt 2/3 (Sprachbausteine & Hörverstehen)'
+      buildExamStep2SprachbausteineListeningPrompt(institute, level, topic, spec, sourceText),
+      'Schritt 2/3 (Sprachbausteine & Hörverstehen)',
+      sourceText
     );
     return {
       part: 2,
@@ -313,12 +242,13 @@ export async function generateDozentenExamPart(
     };
   }
 
-  const { parsed, modelUsed } = await runChunkWithFallback(
+  const { parsed, modelUsed } = await runExamChunkViaStudioHelper(
     apiKey,
     3,
     level,
-    buildExamStep3WritingSpeakingPrompt(institute, level, topic, spec),
-    'Schritt 3/3 (Schreiben & Sprechen)'
+    buildExamStep3WritingSpeakingPrompt(institute, level, topic, spec, sourceText),
+    'Schritt 3/3 (Schreiben & Sprechen)',
+    sourceText
   );
   return {
     part: 3,
@@ -331,33 +261,33 @@ export async function generateDozentenExamPart(
 }
 
 /**
- * Backward-compatible single-call wrapper (delegates strictly to the 3 real Gemini chunked steps).
+ * Full-exam convenience wrapper executing all 3 chunks sequentially via Tab A's real Gemini helper.
  */
 export async function generateDozentenExamWithAi(
   rawInput: Partial<DozentenExamGenerateRequest>
 ): Promise<DozentenExamPaper> {
-  const { institute, level, topic, spec } = validateAndNormalizeChunkInput({
-    ...rawInput,
-    part: 1,
-  });
+  const step1 = await generateDozentenExamPart({ ...rawInput, part: 1 });
+  const step2 = await generateDozentenExamPart({ ...rawInput, part: 2 });
+  const step3 = await generateDozentenExamPart({ ...rawInput, part: 3 });
 
-  const step1 = await generateDozentenExamPart({ institute, level, title: topic, part: 1 });
-  const step2 = await generateDozentenExamPart({ institute, level, title: topic, part: 2 });
-  const step3 = await generateDozentenExamPart({ institute, level, title: topic, part: 3 });
+  const institute = normalizeExamInstitute(rawInput.institute);
+  const level = normalizeDozentenLevel(rawInput.level);
+  const rawTopic = typeof rawInput.title === 'string' ? rawInput.title.trim().slice(0, 180) : '';
+  const topic = rawTopic.length >= 2 ? rawTopic : 'Eigener Prüfungstext';
 
-  const mergedRaw: Record<string, unknown> = {
-    title:
-      (typeof step1.data.title === 'string' && step1.data.title.trim()) ||
-      `${spec.examFullName} – Modelltest: ${topic}`,
-    institute,
-    level,
-    topic,
+  const merged: Record<string, unknown> = {
+    title: step1.data.title,
     leseverstehen: step1.data.leseverstehen,
     sprachbausteine: step2.data.sprachbausteine,
     hoerverstehen: step2.data.hoerverstehen,
     schreiben: step3.data.schreiben,
     sprechen: step3.data.sprechen,
+    loadedParts: { part1: true, part2: true, part3: true },
   };
 
-  return sanitizeDozentenExamPaper(mergedRaw, { institute, level, topic });
+  return sanitizeDozentenExamPaper(merged, {
+    institute,
+    level,
+    topic,
+  });
 }

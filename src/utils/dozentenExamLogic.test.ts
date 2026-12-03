@@ -530,3 +530,29 @@ test('isRetryableNetworkError, formatExamDiagnosticError, and prompts enforce re
   assert.ok(getExamStepDescriptor(2, 'Sprachbausteine').label.includes('Schritt 2/3'));
   assert.ok(getExamStepDescriptor(3).label.includes('Schritt 3/3'));
 });
+
+test('custom sourceText is embedded into all 3 prompts and technicalError is always surfaced', () => {
+  const spec = getOfficialExamSpec('telc Deutsch', 'B1');
+  const customArticle =
+    'In Köln eröffnet nächste Woche ein neues Ausbildungszentrum für Pflegekräfte aus Marokko. Über 120 Bewerberinnen und Bewerber nehmen am kostenlosen Sprach- und Praxisprogramm teil.';
+
+  const p1With = buildExamStep1ReadingPrompt('telc Deutsch', 'B1', 'Pflege', spec, customArticle);
+  const p2With = buildExamStep2SprachbausteineListeningPrompt('telc Deutsch', 'B1', 'Pflege', spec, customArticle);
+  const p3With = buildExamStep3WritingSpeakingPrompt('telc Deutsch', 'B1', 'Pflege', spec, customArticle);
+
+  assert.ok(p1With.includes(customArticle));
+  assert.ok(p1With.includes('NICHT VERFÄLSCHEN'));
+  assert.ok(p2With.includes(customArticle));
+  assert.ok(p3With.includes(customArticle));
+
+  const p1Without = buildExamStep1ReadingPrompt('telc Deutsch', 'B1', 'Pflege', spec, '');
+  assert.ok(!p1Without.includes('EIGENER AUSGANGSTEXT'));
+
+  const techErrMsg = formatExamDiagnosticError({
+    step: 1,
+    httpStatus: 502,
+    technicalError: 'TypeError: Failed to fetch upstream socket',
+  });
+  assert.ok(techErrMsg.includes('TypeError: Failed to fetch upstream socket'));
+});
+

@@ -1803,6 +1803,7 @@ export function formatExamDiagnosticError(info: {
   step?: ExamGenerationChunkPart;
   errorCode?: ExamApiErrorCode | string;
   serverMessage?: string;
+  technicalError?: string;
   httpStatus?: number;
   offline?: boolean;
   healthReachable?: boolean;
@@ -1810,33 +1811,32 @@ export function formatExamDiagnosticError(info: {
   retriesAttempted?: number;
 }): string {
   const stepPrefix = info.step ? `Schritt ${info.step}/3` : 'Prüfungs-Generator';
+  const rawDetail = (info.technicalError || info.serverMessage || '').trim();
+  const detailSuffix = rawDetail ? ` (${rawDetail})` : '';
 
   if (info.errorCode === 'MISSING_API_KEY' || info.aiConfigured === false) {
-    return `${stepPrefix}: Kein Gemini-API-Schlüssel auf dem Server konfiguriert (GEMINI_API_KEY fehlt in den Server-Einstellungen).`;
+    return `${stepPrefix}: Kein Gemini-API-Schlüssel auf dem Server konfiguriert (GEMINI_API_KEY fehlt in den Server-Einstellungen).${rawDetail && !rawDetail.includes('GEMINI_API_KEY') ? ` Technisches Detail: ${rawDetail}` : ''}`;
   }
   if (info.errorCode === 'INVALID_API_KEY') {
-    return `${stepPrefix}: Der auf dem Server hinterlegte Gemini-API-Schlüssel ist ungültig oder hat keine Berechtigung (401/403). Bitte prüfe GEMINI_API_KEY in den Server-Einstellungen.`;
+    return `${stepPrefix}: Der auf dem Server hinterlegte Gemini-API-Schlüssel ist ungültig oder hat keine Berechtigung (401/403). Bitte prüfe GEMINI_API_KEY in den Server-Einstellungen.${rawDetail && !rawDetail.includes('GEMINI_API_KEY') ? ` Technisches Detail: ${rawDetail}` : ''}`;
   }
   if (info.errorCode === 'AUTH_REQUIRED' || info.httpStatus === 401 || info.httpStatus === 403) {
-    return `${stepPrefix}: Admin-Sitzung abgelaufen oder nicht angemeldet. Bitte melde dich erneut als Prof. Khalid (Admin) an.`;
+    return `${stepPrefix}: Admin-Sitzung abgelaufen oder nicht angemeldet. Bitte melde dich erneut als Prof. Khalid (Admin) an.${detailSuffix}`;
   }
   if (info.errorCode === 'RATE_LIMITED' || info.httpStatus === 429) {
-    return `${stepPrefix}: Das Google-Gemini-API-Limit (429) wurde kurzzeitig erreicht. Bitte warte 10–15 Sekunden und versuche es erneut.`;
+    return `${stepPrefix}: Das Google-Gemini-API-Limit (429) wurde kurzzeitig erreicht. Bitte warte 10–15 Sekunden und versuche es erneut.${detailSuffix}`;
   }
   if (info.errorCode === 'UPSTREAM_OVERLOADED' || info.httpStatus === 503) {
-    return `${stepPrefix}: Die Google-Gemini-API ist momentan stark ausgelastet (503). Bitte versuche es in wenigen Sekunden erneut.`;
+    return `${stepPrefix}: Die Google-Gemini-API ist momentan stark ausgelastet (503). Bitte versuche es in wenigen Sekunden erneut.${detailSuffix}`;
   }
   if (info.offline) {
-    return `${stepPrefix}: Keine Internetverbindung erkannt. Bitte prüfe deine Netzwerkverbindung und versuche es erneut.`;
+    return `${stepPrefix}: Keine Internetverbindung erkannt. Bitte prüfe deine Netzwerkverbindung und versuche es erneut.${detailSuffix}`;
   }
   if (info.errorCode === 'TIMEOUT' || info.httpStatus === 504) {
-    return `${stepPrefix}: Zeitüberschreitung bei der KI-Antwort nach ${info.retriesAttempted ?? 2} automatischen Wiederholungen. Bitte klicke erneut auf „Komplette Prüfung generieren“.`;
+    return `${stepPrefix}: Zeitüberschreitung bei der KI-Antwort nach ${info.retriesAttempted ?? 2} automatischen Wiederholungen.${detailSuffix}`;
   }
-  if (
-    info.serverMessage &&
-    !/NetworkError when attempting to fetch|Failed to fetch|Load failed/i.test(info.serverMessage)
-  ) {
-    return `${stepPrefix}: ${info.serverMessage}`;
+  if (rawDetail) {
+    return `${stepPrefix}: ${rawDetail}`;
   }
   return `${stepPrefix}: Verbindung zum GoGermany-KI-Dienst kurzzeitig unterbrochen (nach ${info.retriesAttempted ?? 2} automatischen Wiederholungen). Bitte versuche es in wenigen Sekunden erneut.`;
 }
@@ -1870,9 +1870,13 @@ function countWords(text: string): number {
 export function validateExamChunkRealContent(
   part: ExamGenerationChunkPart,
   obj: Record<string, unknown>,
-  level: DozentenLevel = 'B1'
+  level: DozentenLevel = 'B1',
+  sourceText?: string
 ): { valid: boolean; reason?: string } {
   const isBeginner = level === 'A1' || level === 'A2';
+  const cleanedSource = typeof sourceText === 'string' ? sourceText.trim() : '';
+  const hasCustomSource = cleanedSource.length >= 20;
+  const sourceWordCount = hasCustomSource ? countWords(cleanedSource) : 0;
 
   if (part === 1) {
     const lv = obj.leseverstehen as Record<string, unknown> | undefined;
@@ -1914,7 +1918,12 @@ export function validateExamChunkRealContent(
     const articleText = paragraphs
       .filter((p): p is string => typeof p === 'string' && !isPlaceholderExamText(p))
       .join(' ');
-    if (countWords(articleText) < (isBeginner ? 120 : 200)) {
+    const minArticleWords = hasCustomSource
+      ? Math.min(isBeginner ? 120 : 200, Math.max(20, Math.floor(sourceWordCount * 0.6)))
+      : isBeginner
+        ? 120
+        : 200;
+    if (countWords(articleText) < minArticleWords) {
       return { valid: false, reason: 'Leseverstehen Teil 2 Artikel ist zu kurz oder unvollständig.' };
     }
 
@@ -1973,16 +1982,22 @@ export function validateExamChunkRealContent(
     const sb2Words = Array.isArray(sb2?.wordBank) ? sb2.wordBank : [];
     const sb2Items = Array.isArray(sb2?.items) ? sb2.items : [];
 
+    const minSbWords = hasCustomSource
+      ? Math.min(isBeginner ? 45 : 70, Math.max(25, Math.floor(sourceWordCount * 0.55)))
+      : isBeginner
+        ? 45
+        : 70;
+
     if (
       isPlaceholderExamText(sb1Text) ||
-      countWords(sb1Text) < (isBeginner ? 45 : 70) ||
+      countWords(sb1Text) < minSbWords ||
       sb1Items.length < 8
     ) {
       return { valid: false, reason: 'Sprachbausteine Teil 1 Text oder Lückenoptionen sind unvollständig.' };
     }
     if (
       isPlaceholderExamText(sb2Text) ||
-      countWords(sb2Text) < (isBeginner ? 45 : 70) ||
+      countWords(sb2Text) < minSbWords ||
       sb2Words.length < 12 ||
       sb2Items.length < 8
     ) {
@@ -2085,6 +2100,11 @@ export function validateExamChunkRealContent(
   return { valid: true };
 }
 
+function sanitizeSourceTextForPrompt(sourceText?: string): string {
+  if (typeof sourceText !== 'string') return '';
+  return sourceText.trim().slice(0, 8000);
+}
+
 /**
  * SCHRITT 1/3 Prompt: Nur Teil 1 (Leseverstehen: Global, Detail, Selektiv) — strikt ohne Platzhalter
  */
@@ -2092,16 +2112,31 @@ export function buildExamStep1ReadingPrompt(
   institute: ExamInstitute,
   level: DozentenLevel,
   topic: string,
-  spec: ExamOfficialSpec
+  spec: ExamOfficialSpec,
+  sourceText?: string
 ): string {
   const minArticleWords = level === 'A1' || level === 'A2' ? '200–300' : '320–450';
+  const customSource = sanitizeSourceTextForPrompt(sourceText);
+  const customSourceDirective = customSource
+    ? `
+EIGENER AUSGANGSTEXT / VORLAGE DES DOZENTEN (UNBEDINGT VERWENDEN, NICHT VERFÄLSCHEN!):
+"""
+${customSource}
+"""
+VERBINDLICHE REGELN FÜR DIE EIGENE VORLAGE IN TEIL 1 (LESEVERSTEHEN):
+- Übernimm diesen Ausgangstext direkt und inhaltlich unverfälscht als Hauptartikel in "teil2.articleParagraphs" (teile ihn lediglich sinnvoll in 2–4 lesbare Absätze auf, ohne Fakten, Namen, Zahlen oder Kernaussagen zu verändern!).
+- Erstelle die 5 Detailverstehen-Multiple-Choice-Fragen (Aufgaben 6–10) in "teil2.questions" exakt auf Basis dieses vorgegebenen Ausgangstexts (auf Niveau ${level}).
+- Erstelle in "teil1" (10 Überschriften + 5 kurze Sachtexte) und "teil3" (12 Kleinanzeigen + 10 Alltagssituationen) thematisch exakt passende, realistische Ergänzungstexte zum selben Themenfeld dieses Ausgangstexts auf Niveau ${level}.
+`
+    : '';
+
   return `Du bist ein erfahrener DaF-Prüfungsautor (${institute}) für das Dozent-Studio von GoGermany (gogermany.eu).
 Erstelle OHNE EINLEITUNG ausschließlich Teil 1 (LESEVERSTEHEN) eines prüfungsechten, vollständig ausformulierten Modelltests im Originalformat von ${spec.examFullName}.
 
 PRÜFUNGSINSTITUT: ${institute}
 NIVEAU: ${level} (${spec.examFullName})
 THEMA / TITEL: ${topic}
-
+${customSourceDirective}
 ABSOLUTES PLATZHALTER-VERBOT:
 - Verwende NIEMALS Platzhalter wie "Überschrift A", "Meldung 1", "Text 01", "Anzeige A", "Situation 11", "Absatz 1..." oder "...".
 - Jede einzelne Überschrift, jeder Sachtext, jeder Absatz des Artikels, jede Anzeige und jede Alltagssituation muss vollständig, konkret und authentisch auf natürlichem Deutsch (GER-Niveau ${level}) ausformuliert sein.
@@ -2112,7 +2147,7 @@ STRENGE INHALTSANFORDERUNGEN:
    - EXAKT 10 echte, griffige deutsche Zeitungs-/Magazin-Überschriften (keys "a" bis "j", z. B. „Neues Schwimmbad öffnet im Stadtzentrum“, „Sportverein sucht ehrenamtliche Trainer“ – 5 passen eindeutig zu den 5 Texten, 5 sind realistische Ablenker zum Thema „${topic}“).
    - EXAKT 5 vollständig ausformulierte kurze Zeitungs-/Infotexte (number 1 bis 5, JEWEILS 55–80 Wörter auf Niveau ${level}) mit eindeutigem "correctHeadline" ("a"–"j", jede gewählte Überschrift nur einmal).
 3. teil2 (Detailverstehen, Aufgaben 06–10):
-   - Ein vollständiger, zusammenhängender Magazin-/Zeitungsartikel zum Thema „${topic}“ in 4 gehaltvollen Absätzen (INSGESAMT mindestens ${minArticleWords} Wörter, mit realem Titel, Untertitel und Quelle).
+   - ${customSource ? 'Nutze den vorgegebenen Ausgangstext des Dozenten unverfälscht als Artikel in "articleParagraphs" (mit passendem Titel, Untertitel und Quelle).' : `Ein vollständiger, zusammenhängender Magazin-/Zeitungsartikel zum Thema „${topic}“ in 4 gehaltvollen Absätzen (INSGESAMT mindestens ${minArticleWords} Wörter, mit realem Titel, Untertitel und Quelle).`}
    - EXAKT 5 inhaltliche Multiple-Choice-Fragen (number 6 bis 10), die sich auf konkrete Details aus dem Artikel beziehen, mit drei ausformulierten Optionen a, b, c und eindeutigem "correctKey" ("a"|"b"|"c").
 4. teil3 (Selektives Verstehen, Aufgaben 11–20):
    - EXAKT 12 echte deutsche Kleinanzeigen / Kursangebote / Hinweise (keys "a" bis "l") mit realistischem Titel und konkreten Angaben zu Ort/Stadtteil, Wochentagen/Uhrzeiten, Preisen (z. B. Euro-Betrag oder kostenlos) und Zielgruppe (jeweils 25–45 Wörter).
@@ -2156,15 +2191,29 @@ export function buildExamStep2SprachbausteineListeningPrompt(
   institute: ExamInstitute,
   level: DozentenLevel,
   topic: string,
-  spec: ExamOfficialSpec
+  spec: ExamOfficialSpec,
+  sourceText?: string
 ): string {
+  const customSource = sanitizeSourceTextForPrompt(sourceText);
+  const customSourceDirective = customSource
+    ? `
+EIGENER AUSGANGSTEXT / VORLAGE DES DOZENTEN (DIREKT ALS GRUNDLAGE NUTZEN, NICHT VERFÄLSCHEN!):
+"""
+${customSource}
+"""
+VERBINDLICHE REGELN FÜR DIE EIGENE VORLAGE IN TEIL 2 (SPRACHBAUSTEINE) & TEIL 3 (HÖRVERSTEHEN):
+- Nutze den vorgegebenen Ausgangstext direkt als Grundlage für "sprachbausteine.teil2.textWithGaps" (setze 10 sinnvolle Wortschatz-/Struktur-Lücken [31] bis [40] direkt in diesen unverfälschten Text ein, ohne Fakten oder Inhalt zu verändern!) und gestalte "sprachbausteine.teil1.textWithGaps" (E-Mail mit [21]–[30]) als passende Reaktion/Rückfrage direkt zu diesem Ausgangstext auf Niveau ${level}.
+- Wenn der Ausgangstext ein Dialog oder Hörtext ist, übernimm ihn inhaltstreu als Grundlage für das Radio-Interview in "hoerverstehen.teil2" und erstelle die 10 Richtig/Falsch-Aussagen direkt dazu; andernfalls erstelle alle Hörverstehen-Transkripte und Richtig/Falsch-Aussagen thematisch passend zum Ausgangstext auf Niveau ${level}.
+`
+    : '';
+
   return `Du bist ein erfahrener DaF-Prüfungsautor (${institute}) für das Dozent-Studio von GoGermany (gogermany.eu).
 Erstelle OHNE EINLEITUNG Teil 2 (${spec.sprachbausteineTitle.toUpperCase()}) und Teil 3 (HÖRVERSTEHEN mit vollständigen, natürlich gesprochenen deutschen Transkripten) für ${spec.examFullName}.
 
 PRÜFUNGSINSTITUT: ${institute}
 NIVEAU: ${level}
 THEMA: ${topic}
-
+${customSourceDirective}
 ABSOLUTES PLATZHALTER-VERBOT:
 - Verwende NIEMALS Platzhalter wie "Meldung 1", "Kurzmeldung 1", "Durchsage 1", "Begriff A", "Option a" oder "...".
 - Schreibe alle Lückentexte, alle 5 Alltagsansagen, das gesamte Radio-Interview und alle 5 Durchsagen vollständig und authentisch auf Deutsch aus!
@@ -2173,7 +2222,7 @@ STRENGE INHALTSANFORDERUNGEN:
 1. Antworte AUSSCHLIESSLICH mit gültigem JSON ohne Markdown-Codeblöcke.
 2. ${spec.sprachbausteineTitle.toUpperCase()} (20 echte Lücken insgesamt):
    - teil1 (Grammatik im Kontext, Aufgaben 21–30): Eine vollständige, zusammenhängende deutsche E-Mail / ein Brief (ca. 160–220 Wörter) zum Thema „${topic}“ mit EXAKT 10 nummerierten Lücken [21] bis [30] in "textWithGaps" + EXAKT 10 Einträge (number 21–30) mit realistischen Grammatik-Optionen a, b, c (z. B. Präpositionen, Konjunktionen, Verbformen, Kasus) und eindeutigem "correctKey".
-   - teil2 (Wortschatz im Kontext, Aufgaben 31–40): Ein vollständiger, zusammenhängender deutscher Zeitungsbericht / Sachtext (ca. 160–220 Wörter) zum Thema „${topic}“ mit EXAKT 10 nummerierten Lücken [31] bis [40] in "textWithGaps" + Wortkasten ("wordBank") mit EXAKT 15 alphabetisch sortierten echten deutschen Wörtern (keys "a" bis "o", 10 passen + 5 Ablenker) + EXAKT 10 Lösungen (number 31–40, "correctKey" "a"–"o", eindeutig).
+   - teil2 (Wortschatz im Kontext, Aufgaben 31–40): ${customSource ? 'Der vorgegebene Ausgangstext des Dozenten (unverfälscht) mit EXAKT 10 nummerierten Lücken [31] bis [40] in "textWithGaps"' : `Ein vollständiger, zusammenhängender deutscher Zeitungsbericht / Sachtext (ca. 160–220 Wörter) zum Thema „${topic}“ mit EXAKT 10 nummerierten Lücken [31] bis [40] in "textWithGaps"`} + Wortkasten ("wordBank") mit EXAKT 15 alphabetisch sortierten echten deutschen Wörtern (keys "a" bis "o", 10 passen + 5 Ablenker) + EXAKT 10 Lösungen (number 31–40, "correctKey" "a"–"o", eindeutig).
 3. HÖRVERSTEHEN (20 Richtig/Falsch-Aussagen insgesamt, natürlich gesprochenes Deutsch auf Niveau ${level}):
    - teil1 (Globalverstehen, Aufgaben 41–45): EXAKT 5 vollständig ausformulierte Alltagsansagen / kurze Radiomeldungen (JEWEILS 50–70 Wörter in "transcript") mit konkretem "label" (z. B. „Lokalnachrichten“, „Verkehrsfunk“) + je eine präzise inhaltliche Richtig/Falsch-Aussage ("statement") und "isTrue" (Mischung true/false).
    - teil2 (Detailverstehen, Aufgaben 46–55): Ein vollständiges, lebendiges Radio-Interview zwischen zwei konkreten Sprechern (z. B. "Moderatorin Lena Krüger" und "Dr. Thomas Weber") mit 10–14 natürlichen Gesprächsbeiträgen in "dialogue" (INSGESAMT mindestens 260–380 Wörter!) + EXAKT 10 chronologische inhaltliche Richtig/Falsch-Aussagen (number 46–55) mit "isTrue".
@@ -2237,9 +2286,22 @@ export function buildExamStep3WritingSpeakingPrompt(
   institute: ExamInstitute,
   level: DozentenLevel,
   topic: string,
-  spec: ExamOfficialSpec
+  spec: ExamOfficialSpec,
+  sourceText?: string
 ): string {
   const targetModelWords = Math.max(120, spec.writingMinWords + 25);
+  const customSource = sanitizeSourceTextForPrompt(sourceText);
+  const customSourceDirective = customSource
+    ? `
+EIGENER AUSGANGSTEXT / VORLAGE DES DOZENTEN (ALS INHALTLICHE GRUNDLAGE VERWENDEN, NICHT VERFÄLSCHEN!):
+"""
+${customSource}
+"""
+VERBINDLICHE REGELN FÜR DIE EIGENE VORLAGE IN SCHREIBEN & SPRECHEN:
+- Beziehe die Schreibaufgabe ("schreiben.situation", die 4 Leitpunkte und die Musterlösung) sowie die Diskussions- und Planungsaufgaben im Sprechen direkt auf die Fakten, Fragestellungen und Kernaussagen dieses Ausgangstexts (auf Niveau ${level}), ohne den Inhalt zu verfälschen.
+`
+    : '';
+
   return `Du bist ein erfahrener DaF-Prüfungsautor (${institute}) für das Dozent-Studio von GoGermany (gogermany.eu).
 Erstelle OHNE EINLEITUNG Teil 4 (SCHRIFTLICHER AUSDRUCK mit vollständiger Musterlösung & Bewertungskriterien) und Teil 5 (MÜNDLICHE PRÜFUNG – Kandidat A & B mit Diskussions-Zeitungsartikel, Planungsauftrag und vollständig ausformulierten Musterdialogen) für ${spec.examFullName}.
 
@@ -2247,7 +2309,7 @@ PRÜFUNGSINSTITUT: ${institute}
 NIVEAU: ${level}
 THEMA: ${topic}
 MINDESTWORTZAHL SCHREIBEN: ${spec.writingMinWords} Wörter (Musterlösung ca. ${targetModelWords} Wörter)
-
+${customSourceDirective}
 ABSOLUTES PLATZHALTER-VERBOT:
 - Verwende NIEMALS Platzhalter wie "Punkt 1", "Absatz 1...", "Mustertext zum Thema..." oder "...".
 - Alle Aufgaben, Briefe, Zeitungs-Impulstexte, Präsentationen und Dialoge müssen vollständig auf natürlichem Deutsch (GER-Niveau ${level}) ausformuliert sein.
