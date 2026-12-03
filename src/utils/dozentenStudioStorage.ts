@@ -305,7 +305,7 @@ export async function deleteDozentenLesson(lessonId: string): Promise<void> {
   }
 }
 
-async function resolveAdminBearerToken(legacyToken?: string | null): Promise<string> {
+export async function resolveAdminBearerToken(legacyToken?: string | null): Promise<string> {
   if (auth.currentUser) {
     try {
       const idToken = await auth.currentUser.getIdToken();

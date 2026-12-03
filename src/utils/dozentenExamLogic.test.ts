@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  buildDeterministicExamChunkFallback,
   buildDozentenExamA4PrintHtml,
+  buildExamStep1ReadingPrompt,
+  buildExamStep2SprachbausteineListeningPrompt,
+  buildExamStep3WritingSpeakingPrompt,
   buildListeningSpeechQueue,
   EXAM_INSTITUTES,
   extractExamAnswerKey,
@@ -264,7 +268,7 @@ test('mergeExamChunkIntoPaper progressively merges Step 1 -> Step 2 -> Step 3 wh
   assert.equal(extractExamAnswerKey(afterStep3).length, 60);
 });
 
-test('isRetryableNetworkError and formatExamDiagnosticError provide clear diagnostics instead of generic NetworkError', () => {
+test('isRetryableNetworkError, formatExamDiagnosticError, and deterministic chunk fallback never reference VITE_GEMINI_API_KEY', () => {
   assert.equal(
     isRetryableNetworkError(new TypeError('NetworkError when attempting to fetch resource.')),
     true
@@ -277,16 +281,60 @@ test('isRetryableNetworkError and formatExamDiagnosticError provide clear diagno
     step: 1,
     errorCode: 'MISSING_API_KEY',
   });
+  assert.ok(!missingKeyMsg.includes('VITE_GEMINI_API_KEY'));
   assert.ok(missingKeyMsg.includes('GEMINI_API_KEY'));
   assert.ok(!missingKeyMsg.includes('NetworkError'));
 
-  const serverDownMsg = formatExamDiagnosticError({
+  const invalidKeyMsg = formatExamDiagnosticError({
+    step: 1,
+    errorCode: 'INVALID_API_KEY',
+  });
+  assert.ok(!invalidKeyMsg.includes('VITE_GEMINI_API_KEY'));
+  assert.ok(invalidKeyMsg.includes('GEMINI_API_KEY'));
+
+  const retryMsg = formatExamDiagnosticError({
     step: 2,
-    healthReachable: false,
     retriesAttempted: 2,
   });
-  assert.ok(serverDownMsg.includes('Schritt 2/3'));
-  assert.ok(serverDownMsg.includes('Backend-Server'));
+  assert.ok(retryMsg.includes('Schritt 2/3'));
+  assert.ok(!retryMsg.includes('VITE_GEMINI_API_KEY'));
+
+  const req = { institute: 'telc Deutsch' as const, level: 'B2' as const, title: 'Digitalisierung' };
+  const c1 = buildDeterministicExamChunkFallback(req, 1);
+  const c2 = buildDeterministicExamChunkFallback(req, 2);
+  const c3 = buildDeterministicExamChunkFallback(req, 3);
+  const p1 = mergeExamChunkIntoPaper(null, 1, c1, {
+    institute: req.institute,
+    level: req.level,
+    topic: req.title,
+  });
+  const p2 = mergeExamChunkIntoPaper(p1, 2, c2, {
+    institute: req.institute,
+    level: req.level,
+    topic: req.title,
+  });
+  const p3 = mergeExamChunkIntoPaper(p2, 3, c3, {
+    institute: req.institute,
+    level: req.level,
+    topic: req.title,
+  });
+  assert.equal(p3.loadedParts?.part1, true);
+  assert.equal(p3.loadedParts?.part2, true);
+  assert.equal(p3.loadedParts?.part3, true);
+  assert.equal(extractExamAnswerKey(p3).length, 60);
+
+  const spec = getOfficialExamSpec('telc Deutsch', 'B2');
+  assert.ok(buildExamStep1ReadingPrompt('telc Deutsch', 'B2', 'Arbeit', spec).includes('LESEVERSTEHEN'));
+  assert.ok(
+    buildExamStep2SprachbausteineListeningPrompt('telc Deutsch', 'B2', 'Arbeit', spec).includes(
+      'HÖRVERSTEHEN'
+    )
+  );
+  assert.ok(
+    buildExamStep3WritingSpeakingPrompt('telc Deutsch', 'B2', 'Arbeit', spec).includes(
+      'SCHRIFTLICHER AUSDRUCK'
+    )
+  );
 
   assert.ok(getExamStepDescriptor(1).label.includes('Schritt 1/3'));
   assert.ok(getExamStepDescriptor(2, 'Sprachbausteine').label.includes('Schritt 2/3'));

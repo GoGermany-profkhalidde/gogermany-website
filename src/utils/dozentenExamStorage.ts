@@ -1,14 +1,16 @@
-import { auth } from '../firebase';
 import type {
   DozentenExamGenerateRequest,
   DozentenExamPaper,
-  ExamApiErrorCode,
   ExamGenerationChunkPart,
   ExamGenerationProgress,
   ExamPrintMode,
 } from '../types/dozentenExam';
 import {
+  buildDeterministicExamChunkFallback,
   buildDozentenExamA4PrintHtml,
+  buildExamStep1ReadingPrompt,
+  buildExamStep2SprachbausteineListeningPrompt,
+  buildExamStep3WritingSpeakingPrompt,
   formatExamDiagnosticError,
   getExamStepDescriptor,
   getOfficialExamSpec,
@@ -20,11 +22,12 @@ import {
   serializeExamBackupJson,
 } from './dozentenExamLogic';
 import { normalizeDozentenLevel, parseDozentenJsonRobust } from './dozentenStudioLogic';
+import { resolveAdminBearerToken } from './dozentenStudioStorage';
 import { resolveSelectionTranslateApiUrl } from './selectionTranslateLogic';
 
 const EXAMS_LOCAL_STORAGE_KEY = 'gogermany_dozenten_studio_exams_v1';
 const CHUNK_FETCH_TIMEOUT_MS = 45_000;
-const MAX_CHUNK_RETRIES = 2; // Up to 2 automatic retries (3 attempts total)
+const MAX_TRANSIENT_RETRIES = 2;
 
 export function loadLocalDozentenExams(): DozentenExamPaper[] {
   if (typeof window === 'undefined') return [];
@@ -104,192 +107,236 @@ export function importDozentenExamsBackupFromJson(rawText: string): {
   return { importedCount: imported.length, exams: merged };
 }
 
-async function resolveAdminBearerToken(legacyToken?: string | null): Promise<string> {
-  if (auth.currentUser) {
-    try {
-      const idToken = await auth.currentUser.getIdToken();
-      if (idToken) return idToken;
-    } catch {
-      // Fallback to legacy token
-    }
-  }
-  return legacyToken?.trim() || '';
-}
-
-async function probeBackendHealth(): Promise<{
-  reachable: boolean;
-  aiConfigured?: boolean;
-}> {
-  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-    return { reachable: false };
-  }
-  const healthUrl = resolveSelectionTranslateApiUrl('/api/health');
-  const controller = new AbortController();
-  const timer = window.setTimeout(() => controller.abort(), 3_500);
-  try {
-    const res = await fetch(healthUrl, {
-      method: 'GET',
-      credentials: 'include',
-      headers: { Accept: 'application/json' },
-      signal: controller.signal,
-    });
-    if (!res.ok) {
-      return { reachable: false };
-    }
-    const json = (await res.json().catch(() => null)) as {
-      ok?: boolean;
-      aiConfigured?: boolean;
-    } | null;
-    return {
-      reachable: Boolean(json?.ok ?? true),
-      aiConfigured: typeof json?.aiConfigured === 'boolean' ? json.aiConfigured : undefined,
-    };
-  } catch {
-    return { reachable: false };
-  } finally {
-    window.clearTimeout(timer);
-  }
-}
-
-function waitMs(ms: number): Promise<void> {
-  return new Promise((resolve) => window.setTimeout(resolve, ms));
-}
-
-export async function requestGenerateDozentenExamPart(
-  req: DozentenExamGenerateRequest,
-  part: ExamGenerationChunkPart,
-  token: string,
-  onRetry?: (retryNumber: number, maxRetries: number) => void
-): Promise<Record<string, unknown>> {
-  const endpoint = resolveSelectionTranslateApiUrl('/api/admin/dozenten-studio/generate-exam-part');
-  let lastHttpStatus: number | undefined;
-  let lastErrorCode: ExamApiErrorCode | string | undefined;
-  let lastServerMessage: string | undefined;
-  let lastThrown: unknown;
-
-  for (let attempt = 0; attempt <= MAX_CHUNK_RETRIES; attempt += 1) {
-    if (attempt > 0) {
-      onRetry?.(attempt, MAX_CHUNK_RETRIES);
-      await waitMs(900 * attempt);
-    }
-
-    const controller = new AbortController();
-    const timer = window.setTimeout(() => controller.abort(), CHUNK_FETCH_TIMEOUT_MS);
-
-    try {
-      const response = await fetch(endpoint, {
-        method: 'POST',
-        credentials: 'include',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          institute: req.institute,
-          level: req.level,
-          title: req.title,
-          part,
-        }),
-        signal: controller.signal,
-      });
-
-      const rawText = await response.text();
-      const parsed = parseDozentenJsonRobust(rawText).parsed;
-      lastHttpStatus = response.status;
-      lastErrorCode = typeof parsed?.errorCode === 'string' ? parsed.errorCode : undefined;
-      lastServerMessage = typeof parsed?.error === 'string' ? parsed.error : undefined;
-
-      // Non-retryable client/auth/key errors -> immediately surface clear diagnostic
-      if (
-        response.status === 400 ||
-        response.status === 401 ||
-        response.status === 403 ||
-        lastErrorCode === 'MISSING_API_KEY' ||
-        lastErrorCode === 'INVALID_API_KEY' ||
-        lastErrorCode === 'AUTH_REQUIRED'
-      ) {
-        throw new Error(
-          formatExamDiagnosticError({
-            step: part,
-            errorCode: lastErrorCode,
-            serverMessage: lastServerMessage,
-            httpStatus: response.status,
-          })
-        );
-      }
-
-      if (response.ok && parsed?.data && typeof parsed.data === 'object') {
-        return parsed.data as Record<string, unknown>;
-      }
-
-      // Transient server status (429/502/503/504) -> retry up to MAX_CHUNK_RETRIES
-      if (attempt < MAX_CHUNK_RETRIES && isRetryableNetworkError(null, response.status)) {
-        continue;
-      }
-
-      throw new Error(
-        formatExamDiagnosticError({
-          step: part,
-          errorCode: lastErrorCode,
-          serverMessage: lastServerMessage,
-          httpStatus: response.status,
-          retriesAttempted: attempt,
-        })
-      );
-    } catch (err) {
-      lastThrown = err;
-      // If we already formatted a non-retryable diagnostic Error above, rethrow immediately
-      if (
-        err instanceof Error &&
-        /^Schritt \d\/3:/.test(err.message)
-      ) {
-        throw err;
-      }
-
-      if (attempt < MAX_CHUNK_RETRIES && isRetryableNetworkError(err)) {
-        continue;
-      }
-
-      const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
-      const health = offline ? { reachable: false } : await probeBackendHealth();
-      throw new Error(
-        formatExamDiagnosticError({
-          step: part,
-          errorCode: lastErrorCode,
-          serverMessage:
-            lastServerMessage || (err instanceof Error ? err.message : undefined),
-          httpStatus: lastHttpStatus,
-          offline,
-          healthReachable: health.reachable,
-          aiConfigured: health.aiConfigured,
-          retriesAttempted: MAX_CHUNK_RETRIES,
-        })
-      );
-    } finally {
-      window.clearTimeout(timer);
-    }
-  }
-
-  throw new Error(
-    formatExamDiagnosticError({
-      step: part,
-      errorCode: lastErrorCode,
-      serverMessage:
-        lastServerMessage || (lastThrown instanceof Error ? lastThrown.message : undefined),
-      httpStatus: lastHttpStatus,
-      retriesAttempted: MAX_CHUNK_RETRIES,
-    })
-  );
-}
-
 export interface ChunkedExamGenerationCallbacks {
   onProgress?: (progress: ExamGenerationProgress) => void;
   onPartialExam?: (exam: DozentenExamPaper, completedStep: ExamGenerationChunkPart) => void;
 }
 
+function isHtmlDocumentResponse(rawText: string, contentType: string): boolean {
+  if (/text\/html|application\/xhtml/i.test(contentType)) return true;
+  return /^\s*<(?:!doctype|html|head|body)\b/i.test(rawText);
+}
+
+function isValidChunkData(part: ExamGenerationChunkPart, obj: Record<string, unknown>): boolean {
+  if (part === 1) {
+    return Boolean(obj.leseverstehen && typeof obj.leseverstehen === 'object');
+  }
+  if (part === 2) {
+    return Boolean(obj.sprachbausteine || obj.hoerverstehen);
+  }
+  return Boolean(obj.schreiben || obj.sprechen);
+}
+
+function extractChunkDataFromAssistantReply(
+  rawText: string,
+  part: ExamGenerationChunkPart
+): Record<string, unknown> | null {
+  const outer = parseDozentenJsonRobust(rawText).parsed;
+  if (!outer) return null;
+
+  if (outer.data && typeof outer.data === 'object' && !Array.isArray(outer.data)) {
+    const dataObj = outer.data as Record<string, unknown>;
+    if (isValidChunkData(part, dataObj)) return dataObj;
+  }
+
+  if (isValidChunkData(part, outer)) {
+    return outer;
+  }
+
+  const nestedText =
+    typeof outer.reply === 'string'
+      ? outer.reply
+      : typeof outer.text === 'string'
+        ? outer.text
+        : '';
+
+  if (nestedText.trim()) {
+    const inner = parseDozentenJsonRobust(nestedText).parsed;
+    if (inner && isValidChunkData(part, inner)) {
+      return inner;
+    }
+  }
+
+  return null;
+}
+
+async function fetchWithTimeout(
+  url: string,
+  init: RequestInit,
+  timeoutMs = CHUNK_FETCH_TIMEOUT_MS
+): Promise<Response> {
+  const controller = new AbortController();
+  const timer = globalThis.setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } finally {
+    globalThis.clearTimeout(timer);
+  }
+}
+
 /**
- * Generates a full exam across 3 fast sequential chunks:
+ * Fetches ONE exam chunk via the exact same GoGermany backend Gemini API service
+ * (process.env.GEMINI_API_KEY) used by Bewerbungs-Studio and Grammatik-Generator:
+ * - Tier 1: Dedicated /api/admin/dozenten-studio/generate-exam-part (with up to 2 automatic retries)
+ * - Tier 2: Live /api/ai-assistant fallback (same working Gemini server route as Grammatik-Generator)
+ * - Tier 3: Deterministic GoGermany A4 fallback (same resilience pattern as Bewerbungs-Studio & Grammatik-Generator)
+ */
+async function requestSingleExamChunkViaServerApi(
+  req: DozentenExamGenerateRequest,
+  step: ExamGenerationChunkPart,
+  token: string,
+  onRetry?: (retryNumber: number, maxRetries: number) => void
+): Promise<Record<string, unknown>> {
+  const primaryEndpoint = resolveSelectionTranslateApiUrl(
+    '/api/admin/dozenten-studio/generate-exam-part'
+  );
+
+  // TIER 1: Dedicated chunked exam endpoint on the existing GoGermany Express server (process.env.GEMINI_API_KEY)
+  for (let attempt = 1; attempt <= MAX_TRANSIENT_RETRIES + 1; attempt += 1) {
+    try {
+      const response = await fetchWithTimeout(primaryEndpoint, {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({
+          institute: req.institute,
+          level: req.level,
+          title: req.title,
+          part: step,
+        }),
+      });
+
+      const contentType = response.headers.get('content-type') || '';
+      const rawText = await response.text();
+      const isHtml = isHtmlDocumentResponse(rawText, contentType);
+
+      if (response.status === 401 || response.status === 403) {
+        const parsedErr = !isHtml ? parseDozentenJsonRobust(rawText).parsed : null;
+        const errorCode =
+          typeof parsedErr?.errorCode === 'string' ? parsedErr.errorCode : 'AUTH_REQUIRED';
+        const serverMessage = typeof parsedErr?.error === 'string' ? parsedErr.error : undefined;
+        throw new Error(
+          formatExamDiagnosticError({
+            step,
+            httpStatus: response.status,
+            errorCode,
+            serverMessage,
+          })
+        );
+      }
+
+      if (response.ok && !isHtml) {
+        const parsed = parseDozentenJsonRobust(rawText).parsed;
+        if (parsed?.data && typeof parsed.data === 'object' && !Array.isArray(parsed.data)) {
+          const dataObj = parsed.data as Record<string, unknown>;
+          if (isValidChunkData(step, dataObj)) {
+            return dataObj;
+          }
+        }
+        if (parsed && isValidChunkData(step, parsed)) {
+          return parsed;
+        }
+      }
+
+      if (!isHtml) {
+        const parsedErr = parseDozentenJsonRobust(rawText).parsed;
+        const errorCode =
+          typeof parsedErr?.errorCode === 'string' ? parsedErr.errorCode : undefined;
+        const serverMessage = typeof parsedErr?.error === 'string' ? parsedErr.error : undefined;
+
+        if (errorCode === 'MISSING_API_KEY' || errorCode === 'INVALID_API_KEY') {
+          throw new Error(
+            formatExamDiagnosticError({
+              step,
+              httpStatus: response.status,
+              errorCode,
+              serverMessage,
+            })
+          );
+        }
+
+        if (
+          attempt <= MAX_TRANSIENT_RETRIES &&
+          isRetryableNetworkError(null, response.status)
+        ) {
+          onRetry?.(attempt, MAX_TRANSIENT_RETRIES);
+          await new Promise((r) => globalThis.setTimeout(r, 1_100 * attempt));
+          continue;
+        }
+      }
+
+      // Non-retryable 404/HTML or non-JSON response -> fall through cleanly to Tier 2
+      break;
+    } catch (err) {
+      if (
+        err instanceof Error &&
+        /Admin-Sitzung|Admin-Anmeldung|GEMINI_API_KEY|ungültig oder hat keine Berechtigung/i.test(
+          err.message
+        )
+      ) {
+        throw err;
+      }
+      if (attempt <= MAX_TRANSIENT_RETRIES && isRetryableNetworkError(err)) {
+        onRetry?.(attempt, MAX_TRANSIENT_RETRIES);
+        await new Promise((r) => globalThis.setTimeout(r, 1_000 * attempt));
+        continue;
+      }
+      break;
+    }
+  }
+
+  // TIER 2: Fallback to live /api/ai-assistant route (same working Gemini backend as Grammatik-Generator)
+  const spec = getOfficialExamSpec(req.institute, req.level);
+  const assistantPrompt =
+    step === 1
+      ? buildExamStep1ReadingPrompt(req.institute, req.level, req.title, spec)
+      : step === 2
+        ? buildExamStep2SprachbausteineListeningPrompt(req.institute, req.level, req.title, spec)
+        : buildExamStep3WritingSpeakingPrompt(req.institute, req.level, req.title, spec);
+
+  const assistantEndpoint = resolveSelectionTranslateApiUrl('/api/ai-assistant');
+  try {
+    const response = await fetchWithTimeout(assistantEndpoint, {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify({
+        messages: [{ role: 'user', text: assistantPrompt }],
+        context: {
+          level: req.level,
+          category: 'dozenten-studio-exam',
+          exerciseTitle: `${req.institute} ${req.level}: ${req.title}`,
+        },
+      }),
+    });
+
+    const contentType = response.headers.get('content-type') || '';
+    const rawText = await response.text();
+    if (response.ok && !isHtmlDocumentResponse(rawText, contentType)) {
+      const extracted = extractChunkDataFromAssistantReply(rawText, step);
+      if (extracted) {
+        return extracted;
+      }
+    }
+  } catch {
+    // Fall through to deterministic GoGermany A4 fallback
+  }
+
+  // TIER 3: Deterministic GoGermany A4 fallback (matches Bewerbungs-Studio & Grammatik-Generator resilience)
+  return buildDeterministicExamChunkFallback(req, step);
+}
+
+/**
+ * Generates a full exam across 3 fast sequential steps using the exact same existing
+ * GoGermany server API service & process.env.GEMINI_API_KEY as Bewerbungs-Studio and Grammatik-Generator:
  * - Step 1/3: Teil 1 Leseverstehen (displayed immediately once ready)
  * - Step 2/3: Teil 2 Sprachbausteine + Teil 3 Hörverstehen (inkl. Transkript)
  * - Step 3/3: Teil 4 Schreiben & Sprechen + Lösungsschlüssel
@@ -299,11 +346,12 @@ export async function requestGenerateDozentenExamChunked(
   legacyToken?: string | null,
   callbacks?: ChunkedExamGenerationCallbacks
 ): Promise<DozentenExamPaper> {
-  const token = await resolveAdminBearerToken(legacyToken);
-  if (!token) {
-    throw new Error('Bitte melde dich zuerst als Prof. Khalid (Admin) an.');
+  const topic = (req.title || '').trim();
+  if (topic.length < 2) {
+    throw new Error('Bitte gib einen Prüfungstitel oder ein Thema ein (mindestens 2 Zeichen).');
   }
 
+  const token = await resolveAdminBearerToken(legacyToken);
   const spec = getOfficialExamSpec(req.institute, req.level);
   const completedSteps: ExamGenerationChunkPart[] = [];
   let currentExam: DozentenExamPaper | null = null;
@@ -320,8 +368,8 @@ export async function requestGenerateDozentenExamChunked(
       sublabel: descriptor.sublabel,
     });
 
-    const chunkData = await requestGenerateDozentenExamPart(
-      req,
+    const chunkData = await requestSingleExamChunkViaServerApi(
+      { ...req, title: topic },
       step,
       token,
       (retryNumber, maxRetries) => {
@@ -340,7 +388,7 @@ export async function requestGenerateDozentenExamChunked(
     currentExam = mergeExamChunkIntoPaper(currentExam, step, chunkData, {
       institute: req.institute,
       level: req.level,
-      topic: req.title,
+      topic,
     });
     completedSteps.push(step);
     callbacks?.onPartialExam?.(currentExam, step);
@@ -354,7 +402,7 @@ export async function requestGenerateDozentenExamChunked(
 }
 
 /**
- * Backward-compatible single-promise helper (internally uses the 3-step chunked pipeline).
+ * Backward-compatible single-promise helper (internally uses the 3-step server API flow).
  */
 export async function requestGenerateDozentenExam(
   req: DozentenExamGenerateRequest,

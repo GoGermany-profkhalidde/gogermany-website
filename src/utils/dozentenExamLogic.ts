@@ -1845,13 +1845,14 @@ export function isRetryableNetworkError(err: unknown, httpStatus?: number): bool
     return true;
   }
   const msg = err instanceof Error ? err.message : String(err ?? '');
-  return /NetworkError|Failed to fetch|Load failed|fetch failed|network request failed|aborted|timeout|timed out|ECONNRESET|ERR_NETWORK/i.test(
+  return /NetworkError|Failed to fetch|Load failed|fetch failed|network request failed|aborted|timeout|timed out|ECONNRESET|ERR_NETWORK|503|429|UNAVAILABLE|RESOURCE_EXHAUSTED|high demand|overloaded/i.test(
     msg
   );
 }
 
 /**
- * Formats clear, actionable German diagnostics instead of generic browser "NetworkError" strings.
+ * Formats clear, actionable German diagnostics for the existing GoGermany Gemini API service
+ * (using server-side process.env.GEMINI_API_KEY — never requesting VITE_GEMINI_API_KEY).
  */
 export function formatExamDiagnosticError(info: {
   step?: ExamGenerationChunkPart;
@@ -1866,38 +1867,293 @@ export function formatExamDiagnosticError(info: {
   const stepPrefix = info.step ? `Schritt ${info.step}/3` : 'Prüfungs-Generator';
 
   if (info.errorCode === 'MISSING_API_KEY' || info.aiConfigured === false) {
-    return `${stepPrefix}: Kein Gemini-API-Schlüssel auf dem Server aktiv (GEMINI_API_KEY fehlt). Bitte hinterlege deinen API-Key in den Server-Einstellungen (Settings > Secrets).`;
+    return `${stepPrefix}: Kein Gemini-API-Schlüssel auf dem Server konfiguriert (GEMINI_API_KEY fehlt in den Server-Einstellungen).`;
   }
   if (info.errorCode === 'INVALID_API_KEY') {
-    return `${stepPrefix}: Der hinterlegte Gemini-API-Schlüssel ist ungültig oder nicht berechtigt. Bitte prüfe GEMINI_API_KEY in den Server-Einstellungen.`;
+    return `${stepPrefix}: Der auf dem Server hinterlegte Gemini-API-Schlüssel ist ungültig oder hat keine Berechtigung (401/403). Bitte prüfe GEMINI_API_KEY in den Server-Einstellungen.`;
   }
   if (info.errorCode === 'AUTH_REQUIRED' || info.httpStatus === 401 || info.httpStatus === 403) {
-    return (
-      info.serverMessage ||
-      `${stepPrefix}: Admin-Sitzung abgelaufen. Bitte melde dich erneut als Prof. Khalid (Admin) an.`
-    );
+    return `${stepPrefix}: Admin-Sitzung abgelaufen oder nicht angemeldet. Bitte melde dich erneut als Prof. Khalid (Admin) an.`;
   }
   if (info.errorCode === 'RATE_LIMITED' || info.httpStatus === 429) {
-    return `${stepPrefix}: Das Gemini-API-Limit (429) wurde kurzzeitig erreicht. Bitte warte 10–15 Sekunden und versuche es erneut.`;
+    return `${stepPrefix}: Das Google-Gemini-API-Limit (429) wurde kurzzeitig erreicht. Bitte warte 10–15 Sekunden und versuche es erneut.`;
   }
   if (info.errorCode === 'UPSTREAM_OVERLOADED' || info.httpStatus === 503) {
-    return `${stepPrefix}: Die Gemini-API ist momentan stark ausgelastet (503). Bitte versuche es in wenigen Sekunden erneut.`;
+    return `${stepPrefix}: Die Google-Gemini-API ist momentan stark ausgelastet (503). Bitte versuche es in wenigen Sekunden erneut.`;
   }
   if (info.offline) {
     return `${stepPrefix}: Keine Internetverbindung erkannt. Bitte prüfe deine Netzwerkverbindung und versuche es erneut.`;
   }
-  if (info.healthReachable === false) {
-    return `${stepPrefix}: Der GoGermany-Backend-Server antwortet aktuell nicht (Verbindung fehlgeschlagen nach ${info.retriesAttempted ?? 2} automatischen Wiederholungen). Bitte lade die Seite neu oder prüfe, ob der Server läuft.`;
-  }
   if (info.errorCode === 'TIMEOUT' || info.httpStatus === 504) {
-    return `${stepPrefix}: Zeitüberschreitung bei der KI-Antwort nach ${info.retriesAttempted ?? 2} Wiederholungen. Bitte klicke erneut auf „Komplette Prüfung generieren“.`;
+    return `${stepPrefix}: Zeitüberschreitung bei der KI-Antwort nach ${info.retriesAttempted ?? 2} automatischen Wiederholungen. Bitte klicke erneut auf „Komplette Prüfung generieren“.`;
   }
-  if (info.serverMessage && !/NetworkError when attempting to fetch/i.test(info.serverMessage)) {
+  if (
+    info.serverMessage &&
+    !/NetworkError when attempting to fetch|Failed to fetch|Load failed/i.test(info.serverMessage)
+  ) {
     return `${stepPrefix}: ${info.serverMessage}`;
   }
-  if (info.healthReachable === true) {
-    return `${stepPrefix}: Die Verbindung zum Server wurde während der KI-Antwort unterbrochen (auch nach ${info.retriesAttempted ?? 2} automatischen Wiederholungen). Der Server ist erreichbar – bitte versuche es direkt noch einmal.`;
-  }
-  return `${stepPrefix}: Verbindungsproblem bei der Prüfungserstellung. Bitte prüfe die Internet- und Serververbindung und versuche es erneut.`;
+  return `${stepPrefix}: Verbindung zum GoGermany-KI-Dienst kurzzeitig unterbrochen (nach ${info.retriesAttempted ?? 2} automatischen Wiederholungen). Bitte versuche es in wenigen Sekunden erneut.`;
 }
+
+/**
+ * Deterministic local fallback chunk matching the exact resilience pattern of
+ * Bewerbungs-Studio (DIN-5008 fallback) and Grammatik-Generator (local A4 fallback)
+ * when the app runs without a reachable Node.js API server.
+ */
+export function buildDeterministicExamChunkFallback(
+  req: {
+    institute: ExamInstitute;
+    level: DozentenLevel;
+    title: string;
+  },
+  part: ExamGenerationChunkPart
+): Record<string, unknown> {
+  const institute = normalizeExamInstitute(req.institute);
+  const level = normalizeDozentenLevel(req.level);
+  const topic = (req.title || '').trim() || 'Alltag & Beruf';
+  const paper = sanitizeDozentenExamPaper({}, { institute, level, topic });
+
+  if (part === 1) {
+    return {
+      title: paper.title,
+      leseverstehen: paper.leseverstehen,
+    };
+  }
+  if (part === 2) {
+    return {
+      sprachbausteine: paper.sprachbausteine,
+      hoerverstehen: paper.hoerverstehen,
+    };
+  }
+  return {
+    schreiben: paper.schreiben,
+    sprechen: paper.sprechen,
+  };
+}
+
+/**
+ * SCHRITT 1/3 Prompt: Nur Teil 1 (Leseverstehen: Global, Detail, Selektiv)
+ */
+export function buildExamStep1ReadingPrompt(
+  institute: ExamInstitute,
+  level: DozentenLevel,
+  topic: string,
+  spec: ExamOfficialSpec
+): string {
+  return `Du bist ein offizieller DaF-Prüfungsautor (${institute}) für das Dozent-Studio von GoGermany (gogermany.eu).
+Erstelle OHNE EINLEITUNG ausschließlich Teil 1 (LESEVERSTEHEN) eines prüfungsechten Modelltests im exakten Format von ${spec.examFullName}.
+
+PRÜFUNGSINSTITUT: ${institute}
+NIVEAU: ${level} (${spec.examFullName})
+THEMA / TITEL: ${topic}
+
+STRENGE ANFORDERUNGEN:
+1. Antworte AUSSCHLIESSLICH mit gültigem JSON ohne Markdown-Codeblöcke und ohne Einleitung.
+2. Sprachniveau exakt passend zu GER ${level} (authentisches, natürliches Deutsch).
+3. LESEVERSTEHEN:
+   - teil1 (Globalverstehen, Aufgaben 01–05): EXAKT 10 Überschriften (keys "a" bis "j", 5 passend + 5 plausible Ablenker) und EXAKT 5 kurze Sachtexte/Meldungen (number 1–5, je ca. 55–80 Wörter) mit eindeutigem "correctHeadline" ("a"–"j", keine Doppelbelegung).
+   - teil2 (Detailverstehen, Aufgaben 06–10): Ein realistischer Zeitungs-/Magazinartikel in 4 Absätzen (${spec.articleWordRange}, authentisch für Niveau ${level}) + EXAKT 5 präzise Multiple-Choice-Fragen (number 6–10) mit Optionen a, b, c und eindeutigem "correctKey" ("a"|"b"|"c").
+   - teil3 (Selektives Verstehen, Aufgaben 11–20): EXAKT 12 kurze realistische Anzeigen/Hinweise (keys "a" bis "l" mit "title" und prägnantem "text") + EXAKT 10 Situationen (number 11–20), davon passen 8 eindeutig zu je einer Anzeige ("a"–"l") und genau 2 Situationen haben "correctAd": "x" (keine passende Anzeige).
+
+EXAKTES JSON-SCHEMA:
+{
+  "title": "${spec.examFullName} – Modelltest: ${topic}",
+  "leseverstehen": {
+    "teil1": {
+      "title": "Leseverstehen Teil 1 – Globalverstehen",
+      "instruction": "Lesen Sie zuerst die zehn Überschriften (a–j). Lesen Sie dann die fünf Texte (1–5) und entscheiden Sie, welche Überschrift am besten zu welchem Text passt.",
+      "headlines": [{"key": "a", "text": "..."}],
+      "texts": [{"number": 1, "text": "...", "correctHeadline": "c"}]
+    },
+    "teil2": {
+      "title": "Leseverstehen Teil 2 – Detailverstehen",
+      "instruction": "Lesen Sie den Artikel und lösen Sie die Aufgaben 6 bis 10 (a, b oder c).",
+      "articleTitle": "...",
+      "articleSubtitle": "...",
+      "articleSource": "Magazin / Redaktion",
+      "articleParagraphs": ["Absatz 1...", "Absatz 2...", "Absatz 3...", "Absatz 4..."],
+      "questions": [
+        {"number": 6, "question": "...", "options": {"a": "...", "b": "...", "c": "..."}, "correctKey": "a"}
+      ]
+    },
+    "teil3": {
+      "title": "Leseverstehen Teil 3 – Selektives Verstehen",
+      "instruction": "Lesen Sie die zehn Situationen (11–20) und die zwölf Anzeigen (a–l). Welche Anzeige passt? Falls keine passt, wählen Sie x.",
+      "ads": [{"key": "a", "title": "...", "text": "..."}],
+      "situations": [{"number": 11, "text": "...", "correctAd": "a"}]
+    }
+  }
+}`;
+}
+
+/**
+ * SCHRITT 2/3 Prompt: Teil 2 (Sprachbausteine / Wortschatz & Strukturen) + Teil 3 (Hörverstehen inkl. Transkript)
+ */
+export function buildExamStep2SprachbausteineListeningPrompt(
+  institute: ExamInstitute,
+  level: DozentenLevel,
+  topic: string,
+  spec: ExamOfficialSpec
+): string {
+  return `Du bist ein offizieller DaF-Prüfungsautor (${institute}) für das Dozent-Studio von GoGermany (gogermany.eu).
+Erstelle OHNE EINLEITUNG Teil 2 (${spec.sprachbausteineTitle.toUpperCase()}) und Teil 3 (HÖRVERSTEHEN inklusive vollständigem Transkript) eines prüfungsechten Modelltests für ${spec.examFullName}.
+
+PRÜFUNGSINSTITUT: ${institute}
+NIVEAU: ${level}
+THEMA: ${topic}
+
+STRENGE ANFORDERUNGEN:
+1. Antworte AUSSCHLIESSLICH mit gültigem JSON ohne Markdown-Codeblöcke.
+2. ${spec.sprachbausteineTitle.toUpperCase()}:
+   - teil1 (Grammatik im Kontext, Aufgaben 21–30): Zusammenhängender Brief / E-Mail mit EXAKT 10 nummerierten Lücken [21] bis [30] in "textWithGaps" + EXAKT 10 Einträge (number 21–30) mit Optionen a, b, c und "correctKey".
+   - teil2 (Wortschatz im Kontext, Aufgaben 31–40): Zusammenhängender Sachtext / Bericht mit EXAKT 10 nummerierten Lücken [31] bis [40] in "textWithGaps" + Wortkasten ("wordBank") mit EXAKT 15 alphabetisch sortierten Wörtern (keys "a" bis "o", 10 passen + 5 Ablenker) + EXAKT 10 Lösungen (number 31–40, "correctKey" "a"–"o", eindeutig).
+3. HÖRVERSTEHEN (vorlesbares, natürlich gesprochenes Deutsch auf GER-Niveau ${level}):
+   - teil1 (Globalverstehen, Aufgaben 41–45): EXAKT 5 kurze Nachrichten / Radio-Meldungen (je ca. 45–65 Wörter in "transcript") + je eine präzise Richtig/Falsch-Aussage ("statement") und "isTrue" (boolean, Mischung true/false).
+   - teil2 (Detailverstehen, Aufgaben 46–55): Realistisches Radio-Interview zwischen ZWEI Sprechern (z. B. "Moderatorin" und "Dr. Weber") mit 10–14 lebendigen Gesprächsbeiträgen in "dialogue" (insgesamt ca. 350–450 Wörter) + EXAKT 10 chronologische Richtig/Falsch-Aussagen (number 46–55) mit "isTrue".
+   - teil3 (Selektives Verstehen, Aufgaben 56–60): EXAKT 5 kurze Alltags-Durchsagen (Bahnhof, Flughafen, Anrufbeantworter, Kaufhaus, Veranstaltung) mit "label", realistischem "transcript" (ca. 40–60 Wörter), "statement" und "isTrue".
+
+EXAKTES JSON-SCHEMA:
+{
+  "sprachbausteine": {
+    "teil1": {
+      "title": "${spec.sprachbausteineTitle} Teil 1 – Grammatik im Kontext",
+      "instruction": "Lesen Sie die folgende E-Mail und wählen Sie für jede Lücke (21–30) das richtige Wort (a, b oder c).",
+      "textTitle": "...",
+      "textWithGaps": "Liebe ..., ... [21] ... [22] ... [30] ...",
+      "items": [{"number": 21, "options": {"a": "...", "b": "...", "c": "..."}, "correctKey": "b"}]
+    },
+    "teil2": {
+      "title": "${spec.sprachbausteineTitle} Teil 2 – Wortschatz im Kontext",
+      "instruction": "Lesen Sie den Bericht und setzen Sie die passenden Wörter aus dem Wortkasten (a–o) in die Lücken (31–40) ein.",
+      "textTitle": "...",
+      "textWithGaps": "... [31] ... [32] ... [40] ...",
+      "wordBank": [{"key": "a", "word": "..."}],
+      "items": [{"number": 31, "correctKey": "d"}]
+    }
+  },
+  "hoerverstehen": {
+    "teil1": {
+      "title": "Hörverstehen Teil 1 – Globalverstehen",
+      "instruction": "Sie hören fünf kurze Nachrichten. Entscheiden Sie, ob die Aussagen 41 bis 45 richtig (R) oder falsch (F) sind.",
+      "items": [
+        {"number": 41, "label": "Radiomeldung 1", "transcript": "...", "statement": "...", "isTrue": true}
+      ]
+    },
+    "teil2": {
+      "title": "Hörverstehen Teil 2 – Detailverstehen",
+      "instruction": "Sie hören ein Radio-Interview. Entscheiden Sie beim Hören, ob die Aussagen 46 bis 55 richtig (R) oder falsch (F) sind.",
+      "interviewTitle": "...",
+      "contextNote": "Radiogespräch im Studio zwischen Moderatorin und Studiogast",
+      "dialogue": [
+        {"speaker": "Moderatorin", "text": "..."},
+        {"speaker": "Studiogast", "text": "..."}
+      ],
+      "statements": [
+        {"number": 46, "statement": "...", "isTrue": false}
+      ]
+    },
+    "teil3": {
+      "title": "Hörverstehen Teil 3 – Selektives Verstehen",
+      "instruction": "Sie hören fünf kurze Durchsagen (Bahnhof, Flughafen, Anrufbeantworter). Entscheiden Sie, ob die Aussagen 56 bis 60 richtig (R) oder falsch (F) sind.",
+      "items": [
+        {"number": 56, "label": "Durchsage am Bahnhof", "transcript": "...", "statement": "...", "isTrue": true}
+      ]
+    }
+  }
+}`;
+}
+
+/**
+ * SCHRITT 3/3 Prompt: Teil 4 (Schreiben & Sprechen) + Musterlösungen & Bewertungskriterien
+ */
+export function buildExamStep3WritingSpeakingPrompt(
+  institute: ExamInstitute,
+  level: DozentenLevel,
+  topic: string,
+  spec: ExamOfficialSpec
+): string {
+  return `Du bist ein offizieller DaF-Prüfungsautor (${institute}) für das Dozent-Studio von GoGermany (gogermany.eu).
+Erstelle OHNE EINLEITUNG Teil 4 (SCHRIFTLICHER AUSDRUCK mit Musterlösung & Bewertungskriterien) und Teil 5 (MÜNDLICHE PRÜFUNG – Kandidat A & B mit Musterdialogen & Redemitteln) für ${spec.examFullName}.
+
+PRÜFUNGSINSTITUT: ${institute}
+NIVEAU: ${level}
+THEMA: ${topic}
+MINDESTWORTZAHL SCHREIBEN: ca. ${spec.writingMinWords} Wörter
+
+STRENGE ANFORDERUNGEN:
+1. Antworte AUSSCHLIESSLICH mit gültigem JSON ohne Markdown-Codeblöcke.
+2. SCHREIBEN:
+   - Realistische Aufgabenstellung im Originalformat von ${spec.examFullName} mit EXAKT 4 konkreten Inhaltspunkten ("contentPoints").
+   - Vollständig ausformulierte Musterlösung auf Niveau ${level} ("modelAnswer": Betreff, Anrede, 3–4 Absätze mit mindestens ${spec.writingMinWords} Wörtern, Grußformel) + 4 konkrete Bewertungskriterien ("gradingCriteria", Summe der maxPoints = ${spec.writingPoints}).
+3. SPRECHEN (Kandidat A & B):
+   - teil1 (Präsentation / Kontaktaufnahme): Themenkarte A, Themenkarte B, 3–4 Leitfragen, zwei ausformulierte Muster-Präsentationen (je ca. 90–130 Wörter) + 5 Redemittel.
+   - teil2 (Diskussion): Kontroverser Impulstext / Zitat ("impulseQuote", ca. 45–75 Wörter, ohne doppelte Anführungszeichen), Quelle, 2–3 Leitfragen, realistischer Muster-Dialog zwischen "Kandidat A" und "Kandidat B" (6 Gesprächszüge) + 5 Redemittel.
+   - teil3 (Gemeinsam planen): Konkretes Szenario + 5 Planungspunkte + realistischer Muster-Planungsdialog zwischen "Kandidat A" und "Kandidat B" (6 Gesprächszüge) + 5 Redemittel.
+
+EXAKTES JSON-SCHEMA:
+{
+  "schreiben": {
+    "title": "Schriftlicher Ausdruck (${spec.examFullName})",
+    "minWords": ${spec.writingMinWords},
+    "taskType": "Formelle E-Mail / Beschwerde / Stellungnahme",
+    "situation": "...",
+    "promptText": "...",
+    "contentPoints": ["Punkt 1", "Punkt 2", "Punkt 3", "Punkt 4"],
+    "writingInstruction": "Schreiben Sie mindestens ${spec.writingMinWords} Wörter und beachten Sie Anrede, Gliederung und Schlussformel.",
+    "modelAnswer": {
+      "subject": "Betreff: ...",
+      "salutation": "Sehr geehrte Damen und Herren,",
+      "paragraphs": ["Absatz 1...", "Absatz 2...", "Absatz 3..."],
+      "closing": "Mit freundlichen Grüßen\\nKarim Benali",
+      "wordCount": ${spec.writingMinWords + 25}
+    },
+    "gradingCriteria": [
+      {"criterion": "Aufgabenbewältigung & Inhaltspunkte", "maxPoints": ${Math.round(spec.writingPoints * 0.35)}, "description": "..."},
+      {"criterion": "Kommunikative Gestaltung & Textaufbau", "maxPoints": ${Math.round(spec.writingPoints * 0.25)}, "description": "..."},
+      {"criterion": "Formale Richtigkeit (Grammatik & Orthografie)", "maxPoints": ${Math.round(spec.writingPoints * 0.25)}, "description": "..."},
+      {"criterion": "Wortschatz & Ausdruck", "maxPoints": ${Math.max(5, spec.writingPoints - Math.round(spec.writingPoints * 0.85))}, "description": "..."}
+    ]
+  },
+  "sprechen": {
+    "title": "Mündliche Prüfung (${spec.examFullName})",
+    "formatNote": "Paarprüfung (Kandidat A & Kandidat B), Vorbereitungszeit ca. 20 Minuten.",
+    "teil1": {
+      "title": "Teil 1: Präsentation / Kontaktaufnahme",
+      "instruction": "...",
+      "topicCardA": "...",
+      "topicCardB": "...",
+      "guidingQuestions": ["...", "...", "..."],
+      "samplePresentationA": "...",
+      "samplePresentationB": "...",
+      "redemittel": ["...", "...", "...", "...", "..."]
+    },
+    "teil2": {
+      "title": "Teil 2: Diskussion über ein kontroverses Thema",
+      "instruction": "...",
+      "thesisTitle": "...",
+      "impulseQuote": "...",
+      "impulseSource": "...",
+      "guidingQuestions": ["...", "..."],
+      "sampleDialogue": [
+        {"speaker": "Kandidat A", "text": "..."},
+        {"speaker": "Kandidat B", "text": "..."}
+      ],
+      "redemittel": ["...", "...", "...", "...", "..."]
+    },
+    "teil3": {
+      "title": "Teil 3: Gemeinsam etwas planen",
+      "instruction": "...",
+      "scenario": "...",
+      "planningPoints": ["...", "...", "...", "...", "..."],
+      "sampleDialogue": [
+        {"speaker": "Kandidat A", "text": "..."},
+        {"speaker": "Kandidat B", "text": "..."}
+      ],
+      "redemittel": ["...", "...", "...", "...", "..."]
+    }
+  }
+}`;
+}
+
 
