@@ -303,32 +303,45 @@ export function sanitizeDozentenExamPaper(
 
   const headlineLetters = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j'];
   const rawHeadlines = Array.isArray(rawReadT1.headlines) ? rawReadT1.headlines : [];
-  const headlines = headlineLetters.map((key, idx) => {
-    const entry = rawHeadlines[idx];
-    const text =
-      typeof entry === 'string'
-        ? entry.trim()
-        : entry && typeof entry === 'object'
-          ? safeStr((entry as Record<string, unknown>).text, `Überschrift ${key.toUpperCase()}`)
-          : `Überschrift ${key.toUpperCase()} zum Thema ${topic}`;
-    return { key, text };
-  });
+  const headlines = rawHeadlines
+    .slice(0, 10)
+    .map((entry, idx) => {
+      const key =
+        entry && typeof entry === 'object'
+          ? safeLetterInRange(
+              (entry as Record<string, unknown>).key,
+              headlineLetters,
+              headlineLetters[idx] ?? 'a'
+            )
+          : (headlineLetters[idx] ?? 'a');
+      const text =
+        typeof entry === 'string'
+          ? entry.trim()
+          : entry && typeof entry === 'object'
+            ? safeStr((entry as Record<string, unknown>).text)
+            : '';
+      return { key, text };
+    })
+    .filter((h) => h.text.length > 0);
 
   const rawT1Texts = Array.isArray(rawReadT1.texts) ? rawReadT1.texts : [];
-  const t1Texts = Array.from({ length: 5 }, (_, idx) => {
-    const entry = (rawT1Texts[idx] && typeof rawT1Texts[idx] === 'object'
-      ? rawT1Texts[idx]
-      : {}) as Record<string, unknown>;
-    return {
-      number: idx + 1,
-      text: safeStr(entry.text, `Meldung ${idx + 1} zum Themenbereich ${topic}.`),
-      correctHeadline: safeLetterInRange(
-        entry.correctHeadline,
-        headlineLetters,
-        headlineLetters[idx]
-      ),
-    };
-  });
+  const t1Texts = rawT1Texts
+    .slice(0, 5)
+    .map((rawEntry, idx) => {
+      const entry = (rawEntry && typeof rawEntry === 'object'
+        ? rawEntry
+        : {}) as Record<string, unknown>;
+      return {
+        number: typeof entry.number === 'number' && entry.number >= 1 ? entry.number : idx + 1,
+        text: safeStr(entry.text),
+        correctHeadline: safeLetterInRange(
+          entry.correctHeadline,
+          headlineLetters,
+          headlineLetters[idx] ?? 'a'
+        ),
+      };
+    })
+    .filter((t) => t.text.length > 0);
 
   const rawArticleParagraphs = Array.isArray(rawReadT2.articleParagraphs)
     ? rawReadT2.articleParagraphs
@@ -339,57 +352,67 @@ export function sanitizeDozentenExamPaper(
           .split(/\n+/)
           .map((p) => p.trim())
           .filter(Boolean)
-      : [`Fachartikel zum Thema ${topic} auf Niveau ${level}.`];
+      : [];
 
   const rawT2Questions = Array.isArray(rawReadT2.questions) ? rawReadT2.questions : [];
-  const t2Questions = Array.from({ length: 5 }, (_, idx) => {
-    const entry = (rawT2Questions[idx] && typeof rawT2Questions[idx] === 'object'
-      ? rawT2Questions[idx]
-      : {}) as Record<string, unknown>;
-    const rawOpts = (entry.options && typeof entry.options === 'object'
-      ? entry.options
-      : {}) as Record<string, unknown>;
-    return {
-      number: 6 + idx,
-      question: safeStr(entry.question, `Aussage ${6 + idx} zum Artikel:`),
-      options: {
-        a: safeStr(rawOpts.a, 'Aussage a'),
-        b: safeStr(rawOpts.b, 'Aussage b'),
-        c: safeStr(rawOpts.c, 'Aussage c'),
-      },
-      correctKey: safeChoiceABC(entry.correctKey),
-    };
-  });
+  const t2Questions = rawT2Questions
+    .slice(0, 5)
+    .map((rawEntry, idx) => {
+      const entry = (rawEntry && typeof rawEntry === 'object'
+        ? rawEntry
+        : {}) as Record<string, unknown>;
+      const rawOpts = (entry.options && typeof entry.options === 'object'
+        ? entry.options
+        : {}) as Record<string, unknown>;
+      return {
+        number: typeof entry.number === 'number' && entry.number >= 6 ? entry.number : 6 + idx,
+        question: safeStr(entry.question),
+        options: {
+          a: safeStr(rawOpts.a),
+          b: safeStr(rawOpts.b),
+          c: safeStr(rawOpts.c),
+        },
+        correctKey: safeChoiceABC(entry.correctKey),
+      };
+    })
+    .filter((q) => q.question.length > 0 && q.options.a.length > 0);
 
   const adLetters = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l'];
   const adAllowedWithX = [...adLetters, 'x'];
   const rawAds = Array.isArray(rawReadT3.ads) ? rawReadT3.ads : [];
-  const ads = adLetters.map((key, idx) => {
-    const entry = (rawAds[idx] && typeof rawAds[idx] === 'object'
-      ? rawAds[idx]
-      : {}) as Record<string, unknown>;
-    return {
-      key,
-      title: safeStr(entry.title, `Anzeige ${key.toUpperCase()}`),
-      text: safeStr(entry.text, `Kurzinformation zu ${topic} (${key.toUpperCase()}).`),
-    };
-  });
+  const ads = rawAds
+    .slice(0, 12)
+    .map((rawEntry, idx) => {
+      const entry = (rawEntry && typeof rawEntry === 'object'
+        ? rawEntry
+        : {}) as Record<string, unknown>;
+      const key = safeLetterInRange(entry.key, adLetters, adLetters[idx] ?? 'a');
+      return {
+        key,
+        title: safeStr(entry.title),
+        text: safeStr(entry.text),
+      };
+    })
+    .filter((a) => a.title.length > 0 && a.text.length > 0);
 
   const rawSituations = Array.isArray(rawReadT3.situations) ? rawReadT3.situations : [];
-  const situations = Array.from({ length: 10 }, (_, idx) => {
-    const entry = (rawSituations[idx] && typeof rawSituations[idx] === 'object'
-      ? rawSituations[idx]
-      : {}) as Record<string, unknown>;
-    return {
-      number: 11 + idx,
-      text: safeStr(entry.text, `Situation ${11 + idx} im Themenfeld ${topic}.`),
-      correctAd: safeLetterInRange(
-        entry.correctAd,
-        adAllowedWithX,
-        idx < 8 ? adLetters[idx] : 'x'
-      ),
-    };
-  });
+  const situations = rawSituations
+    .slice(0, 10)
+    .map((rawEntry, idx) => {
+      const entry = (rawEntry && typeof rawEntry === 'object'
+        ? rawEntry
+        : {}) as Record<string, unknown>;
+      return {
+        number: typeof entry.number === 'number' && entry.number >= 11 ? entry.number : 11 + idx,
+        text: safeStr(entry.text),
+        correctAd: safeLetterInRange(
+          entry.correctAd,
+          adAllowedWithX,
+          idx < 8 ? (adLetters[idx] ?? 'a') : 'x'
+        ),
+      };
+    })
+    .filter((s) => s.text.length > 0);
 
   // 2. Sprachbausteine / Wortschatz & Strukturen
   const rawSprach = (raw.sprachbausteine && typeof raw.sprachbausteine === 'object'
@@ -403,49 +426,69 @@ export function sanitizeDozentenExamPaper(
     : {}) as Record<string, unknown>;
 
   const rawS1Items = Array.isArray(rawSprachT1.items) ? rawSprachT1.items : [];
-  const s1Items = Array.from({ length: 10 }, (_, idx) => {
-    const entry = (rawS1Items[idx] && typeof rawS1Items[idx] === 'object'
-      ? rawS1Items[idx]
-      : {}) as Record<string, unknown>;
-    const rawOpts = (entry.options && typeof entry.options === 'object'
-      ? entry.options
-      : {}) as Record<string, unknown>;
-    return {
-      number: 21 + idx,
-      options: {
-        a: safeStr(rawOpts.a, 'Option a'),
-        b: safeStr(rawOpts.b, 'Option b'),
-        c: safeStr(rawOpts.c, 'Option c'),
-      },
-      correctKey: safeChoiceABC(entry.correctKey),
-    };
-  });
+  const s1Items = rawS1Items
+    .slice(0, 10)
+    .map((rawEntry, idx) => {
+      const entry = (rawEntry && typeof rawEntry === 'object'
+        ? rawEntry
+        : {}) as Record<string, unknown>;
+      const rawOpts = (entry.options && typeof entry.options === 'object'
+        ? entry.options
+        : {}) as Record<string, unknown>;
+      return {
+        number: typeof entry.number === 'number' && entry.number >= 1 ? entry.number : 21 + idx,
+        options: {
+          a: safeStr(rawOpts.a),
+          b: safeStr(rawOpts.b),
+          c: safeStr(rawOpts.c),
+        },
+        correctKey: safeChoiceABC(entry.correctKey),
+      };
+    })
+    .filter((item) => item.options.a.length > 0 && item.options.b.length > 0);
 
   const wordBankLetters = [
     'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm', 'n', 'o',
   ];
   const rawWordBank = Array.isArray(rawSprachT2.wordBank) ? rawSprachT2.wordBank : [];
-  const wordBank = wordBankLetters.map((key, idx) => {
-    const entry = rawWordBank[idx];
-    const word =
-      typeof entry === 'string'
-        ? entry.trim()
-        : entry && typeof entry === 'object'
-          ? safeStr((entry as Record<string, unknown>).word, `Wort ${key.toUpperCase()}`)
-          : `Begriff ${key.toUpperCase()}`;
-    return { key, word };
-  });
+  const wordBank = rawWordBank
+    .slice(0, 15)
+    .map((entry, idx) => {
+      const key =
+        entry && typeof entry === 'object'
+          ? safeLetterInRange(
+              (entry as Record<string, unknown>).key,
+              wordBankLetters,
+              wordBankLetters[idx] ?? 'a'
+            )
+          : (wordBankLetters[idx] ?? 'a');
+      const word =
+        typeof entry === 'string'
+          ? entry.trim()
+          : entry && typeof entry === 'object'
+            ? safeStr((entry as Record<string, unknown>).word)
+            : '';
+      return { key, word };
+    })
+    .filter((w) => w.word.length > 0);
 
   const rawS2Items = Array.isArray(rawSprachT2.items) ? rawSprachT2.items : [];
-  const s2Items = Array.from({ length: 10 }, (_, idx) => {
-    const entry = (rawS2Items[idx] && typeof rawS2Items[idx] === 'object'
-      ? rawS2Items[idx]
-      : {}) as Record<string, unknown>;
-    return {
-      number: 31 + idx,
-      correctKey: safeLetterInRange(entry.correctKey, wordBankLetters, wordBankLetters[idx]),
-    };
-  });
+  const s2Items = rawS2Items
+    .slice(0, 10)
+    .map((rawEntry, idx) => {
+      const entry = (rawEntry && typeof rawEntry === 'object'
+        ? rawEntry
+        : {}) as Record<string, unknown>;
+      return {
+        number: typeof entry.number === 'number' && entry.number >= 1 ? entry.number : 31 + idx,
+        correctKey: safeLetterInRange(
+          entry.correctKey,
+          wordBankLetters,
+          wordBankLetters[idx] ?? 'a'
+        ),
+      };
+    })
+    .filter((item) => Boolean(item.correctKey));
 
   // 3. Hörverstehen
   const rawHoer = (raw.hoerverstehen && typeof raw.hoerverstehen === 'object'
@@ -462,65 +505,62 @@ export function sanitizeDozentenExamPaper(
     : {}) as Record<string, unknown>;
 
   const rawH1Items = Array.isArray(rawHoerT1.items) ? rawHoerT1.items : [];
-  const h1Items = Array.from({ length: 5 }, (_, idx) => {
-    const entry = (rawH1Items[idx] && typeof rawH1Items[idx] === 'object'
-      ? rawHoerT1.items && (rawH1Items[idx] as Record<string, unknown>)
-      : {}) as Record<string, unknown>;
-    return {
-      number: 41 + idx,
-      label: safeStr(entry.label ?? entry.speakerLabel, `Nachricht ${idx + 1}`),
-      transcript: safeStr(entry.transcript, `Kurzmeldung ${idx + 1} zum Thema ${topic}.`),
-      statement: safeStr(entry.statement, `Aussage ${41 + idx} zur Kurzmeldung.`),
-      isTrue: safeBool(entry.isTrue, idx % 2 === 0),
-    };
-  });
+  const h1Items = rawH1Items
+    .slice(0, 5)
+    .map((rawEntry, idx) => {
+      const entry = (rawEntry && typeof rawEntry === 'object'
+        ? rawEntry
+        : {}) as Record<string, unknown>;
+      return {
+        number: typeof entry.number === 'number' && entry.number >= 1 ? entry.number : 41 + idx,
+        label: safeStr(entry.label ?? entry.speakerLabel, `Hörtext ${idx + 1}`),
+        transcript: safeStr(entry.transcript),
+        statement: safeStr(entry.statement),
+        isTrue: safeBool(entry.isTrue, idx % 2 === 0),
+      };
+    })
+    .filter((item) => item.transcript.length > 0 && item.statement.length > 0);
 
   const rawH2Dialogue = Array.isArray(rawHoerT2.dialogue) ? rawHoerT2.dialogue : [];
-  const h2Dialogue =
-    rawH2Dialogue.length > 0
-      ? rawH2Dialogue
-          .filter((d): d is Record<string, unknown> => Boolean(d && typeof d === 'object'))
-          .map((d, idx) => ({
-            speaker: safeStr(d.speaker, idx % 2 === 0 ? 'Moderatorin' : 'Experte'),
-            text: safeStr(d.text, '...'),
-          }))
-          .filter((d) => d.text.length > 1)
-      : [
-          {
-            speaker: 'Moderatorin',
-            text: `Willkommen zu unserer Sendung über das Thema ${topic}.`,
-          },
-          {
-            speaker: 'Gast',
-            text: `Vielen Dank für die Einladung. Dieses Thema beschäftigt derzeit viele Menschen.`,
-          },
-        ];
+  const h2Dialogue = rawH2Dialogue
+    .filter((d): d is Record<string, unknown> => Boolean(d && typeof d === 'object'))
+    .map((d, idx) => ({
+      speaker: safeStr(d.speaker, idx % 2 === 0 ? 'Moderatorin' : 'Studiogast'),
+      text: safeStr(d.text),
+    }))
+    .filter((d) => d.text.length > 1);
 
   const rawH2Statements = Array.isArray(rawHoerT2.statements) ? rawHoerT2.statements : [];
-  const h2Statements = Array.from({ length: 10 }, (_, idx) => {
-    const entry = (rawH2Statements[idx] && typeof rawH2Statements[idx] === 'object'
-      ? rawH2Statements[idx]
-      : {}) as Record<string, unknown>;
-    return {
-      number: 46 + idx,
-      statement: safeStr(entry.statement, `Aussage ${46 + idx} zum Radio-Interview.`),
-      isTrue: safeBool(entry.isTrue, idx % 2 === 0),
-    };
-  });
+  const h2Statements = rawH2Statements
+    .slice(0, 10)
+    .map((rawEntry, idx) => {
+      const entry = (rawEntry && typeof rawEntry === 'object'
+        ? rawEntry
+        : {}) as Record<string, unknown>;
+      return {
+        number: typeof entry.number === 'number' && entry.number >= 1 ? entry.number : 46 + idx,
+        statement: safeStr(entry.statement),
+        isTrue: safeBool(entry.isTrue, idx % 2 === 0),
+      };
+    })
+    .filter((st) => st.statement.length > 0);
 
   const rawH3Items = Array.isArray(rawHoerT3.items) ? rawHoerT3.items : [];
-  const h3Items = Array.from({ length: 5 }, (_, idx) => {
-    const entry = (rawH3Items[idx] && typeof rawH3Items[idx] === 'object'
-      ? rawH3Items[idx]
-      : {}) as Record<string, unknown>;
-    return {
-      number: 56 + idx,
-      label: safeStr(entry.label ?? entry.locationLabel, `Durchsage ${idx + 1}`),
-      transcript: safeStr(entry.transcript, `Durchsage ${idx + 1} im Alltag (${topic}).`),
-      statement: safeStr(entry.statement, `Aussage ${56 + idx} zur Durchsage.`),
-      isTrue: safeBool(entry.isTrue, idx % 2 === 1),
-    };
-  });
+  const h3Items = rawH3Items
+    .slice(0, 5)
+    .map((rawEntry, idx) => {
+      const entry = (rawEntry && typeof rawEntry === 'object'
+        ? rawEntry
+        : {}) as Record<string, unknown>;
+      return {
+        number: typeof entry.number === 'number' && entry.number >= 1 ? entry.number : 56 + idx,
+        label: safeStr(entry.label ?? entry.locationLabel, `Ansage ${idx + 1}`),
+        transcript: safeStr(entry.transcript),
+        statement: safeStr(entry.statement),
+        isTrue: safeBool(entry.isTrue, idx % 2 === 1),
+      };
+    })
+    .filter((item) => item.transcript.length > 0 && item.statement.length > 0);
 
   // 4. Schreiben
   const rawSchreiben = (raw.schreiben && typeof raw.schreiben === 'object'
@@ -533,63 +573,39 @@ export function sanitizeDozentenExamPaper(
     ? rawModelAnswer.paragraphs
         .filter((p): p is string => typeof p === 'string' && p.trim().length > 0)
         .map((p) => p.trim())
-    : [safeStr(rawModelAnswer.body, `Mustertext zum Thema ${topic} auf Niveau ${level}.`)];
+    : typeof rawModelAnswer.body === 'string' && rawModelAnswer.body.trim()
+      ? rawModelAnswer.body
+          .split(/\n+/)
+          .map((p) => p.trim())
+          .filter(Boolean)
+      : [];
 
   const fullModelText = [
-    safeStr(rawModelAnswer.salutation, 'Sehr geehrte Damen und Herren,'),
+    safeStr(rawModelAnswer.salutation),
     ...modelParagraphs,
-    safeStr(rawModelAnswer.closing, 'Mit freundlichen Grüßen'),
-  ].join(' ');
+    safeStr(rawModelAnswer.closing),
+  ]
+    .filter(Boolean)
+    .join(' ');
   const computedWords = fullModelText.split(/\s+/).filter(Boolean).length;
 
-  const rawContentPoints = Array.isArray(rawSchreiben.contentPoints)
+  const contentPoints = Array.isArray(rawSchreiben.contentPoints)
     ? rawSchreiben.contentPoints
         .filter((p): p is string => typeof p === 'string' && p.trim().length > 0)
         .map((p) => p.trim())
+        .slice(0, 5)
     : [];
-  const contentPoints =
-    rawContentPoints.length >= 4
-      ? rawContentPoints.slice(0, 5)
-      : [
-          ...rawContentPoints,
-          ...[
-            'Grund Ihres Schreibens klar benennen',
-            'Ihre persönliche Erfahrung bzw. Situation schildern',
-            'Konkrete Fragen oder Vorschläge formulieren',
-            'Um eine Rückmeldung / Lösung bitten',
-          ].slice(rawContentPoints.length),
-        ];
 
   const rawRubric = Array.isArray(rawSchreiben.gradingCriteria)
     ? rawSchreiben.gradingCriteria
         .filter((r): r is Record<string, unknown> => Boolean(r && typeof r === 'object'))
         .map((r) => ({
-          criterion: safeStr(r.criterion, 'Kriterium'),
+          criterion: safeStr(r.criterion),
           maxPoints: typeof r.maxPoints === 'number' && r.maxPoints > 0 ? r.maxPoints : 10,
-          description: safeStr(r.description, 'Prüfungsgerechte Erfüllung'),
+          description: safeStr(r.description),
         }))
-    : [
-        {
-          criterion: 'Aufgabenbewältigung & Inhaltspunkte',
-          maxPoints: Math.round(spec.writingPoints * 0.35),
-          description: 'Alle 4 Leitpunkte vollständig, logisch und adressatengerecht bearbeitet.',
-        },
-        {
-          criterion: 'Kommunikative Gestaltung & Textaufbau',
-          maxPoints: Math.round(spec.writingPoints * 0.25),
-          description: 'Passende Anrede, klare Absatzgliederung, Konnektoren und Schlussformel.',
-        },
-        {
-          criterion: 'Formale Richtigkeit (Grammatik & Orthografie)',
-          maxPoints: Math.round(spec.writingPoints * 0.25),
-          description: `Niveauentsprechende Satzstrukturen (${level}), Verbstellung und Rechtschreibung.`,
-        },
-        {
-          criterion: 'Wortschatz & Ausdruck',
-          maxPoints: Math.max(5, spec.writingPoints - Math.round(spec.writingPoints * 0.85)),
-          description: 'Differenzierter, themenpassender Wortschatz ohne störende Wiederholungen.',
-        },
-      ];
+        .filter((r) => r.criterion.length > 0)
+    : [];
 
   // 5. Sprechen
   const rawSprechen = (raw.sprechen && typeof raw.sprechen === 'object'
@@ -606,37 +622,26 @@ export function sanitizeDozentenExamPaper(
     : {}) as Record<string, unknown>;
 
   const sanitizeSpeakingDialogue = (
-    input: unknown,
-    fallbackA: string,
-    fallbackB: string
+    input: unknown
   ): Array<{ speaker: 'Kandidat A' | 'Kandidat B'; text: string }> => {
-    if (Array.isArray(input) && input.length > 0) {
-      const cleaned = input
-        .filter((d): d is Record<string, unknown> => Boolean(d && typeof d === 'object'))
-        .map((d, idx) => {
-          const spRaw = safeStr(d.speaker, idx % 2 === 0 ? 'Kandidat A' : 'Kandidat B');
-          const speaker: 'Kandidat A' | 'Kandidat B' = /b\b/i.test(spRaw)
-            ? 'Kandidat B'
-            : 'Kandidat A';
-          return { speaker, text: safeStr(d.text, '...') };
-        })
-        .filter((d) => d.text.length > 1);
-      if (cleaned.length > 0) return cleaned;
-    }
-    return [
-      { speaker: 'Kandidat A', text: fallbackA },
-      { speaker: 'Kandidat B', text: fallbackB },
-    ];
+    if (!Array.isArray(input)) return [];
+    return input
+      .filter((d): d is Record<string, unknown> => Boolean(d && typeof d === 'object'))
+      .map((d, idx) => {
+        const spRaw = safeStr(d.speaker, idx % 2 === 0 ? 'Kandidat A' : 'Kandidat B');
+        const speaker: 'Kandidat A' | 'Kandidat B' = /b\b/i.test(spRaw)
+          ? 'Kandidat B'
+          : 'Kandidat A';
+        return { speaker, text: safeStr(d.text) };
+      })
+      .filter((d) => d.text.length > 1);
   };
 
-  const sanitizeStringList = (input: unknown, fallback: string[]): string[] => {
-    if (Array.isArray(input)) {
-      const cleaned = input
-        .filter((x): x is string => typeof x === 'string' && x.trim().length > 0)
-        .map((x) => x.trim());
-      if (cleaned.length > 0) return cleaned;
-    }
-    return fallback;
+  const sanitizeStringList = (input: unknown): string[] => {
+    if (!Array.isArray(input)) return [];
+    return input
+      .filter((x): x is string => typeof x === 'string' && x.trim().length > 0)
+      .map((x) => x.trim());
   };
 
   const readingPartPoints = Math.round(spec.readingPoints / 3);
@@ -675,7 +680,7 @@ export function sanitizeDozentenExamPaper(
           'Lesen Sie den folgenden Artikel und lösen Sie die Aufgaben 6 bis 10. Entscheiden Sie, welche Lösung (a, b oder c) richtig ist.'
         ),
         points: readingPartPoints,
-        articleTitle: safeStr(rawReadT2.articleTitle, `Aktueller Bericht: ${topic}`),
+        articleTitle: safeStr(rawReadT2.articleTitle),
         articleSubtitle: safeStr(rawReadT2.articleSubtitle) || undefined,
         articleSource: safeStr(rawReadT2.articleSource, 'GoGermany Prüfungs-Redaktion'),
         articleParagraphs: rawArticleParagraphs,
@@ -703,11 +708,8 @@ export function sanitizeDozentenExamPaper(
           'Lesen Sie den folgenden Brief / die E-Mail und entscheiden Sie, welches Wort (a, b oder c) in die jeweilige Lücke (21–30) passt.'
         ),
         points: sprachPartPoints,
-        textTitle: safeStr(rawSprachT1.textTitle, `Nachricht zum Thema ${topic}`),
-        textWithGaps: safeStr(
-          rawSprachT1.textWithGaps,
-          'Liebe Kolleginnen und Kollegen, [21] ... [22] ... [23] ... [24] ... [25] ... [26] ... [27] ... [28] ... [29] ... [30] ...'
-        ),
+        textTitle: safeStr(rawSprachT1.textTitle),
+        textWithGaps: safeStr(rawSprachT1.textWithGaps),
         items: s1Items,
       },
       teil2: {
@@ -717,11 +719,8 @@ export function sanitizeDozentenExamPaper(
           'Lesen Sie den folgenden Text und entscheiden Sie, welches Wort aus dem Wortkasten (a–o) in die jeweilige Lücke (31–40) passt. Jedes Wort kann nur einmal verwendet werden. Fünf Wörter bleiben übrig.'
         ),
         points: spec.sprachbausteinePoints - sprachPartPoints,
-        textTitle: safeStr(rawSprachT2.textTitle, `Kurzbericht: ${topic}`),
-        textWithGaps: safeStr(
-          rawSprachT2.textWithGaps,
-          'Aktuelle Entwicklungen [31] ... [32] ... [33] ... [34] ... [35] ... [36] ... [37] ... [38] ... [39] ... [40] ...'
-        ),
+        textTitle: safeStr(rawSprachT2.textTitle),
+        textWithGaps: safeStr(rawSprachT2.textWithGaps),
         wordBank,
         items: s2Items,
       },
@@ -745,11 +744,8 @@ export function sanitizeDozentenExamPaper(
           'Sie hören ein Radio-Interview zum Thema. Entscheiden Sie beim Hören, ob die Aussagen 46 bis 55 richtig (R) oder falsch (F) sind. Sie hören das Gespräch zweimal.'
         ),
         points: listenPart2Points,
-        interviewTitle: safeStr(rawHoerT2.interviewTitle, `Radio-Gespräch: ${topic}`),
-        contextNote: safeStr(
-          rawHoerT2.contextNote,
-          'Gespräch im Studio mit zwei Sprechern.'
-        ),
+        interviewTitle: safeStr(rawHoerT2.interviewTitle),
+        contextNote: safeStr(rawHoerT2.contextNote),
         dialogue: h2Dialogue,
         statements: h2Statements,
       },
@@ -771,25 +767,19 @@ export function sanitizeDozentenExamPaper(
         typeof rawSchreiben.minWords === 'number' && rawSchreiben.minWords >= 30
           ? rawSchreiben.minWords
           : spec.writingMinWords,
-      taskType: safeStr(rawSchreiben.taskType, 'Formelle / Halbformelle E-Mail'),
-      situation: safeStr(
-        rawSchreiben.situation,
-        `Sie beschäftigen sich im Alltag mit dem Thema „${topic}“ und schreiben dazu eine prüfungsgerechte E-Mail.`
-      ),
-      promptText: safeStr(
-        rawSchreiben.promptText,
-        `Reagieren Sie auf die Situation zum Thema „${topic}“ und gehen Sie auf alle vier Inhaltspunkte ein.`
-      ),
+      taskType: safeStr(rawSchreiben.taskType),
+      situation: safeStr(rawSchreiben.situation),
+      promptText: safeStr(rawSchreiben.promptText),
       contentPoints,
       writingInstruction: safeStr(
         rawSchreiben.writingInstruction,
         `Schreiben Sie mindestens ${spec.writingMinWords} Wörter. Vergessen Sie nicht eine passende Anrede, eine klare Gliederung und eine angemessene Schlussformel.`
       ),
       modelAnswer: {
-        subject: safeStr(rawModelAnswer.subject, `Betreff: ${topic}`),
-        salutation: safeStr(rawModelAnswer.salutation, 'Sehr geehrte Damen und Herren,'),
+        subject: safeStr(rawModelAnswer.subject),
+        salutation: safeStr(rawModelAnswer.salutation),
         paragraphs: modelParagraphs,
-        closing: safeStr(rawModelAnswer.closing, 'Mit freundlichen Grüßen\nNadia Mansouri'),
+        closing: safeStr(rawModelAnswer.closing),
         wordCount:
           typeof rawModelAnswer.wordCount === 'number' && rawModelAnswer.wordCount > 20
             ? rawModelAnswer.wordCount
@@ -811,26 +801,12 @@ export function sanitizeDozentenExamPaper(
           rawSp1.instruction,
           'Stellen Sie Ihr Thema kurz vor (ca. 1,5–2 Minuten) und beantworten Sie anschließend Rückfragen Ihres Gesprächspartners.'
         ),
-        topicCardA: safeStr(rawSp1.topicCardA, `Kandidat A: Persönliche Erfahrungen mit „${topic}“`),
-        topicCardB: safeStr(rawSp1.topicCardB, `Kandidat B: Bedeutung von „${topic}“ im Alltag`),
-        guidingQuestions: sanitizeStringList(rawSp1.guidingQuestions, [
-          'Welche persönlichen Erfahrungen haben Sie damit gemacht?',
-          'Welche Vor- und Nachteile sehen Sie?',
-          'Wie ist die Situation in Ihrem Heimatland im Vergleich zu Deutschland?',
-        ]),
-        samplePresentationA: safeStr(
-          rawSp1.samplePresentationA,
-          `Ich möchte heute kurz über meine Erfahrungen zum Thema ${topic} sprechen.`
-        ),
-        samplePresentationB: safeStr(
-          rawSp1.samplePresentationB,
-          `Meiner Meinung nach spielt ${topic} heute eine immer größere Rolle.`
-        ),
-        redemittel: sanitizeStringList(rawSp1.redemittel, [
-          'Ich möchte heute über folgendes Thema sprechen: ...',
-          'Aus eigener Erfahrung kann ich sagen, dass ...',
-          'Zusammenfassend lässt sich feststellen, dass ...',
-        ]),
+        topicCardA: safeStr(rawSp1.topicCardA),
+        topicCardB: safeStr(rawSp1.topicCardB),
+        guidingQuestions: sanitizeStringList(rawSp1.guidingQuestions),
+        samplePresentationA: safeStr(rawSp1.samplePresentationA),
+        samplePresentationB: safeStr(rawSp1.samplePresentationB),
+        redemittel: sanitizeStringList(rawSp1.redemittel),
       },
       teil2: {
         title: safeStr(rawSp2.title, 'Teil 2: Diskussion über ein kontroverses Thema'),
@@ -838,26 +814,12 @@ export function sanitizeDozentenExamPaper(
           rawSp2.instruction,
           'Lesen Sie zuerst das kurze Zitat. Tauschen Sie anschließend Ihre Meinungen aus, begründen Sie Ihren Standpunkt und gehen Sie auf die Argumente Ihres Partners ein.'
         ),
-        thesisTitle: safeStr(rawSp2.thesisTitle, `Streitfrage: ${topic}`),
-        impulseQuote: safeStr(
-          rawSp2.impulseQuote,
-          `„Beim Thema ${topic} müssen wir endlich umdenken – sonst tragen zukünftige Generationen die Folgen.“`
-        ),
-        impulseSource: safeStr(rawSp2.impulseSource, 'Aus einer aktuellen Zeitungsdebatte'),
-        guidingQuestions: sanitizeStringList(rawSp2.guidingQuestions, [
-          'Stimmen Sie dieser Aussage zu oder nicht? Begründen Sie.',
-          'Welche konkreten Beispiele sprechen dafür oder dagegen?',
-        ]),
-        sampleDialogue: sanitizeSpeakingDialogue(
-          rawSp2.sampleDialogue,
-          `Ich finde das Zitat sehr treffend, weil ${topic} unseren Alltag stark prägt.`,
-          'Da stimme ich dir teilweise zu, allerdings sollte man auch die praktischen Grenzen bedenken.'
-        ),
-        redemittel: sanitizeStringList(rawSp2.redemittel, [
-          'Ich vertrete den Standpunkt, dass ...',
-          'Einerseits ..., andererseits muss man berücksichtigen, dass ...',
-          'Da hast du recht, aber ich sehe das etwas anders, weil ...',
-        ]),
+        thesisTitle: safeStr(rawSp2.thesisTitle),
+        impulseQuote: safeStr(rawSp2.impulseQuote),
+        impulseSource: safeStr(rawSp2.impulseSource),
+        guidingQuestions: sanitizeStringList(rawSp2.guidingQuestions),
+        sampleDialogue: sanitizeSpeakingDialogue(rawSp2.sampleDialogue),
+        redemittel: sanitizeStringList(rawSp2.redemittel),
       },
       teil3: {
         title: safeStr(rawSp3.title, 'Teil 3: Gemeinsam etwas planen'),
@@ -865,27 +827,10 @@ export function sanitizeDozentenExamPaper(
           rawSp3.instruction,
           'Sie möchten gemeinsam ein Projekt oder eine Veranstaltung organisieren. Besprechen Sie alle Planungspunkte, machen Sie Vorschläge und einigen Sie sich auf einen konkreten Plan.'
         ),
-        scenario: safeStr(
-          rawSp3.scenario,
-          `Planen Sie gemeinsam einen Aktionstag / Workshop zum Thema „${topic}“ für Ihre Sprachschule.`
-        ),
-        planningPoints: sanitizeStringList(rawSp3.planningPoints, [
-          'Termin, Uhrzeit und passender Ort',
-          'Programm und Ablauf der Veranstaltung',
-          'Werbung und Einladung der Teilnehmenden',
-          'Budget, Materialien und Verpflegung',
-          'Aufgabenverteilung zwischen beiden Organisatoren',
-        ]),
-        sampleDialogue: sanitizeSpeakingDialogue(
-          rawSp3.sampleDialogue,
-          'Wollen wir zuerst überlegen, wann und wo die Veranstaltung stattfinden soll?',
-          'Gute Idee! Wie wäre es mit nächsten Samstagvormittag im Gemeindezentrum?'
-        ),
-        redemittel: sanitizeStringList(rawSp3.redemittel, [
-          'Wie wäre es, wenn wir ...?',
-          'Ich schlage vor, dass wir ...',
-          'Damit bin ich einverstanden. Wer übernimmt dann ...?',
-        ]),
+        scenario: safeStr(rawSp3.scenario),
+        planningPoints: sanitizeStringList(rawSp3.planningPoints),
+        sampleDialogue: sanitizeSpeakingDialogue(rawSp3.sampleDialogue),
+        redemittel: sanitizeStringList(rawSp3.redemittel),
       },
     },
     notice: safeStr(raw.notice) || undefined,
@@ -1896,44 +1841,252 @@ export function formatExamDiagnosticError(info: {
   return `${stepPrefix}: Verbindung zum GoGermany-KI-Dienst kurzzeitig unterbrochen (nach ${info.retriesAttempted ?? 2} automatischen Wiederholungen). Bitte versuche es in wenigen Sekunden erneut.`;
 }
 
-/**
- * Deterministic local fallback chunk matching the exact resilience pattern of
- * Bewerbungs-Studio (DIN-5008 fallback) and Grammatik-Generator (local A4 fallback)
- * when the app runs without a reachable Node.js API server.
- */
-export function buildDeterministicExamChunkFallback(
-  req: {
-    institute: ExamInstitute;
-    level: DozentenLevel;
-    title: string;
-  },
-  part: ExamGenerationChunkPart
-): Record<string, unknown> {
-  const institute = normalizeExamInstitute(req.institute);
-  const level = normalizeDozentenLevel(req.level);
-  const topic = (req.title || '').trim() || 'Alltag & Beruf';
-  const paper = sanitizeDozentenExamPaper({}, { institute, level, topic });
+const PLACEHOLDER_EXAM_PATTERN =
+  /^(?:Überschrift\s+[A-J]\b|Meldung\s+\d+\s+zum\s+Themenbereich|Kurzmeldung\s+\d+\s+zum\s+Thema|Durchsage\s+\d+\s+im\s+Alltag|Anzeige\s+[A-L]\b|Kurzinformation\s+zu\b|Situation\s+\d+\s+im\s+Themenfeld|Aussage\s+\d+\s+zu[rm]\b|Aussage\s+[a-c]$|Option\s+[a-c]$|Begriff\s+[A-O]$|Wort\s+[A-O]$|Text\s+0?\d+$|Absatz\s+\d+\.{0,3}$|Punkt\s+\d+$|Mustertext\s+zum\s+Thema|Fachartikel\s+zum\s+Thema|\.{3}$)/i;
 
-  if (part === 1) {
-    return {
-      title: paper.title,
-      leseverstehen: paper.leseverstehen,
-    };
-  }
-  if (part === 2) {
-    return {
-      sprachbausteine: paper.sprachbausteine,
-      hoerverstehen: paper.hoerverstehen,
-    };
-  }
-  return {
-    schreiben: paper.schreiben,
-    sprechen: paper.sprechen,
-  };
+/**
+ * Detects generic placeholder stubs (e.g. "Überschrift A zum Thema...", "Meldung 1 zum Themenbereich...")
+ * so they are strictly rejected and never rendered to teachers or students.
+ */
+export function isPlaceholderExamText(text: unknown): boolean {
+  if (typeof text !== 'string') return true;
+  const cleaned = text.trim();
+  if (cleaned.length < 2) return true;
+  if (PLACEHOLDER_EXAM_PATTERN.test(cleaned)) return true;
+  if (/zum\s+Themenbereich\b/i.test(cleaned)) return true;
+  if (/^Überschrift\s+[A-J]\s+zum\s+Thema\b/i.test(cleaned)) return true;
+  if (/\[21\]\s*\.{3}\s*\[22\]|\[31\]\s*\.{3}\s*\[32\]/.test(cleaned)) return true;
+  return false;
+}
+
+function countWords(text: string): number {
+  return text.trim().split(/\s+/).filter(Boolean).length;
 }
 
 /**
- * SCHRITT 1/3 Prompt: Nur Teil 1 (Leseverstehen: Global, Detail, Selektiv)
+ * Strictly validates that a Gemini exam chunk contains genuine, fully written German exam content
+ * and ZERO generic placeholders.
+ */
+export function validateExamChunkRealContent(
+  part: ExamGenerationChunkPart,
+  obj: Record<string, unknown>,
+  level: DozentenLevel = 'B1'
+): { valid: boolean; reason?: string } {
+  const isBeginner = level === 'A1' || level === 'A2';
+
+  if (part === 1) {
+    const lv = obj.leseverstehen as Record<string, unknown> | undefined;
+    if (!lv || typeof lv !== 'object') {
+      return { valid: false, reason: 'Leseverstehen fehlt in der KI-Antwort.' };
+    }
+    const t1 = lv.teil1 as Record<string, unknown> | undefined;
+    const t2 = lv.teil2 as Record<string, unknown> | undefined;
+    const t3 = lv.teil3 as Record<string, unknown> | undefined;
+    const headlines = Array.isArray(t1?.headlines) ? t1.headlines : [];
+    const texts = Array.isArray(t1?.texts) ? t1.texts : [];
+    const paragraphs = Array.isArray(t2?.articleParagraphs) ? t2.articleParagraphs : [];
+    const questions = Array.isArray(t2?.questions) ? t2.questions : [];
+    const ads = Array.isArray(t3?.ads) ? t3.ads : [];
+    const situations = Array.isArray(t3?.situations) ? t3.situations : [];
+
+    const validHeadlines = headlines.filter((h) => {
+      const txt =
+        typeof h === 'string'
+          ? h
+          : h && typeof h === 'object'
+            ? (h as Record<string, unknown>).text
+            : '';
+      return !isPlaceholderExamText(txt) && String(txt).trim().length >= 8;
+    });
+    if (validHeadlines.length < 8) {
+      return { valid: false, reason: 'Leseverstehen Teil 1 enthält zu wenige echte Überschriften.' };
+    }
+
+    const validTexts = texts.filter((t) => {
+      const txt =
+        t && typeof t === 'object' ? String((t as Record<string, unknown>).text ?? '') : '';
+      return !isPlaceholderExamText(txt) && countWords(txt) >= (isBeginner ? 20 : 30);
+    });
+    if (validTexts.length < 5) {
+      return { valid: false, reason: 'Leseverstehen Teil 1 enthält unvollständige oder Platzhalter-Texte.' };
+    }
+
+    const articleText = paragraphs
+      .filter((p): p is string => typeof p === 'string' && !isPlaceholderExamText(p))
+      .join(' ');
+    if (countWords(articleText) < (isBeginner ? 120 : 200)) {
+      return { valid: false, reason: 'Leseverstehen Teil 2 Artikel ist zu kurz oder unvollständig.' };
+    }
+
+    const validQuestions = questions.filter((q) => {
+      if (!q || typeof q !== 'object') return false;
+      const rec = q as Record<string, unknown>;
+      const opts = rec.options as Record<string, unknown> | undefined;
+      return (
+        !isPlaceholderExamText(rec.question) &&
+        !isPlaceholderExamText(opts?.a) &&
+        !isPlaceholderExamText(opts?.b) &&
+        !isPlaceholderExamText(opts?.c)
+      );
+    });
+    if (validQuestions.length < 5) {
+      return { valid: false, reason: 'Leseverstehen Teil 2 Multiple-Choice-Fragen sind unvollständig.' };
+    }
+
+    const validAds = ads.filter((a) => {
+      if (!a || typeof a !== 'object') return false;
+      const rec = a as Record<string, unknown>;
+      return (
+        !isPlaceholderExamText(rec.title) &&
+        !isPlaceholderExamText(rec.text) &&
+        countWords(String(rec.text ?? '')) >= 8
+      );
+    });
+    if (validAds.length < 10) {
+      return { valid: false, reason: 'Leseverstehen Teil 3 Kleinanzeigen sind unvollständig.' };
+    }
+
+    const validSituations = situations.filter((s) => {
+      if (!s || typeof s !== 'object') return false;
+      const txt = String((s as Record<string, unknown>).text ?? '');
+      return !isPlaceholderExamText(txt) && countWords(txt) >= 6;
+    });
+    if (validSituations.length < 8) {
+      return { valid: false, reason: 'Leseverstehen Teil 3 Alltagssituationen sind unvollständig.' };
+    }
+
+    return { valid: true };
+  }
+
+  if (part === 2) {
+    const sb = obj.sprachbausteine as Record<string, unknown> | undefined;
+    const hv = obj.hoerverstehen as Record<string, unknown> | undefined;
+    if (!sb || typeof sb !== 'object' || !hv || typeof hv !== 'object') {
+      return { valid: false, reason: 'Sprachbausteine oder Hörverstehen fehlen in der KI-Antwort.' };
+    }
+
+    const sb1 = sb.teil1 as Record<string, unknown> | undefined;
+    const sb2 = sb.teil2 as Record<string, unknown> | undefined;
+    const sb1Text = String(sb1?.textWithGaps ?? '');
+    const sb2Text = String(sb2?.textWithGaps ?? '');
+    const sb1Items = Array.isArray(sb1?.items) ? sb1.items : [];
+    const sb2Words = Array.isArray(sb2?.wordBank) ? sb2.wordBank : [];
+    const sb2Items = Array.isArray(sb2?.items) ? sb2.items : [];
+
+    if (
+      isPlaceholderExamText(sb1Text) ||
+      countWords(sb1Text) < (isBeginner ? 45 : 70) ||
+      sb1Items.length < 8
+    ) {
+      return { valid: false, reason: 'Sprachbausteine Teil 1 Text oder Lückenoptionen sind unvollständig.' };
+    }
+    if (
+      isPlaceholderExamText(sb2Text) ||
+      countWords(sb2Text) < (isBeginner ? 45 : 70) ||
+      sb2Words.length < 12 ||
+      sb2Items.length < 8
+    ) {
+      return { valid: false, reason: 'Sprachbausteine Teil 2 Text oder Wortkasten ist unvollständig.' };
+    }
+
+    const hv1 = hv.teil1 as Record<string, unknown> | undefined;
+    const hv2 = hv.teil2 as Record<string, unknown> | undefined;
+    const hv3 = hv.teil3 as Record<string, unknown> | undefined;
+    const hv1Items = Array.isArray(hv1?.items) ? hv1.items : [];
+    const hv2Dialogue = Array.isArray(hv2?.dialogue) ? hv2.dialogue : [];
+    const hv2Statements = Array.isArray(hv2?.statements) ? hv2.statements : [];
+    const hv3Items = Array.isArray(hv3?.items) ? hv3.items : [];
+
+    const validHv1 = hv1Items.filter((it) => {
+      if (!it || typeof it !== 'object') return false;
+      const rec = it as Record<string, unknown>;
+      return (
+        !isPlaceholderExamText(rec.transcript) &&
+        !isPlaceholderExamText(rec.statement) &&
+        countWords(String(rec.transcript ?? '')) >= 20
+      );
+    });
+    if (validHv1.length < 5) {
+      return { valid: false, reason: 'Hörverstehen Teil 1 Transkripte sind unvollständig.' };
+    }
+
+    const dialogueText = hv2Dialogue
+      .filter((d): d is Record<string, unknown> => Boolean(d && typeof d === 'object'))
+      .map((d) => String(d.text ?? ''))
+      .filter((t) => !isPlaceholderExamText(t))
+      .join(' ');
+    if (hv2Dialogue.length < 6 || countWords(dialogueText) < (isBeginner ? 120 : 180)) {
+      return { valid: false, reason: 'Hörverstehen Teil 2 Radio-Interview ist zu kurz oder unvollständig.' };
+    }
+    const validHv2Statements = hv2Statements.filter((s) => {
+      if (!s || typeof s !== 'object') return false;
+      return !isPlaceholderExamText((s as Record<string, unknown>).statement);
+    });
+    if (validHv2Statements.length < 8) {
+      return { valid: false, reason: 'Hörverstehen Teil 2 Richtig/Falsch-Aussagen sind unvollständig.' };
+    }
+
+    const validHv3 = hv3Items.filter((it) => {
+      if (!it || typeof it !== 'object') return false;
+      const rec = it as Record<string, unknown>;
+      return (
+        !isPlaceholderExamText(rec.transcript) &&
+        !isPlaceholderExamText(rec.statement) &&
+        countWords(String(rec.transcript ?? '')) >= 20
+      );
+    });
+    if (validHv3.length < 5) {
+      return { valid: false, reason: 'Hörverstehen Teil 3 Durchsagen-Transkripte sind unvollständig.' };
+    }
+
+    return { valid: true };
+  }
+
+  // Part 3: Schreiben & Sprechen
+  const sch = obj.schreiben as Record<string, unknown> | undefined;
+  const spr = obj.sprechen as Record<string, unknown> | undefined;
+  if (!sch || typeof sch !== 'object' || !spr || typeof spr !== 'object') {
+    return { valid: false, reason: 'Schreiben oder Sprechen fehlen in der KI-Antwort.' };
+  }
+
+  const contentPoints = Array.isArray(sch.contentPoints)
+    ? sch.contentPoints.filter((p) => typeof p === 'string' && !isPlaceholderExamText(p))
+    : [];
+  const modelAnswer = sch.modelAnswer as Record<string, unknown> | undefined;
+  const modelParagraphs = Array.isArray(modelAnswer?.paragraphs)
+    ? modelAnswer.paragraphs.filter((p): p is string => typeof p === 'string' && !isPlaceholderExamText(p))
+    : [];
+  const modelWords = countWords(modelParagraphs.join(' '));
+  if (
+    isPlaceholderExamText(sch.situation) ||
+    contentPoints.length < 4 ||
+    modelWords < (isBeginner ? 45 : 85)
+  ) {
+    return { valid: false, reason: 'Schriftlicher Ausdruck oder Musterlösung ist unvollständig.' };
+  }
+
+  const sp1 = spr.teil1 as Record<string, unknown> | undefined;
+  const sp2 = spr.teil2 as Record<string, unknown> | undefined;
+  const sp3 = spr.teil3 as Record<string, unknown> | undefined;
+  const sp2Dialogue = Array.isArray(sp2?.sampleDialogue) ? sp2.sampleDialogue : [];
+  const sp3Dialogue = Array.isArray(sp3?.sampleDialogue) ? sp3.sampleDialogue : [];
+
+  if (
+    isPlaceholderExamText(sp1?.topicCardA) ||
+    isPlaceholderExamText(sp1?.samplePresentationA) ||
+    isPlaceholderExamText(sp2?.impulseQuote) ||
+    sp2Dialogue.length < 4 ||
+    isPlaceholderExamText(sp3?.scenario) ||
+    sp3Dialogue.length < 4
+  ) {
+    return { valid: false, reason: 'Mündliche Prüfung oder Musterdialoge sind unvollständig.' };
+  }
+
+  return { valid: true };
+}
+
+/**
+ * SCHRITT 1/3 Prompt: Nur Teil 1 (Leseverstehen: Global, Detail, Selektiv) — strikt ohne Platzhalter
  */
 export function buildExamStep1ReadingPrompt(
   institute: ExamInstitute,
@@ -1941,20 +2094,29 @@ export function buildExamStep1ReadingPrompt(
   topic: string,
   spec: ExamOfficialSpec
 ): string {
-  return `Du bist ein offizieller DaF-Prüfungsautor (${institute}) für das Dozent-Studio von GoGermany (gogermany.eu).
-Erstelle OHNE EINLEITUNG ausschließlich Teil 1 (LESEVERSTEHEN) eines prüfungsechten Modelltests im exakten Format von ${spec.examFullName}.
+  const minArticleWords = level === 'A1' || level === 'A2' ? '200–300' : '320–450';
+  return `Du bist ein erfahrener DaF-Prüfungsautor (${institute}) für das Dozent-Studio von GoGermany (gogermany.eu).
+Erstelle OHNE EINLEITUNG ausschließlich Teil 1 (LESEVERSTEHEN) eines prüfungsechten, vollständig ausformulierten Modelltests im Originalformat von ${spec.examFullName}.
 
 PRÜFUNGSINSTITUT: ${institute}
 NIVEAU: ${level} (${spec.examFullName})
 THEMA / TITEL: ${topic}
 
-STRENGE ANFORDERUNGEN:
+ABSOLUTES PLATZHALTER-VERBOT:
+- Verwende NIEMALS Platzhalter wie "Überschrift A", "Meldung 1", "Text 01", "Anzeige A", "Situation 11", "Absatz 1..." oder "...".
+- Jede einzelne Überschrift, jeder Sachtext, jeder Absatz des Artikels, jede Anzeige und jede Alltagssituation muss vollständig, konkret und authentisch auf natürlichem Deutsch (GER-Niveau ${level}) ausformuliert sein.
+
+STRENGE INHALTSANFORDERUNGEN:
 1. Antworte AUSSCHLIESSLICH mit gültigem JSON ohne Markdown-Codeblöcke und ohne Einleitung.
-2. Sprachniveau exakt passend zu GER ${level} (authentisches, natürliches Deutsch).
-3. LESEVERSTEHEN:
-   - teil1 (Globalverstehen, Aufgaben 01–05): EXAKT 10 Überschriften (keys "a" bis "j", 5 passend + 5 plausible Ablenker) und EXAKT 5 kurze Sachtexte/Meldungen (number 1–5, je ca. 55–80 Wörter) mit eindeutigem "correctHeadline" ("a"–"j", keine Doppelbelegung).
-   - teil2 (Detailverstehen, Aufgaben 06–10): Ein realistischer Zeitungs-/Magazinartikel in 4 Absätzen (${spec.articleWordRange}, authentisch für Niveau ${level}) + EXAKT 5 präzise Multiple-Choice-Fragen (number 6–10) mit Optionen a, b, c und eindeutigem "correctKey" ("a"|"b"|"c").
-   - teil3 (Selektives Verstehen, Aufgaben 11–20): EXAKT 12 kurze realistische Anzeigen/Hinweise (keys "a" bis "l" mit "title" und prägnantem "text") + EXAKT 10 Situationen (number 11–20), davon passen 8 eindeutig zu je einer Anzeige ("a"–"l") und genau 2 Situationen haben "correctAd": "x" (keine passende Anzeige).
+2. teil1 (Globalverstehen, Aufgaben 01–05):
+   - EXAKT 10 echte, griffige deutsche Zeitungs-/Magazin-Überschriften (keys "a" bis "j", z. B. „Neues Schwimmbad öffnet im Stadtzentrum“, „Sportverein sucht ehrenamtliche Trainer“ – 5 passen eindeutig zu den 5 Texten, 5 sind realistische Ablenker zum Thema „${topic}“).
+   - EXAKT 5 vollständig ausformulierte kurze Zeitungs-/Infotexte (number 1 bis 5, JEWEILS 55–80 Wörter auf Niveau ${level}) mit eindeutigem "correctHeadline" ("a"–"j", jede gewählte Überschrift nur einmal).
+3. teil2 (Detailverstehen, Aufgaben 06–10):
+   - Ein vollständiger, zusammenhängender Magazin-/Zeitungsartikel zum Thema „${topic}“ in 4 gehaltvollen Absätzen (INSGESAMT mindestens ${minArticleWords} Wörter, mit realem Titel, Untertitel und Quelle).
+   - EXAKT 5 inhaltliche Multiple-Choice-Fragen (number 6 bis 10), die sich auf konkrete Details aus dem Artikel beziehen, mit drei ausformulierten Optionen a, b, c und eindeutigem "correctKey" ("a"|"b"|"c").
+4. teil3 (Selektives Verstehen, Aufgaben 11–20):
+   - EXAKT 12 echte deutsche Kleinanzeigen / Kursangebote / Hinweise (keys "a" bis "l") mit realistischem Titel und konkreten Angaben zu Ort/Stadtteil, Wochentagen/Uhrzeiten, Preisen (z. B. Euro-Betrag oder kostenlos) und Zielgruppe (jeweils 25–45 Wörter).
+   - EXAKT 10 konkrete Alltagssituationen von Personen mit Vornamen (number 11 bis 20, z. B. „Sara möchte am Wochenende mit ihren Kindern kostenlos Sport treiben.“), davon passen 8 eindeutig zu je einer Anzeige ("a"–"l") und genau 2 Situationen haben "correctAd": "x" (keine passende Anzeige).
 
 EXAKTES JSON-SCHEMA:
 {
@@ -1963,32 +2125,32 @@ EXAKTES JSON-SCHEMA:
     "teil1": {
       "title": "Leseverstehen Teil 1 – Globalverstehen",
       "instruction": "Lesen Sie zuerst die zehn Überschriften (a–j). Lesen Sie dann die fünf Texte (1–5) und entscheiden Sie, welche Überschrift am besten zu welchem Text passt.",
-      "headlines": [{"key": "a", "text": "..."}],
-      "texts": [{"number": 1, "text": "...", "correctHeadline": "c"}]
+      "headlines": [{"key": "a", "text": "<echte deutsche Überschrift>"}],
+      "texts": [{"number": 1, "text": "<vollständiger deutscher Sachtext mit 55–80 Wörtern>", "correctHeadline": "c"}]
     },
     "teil2": {
       "title": "Leseverstehen Teil 2 – Detailverstehen",
       "instruction": "Lesen Sie den Artikel und lösen Sie die Aufgaben 6 bis 10 (a, b oder c).",
-      "articleTitle": "...",
-      "articleSubtitle": "...",
-      "articleSource": "Magazin / Redaktion",
-      "articleParagraphs": ["Absatz 1...", "Absatz 2...", "Absatz 3...", "Absatz 4..."],
+      "articleTitle": "<echter Artikeltitel>",
+      "articleSubtitle": "<echter Untertitel>",
+      "articleSource": "<realistische Zeitschrift / Zeitung>",
+      "articleParagraphs": ["<vollständiger Absatz 1>", "<vollständiger Absatz 2>", "<vollständiger Absatz 3>", "<vollständiger Absatz 4>"],
       "questions": [
-        {"number": 6, "question": "...", "options": {"a": "...", "b": "...", "c": "..."}, "correctKey": "a"}
+        {"number": 6, "question": "<konkrete Detailfrage zum Artikel>", "options": {"a": "<Option A>", "b": "<Option B>", "c": "<Option C>"}, "correctKey": "a"}
       ]
     },
     "teil3": {
       "title": "Leseverstehen Teil 3 – Selektives Verstehen",
       "instruction": "Lesen Sie die zehn Situationen (11–20) und die zwölf Anzeigen (a–l). Welche Anzeige passt? Falls keine passt, wählen Sie x.",
-      "ads": [{"key": "a", "title": "...", "text": "..."}],
-      "situations": [{"number": 11, "text": "...", "correctAd": "a"}]
+      "ads": [{"key": "a", "title": "<echter Anzeigentitel>", "text": "<echter Anzeigentext mit Ort, Uhrzeit und Preis>"}],
+      "situations": [{"number": 11, "text": "<konkrete Person + Alltagssituation>", "correctAd": "a"}]
     }
   }
 }`;
 }
 
 /**
- * SCHRITT 2/3 Prompt: Teil 2 (Sprachbausteine / Wortschatz & Strukturen) + Teil 3 (Hörverstehen inkl. Transkript)
+ * SCHRITT 2/3 Prompt: Teil 2 (Sprachbausteine) + Teil 3 (Hörverstehen inkl. vollständiger Transkripte) — strikt ohne Platzhalter
  */
 export function buildExamStep2SprachbausteineListeningPrompt(
   institute: ExamInstitute,
@@ -1996,22 +2158,26 @@ export function buildExamStep2SprachbausteineListeningPrompt(
   topic: string,
   spec: ExamOfficialSpec
 ): string {
-  return `Du bist ein offizieller DaF-Prüfungsautor (${institute}) für das Dozent-Studio von GoGermany (gogermany.eu).
-Erstelle OHNE EINLEITUNG Teil 2 (${spec.sprachbausteineTitle.toUpperCase()}) und Teil 3 (HÖRVERSTEHEN inklusive vollständigem Transkript) eines prüfungsechten Modelltests für ${spec.examFullName}.
+  return `Du bist ein erfahrener DaF-Prüfungsautor (${institute}) für das Dozent-Studio von GoGermany (gogermany.eu).
+Erstelle OHNE EINLEITUNG Teil 2 (${spec.sprachbausteineTitle.toUpperCase()}) und Teil 3 (HÖRVERSTEHEN mit vollständigen, natürlich gesprochenen deutschen Transkripten) für ${spec.examFullName}.
 
 PRÜFUNGSINSTITUT: ${institute}
 NIVEAU: ${level}
 THEMA: ${topic}
 
-STRENGE ANFORDERUNGEN:
+ABSOLUTES PLATZHALTER-VERBOT:
+- Verwende NIEMALS Platzhalter wie "Meldung 1", "Kurzmeldung 1", "Durchsage 1", "Begriff A", "Option a" oder "...".
+- Schreibe alle Lückentexte, alle 5 Alltagsansagen, das gesamte Radio-Interview und alle 5 Durchsagen vollständig und authentisch auf Deutsch aus!
+
+STRENGE INHALTSANFORDERUNGEN:
 1. Antworte AUSSCHLIESSLICH mit gültigem JSON ohne Markdown-Codeblöcke.
-2. ${spec.sprachbausteineTitle.toUpperCase()}:
-   - teil1 (Grammatik im Kontext, Aufgaben 21–30): Zusammenhängender Brief / E-Mail mit EXAKT 10 nummerierten Lücken [21] bis [30] in "textWithGaps" + EXAKT 10 Einträge (number 21–30) mit Optionen a, b, c und "correctKey".
-   - teil2 (Wortschatz im Kontext, Aufgaben 31–40): Zusammenhängender Sachtext / Bericht mit EXAKT 10 nummerierten Lücken [31] bis [40] in "textWithGaps" + Wortkasten ("wordBank") mit EXAKT 15 alphabetisch sortierten Wörtern (keys "a" bis "o", 10 passen + 5 Ablenker) + EXAKT 10 Lösungen (number 31–40, "correctKey" "a"–"o", eindeutig).
-3. HÖRVERSTEHEN (vorlesbares, natürlich gesprochenes Deutsch auf GER-Niveau ${level}):
-   - teil1 (Globalverstehen, Aufgaben 41–45): EXAKT 5 kurze Nachrichten / Radio-Meldungen (je ca. 45–65 Wörter in "transcript") + je eine präzise Richtig/Falsch-Aussage ("statement") und "isTrue" (boolean, Mischung true/false).
-   - teil2 (Detailverstehen, Aufgaben 46–55): Realistisches Radio-Interview zwischen ZWEI Sprechern (z. B. "Moderatorin" und "Dr. Weber") mit 10–14 lebendigen Gesprächsbeiträgen in "dialogue" (insgesamt ca. 350–450 Wörter) + EXAKT 10 chronologische Richtig/Falsch-Aussagen (number 46–55) mit "isTrue".
-   - teil3 (Selektives Verstehen, Aufgaben 56–60): EXAKT 5 kurze Alltags-Durchsagen (Bahnhof, Flughafen, Anrufbeantworter, Kaufhaus, Veranstaltung) mit "label", realistischem "transcript" (ca. 40–60 Wörter), "statement" und "isTrue".
+2. ${spec.sprachbausteineTitle.toUpperCase()} (20 echte Lücken insgesamt):
+   - teil1 (Grammatik im Kontext, Aufgaben 21–30): Eine vollständige, zusammenhängende deutsche E-Mail / ein Brief (ca. 160–220 Wörter) zum Thema „${topic}“ mit EXAKT 10 nummerierten Lücken [21] bis [30] in "textWithGaps" + EXAKT 10 Einträge (number 21–30) mit realistischen Grammatik-Optionen a, b, c (z. B. Präpositionen, Konjunktionen, Verbformen, Kasus) und eindeutigem "correctKey".
+   - teil2 (Wortschatz im Kontext, Aufgaben 31–40): Ein vollständiger, zusammenhängender deutscher Zeitungsbericht / Sachtext (ca. 160–220 Wörter) zum Thema „${topic}“ mit EXAKT 10 nummerierten Lücken [31] bis [40] in "textWithGaps" + Wortkasten ("wordBank") mit EXAKT 15 alphabetisch sortierten echten deutschen Wörtern (keys "a" bis "o", 10 passen + 5 Ablenker) + EXAKT 10 Lösungen (number 31–40, "correctKey" "a"–"o", eindeutig).
+3. HÖRVERSTEHEN (20 Richtig/Falsch-Aussagen insgesamt, natürlich gesprochenes Deutsch auf Niveau ${level}):
+   - teil1 (Globalverstehen, Aufgaben 41–45): EXAKT 5 vollständig ausformulierte Alltagsansagen / kurze Radiomeldungen (JEWEILS 50–70 Wörter in "transcript") mit konkretem "label" (z. B. „Lokalnachrichten“, „Verkehrsfunk“) + je eine präzise inhaltliche Richtig/Falsch-Aussage ("statement") und "isTrue" (Mischung true/false).
+   - teil2 (Detailverstehen, Aufgaben 46–55): Ein vollständiges, lebendiges Radio-Interview zwischen zwei konkreten Sprechern (z. B. "Moderatorin Lena Krüger" und "Dr. Thomas Weber") mit 10–14 natürlichen Gesprächsbeiträgen in "dialogue" (INSGESAMT mindestens 260–380 Wörter!) + EXAKT 10 chronologische inhaltliche Richtig/Falsch-Aussagen (number 46–55) mit "isTrue".
+   - teil3 (Selektives Verstehen, Aufgaben 56–60): EXAKT 5 vollständig ausformulierte Alltags-Durchsagen (Bahnhof, Flughafen, Anrufbeantworter, Kaufhaus, Veranstaltung – JEWEILS 45–65 Wörter in "transcript") mit konkretem "label", "statement" und "isTrue".
 
 EXAKTES JSON-SCHEMA:
 {
@@ -2019,16 +2185,16 @@ EXAKTES JSON-SCHEMA:
     "teil1": {
       "title": "${spec.sprachbausteineTitle} Teil 1 – Grammatik im Kontext",
       "instruction": "Lesen Sie die folgende E-Mail und wählen Sie für jede Lücke (21–30) das richtige Wort (a, b oder c).",
-      "textTitle": "...",
-      "textWithGaps": "Liebe ..., ... [21] ... [22] ... [30] ...",
-      "items": [{"number": 21, "options": {"a": "...", "b": "...", "c": "..."}, "correctKey": "b"}]
+      "textTitle": "<realistischer Betreff / Titel>",
+      "textWithGaps": "<vollständige deutsche E-Mail mit [21] bis [30]>",
+      "items": [{"number": 21, "options": {"a": "<Wort A>", "b": "<Wort B>", "c": "<Wort C>"}, "correctKey": "b"}]
     },
     "teil2": {
       "title": "${spec.sprachbausteineTitle} Teil 2 – Wortschatz im Kontext",
       "instruction": "Lesen Sie den Bericht und setzen Sie die passenden Wörter aus dem Wortkasten (a–o) in die Lücken (31–40) ein.",
-      "textTitle": "...",
-      "textWithGaps": "... [31] ... [32] ... [40] ...",
-      "wordBank": [{"key": "a", "word": "..."}],
+      "textTitle": "<realistischer Artikeltitel>",
+      "textWithGaps": "<vollständiger deutscher Zeitungsbericht mit [31] bis [40]>",
+      "wordBank": [{"key": "a", "word": "<echtes deutsches Wort>"}],
       "items": [{"number": 31, "correctKey": "d"}]
     }
   },
@@ -2037,27 +2203,27 @@ EXAKTES JSON-SCHEMA:
       "title": "Hörverstehen Teil 1 – Globalverstehen",
       "instruction": "Sie hören fünf kurze Nachrichten. Entscheiden Sie, ob die Aussagen 41 bis 45 richtig (R) oder falsch (F) sind.",
       "items": [
-        {"number": 41, "label": "Radiomeldung 1", "transcript": "...", "statement": "...", "isTrue": true}
+        {"number": 41, "label": "<konkreter Sender / Kontext>", "transcript": "<vollständige deutsche Ansage, 50–70 Wörter>", "statement": "<inhaltliche Aussage>", "isTrue": true}
       ]
     },
     "teil2": {
       "title": "Hörverstehen Teil 2 – Detailverstehen",
       "instruction": "Sie hören ein Radio-Interview. Entscheiden Sie beim Hören, ob die Aussagen 46 bis 55 richtig (R) oder falsch (F) sind.",
-      "interviewTitle": "...",
-      "contextNote": "Radiogespräch im Studio zwischen Moderatorin und Studiogast",
+      "interviewTitle": "<echter Sendungstitel>",
+      "contextNote": "<konkrete Beschreibung der beiden Gesprächspartner>",
       "dialogue": [
-        {"speaker": "Moderatorin", "text": "..."},
-        {"speaker": "Studiogast", "text": "..."}
+        {"speaker": "Moderatorin", "text": "<natürlicher deutscher Gesprächsbeitrag>"},
+        {"speaker": "Studiogast", "text": "<ausführliche deutsche Antwort>"}
       ],
       "statements": [
-        {"number": 46, "statement": "...", "isTrue": false}
+        {"number": 46, "statement": "<konkrete inhaltliche Aussage zum Interview>", "isTrue": false}
       ]
     },
     "teil3": {
       "title": "Hörverstehen Teil 3 – Selektives Verstehen",
       "instruction": "Sie hören fünf kurze Durchsagen (Bahnhof, Flughafen, Anrufbeantworter). Entscheiden Sie, ob die Aussagen 56 bis 60 richtig (R) oder falsch (F) sind.",
       "items": [
-        {"number": 56, "label": "Durchsage am Bahnhof", "transcript": "...", "statement": "...", "isTrue": true}
+        {"number": 56, "label": "<konkreter Ort, z. B. Bahnhof München>", "transcript": "<vollständige deutsche Durchsage, 45–65 Wörter>", "statement": "<inhaltliche Aussage>", "isTrue": true}
       ]
     }
   }
@@ -2065,7 +2231,7 @@ EXAKTES JSON-SCHEMA:
 }
 
 /**
- * SCHRITT 3/3 Prompt: Teil 4 (Schreiben & Sprechen) + Musterlösungen & Bewertungskriterien
+ * SCHRITT 3/3 Prompt: Teil 4 (Schreiben & Sprechen) + Musterlösungen & Musterdialoge — strikt ohne Platzhalter
  */
 export function buildExamStep3WritingSpeakingPrompt(
   institute: ExamInstitute,
@@ -2073,46 +2239,51 @@ export function buildExamStep3WritingSpeakingPrompt(
   topic: string,
   spec: ExamOfficialSpec
 ): string {
-  return `Du bist ein offizieller DaF-Prüfungsautor (${institute}) für das Dozent-Studio von GoGermany (gogermany.eu).
-Erstelle OHNE EINLEITUNG Teil 4 (SCHRIFTLICHER AUSDRUCK mit Musterlösung & Bewertungskriterien) und Teil 5 (MÜNDLICHE PRÜFUNG – Kandidat A & B mit Musterdialogen & Redemitteln) für ${spec.examFullName}.
+  const targetModelWords = Math.max(120, spec.writingMinWords + 25);
+  return `Du bist ein erfahrener DaF-Prüfungsautor (${institute}) für das Dozent-Studio von GoGermany (gogermany.eu).
+Erstelle OHNE EINLEITUNG Teil 4 (SCHRIFTLICHER AUSDRUCK mit vollständiger Musterlösung & Bewertungskriterien) und Teil 5 (MÜNDLICHE PRÜFUNG – Kandidat A & B mit Diskussions-Zeitungsartikel, Planungsauftrag und vollständig ausformulierten Musterdialogen) für ${spec.examFullName}.
 
 PRÜFUNGSINSTITUT: ${institute}
 NIVEAU: ${level}
 THEMA: ${topic}
-MINDESTWORTZAHL SCHREIBEN: ca. ${spec.writingMinWords} Wörter
+MINDESTWORTZAHL SCHREIBEN: ${spec.writingMinWords} Wörter (Musterlösung ca. ${targetModelWords} Wörter)
 
-STRENGE ANFORDERUNGEN:
+ABSOLUTES PLATZHALTER-VERBOT:
+- Verwende NIEMALS Platzhalter wie "Punkt 1", "Absatz 1...", "Mustertext zum Thema..." oder "...".
+- Alle Aufgaben, Briefe, Zeitungs-Impulstexte, Präsentationen und Dialoge müssen vollständig auf natürlichem Deutsch (GER-Niveau ${level}) ausformuliert sein.
+
+STRENGE INHALTSANFORDERUNGEN:
 1. Antworte AUSSCHLIESSLICH mit gültigem JSON ohne Markdown-Codeblöcke.
 2. SCHREIBEN:
-   - Realistische Aufgabenstellung im Originalformat von ${spec.examFullName} mit EXAKT 4 konkreten Inhaltspunkten ("contentPoints").
-   - Vollständig ausformulierte Musterlösung auf Niveau ${level} ("modelAnswer": Betreff, Anrede, 3–4 Absätze mit mindestens ${spec.writingMinWords} Wörtern, Grußformel) + 4 konkrete Bewertungskriterien ("gradingCriteria", Summe der maxPoints = ${spec.writingPoints}).
+   - Konkrete, realistische Prüfungs-E-Mail / Aufgabe zum Thema „${topic}“ (mit konkretem Empfänger, Anlass und Situation) + EXAKT 4 konkrete inhaltliche Leitpunkte ("contentPoints").
+   - Komplett ausformulierte Musterlösung auf Niveau ${level} ("modelAnswer": konkreter Betreff, passende Anrede, 3–4 vollständige Absätze mit insgesamt ca. ${targetModelWords} Wörtern, realistische Grußformel mit Namen) + 4 präzise Bewertungskriterien ("gradingCriteria", Summe der maxPoints = ${spec.writingPoints}).
 3. SPRECHEN (Kandidat A & B):
-   - teil1 (Präsentation / Kontaktaufnahme): Themenkarte A, Themenkarte B, 3–4 Leitfragen, zwei ausformulierte Muster-Präsentationen (je ca. 90–130 Wörter) + 5 Redemittel.
-   - teil2 (Diskussion): Kontroverser Impulstext / Zitat ("impulseQuote", ca. 45–75 Wörter, ohne doppelte Anführungszeichen), Quelle, 2–3 Leitfragen, realistischer Muster-Dialog zwischen "Kandidat A" und "Kandidat B" (6 Gesprächszüge) + 5 Redemittel.
-   - teil3 (Gemeinsam planen): Konkretes Szenario + 5 Planungspunkte + realistischer Muster-Planungsdialog zwischen "Kandidat A" und "Kandidat B" (6 Gesprächszüge) + 5 Redemittel.
+   - teil1 (Präsentation / Kontaktaufnahme): Konkrete Themenkarte A, konkrete Themenkarte B, 3–4 Leitfragen, zwei vollständig ausformulierte Muster-Präsentationen (jeweils ca. 95–135 Wörter) + 5 passende Redemittel.
+   - teil2 (Diskussion): Ein kurzer, realistischer Diskussions-Zeitungsartikel / kontroverser Impulstext ("impulseQuote", 65–100 Wörter, ohne doppelte Anführungszeichen im Inneren), konkrete Zeitungsquelle, These, 3 Leitfragen, vollständig ausformulierter Muster-Dialog zwischen "Kandidat A" und "Kandidat B" (mindestens 6 gehaltvolle Gesprächszüge) + 5 Redemittel.
+   - teil3 (Gemeinsam etwas planen): Konkreter Planungsauftrag mit realistischem Szenario + 5 konkrete Planungspunkte + vollständig ausformulierter Muster-Planungsdialog zwischen "Kandidat A" und "Kandidat B" (mindestens 6 gehaltvolle Gesprächszüge) + 5 Redemittel.
 
 EXAKTES JSON-SCHEMA:
 {
   "schreiben": {
     "title": "Schriftlicher Ausdruck (${spec.examFullName})",
     "minWords": ${spec.writingMinWords},
-    "taskType": "Formelle E-Mail / Beschwerde / Stellungnahme",
-    "situation": "...",
-    "promptText": "...",
-    "contentPoints": ["Punkt 1", "Punkt 2", "Punkt 3", "Punkt 4"],
+    "taskType": "<z. B. Formelle Beschwerde-E-Mail / Informationsanfrage / Leserbrief>",
+    "situation": "<konkrete Ausgangssituation mit Details>",
+    "promptText": "<konkreter Arbeitsauftrag>",
+    "contentPoints": ["<konkreter Leitpunkt 1>", "<konkreter Leitpunkt 2>", "<konkreter Leitpunkt 3>", "<konkreter Leitpunkt 4>"],
     "writingInstruction": "Schreiben Sie mindestens ${spec.writingMinWords} Wörter und beachten Sie Anrede, Gliederung und Schlussformel.",
     "modelAnswer": {
-      "subject": "Betreff: ...",
-      "salutation": "Sehr geehrte Damen und Herren,",
-      "paragraphs": ["Absatz 1...", "Absatz 2...", "Absatz 3..."],
+      "subject": "Betreff: <konkreter Betreff>",
+      "salutation": "<passende Anrede>",
+      "paragraphs": ["<ausformulierter Absatz 1>", "<ausformulierter Absatz 2>", "<ausformulierter Absatz 3>"],
       "closing": "Mit freundlichen Grüßen\\nKarim Benali",
-      "wordCount": ${spec.writingMinWords + 25}
+      "wordCount": ${targetModelWords}
     },
     "gradingCriteria": [
-      {"criterion": "Aufgabenbewältigung & Inhaltspunkte", "maxPoints": ${Math.round(spec.writingPoints * 0.35)}, "description": "..."},
-      {"criterion": "Kommunikative Gestaltung & Textaufbau", "maxPoints": ${Math.round(spec.writingPoints * 0.25)}, "description": "..."},
-      {"criterion": "Formale Richtigkeit (Grammatik & Orthografie)", "maxPoints": ${Math.round(spec.writingPoints * 0.25)}, "description": "..."},
-      {"criterion": "Wortschatz & Ausdruck", "maxPoints": ${Math.max(5, spec.writingPoints - Math.round(spec.writingPoints * 0.85))}, "description": "..."}
+      {"criterion": "Aufgabenbewältigung & Inhaltspunkte", "maxPoints": ${Math.round(spec.writingPoints * 0.35)}, "description": "<konkrete Beschreibung>"},
+      {"criterion": "Kommunikative Gestaltung & Textaufbau", "maxPoints": ${Math.round(spec.writingPoints * 0.25)}, "description": "<konkrete Beschreibung>"},
+      {"criterion": "Formale Richtigkeit (Grammatik & Orthografie)", "maxPoints": ${Math.round(spec.writingPoints * 0.25)}, "description": "<konkrete Beschreibung>"},
+      {"criterion": "Wortschatz & Ausdruck", "maxPoints": ${Math.max(5, spec.writingPoints - Math.round(spec.writingPoints * 0.85))}, "description": "<konkrete Beschreibung>"}
     ]
   },
   "sprechen": {
@@ -2120,37 +2291,37 @@ EXAKTES JSON-SCHEMA:
     "formatNote": "Paarprüfung (Kandidat A & Kandidat B), Vorbereitungszeit ca. 20 Minuten.",
     "teil1": {
       "title": "Teil 1: Präsentation / Kontaktaufnahme",
-      "instruction": "...",
-      "topicCardA": "...",
-      "topicCardB": "...",
-      "guidingQuestions": ["...", "...", "..."],
-      "samplePresentationA": "...",
-      "samplePresentationB": "...",
-      "redemittel": ["...", "...", "...", "...", "..."]
+      "instruction": "<konkrete Prüfungsanweisung>",
+      "topicCardA": "<konkrete Themenkarte A>",
+      "topicCardB": "<konkrete Themenkarte B>",
+      "guidingQuestions": ["<Leitfrage 1>", "<Leitfrage 2>", "<Leitfrage 3>"],
+      "samplePresentationA": "<ausformulierte Präsentation A, 95–135 Wörter>",
+      "samplePresentationB": "<ausformulierte Präsentation B, 95–135 Wörter>",
+      "redemittel": ["<Redemittel 1>", "<Redemittel 2>", "<Redemittel 3>", "<Redemittel 4>", "<Redemittel 5>"]
     },
     "teil2": {
       "title": "Teil 2: Diskussion über ein kontroverses Thema",
-      "instruction": "...",
-      "thesisTitle": "...",
-      "impulseQuote": "...",
-      "impulseSource": "...",
-      "guidingQuestions": ["...", "..."],
+      "instruction": "<konkrete Prüfungsanweisung>",
+      "thesisTitle": "<prägnante Diskussionsüberschrift>",
+      "impulseQuote": "<kurzer realistischer Diskussions-Zeitungsartikel, 65–100 Wörter>",
+      "impulseSource": "<realistische Zeitungsquelle>",
+      "guidingQuestions": ["<Leitfrage 1>", "<Leitfrage 2>", "<Leitfrage 3>"],
       "sampleDialogue": [
-        {"speaker": "Kandidat A", "text": "..."},
-        {"speaker": "Kandidat B", "text": "..."}
+        {"speaker": "Kandidat A", "text": "<realistischer Gesprächsbeitrag>"},
+        {"speaker": "Kandidat B", "text": "<realistische Entgegnung>"}
       ],
-      "redemittel": ["...", "...", "...", "...", "..."]
+      "redemittel": ["<Redemittel 1>", "<Redemittel 2>", "<Redemittel 3>", "<Redemittel 4>", "<Redemittel 5>"]
     },
     "teil3": {
       "title": "Teil 3: Gemeinsam etwas planen",
-      "instruction": "...",
-      "scenario": "...",
-      "planningPoints": ["...", "...", "...", "...", "..."],
+      "instruction": "<konkrete Prüfungsanweisung>",
+      "scenario": "<konkreter Planungsauftrag>",
+      "planningPoints": ["<Planungspunkt 1>", "<Planungspunkt 2>", "<Planungspunkt 3>", "<Planungspunkt 4>", "<Planungspunkt 5>"],
       "sampleDialogue": [
-        {"speaker": "Kandidat A", "text": "..."},
-        {"speaker": "Kandidat B", "text": "..."}
+        {"speaker": "Kandidat A", "text": "<realistischer Planungsvorschlag>"},
+        {"speaker": "Kandidat B", "text": "<realistische Reaktion und Gegenvorschlag>"}
       ],
-      "redemittel": ["...", "...", "...", "...", "..."]
+      "redemittel": ["<Redemittel 1>", "<Redemittel 2>", "<Redemittel 3>", "<Redemittel 4>", "<Redemittel 5>"]
     }
   }
 }`;

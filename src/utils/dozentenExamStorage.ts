@@ -6,7 +6,6 @@ import type {
   ExamPrintMode,
 } from '../types/dozentenExam';
 import {
-  buildDeterministicExamChunkFallback,
   buildDozentenExamA4PrintHtml,
   buildExamStep1ReadingPrompt,
   buildExamStep2SprachbausteineListeningPrompt,
@@ -20,13 +19,14 @@ import {
   parseExamBackupJson,
   sanitizeDozentenExamPaper,
   serializeExamBackupJson,
+  validateExamChunkRealContent,
 } from './dozentenExamLogic';
 import { normalizeDozentenLevel, parseDozentenJsonRobust } from './dozentenStudioLogic';
 import { resolveAdminBearerToken } from './dozentenStudioStorage';
 import { resolveSelectionTranslateApiUrl } from './selectionTranslateLogic';
 
 const EXAMS_LOCAL_STORAGE_KEY = 'gogermany_dozenten_studio_exams_v1';
-const CHUNK_FETCH_TIMEOUT_MS = 45_000;
+const CHUNK_FETCH_TIMEOUT_MS = 85_000;
 const MAX_TRANSIENT_RETRIES = 2;
 
 export function loadLocalDozentenExams(): DozentenExamPaper[] {
@@ -117,31 +117,21 @@ function isHtmlDocumentResponse(rawText: string, contentType: string): boolean {
   return /^\s*<(?:!doctype|html|head|body)\b/i.test(rawText);
 }
 
-function isValidChunkData(part: ExamGenerationChunkPart, obj: Record<string, unknown>): boolean {
-  if (part === 1) {
-    return Boolean(obj.leseverstehen && typeof obj.leseverstehen === 'object');
-  }
-  if (part === 2) {
-    return Boolean(obj.sprachbausteine || obj.hoerverstehen);
-  }
-  return Boolean(obj.schreiben || obj.sprechen);
-}
-
-function extractChunkDataFromAssistantReply(
+function extractValidatedChunkData(
   rawText: string,
-  part: ExamGenerationChunkPart
-): Record<string, unknown> | null {
+  part: ExamGenerationChunkPart,
+  level: DozentenExamGenerateRequest['level']
+): { data: Record<string, unknown> | null; reason?: string } {
   const outer = parseDozentenJsonRobust(rawText).parsed;
-  if (!outer) return null;
+  if (!outer) {
+    return { data: null, reason: 'Die KI-Antwort enthielt kein gültiges JSON.' };
+  }
 
+  const candidates: Record<string, unknown>[] = [];
   if (outer.data && typeof outer.data === 'object' && !Array.isArray(outer.data)) {
-    const dataObj = outer.data as Record<string, unknown>;
-    if (isValidChunkData(part, dataObj)) return dataObj;
+    candidates.push(outer.data as Record<string, unknown>);
   }
-
-  if (isValidChunkData(part, outer)) {
-    return outer;
-  }
+  candidates.push(outer);
 
   const nestedText =
     typeof outer.reply === 'string'
@@ -149,15 +139,21 @@ function extractChunkDataFromAssistantReply(
       : typeof outer.text === 'string'
         ? outer.text
         : '';
-
   if (nestedText.trim()) {
     const inner = parseDozentenJsonRobust(nestedText).parsed;
-    if (inner && isValidChunkData(part, inner)) {
-      return inner;
-    }
+    if (inner) candidates.push(inner);
   }
 
-  return null;
+  let lastReason = 'KI-Antwort enthielt unvollständige Prüfungsdaten.';
+  for (const candidate of candidates) {
+    const check = validateExamChunkRealContent(part, candidate, level);
+    if (check.valid) {
+      return { data: candidate };
+    }
+    if (check.reason) lastReason = check.reason;
+  }
+
+  return { data: null, reason: lastReason };
 }
 
 async function fetchWithTimeout(
@@ -175,11 +171,10 @@ async function fetchWithTimeout(
 }
 
 /**
- * Fetches ONE exam chunk via the exact same GoGermany backend Gemini API service
- * (process.env.GEMINI_API_KEY) used by Bewerbungs-Studio and Grammatik-Generator:
- * - Tier 1: Dedicated /api/admin/dozenten-studio/generate-exam-part (with up to 2 automatic retries)
- * - Tier 2: Live /api/ai-assistant fallback (same working Gemini server route as Grammatik-Generator)
- * - Tier 3: Deterministic GoGermany A4 fallback (same resilience pattern as Bewerbungs-Studio & Grammatik-Generator)
+ * Fetches ONE real Gemini-generated exam chunk via the existing GoGermany backend API
+ * (process.env.GEMINI_API_KEY, gemini-2.5-flash).
+ * NEVER generates mock/placeholder texts: if the real Gemini API is unreachable or fails,
+ * throws a clear German diagnostic error.
  */
 async function requestSingleExamChunkViaServerApi(
   req: DozentenExamGenerateRequest,
@@ -191,7 +186,11 @@ async function requestSingleExamChunkViaServerApi(
     '/api/admin/dozenten-studio/generate-exam-part'
   );
 
-  // TIER 1: Dedicated chunked exam endpoint on the existing GoGermany Express server (process.env.GEMINI_API_KEY)
+  let lastHttpStatus: number | undefined;
+  let lastErrorCode: string | undefined;
+  let lastServerMessage: string | undefined;
+
+  // TIER 1: Dedicated chunked Gemini endpoint (/api/admin/dozenten-studio/generate-exam-part)
   for (let attempt = 1; attempt <= MAX_TRANSIENT_RETRIES + 1; attempt += 1) {
     try {
       const response = await fetchWithTimeout(primaryEndpoint, {
@@ -213,6 +212,7 @@ async function requestSingleExamChunkViaServerApi(
       const contentType = response.headers.get('content-type') || '';
       const rawText = await response.text();
       const isHtml = isHtmlDocumentResponse(rawText, contentType);
+      lastHttpStatus = response.status;
 
       if (response.status === 401 || response.status === 403) {
         const parsedErr = !isHtml ? parseDozentenJsonRobust(rawText).parsed : null;
@@ -230,46 +230,41 @@ async function requestSingleExamChunkViaServerApi(
       }
 
       if (response.ok && !isHtml) {
-        const parsed = parseDozentenJsonRobust(rawText).parsed;
-        if (parsed?.data && typeof parsed.data === 'object' && !Array.isArray(parsed.data)) {
-          const dataObj = parsed.data as Record<string, unknown>;
-          if (isValidChunkData(step, dataObj)) {
-            return dataObj;
-          }
+        const extracted = extractValidatedChunkData(rawText, step, req.level);
+        if (extracted.data) {
+          return extracted.data;
         }
-        if (parsed && isValidChunkData(step, parsed)) {
-          return parsed;
-        }
-      }
-
-      if (!isHtml) {
+        lastServerMessage = extracted.reason;
+      } else if (!isHtml) {
         const parsedErr = parseDozentenJsonRobust(rawText).parsed;
-        const errorCode =
+        lastErrorCode =
           typeof parsedErr?.errorCode === 'string' ? parsedErr.errorCode : undefined;
-        const serverMessage = typeof parsedErr?.error === 'string' ? parsedErr.error : undefined;
+        lastServerMessage = typeof parsedErr?.error === 'string' ? parsedErr.error : undefined;
 
-        if (errorCode === 'MISSING_API_KEY' || errorCode === 'INVALID_API_KEY') {
+        if (lastErrorCode === 'MISSING_API_KEY' || lastErrorCode === 'INVALID_API_KEY') {
           throw new Error(
             formatExamDiagnosticError({
               step,
               httpStatus: response.status,
-              errorCode,
-              serverMessage,
+              errorCode: lastErrorCode,
+              serverMessage: lastServerMessage,
             })
           );
         }
-
-        if (
-          attempt <= MAX_TRANSIENT_RETRIES &&
-          isRetryableNetworkError(null, response.status)
-        ) {
-          onRetry?.(attempt, MAX_TRANSIENT_RETRIES);
-          await new Promise((r) => globalThis.setTimeout(r, 1_100 * attempt));
-          continue;
-        }
+      } else {
+        lastServerMessage =
+          'Der GoGermany-KI-Server (/api/admin/dozenten-studio/generate-exam-part) ist auf diesem Hosting aktuell nicht aktiv (HTML statt JSON erhalten).';
       }
 
-      // Non-retryable 404/HTML or non-JSON response -> fall through cleanly to Tier 2
+      if (
+        attempt <= MAX_TRANSIENT_RETRIES &&
+        (!isHtml && (isRetryableNetworkError(null, response.status) || response.ok))
+      ) {
+        onRetry?.(attempt, MAX_TRANSIENT_RETRIES);
+        await new Promise((r) => globalThis.setTimeout(r, 1_100 * attempt));
+        continue;
+      }
+
       break;
     } catch (err) {
       if (
@@ -280,6 +275,11 @@ async function requestSingleExamChunkViaServerApi(
       ) {
         throw err;
       }
+      if (err instanceof Error && err.name === 'AbortError') {
+        lastErrorCode = 'TIMEOUT';
+      } else if (err instanceof Error && err.message) {
+        lastServerMessage = err.message;
+      }
       if (attempt <= MAX_TRANSIENT_RETRIES && isRetryableNetworkError(err)) {
         onRetry?.(attempt, MAX_TRANSIENT_RETRIES);
         await new Promise((r) => globalThis.setTimeout(r, 1_000 * attempt));
@@ -289,57 +289,76 @@ async function requestSingleExamChunkViaServerApi(
     }
   }
 
-  // TIER 2: Fallback to live /api/ai-assistant route (same working Gemini backend as Grammatik-Generator)
-  const spec = getOfficialExamSpec(req.institute, req.level);
-  const assistantPrompt =
-    step === 1
-      ? buildExamStep1ReadingPrompt(req.institute, req.level, req.title, spec)
-      : step === 2
-        ? buildExamStep2SprachbausteineListeningPrompt(req.institute, req.level, req.title, spec)
-        : buildExamStep3WritingSpeakingPrompt(req.institute, req.level, req.title, spec);
+  // TIER 2: Only if the dedicated /api/admin/dozenten-studio/generate-exam-part endpoint is not deployed (404/HTML),
+  // attempt the live /api/ai-assistant Gemini route (same real Gemini API & process.env.GEMINI_API_KEY)
+  const shouldTryAssistantFallback =
+    lastHttpStatus === 404 ||
+    (typeof lastServerMessage === 'string' && lastServerMessage.includes('HTML statt JSON'));
 
-  const assistantEndpoint = resolveSelectionTranslateApiUrl('/api/ai-assistant');
-  try {
-    const response = await fetchWithTimeout(assistantEndpoint, {
-      method: 'POST',
-      credentials: 'include',
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-      body: JSON.stringify({
-        messages: [{ role: 'user', text: assistantPrompt }],
-        context: {
-          level: req.level,
-          category: 'dozenten-studio-exam',
-          exerciseTitle: `${req.institute} ${req.level}: ${req.title}`,
+  if (shouldTryAssistantFallback) {
+    const spec = getOfficialExamSpec(req.institute, req.level);
+    const assistantPrompt =
+      step === 1
+        ? buildExamStep1ReadingPrompt(req.institute, req.level, req.title, spec)
+        : step === 2
+          ? buildExamStep2SprachbausteineListeningPrompt(req.institute, req.level, req.title, spec)
+          : buildExamStep3WritingSpeakingPrompt(req.institute, req.level, req.title, spec);
+
+    const assistantEndpoint = resolveSelectionTranslateApiUrl('/api/ai-assistant');
+    try {
+      const response = await fetchWithTimeout(assistantEndpoint, {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
-      }),
-    });
+        body: JSON.stringify({
+          messages: [{ role: 'user', text: assistantPrompt }],
+          context: {
+            level: req.level,
+            category: 'dozenten-studio-exam',
+            exerciseTitle: `${req.institute} ${req.level}: ${req.title}`,
+          },
+        }),
+      });
 
-    const contentType = response.headers.get('content-type') || '';
-    const rawText = await response.text();
-    if (response.ok && !isHtmlDocumentResponse(rawText, contentType)) {
-      const extracted = extractChunkDataFromAssistantReply(rawText, step);
-      if (extracted) {
-        return extracted;
+      const contentType = response.headers.get('content-type') || '';
+      const rawText = await response.text();
+      if (response.ok && !isHtmlDocumentResponse(rawText, contentType)) {
+        const extracted = extractValidatedChunkData(rawText, step, req.level);
+        if (extracted.data) {
+          return extracted.data;
+        }
+        if (extracted.reason) {
+          lastServerMessage = extracted.reason;
+        }
+      }
+    } catch (err) {
+      if (err instanceof Error && err.name === 'AbortError' && !lastErrorCode) {
+        lastErrorCode = 'TIMEOUT';
       }
     }
-  } catch {
-    // Fall through to deterministic GoGermany A4 fallback
   }
 
-  // TIER 3: Deterministic GoGermany A4 fallback (matches Bewerbungs-Studio & Grammatik-Generator resilience)
-  return buildDeterministicExamChunkFallback(req, step);
+  // NO PLACEHOLDER / MOCK FALLBACK EVER: Surface clear diagnostic error when Gemini API cannot be reached
+  const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+  throw new Error(
+    formatExamDiagnosticError({
+      step,
+      httpStatus: lastHttpStatus,
+      errorCode: lastErrorCode,
+      serverMessage: lastServerMessage,
+      offline,
+      retriesAttempted: MAX_TRANSIENT_RETRIES,
+    })
+  );
 }
 
 /**
- * Generates a full exam across 3 fast sequential steps using the exact same existing
- * GoGermany server API service & process.env.GEMINI_API_KEY as Bewerbungs-Studio and Grammatik-Generator:
- * - Step 1/3: Teil 1 Leseverstehen (displayed immediately once ready)
- * - Step 2/3: Teil 2 Sprachbausteine + Teil 3 Hörverstehen (inkl. Transkript)
- * - Step 3/3: Teil 4 Schreiben & Sprechen + Lösungsschlüssel
+ * Generates a full authentic exam across 3 fast sequential steps strictly via Google Gemini
+ * (server-side process.env.GEMINI_API_KEY, gemini-2.5-flash). Never creates placeholder texts.
  */
 export async function requestGenerateDozentenExamChunked(
   req: DozentenExamGenerateRequest,
@@ -352,6 +371,10 @@ export async function requestGenerateDozentenExamChunked(
   }
 
   const token = await resolveAdminBearerToken(legacyToken);
+  if (!token) {
+    throw new Error('Bitte melde dich zuerst als Prof. Khalid (Admin) an.');
+  }
+
   const spec = getOfficialExamSpec(req.institute, req.level);
   const completedSteps: ExamGenerationChunkPart[] = [];
   let currentExam: DozentenExamPaper | null = null;
@@ -402,7 +425,7 @@ export async function requestGenerateDozentenExamChunked(
 }
 
 /**
- * Backward-compatible single-promise helper (internally uses the 3-step server API flow).
+ * Backward-compatible single-promise helper (internally uses the 3-step real Gemini API flow).
  */
 export async function requestGenerateDozentenExam(
   req: DozentenExamGenerateRequest,

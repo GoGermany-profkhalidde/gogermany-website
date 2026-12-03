@@ -305,6 +305,7 @@ export function DozentenStudioScreen({
   const handleGenerateExam = async () => {
     setErrorMessage(null);
     setExamSaveStatus(null);
+    setActiveExam(null);
     setIsGeneratingExam(true);
     setExamProgress({
       currentStep: 1,
