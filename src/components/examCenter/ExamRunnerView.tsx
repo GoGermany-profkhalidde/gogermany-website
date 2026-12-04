@@ -807,7 +807,7 @@ export const ExamRunnerView: React.FC<ExamRunnerViewProps> = ({
                                   key={opt.key}
                                   type="button"
                                   onClick={() => handleSelectAnswer(q.id, opt.key)}
-                                  className={`w-full text-left px-4 py-3.5 rounded-xl border-2 transition flex items-center justify-between gap-3 cursor-pointer ${styleClass} ${fontClasses.optionText}`}
+                                  className={`w-full min-h-[48px] text-left px-4 py-3.5 rounded-xl border-2 transition flex items-center justify-between gap-3 cursor-pointer text-[16px] leading-relaxed ${styleClass} ${fontClasses.optionText}`}
                                 >
                                   <span className="flex items-start gap-3">
                                     <span className="w-7 h-7 rounded-lg bg-slate-100 border border-slate-300 text-slate-900 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5 uppercase">

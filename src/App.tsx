@@ -47,6 +47,8 @@ import {
 import { PrivacyConsentNotice } from './components/PrivacyConsentNotice';
 import { SelectionTranslatePopover } from './components/translate/SelectionTranslatePopover';
 import { ContentProtectionGuard } from './components/protection/ContentProtectionGuard';
+import type { TelcArchivePartId } from './types/telcArchive';
+import type { TelcHubTab } from './types/telcSimulator';
 import { shouldBypassContentProtection } from './utils/contentProtectionLogic';
 import {
   canAccessGrammarVocab,
@@ -221,6 +223,8 @@ type ViewState =
       initialLevel?: ExamCenterLevel;
       initialProvider?: ExamCenterProvider;
       initialTab?: 'catalog' | 'telc-sim';
+      initialTelcHubTab?: TelcHubTab;
+      initialTelcArchivePart?: TelcArchivePartId;
     }
   | {
       view: 'deutschland-center';
@@ -1543,25 +1547,22 @@ export default function App() {
   const handleOpenExamCenter = (
     initialLevel?: ExamCenterLevel,
     initialProvider?: ExamCenterProvider,
-    initialTab?: 'catalog' | 'telc-sim'
+    initialTab?: 'catalog' | 'telc-sim',
+    initialTelcHubTab?: TelcHubTab,
+    initialTelcArchivePart?: TelcArchivePartId
   ) => {
-    if (!hasExamCenterAccess()) {
-      if (!currentUser) {
-        openAuthModal(
-          'login',
-          'مركز الامتحانات (Goethe · telc · ÖSD) — أدخل اسمك والرمز السري (6 أرقام) · Prüfungszentrum: Gib deinen Namen und 6-stelligen Code ein.'
-        );
-        return;
-      }
+    if (currentUser && !hasExamCenterAccess()) {
       showLockedCenterFeedback('exam-center');
       return;
     }
     setLockedLevelNotice(null);
     setRoute({
       view: 'exam-center',
-      initialLevel: initialLevel || 'B1',
+      initialLevel: initialLevel || 'B2',
       initialProvider,
       initialTab,
+      initialTelcHubTab,
+      initialTelcArchivePart,
     });
   };
 
@@ -1885,13 +1886,15 @@ export default function App() {
         />
       )}
 
-      {/* GoGermany Professionelles Deutsch-Prüfungszentrum A1–C2 (Goethe · telc · ÖSD · erst nach Admin-Bestätigung) */}
-      {route.view === 'exam-center' && hasExamCenterAccess() && (
+      {/* GoGermany Prüfungszentrum A1–C2 (Goethe · telc · ÖSD) */}
+      {route.view === 'exam-center' && (
         <ExamCenterScreen
           onBack={() => setRoute({ view: 'welcome' })}
-          initialLevel={route.initialLevel || 'B1'}
+          initialLevel={route.initialLevel || 'B2'}
           initialProvider={route.initialProvider}
           initialTab={route.initialTab || 'catalog'}
+          initialTelcHubTab={route.initialTelcHubTab}
+          initialTelcArchivePart={route.initialTelcArchivePart}
           studentUid={currentUser?.id}
           studentName={currentUser?.fullName}
           isAdmin={isDozentUser}
@@ -2191,7 +2194,6 @@ export default function App() {
         (route.view === 'admin' && !isDozentUser) ||
         (route.view === 'dozenten-studio' && !isDozentUser) ||
         (route.view === 'learning-center' && !hasLearningCenterAccess() && Boolean(currentUser)) ||
-        (route.view === 'exam-center' && !hasExamCenterAccess()) ||
         (route.view === 'deutschland-center' && !currentUser) ||
         (route.view === 'pronunciation-trainer' && !currentUser) ||
         ((route.view === 'prep' ||

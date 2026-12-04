@@ -27,17 +27,27 @@ import { TelcArchivePracticeView } from './TelcArchivePracticeView';
 
 interface TelcArchiveSectionProps {
   initialLevel?: TelcArchiveLevel;
+  initialPart?: TelcArchivePartId;
   isAdmin?: boolean;
 }
 
 export const TelcArchiveSection: React.FC<TelcArchiveSectionProps> = ({
   initialLevel = 'B2',
+  initialPart = 'lesen-1',
   isAdmin = false,
 }) => {
   const [selectedLevel, setSelectedLevel] = useState<TelcArchiveLevel>(initialLevel);
-  const [selectedPart, setSelectedPart] = useState<TelcArchivePartId>('lesen-1');
+  const [selectedPart, setSelectedPart] = useState<TelcArchivePartId>(initialPart);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [variantsOnly, setVariantsOnly] = useState<boolean>(false);
+
+  useEffect(() => {
+    setSelectedLevel(initialLevel);
+  }, [initialLevel]);
+
+  useEffect(() => {
+    setSelectedPart(initialPart);
+  }, [initialPart]);
 
   const [customTopics, setCustomTopics] = useState<TelcArchiveTopicCard[]>([]);
   const [activePractice, setActivePractice] = useState<{
@@ -333,7 +343,7 @@ export const TelcArchiveSection: React.FC<TelcArchiveSectionProps> = ({
                 <div className="space-y-3">
                   {/* COMPACT METADATA LINE (ZERO PILL SPAM) */}
                   <div className="flex items-center justify-between gap-2 text-xs">
-                    <div className="flex items-center gap-2 font-extrabold text-[#C81E1E]">
+                    <div className="flex items-center gap-2 font-extrabold text-[#C81E1E] flex-wrap">
                       <span>
                         {topic.level} · {pMeta.badgeLabel}
                       </span>
@@ -343,7 +353,7 @@ export const TelcArchiveSection: React.FC<TelcArchiveSectionProps> = ({
                         </span>
                       )}
                     </div>
-                    <span className="font-bold text-slate-500 tabular-nums">
+                    <span className="font-bold text-slate-500 tabular-nums shrink-0">
                       {versionCountLabel}
                     </span>
                   </div>
@@ -408,7 +418,7 @@ export const TelcArchiveSection: React.FC<TelcArchiveSectionProps> = ({
                           versionNumber: selectedVer,
                         })
                       }
-                      className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#0F1B33] px-4 py-2.5 text-xs sm:text-sm font-extrabold text-white transition hover:bg-[#192B4D] cursor-pointer"
+                      className="flex-1 min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#0F1B33] px-4 py-2.5 text-sm font-extrabold text-white hover:bg-[#192B4D] transition cursor-pointer"
                     >
                       <span>Jetzt üben</span>
                       <ArrowRight className="h-4 w-4" aria-hidden="true" />

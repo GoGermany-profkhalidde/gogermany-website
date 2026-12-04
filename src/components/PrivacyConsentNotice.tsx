@@ -50,17 +50,17 @@ export function PrivacyConsentNotice({
     <aside
       aria-label="Datenschutz- und Analysehinweis"
       data-testid="privacy-consent-notice"
-      className="fixed gg-fixed-bottom-safe left-4 right-4 z-40 max-w-md rounded-xl border border-slate-200 bg-white/95 p-3.5 text-xs text-slate-700 shadow-lg backdrop-blur sm:left-6 sm:right-auto"
+      className="fixed gg-fixed-bottom-safe left-3 right-16 z-40 max-w-md rounded-xl border border-slate-200 bg-white/95 p-2.5 sm:p-3.5 text-xs text-slate-700 shadow-lg backdrop-blur sm:left-6 sm:right-auto"
     >
-      <div className="flex items-start gap-3">
-        <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#162647]/10 text-[#162647]">
+      <div className="flex items-start gap-2.5">
+        <span className="mt-0.5 hidden sm:flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#162647]/10 text-[#162647]">
           <ShieldCheck className="h-4 w-4" aria-hidden="true" />
         </span>
 
-        <div className="min-w-0 flex-1 space-y-2">
-          <div className="flex items-start justify-between gap-2">
-            <p className="font-bold text-[#162647]">
-              Datenschutz &amp; anonyme Nutzungsstatistik (DSGVO)
+        <div className="min-w-0 flex-1 space-y-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <p className="font-bold text-[#162647] truncate">
+              Datenschutz (DSGVO)
             </p>
             <button
               type="button"
@@ -72,33 +72,31 @@ export function PrivacyConsentNotice({
             </button>
           </div>
 
-          <p className="leading-relaxed text-slate-600">
-            GoGermany erfasst ausschließlich datensparsame, anonyme Seitenaufrufe und Lernbereichs-Statistiken
-            zur Verbesserung der Plattform — ohne Speicherung von IP-Adressen, Passwörtern, Tastatureingaben
-            oder privaten Nachrichten.
+          <p className="leading-snug text-slate-600 text-[11px] sm:text-xs">
+            Anonyme Nutzungsstatistik ohne IP- oder Passwortspeicherung.
             {consent === 'declined' && (
               <strong className="ml-1 text-[#C81E1E]">
-                (Aktuell deaktiviert)
+                (Deaktiviert)
               </strong>
             )}
           </p>
 
-          <div className="flex flex-wrap items-center gap-2 pt-0.5">
+          <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
             <button
               type="button"
               data-testid="privacy-accept-btn"
               onClick={handleAccept}
-              className="rounded-lg bg-[#162647] px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#1F3560]"
+              className="rounded-lg bg-[#0F1B33] px-2.5 py-1.5 text-[11px] font-bold text-white transition-colors hover:bg-[#162647] cursor-pointer"
             >
-              Verstanden &amp; zulassen
+              Zulassen
             </button>
             <button
               type="button"
               data-testid="privacy-decline-btn"
               onClick={handleDecline}
-              className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100"
+              className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 transition-colors hover:bg-slate-100 cursor-pointer"
             >
-              Analyse deaktivieren
+              Ablehnen
             </button>
           </div>
         </div>

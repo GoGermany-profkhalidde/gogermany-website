@@ -165,13 +165,13 @@ export const BewerbungsStudioScreen: React.FC<BewerbungsStudioScreenProps> = ({
 
   return (
     <div
-      className="min-h-screen bg-[#F4F6FA] text-slate-900"
+      className="min-h-screen bg-[#F8FAFC] text-slate-900 pb-10"
       data-testid="bewerbungs-studio-screen"
     >
       {/* Interactive Web Workspace (hidden cleanly during @media print) */}
       <div className="gg-no-print">
         {/* Top Studio Navigation Bar */}
-        <header className="bg-[#0B1426] text-white border-b border-slate-800 sticky top-0 z-30">
+        <header className="bg-[#0B1426] text-white border-b border-white/10 sticky top-0 z-30">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <button

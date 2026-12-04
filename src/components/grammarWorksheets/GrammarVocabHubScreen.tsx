@@ -7,6 +7,7 @@ import {
   Printer,
   SlidersHorizontal,
 } from 'lucide-react';
+import { BrandLogo } from '../BrandLogo';
 import { GRAMMAR_WORKSHEET_TOPICS } from '../../data/grammarWorksheets/grammarTopicsData';
 import { THEMATIC_VOCAB_LISTS } from '../../data/grammarWorksheets/thematicVocabData';
 import {
@@ -118,54 +119,44 @@ export const GrammarVocabHubScreen: React.FC<GrammarVocabHubScreenProps> = ({
 
   return (
     <div
-      className="min-h-screen bg-[#F4F6FA] text-slate-900"
+      className="min-h-screen bg-[#F8FAFC] text-slate-900"
       data-testid="grammar-vocab-hub-screen"
     >
       {/* Interactive Web Interface (automatically hidden during @media print) */}
       <div className="gg-no-print">
-        {/* Top Brand Banner */}
-        <header className="bg-[#0B1426] text-white border-b border-white/10">
-          <div className="mx-auto max-w-6xl px-4 sm:px-6 py-5 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
+        <header className="sticky top-0 z-30 border-b border-white/10 bg-[#0B1426] text-white">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
               <button
                 type="button"
-                data-testid="grammar-back-home-btn"
                 onClick={onBackHome}
-                className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-3.5 py-2 text-xs sm:text-sm font-bold text-white hover:bg-white/15 transition cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.06] hover:bg-white/15 px-3 py-2 text-xs font-bold text-white transition cursor-pointer shrink-0"
               >
-                <ArrowLeft className="w-4 h-4 text-amber-300" />
-                Zurück zu GoGermany
+                <ArrowLeft className="w-4 h-4" />
+                <span>Startseite</span>
               </button>
-
-              <span className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/35 bg-amber-400/10 px-3 py-1.5 text-xs font-bold text-amber-200">
-                <Printer className="w-3.5 h-3.5 text-amber-300" />
-                DIN A4 Schüler-Arbeitsblatt &amp; Lehrer-Lösungsblatt (A1–C2)
-              </span>
+              <div className="hidden sm:block shrink-0">
+                <BrandLogo variant="dark" size="sm" />
+              </div>
+              <div className="min-w-0">
+                <h1 className="text-sm sm:text-base font-extrabold text-white truncate">
+                  Grammatik &amp; Wortschatz (A1–C2)
+                </h1>
+                <p className="text-[11px] text-slate-300 truncate hidden md:block">
+                  Übungs-Generator, Arbeitsblätter &amp; Vokabellisten · DIN A4 PDF
+                </p>
+              </div>
             </div>
 
-            <div className="space-y-1.5 max-w-3xl">
-              <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-amber-300">
-                GoGermany.eu · Übungs-Generator, Aufgaben-Baukasten &amp; Druckbare A4-Arbeitsblätter
-              </p>
-              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-                Grammatik &amp; Wortschatz (A1–C2)
-              </h1>
-              <p
-                dir="rtl"
-                lang="ar"
-                className="text-left text-sm sm:text-base font-bold text-amber-200"
-              >
-                القواعد والمفردات التفاعلية ومولّد التمارين لجميع المستويات (A1–C2) مع أوراق عمل جاهزة للطباعة بصيغة PDF
-              </p>
-              <p className="text-sm text-slate-300 leading-relaxed">
-                Generieren Sie maßgeschneiderte Übungen von A1 bis C2 im Aufgaben-Baukasten, trainieren Sie die festen Themenblätter mit sofortiger Korrektur oder drucken Sie Schüler-Arbeitsblätter und separate Lehrer-Lösungsblätter sauber im DIN-A4-Format aus.
-              </p>
-            </div>
+            <span className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400/30 bg-amber-400/15 px-3 py-1.5 text-xs font-extrabold text-[#FBBF24]">
+              <Printer className="w-3.5 h-3.5" />
+              DIN A4 PDF
+            </span>
           </div>
         </header>
 
         {/* Main Content Area */}
-        <main className="mx-auto max-w-6xl px-4 sm:px-6 pt-6 sm:pt-8 pb-28 space-y-6">
+        <main className="mx-auto max-w-6xl px-4 sm:px-6 pt-5 sm:pt-6 pb-16 space-y-5">
           {/* Level, Generator & Vocabulary Tabs */}
           <nav
             role="tablist"

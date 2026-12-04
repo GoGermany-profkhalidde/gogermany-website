@@ -7,6 +7,7 @@ import {
   Sparkles,
   Star,
 } from 'lucide-react';
+import { BrandLogo } from '../BrandLogo';
 import { useEffect, useMemo, useState } from 'react';
 import { DEFAULT_EXCLUSIVE_OFFERS } from '../../data/ausbildungMarokkoData';
 import type {
@@ -32,7 +33,6 @@ import {
   removeExclusiveOffer,
   saveSavedFavorites,
 } from '../../utils/ausbildungMarokkoStorage';
-import { BrandLogo } from '../BrandLogo';
 import { ChancenCheckHero } from './ChancenCheckHero';
 import { ExclusiveBoardPillar } from './ExclusiveBoardPillar';
 import { LiveSearchPillar } from './LiveSearchPillar';
@@ -137,28 +137,34 @@ export function AusbildungMarokkoScreen({
   return (
     <div
       data-testid="ausbildung-marokko-screen"
-      className="min-h-screen bg-[#F4F6FA] text-slate-900 flex flex-col"
+      className="min-h-screen bg-[#F8FAFC] text-slate-900 flex flex-col pb-10"
     >
-      {/* Top Sticky GoGermany Navigation Bar */}
-      <header className="sticky top-0 z-30 border-b border-white/10 bg-[#0B1426]/95 text-white backdrop-blur-md">
-        <div className="mx-auto max-w-7xl px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
+      {/* Original Midnight-Navy Subpage Header */}
+      <header className="sticky top-0 z-30 border-b border-white/10 bg-[#0B1426] text-white">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={onBackHome}
-              data-testid="ausbildung-back-home-btn"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 hover:bg-white/15 px-3 py-1.5 text-xs font-bold text-white transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.06] hover:bg-white/15 px-3 py-2 text-xs font-bold text-white transition cursor-pointer shrink-0"
             >
-              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               <span>Startseite</span>
             </button>
-
-            <div className="hidden sm:block">
-              <BrandLogo variant="dark" showSubtitle={false} size="sm" />
+            <div className="hidden sm:block shrink-0">
+              <BrandLogo variant="dark" size="sm" />
+            </div>
+            <div className="min-w-0">
+              <h1 className="text-sm sm:text-base font-extrabold text-white truncate">
+                Ausbildungsplätze für Marokkaner
+              </h1>
+              <p className="text-[11px] text-slate-300 truncate hidden md:block">
+                Direkt &amp; Aktuell · Chancen-Check, 31 Top-Arbeitgeber &amp; Live-Suche
+              </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => {
@@ -167,27 +173,27 @@ export function AusbildungMarokkoScreen({
                 el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
               }}
               data-testid="header-merkliste-btn"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#FBBF24]/40 bg-[#FBBF24]/15 hover:bg-[#FBBF24]/25 px-3 py-1.5 text-xs font-extrabold text-[#FBBF24] transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#FBBF24]/40 bg-[#FBBF24]/15 hover:bg-[#FBBF24]/25 px-3 py-2 text-xs font-extrabold text-[#FBBF24] transition-colors cursor-pointer"
             >
               <Star className="h-3.5 w-3.5 fill-[#FBBF24]" aria-hidden="true" />
               <span>Merkliste ({favorites.length})</span>
             </button>
-
             <a
               href={topShareUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#16A34A] hover:bg-[#15803D] px-3 py-1.5 text-xs font-bold text-white transition-colors"
+              aria-label="WhatsApp teilen"
+              className="hidden sm:inline-flex items-center gap-1.5 rounded-lg bg-[#16A34A] hover:bg-[#15803D] px-3 py-2 text-xs font-bold text-white transition-colors"
             >
               <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="hidden sm:inline">WhatsApp teilen</span>
+              <span>Teilen</span>
             </a>
           </div>
         </div>
       </header>
 
       {/* Main Content */}
-      <main className="mx-auto w-full max-w-7xl flex-1 px-3 sm:px-6 py-6 sm:py-8 space-y-10">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-3 sm:px-6 py-5 sm:py-6 space-y-8">
         {/* 1. Hero + 3-Sekunden-Chancen-Check */}
         <ChancenCheckHero
           germanLevel={germanLevel}

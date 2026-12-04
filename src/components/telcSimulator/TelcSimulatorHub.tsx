@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { BUILT_IN_TELC_EXAMS } from '../../data/telcSimulator';
 import { TELC_LISTENING_TASKS } from '../../data/telcSimulator/telcListeningData';
+import type { TelcArchivePartId } from '../../types/telcArchive';
 import {
   TelcExamEvaluation,
   TelcHubTab,
@@ -41,14 +42,18 @@ import { TelcSpeakingView } from './TelcSpeakingView';
 interface TelcSimulatorHubProps {
   isAdmin?: boolean;
   initialLevel?: TelcSimLevel;
+  initialHubTab?: TelcHubTab;
+  initialArchivePart?: TelcArchivePartId;
 }
 
 export const TelcSimulatorHub: React.FC<TelcSimulatorHubProps> = ({
   isAdmin = false,
   initialLevel,
+  initialHubTab = 'archive',
+  initialArchivePart = 'lesen-1',
 }) => {
-  const [activeHubTab, setActiveHubTab] = useState<TelcHubTab>('archive');
-  const [levelFilter, setLevelFilter] = useState<'all' | TelcSimLevel>('all');
+  const [activeHubTab, setActiveHubTab] = useState<TelcHubTab>(initialHubTab);
+  const [levelFilter, setLevelFilter] = useState<'all' | TelcSimLevel>(initialLevel ?? 'all');
   const [customExams, setCustomExams] = useState<TelcSimExamSet[]>([]);
   const [attempts, setAttempts] = useState<TelcSavedAttempt[]>(() => loadTelcSimAttempts());
   const [activeRun, setActiveRun] = useState<{
@@ -56,6 +61,14 @@ export const TelcSimulatorHub: React.FC<TelcSimulatorHubProps> = ({
     mode: TelcSimMode;
     initialPart?: TelcSimPartId;
   } | null>(null);
+
+  useEffect(() => {
+    setActiveHubTab(initialHubTab);
+  }, [initialHubTab]);
+
+  useEffect(() => {
+    if (initialLevel) setLevelFilter(initialLevel);
+  }, [initialLevel]);
 
   // Admin modal state
   const [adminModalOpen, setAdminModalOpen] = useState(false);
@@ -72,11 +85,21 @@ export const TelcSimulatorHub: React.FC<TelcSimulatorHubProps> = ({
     };
   }, []);
 
+  const mergedExams = useMemo(() => {
+    const seen = new Set<string>();
+    const list: TelcSimExamSet[] = [];
+    for (const exam of [...customExams, ...BUILT_IN_TELC_EXAMS]) {
+      if (seen.has(exam.id)) continue;
+      seen.add(exam.id);
+      list.push(exam);
+    }
+    return list;
+  }, [customExams]);
+
   const allExams = useMemo(() => {
-    const merged = [...customExams, ...BUILT_IN_TELC_EXAMS];
-    if (levelFilter === 'all') return merged;
-    return merged.filter((e) => e.level === levelFilter);
-  }, [customExams, levelFilter]);
+    if (levelFilter === 'all') return mergedExams;
+    return mergedExams.filter((e) => e.level === levelFilter);
+  }, [mergedExams, levelFilter]);
 
   const handleSaveAdminExam = async (exam: TelcSimExamSet, isNew: boolean) => {
     const result = await saveCustomTelcExam(exam, isNew);
@@ -134,156 +157,104 @@ export const TelcSimulatorHub: React.FC<TelcSimulatorHubProps> = ({
     );
   }
 
-  const b1Rules = getTelcScoringRules('B1');
-  const b2Rules = getTelcScoringRules('B2');
-
   return (
-    <div className="space-y-6" data-testid="telc-simulator-hub">
-      {/* Header Banner */}
-      <section className="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-xs">
-        <div className="bg-[#0B1426] px-6 py-6 text-white">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div className="space-y-1.5 max-w-3xl">
-              <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-amber-300">
-                Originalgetreue Prüfungssimulation · Lesen · Sprachbausteine · Schreiben · Hören · Sprechen
-              </p>
-              <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-                telc Prüfungstraining (B1 &amp; B2)
-              </h2>
-              <p className="text-sm text-slate-300 leading-relaxed">
-                Absolvieren Sie komplette schriftliche Modelltests im Split-Screen-Layout (wahlweise im{' '}
-                <strong className="text-white">Übungsmodus</strong> oder in der{' '}
-                <strong className="text-white">echten 90-Minuten-Simulation</strong>), trainieren Sie{' '}
-                <strong className="text-white">Hörverstehen</strong> per Audio-Vorlesefunktion und bereiten Sie die{' '}
-                <strong className="text-white">mündliche Prüfung</strong> mit Sprechkarten und Dialogbeispielen vor.
-              </p>
-            </div>
-
-            {isAdmin && (
+    <div className="space-y-4" data-testid="telc-simulator-hub">
+      {/* Compact Top Bar: 4-Module Switcher + Admin Add */}
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <nav
+          aria-label="telc Trainingsbereiche"
+          className="grid grid-cols-2 sm:grid-cols-4 gap-2 w-full"
+        >
+          {[
+            {
+              id: 'archive' as const,
+              icon: Layers,
+              title: 'Prüfungsarchiv',
+              subtitle: 'Lesen & SB (DE/AR)',
+            },
+            {
+              id: 'exams' as const,
+              icon: BookOpenCheck,
+              title: `Modelltests (${mergedExams.length})`,
+              subtitle: '90-Min.-Simulation',
+            },
+            {
+              id: 'listening' as const,
+              icon: Headphones,
+              title: 'Hörverstehen',
+              subtitle: `${TELC_LISTENING_TASKS.length} Audio-Aufgaben`,
+            },
+            {
+              id: 'speaking' as const,
+              icon: Mic,
+              title: 'Sprechen',
+              subtitle: 'Teil 1, 2 & 3',
+            },
+          ].map((tab) => {
+            const Icon = tab.icon;
+            const isActive = activeHubTab === tab.id;
+            return (
               <button
+                key={tab.id}
                 type="button"
-                data-testid="telc-add-exam-admin-btn"
-                onClick={() => {
-                  setEditingExam(null);
-                  setAdminModalOpen(true);
-                }}
-                className="inline-flex items-center gap-2 rounded-xl bg-amber-400 px-4 py-2.5 text-sm font-extrabold text-[#0B1426] hover:bg-amber-300 transition shadow-sm cursor-pointer"
-              >
-                <Plus className="w-4 h-4" />
-                Neuen telc-Test hinzufügen
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* Official Point Overview Strip (Auto-Adapting B1 vs B2) */}
-        <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-slate-200 bg-[#F8FAFC]">
-          <div className="p-4 flex items-start gap-3">
-            <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#0B1426] text-xs font-extrabold text-amber-300">
-              B2
-            </span>
-            <div className="text-xs space-y-0.5 text-slate-700">
-              <p className="font-extrabold text-[#0B1426]">
-                telc Deutsch B2 · {formatPointsDE(b2Rules.totalMaxPoints)} Punkte (Bestehen ab {formatPointsDE(b2Rules.passPoints)} Pkt. / 60 %)
-              </p>
-              <p>
-                LV 1 (5×5 = 25) · LV 2 (5×5 = 25) · LV 3 (10×2,5 = 25) · SB 1 (10×1,5 = 15) · SB 2 (10×1,5 = 15) + Schreiben
-              </p>
-            </div>
-          </div>
-
-          <div className="p-4 flex items-start gap-3">
-            <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#C81E1E] text-xs font-extrabold text-white">
-              B1
-            </span>
-            <div className="text-xs space-y-0.5 text-slate-700">
-              <p className="font-extrabold text-[#0B1426]">
-                telc Deutsch B1 · {formatPointsDE(b1Rules.totalMaxPoints)} Punkte (Bestehen ab {formatPointsDE(b1Rules.passPoints)} Pkt. / 60 %)
-              </p>
-              <p>
-                LV 1 (5×5 = 25) · LV 2 (5×5 = 25) · LV 3 (12×2,5 = 30) · SB 1 (10×1,5 = 15) · SB 2 (10×1,5 = 15) + Schreiben
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Primary Module Switcher: Bilingual Archive | Written Model Tests | Listening | Oral Exam */}
-      <nav
-        aria-label="telc Trainingsbereiche"
-        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"
-      >
-        {[
-          {
-            id: 'archive' as const,
-            icon: Layers,
-            title: 'Prüfungsarchiv (B1 & B2)',
-            subtitle: 'Themen-Katalog DE/AR · Version 1–3',
-          },
-          {
-            id: 'exams' as const,
-            icon: BookOpenCheck,
-            title: `Modelltests (${customExams.length + BUILT_IN_TELC_EXAMS.length})`,
-            subtitle: 'Komplette 90-Min.-Simulation',
-          },
-          {
-            id: 'listening' as const,
-            icon: Headphones,
-            title: `Hörverstehen (${TELC_LISTENING_TASKS.length} Aufgaben)`,
-            subtitle: 'Audio-Vorlesefunktion · Teil 1–3',
-          },
-          {
-            id: 'speaking' as const,
-            icon: Mic,
-            title: 'Mündliche Prüfung (Teil 1–3)',
-            subtitle: 'Sprechkarten & Planungsdialoge',
-          },
-        ].map((tab) => {
-          const Icon = tab.icon;
-          const isActive = activeHubTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              data-testid={`telc-hub-tab-${tab.id}`}
-              aria-pressed={isActive}
-              onClick={() => setActiveHubTab(tab.id)}
-              className={`rounded-2xl border p-4 text-left transition cursor-pointer flex items-center gap-3.5 ${
-                isActive
-                  ? 'border-[#0B1426] bg-[#0B1426] text-white shadow-sm'
-                  : 'border-slate-200 bg-white text-[#0B1426] hover:border-slate-300 hover:bg-slate-50'
-              }`}
-            >
-              <span
-                className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
-                  isActive ? 'bg-amber-400 text-[#0B1426]' : 'bg-slate-100 text-[#C81E1E]'
+                data-testid={`telc-hub-tab-${tab.id}`}
+                aria-pressed={isActive}
+                onClick={() => setActiveHubTab(tab.id)}
+                className={`rounded-2xl border p-3 text-left transition cursor-pointer flex items-center gap-2.5 min-h-[60px] ${
+                  isActive
+                    ? 'border-[#0F1B33] bg-[#0F1B33] text-white shadow-xs'
+                    : 'border-slate-200 bg-white text-[#0F1B33] hover:border-slate-300'
                 }`}
               >
-                <Icon className="w-5 h-5" />
-              </span>
-              <div className="min-w-0">
-                <p className="text-sm font-extrabold truncate">{tab.title}</p>
-                <p
-                  className={`text-xs mt-0.5 truncate ${
-                    isActive ? 'text-slate-300' : 'text-slate-600'
+                <span
+                  className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
+                    isActive ? 'bg-[#C81E1E] text-white' : 'bg-slate-100 text-[#C81E1E]'
                   }`}
                 >
-                  {tab.subtitle}
-                </p>
-              </div>
-            </button>
-          );
-        })}
-      </nav>
+                  <Icon className="w-4 h-4" />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-xs sm:text-sm font-extrabold truncate">{tab.title}</p>
+                  <p
+                    className={`text-[11px] truncate ${
+                      isActive ? 'text-slate-300' : 'text-slate-500'
+                    }`}
+                  >
+                    {tab.subtitle}
+                  </p>
+                </div>
+              </button>
+            );
+          })}
+        </nav>
+
+        {isAdmin && (
+          <button
+            type="button"
+            data-testid="telc-add-exam-admin-btn"
+            onClick={() => {
+              setEditingExam(null);
+              setAdminModalOpen(true);
+            }}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#FBBF24] px-3.5 py-2 text-xs font-extrabold text-[#0F1B33] hover:bg-amber-300 transition shadow-xs cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            Neuen telc-Test hinzufügen
+          </button>
+        )}
+      </div>
 
       {activeHubTab === 'archive' && (
         <TelcArchiveSection
           initialLevel={initialLevel ?? 'B2'}
+          initialPart={initialArchivePart}
           isAdmin={isAdmin}
         />
       )}
 
-      {activeHubTab === 'listening' && <TelcListeningView />}
+      {activeHubTab === 'listening' && (
+        <TelcListeningView initialLevel={initialLevel} />
+      )}
 
       {activeHubTab === 'speaking' && <TelcSpeakingView />}
 
@@ -307,7 +278,7 @@ export const TelcSimulatorHub: React.FC<TelcSimulatorHubProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white p-1">
           {[
-            { id: 'all', label: `Alle Modelltests (${customExams.length + BUILT_IN_TELC_EXAMS.length})` },
+            { id: 'all', label: `Alle Modelltests (${mergedExams.length})` },
             { id: 'B2', label: 'telc Deutsch B2' },
             { id: 'B1', label: 'telc Deutsch B1' },
           ].map((opt) => (
@@ -336,7 +307,7 @@ export const TelcSimulatorHub: React.FC<TelcSimulatorHubProps> = ({
       </div>
 
       {/* Model Test Cards */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {allExams.map((exam) => {
           const rules = getTelcScoringRules(exam.level);
           const bestAttempt = attempts
@@ -347,11 +318,11 @@ export const TelcSimulatorHub: React.FC<TelcSimulatorHubProps> = ({
             <article
               key={exam.id}
               data-testid={`telc-exam-card-${exam.id}`}
-              className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-6 shadow-xs hover:border-slate-300 transition space-y-5"
+              className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-xs hover:border-slate-300 transition space-y-4"
             >
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 flex-wrap">
                     <span
                       className={`rounded-lg px-2.5 py-1 text-xs font-extrabold text-white ${
                         exam.level === 'B2' ? 'bg-[#0B1426]' : 'bg-[#C81E1E]'
@@ -360,7 +331,7 @@ export const TelcSimulatorHub: React.FC<TelcSimulatorHubProps> = ({
                       telc Deutsch {exam.level}
                     </span>
                     <span className="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-700">
-                      {exam.isBuiltIn ? 'Original-Modelltest' : 'Eigener Admin-Test'}
+                      {exam.isBuiltIn ? 'Modelltest' : 'Admin-Test'}
                     </span>
                   </div>
 
@@ -388,19 +359,19 @@ export const TelcSimulatorHub: React.FC<TelcSimulatorHubProps> = ({
                 {/* Exam Structure Summary */}
                 <div className="grid grid-cols-3 gap-2 text-xs">
                   <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-2.5">
-                    <p className="font-bold text-slate-500">Zeitlimit (LV+SB)</p>
-                    <p className="font-extrabold text-[#0B1426] mt-0.5">{exam.durationMinutes} Minuten</p>
+                    <p className="font-bold text-slate-500">Zeitlimit</p>
+                    <p className="font-extrabold text-[#0B1426] mt-0.5">{exam.durationMinutes} Min.</p>
                   </div>
                   <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-2.5">
-                    <p className="font-bold text-slate-500">Maximalpunkte</p>
+                    <p className="font-bold text-slate-500">Punkte</p>
                     <p className="font-extrabold text-[#0B1426] mt-0.5">
-                      {formatPointsDE(rules.totalMaxPoints)} Punkte
+                      {formatPointsDE(rules.totalMaxPoints)} Pkt.
                     </p>
                   </div>
                   <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-2.5">
                     <p className="font-bold text-slate-500">LV Teil 3</p>
                     <p className="font-extrabold text-[#0B1426] mt-0.5">
-                      {exam.lv3.situations.length} Situationen
+                      {exam.lv3.situations.length} Aufgaben
                     </p>
                   </div>
                 </div>
@@ -413,7 +384,7 @@ export const TelcSimulatorHub: React.FC<TelcSimulatorHubProps> = ({
                     type="button"
                     data-testid={`telc-start-practice-${exam.id}`}
                     onClick={() => setActiveRun({ exam, mode: 'practice', initialPart: 'lv1' })}
-                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#0B1426] bg-white px-4 py-2.5 text-sm font-extrabold text-[#0B1426] hover:bg-slate-50 transition cursor-pointer"
+                    className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl border-2 border-[#0B1426] bg-white px-4 py-2.5 text-sm font-extrabold text-[#0B1426] hover:bg-slate-50 transition cursor-pointer"
                   >
                     <BookOpenCheck className="w-4 h-4 text-[#C81E1E]" />
                     Übungsmodus
@@ -422,17 +393,17 @@ export const TelcSimulatorHub: React.FC<TelcSimulatorHubProps> = ({
                     type="button"
                     data-testid={`telc-start-exam-${exam.id}`}
                     onClick={() => setActiveRun({ exam, mode: 'exam', initialPart: 'lv1' })}
-                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#0B1426] px-4 py-2.5 text-sm font-extrabold text-amber-300 hover:bg-slate-800 transition cursor-pointer"
+                    className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-[#0B1426] px-4 py-2.5 text-sm font-extrabold text-[#FBBF24] hover:bg-[#162647] transition cursor-pointer"
                   >
                     <Clock className="w-4 h-4" />
-                    Echte Prüfung ({exam.durationMinutes} + {exam.sa.durationMinutes} Min.)
+                    Echte Prüfung ({exam.durationMinutes} Min.)
                   </button>
                 </div>
 
                 {/* Single-part direct training pills */}
                 <div className="space-y-1.5">
                   <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                    Prüfungsteil einzeln üben (sofortige Auswertung):
+                    Prüfungsteil einzeln üben:
                   </p>
                   <div className="flex flex-wrap gap-1.5">
                     {(
@@ -450,7 +421,7 @@ export const TelcSimulatorHub: React.FC<TelcSimulatorHubProps> = ({
                         type="button"
                         data-testid={`telc-quick-${exam.id}-${p.id}`}
                         onClick={() => setActiveRun({ exam, mode: 'practice', initialPart: p.id })}
-                        className="rounded-lg border border-slate-200 bg-[#F8FAFC] px-2.5 py-1 text-xs font-bold text-slate-700 hover:border-[#0B1426] hover:bg-slate-100 hover:text-[#0B1426] transition cursor-pointer"
+                        className="min-h-[36px] rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 py-1.5 text-xs font-bold text-slate-700 hover:border-[#0B1426] hover:bg-slate-100 hover:text-[#0B1426] transition cursor-pointer"
                       >
                         {p.label}
                       </button>

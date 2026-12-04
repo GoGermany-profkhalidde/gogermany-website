@@ -4,6 +4,9 @@ import {
   BUILT_IN_TELC_EXAMS,
   TELC_B1_MODEL_TEST_1,
   TELC_B1_MODEL_TEST_2,
+  TELC_B2_GOGERMANY_1,
+  TELC_B2_GOGERMANY_2,
+  TELC_B2_GOGERMANY_3,
   TELC_B2_MODEL_TEST_1,
   TELC_B2_MODEL_TEST_2,
   TELC_B2_MODEL_TEST_3,
@@ -57,12 +60,15 @@ describe('telcSimulatorEngine – Official B1 & B2 Scoring Rules', () => {
   });
 });
 
-describe('telcSimulatorEngine – All 6 Built-In Exams & Verbatim Answer Keys', () => {
-  it('ships all 6 built-in model tests without deleting any previous test', () => {
-    assert.equal(BUILT_IN_TELC_EXAMS.length, 6);
+describe('telcSimulatorEngine – All 9 Built-In Exams & Verbatim Answer Keys', () => {
+  it('ships all 9 built-in model tests (3 GoGermany B2 + 4 B2 + 2 B1) without deleting any previous test', () => {
+    assert.equal(BUILT_IN_TELC_EXAMS.length, 9);
     assert.deepEqual(
       BUILT_IN_TELC_EXAMS.map((e) => e.id),
       [
+        'telc-b2-gogermany-01',
+        'telc-b2-gogermany-02',
+        'telc-b2-gogermany-03',
         'telc-b2-modelltest-1',
         'telc-b2-modelltest-2',
         'telc-b2-modelltest-3',
@@ -136,8 +142,11 @@ describe('telcSimulatorEngine – All 6 Built-In Exams & Verbatim Answer Keys', 
     assert.equal(result.passed, true);
   });
 
-  it('awards 100% on every built-in exam (105/105 B2, 110/110 B1)', () => {
+  it('awards 100% on every built-in exam (105/105 B2, 110/110 B1) including newly installed GoGermany B2 tests', () => {
     for (const exam of [
+      TELC_B2_GOGERMANY_1,
+      TELC_B2_GOGERMANY_2,
+      TELC_B2_GOGERMANY_3,
       TELC_B2_MODEL_TEST_2,
       TELC_B2_MODEL_TEST_4,
       TELC_B1_MODEL_TEST_1,
@@ -149,6 +158,18 @@ describe('telcSimulatorEngine – All 6 Built-In Exams & Verbatim Answer Keys', 
       exam.lv3.situations.forEach((s) => (answers.lv3[s.id] = s.correctAd));
       exam.sb1.gaps.forEach((g) => (answers.sb1[g.id] = g.correctOption));
       exam.sb2.gaps.forEach((g) => (answers.sb2[g.id] = g.correctLetter));
+
+      // Verify all 10 SB1 and SB2 placeholders exist in textTemplate
+      for (let i = 1; i <= 10; i++) {
+        assert.ok(
+          exam.sb1.textTemplate.includes(`{{${i}}}`),
+          `${exam.id} sb1 missing placeholder {{${i}}}`
+        );
+        assert.ok(
+          exam.sb2.textTemplate.includes(`{{${i}}}`),
+          `${exam.id} sb2 missing placeholder {{${i}}}`
+        );
+      }
 
       const result = evaluateTelcExam(exam, answers, 'practice');
       const expectedMax = exam.level === 'B1' ? 110 : 105;

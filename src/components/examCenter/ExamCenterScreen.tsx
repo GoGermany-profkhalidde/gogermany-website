@@ -11,13 +11,14 @@ import {
   MessageSquareQuote,
   Mic,
   PenTool,
-  PlayCircle,
   Puzzle,
   Scale,
   ShieldCheck,
   Sparkles,
-  Type,
 } from 'lucide-react';
+import type { TelcArchivePartId } from '../../types/telcArchive';
+import type { TelcHubTab } from '../../types/telcSimulator';
+import { BrandLogo } from '../BrandLogo';
 import type {
   ExamCenterAttemptRecord,
   ExamCenterLevel,
@@ -56,7 +57,6 @@ import { ExamSkillDrillView } from './ExamSkillDrillView';
 import { ExamRedemittelVaultView } from './ExamRedemittelVaultView';
 import { ExamStrategyHubView } from './ExamStrategyHubView';
 import { TelcSimulatorHub } from '../telcSimulator/TelcSimulatorHub';
-import { BidiArabicText } from '../learningCenter/BidiArabicText';
 
 export type ExamCenterTabId =
   | 'catalog'
@@ -71,6 +71,8 @@ interface ExamCenterScreenProps {
   initialLevel?: ExamCenterLevel;
   initialProvider?: ExamCenterProvider;
   initialTab?: ExamCenterTabId;
+  initialTelcHubTab?: TelcHubTab;
+  initialTelcArchivePart?: TelcArchivePartId;
   studentUid?: string;
   studentName?: string;
   isAdmin?: boolean;
@@ -78,18 +80,13 @@ interface ExamCenterScreenProps {
   onOpenLearningCenter?: (level: ExamCenterLevel) => void;
 }
 
-const FONT_LABELS: Record<FontSizeScale, string> = {
-  normal: 'Normal',
-  large: 'Groß',
-  xlarge: 'Sehr groß',
-  xxlarge: 'Extra groß',
-};
-
 export const ExamCenterScreen: React.FC<ExamCenterScreenProps> = ({
   onBack,
   initialLevel = 'B1',
   initialProvider,
   initialTab = 'catalog',
+  initialTelcHubTab = 'archive',
+  initialTelcArchivePart = 'lesen-1',
   studentUid,
   studentName,
   isAdmin = false,
@@ -115,6 +112,20 @@ export const ExamCenterScreen: React.FC<ExamCenterScreenProps> = ({
     mode: ExamCenterMode;
     initialSkill?: ExamCenterSkill;
   } | null>(null);
+
+  useEffect(() => {
+    setActiveTab(initialTab);
+  }, [initialTab]);
+
+  useEffect(() => {
+    setSelectedLevel(initialLevel);
+  }, [initialLevel]);
+
+  useEffect(() => {
+    if (initialProvider) {
+      setSelectedProvider(initialProvider);
+    }
+  }, [initialProvider]);
 
   useEffect(() => {
     void fetchCustomAdminExams(isAdmin).then(setCustomExams);
@@ -235,174 +246,97 @@ export const ExamCenterScreen: React.FC<ExamCenterScreenProps> = ({
   }
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] pb-16">
-      {/* GoGermany Midnight Navy Header */}
-      <header className="bg-[#0B1426] text-white border-b border-white/10">
-        <div className="h-1.5 w-full bg-gradient-to-r from-[#0B1426] via-[#C81E1E] to-[#FBBF24]" />
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
+    <div className="min-h-screen bg-[#F8FAFC] pb-12">
+      {/* Original Midnight-Navy GoGermany Exam Center Header */}
+      <header className="sticky top-0 z-30 border-b border-white/10 bg-[#0B1426] text-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={onBack}
-              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-sm font-bold transition cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.06] hover:bg-white/15 px-3 py-2 text-xs font-bold text-white transition cursor-pointer shrink-0"
             >
               <ArrowLeft className="w-4 h-4" />
-              Zurück zu GoGermany
+              <span>Startseite</span>
             </button>
-
-            <div className="flex flex-wrap items-center gap-2.5">
-              {/* Font Size Selector */}
-              <div className="inline-flex items-center gap-1 bg-white/10 rounded-xl p-1 border border-white/15">
-                <Type className="w-4 h-4 text-amber-300 ml-1.5 mr-0.5 hidden sm:block" />
-                {(['normal', 'large', 'xlarge', 'xxlarge'] as FontSizeScale[]).map((s) => (
-                  <button
-                    key={s}
-                    type="button"
-                    onClick={() => handleFontSizeChange(s)}
-                    className={`px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
-                      fontSizeScale === s
-                        ? 'bg-amber-400 text-[#0B1426]'
-                        : 'text-slate-200 hover:bg-white/10'
-                    }`}
-                  >
-                    {FONT_LABELS[s]}
-                  </button>
-                ))}
-              </div>
-
-              {onOpenLearningCenter && (
-                <button
-                  type="button"
-                  data-testid="exam-open-learning-center-btn"
-                  onClick={() => onOpenLearningCenter(selectedLevel)}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-bold text-amber-300 transition cursor-pointer whitespace-nowrap"
-                >
-                  <BookOpen className="w-4 h-4" />
-                  <span>Deutsch-Lernzentrum ({selectedLevel})</span>
-                </button>
-              )}
-
-              {isAdmin && onOpenAdminPanel && (
-                <button
-                  type="button"
-                  onClick={onOpenAdminPanel}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-400 text-[#0B1426] hover:bg-amber-300 text-xs font-extrabold transition cursor-pointer"
-                >
-                  <ShieldCheck className="w-4 h-4" />
-                  Admin-Prüfungen verwalten
-                </button>
-              )}
+            <div className="hidden sm:block shrink-0">
+              <BrandLogo variant="dark" size="sm" />
+            </div>
+            <div className="min-w-0">
+              <h1 className="text-sm sm:text-base font-extrabold text-white truncate">
+                GoGermany Prüfungszentrum (A1–C2)
+              </h1>
+              <p className="text-[11px] text-slate-300 truncate hidden md:block">
+                Goethe-Institut · telc · ÖSD — Originalnahe Modelltests &amp; Trainingsmodus
+              </p>
             </div>
           </div>
 
-          <div className="max-w-4xl space-y-2.5">
-            <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-amber-300">
-              GoGermany · Ausschließlich Goethe-Institut · telc · ÖSD · 100 % lokal im Browser
-            </p>
-            <h1 dir="ltr" className="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight">
-              Professionelles Deutsch-Prüfungszentrum A1–C2 (90+ Modelltests)
-            </h1>
-            <p
-              dir="rtl"
-              lang="ar"
-              className="inline-block rounded-xl bg-white/5 border border-amber-300/20 px-4 py-2 text-base sm:text-lg font-bold text-amber-200 leading-relaxed"
-            >
-              <BidiArabicText text="مركز الامتحانات الألمانية الاحترافي (A1–C2) – أكثر من 90 نموذج امتحان كامل" />
-            </p>
-            <p dir="ltr" className="text-sm sm:text-base text-slate-300 leading-relaxed">
-              Wählen Sie zuerst Ihr Sprachniveau von A1 bis C2. Entdecken Sie ausschließlich die passenden offiziellen Prüfungsformate von Goethe-Institut, telc und ÖSD – mit über 90 kompletten Modelltests ({allExams.length} sofort startbar), gezieltem Teil-Training, Redemittel-Tresor, Anbietervergleich und 10-Punkte-Erklärungen (DE + Arabisch).
-            </p>
-          </div>
-
-          {/* Main View Switcher */}
-          <div className="mt-6 flex flex-wrap gap-2">
-            <button
-              type="button"
-              data-testid="exam-tab-catalog"
-              onClick={() => setActiveTab('catalog')}
-              className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer whitespace-nowrap ${
-                activeTab === 'catalog'
-                  ? 'bg-white text-[#0B1426]'
-                  : 'bg-white/10 text-white hover:bg-white/15'
-              }`}
-            >
-              <GraduationCap className="w-4 h-4" />
-              Prüfungen A1–C2 ({allExams.length} Modelltests)
-            </button>
-            <button
-              type="button"
-              data-testid="exam-tab-telc-sim"
-              onClick={() => setActiveTab('telc-sim')}
-              className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer whitespace-nowrap ${
-                activeTab === 'telc-sim'
-                  ? 'bg-amber-400 text-[#0B1426]'
-                  : 'bg-[#C81E1E] text-white hover:bg-red-700'
-              }`}
-            >
-              <Award className="w-4 h-4" />
-              telc Prüfungstraining (B1 &amp; B2)
-            </button>
-            <button
-              type="button"
-              data-testid="exam-tab-drill"
-              onClick={() => setActiveTab('drill')}
-              className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer whitespace-nowrap ${
-                activeTab === 'drill'
-                  ? 'bg-white text-[#0B1426]'
-                  : 'bg-white/10 text-white hover:bg-white/15'
-              }`}
-            >
-              <Layers className="w-4 h-4" />
-              Gezieltes Teil-Training
-            </button>
-            <button
-              type="button"
-              data-testid="exam-tab-redemittel"
-              onClick={() => setActiveTab('redemittel')}
-              className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer whitespace-nowrap ${
-                activeTab === 'redemittel'
-                  ? 'bg-white text-[#0B1426]'
-                  : 'bg-white/10 text-white hover:bg-white/15'
-              }`}
-            >
-              <MessageSquareQuote className="w-4 h-4" />
-              Redemittel &amp; Mustertexte
-            </button>
-            <button
-              type="button"
-              data-testid="exam-tab-strategy"
-              onClick={() => setActiveTab('strategy')}
-              className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer whitespace-nowrap ${
-                activeTab === 'strategy'
-                  ? 'bg-white text-[#0B1426]'
-                  : 'bg-white/10 text-white hover:bg-white/15'
-              }`}
-            >
-              <Scale className="w-4 h-4" />
-              Strategie &amp; Vergleich
-            </button>
-            <button
-              type="button"
-              data-testid="exam-tab-dashboard"
-              onClick={() => setActiveTab('dashboard')}
-              className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer whitespace-nowrap ${
-                activeTab === 'dashboard'
-                  ? 'bg-white text-[#0B1426]'
-                  : 'bg-white/10 text-white hover:bg-white/15'
-              }`}
-            >
-              <BarChart3 className="w-4 h-4" />
-              Dashboard ({attempts.length})
-            </button>
+          <div className="flex items-center gap-2 shrink-0">
+            {onOpenLearningCenter && (
+              <button
+                type="button"
+                onClick={() => onOpenLearningCenter(selectedLevel)}
+                className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-white/15 bg-white/[0.06] hover:bg-white/15 text-xs font-bold text-slate-100 transition cursor-pointer"
+              >
+                <BookOpen className="w-3.5 h-3.5 text-amber-300" />
+                <span>Lernzentrum {selectedLevel}</span>
+              </button>
+            )}
+            {isAdmin && onOpenAdminPanel && (
+              <button
+                type="button"
+                onClick={onOpenAdminPanel}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#FBBF24] text-[#0B1426] hover:bg-amber-300 text-xs font-extrabold transition cursor-pointer"
+              >
+                <ShieldCheck className="w-3.5 h-3.5" />
+                <span>Dozenten-Admin</span>
+              </button>
+            )}
           </div>
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 space-y-8">
+      {/* Top Navigation Tabs */}
+      <div className="bg-white border-b border-slate-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 flex items-center gap-2 overflow-x-auto no-scrollbar">
+          {[
+            { id: 'telc-sim' as const, label: 'telc Prüfungstraining (B1 & B2)', icon: Award },
+            { id: 'catalog' as const, label: 'Modelltests A1–C2', icon: GraduationCap },
+            { id: 'drill' as const, label: 'Teil-Training', icon: Layers },
+            { id: 'redemittel' as const, label: 'Redemittel-Tresor', icon: MessageSquareQuote },
+            { id: 'strategy' as const, label: 'Prüfungsstrategie', icon: Scale },
+            { id: 'dashboard' as const, label: `Mein Verlauf (${attempts.length})`, icon: BarChart3 },
+          ].map((tab) => {
+            const Icon = tab.icon;
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                data-testid={`exam-tab-${tab.id}`}
+                onClick={() => setActiveTab(tab.id)}
+                className={`inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-extrabold transition cursor-pointer whitespace-nowrap shrink-0 ${
+                  isActive
+                    ? 'bg-[#0B1426] text-white shadow-2xs'
+                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                }`}
+              >
+                <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-[#FBBF24]' : 'text-[#C81E1E]'}`} />
+                <span>{tab.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 pt-5 sm:pt-6 space-y-6">
         {activeTab === 'telc-sim' ? (
           <TelcSimulatorHub
             isAdmin={isAdmin}
             initialLevel={selectedLevel === 'B1' || selectedLevel === 'B2' ? selectedLevel : undefined}
+            initialHubTab={initialTelcHubTab}
+            initialArchivePart={initialTelcArchivePart}
           />
         ) : activeTab === 'dashboard' ? (
           <ExamStudentDashboard
@@ -434,92 +368,60 @@ export const ExamCenterScreen: React.FC<ExamCenterScreenProps> = ({
           />
         ) : (
           <>
-            {/* STEP 1: LEVEL-FIRST NAVIGATION (A1 | A2 | B1 | B2 | C1 | C2) */}
-            <section className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-xs space-y-5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <p className="text-xs font-extrabold uppercase tracking-wider text-[#C81E1E]">
-                    Schritt 1 · Sprachniveau wählen
-                  </p>
-                  <h2 className="text-xl font-extrabold text-[#0B1426] mt-0.5">
-                    A1 | A2 | B1 | B2 | C1 | C2
-                  </h2>
-                </div>
-                <span className="text-xs font-semibold text-slate-600">
-                  Nur passende Goethe-, telc- & ÖSD-Formate für Niveau {selectedLevel}
-                </span>
-              </div>
-
-              <div className="grid grid-cols-3 sm:grid-cols-6 gap-2.5">
+            {/* COMPACT LEVEL & PROVIDER BAR */}
+            <section className="bg-white border border-slate-200 rounded-2xl p-3.5 sm:p-4 shadow-2xs space-y-3">
+              <div className="grid grid-cols-6 gap-1.5">
                 {EXAM_CENTER_LEVELS.map((lvl) => {
                   const active = selectedLevel === lvl;
-                  const formatCount = getFormatsForLevel(lvl).length;
-                  const testCount = allExams.filter((ex) => ex.level === lvl).length;
                   return (
                     <button
                       key={lvl}
                       type="button"
                       data-testid={`exam-level-btn-${lvl}`}
                       onClick={() => setSelectedLevel(lvl)}
-                      className={`py-3.5 px-2.5 rounded-xl border-2 text-center transition cursor-pointer ${
+                      className={`min-h-[44px] rounded-xl border text-center transition cursor-pointer font-extrabold text-sm ${
                         active
-                          ? 'bg-[#0B1426] text-white border-[#0B1426] shadow-sm'
-                          : 'bg-white text-[#0B1426] border-slate-200 hover:border-slate-400'
+                          ? 'bg-[#0F1B33] text-white border-[#0F1B33]'
+                          : 'bg-slate-50 text-[#0F1B33] border-slate-200 hover:border-slate-400'
                       }`}
                     >
-                      <span className="block text-xl font-extrabold">{lvl}</span>
-                      <span
-                        className={`block text-[11px] font-bold mt-0.5 tabular-nums ${
-                          active ? 'text-amber-300' : 'text-slate-600'
-                        }`}
-                      >
-                        {testCount} Tests · {formatCount} Formate
-                      </span>
+                      {lvl}
                     </button>
                   );
                 })}
               </div>
 
-              {/* STEP 2: PROVIDER FILTER (Exclusively Goethe-Institut, telc, ÖSD) */}
-              <div className="pt-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
-                <p className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
-                  Schritt 2 · Prüfungsanbieter filtern (Goethe · telc · ÖSD):
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setSelectedProvider('all')}
-                    className={`px-4 py-2 rounded-xl text-xs font-bold border transition cursor-pointer ${
-                      selectedProvider === 'all'
-                        ? 'bg-[#0B1426] text-white border-[#0B1426]'
-                        : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
-                    }`}
-                  >
-                    Alle 3 Anbieter ({getFormatsForLevel(selectedLevel).length})
-                  </button>
-                  {(['goethe', 'telc', 'oesd'] as ExamCenterProvider[]).map((prov) => {
-                    const meta = PROVIDER_META[prov];
-                    const active = selectedProvider === prov;
-                    return (
-                      <button
-                        key={prov}
-                        type="button"
-                        onClick={() => setSelectedProvider(prov)}
-                        className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold border transition cursor-pointer ${
-                          active
-                            ? 'bg-[#0B1426] text-white border-[#0B1426]'
-                            : 'bg-white text-slate-800 border-slate-200 hover:bg-slate-50'
-                        }`}
-                      >
-                        <span
-                          className="w-2.5 h-2.5 rounded-full"
-                          style={{ backgroundColor: meta.accentHex }}
-                        />
-                        {meta.name}
-                      </button>
-                    );
-                  })}
-                </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setSelectedProvider('all')}
+                  className={`min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs font-extrabold border transition cursor-pointer ${
+                    selectedProvider === 'all'
+                      ? 'bg-[#0F1B33] text-white border-[#0F1B33]'
+                      : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                  }`}
+                >
+                  Alle
+                </button>
+                {(['telc', 'goethe', 'oesd'] as ExamCenterProvider[]).map((prov) => {
+                  const meta = PROVIDER_META[prov];
+                  const active = selectedProvider === prov;
+                  return (
+                    <button
+                      key={prov}
+                      type="button"
+                      data-testid={`exam-provider-btn-${prov}`}
+                      onClick={() => setSelectedProvider(prov)}
+                      className={`min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-extrabold border transition cursor-pointer ${
+                        active
+                          ? 'bg-[#C81E1E] text-white border-[#C81E1E]'
+                          : 'bg-white text-[#0F1B33] border-slate-200 hover:bg-slate-50'
+                      }`}
+                    >
+                      {meta.shortName}
+                    </button>
+                  );
+                })}
               </div>
             </section>
 
@@ -571,11 +473,11 @@ export const ExamCenterScreen: React.FC<ExamCenterScreenProps> = ({
 
               {fullSimScope === 'level' && levelFullSimulations.length === 0 && (
                 <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs font-semibold text-amber-950">
-                  Für {selectedLevel} + {selectedProvider.toUpperCase()} zeigen wir alle verfügbaren Komplett-Simulationen. Wähle „Alle 3 Anbieter“ oder nutze die Format-Karten unten.
+                  Für {selectedLevel} + {selectedProvider.toUpperCase()} zeigen wir alle verfügbaren Komplett-Simulationen. Wähle „Alle“ oder nutze die Format-Karten unten.
                 </div>
               )}
 
-              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
                 {displayedFullSimulations.map((sim) => {
                   const meta = PROVIDER_META[sim.provider];
                   const isHighlighted = sim.level === selectedLevel;
@@ -604,8 +506,8 @@ export const ExamCenterScreen: React.FC<ExamCenterScreenProps> = ({
                       data-testid={`flagship-sim-${sim.id}`}
                       className={`bg-white rounded-2xl overflow-hidden flex flex-col justify-between transition ${
                         isHighlighted
-                          ? 'border-2 border-[#0B1426] shadow-md'
-                          : 'border border-slate-200 shadow-xs'
+                          ? 'border-2 border-[#0B1426] shadow-sm'
+                          : 'border border-slate-200 shadow-2xs'
                       }`}
                     >
                       <div>
@@ -613,15 +515,15 @@ export const ExamCenterScreen: React.FC<ExamCenterScreenProps> = ({
                           className="h-1.5 w-full"
                           style={{ backgroundColor: meta.accentHex }}
                         />
-                        <div className="p-5 space-y-3">
-                          <div className="flex items-center justify-between gap-2">
+                        <div className="p-4 sm:p-5 space-y-2.5">
+                          <div className="flex items-center justify-between gap-2 flex-wrap">
                             <span
-                              className={`text-xs font-extrabold px-2.5 py-1 rounded-md border ${meta.badgeBg} ${meta.badgeText} ${meta.borderClass}`}
+                              className={`text-xs font-extrabold px-2.5 py-0.5 rounded-md border ${meta.badgeBg} ${meta.badgeText} ${meta.borderClass}`}
                             >
                               {meta.shortName} · {sim.level}
                             </span>
-                            <span className="text-xs font-bold text-slate-600 tabular-nums">
-                              {sim.estimatedMinutes} Min. · {sim.sections.length} Teile
+                            <span className="text-xs font-bold text-slate-500 tabular-nums">
+                              {sim.estimatedMinutes} Min.
                             </span>
                           </div>
 
@@ -633,7 +535,7 @@ export const ExamCenterScreen: React.FC<ExamCenterScreenProps> = ({
                               {sim.theme}
                             </p>
                             {writingFocus && (
-                              <p className="text-[11px] font-bold text-emerald-800 mt-2">
+                              <p className="text-[11px] font-bold text-emerald-800 mt-1.5">
                                 Schreibfokus: {writingFocus}
                               </p>
                             )}
@@ -641,47 +543,40 @@ export const ExamCenterScreen: React.FC<ExamCenterScreenProps> = ({
                         </div>
                       </div>
 
-                      <div className="px-5 pb-5 space-y-3">
+                      <div className="px-4 sm:px-5 pb-4 sm:pb-5 space-y-3">
                         <button
                           type="button"
                           data-testid={`flagship-start-exam-${sim.id}`}
-                          onClick={() =>
-                            setActiveSession({ exam: sim, mode: 'exam' })
-                          }
-                          className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-extrabold bg-[#0B1426] text-white hover:bg-slate-800 transition cursor-pointer whitespace-nowrap"
+                          onClick={() => setActiveSession({ exam: sim, mode: 'exam' })}
+                          className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-[#0B1426] text-white hover:bg-[#162647] transition cursor-pointer whitespace-nowrap"
                         >
-                          <Clock className="w-3.5 h-3.5 text-amber-300" />
-                          Komplette Prüfungssimulation starten
+                          <Clock className="w-4 h-4 text-[#FBBF24]" />
+                          Prüfung starten
                         </button>
 
-                        <div className="pt-2 border-t border-slate-100 space-y-1.5">
-                          <p className="text-[11px] font-bold text-slate-500">
-                            Einzeltraining ohne Zeitdruck:
-                          </p>
-                          <div className="flex flex-wrap gap-1.5">
-                            {skillChips
-                              .filter((chip) =>
-                                sim.sections.some((s) => s.skill === chip.skill)
-                              )
-                              .map((chip) => (
-                                <button
-                                  key={chip.skill}
-                                  type="button"
-                                  data-testid={`flagship-drill-${sim.id}-${chip.skill}`}
-                                  onClick={() =>
-                                    setActiveSession({
-                                      exam: sim,
-                                      mode: 'training',
-                                      initialSkill: chip.skill,
-                                    })
-                                  }
-                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-50 border border-slate-200 text-slate-800 hover:bg-emerald-50 hover:border-emerald-400 hover:text-emerald-950 transition cursor-pointer whitespace-nowrap shrink-0"
-                                >
-                                  {chip.icon}
-                                  {chip.label}
-                                </button>
-                              ))}
-                          </div>
+                        <div className="pt-2 border-t border-slate-100 flex flex-wrap gap-1.5">
+                          {skillChips
+                            .filter((chip) =>
+                              sim.sections.some((s) => s.skill === chip.skill)
+                            )
+                            .map((chip) => (
+                              <button
+                                key={chip.skill}
+                                type="button"
+                                data-testid={`flagship-drill-${sim.id}-${chip.skill}`}
+                                onClick={() =>
+                                  setActiveSession({
+                                    exam: sim,
+                                    mode: 'training',
+                                    initialSkill: chip.skill,
+                                  })
+                                }
+                                className="min-h-[36px] inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-50 border border-slate-200 text-slate-800 hover:bg-slate-100 hover:border-[#0B1426] transition cursor-pointer whitespace-nowrap shrink-0"
+                              >
+                                {chip.icon}
+                                {chip.label}
+                              </button>
+                            ))}
                         </div>
                       </div>
                     </article>
@@ -792,7 +687,7 @@ export const ExamCenterScreen: React.FC<ExamCenterScreenProps> = ({
                                 className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5"
                               >
                                 <div>
-                                  <div className="flex items-center justify-between gap-2">
+                                  <div className="flex items-center justify-between gap-2 flex-wrap">
                                     <p className="font-bold text-sm text-[#0B1426]">{ex.title}</p>
                                     {ex.isCustomAdminExam && (
                                       <span className="text-[10px] font-extrabold px-2 py-0.5 rounded bg-amber-100 text-amber-900">
@@ -809,15 +704,15 @@ export const ExamCenterScreen: React.FC<ExamCenterScreenProps> = ({
                                   <button
                                     type="button"
                                     onClick={() => setActiveSession({ exam: ex, mode: 'exam' })}
-                                    className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-extrabold bg-[#0B1426] text-white hover:bg-slate-800 transition cursor-pointer"
+                                    className="min-h-[42px] inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-extrabold bg-[#0B1426] text-white hover:bg-[#162647] transition cursor-pointer"
                                   >
-                                    <Clock className="w-3.5 h-3.5 text-amber-300" />
+                                    <Clock className="w-3.5 h-3.5 text-[#FBBF24]" />
                                     Prüfungsmodus
                                   </button>
                                   <button
                                     type="button"
                                     onClick={() => setActiveSession({ exam: ex, mode: 'training' })}
-                                    className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-extrabold bg-emerald-700 text-white hover:bg-emerald-800 transition cursor-pointer"
+                                    className="min-h-[42px] inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-extrabold bg-[#C81E1E] text-white hover:bg-[#A81818] transition cursor-pointer"
                                   >
                                     <Sparkles className="w-3.5 h-3.5 text-amber-200" />
                                     Trainingsmodus
@@ -838,7 +733,7 @@ export const ExamCenterScreen: React.FC<ExamCenterScreenProps> = ({
                                             initialSkill: mod.skill,
                                           })
                                         }
-                                        className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold bg-white border border-slate-200 text-slate-700 hover:bg-emerald-50 hover:border-emerald-400 hover:text-emerald-950 transition cursor-pointer whitespace-nowrap"
+                                        className="min-h-[34px] inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 hover:border-[#0B1426] transition cursor-pointer whitespace-nowrap"
                                       >
                                         {mod.icon}
                                         <span>{mod.label}</span>
@@ -860,8 +755,8 @@ export const ExamCenterScreen: React.FC<ExamCenterScreenProps> = ({
             {/* Two-Mode Explanation Banner */}
             <section className="grid grid-cols-1 md:grid-cols-2 gap-5">
               <div className="bg-white border border-slate-200 rounded-2xl p-5 flex items-start gap-4">
-                <div className="w-11 h-11 rounded-xl bg-[#0B1426] text-amber-300 flex items-center justify-center shrink-0">
-                  <PlayCircle className="w-6 h-6" />
+                <div className="w-11 h-11 rounded-xl bg-[#0F1B33] text-[#FBBF24] flex items-center justify-center shrink-0">
+                  <Clock className="w-6 h-6" />
                 </div>
                 <div>
                   <h3 className="font-extrabold text-[#0B1426]">

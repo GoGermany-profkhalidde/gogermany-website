@@ -28,8 +28,14 @@ import { evaluateTelcListening, formatPointsDE } from '../../utils/telcSimulator
 
 type PlaybackRate = 0.85 | 1.0;
 
-export const TelcListeningView: React.FC = () => {
-  const [levelFilter, setLevelFilter] = useState<'all' | TelcSimLevel>('all');
+interface TelcListeningViewProps {
+  initialLevel?: TelcSimLevel;
+}
+
+export const TelcListeningView: React.FC<TelcListeningViewProps> = ({
+  initialLevel,
+}) => {
+  const [levelFilter, setLevelFilter] = useState<'all' | TelcSimLevel>(initialLevel ?? 'all');
   const [partFilter, setPartFilter] = useState<'all' | TelcListeningPart>('all');
   const [playbackRate, setPlaybackRate] = useState<PlaybackRate>(1.0);
 
@@ -200,9 +206,9 @@ export const TelcListeningView: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6" data-testid="telc-listening-view">
+    <div className="space-y-5" data-testid="telc-listening-view">
       {/* Audio Controls & Filter Header */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 space-y-4 shadow-xs">
+      <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 space-y-4 shadow-xs">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1 max-w-2xl">
             <div className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#C81E1E]">
@@ -378,7 +384,7 @@ export const TelcListeningView: React.FC = () => {
               className="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-xs"
             >
               {/* Card Header + Audio Player Bar */}
-              <div className="border-b border-slate-200 bg-[#F8FAFC] px-5 py-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="border-b border-slate-200 bg-[#F8FAFC] px-4 sm:px-5 py-4 flex flex-wrap items-center justify-between gap-3">
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="rounded-md bg-[#0B1426] px-2 py-0.5 text-[11px] font-extrabold text-amber-300">
@@ -408,7 +414,7 @@ export const TelcListeningView: React.FC = () => {
                       type="button"
                       data-testid={`telc-hv-play-${task.id}`}
                       onClick={() => speakTask(task)}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#0B1426] px-3.5 py-2 text-xs font-extrabold text-white hover:bg-slate-800 transition cursor-pointer"
+                      className="min-h-[44px] inline-flex items-center gap-1.5 rounded-xl bg-[#0B1426] px-4 py-2 text-xs font-extrabold text-white hover:bg-slate-800 transition cursor-pointer"
                     >
                       <Play className="w-3.5 h-3.5 text-amber-300" />
                       {isThisActive && isPaused ? 'Fortsetzen' : 'Hörtext abspielen'}
@@ -453,8 +459,8 @@ export const TelcListeningView: React.FC = () => {
               </div>
 
               {/* Question & Options */}
-              <div className="p-5 space-y-4">
-                <p className="text-sm sm:text-base font-bold text-[#0B1426] leading-relaxed">
+              <div className="p-4 sm:p-5 space-y-4">
+                <p className="text-[16px] sm:text-[17px] font-bold text-[#0B1426] leading-relaxed">
                   {task.statementOrQuestion}
                 </p>
 
@@ -462,7 +468,7 @@ export const TelcListeningView: React.FC = () => {
                   className={
                     task.questionType === 'rf'
                       ? 'grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-w-md'
-                      : 'space-y-2'
+                      : 'space-y-2.5'
                   }
                 >
                   {task.options.map((opt) => {
@@ -491,22 +497,30 @@ export const TelcListeningView: React.FC = () => {
                         type="button"
                         data-testid={`telc-hv-opt-${task.id}-${opt.key}`}
                         onClick={() => handleSelectOption(task.id, opt.key)}
-                        className={`w-full text-left rounded-xl border px-4 py-2.5 text-sm transition flex items-start gap-3 cursor-pointer ${buttonStyle}`}
+                        className={`w-full min-h-[48px] text-left rounded-xl border-2 px-4 py-3 text-[16px] transition flex items-center justify-between gap-3 cursor-pointer ${buttonStyle}`}
                       >
-                        <span
-                          className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-xs font-extrabold ${
-                            isSelected && !isEvaluated
-                              ? 'bg-amber-300 text-[#0B1426]'
-                              : isEvaluated && isCorrectOpt
-                                ? 'bg-emerald-600 text-white'
-                                : isEvaluated && isSelected
-                                  ? 'bg-[#C81E1E] text-white'
-                                  : 'bg-slate-100 text-slate-700'
-                          }`}
-                        >
-                          {opt.key}
+                        <span className="flex items-center gap-3">
+                          <span
+                            className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-xs font-extrabold ${
+                              isSelected && !isEvaluated
+                                ? 'bg-amber-300 text-[#0B1426]'
+                                : isEvaluated && isCorrectOpt
+                                  ? 'bg-emerald-600 text-white'
+                                  : isEvaluated && isSelected
+                                    ? 'bg-[#C81E1E] text-white'
+                                    : 'bg-slate-100 text-slate-700'
+                            }`}
+                          >
+                            {opt.key}
+                          </span>
+                          <span className="leading-snug">{opt.label}</span>
                         </span>
-                        <span className="leading-snug pt-0.5">{opt.label}</span>
+                        {isEvaluated && isCorrectOpt && (
+                          <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
+                        )}
+                        {isEvaluated && isSelected && !isCorrectOpt && (
+                          <XCircle className="w-5 h-5 text-[#C81E1E] shrink-0" />
+                        )}
                       </button>
                     );
                   })}

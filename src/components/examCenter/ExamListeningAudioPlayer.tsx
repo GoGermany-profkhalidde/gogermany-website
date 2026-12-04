@@ -183,46 +183,45 @@ export const ExamListeningAudioPlayer: React.FC<ExamListeningAudioPlayerProps> =
       className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden"
       data-testid={`listening-player-${passage.id}`}
     >
-      <div className="px-5 py-4 sm:px-7 bg-[#0B1426] text-white flex flex-wrap items-center justify-between gap-3">
+      <div className="px-4 py-3 sm:px-6 bg-[#0B1426] text-white flex flex-wrap items-center justify-between gap-2.5">
         <div className="min-w-0">
-          <p className="text-xs font-bold uppercase tracking-wider text-amber-300">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-amber-300">
             {passage.label} · {passage.genre}
           </p>
-          <h3 className="text-lg sm:text-xl font-bold mt-0.5">{passage.title}</h3>
-          <p className="text-xs sm:text-sm text-slate-300 mt-0.5">{passage.instructions}</p>
+          <h3 className="text-base sm:text-lg font-bold mt-0.5 truncate">{passage.title}</h3>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
           {limitActive ? (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 border border-white/15 text-amber-200 tabular-nums whitespace-nowrap">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/10 border border-white/15 text-amber-200 tabular-nums whitespace-nowrap">
               <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
-              Abspiel-Limit: {playCount} / {maxReplays}×
+              {playCount} / {maxReplays}×
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/20 border border-emerald-400/30 text-emerald-200 tabular-nums whitespace-nowrap">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/20 border border-emerald-400/30 text-emerald-200 tabular-nums whitespace-nowrap">
               <Volume2 className="w-3.5 h-3.5 shrink-0" />
-              Deutsch (de-DE) · {playCount}× abgespielt
+              de-DE · {playCount}×
             </span>
           )}
         </div>
       </div>
 
       {/* Main Audio Controls Bar */}
-      <div className="p-4 sm:px-7 flex flex-wrap items-center justify-between gap-3 bg-slate-50 border-b border-slate-200">
-        <div className="flex flex-wrap items-center gap-2.5">
+      <div className="p-3 sm:px-6 flex flex-wrap items-center justify-between gap-2.5 bg-slate-50 border-b border-slate-200">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             disabled={replaysExhausted && !isPlaying}
             onClick={handlePlay}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-sm bg-[#C81E1E] text-white hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed transition cursor-pointer whitespace-nowrap shrink-0"
+            className="min-h-[48px] inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-extrabold text-sm bg-[#C81E1E] text-white hover:bg-[#A81818] disabled:opacity-50 disabled:cursor-not-allowed transition cursor-pointer whitespace-nowrap shrink-0"
           >
             {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
             {replaysExhausted && !isPlaying
-              ? `Abspiel-Limit erreicht (${maxReplays}×)`
+              ? `Limit erreicht (${maxReplays}×)`
               : isPlaying
-                ? 'Wiedergabe stoppen'
+                ? 'Stoppen'
                 : playCount === 0
-                  ? 'Hörtext abspielen (de-DE)'
+                  ? 'Hörtext abspielen'
                   : 'Nochmals abspielen'}
           </button>
 
