@@ -30,7 +30,11 @@ import { FloatingWhatsAppButton } from './components/contact/FloatingWhatsAppBut
 import { LearningCenterScreen } from './components/learningCenter/LearningCenterScreen';
 import { VideoStudioScreen } from './components/learningCenter/VideoStudioScreen';
 import { DictationTrainerScreen } from './components/learningCenter/DictationTrainerScreen';
-import { ExamCenterScreen } from './components/examCenter/ExamCenterScreen';
+import {
+  ExamCenterScreen,
+  type ExamCenterTabId,
+} from './components/examCenter/ExamCenterScreen';
+import type { EntryHubLevel } from './utils/levelHubCatalog';
 import { DeutschlandCenterScreen } from './components/deutschland/DeutschlandCenterScreen';
 import { PronunciationTrainerScreen } from './components/pronunciation/PronunciationTrainerScreen';
 import { GrammarVocabHubScreen } from './components/grammarWorksheets/GrammarVocabHubScreen';
@@ -222,7 +226,7 @@ type ViewState =
       view: 'exam-center';
       initialLevel?: ExamCenterLevel;
       initialProvider?: ExamCenterProvider;
-      initialTab?: 'catalog' | 'telc-sim';
+      initialTab?: ExamCenterTabId;
       initialTelcHubTab?: TelcHubTab;
       initialTelcArchivePart?: TelcArchivePartId;
     }
@@ -412,6 +416,7 @@ export default function App() {
     }
   });
 
+  const [selectedHubLevel, setSelectedHubLevel] = useState<EntryHubLevel | null>(null);
   const [vipPortalOpen, setVipPortalOpen] = useState(false);
   const [grammarVocabSettings, setGrammarVocabSettings] = useState<GrammarVocabAccessSettings>(
     DEFAULT_GRAMMAR_VOCAB_ACCESS_SETTINGS
@@ -1547,7 +1552,7 @@ export default function App() {
   const handleOpenExamCenter = (
     initialLevel?: ExamCenterLevel,
     initialProvider?: ExamCenterProvider,
-    initialTab?: 'catalog' | 'telc-sim',
+    initialTab?: ExamCenterTabId,
     initialTelcHubTab?: TelcHubTab,
     initialTelcArchivePart?: TelcArchivePartId
   ) => {
@@ -2208,6 +2213,11 @@ export default function App() {
           visitorSummary={visitorSummary}
           currentUser={currentUser}
           lang={uiLang}
+          selectedHubLevel={selectedHubLevel}
+          onSelectHubLevel={(lvl) => {
+            setSelectedHubLevel(lvl);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
           onChangeLang={handleChangeLang}
           onToggleNotifications={() => setNotifOpen((o) => !o)}
           onOpenVisitorDetails={handleOpenVisitorDetails}
@@ -2215,8 +2225,15 @@ export default function App() {
           onOpenC2Level={handleOpenC2Level}
           onSelectExtraLevel={(lvl) => handleSelectLevel(lvl, true)}
           onOpenLearningCenter={(lvl) => handleOpenLearningCenter(lvl)}
-          onOpenExamCenter={(lvl) => handleOpenExamCenter(lvl)}
-          onOpenTelcTrainer={() => handleOpenExamCenter('B2', 'telc', 'telc-sim')}
+          onOpenExamCenter={(opts) =>
+            handleOpenExamCenter(
+              opts.level,
+              opts.provider,
+              opts.tab,
+              opts.telcHubTab,
+              opts.telcArchivePart
+            )
+          }
           onOpenDeutschlandCenter={(sec) => handleOpenDeutschlandCenter(sec)}
           onOpenCareerStudio={(tool) =>
             setRoute({ view: 'career-studio', initialView: tool ?? 'home' })
@@ -2224,7 +2241,9 @@ export default function App() {
           onOpenVideoStudio={handleOpenVideoStudio}
           onOpenDictationTrainer={handleOpenDictationTrainer}
           onOpenPronunciationTrainer={() => handleOpenPronunciationTrainer()}
-          onOpenGrammarVocab={() => setRoute({ view: 'grammar-worksheets' })}
+          onOpenGrammarVocab={(tab) =>
+            setRoute({ view: 'grammar-worksheets', initialTab: tab })
+          }
           onOpenAusbildungMarokko={() => setRoute({ view: 'ausbildung-marokko' })}
           grammarVocabLocked={!grammarVocabAccess.allowed}
           careerStudioLocked={!careerStudioAccess.allowed}
