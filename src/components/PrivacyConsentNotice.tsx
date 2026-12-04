@@ -50,7 +50,7 @@ export function PrivacyConsentNotice({
     <aside
       aria-label="Datenschutz- und Analysehinweis"
       data-testid="privacy-consent-notice"
-      className="fixed gg-fixed-bottom-safe left-3 right-16 z-40 max-w-md rounded-xl border border-slate-200 bg-white/95 p-2.5 sm:p-3.5 text-xs text-slate-700 shadow-lg backdrop-blur sm:left-6 sm:right-auto"
+      className="fixed bottom-[74px] lg:bottom-5 left-3 right-16 z-40 max-w-sm rounded-xl border border-slate-200 bg-white/95 p-2.5 sm:p-3 text-xs text-slate-700 shadow-lg backdrop-blur lg:left-auto lg:right-[148px]"
     >
       <div className="flex items-start gap-2.5">
         <span className="mt-0.5 hidden sm:flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#162647]/10 text-[#162647]">

@@ -2209,6 +2209,7 @@ export default function App() {
         <WelcomeScreen
           exercises={ALL_EXERCISES}
           progressMap={progressMap}
+          vocabMasteryCount={Object.keys(vocabMastery).length}
           unreadNotifications={unreadCount}
           visitorSummary={visitorSummary}
           currentUser={currentUser}
@@ -2249,7 +2250,7 @@ export default function App() {
           careerStudioLocked={!careerStudioAccess.allowed}
           onOpenVipPortal={handleOpenVipPortal}
           onOpenRegister={() => openAuthModal('register')}
-          onOpenLogin={() => openAuthModal('login')}
+          onOpenLogin={(prompt) => openAuthModal('login', prompt)}
           onOpenProfile={() => setProfileModalOpen(true)}
           onOpenAdminFolder={handleOpenAdminFolder}
           onOpenDozentenStudio={isDozentUser ? handleOpenDozentenStudio : undefined}

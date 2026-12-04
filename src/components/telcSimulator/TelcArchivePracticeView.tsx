@@ -440,6 +440,31 @@ export const TelcArchivePracticeView: React.FC<TelcArchivePracticeViewProps> = (
             {payload.instructionAr}
           </p>
         </div>
+
+        {/* SIMPLE TOP PROGRESS BAR ("Frage X von Y") */}
+        {totalQuestionCount > 0 && (
+          <div className="space-y-1.5 pt-1">
+            <div className="flex items-center justify-between text-xs font-extrabold text-[#0F1B33] tabular-nums">
+              <span>
+                Frage {Math.min(totalQuestionCount, Math.max(1, answeredCount))} von{' '}
+                {totalQuestionCount} ({answeredCount} beantwortet)
+              </span>
+              <span>
+                {Math.round((answeredCount / Math.max(1, totalQuestionCount)) * 100)} %
+              </span>
+            </div>
+            <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-[#C81E1E] to-[#FBBF24] transition-all duration-300"
+                style={{
+                  width: `${Math.round(
+                    (answeredCount / Math.max(1, totalQuestionCount)) * 100
+                  )}%`,
+                }}
+              />
+            </div>
+          </div>
+        )}
       </div>
 
       {/* EVALUATION RESULT BANNER */}
@@ -1150,30 +1175,40 @@ export const TelcArchivePracticeView: React.FC<TelcArchivePracticeViewProps> = (
         </div>
       )}
 
-      {/* BOTTOM ACTION BAR */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="text-xs font-bold text-slate-600 tabular-nums">
-          Fortschritt: <strong className="text-[#0F1B33]">{answeredCount}</strong> von{' '}
-          <strong className="text-[#0F1B33]">{totalQuestionCount}</strong> Aufgaben beantwortet
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={handleResetPractice}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs font-extrabold text-slate-700 hover:bg-slate-50 cursor-pointer"
-          >
-            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Zurücksetzen</span>
-          </button>
+      {/* SINGLE PROMINENT BOTTOM ACTION BAR */}
+      <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-xs space-y-3">
+        {!evaluation ? (
           <button
             type="button"
             data-testid="archive-check-answers-btn"
             onClick={handleEvaluate}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#C81E1E] px-5 py-2.5 text-xs sm:text-sm font-extrabold text-white shadow-xs transition hover:bg-[#A81818] cursor-pointer"
+            className="w-full min-h-[54px] inline-flex items-center justify-center gap-2 rounded-2xl bg-[#C81E1E] px-6 py-3.5 text-base font-extrabold text-white shadow-sm transition hover:bg-[#A81818] cursor-pointer"
           >
-            <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-            <span>Antworten prüfen &amp; Auswertung zeigen</span>
+            <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
+            <span>Antwort prüfen</span>
+          </button>
+        ) : (
+          <button
+            type="button"
+            data-testid="archive-next-task-btn"
+            onClick={onBack}
+            className="w-full min-h-[54px] inline-flex items-center justify-center gap-2 rounded-2xl bg-[#0F1B33] px-6 py-3.5 text-base font-extrabold text-white shadow-sm transition hover:bg-[#192B4D] cursor-pointer"
+          >
+            <span>Nächste Aufgabe →</span>
+          </button>
+        )}
+
+        <div className="flex items-center justify-between gap-2 text-xs font-semibold text-slate-500">
+          <span className="tabular-nums">
+            Frage {answeredCount} von {totalQuestionCount} beantwortet
+          </span>
+          <button
+            type="button"
+            onClick={handleResetPractice}
+            className="inline-flex items-center gap-1 text-slate-600 hover:text-slate-900 cursor-pointer"
+          >
+            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Zurücksetzen</span>
           </button>
         </div>
       </div>

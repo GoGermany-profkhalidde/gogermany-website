@@ -13,10 +13,10 @@ test('ENTRY_LEVEL_TILES defines exactly the 4 requested entry levels A1, A2, B1,
     ENTRY_LEVEL_TILES.map((t) => t.level),
     ['A1', 'A2', 'B1', 'B2']
   );
-  assert.equal(getEntryLevelTile('A1').titleDe, 'A1 · Anfänger');
-  assert.equal(getEntryLevelTile('A2').titleDe, 'A2 · Grundstufe');
-  assert.equal(getEntryLevelTile('B1').titleDe, 'B1 · Mittelstufe');
-  assert.equal(getEntryLevelTile('B2').titleDe, 'B2 · Beruf & Studium');
+  assert.equal(getEntryLevelTile('A1').titleDe, 'A1 · Start');
+  assert.equal(getEntryLevelTile('A2').titleDe, 'A2 · Alltag');
+  assert.equal(getEntryLevelTile('B1').titleDe, 'B1 · Zertifikat');
+  assert.equal(getEntryLevelTile('B2').titleDe, 'B2 · Beruf & Prüfung');
   assert.equal(isEntryHubLevel('B1'), true);
   assert.equal(isEntryHubLevel('C1'), false);
   assert.equal(isEntryHubLevel(null), false);
