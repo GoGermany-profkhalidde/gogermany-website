@@ -47,6 +47,15 @@ import { FooterVisitorBar } from '../FooterVisitorBar';
 import { OnboardingVideoModal } from '../OnboardingVideoModal';
 import { QuickStartTestView } from '../levelHub/QuickStartTestView';
 import { StudyPlanHangmanModal } from '../levelHub/StudyPlanHangmanModal';
+import { getTelcB2OfficialExamByNumber } from '../../data/telcB2OfficialCatalog';
+import type { TelcB2SubtestTabId } from '../../types/telcB2Official';
+import type {
+  UnifiedExamLevel,
+  UnifiedExamProvider,
+  UnifiedExamTabId,
+} from '../../types/unifiedExamTraining';
+import { UnifiedExamTrainingView } from '../examTraining/UnifiedExamTrainingView';
+import { TelcB2OfficialExamView } from '../telcB2Official/TelcB2OfficialExamView';
 import type { ExamCenterLaunchOptions } from '../WelcomeScreen';
 import { CareerAusbildungWorkspace } from './CareerAusbildungWorkspace';
 import { ExamWorkspaceHub } from './ExamWorkspaceHub';
@@ -138,10 +147,19 @@ export function StudentDashboardShell({
     loadDashboardStore(userId)
   );
 
-  // Always start on the clean, distraction-free 2-Way Start Page
+  // Always start on the clean, distraction-free 3-Card Start Page
   const [navState, setNavState] = useState<TwoPathNavState>({ step: 'home' });
   const [activePractice, setActivePractice] =
     useState<SplitScreenPracticePayload | null>(null);
+  const [activeUnifiedExam, setActiveUnifiedExam] = useState<{
+    provider: UnifiedExamProvider;
+    level: UnifiedExamLevel;
+    initialTab: UnifiedExamTabId;
+  } | null>(null);
+  const [activeTelcB2Official, setActiveTelcB2Official] = useState<{
+    examId: string;
+    initialTab: TelcB2SubtestTabId;
+  } | null>(null);
 
   const [hangmanModalLevel, setHangmanModalLevel] = useState<EntryHubLevel | null>(
     null
@@ -196,6 +214,8 @@ export function StudentDashboardShell({
 
   const goHome = () => {
     setActivePractice(null);
+    setActiveUnifiedExam(null);
+    setActiveTelcB2Official(null);
     setNavState({ step: 'home' });
     onSelectHubLevel(null);
     scrollTop();
@@ -502,7 +522,70 @@ export function StudentDashboardShell({
     </>
   );
 
-  // STARTSEITE: GENAU 2 GROSSE, ÜBERSICHTLICHE HAUPTFLÄCHEN (DEUTSCH & ARABISCH)
+  // OFFICIAL TELC DEUTSCH B2 (S10/S30) EXAM WORKSPACE (B2 PRÜFUNG 1 – 6)
+  if (activeTelcB2Official) {
+    return (
+      <>
+        <TelcB2OfficialExamView
+          initialExamId={activeTelcB2Official.examId}
+          initialTab={activeTelcB2Official.initialTab}
+          hasFullAccess={hasFullSkillAccess}
+          isAdmin={isAdmin}
+          onBack={() => {
+            setActiveTelcB2Official(null);
+            scrollTop();
+          }}
+          onOpenLogin={onOpenLogin}
+          onCompleteSubtest={(tab) => {
+            const station: RoadmapStationId | undefined =
+              tab === 'leseverstehen'
+                ? 'reading'
+                : tab === 'hoerverstehen'
+                  ? 'listening'
+                  : tab === 'sprachbausteine'
+                    ? 'grammar'
+                    : undefined;
+            markActivity('B2', station);
+          }}
+        />
+        {renderSharedModals()}
+      </>
+    );
+  }
+
+  // UNIFIED SPLIT-SCREEN EXAM TRAINING WORKSPACE (FULL-BLEED, ALL PROVIDERS & LEVELS A1–B2)
+  if (activeUnifiedExam) {
+    return (
+      <>
+        <UnifiedExamTrainingView
+          provider={activeUnifiedExam.provider}
+          level={activeUnifiedExam.level}
+          initialTab={activeUnifiedExam.initialTab}
+          hasFullAccess={hasFullSkillAccess}
+          isAdmin={isAdmin}
+          onBack={() => {
+            setActiveUnifiedExam(null);
+            scrollTop();
+          }}
+          onOpenLogin={onOpenLogin}
+          onCompleteSection={(tab) => {
+            const station: RoadmapStationId | undefined =
+              tab === 'lesen'
+                ? 'reading'
+                : tab === 'hoeren'
+                  ? 'listening'
+                  : tab === 'sprachbausteine'
+                    ? 'grammar'
+                    : undefined;
+            markActivity(activeUnifiedExam.level, station);
+          }}
+        />
+        {renderSharedModals()}
+      </>
+    );
+  }
+
+  // STARTSEITE: GENAU 3 GROSSE, ÜBERSICHTLICHE HAUPTFLÄCHEN (DEUTSCH & ARABISCH)
   if (navState.step === 'home' && !activePractice) {
     return (
       <>
@@ -748,6 +831,22 @@ export function StudentDashboardShell({
               hasFullAccess={hasFullSkillAccess}
               onSelectSkill={(skill) => {
                 setNavState({ ...navState, skill });
+                scrollTop();
+              }}
+              onOpenUnifiedTrainer={(tab) => {
+                setActiveUnifiedExam({
+                  provider: navState.provider,
+                  level: navState.level,
+                  initialTab: tab,
+                });
+                scrollTop();
+              }}
+              onOpenTelcB2Official={(examIdOrNumber, initialTab = 'leseverstehen') => {
+                const examId =
+                  typeof examIdOrNumber === 'string'
+                    ? examIdOrNumber
+                    : getTelcB2OfficialExamByNumber(examIdOrNumber).id;
+                setActiveTelcB2Official({ examId, initialTab });
                 scrollTop();
               }}
               onChangeLevel={(nextLevel) => {

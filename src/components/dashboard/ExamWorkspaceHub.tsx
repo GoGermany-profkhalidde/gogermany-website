@@ -1,24 +1,32 @@
 import {
   ArrowLeft,
   ArrowRight,
+  Award,
   BookOpen,
   FileCheck2,
   GraduationCap,
   Headphones,
+  Lock,
   MessageCircle,
   PenLine,
   Puzzle,
 } from 'lucide-react';
-import { useMemo } from 'react';
+import {
+  GOGERMANY_TELC_B2_KOMPLETTPAKET_EXAMS,
+  GOGERMANY_TELC_B2_KOMPLETTPAKET_META,
+  TELC_B2_OFFICIAL_EXAMS,
+} from '../../data/telcB2OfficialCatalog';
 import type { Exercise } from '../../types/exam';
 import type { ExamCenterProvider } from '../../types/examCenter';
+import type { TelcB2SubtestTabId } from '../../types/telcB2Official';
+import type { UnifiedExamTabId } from '../../types/unifiedExamTraining';
 import type { EntryHubLevel } from '../../utils/levelHubCatalog';
 import {
-  buildSkillExerciseCards,
   getProviderShortName,
   type SkillExerciseCard,
   type SkillSubpageId,
 } from '../../utils/skillSubpageLogic';
+import { getOfficialExamDurationMinutes } from '../../utils/unifiedExamTrainingLogic';
 import { SkillLibraryView } from './SkillLibraryView';
 
 interface ExamWorkspaceHubProps {
@@ -28,6 +36,11 @@ interface ExamWorkspaceHubProps {
   exercises: Exercise[];
   hasFullAccess: boolean;
   onSelectSkill: (skill: SkillSubpageId | null) => void;
+  onOpenUnifiedTrainer: (tab: UnifiedExamTabId) => void;
+  onOpenTelcB2Official?: (
+    examIdOrNumber: string | (1 | 2 | 3 | 4 | 5 | 6),
+    initialTab?: TelcB2SubtestTabId
+  ) => void;
   onChangeLevel: (level: EntryHubLevel) => void;
   onChangeProvider: (provider: ExamCenterProvider) => void;
   onBackToProviders: () => void;
@@ -46,63 +59,72 @@ const PROVIDERS: { id: ExamCenterProvider; label: string }[] = [
 
 const EXAM_SECTIONS: {
   id: SkillSubpageId;
+  unifiedTab: UnifiedExamTabId;
   titleDe: string;
   subtitleDe: string;
   subtitleAr: string;
   accentTop: string;
   iconBox: string;
   Icon: typeof Headphones;
+  telcOnly?: boolean;
 }[] = [
   {
-    id: 'hoeren',
-    titleDe: 'Hören',
-    subtitleDe: 'Audio-Player, Transkript & direkte Auswertung',
-    subtitleAr: 'فهم المسموع مع الصوت والنص والتصحيح',
-    accentTop: 'bg-[#C81E1E]',
-    iconBox: 'bg-[#FEF2F2] text-[#C81E1E] border-rose-200/80',
-    Icon: Headphones,
-  },
-  {
     id: 'lesen',
+    unifiedTab: 'lesen',
     titleDe: 'Lesen',
-    subtitleDe: 'Texte, Markier-Stift, Bedeutungen & Timer',
-    subtitleAr: 'فهم المقروء مع التظليل ومعاني الكلمات',
+    subtitleDe: 'Split-Screen Texte, Klick-Übersetzung, Merkliste & Timer',
+    subtitleAr: 'فهم المقروء مع الترجمة الفورية وقائمة المفردات',
     accentTop: 'bg-[#162647]',
     iconBox: 'bg-[#EFF6FF] text-[#162647] border-blue-200/70',
     Icon: BookOpen,
   },
   {
     id: 'sprachbausteine',
-    titleDe: 'Lückentexte / Sprachbausteine',
-    subtitleDe: 'Grammatik- & Wortschatzlücken im Prüfungskontext',
-    subtitleAr: 'ملء الفراغات والقواعد في سياق الامتحان',
+    unifiedTab: 'sprachbausteine',
+    titleDe: 'Sprachbausteine',
+    subtitleDe: 'Grammatik- & Wortschatzlücken direkt im TELC-Split-Screen',
+    subtitleAr: 'ملء الفراغات والقواعد في سياق امتحان TELC',
     accentTop: 'bg-[#4F46E5]',
     iconBox: 'bg-indigo-50 text-indigo-700 border-indigo-200/80',
     Icon: Puzzle,
+    telcOnly: true,
+  },
+  {
+    id: 'hoeren',
+    unifiedTab: 'hoeren',
+    titleDe: 'Hören',
+    subtitleDe: 'Audio-Player (0.8x / 1.0x), Zeitleiste & Transkript nach Auswertung',
+    subtitleAr: 'فهم المسموع مع مشغل الصوت والنص بعد التصحيح',
+    accentTop: 'bg-[#C81E1E]',
+    iconBox: 'bg-[#FEF2F2] text-[#C81E1E] border-rose-200/80',
+    Icon: Headphones,
   },
   {
     id: 'schreiben',
+    unifiedTab: 'schreiben',
     titleDe: 'Schreiben',
-    subtitleDe: 'Formulare, E-Mails, Briefe, Leitpunkte & Musterlösung',
-    subtitleAr: 'التعبير الكتابي مع النقاط المطلوبة والحل النموذجي',
+    subtitleDe: 'Inhaltspunkte-Checkliste, Wortzähler, Redemittel & KI-Korrektur',
+    subtitleAr: 'التعبير الكتابي مع عداد الكلمات والتصحيح الفوري والحل النموذجي',
     accentTop: 'bg-[#D97706]',
     iconBox: 'bg-[#FFFBEB] text-[#B45309] border-amber-200/80',
     Icon: PenLine,
   },
   {
     id: 'sprechen',
+    unifiedTab: 'sprechen',
     titleDe: 'Sprechen',
-    subtitleDe: 'Themenkarten, Redemittel & Beispiel-Dialoge',
-    subtitleAr: 'الامتحان الشفوي مع عبارات جاهزة وحوارات نموذجية',
+    subtitleDe: 'Teil 1–3 Aufgabenblatt, Leitfragen, Redemittel & Musterdialoge',
+    subtitleAr: 'الامتحان الشفوي بالأقسام الثلاثة وعبارات جاهزة وحوارات نموذجية',
     accentTop: 'bg-emerald-600',
     iconBox: 'bg-[#ECFDF5] text-emerald-700 border-emerald-200/80',
     Icon: MessageCircle,
   },
   {
     id: 'komplett',
-    titleDe: 'Komplette Prüfungen (Modelltests)',
-    subtitleDe: 'Originalnahe Modelltests mit allen Prüfungsteilen',
-    subtitleAr: 'نماذج امتحانات كاملة بجميع الأقسام والتقييم',
+    unifiedTab: 'lesen',
+    titleDe: 'Komplette Prüfungssets (15 Themen)',
+    subtitleDe: 'Alle Prüfungsteile vereint mit offiziellem Prüfungs-Timer',
+    subtitleAr: '15 مجموعة امتحانات كاملة بجميع الأقسام والمؤقت الرسمي',
     accentTop: 'bg-gradient-to-r from-[#162647] via-[#C81E1E] to-[#D97706]',
     iconBox: 'bg-[#162647] text-[#FBBF24] border-[#162647]',
     Icon: FileCheck2,
@@ -116,6 +138,8 @@ export function ExamWorkspaceHub({
   exercises,
   hasFullAccess,
   onSelectSkill,
+  onOpenUnifiedTrainer,
+  onOpenTelcB2Official,
   onChangeLevel,
   onChangeProvider,
   onBackToProviders,
@@ -125,19 +149,21 @@ export function ExamWorkspaceHub({
   onOpenFullExamCenter,
 }: ExamWorkspaceHubProps) {
   const providerLabel = getProviderShortName(provider);
+  const officialMinutes = getOfficialExamDurationMinutes(provider, level);
+  const isOfficialTelcB2 =
+    provider === 'telc' && level === 'B2' && Boolean(onOpenTelcB2Official);
+  const visibleSections = EXAM_SECTIONS.filter(
+    (sec) => !sec.telcOnly || provider === 'telc'
+  );
 
-  const countsBySkill = useMemo(() => {
-    const counts: Record<SkillSubpageId, number> = {
-      hoeren: buildSkillExerciseCards(exercises, level, 'hoeren', 'all', provider).length,
-      lesen: buildSkillExerciseCards(exercises, level, 'lesen', 'all', provider).length,
-      sprachbausteine: buildSkillExerciseCards(exercises, level, 'sprachbausteine', 'all', provider)
-        .length,
-      schreiben: buildSkillExerciseCards(exercises, level, 'schreiben', 'all', provider).length,
-      sprechen: buildSkillExerciseCards(exercises, level, 'sprechen', 'all', provider).length,
-      komplett: buildSkillExerciseCards(exercises, level, 'komplett', 'all', provider).length,
-    };
-    return counts;
-  }, [exercises, level, provider]);
+  const mapSectionToTelcB2Tab = (id: SkillSubpageId): TelcB2SubtestTabId => {
+    if (id === 'lesen') return 'leseverstehen';
+    if (id === 'sprachbausteine') return 'sprachbausteine';
+    if (id === 'hoeren') return 'hoerverstehen';
+    if (id === 'schreiben') return 'schreiben';
+    if (id === 'sprechen') return 'sprechen';
+    return 'leseverstehen';
+  };
 
   return (
     <section
@@ -232,27 +258,52 @@ export function ExamWorkspaceHub({
                 <span className={provider === 'telc' ? 'text-[#C81E1E] font-black' : ''}>
                   {providerLabel}
                 </span>{' '}
-                {level} – Prüfungsvorbereitung
+                {level} – Prüfungstraining
               </h1>
               <p className="text-xs sm:text-sm font-medium text-slate-500">
-                Alle 6 Prüfungsteile für {providerLabel} {level} auf einen Blick — 1. Übung je Bereich frei testbar.
+                {isOfficialTelcB2
+                  ? 'Offizielles telc Deutsch B2 Prüfungsmodell (S10/S30) · 6 komplette Modellprüfungen (300 Pkt. · 60 %-Bestehensgrenze) · B2 Prüfung 1 kostenlos.'
+                  : `15 realistische Prüfungsthemen im einheitlichen Split-Screen-Layout · Offizielle Prüfungszeit: ${officialMinutes}:00 Min. · Set 1 kostenlos testbar.`}
               </p>
             </div>
 
-            <button
-              type="button"
-              data-testid="exam-open-full-simulator-btn"
-              onClick={onOpenFullExamCenter}
-              className="inline-flex h-10 items-center gap-2 rounded-xl border border-slate-200 bg-[#F8FAFC] hover:border-[#162647]/40 hover:bg-slate-100 px-4 text-xs font-extrabold text-[#162647] transition-colors cursor-pointer whitespace-nowrap"
-            >
-              <GraduationCap className="h-4 w-4 text-[#C81E1E]" aria-hidden="true" />
-              <span>Komplettes {providerLabel} {level} Prüfungszentrum</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                data-testid="exam-start-unified-btn"
+                onClick={() =>
+                  isOfficialTelcB2 && onOpenTelcB2Official
+                    ? onOpenTelcB2Official(
+                        GOGERMANY_TELC_B2_KOMPLETTPAKET_EXAMS[0]?.id ?? 1,
+                        'leseverstehen'
+                      )
+                    : onOpenUnifiedTrainer('lesen')
+                }
+                className="inline-flex h-10 items-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-4 text-xs font-extrabold text-white shadow-xs transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <BookOpen className="h-4 w-4" aria-hidden="true" />
+                <span>
+                  {isOfficialTelcB2
+                    ? 'Komplettpaket · Prüfung 1 starten'
+                    : 'Split-Screen Training starten'}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                data-testid="exam-open-full-simulator-btn"
+                onClick={onOpenFullExamCenter}
+                className="inline-flex h-10 items-center gap-2 rounded-xl border border-slate-200 bg-[#F8FAFC] hover:border-[#162647]/40 hover:bg-slate-100 px-4 text-xs font-extrabold text-[#162647] transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <GraduationCap className="h-4 w-4 text-[#C81E1E]" aria-hidden="true" />
+                <span>Klassisches {providerLabel} {level} Archiv</span>
+              </button>
+            </div>
           </div>
         )}
       </div>
 
-      {/* EITHER THE SELECTED SKILL LIBRARY OR THE 6 EXAM SECTION CARDS */}
+      {/* EITHER THE SELECTED SKILL LIBRARY OR THE UNIFIED EXAM SECTION CARDS */}
       {activeSkill !== null ? (
         <SkillLibraryView
           level={level}
@@ -267,63 +318,273 @@ export function ExamWorkspaceHub({
           onOpenFullExamCenter={onOpenFullExamCenter}
         />
       ) : (
-        <div
-          data-testid="exam-6-tiles-grid"
-          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
-        >
-          {EXAM_SECTIONS.map((sec) => {
-            const Icon = sec.Icon;
-            const count = countsBySkill[sec.id];
-            return (
-              <button
-                key={sec.id}
-                type="button"
-                data-testid={`exam-tile-${sec.id}`}
-                onClick={() => onSelectSkill(sec.id)}
-                className="group relative overflow-hidden flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-5 sm:p-6 text-left shadow-[0_3px_14px_rgba(15,27,51,0.04)] hover:shadow-[0_10px_28px_rgba(15,27,51,0.09)] hover:-translate-y-0.5 hover:border-[#162647]/40 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C81E1E]"
-              >
-                <span
-                  aria-hidden="true"
-                  className={`absolute inset-x-0 top-0 h-1.5 ${sec.accentTop}`}
-                />
-
-                <div className="space-y-4 pt-1">
-                  <div className="flex items-start justify-between gap-2">
-                    <span
-                      className={`inline-flex h-11 w-11 items-center justify-center rounded-xl border ${sec.iconBox}`}
-                    >
-                      <Icon className="h-5 w-5" aria-hidden="true" />
+        <div className="space-y-6">
+          {/* IMPORTED GOGERMANY TELC B2 KOMPLETTPAKET (PROF. KHALID · FIXED JSON DATA FILE) */}
+          {isOfficialTelcB2 && onOpenTelcB2Official && (
+            <div
+              data-testid="telc-b2-komplettpaket-section"
+              className="rounded-2xl border-2 border-[#162647]/15 bg-white p-5 sm:p-6 shadow-[0_4px_18px_rgba(15,27,51,0.06)] space-y-4"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#162647] px-2.5 py-0.5 text-[11px] font-black uppercase tracking-wide text-[#FBBF24]">
+                    <Award className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>
+                      {GOGERMANY_TELC_B2_KOMPLETTPAKET_META.brand} Komplettpaket ·{' '}
+                      {GOGERMANY_TELC_B2_KOMPLETTPAKET_META.author}
                     </span>
-                    <span className="text-xs font-extrabold text-slate-400 tabular-nums">
-                      {count} {sec.id === 'komplett' ? 'Modelltests' : 'Übungen'}
-                    </span>
-                  </div>
-
-                  <div className="space-y-1">
-                    <h2 className="font-display text-base sm:text-lg font-extrabold text-[#162647] leading-snug">
-                      {sec.titleDe}
-                    </h2>
-                    <p className="text-xs text-slate-600 leading-relaxed">{sec.subtitleDe}</p>
-                    <p dir="rtl" className="text-xs font-semibold text-slate-500">
-                      {sec.subtitleAr}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-extrabold text-[#162647] group-hover:text-[#C81E1E]">
-                  <span>
-                    {providerLabel} {level} öffnen
                   </span>
-                  <ArrowRight
-                    className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
-                    aria-hidden="true"
-                  />
+                  <h2 className="font-display text-lg sm:text-xl font-extrabold text-[#162647] mt-1.5">
+                    {GOGERMANY_TELC_B2_KOMPLETTPAKET_META.format} – 4 Komplett-Prüfungen
+                  </h2>
+                  <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
+                    Schriftlich max. {GOGERMANY_TELC_B2_KOMPLETTPAKET_META.scoring.writtenMax} Pkt. (mind.{' '}
+                    {GOGERMANY_TELC_B2_KOMPLETTPAKET_META.scoring.passWrittenMin}) · Mündlich max.{' '}
+                    {GOGERMANY_TELC_B2_KOMPLETTPAKET_META.scoring.oralMax} Pkt. (mind.{' '}
+                    {GOGERMANY_TELC_B2_KOMPLETTPAKET_META.scoring.passOralMin}) ={' '}
+                    {GOGERMANY_TELC_B2_KOMPLETTPAKET_META.scoring.totalMax} Punkte.
+                  </p>
                 </div>
-              </button>
-            );
-          })}
+                <span className="text-xs font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-xl">
+                  Prüfung 1 kostenlos · Direkt integriert
+                </span>
+              </div>
+
+              <div
+                data-testid="telc-b2-komplettpaket-grid"
+                className="grid grid-cols-1 sm:grid-cols-2 gap-3.5"
+              >
+                {GOGERMANY_TELC_B2_KOMPLETTPAKET_EXAMS.map((ex) => {
+                  const locked = !ex.isFreeForGuests && !hasFullAccess;
+                  return (
+                    <button
+                      key={ex.id}
+                      type="button"
+                      data-testid={`telc-b2-komplettpaket-card-${ex.examNumber}`}
+                      onClick={() => onOpenTelcB2Official(ex.id, 'leseverstehen')}
+                      className="group relative overflow-hidden flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-[#F8FAFC] hover:bg-white p-4 sm:p-5 text-left hover:border-[#C81E1E]/60 hover:shadow-[0_8px_24px_rgba(15,27,51,0.08)] transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C81E1E]"
+                    >
+                      <span
+                        aria-hidden="true"
+                        className={`absolute inset-x-0 top-0 h-1.5 ${
+                          ex.isFreeForGuests
+                            ? 'bg-emerald-600'
+                            : 'bg-gradient-to-r from-[#162647] to-[#C81E1E]'
+                        }`}
+                      />
+                      <div className="space-y-2 pt-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-black uppercase tracking-wide text-[#C81E1E]">
+                            telc Deutsch B2 – Prüfung {ex.examNumber}
+                          </span>
+                          {ex.isFreeForGuests ? (
+                            <span className="rounded-lg bg-emerald-100 px-2 py-0.5 text-[10px] font-black uppercase text-emerald-800">
+                              Kostenlos
+                            </span>
+                          ) : locked ? (
+                            <span className="inline-flex items-center gap-1 rounded-lg bg-amber-100 px-2 py-0.5 text-[10px] font-black text-amber-900">
+                              <Lock className="h-3 w-3" aria-hidden="true" />
+                              <span>Konto</span>
+                            </span>
+                          ) : (
+                            <span className="rounded-lg bg-blue-100 px-2 py-0.5 text-[10px] font-black uppercase text-[#162647]">
+                              Freigeschaltet
+                            </span>
+                          )}
+                        </div>
+                        <h3 className="font-display text-sm sm:text-base font-extrabold text-[#162647] leading-snug">
+                          {ex.themeDe}
+                        </h3>
+                        <p dir="rtl" className="text-xs font-semibold text-slate-500">
+                          {ex.themeAr}
+                        </p>
+                      </div>
+
+                      <div className="mt-4 pt-3 border-t border-slate-200/70 flex items-center justify-between text-xs font-extrabold text-[#162647] group-hover:text-[#C81E1E]">
+                        <span>Aufgaben 1–60 · Schreiben &amp; Sprechen</span>
+                        <ArrowRight
+                          className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
+                          aria-hidden="true"
+                        />
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* OFFICIAL TELC B2 (S10/S30) 6 COMPLETE MODEL EXAMS GRID */}
+          {isOfficialTelcB2 && onOpenTelcB2Official && (
+            <div
+              data-testid="telc-b2-6-exams-section"
+              className="rounded-2xl border border-slate-200/90 bg-white p-5 sm:p-6 shadow-[0_3px_14px_rgba(15,27,51,0.04)] space-y-4"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#C81E1E] px-2.5 py-0.5 text-[11px] font-black uppercase tracking-wide text-white">
+                    <Award className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Offizielles telc Deutsch B2 Modell · S10/S30</span>
+                  </span>
+                  <h2 className="font-display text-lg sm:text-xl font-extrabold text-[#162647] mt-1.5">
+                    6 komplette telc B2 Modellprüfungen (Prüfung 1 – 6)
+                  </h2>
+                  <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
+                    Exakte Aufgabenstruktur (1–60) · Leseverstehen (75) · Sprachbausteine (30) ·
+                    Hörverstehen (75) · Schreiben (45) · Sprechen (75) = 300 Punkte.
+                  </p>
+                </div>
+                <span className="text-xs font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-xl">
+                  B2 Prüfung 1 kostenlos für Gäste
+                </span>
+              </div>
+
+              <div
+                data-testid="telc-b2-6-exams-grid"
+                className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"
+              >
+                {TELC_B2_OFFICIAL_EXAMS.map((ex) => {
+                  const locked = !ex.isFreeForGuests && !hasFullAccess;
+                  return (
+                    <button
+                      key={ex.id}
+                      type="button"
+                      data-testid={`telc-b2-exam-card-${ex.examNumber}`}
+                      onClick={() => onOpenTelcB2Official(ex.id, 'leseverstehen')}
+                      className="group relative overflow-hidden flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-[#F8FAFC] hover:bg-white p-4 sm:p-5 text-left hover:border-[#C81E1E]/60 hover:shadow-[0_8px_24px_rgba(15,27,51,0.08)] transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C81E1E]"
+                    >
+                      <span
+                        aria-hidden="true"
+                        className={`absolute inset-x-0 top-0 h-1 ${
+                          ex.isFreeForGuests ? 'bg-emerald-600' : 'bg-[#162647]'
+                        }`}
+                      />
+                      <div className="space-y-2 pt-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-black uppercase tracking-wide text-[#C81E1E]">
+                            {ex.label}
+                          </span>
+                          {ex.isFreeForGuests ? (
+                            <span className="rounded-lg bg-emerald-100 px-2 py-0.5 text-[10px] font-black uppercase text-emerald-800">
+                              Kostenlos
+                            </span>
+                          ) : locked ? (
+                            <span className="inline-flex items-center gap-1 rounded-lg bg-amber-100 px-2 py-0.5 text-[10px] font-black text-amber-900">
+                              <Lock className="h-3 w-3" aria-hidden="true" />
+                              <span>Konto</span>
+                            </span>
+                          ) : (
+                            <span className="rounded-lg bg-blue-100 px-2 py-0.5 text-[10px] font-black uppercase text-[#162647]">
+                              Freigeschaltet
+                            </span>
+                          )}
+                        </div>
+                        <h3 className="font-display text-sm sm:text-base font-extrabold text-[#162647] leading-snug">
+                          {ex.themeDe}
+                        </h3>
+                        <p dir="rtl" className="text-xs font-semibold text-slate-500">
+                          {ex.themeAr}
+                        </p>
+                      </div>
+
+                      <div className="mt-4 pt-3 border-t border-slate-200/70 flex items-center justify-between text-xs font-extrabold text-[#162647] group-hover:text-[#C81E1E]">
+                        <span>Alle 5 Subtests · 300 Pkt.</span>
+                        <ArrowRight
+                          className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
+                          aria-hidden="true"
+                        />
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* SINGLE-PART TRAINER TILES */}
+          <div className="space-y-2.5">
+            {isOfficialTelcB2 && (
+              <h2 className="font-display text-base font-extrabold text-[#162647] px-1">
+                Einzelteil-Trainer (direkt im offiziellen telc-B2-Format üben)
+              </h2>
+            )}
+            <div
+              data-testid="exam-6-tiles-grid"
+              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
+            >
+              {visibleSections.map((sec) => {
+                const Icon = sec.Icon;
+                const telcB2Meta =
+                  sec.id === 'lesen'
+                    ? '75 Pkt. · Teil 1–3'
+                    : sec.id === 'sprachbausteine'
+                      ? '30 Pkt. · Teil 1–2'
+                      : sec.id === 'hoeren'
+                        ? '75 Pkt. · Teil 1–3'
+                        : sec.id === 'schreiben'
+                          ? '45 Pkt. · Aufgabe A/B'
+                          : sec.id === 'sprechen'
+                            ? '75 Pkt. · Teil 1–3'
+                            : '15 Extra-Sets';
+                return (
+                  <button
+                    key={sec.id}
+                    type="button"
+                    data-testid={`exam-tile-${sec.id}`}
+                    onClick={() => {
+                      if (isOfficialTelcB2 && onOpenTelcB2Official && sec.id !== 'komplett') {
+                        onOpenTelcB2Official(1, mapSectionToTelcB2Tab(sec.id));
+                      } else {
+                        onOpenUnifiedTrainer(sec.unifiedTab);
+                      }
+                    }}
+                    className="group relative overflow-hidden flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-5 sm:p-6 text-left shadow-[0_3px_14px_rgba(15,27,51,0.04)] hover:shadow-[0_10px_28px_rgba(15,27,51,0.09)] hover:-translate-y-0.5 hover:border-[#162647]/40 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C81E1E]"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={`absolute inset-x-0 top-0 h-1.5 ${sec.accentTop}`}
+                    />
+
+                    <div className="space-y-4 pt-1">
+                      <div className="flex items-start justify-between gap-2">
+                        <span
+                          className={`inline-flex h-11 w-11 items-center justify-center rounded-xl border ${sec.iconBox}`}
+                        >
+                          <Icon className="h-5 w-5" aria-hidden="true" />
+                        </span>
+                        <span className="text-xs font-extrabold text-slate-500 tabular-nums">
+                          {isOfficialTelcB2 ? telcB2Meta : '15 Themen-Sets'}
+                        </span>
+                      </div>
+
+                      <div className="space-y-1">
+                        <h2 className="font-display text-base sm:text-lg font-extrabold text-[#162647] leading-snug">
+                          {sec.titleDe}
+                        </h2>
+                        <p className="text-xs text-slate-600 leading-relaxed">{sec.subtitleDe}</p>
+                        <p dir="rtl" className="text-xs font-semibold text-slate-500">
+                          {sec.subtitleAr}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-extrabold text-[#162647] group-hover:text-[#C81E1E]">
+                      <span>
+                        {providerLabel} {level} öffnen
+                      </span>
+                      <ArrowRight
+                        className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
+                        aria-hidden="true"
+                      />
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         </div>
       )}
     </section>
   );
 }
+

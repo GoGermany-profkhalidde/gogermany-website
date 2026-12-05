@@ -7,6 +7,7 @@ import {
   Edit3,
   Eye,
   EyeOff,
+  FileJson,
   Headphones,
   Image as ImageIcon,
   PenTool,
@@ -18,6 +19,7 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
+import { AdminJsonThemeSetModal } from '../examTraining/AdminJsonThemeSetModal';
 import { auth } from '../../firebase';
 import {
   EXAM_CENTER_LEVELS,
@@ -193,6 +195,7 @@ export const AdminExamCenterPanel: React.FC<AdminExamCenterPanelProps> = ({
 
   // Editor state
   const [editorOpen, setEditorOpen] = useState(false);
+  const [jsonThemeModalOpen, setJsonThemeModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [level, setLevel] = useState<ExamCenterLevel>('B1');
   const [provider, setProvider] = useState<ExamCenterProvider>('goethe');
@@ -727,15 +730,26 @@ export const AdminExamCenterPanel: React.FC<AdminExamCenterPanelProps> = ({
           </button>
 
           {subTab === 'exams' && !editorOpen && (
-            <button
-              type="button"
-              data-testid="admin-create-exam-btn"
-              onClick={resetFormForNew}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#C81E1E] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#DC2626]"
-            >
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              <span>Neue Prüfung erstellen</span>
-            </button>
+            <>
+              <button
+                type="button"
+                data-testid="admin-open-json-theme-btn"
+                onClick={() => setJsonThemeModalOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#111E36] px-3.5 py-2 text-xs font-bold text-[#FBBF24] hover:bg-[#1B2E52] cursor-pointer"
+              >
+                <FileJson className="h-4 w-4" aria-hidden="true" />
+                <span>Neues Themen-Set (JSON)</span>
+              </button>
+              <button
+                type="button"
+                data-testid="admin-create-exam-btn"
+                onClick={resetFormForNew}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#C81E1E] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#DC2626]"
+              >
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                <span>Neue Prüfung erstellen</span>
+              </button>
+            </>
           )}
         </div>
       </div>
@@ -1683,6 +1697,16 @@ export const AdminExamCenterPanel: React.FC<AdminExamCenterPanelProps> = ({
           </div>
         </div>
       )}
+
+      <AdminJsonThemeSetModal
+        isOpen={jsonThemeModalOpen}
+        defaultProvider={provider === 'telc' || provider === 'goethe' || provider === 'oesd' ? provider : 'telc'}
+        defaultLevel={level === 'A1' || level === 'A2' || level === 'B1' || level === 'B2' ? level : 'B2'}
+        onClose={() => setJsonThemeModalOpen(false)}
+        onSetsChanged={() =>
+          setNotice('Neues JSON-Prüfungsset gespeichert und sofort im Prüfungstraining aktiv.')
+        }
+      />
     </section>
   );
 };
