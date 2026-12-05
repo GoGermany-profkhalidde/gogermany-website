@@ -1,6 +1,7 @@
 import {
   BookOpen,
   Check,
+  Headphones,
   Lock,
   Puzzle,
   Search,
@@ -17,6 +18,7 @@ import {
   calculateTelcB2SectionStats,
   filterTelcB2GridTopics,
   getGridTopicsBySection,
+  isHoerenSection,
   isTelcB2GridTopicUnlocked,
   TELC_B2_GRID_SECTION_CONFIG,
   type TelcB2TopicFilter,
@@ -69,7 +71,8 @@ export function TelcB2SectionTopicGridView({
 
   const isSb =
     section === 'sprachbausteineTeil1' || section === 'sprachbausteineTeil2';
-  const SectionIcon = isSb ? Puzzle : BookOpen;
+  const isHv = isHoerenSection(section);
+  const SectionIcon = isHv ? Headphones : isSb ? Puzzle : BookOpen;
 
   const handleTileClick = (topic: TelcB2GridTopicSummary) => {
     if (isTelcB2GridTopicUnlocked(topic, hasFullAccess, isAdmin)) {
@@ -92,9 +95,11 @@ export function TelcB2SectionTopicGridView({
             <div className="flex items-center gap-2.5">
               <span
                 className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${
-                  isSb
-                    ? 'bg-indigo-50 border-indigo-200/80 text-indigo-700'
-                    : 'bg-[#EFF6FF] border-blue-200/80 text-[#162647]'
+                  isHv
+                    ? 'bg-[#FEF2F2] border-rose-200/80 text-[#C81E1E]'
+                    : isSb
+                      ? 'bg-indigo-50 border-indigo-200/80 text-indigo-700'
+                      : 'bg-[#EFF6FF] border-blue-200/80 text-[#162647]'
                 }`}
               >
                 <SectionIcon className="h-5 w-5" aria-hidden="true" />
@@ -109,7 +114,7 @@ export function TelcB2SectionTopicGridView({
                 <p className="text-xs sm:text-sm font-medium text-slate-500 tabular-nums">
                   TELC B2 · {config.subtitleDe} ·{' '}
                   <strong className="text-[#162647]">
-                    Max. {config.pointsPerExercise} Punkte pro Übung
+                    {config.pointsBadgeDe}
                   </strong>
                 </p>
               </div>

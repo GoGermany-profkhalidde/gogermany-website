@@ -1,4 +1,5 @@
 import rawAlleTeileJson from '../data/gogermany_telc_b2_alle_teile_komplett.json';
+import rawHoerverstehenJson from '../data/gogermany_telc_b2_hoerverstehen_paket.json';
 import type {
   TelcB2AlleTeileDataset,
   TelcB2AlleTeileEvalItem,
@@ -6,6 +7,9 @@ import type {
   TelcB2AlleTeileProgressMap,
   TelcB2GridSectionKey,
   TelcB2GridTopicSummary,
+  TelcB2HoerenSectionKey,
+  TelcB2HoerenTopic,
+  TelcB2HoerverstehenDataset,
   TelcB2LesenTeil2Topic,
   TelcB2LesenTeil3InfoKey,
   TelcB2LesenTeil3Key,
@@ -21,12 +25,17 @@ import type {
 } from '../types/telcB2AlleTeile';
 
 const dataset = rawAlleTeileJson as unknown as TelcB2AlleTeileDataset;
+const hoerenDataset = rawHoerverstehenJson as unknown as TelcB2HoerverstehenDataset;
 
 export const TELC_B2_ALLE_TEILE_META = dataset.meta;
+export const TELC_B2_HOERVERSTEHEN_META = hoerenDataset.meta;
 export const TELC_B2_LESEN_TEIL2_TOPICS: TelcB2LesenTeil2Topic[] = dataset.lesenTeil2;
 export const TELC_B2_LESEN_TEIL3_TOPICS: TelcB2LesenTeil3Topic[] = dataset.lesenTeil3;
 export const TELC_B2_SB_TEIL1_TOPICS: TelcB2Sb1Topic[] = dataset.sprachbausteineTeil1;
 export const TELC_B2_SB_TEIL2_TOPICS: TelcB2Sb2Topic[] = dataset.sprachbausteineTeil2;
+export const TELC_B2_HV_TEIL1_TOPICS: TelcB2HoerenTopic[] = hoerenDataset.hoerverstehenTeil1;
+export const TELC_B2_HV_TEIL2_TOPICS: TelcB2HoerenTopic[] = hoerenDataset.hoerverstehenTeil2;
+export const TELC_B2_HV_TEIL3_TOPICS: TelcB2HoerenTopic[] = hoerenDataset.hoerverstehenTeil3;
 export const TELC_B2_SCHREIBEN_TASKS: TelcB2SchreibenTask[] = dataset.schreiben;
 
 export const TELC_B2_MC_KEYS: TelcB2McOptionKey[] = ['a', 'b', 'c'];
@@ -52,6 +61,7 @@ export interface TelcB2SectionConfig {
   titleDe: string;
   shortTitleDe: string;
   subtitleDe: string;
+  pointsBadgeDe: string;
   instructionDe: string;
   pointsPerExercise: number;
   timerSeconds: number;
@@ -64,17 +74,19 @@ export const TELC_B2_GRID_SECTION_CONFIG: Record<TelcB2GridSectionKey, TelcB2Sec
     titleDe: 'Lesen — Teil 2',
     shortTitleDe: 'Lesen Teil 2',
     subtitleDe: 'Detailverstehen · 2 Sachtexte & 5 Multiple-Choice-Aufgaben (6–10)',
+    pointsBadgeDe: 'Max. 5 Punkte pro Übung',
     instructionDe:
       'Lesen Sie zuerst die beiden Artikel und lösen Sie danach die 5 Aufgaben (6–10), indem Sie jeweils die richtige Antwort (a, b oder c) auswählen.',
     pointsPerExercise: 5,
     timerSeconds: 20 * 60,
-    freePreviewSummaryDe: 'Puppenmacher und Kletterwald',
+    freePreviewSummaryDe: 'Puppenmacher und Österreich',
   },
   lesenTeil3: {
     key: 'lesenTeil3',
     titleDe: 'Lesen — Teil 3',
     shortTitleDe: 'Lesen Teil 3',
     subtitleDe: 'Selektives Verstehen · 5 Situationen (11–15) & 6 Anzeigen (a–f) oder x',
+    pointsBadgeDe: 'Max. 5 Punkte pro Übung',
     instructionDe:
       'Lesen Sie die 5 Situationen (11–15) und die 6 Anzeigen (a–f). Ordnen Sie jeder Situation die passende Anzeige zu. Passt keine Anzeige, wählen Sie X.',
     pointsPerExercise: 5,
@@ -86,6 +98,7 @@ export const TELC_B2_GRID_SECTION_CONFIG: Record<TelcB2GridSectionKey, TelcB2Sec
     titleDe: 'Sprachbausteine — Teil 1',
     shortTitleDe: 'Sprachbausteine Teil 1',
     subtitleDe: 'Grammatik im Brief-/E-Mail-Kontext · Lücken (a, b oder c) auswählen',
+    pointsBadgeDe: 'Max. 10 Punkte pro Übung',
     instructionDe:
       'Lesen Sie den folgenden Brief bzw. die E-Mail und entscheiden Sie, welches Wort (a, b oder c) in die jeweilige Lücke passt.',
     pointsPerExercise: 10,
@@ -97,13 +110,68 @@ export const TELC_B2_GRID_SECTION_CONFIG: Record<TelcB2GridSectionKey, TelcB2Sec
     titleDe: 'Sprachbausteine — Teil 2',
     shortTitleDe: 'Sprachbausteine Teil 2',
     subtitleDe: 'Wortschatz-Lückentext · 12 Wörter aus der Wortliste (a–l) zuordnen',
+    pointsBadgeDe: 'Max. 10 Punkte pro Übung',
     instructionDe:
       'Lesen Sie den Sachtext und wählen Sie aus der Wortliste (a–l) das jeweils passende Wort für jede Lücke. Jedes Wort darf nur einmal verwendet werden.',
     pointsPerExercise: 10,
     timerSeconds: 12 * 60,
     freePreviewSummaryDe: 'Theater für Kinder und Der moderne Schlaf',
   },
+  hoerverstehenTeil1: {
+    key: 'hoerverstehenTeil1',
+    titleDe: 'Hören — Teil 1',
+    shortTitleDe: 'Hören Teil 1',
+    subtitleDe: 'Globalverstehen · Nachrichtensendung (Aussagen 41–45)',
+    pointsBadgeDe: 'Max. 25 Punkte · Richtig [+] / Falsch [-]',
+    instructionDe:
+      'Sie hören eine Nachrichtensendung. Entscheiden Sie beim Hören, ob die Aussagen 41–45 richtig (+) oder falsch (-) sind.',
+    pointsPerExercise: 25,
+    timerSeconds: 8 * 60,
+    freePreviewSummaryDe: 'Bahn & Nachtzüge und Verkehr & Ferienbeginn',
+  },
+  hoerverstehenTeil2: {
+    key: 'hoerverstehenTeil2',
+    titleDe: 'Hören — Teil 2',
+    shortTitleDe: 'Hören Teil 2',
+    subtitleDe: 'Detailverstehen · Rundfunk-Interview (Aussagen 46–55)',
+    pointsBadgeDe: 'Max. 25 Punkte · Richtig [+] / Falsch [-]',
+    instructionDe:
+      'Sie hören ein Rundfunk-Interview. Entscheiden Sie beim Hören, ob die Aussagen 46–55 richtig (+) oder falsch (-) sind.',
+    pointsPerExercise: 25,
+    timerSeconds: 10 * 60,
+    freePreviewSummaryDe: 'Ausbildung in Deutschland und Homeoffice & Arbeitswelt',
+  },
+  hoerverstehenTeil3: {
+    key: 'hoerverstehenTeil3',
+    titleDe: 'Hören — Teil 3',
+    shortTitleDe: 'Hören Teil 3',
+    subtitleDe: 'Selektives Verstehen · Durchsagen & Ansagen (Aussagen 56–60)',
+    pointsBadgeDe: 'Max. 25 Punkte · Richtig [+] / Falsch [-]',
+    instructionDe:
+      'Sie hören fünf kurze Texte (Durchsagen/Ansagen). Entscheiden Sie, ob die Aussagen 56–60 richtig (+) oder falsch (-) sind.',
+    pointsPerExercise: 25,
+    timerSeconds: 8 * 60,
+    freePreviewSummaryDe: 'Kundenservice & Hotlines und Bahnhofsdurchsagen & Verspätungen',
+  },
 };
+
+export function isHoerenSection(
+  section: string
+): section is TelcB2HoerenSectionKey {
+  return (
+    section === 'hoerverstehenTeil1' ||
+    section === 'hoerverstehenTeil2' ||
+    section === 'hoerverstehenTeil3'
+  );
+}
+
+export function getHoerenTopicsBySection(
+  section: TelcB2HoerenSectionKey
+): TelcB2HoerenTopic[] {
+  if (section === 'hoerverstehenTeil1') return TELC_B2_HV_TEIL1_TOPICS;
+  if (section === 'hoerverstehenTeil2') return TELC_B2_HV_TEIL2_TOPICS;
+  return TELC_B2_HV_TEIL3_TOPICS;
+}
 
 export const TELC_B2_SCHREIBEN_TIMER_SECONDS = 30 * 60;
 export const TELC_B2_SCHREIBEN_MAX_POINTS = 10;
@@ -124,7 +192,10 @@ export function getGridTopicsBySection(
   if (section === 'lesenTeil2') return TELC_B2_LESEN_TEIL2_TOPICS;
   if (section === 'lesenTeil3') return TELC_B2_LESEN_TEIL3_TOPICS;
   if (section === 'sprachbausteineTeil1') return TELC_B2_SB_TEIL1_TOPICS;
-  return TELC_B2_SB_TEIL2_TOPICS;
+  if (section === 'sprachbausteineTeil2') return TELC_B2_SB_TEIL2_TOPICS;
+  if (section === 'hoerverstehenTeil1') return TELC_B2_HV_TEIL1_TOPICS;
+  if (section === 'hoerverstehenTeil2') return TELC_B2_HV_TEIL2_TOPICS;
+  return TELC_B2_HV_TEIL3_TOPICS;
 }
 
 export function isTelcB2GridTopicUnlocked(
@@ -297,6 +368,41 @@ export function evaluateTelcB2Sb2Submission(
     totalItems,
     officialPoints,
     officialMaxPoints: topic.maxPoints,
+    percent,
+    passed: percent >= 60,
+    items,
+  };
+}
+
+export function evaluateTelcB2HoerenSubmission(
+  section: TelcB2HoerenSectionKey,
+  topic: TelcB2HoerenTopic,
+  answers: Record<number, boolean | undefined>
+): TelcB2AlleTeileEvalResult {
+  const items: TelcB2AlleTeileEvalItem[] = topic.items.map((item) => {
+    const chosenBool = answers[item.id];
+    return {
+      itemKey: String(item.id),
+      chosen: chosenBool === undefined ? undefined : chosenBool ? '+' : '-',
+      expected: item.solution ? '+' : '-',
+      isCorrect: chosenBool === item.solution,
+    };
+  });
+
+  const totalItems = items.length;
+  const correctCount = items.filter((i) => i.isCorrect).length;
+  const maxScore = topic.maxPoints || 25;
+  const score = totalItems > 0 ? Math.round((correctCount / totalItems) * maxScore) : 0;
+  const percent = totalItems > 0 ? Math.round((correctCount / totalItems) * 100) : 0;
+
+  return {
+    section,
+    score,
+    maxScore,
+    correctCount,
+    totalItems,
+    officialPoints: score,
+    officialMaxPoints: maxScore,
     percent,
     passed: percent >= 60,
     items,

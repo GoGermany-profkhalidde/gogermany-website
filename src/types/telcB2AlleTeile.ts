@@ -4,23 +4,32 @@ export type TelcB2ModuleTabId =
   | 'lesen-t3'
   | 'sb-t1'
   | 'sb-t2'
+  | 'hoeren-t1'
+  | 'hoeren-t2'
+  | 'hoeren-t3'
   | 'schreiben'
-  | 'hoeren'
   | 'sprechen'
   | 'komplett';
+
+export type TelcB2HoerenSectionKey =
+  | 'hoerverstehenTeil1'
+  | 'hoerverstehenTeil2'
+  | 'hoerverstehenTeil3';
 
 export type TelcB2AlleTeileSectionKey =
   | 'lesenTeil2'
   | 'lesenTeil3'
   | 'sprachbausteineTeil1'
   | 'sprachbausteineTeil2'
+  | TelcB2HoerenSectionKey
   | 'schreiben';
 
 export type TelcB2GridSectionKey =
   | 'lesenTeil2'
   | 'lesenTeil3'
   | 'sprachbausteineTeil1'
-  | 'sprachbausteineTeil2';
+  | 'sprachbausteineTeil2'
+  | TelcB2HoerenSectionKey;
 
 export type TelcB2McOptionKey = 'a' | 'b' | 'c';
 export type TelcB2LesenTeil3Key = 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'x';
@@ -195,9 +204,55 @@ export interface TelcB2GridTopicSummary {
   freePreview: boolean;
 }
 
+export interface TelcB2HoerenStatementItem {
+  id: number;
+  statement: string;
+  solution: boolean;
+}
+
+export interface TelcB2HoerenTopic {
+  id: string;
+  number: number;
+  topic: string;
+  badge: string | null;
+  maxPoints: number;
+  freePreview: boolean;
+  instruction: string;
+  transcript: string;
+  items: TelcB2HoerenStatementItem[];
+}
+
+export interface TelcB2HoerverstehenDataset {
+  meta: {
+    brand: string;
+    domain: string;
+    provider: string;
+    level: string;
+    catalogSummary: {
+      leseverstehenTeil1: number;
+      leseverstehenTeil2: number;
+      leseverstehenTeil3: number;
+      sprachbausteineTeil1: number;
+      sprachbausteineTeil2: number;
+      hoerverstehenTeil1: number;
+      hoerverstehenTeil2: number;
+      hoerverstehenTeil3: number;
+      totalSets: number;
+    };
+  };
+  hoerverstehenTeil1: TelcB2HoerenTopic[];
+  hoerverstehenTeil2: TelcB2HoerenTopic[];
+  hoerverstehenTeil3: TelcB2HoerenTopic[];
+}
+
 export type ActiveTelcB2AlleTeileExercise =
   | { section: 'lesenTeil2'; topic: TelcB2LesenTeil2Topic; isMixed: boolean }
   | { section: 'lesenTeil3'; topic: TelcB2LesenTeil3Topic; isMixed: boolean }
   | { section: 'sprachbausteineTeil1'; topic: TelcB2Sb1Topic; isMixed: boolean }
   | { section: 'sprachbausteineTeil2'; topic: TelcB2Sb2Topic; isMixed: boolean }
+  | {
+      section: TelcB2HoerenSectionKey;
+      topic: TelcB2HoerenTopic;
+      isMixed: boolean;
+    }
   | { section: 'schreiben'; task: TelcB2SchreibenTask; isMixed: boolean };

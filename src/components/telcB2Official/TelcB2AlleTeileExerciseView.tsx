@@ -4,12 +4,16 @@ import {
   Bookmark,
   Check,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Clock,
+  Headphones,
   Moon,
   Pause,
   Play,
   RotateCcw,
   Shuffle,
+  Square,
   Sun,
   Trash2,
   Volume2,
@@ -21,6 +25,7 @@ import type {
   ActiveTelcB2AlleTeileExercise,
   TelcB2AlleTeileEvalResult,
   TelcB2AlleTeileProgressMap,
+  TelcB2HoerenSectionKey,
   TelcB2LesenTeil3Key,
   TelcB2McOptionKey,
   TelcB2Sb2WordKey,
@@ -28,14 +33,17 @@ import type {
 import type { SavedVocabItem } from '../../types/unifiedExamTraining';
 import {
   countGermanWords,
+  evaluateTelcB2HoerenSubmission,
   evaluateTelcB2LesenTeil2Submission,
   evaluateTelcB2LesenTeil3Submission,
   evaluateTelcB2Sb1Submission,
   evaluateTelcB2Sb2Submission,
   evaluateTelcB2SchreibenSubmission,
+  getHoerenTopicsBySection,
   getSortedSb1Keys,
   getSortedSb2Keys,
   getTelcB2SchreibenBriefing,
+  isHoerenSection,
   isTelcB2GridTopicUnlocked,
   isTelcB2SchreibenTaskUnlocked,
   TELC_B2_GRID_SECTION_CONFIG,
@@ -81,6 +89,12 @@ type FontScale = 'sm' | 'md' | 'lg';
 type MobilePane = 'left' | 'right';
 
 const UMLAUTS = ['ä', 'ö', 'ü', 'ß', 'Ä', 'Ö', 'Ü'] as const;
+
+function isActiveHoerenExercise(
+  ex: ActiveTelcB2AlleTeileExercise
+): ex is Extract<ActiveTelcB2AlleTeileExercise, { section: TelcB2HoerenSectionKey }> {
+  return isHoerenSection(ex.section);
+}
 
 export function TelcB2AlleTeileExerciseView({
   activeExercise,
@@ -128,6 +142,10 @@ export function TelcB2AlleTeileExerciseView({
   const [sb2Answers, setSb2Answers] = useState<
     Record<string, TelcB2Sb2WordKey | undefined>
   >({});
+  const [hvAnswers, setHvAnswers] = useState<Record<number, boolean | undefined>>({});
+  const [isSpeaking, setIsSpeaking] = useState<boolean>(false);
+  const [audioRate, setAudioRate] = useState<0.85 | 1>(1);
+  const [transcriptOpen, setTranscriptOpen] = useState<boolean>(false);
   const [activeGapKey, setActiveGapKey] = useState<string>('');
   const [writingDraft, setWritingDraft] = useState<string>('');
   const [checkedLeitpunkte, setCheckedLeitpunkte] = useState<Record<number, boolean>>({});
@@ -151,12 +169,55 @@ export function TelcB2AlleTeileExerciseView({
     explanationDe: string;
   } | null>(null);
 
+  const speechSupported =
+    typeof window !== 'undefined' && 'speechSynthesis' in window;
+
+  const stopHoertext = () => {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    setIsSpeaking(false);
+  };
+
+  const playHoertext = (transcript: string, rateOverride?: 0.85 | 1) => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(transcript);
+    utter.lang = 'de-DE';
+    utter.rate = rateOverride ?? audioRate;
+    const voices = window.speechSynthesis.getVoices();
+    const deVoice = voices.find((v) => v.lang.toLowerCase().startsWith('de'));
+    if (deVoice) {
+      utter.voice = deVoice;
+    }
+    utter.onstart = () => setIsSpeaking(true);
+    utter.onend = () => setIsSpeaking(false);
+    utter.onerror = () => setIsSpeaking(false);
+    setIsSpeaking(true);
+    window.speechSynthesis.speak(utter);
+  };
+
+  // Stop any ongoing speech synthesis on unmount
+  useEffect(() => {
+    return () => {
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, []);
+
   // Reset cleanly whenever exercise changes
   useEffect(() => {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
     setLv2Answers({});
     setLv3Answers({});
     setSb1Answers({});
     setSb2Answers({});
+    setHvAnswers({});
+    setIsSpeaking(false);
+    setTranscriptOpen(false);
     setWritingDraft('');
     setCheckedLeitpunkte({});
     setEvalResult(null);
@@ -219,6 +280,14 @@ export function TelcB2AlleTeileExerciseView({
         freePreview: t.freePreview,
       }));
     }
+    if (isHoerenSection(activeExercise.section)) {
+      return getHoerenTopicsBySection(activeExercise.section).map((t) => ({
+        id: t.id,
+        label: `${String(t.number).padStart(2, '0')}. ${t.topic}`,
+        unlocked: isTelcB2GridTopicUnlocked(t, hasFullAccess, isAdmin),
+        freePreview: t.freePreview,
+      }));
+    }
     return TELC_B2_SCHREIBEN_TASKS.map((t, idx) => ({
       id: t.id,
       label: `${String(idx + 1).padStart(2, '0')}. [${t.category}] ${t.title}`,
@@ -228,6 +297,7 @@ export function TelcB2AlleTeileExerciseView({
   }, [activeExercise.section, hasFullAccess, isAdmin]);
 
   const selectById = (targetId: string) => {
+    stopHoertext();
     if (activeExercise.section === 'lesenTeil2') {
       const target = TELC_B2_LESEN_TEIL2_TOPICS.find((t) => t.id === targetId);
       if (!target) return;
@@ -265,6 +335,20 @@ export function TelcB2AlleTeileExerciseView({
       }
       onSelectExercise({
         section: 'sprachbausteineTeil2',
+        topic: target,
+        isMixed: false,
+      });
+    } else if (isHoerenSection(activeExercise.section)) {
+      const target = getHoerenTopicsBySection(activeExercise.section).find(
+        (t) => t.id === targetId
+      );
+      if (!target) return;
+      if (!isTelcB2GridTopicUnlocked(target, hasFullAccess, isAdmin)) {
+        onRequestUnlock(sectionLabel, target.topic);
+        return;
+      }
+      onSelectExercise({
+        section: activeExercise.section,
         topic: target,
         isMixed: false,
       });
@@ -317,6 +401,7 @@ export function TelcB2AlleTeileExerciseView({
   };
 
   const handleEvaluate = () => {
+    stopHoertext();
     let result: TelcB2AlleTeileEvalResult;
     if (activeExercise.section === 'lesenTeil2') {
       result = evaluateTelcB2LesenTeil2Submission(activeExercise.topic, lv2Answers);
@@ -326,6 +411,12 @@ export function TelcB2AlleTeileExerciseView({
       result = evaluateTelcB2Sb1Submission(activeExercise.topic, sb1Answers);
     } else if (activeExercise.section === 'sprachbausteineTeil2') {
       result = evaluateTelcB2Sb2Submission(activeExercise.topic, sb2Answers);
+    } else if (isActiveHoerenExercise(activeExercise)) {
+      result = evaluateTelcB2HoerenSubmission(
+        activeExercise.section,
+        activeExercise.topic,
+        hvAnswers
+      );
     } else {
       result = evaluateTelcB2SchreibenSubmission(activeExercise.task, writingDraft);
     }
@@ -337,10 +428,13 @@ export function TelcB2AlleTeileExerciseView({
   };
 
   const handleReset = () => {
+    stopHoertext();
     setLv2Answers({});
     setLv3Answers({});
     setSb1Answers({});
     setSb2Answers({});
+    setHvAnswers({});
+    setTranscriptOpen(false);
     setWritingDraft('');
     setEvalResult(null);
     setSecondsLeft(initialTimerSeconds);
@@ -500,7 +594,9 @@ export function TelcB2AlleTeileExerciseView({
           ? { left: 'Brief / E-Mail', right: 'Lücken (a–c)' }
           : activeExercise.section === 'sprachbausteineTeil2'
             ? { left: 'Lückentext', right: 'Wortliste (a–l)' }
-            : { left: 'Aufgabe & Redemittel', right: 'Brief schreiben' };
+            : isHoerenSection(activeExercise.section)
+              ? { left: 'Audio & Transkript', right: 'Aussagen (+ / -)' }
+              : { left: 'Aufgabe & Redemittel', right: 'Brief schreiben' };
 
   const backButtonLabel =
     activeExercise.section === 'schreiben'
@@ -1686,6 +1782,347 @@ export function TelcB2AlleTeileExerciseView({
                         ))}
                       </div>
                     )}
+
+                    {renderActionFooter()}
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
+
+          {/* === SECTION 6: HÖRVERSTEHEN TEIL 1, 2 & 3 (WEB SPEECH AUDIO LEFT + RICHTIG/FALSCH RIGHT) === */}
+          {isActiveHoerenExercise(activeExercise) && (() => {
+            const topic = activeExercise.topic;
+            const answeredCount = topic.items.filter(
+              (item) => typeof hvAnswers[item.id] === 'boolean'
+            ).length;
+            const transcriptParagraphs = topic.transcript
+              .split(/\n+/)
+              .map((p) => p.trim())
+              .filter(Boolean);
+
+            return (
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                {/* LEFT COLUMN: TOPIC BRIEFING, WEB SPEECH AUDIO PLAYER & COLLAPSIBLE TRANSCRIPT */}
+                <div
+                  className={`lg:col-span-5 space-y-4 ${
+                    mobilePane === 'right' ? 'hidden lg:block' : 'block'
+                  }`}
+                >
+                  {/* Topic & Instruction Card */}
+                  <div className="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#111827] p-5 shadow-xs space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#FEF2F2] dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 px-2.5 py-1 text-xs font-extrabold text-[#C81E1E] dark:text-rose-300">
+                        <Headphones className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>{sectionLabel}</span>
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        {topic.badge && (
+                          <span className="rounded-md bg-[#C81E1E] px-2 py-0.5 text-[10px] font-black uppercase text-white">
+                            {topic.badge}
+                          </span>
+                        )}
+                        <span className="text-xs font-bold text-slate-500 dark:text-slate-400 tabular-nums">
+                          Max. {topic.maxPoints} Punkte
+                        </span>
+                      </div>
+                    </div>
+
+                    <h1 className="font-display text-xl font-extrabold text-[#162647] dark:text-white leading-snug">
+                      {topic.topic}
+                    </h1>
+                    <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                      {topic.instruction}
+                    </p>
+                  </div>
+
+                  {/* Web Speech API Audio Player Card */}
+                  <div
+                    data-testid="hoeren-audio-player"
+                    className="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#111827] p-5 shadow-xs space-y-4"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#162647] text-[#FBBF24]">
+                          <Volume2 className="h-4.5 w-4.5" aria-hidden="true" />
+                        </span>
+                        <div>
+                          <h2 className="font-display text-sm font-extrabold text-[#162647] dark:text-white">
+                            Audio-Wiedergabe (Deutsch)
+                          </h2>
+                          <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                            {isSpeaking
+                              ? 'Hörtext wird gerade vorgelesen…'
+                              : 'Höre aufmerksam zu und markiere Richtig (+) oder Falsch (-).'}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        data-testid="hoeren-play-btn"
+                        disabled={!speechSupported}
+                        onClick={() => playHoertext(topic.transcript)}
+                        className={`flex-1 min-h-[46px] inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-extrabold text-white shadow-xs transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
+                          isSpeaking
+                            ? 'bg-[#162647] hover:bg-[#1E335C]'
+                            : 'bg-[#C81E1E] hover:bg-[#AE1919]'
+                        }`}
+                      >
+                        <span aria-hidden="true">🔊</span>
+                        <span>
+                          {isSpeaking ? 'Hörtext neu starten' : 'Hörtext abspielen'}
+                        </span>
+                      </button>
+
+                      {isSpeaking && (
+                        <button
+                          type="button"
+                          data-testid="hoeren-stop-btn"
+                          onClick={stopHoertext}
+                          className="inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 px-3.5 text-xs font-extrabold text-[#162647] dark:text-slate-100 cursor-pointer"
+                        >
+                          <Square className="h-3.5 w-3.5 fill-current text-[#C81E1E]" aria-hidden="true" />
+                          <span>Stopp</span>
+                        </button>
+                      )}
+                    </div>
+
+                    {/* Playback Speed Toggle */}
+                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                      <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
+                        Sprechtempo:
+                      </span>
+                      <div className="inline-flex items-center gap-1 rounded-xl bg-[#F4F6FA] dark:bg-slate-800 p-1 border border-slate-200/80 dark:border-slate-700">
+                        {(
+                          [
+                            { value: 0.85, label: '0.85× Langsam' },
+                            { value: 1, label: '1.0× Normal' },
+                          ] as const
+                        ).map((opt) => (
+                          <button
+                            key={opt.value}
+                            type="button"
+                            data-testid={`hoeren-speed-${opt.value}`}
+                            onClick={() => {
+                              setAudioRate(opt.value);
+                              if (isSpeaking) {
+                                playHoertext(topic.transcript, opt.value);
+                              }
+                            }}
+                            className={`rounded-lg px-2.5 py-1 text-xs font-extrabold transition-colors cursor-pointer ${
+                              audioRate === opt.value
+                                ? 'bg-[#162647] dark:bg-blue-600 text-white'
+                                : 'text-slate-600 dark:text-slate-300 hover:bg-white/80 dark:hover:bg-slate-700'
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {!speechSupported && (
+                      <p className="text-xs font-semibold text-amber-700 dark:text-amber-300">
+                        Hinweis: Dein Browser unterstützt keine direkte Sprachausgabe. Nutze nach dem Auswerten das vollständige Hörtext-Transkript.
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Collapsible Transcript Section (Revealed after Evaluation) */}
+                  {!evalResult ? (
+                    <div
+                      data-testid="hoeren-transcript-locked"
+                      className="rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 bg-white/75 dark:bg-[#111827]/70 p-4 text-xs text-slate-600 dark:text-slate-400 leading-relaxed"
+                    >
+                      <p className="font-extrabold text-[#162647] dark:text-slate-200 mb-1">
+                        Hörtext-Transkript (nach der Auswertung verfügbar)
+                      </p>
+                      <p>
+                        Um realistisch für die telc B2 Prüfung zu trainieren, bleibt das
+                        Transkript während des Hörens verborgen. Nach dem Klick auf
+                        „Jetzt auswerten“ kannst du den gesamten Hörtext aufklappen und
+                        Wörter per Klick übersetzen.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="rounded-2xl border border-emerald-200 dark:border-emerald-800/70 bg-white dark:bg-[#111827] shadow-xs overflow-hidden">
+                      <button
+                        type="button"
+                        data-testid="hoeren-transcript-toggle"
+                        aria-expanded={transcriptOpen}
+                        onClick={() => setTranscriptOpen((prev) => !prev)}
+                        className="w-full flex items-center justify-between gap-3 px-5 py-4 text-left hover:bg-emerald-50/50 dark:hover:bg-emerald-950/30 transition-colors cursor-pointer"
+                      >
+                        <div>
+                          <p className="font-display text-sm font-extrabold text-[#162647] dark:text-white">
+                            {transcriptOpen
+                              ? 'Hörtext-Transkript ausblenden'
+                              : 'Hörtext-Transkript aufklappen'}
+                          </p>
+                          <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                            Klicke auf jedes Wort im Transkript für Arabisch-Übersetzung &amp; Merkliste
+                          </p>
+                        </div>
+                        {transcriptOpen ? (
+                          <ChevronUp className="h-5 w-5 text-emerald-700 dark:text-emerald-400 shrink-0" aria-hidden="true" />
+                        ) : (
+                          <ChevronDown className="h-5 w-5 text-emerald-700 dark:text-emerald-400 shrink-0" aria-hidden="true" />
+                        )}
+                      </button>
+
+                      {transcriptOpen && (
+                        <div
+                          data-testid="hoeren-transcript-content"
+                          className="border-t border-slate-100 dark:border-slate-800 px-5 py-4 space-y-3 bg-[#F8FAFC] dark:bg-slate-900/50"
+                        >
+                          {transcriptParagraphs.map((para, idx) => (
+                            <p
+                              key={idx}
+                              className={`text-slate-700 dark:text-slate-200 ${textSizeClass}`}
+                            >
+                              {renderClickableText(para)}
+                            </p>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                {/* RIGHT COLUMN: STATEMENTS WITH RICHTIG (+) / FALSCH (-) BUTTONS */}
+                <div
+                  className={`lg:col-span-7 space-y-4 ${
+                    mobilePane === 'left' ? 'hidden lg:block' : 'block'
+                  }`}
+                >
+                  <div className="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#111827] p-5 shadow-xs space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100 dark:border-slate-800">
+                      <div>
+                        <h2 className="font-display text-base font-extrabold text-[#162647] dark:text-white">
+                          Aussagen prüfen: Richtig (+) oder Falsch (-)
+                        </h2>
+                        <p className="text-xs text-slate-500 dark:text-slate-400">
+                          Jede richtige Antwort zählt 5 Punkte (Max. {topic.maxPoints} Punkte)
+                        </p>
+                      </div>
+                      <span
+                        data-testid="hoeren-answered-count"
+                        className="rounded-lg bg-[#F4F6FA] dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 px-2.5 py-1 text-xs font-extrabold tabular-nums text-[#162647] dark:text-slate-200"
+                      >
+                        {answeredCount} / {topic.items.length} beantwortet
+                      </span>
+                    </div>
+
+                    <div className="space-y-3">
+                      {topic.items.map((item) => {
+                        const chosen = hvAnswers[item.id];
+                        const evalItem = evalResult?.items?.find(
+                          (it) => it.itemKey === String(item.id)
+                        );
+                        const cardBorder = evalItem
+                          ? evalItem.isCorrect
+                            ? 'border-emerald-300 dark:border-emerald-700 bg-emerald-50/40 dark:bg-emerald-950/25'
+                            : 'border-rose-300 dark:border-rose-700 bg-rose-50/40 dark:bg-rose-950/25'
+                          : 'border-slate-200/85 dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-900/50';
+
+                        return (
+                          <div
+                            key={item.id}
+                            data-testid={`hv-item-card-${item.id}`}
+                            className={`rounded-xl border p-4 space-y-3 transition-colors ${cardBorder}`}
+                          >
+                            <div className="flex items-start gap-3">
+                              <span className="inline-flex h-7 min-w-[2.1rem] shrink-0 items-center justify-center rounded-lg bg-[#162647] text-xs font-black tabular-nums text-white">
+                                {item.id}
+                              </span>
+                              <p
+                                className={`flex-1 font-semibold text-[#162647] dark:text-slate-100 ${textSizeClass}`}
+                              >
+                                {renderClickableText(item.statement)}
+                              </p>
+                            </div>
+
+                            <div className="flex flex-wrap items-center justify-between gap-2 pl-0 sm:pl-10">
+                              <div className="grid grid-cols-2 gap-2 w-full sm:w-auto sm:min-w-[280px]">
+                                {(
+                                  [
+                                    { value: true, label: 'Richtig (+)', short: '+' },
+                                    { value: false, label: 'Falsch (-)', short: '-' },
+                                  ] as const
+                                ).map((opt) => {
+                                  const selected = chosen === opt.value;
+                                  const isSolution = item.solution === opt.value;
+                                  let btnStyle =
+                                    'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-[#162647] dark:text-slate-200 hover:border-[#162647]/50';
+                                  if (evalResult) {
+                                    if (isSolution) {
+                                      btnStyle =
+                                        'border-emerald-600 bg-emerald-600 text-white shadow-xs';
+                                    } else if (selected && !isSolution) {
+                                      btnStyle =
+                                        'border-[#C81E1E] bg-[#C81E1E] text-white shadow-xs';
+                                    } else {
+                                      btnStyle =
+                                        'border-slate-200 dark:border-slate-800 bg-white/60 dark:bg-slate-900/40 text-slate-400';
+                                    }
+                                  } else if (selected) {
+                                    btnStyle =
+                                      'border-[#162647] bg-[#162647] text-white shadow-xs';
+                                  }
+
+                                  return (
+                                    <button
+                                      key={String(opt.value)}
+                                      type="button"
+                                      disabled={evalResult !== null}
+                                      data-testid={`hv-item-${item.id}-${String(opt.value)}`}
+                                      aria-pressed={selected}
+                                      onClick={() =>
+                                        setHvAnswers((prev) => ({
+                                          ...prev,
+                                          [item.id]: opt.value,
+                                        }))
+                                      }
+                                      className={`min-h-[42px] inline-flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs sm:text-sm font-extrabold transition-all cursor-pointer disabled:cursor-default ${btnStyle}`}
+                                    >
+                                      <span>{opt.label}</span>
+                                    </button>
+                                  );
+                                })}
+                              </div>
+
+                              {evalItem && (
+                                <span
+                                  className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-extrabold ${
+                                    evalItem.isCorrect
+                                      ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300'
+                                      : 'bg-rose-100 text-[#C81E1E] dark:bg-rose-950/70 dark:text-rose-300'
+                                  }`}
+                                >
+                                  {evalItem.isCorrect ? (
+                                    <>
+                                      <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                                      <span>Richtig (+5 Pkt.)</span>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                                      <span>
+                                        Lösung:{' '}
+                                        {item.solution ? 'Richtig (+)' : 'Falsch (-)'}
+                                      </span>
+                                    </>
+                                  )}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
 
                     {renderActionFooter()}
                   </div>

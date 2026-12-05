@@ -65,6 +65,8 @@ import type {
   UnifiedExamTabId,
 } from '../../types/unifiedExamTraining';
 import {
+  getHoerenTopicsBySection,
+  isHoerenSection,
   isTelcB2GridTopicUnlocked,
   isTelcB2SchreibenTaskUnlocked,
   loadTelcB2AlleTeileProgress,
@@ -283,8 +285,11 @@ export function StudentDashboardShell({
     } else if (section === 'sprachbausteineTeil1') {
       const topic = TELC_B2_SB_TEIL1_TOPICS.find((t) => t.id === topicId);
       if (topic) setActiveTelcB2AlleTeile({ section, topic, isMixed });
-    } else {
+    } else if (section === 'sprachbausteineTeil2') {
       const topic = TELC_B2_SB_TEIL2_TOPICS.find((t) => t.id === topicId);
+      if (topic) setActiveTelcB2AlleTeile({ section, topic, isMixed });
+    } else {
+      const topic = getHoerenTopicsBySection(section).find((t) => t.id === topicId);
       if (topic) setActiveTelcB2AlleTeile({ section, topic, isMixed });
     }
     scrollTop();
@@ -318,9 +323,17 @@ export function StudentDashboardShell({
         excludeId
       );
       if (picked) setActiveTelcB2AlleTeile({ section, topic: picked, isMixed: true });
-    } else {
+    } else if (section === 'sprachbausteineTeil2') {
       const picked = pickMixedItem(
         TELC_B2_SB_TEIL2_TOPICS,
+        (t) => isTelcB2GridTopicUnlocked(t, hasFullSkillAccess, isAdmin),
+        telcB2AlleTeileProgress,
+        excludeId
+      );
+      if (picked) setActiveTelcB2AlleTeile({ section, topic: picked, isMixed: true });
+    } else {
+      const picked = pickMixedItem(
+        getHoerenTopicsBySection(section),
         (t) => isTelcB2GridTopicUnlocked(t, hasFullSkillAccess, isAdmin),
         telcB2AlleTeileProgress,
         excludeId
@@ -644,7 +657,7 @@ export function StudentDashboardShell({
     </>
   );
 
-  // TELC B2 ALLE TEILE (LV2, LV3, SB1, SB2, SCHREIBEN) INTERACTIVE SPLIT-SCREEN VIEW
+  // TELC B2 ALLE TEILE (LV2, LV3, SB1, SB2, HV1, HV2, HV3, SCHREIBEN) INTERACTIVE SPLIT-SCREEN VIEW
   if (activeTelcB2AlleTeile) {
     const currentTabForSection: TelcB2ModuleTabId =
       activeTelcB2AlleTeile.section === 'lesenTeil2'
@@ -655,7 +668,13 @@ export function StudentDashboardShell({
             ? 'sb-t1'
             : activeTelcB2AlleTeile.section === 'sprachbausteineTeil2'
               ? 'sb-t2'
-              : 'schreiben';
+              : activeTelcB2AlleTeile.section === 'hoerverstehenTeil1'
+                ? 'hoeren-t1'
+                : activeTelcB2AlleTeile.section === 'hoerverstehenTeil2'
+                  ? 'hoeren-t2'
+                  : activeTelcB2AlleTeile.section === 'hoerverstehenTeil3'
+                    ? 'hoeren-t3'
+                    : 'schreiben';
 
     const currentItemId =
       activeTelcB2AlleTeile.section === 'schreiben'
@@ -713,7 +732,9 @@ export function StudentDashboardShell({
                 : result.section === 'sprachbausteineTeil1' ||
                     result.section === 'sprachbausteineTeil2'
                   ? 'grammar'
-                  : undefined;
+                  : isHoerenSection(result.section)
+                    ? 'listening'
+                    : undefined;
             markActivity('B2', station);
           }}
         />

@@ -28,6 +28,9 @@ import type {
 } from '../../types/telcB2LesenTeil1';
 import type { TelcB2SubtestTabId } from '../../types/telcB2Official';
 import {
+  TELC_B2_HV_TEIL1_TOPICS,
+  TELC_B2_HV_TEIL2_TOPICS,
+  TELC_B2_HV_TEIL3_TOPICS,
   TELC_B2_LESEN_TEIL2_TOPICS,
   TELC_B2_LESEN_TEIL3_TOPICS,
   TELC_B2_SB_TEIL1_TOPICS,
@@ -103,17 +106,28 @@ const MODULE_TABS: {
     Icon: Puzzle,
   },
   {
+    id: 'hoeren-t1',
+    label: 'Hören Teil 1',
+    count: TELC_B2_HV_TEIL1_TOPICS.length,
+    Icon: Headphones,
+  },
+  {
+    id: 'hoeren-t2',
+    label: 'Hören Teil 2',
+    count: TELC_B2_HV_TEIL2_TOPICS.length,
+    Icon: Headphones,
+  },
+  {
+    id: 'hoeren-t3',
+    label: 'Hören Teil 3',
+    count: TELC_B2_HV_TEIL3_TOPICS.length,
+    Icon: Headphones,
+  },
+  {
     id: 'schreiben',
     label: 'Schreiben',
     count: TELC_B2_SCHREIBEN_TASKS.length,
     Icon: PenLine,
-  },
-  {
-    id: 'hoeren',
-    label: 'Hören',
-    count:
-      GOGERMANY_TELC_B2_KOMPLETTPAKET_EXAMS.length + TELC_B2_OFFICIAL_EXAMS.length,
-    Icon: Headphones,
   },
   {
     id: 'sprechen',
@@ -164,7 +178,7 @@ export function TelcB2UnifiedWorkspace({
     })),
   ];
 
-  const handleStartMixedOfficialSubtest = (subtest: 'hoerverstehen' | 'sprechen') => {
+  const handleStartMixedOfficialSubtest = (subtest: 'sprechen') => {
     const unlocked = allOfficialExams.filter(
       (ex) => ex.isFreeForGuests || hasFullAccess || isAdmin
     );
@@ -177,7 +191,7 @@ export function TelcB2UnifiedWorkspace({
 
   return (
     <div data-testid="telc-b2-unified-workspace" className="space-y-5 min-w-0">
-      {/* HORIZONTAL SCROLLABLE 9-TAB PILL NAVIGATION BAR */}
+      {/* HORIZONTAL SCROLLABLE 11-TAB PILL NAVIGATION BAR */}
       <nav
         aria-label="TELC B2 Prüfungsteile"
         data-testid="telc-b2-module-tabs"
@@ -293,7 +307,46 @@ export function TelcB2UnifiedWorkspace({
         />
       )}
 
-      {/* TAB 6: SCHREIBEN (2 BILINGUAL CARDS + 6 TASKS) */}
+      {/* TAB 6: HÖREN TEIL 1 (12 THEMEN · GLOBALVERSTEHEN) */}
+      {activeTab === 'hoeren-t1' && (
+        <TelcB2SectionTopicGridView
+          section="hoerverstehenTeil1"
+          progressMap={alleTeileProgress}
+          hasFullAccess={hasFullAccess}
+          isAdmin={isAdmin}
+          onSelectTopic={onSelectAlleTeileTopic}
+          onStartMixed={onStartMixedAlleTeile}
+          onRequestUnlock={onUnlockAlleTeileTopic}
+        />
+      )}
+
+      {/* TAB 7: HÖREN TEIL 2 (10 THEMEN · DETAILVERSTEHEN) */}
+      {activeTab === 'hoeren-t2' && (
+        <TelcB2SectionTopicGridView
+          section="hoerverstehenTeil2"
+          progressMap={alleTeileProgress}
+          hasFullAccess={hasFullAccess}
+          isAdmin={isAdmin}
+          onSelectTopic={onSelectAlleTeileTopic}
+          onStartMixed={onStartMixedAlleTeile}
+          onRequestUnlock={onUnlockAlleTeileTopic}
+        />
+      )}
+
+      {/* TAB 8: HÖREN TEIL 3 (10 THEMEN · SELEKTIVES VERSTEHEN) */}
+      {activeTab === 'hoeren-t3' && (
+        <TelcB2SectionTopicGridView
+          section="hoerverstehenTeil3"
+          progressMap={alleTeileProgress}
+          hasFullAccess={hasFullAccess}
+          isAdmin={isAdmin}
+          onSelectTopic={onSelectAlleTeileTopic}
+          onStartMixed={onStartMixedAlleTeile}
+          onRequestUnlock={onUnlockAlleTeileTopic}
+        />
+      )}
+
+      {/* TAB 9: SCHREIBEN (2 BILINGUAL CARDS + 6 TASKS) */}
       {activeTab === 'schreiben' && (
         <TelcB2SchreibenHubView
           progressMap={alleTeileProgress}
@@ -305,121 +358,97 @@ export function TelcB2UnifiedWorkspace({
         />
       )}
 
-      {/* TAB 7 & 8: HÖREN & SPRECHEN (CONNECTED TO ALL 10 OFFICIAL TELC B2 EXAMS) */}
-      {(activeTab === 'hoeren' || activeTab === 'sprechen') && (() => {
-        const isHoeren = activeTab === 'hoeren';
-        const subtest: 'hoerverstehen' | 'sprechen' = isHoeren
-          ? 'hoerverstehen'
-          : 'sprechen';
-        return (
-          <section
-            data-testid={`telc-b2-subtest-hub-${activeTab}`}
-            className="space-y-5 pb-10"
-          >
-            <div className="rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-6 shadow-[0_3px_14px_rgba(15,27,51,0.04)] space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div className="flex items-center gap-2.5">
+      {/* TAB 10: SPRECHEN (CONNECTED TO ALL 10 OFFICIAL TELC B2 EXAMS) */}
+      {activeTab === 'sprechen' && (
+        <section
+          data-testid="telc-b2-subtest-hub-sprechen"
+          className="space-y-5 pb-10"
+        >
+          <div className="rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-6 shadow-[0_3px_14px_rgba(15,27,51,0.04)] space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-center gap-2.5">
+                <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border bg-[#ECFDF5] border-emerald-200/80 text-emerald-700">
+                  <MessageCircle className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <div>
+                  <h2 className="font-display text-xl sm:text-2xl font-extrabold text-[#162647]">
+                    Sprechen — Teil 1 bis 3 (Mündliche Prüfung B2)
+                  </h2>
+                  <p className="text-xs sm:text-sm font-medium text-slate-500">
+                    Max. 75 Punkte · 15 Minuten · Präsentation, Diskussion &amp; Problemlösung mit Redemitteln
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                data-testid="telc-b2-mixed-btn-sprechen"
+                onClick={() => handleStartMixedOfficialSubtest('sprechen')}
+                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#C81E1E] hover:bg-[#AE1919] px-5 py-2.5 text-xs sm:text-sm font-extrabold text-white shadow-xs transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              >
+                <span aria-hidden="true">🎲</span>
+                <span>Gemischte Aufgabe starten</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+            {allOfficialExams.map((ex) => {
+              const locked = !ex.isFreeForGuests && !hasFullAccess && !isAdmin;
+              return (
+                <button
+                  key={`sprechen-${ex.id}`}
+                  type="button"
+                  onClick={() => onOpenTelcB2Official(ex.id, 'sprechen')}
+                  className="group relative overflow-hidden flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-5 text-left hover:border-[#C81E1E]/60 hover:shadow-[0_8px_24px_rgba(15,27,51,0.08)] transition-all cursor-pointer"
+                >
                   <span
-                    className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${
-                      isHoeren
-                        ? 'bg-[#FEF2F2] border-rose-200/80 text-[#C81E1E]'
-                        : 'bg-[#ECFDF5] border-emerald-200/80 text-emerald-700'
+                    aria-hidden="true"
+                    className={`absolute inset-x-0 top-0 h-1 ${
+                      ex.isFreeForGuests ? 'bg-emerald-600' : 'bg-[#162647]'
                     }`}
-                  >
-                    {isHoeren ? (
-                      <Headphones className="h-5 w-5" aria-hidden="true" />
-                    ) : (
-                      <MessageCircle className="h-5 w-5" aria-hidden="true" />
-                    )}
-                  </span>
-                  <div>
-                    <h2 className="font-display text-xl sm:text-2xl font-extrabold text-[#162647]">
-                      {isHoeren
-                        ? 'Hören — Teil 1 bis 3 (Offizielles telc B2 Format)'
-                        : 'Sprechen — Teil 1 bis 3 (Mündliche Prüfung B2)'}
-                    </h2>
-                    <p className="text-xs sm:text-sm font-medium text-slate-500">
-                      {isHoeren
-                        ? 'Max. 75 Punkte · 20 Minuten · Global-, Detail- & Selektives Hörverstehen mit Transkript'
-                        : 'Max. 75 Punkte · 15 Minuten · Präsentation, Diskussion & Problemlösung mit Redemitteln'}
+                  />
+                  <div className="space-y-2 pt-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-black uppercase tracking-wide text-[#C81E1E]">
+                        {ex.groupLabel}
+                      </span>
+                      {ex.isFreeForGuests ? (
+                        <span className="rounded-lg bg-emerald-100 px-2 py-0.5 text-[10px] font-black uppercase text-emerald-800">
+                          Kostenlos
+                        </span>
+                      ) : locked ? (
+                        <span className="inline-flex items-center gap-1 rounded-lg bg-amber-100 px-2 py-0.5 text-[10px] font-black text-amber-900">
+                          <Lock className="h-3 w-3" aria-hidden="true" />
+                          <span>Konto</span>
+                        </span>
+                      ) : (
+                        <span className="rounded-lg bg-blue-100 px-2 py-0.5 text-[10px] font-black uppercase text-[#162647]">
+                          Frei
+                        </span>
+                      )}
+                    </div>
+                    <h3 className="font-display text-sm sm:text-base font-extrabold text-[#162647] leading-snug">
+                      {ex.themeDe}
+                    </h3>
+                    <p dir="rtl" className="text-xs font-semibold text-slate-500">
+                      {ex.themeAr}
                     </p>
                   </div>
-                </div>
 
-                <button
-                  type="button"
-                  data-testid={`telc-b2-mixed-btn-${activeTab}`}
-                  onClick={() => handleStartMixedOfficialSubtest(subtest)}
-                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#C81E1E] hover:bg-[#AE1919] px-5 py-2.5 text-xs sm:text-sm font-extrabold text-white shadow-xs transition-colors cursor-pointer whitespace-nowrap shrink-0"
-                >
-                  <span aria-hidden="true">🎲</span>
-                  <span>Gemischte Aufgabe starten</span>
-                </button>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-              {allOfficialExams.map((ex) => {
-                const locked = !ex.isFreeForGuests && !hasFullAccess && !isAdmin;
-                return (
-                  <button
-                    key={`${subtest}-${ex.id}`}
-                    type="button"
-                    onClick={() => onOpenTelcB2Official(ex.id, subtest)}
-                    className="group relative overflow-hidden flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-5 text-left hover:border-[#C81E1E]/60 hover:shadow-[0_8px_24px_rgba(15,27,51,0.08)] transition-all cursor-pointer"
-                  >
-                    <span
+                  <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-extrabold text-[#162647] group-hover:text-[#C81E1E]">
+                    <span>Sprechen öffnen</span>
+                    <ArrowRight
+                      className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
                       aria-hidden="true"
-                      className={`absolute inset-x-0 top-0 h-1 ${
-                        ex.isFreeForGuests
-                          ? 'bg-emerald-600'
-                          : isHoeren
-                            ? 'bg-[#C81E1E]'
-                            : 'bg-[#162647]'
-                      }`}
                     />
-                    <div className="space-y-2 pt-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-[11px] font-black uppercase tracking-wide text-[#C81E1E]">
-                          {ex.groupLabel}
-                        </span>
-                        {ex.isFreeForGuests ? (
-                          <span className="rounded-lg bg-emerald-100 px-2 py-0.5 text-[10px] font-black uppercase text-emerald-800">
-                            Kostenlos
-                          </span>
-                        ) : locked ? (
-                          <span className="inline-flex items-center gap-1 rounded-lg bg-amber-100 px-2 py-0.5 text-[10px] font-black text-amber-900">
-                            <Lock className="h-3 w-3" aria-hidden="true" />
-                            <span>Konto</span>
-                          </span>
-                        ) : (
-                          <span className="rounded-lg bg-blue-100 px-2 py-0.5 text-[10px] font-black uppercase text-[#162647]">
-                            Frei
-                          </span>
-                        )}
-                      </div>
-                      <h3 className="font-display text-sm sm:text-base font-extrabold text-[#162647] leading-snug">
-                        {ex.themeDe}
-                      </h3>
-                      <p dir="rtl" className="text-xs font-semibold text-slate-500">
-                        {ex.themeAr}
-                      </p>
-                    </div>
-
-                    <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-extrabold text-[#162647] group-hover:text-[#C81E1E]">
-                      <span>{isHoeren ? 'Hörverstehen öffnen' : 'Sprechen öffnen'}</span>
-                      <ArrowRight
-                        className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
-                        aria-hidden="true"
-                      />
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </section>
-        );
-      })()}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       {/* TAB 9: KOMPLETTE PRÜFUNGEN (100% PRESERVED: 4 KOMPLETTPAKET + 6 MODELLPRÜFUNGEN + ARCHIV) */}
       {activeTab === 'komplett' && (

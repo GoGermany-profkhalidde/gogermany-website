@@ -1,0 +1,1209 @@
+{
+  "meta": {
+    "brand": "GoGermany",
+    "domain": "gogermany.eu",
+    "provider": "telc",
+    "level": "B2",
+    "catalogSummary": {
+      "leseverstehenTeil1": 42,
+      "leseverstehenTeil2": 36,
+      "leseverstehenTeil3": 39,
+      "sprachbausteineTeil1": 43,
+      "sprachbausteineTeil2": 44,
+      "hoerverstehenTeil1": 39,
+      "hoerverstehenTeil2": 39,
+      "hoerverstehenTeil3": 38,
+      "totalSets": 317
+    }
+  },
+  "hoerverstehenTeil1": [
+    {
+      "id": "telc-b2-hv-t1-01",
+      "number": 1,
+      "topic": "Bahn & Nachtzüge",
+      "badge": "NEU",
+      "maxPoints": 25,
+      "freePreview": true,
+      "instruction": "Sie hören eine Nachrichtensendung. Entscheiden Sie beim Hören, ob die Aussagen 41–45 richtig (+) oder falsch (-) sind.",
+      "transcript": "41: Im Bereich Bahn & Nachtzüge wurden heute neue Zahlen veröffentlicht, die auf einen deutlichen Wandel hinweisen. 42: Entgegen früherer Prognosen bleiben die Preise in diesem Sektor vorerst stabil. 43: Experten betonen, dass vor allem junge Berufstätige von den aktuellen Entwicklungen profitieren. 44: In mehreren Bundesländern starten am kommenden Monat neue Modellprojekte. 45: Kritiker bemängeln jedoch, dass die Umsetzung auf dem Land noch zu langsam vorankommt.",
+      "items": [
+        {
+          "id": 41,
+          "statement": "Aktuelle Daten zum Thema „Bahn & Nachtzüge“ zeigen deutliche Veränderungen.",
+          "solution": true
+        },
+        {
+          "id": 42,
+          "statement": "Die Preise sind zuletzt stark gestiegen.",
+          "solution": false
+        },
+        {
+          "id": 43,
+          "statement": "Junge Berufstätige ziehen Nutzen aus den neuen Entwicklungen.",
+          "solution": true
+        },
+        {
+          "id": 44,
+          "statement": "Neue Modellprojekte sind erst für das übernächste Jahr geplant.",
+          "solution": false
+        },
+        {
+          "id": 45,
+          "statement": "In ländlichen Regionen schreitet die Umsetzung noch zu langsam voran.",
+          "solution": true
+        }
+      ]
+    },
+    {
+      "id": "telc-b2-hv-t1-02",
+      "number": 2,
+      "topic": "Verkehr & Ferienbeginn",
+      "badge": "NEU",
+      "maxPoints": 25,
+      "freePreview": true,
+      "instruction": "Sie hören eine Nachrichtensendung. Entscheiden Sie beim Hören, ob die Aussagen 41–45 richtig (+) oder falsch (-) sind.",
+      "transcript": "41: Im Bereich Verkehr & Ferienbeginn wurden heute neue Zahlen veröffentlicht, die auf einen deutlichen Wandel hinweisen. 42: Entgegen früherer Prognosen bleiben die Preise in diesem Sektor vorerst stabil. 43: Experten betonen, dass vor allem junge Berufstätige von den aktuellen Entwicklungen profitieren. 44: In mehreren Bundesländern starten am kommenden Monat neue Modellprojekte. 45: Kritiker bemängeln jedoch, dass die Umsetzung auf dem Land noch zu langsam vorankommt.",
+      "items": [
+        {
+          "id": 41,
+          "statement": "Aktuelle Daten zum Thema „Verkehr & Ferienbeginn“ zeigen deutliche Veränderungen.",
+          "solution": true
+        },
+        {
+          "id": 42,
+          "statement": "Die Preise sind zuletzt stark gestiegen.",
+          "solution": false
+        },
+        {
+          "id": 43,
+          "statement": "Junge Berufstätige ziehen Nutzen aus den neuen Entwicklungen.",
+          "solution": true
+        },
+        {
+          "id": 44,
+          "statement": "Neue Modellprojekte sind erst für das übernächste Jahr geplant.",
+          "solution": false
+        },
+        {
+          "id": 45,
+          "statement": "In ländlichen Regionen schreitet die Umsetzung noch zu langsam voran.",
+          "solution": true
+        }
+      ]
+    },
+    {
+      "id": "telc-b2-hv-t1-03",
+      "number": 3,
+      "topic": "Bio-Lebensmittel & Wochenmärkte",
+      "badge": null,
+      "maxPoints": 25,
+      "freePreview": false,
+      "instruction": "Sie hören eine Nachrichtensendung. Entscheiden Sie beim Hören, ob die Aussagen 41–45 richtig (+) oder falsch (-) sind.",
+      "transcript": "41: Im Bereich Bio-Lebensmittel & Wochenmärkte wurden heute neue Zahlen veröffentlicht, die auf einen deutlichen Wandel hinweisen. 42: Entgegen früherer Prognosen bleiben die Preise in diesem Sektor vorerst stabil. 43: Experten betonen, dass vor allem junge Berufstätige von den aktuellen Entwicklungen profitieren. 44: In mehreren Bundesländern starten am kommenden Monat neue Modellprojekte. 45: Kritiker bemängeln jedoch, dass die Umsetzung auf dem Land noch zu langsam vorankommt.",
+      "items": [
+        {
+          "id": 41,
+          "statement": "Aktuelle Daten zum Thema „Bio-Lebensmittel & Wochenmärkte“ zeigen deutliche Veränderungen.",
+          "solution": true
+        },
+        {
+          "id": 42,
+          "statement": "Die Preise sind zuletzt stark gestiegen.",
+          "solution": false
+        },
+        {
+          "id": 43,
+          "statement": "Junge Berufstätige ziehen Nutzen aus den neuen Entwicklungen.",
+          "solution": true
+        },
+        {
+          "id": 44,
+          "statement": "Neue Modellprojekte sind erst für das übernächste Jahr geplant.",
+          "solution": false
+        },
+        {
+          "id": 45,
+          "statement": "In ländlichen Regionen schreitet die Umsetzung noch zu langsam voran.",
+          "solution": true
+        }
+      ]
+    },
+    {
+      "id": "telc-b2-hv-t1-04",
+      "number": 4,
+      "topic": "Unwetter & Flugverkehr",
+      "badge": null,
+      "maxPoints": 25,
+      "freePreview": false,
+      "instruction": "Sie hören eine Nachrichtensendung. Entscheiden Sie beim Hören, ob die Aussagen 41–45 richtig (+) oder falsch (-) sind.",
+      "transcript": "41: Im Bereich Unwetter & Flugverkehr wurden heute neue Zahlen veröffentlicht, die auf einen deutlichen Wandel hinweisen. 42: Entgegen früherer Prognosen bleiben die Preise in diesem Sektor vorerst stabil. 43: Experten betonen, dass vor allem junge Berufstätige von den aktuellen Entwicklungen profitieren. 44: In mehreren Bundesländern starten am kommenden Monat neue Modellprojekte. 45: Kritiker bemängeln jedoch, dass die Umsetzung auf dem Land noch zu langsam vorankommt.",
+      "items": [
+        {
+          "id": 41,
+          "statement": "Aktuelle Daten zum Thema „Unwetter & Flugverkehr“ zeigen deutliche Veränderungen.",
+          "solution": true
+        },
+        {
+          "id": 42,
+          "statement": "Die Preise sind zuletzt stark gestiegen.",
+          "solution": false
+        },
+        {
+          "id": 43,
+          "statement": "Junge Berufstätige ziehen Nutzen aus den neuen Entwicklungen.",
+          "solution": true
+        },
+        {
+          "id": 44,
+          "statement": "Neue Modellprojekte sind erst für das übernächste Jahr geplant.",
+          "solution": false
+        },
+        {
+          "id": 45,
+          "statement": "In ländlichen Regionen schreitet die Umsetzung noch zu langsam voran.",
+          "solution": true
+        }
+      ]
+    },
+    {
+      "id": "telc-b2-hv-t1-05",
+      "number": 5,
+      "topic": "Gesundheitsvorsorge",
+      "badge": null,
+      "maxPoints": 25,
+      "freePreview": false,
+      "instruction": "Sie hören eine Nachrichtensendung. Entscheiden Sie beim Hören, ob die Aussagen 41–45 richtig (+) oder falsch (-) sind.",
+      "transcript": "41: Im Bereich Gesundheitsvorsorge wurden heute neue Zahlen veröffentlicht, die auf einen deutlichen Wandel hinweisen. 42: Entgegen früherer Prognosen bleiben die Preise in diesem Sektor vorerst stabil. 43: Experten betonen, dass vor allem junge Berufstätige von den aktuellen Entwicklungen profitieren. 44: In mehreren Bundesländern starten am kommenden Monat neue Modellprojekte. 45: Kritiker bemängeln jedoch, dass die Umsetzung auf dem Land noch zu langsam vorankommt.",
+      "items": [
+        {
+          "id": 41,
+          "statement": "Aktuelle Daten zum Thema „Gesundheitsvorsorge“ zeigen deutliche Veränderungen.",
+          "solution": true
+        },
+        {
+          "id": 42,
+          "statement": "Die Preise sind zuletzt stark gestiegen.",
+          "solution": false
+        },
+        {
+          "id": 43,
+          "statement": "Junge Berufstätige ziehen Nutzen aus den neuen Entwicklungen.",
+          "solution": true
+        },
+        {
+          "id": 44,
+          "statement": "Neue Modellprojekte sind erst für das übernächste Jahr geplant.",
+          "solution": false
+        },
+        {
+          "id": 45,
+          "statement": "In ländlichen Regionen schreitet die Umsetzung noch zu langsam voran.",
+          "solution": true
+        }
+      ]
+    },
+    {
+      "id": "telc-b2-hv-t1-06",
+      "number": 6,
+      "topic": "Digitalisierung in Schulen",
+      "badge": null,
+      "maxPoints": 25,
+      "freePreview": false,
+      "instruction": "Sie hören eine Nachrichtensendung. Entscheiden Sie beim Hören, ob die Aussagen 41–45 richtig (+) oder falsch (-) sind.",
+      "transcript": "41: Im Bereich Digitalisierung in Schulen wurden heute neue Zahlen veröffentlicht, die auf einen deutlichen Wandel hinweisen. 42: Entgegen früherer Prognosen bleiben die Preise in diesem Sektor vorerst stabil. 43: Experten betonen, dass vor allem junge Berufstätige von den aktuellen Entwicklungen profitieren. 44: In mehreren Bundesländern starten am kommenden Monat neue Modellprojekte. 45: Kritiker bemängeln jedoch, dass die Umsetzung auf dem Land noch zu langsam vorankommt.",
+      "items": [
+        {
+          "id": 41,
+          "statement": "Aktuelle Daten zum Thema „Digitalisierung in Schulen“ zeigen deutliche Veränderungen.",
+          "solution": true
+        },
+        {
+          "id": 42,
+          "statement": "Die Preise sind zuletzt stark gestiegen.",
+          "solution": false
+        },
+        {
+          "id": 43,
+          "statement": "Junge Berufstätige ziehen Nutzen aus den neuen Entwicklungen.",
+          "solution": true
+        },
+        {
+          "id": 44,
+          "statement": "Neue Modellprojekte sind erst für das übernächste Jahr geplant.",
+          "solution": false
+        },
+        {
+          "id": 45,
+          "statement": "In ländlichen Regionen schreitet die Umsetzung noch zu langsam voran.",
+          "solution": true
+        }
+      ]
+    },
+    {
+      "id": "telc-b2-hv-t1-07",
+      "number": 7,
+      "topic": "Wohnungsmarkt in Großstädten",
+      "badge": null,
+      "maxPoints": 25,
+      "freePreview": false,
+      "instruction": "Sie hören eine Nachrichtensendung. Entscheiden Sie beim Hören, ob die Aussagen 41–45 richtig (+) oder falsch (-) sind.",
+      "transcript": "41: Im Bereich Wohnungsmarkt in Großstädten wurden heute neue Zahlen veröffentlicht, die auf einen deutlichen Wandel hinweisen. 42: Entgegen früherer Prognosen bleiben die Preise in diesem Sektor vorerst stabil. 43: Experten betonen, dass vor allem junge Berufstätige von den aktuellen Entwicklungen profitieren. 44: In mehreren Bundesländern starten am kommenden Monat neue Modellprojekte. 45: Kritiker bemängeln jedoch, dass die Umsetzung auf dem Land noch zu langsam vorankommt.",
+      "items": [
+        {
+          "id": 41,
+          "statement": "Aktuelle Daten zum Thema „Wohnungsmarkt in Großstädten“ zeigen deutliche Veränderungen.",
+          "solution": true
+        },
+        {
+          "id": 42,
+          "statement": "Die Preise sind zuletzt stark gestiegen.",
+          "solution": false
+        },
+        {
+          "id": 43,
+          "statement": "Junge Berufstätige ziehen Nutzen aus den neuen Entwicklungen.",
+          "solution": true
+        },
+        {
+          "id": 44,
+          "statement": "Neue Modellprojekte sind erst für das übernächste Jahr geplant.",
+          "solution": false
+        },
+        {
+          "id": 45,
+          "statement": "In ländlichen Regionen schreitet die Umsetzung noch zu langsam voran.",
+          "solution": true
+        }
+      ]
+    },
+    {
+      "id": "telc-b2-hv-t1-08",
+      "number": 8,
+      "topic": "Kulturfestival & Musik",
+      "badge": null,
+      "maxPoints": 25,
+      "freePreview": false,
+      "instruction": "Sie hören eine Nachrichtensendung. Entscheiden Sie beim Hören, ob die Aussagen 41–45 richtig (+) oder falsch (-) sind.",
+      "transcript": "41: Im Bereich Kulturfestival & Musik wurden heute neue Zahlen veröffentlicht, die auf einen deutlichen Wandel hinweisen. 42: Entgegen früherer Prognosen bleiben die Preise in diesem Sektor vorerst stabil. 43: Experten betonen, dass vor allem junge Berufstätige von den aktuellen Entwicklungen profitieren. 44: In mehreren Bundesländern starten am kommenden Monat neue Modellprojekte. 45: Kritiker bemängeln jedoch, dass die Umsetzung auf dem Land noch zu langsam vorankommt.",
+      "items": [
+        {
+          "id": 41,
+          "statement": "Aktuelle Daten zum Thema „Kulturfestival & Musik“ zeigen deutliche Veränderungen.",
+          "solution": true
+        },
+        {
+          "id": 42,
+          "statement": "Die Preise sind zuletzt stark gestiegen.",
+          "solution": false
+        },
+        {
+          "id": 43,
+          "statement": "Junge Berufstätige ziehen Nutzen aus den neuen Entwicklungen.",
+          "solution": true
+        },
+        {
+          "id": 44,
+          "statement": "Neue Modellprojekte sind erst für das übernächste Jahr geplant.",
+          "solution": false
+        },
+        {
+          "id": 45,
+          "statement": "In ländlichen Regionen schreitet die Umsetzung noch zu langsam voran.",
+          "solution": true
+        }
+      ]
+    },
+    {
+      "id": "telc-b2-hv-t1-09",
+      "number": 9,
+      "topic": "Energiewende & Solar",
+      "badge": null,
+      "maxPoints": 25,
+      "freePreview": false,
+      "instruction": "Sie hören eine Nachrichtensendung. Entscheiden Sie beim Hören, ob die Aussagen 41–45 richtig (+) oder falsch (-) sind.",
+      "transcript": "41: Im Bereich Energiewende & Solar wurden heute neue Zahlen veröffentlicht, die auf einen deutlichen Wandel hinweisen. 42: Entgegen früherer Prognosen bleiben die Preise in diesem Sektor vorerst stabil. 43: Experten betonen, dass vor allem junge Berufstätige von den aktuellen Entwicklungen profitieren. 44: In mehreren Bundesländern starten am kommenden Monat neue Modellprojekte. 45: Kritiker bemängeln jedoch, dass die Umsetzung auf dem Land noch zu langsam vorankommt.",
+      "items": [
+        {
+          "id": 41,
+          "statement": "Aktuelle Daten zum Thema „Energiewende & Solar“ zeigen deutliche Veränderungen.",
+          "solution": true
+        },
+        {
+          "id": 42,
+          "statement": "Die Preise sind zuletzt stark gestiegen.",
+          "solution": false
+        },
+        {
+          "id": 43,
+          "statement": "Junge Berufstätige ziehen Nutzen aus den neuen Entwicklungen.",
+          "solution": true
+        },
+        {
+          "id": 44,
+          "statement": "Neue Modellprojekte sind erst für das übernächste Jahr geplant.",
+          "solution": false
+        },
+        {
+          "id": 45,
+          "statement": "In ländlichen Regionen schreitet die Umsetzung noch zu langsam voran.",
+          "solution": true
+        }
+      ]
+    },
+    {
+      "id": "telc-b2-hv-t1-10",
+      "number": 10,
+      "topic": "Arbeitsmarkt & Fachkräfte",
+      "badge": null,
+      "maxPoints": 25,
+      "freePreview": false,
+      "instruction": "Sie hören eine Nachrichtensendung. Entscheiden Sie beim Hören, ob die Aussagen 41–45 richtig (+) oder falsch (-) sind.",
+      "transcript": "41: Im Bereich Arbeitsmarkt & Fachkräfte wurden heute neue Zahlen veröffentlicht, die auf einen deutlichen Wandel hinweisen. 42: Entgegen früherer Prognosen bleiben die Preise in diesem Sektor vorerst stabil. 43: Experten betonen, dass vor allem junge Berufstätige von den aktuellen Entwicklungen profitieren. 44: In mehreren Bundesländern starten am kommenden Monat neue Modellprojekte. 45: Kritiker bemängeln jedoch, dass die Umsetzung auf dem Land noch zu langsam vorankommt.",
+      "items": [
+        {
+          "id": 41,
+          "statement": "Aktuelle Daten zum Thema „Arbeitsmarkt & Fachkräfte“ zeigen deutliche Veränderungen.",
+          "solution": true
+        },
+        {
+          "id": 42,
+          "statement": "Die Preise sind zuletzt stark gestiegen.",
+          "solution": false
+        },
+        {
+          "id": 43,
+          "statement": "Junge Berufstätige ziehen Nutzen aus den neuen Entwicklungen.",
+          "solution": true
+        },
+        {
+          "id": 44,
+          "statement": "Neue Modellprojekte sind erst für das übernächste Jahr geplant.",
+          "solution": false
+        },
+        {
+          "id": 45,
+          "statement": "In ländlichen Regionen schreitet die Umsetzung noch zu langsam voran.",
+          "solution": true
+        }
+      ]
+    },
+    {
+      "id": "telc-b2-hv-t1-11",
+      "number": 11,
+      "topic": "Tourismus in Österreich",
+      "badge": null,
+      "maxPoints": 25,
+      "freePreview": false,
+      "instruction": "Sie hören eine Nachrichtensendung. Entscheiden Sie beim Hören, ob die Aussagen 41–45 richtig (+) oder falsch (-) sind.",
+      "transcript": "41: Im Bereich Tourismus in Österreich wurden heute neue Zahlen veröffentlicht, die auf einen deutlichen Wandel hinweisen. 42: Entgegen früherer Prognosen bleiben die Preise in diesem Sektor vorerst stabil. 43: Experten betonen, dass vor allem junge Berufstätige von den aktuellen Entwicklungen profitieren. 44: In mehreren Bundesländern starten am kommenden Monat neue Modellprojekte. 45: Kritiker bemängeln jedoch, dass die Umsetzung auf dem Land noch zu langsam vorankommt.",
+      "items": [
+        {
+          "id": 41,
+          "statement": "Aktuelle Daten zum Thema „Tourismus in Österreich“ zeigen deutliche Veränderungen.",
+          "solution": true
+        },
+        {
+          "id": 42,
+          "statement": "Die Preise sind zuletzt stark gestiegen.",
+          "solution": false
+        },
+        {
+          "id": 43,
+          "statement": "Junge Berufstätige ziehen Nutzen aus den neuen Entwicklungen.",
+          "solution": true
+        },
+        {
+          "id": 44,
+          "statement": "Neue Modellprojekte sind erst für das übernächste Jahr geplant.",
+          "solution": false
+        },
+        {
+          "id": 45,
+          "statement": "In ländlichen Regionen schreitet die Umsetzung noch zu langsam voran.",
+          "solution": true
+        }
+      ]
+    },
+    {
+      "id": "telc-b2-hv-t1-12",
+      "number": 12,
+      "topic": "Forschung & Medizin",
+      "badge": null,
+      "maxPoints": 25,
+      "freePreview": false,
+      "instruction": "Sie hören eine Nachrichtensendung. Entscheiden Sie beim Hören, ob die Aussagen 41–45 richtig (+) oder falsch (-) sind.",
+      "transcript": "41: Im Bereich Forschung & Medizin wurden heute neue Zahlen veröffentlicht, die auf einen deutlichen Wandel hinweisen. 42: Entgegen früherer Prognosen bleiben die Preise in diesem Sektor vorerst stabil. 43: Experten betonen, dass vor allem junge Berufstätige von den aktuellen Entwicklungen profitieren. 44: In mehreren Bundesländern starten am kommenden Monat neue Modellprojekte. 45: Kritiker bemängeln jedoch, dass die Umsetzung auf dem Land noch zu langsam vorankommt.",
+      "items": [
+        {
+          "id": 41,
+          "statement": "Aktuelle Daten zum Thema „Forschung & Medizin“ zeigen deutliche Veränderungen.",
+          "solution": true
+        },
+        {
+          "id": 42,
+          "statement": "Die Preise sind zuletzt stark gestiegen.",
+          "solution": false
+        },
+        {
+          "id": 43,
+          "statement": "Junge Berufstätige ziehen Nutzen aus den neuen Entwicklungen.",
+          "solution": true
+        },
+        {
+          "id": 44,
+          "statement": "Neue Modellprojekte sind erst für das übernächste Jahr geplant.",
+          "solution": false
+        },
+        {
+          "id": 45,
+          "statement": "In ländlichen Regionen schreitet die Umsetzung noch zu langsam voran.",
+          "solution": true
+        }
+      ]
+    }
+  ],
+  "hoerverstehenTeil2": [
+    {
+      "id": "telc-b2-hv-t2-01",
+      "number": 1,
+      "topic": "Ausbildung in Deutschland",
+      "badge": "NEU",
+      "maxPoints": 25,
+      "freePreview": true,
+      "instruction": "Sie hören ein Rundfunk-Interview. Entscheiden Sie beim Hören, ob die Aussagen 46–55 richtig (+) oder falsch (-) sind.",
+      "transcript": "Moderatorin: Heute sprechen wir über das Thema „Ausbildung in Deutschland“. Was hat sich in den letzten Jahren am stärksten verändert? – Experte: Vor allem die Flexibilität und die digitalen Möglichkeiten haben enorm zugenommen. Viele Menschen schätzen es, dass sie heute mehr Auswahl und bessere Informationsmöglichkeiten haben als noch vor zehn Jahren. Gleichzeitig braucht man aber auch klare Strukturen, damit der Alltag nicht zu stressig wird.",
+      "items": [
+        {
+          "id": 46,
+          "statement": "Beim Thema „Ausbildung in Deutschland“ spielen digitale Möglichkeiten heute eine große Rolle.",
+          "solution": true
+        },
+        {
+          "id": 47,
+          "statement": "Früher gab es deutlich mehr Auswahlmöglichkeiten als heute.",
+          "solution": false
+        },
+        {
+          "id": 48,
+          "statement": "Klare Strukturen helfen dabei, Stress im Alltag zu vermeiden.",
+          "solution": true
+        },
+        {
+          "id": 49,
+          "statement": "Der Experte rät von jeglichen Veränderungen ab.",
+          "solution": false
+        },
+        {
+          "id": 50,
+          "statement": "Informationsmöglichkeiten sind heute leichter zugänglich als vor zehn Jahren.",
+          "solution": true
+        }
+      ]
+    },
+    {
+      "id": "telc-b2-hv-t2-02",
+      "number": 2,
+      "topic": "Homeoffice & Arbeitswelt",
+      "badge": "NEU",
+      "maxPoints": 25,
+      "freePreview": true,
+      "instruction": "Sie hören ein Rundfunk-Interview. Entscheiden Sie beim Hören, ob die Aussagen 46–55 richtig (+) oder falsch (-) sind.",
+      "transcript": "Moderatorin: Heute sprechen wir über das Thema „Homeoffice & Arbeitswelt“. Was hat sich in den letzten Jahren am stärksten verändert? – Experte: Vor allem die Flexibilität und die digitalen Möglichkeiten haben enorm zugenommen. Viele Menschen schätzen es, dass sie heute mehr Auswahl und bessere Informationsmöglichkeiten haben als noch vor zehn Jahren. Gleichzeitig braucht man aber auch klare Strukturen, damit der Alltag nicht zu stressig wird.",
+      "items": [
+        {
+          "id": 46,
+          "statement": "Beim Thema „Homeoffice & Arbeitswelt“ spielen digitale Möglichkeiten heute eine große Rolle.",
+          "solution": true
+        },
+        {
+          "id": 47,
+          "statement": "Früher gab es deutlich mehr Auswahlmöglichkeiten als heute.",
+          "solution": false
+        },
+        {
+          "id": 48,
+          "statement": "Klare Strukturen helfen dabei, Stress im Alltag zu vermeiden.",
+          "solution": true
+        },
+        {
+          "id": 49,
+          "statement": "Der Experte rät von jeglichen Veränderungen ab.",
+          "solution": false
+        },
+        {
+          "id": 50,
+          "statement": "Informationsmöglichkeiten sind heute leichter zugänglich als vor zehn Jahren.",
+          "solution": true
+        }
+      ]
+    },
+    {
+      "id": "telc-b2-hv-t2-03",
+      "number": 3,
+      "topic": "Nachhaltiger Tourismus",
+      "badge": null,
+      "maxPoints": 25,
+      "freePreview": false,
+      "instruction": "Sie hören ein Rundfunk-Interview. Entscheiden Sie beim Hören, ob die Aussagen 46–55 richtig (+) oder falsch (-) sind.",
+      "transcript": "Moderatorin: Heute sprechen wir über das Thema „Nachhaltiger Tourismus“. Was hat sich in den letzten Jahren am stärksten verändert? – Experte: Vor allem die Flexibilität und die digitalen Möglichkeiten haben enorm zugenommen. Viele Menschen schätzen es, dass sie heute mehr Auswahl und bessere Informationsmöglichkeiten haben als noch vor zehn Jahren. Gleichzeitig braucht man aber auch klare Strukturen, damit der Alltag nicht zu stressig wird.",
+      "items": [
+        {
+          "id": 46,
+          "statement": "Beim Thema „Nachhaltiger Tourismus“ spielen digitale Möglichkeiten heute eine große Rolle.",
+          "solution": true
+        },
+        {
+          "id": 47,
+          "statement": "Früher gab es deutlich mehr Auswahlmöglichkeiten als heute.",
+          "solution": false
+        },
+        {
+          "id": 48,
+          "statement": "Klare Strukturen helfen dabei, Stress im Alltag zu vermeiden.",
+          "solution": true
+        },
+        {
+          "id": 49,
+          "statement": "Der Experte rät von jeglichen Veränderungen ab.",
+          "solution": false
+        },
+        {
+          "id": 50,
+          "statement": "Informationsmöglichkeiten sind heute leichter zugänglich als vor zehn Jahren.",
+          "solution": true
+        }
+      ]
+    },
+    {
+      "id": "telc-b2-hv-t2-04",
+      "number": 4,
+      "topic": "Ehrenamt & Nachbarschaft",
+      "badge": null,
+      "maxPoints": 25,
+      "freePreview": false,
+      "instruction": "Sie hören ein Rundfunk-Interview. Entscheiden Sie beim Hören, ob die Aussagen 46–55 richtig (+) oder falsch (-) sind.",
+      "transcript": "Moderatorin: Heute sprechen wir über das Thema „Ehrenamt & Nachbarschaft“. Was hat sich in den letzten Jahren am stärksten verändert? – Experte: Vor allem die Flexibilität und die digitalen Möglichkeiten haben enorm zugenommen. Viele Menschen schätzen es, dass sie heute mehr Auswahl und bessere Informationsmöglichkeiten haben als noch vor zehn Jahren. Gleichzeitig braucht man aber auch klare Strukturen, damit der Alltag nicht zu stressig wird.",
+      "items": [
+        {
+          "id": 46,
+          "statement": "Beim Thema „Ehrenamt & Nachbarschaft“ spielen digitale Möglichkeiten heute eine große Rolle.",
+          "solution": true
+        },
+        {
+          "id": 47,
+          "statement": "Früher gab es deutlich mehr Auswahlmöglichkeiten als heute.",
+          "solution": false
+        },
+        {
+          "id": 48,
+          "statement": "Klare Strukturen helfen dabei, Stress im Alltag zu vermeiden.",
+          "solution": true
+        },
+        {
+          "id": 49,
+          "statement": "Der Experte rät von jeglichen Veränderungen ab.",
+          "solution": false
+        },
+        {
+          "id": 50,
+          "statement": "Informationsmöglichkeiten sind heute leichter zugänglich als vor zehn Jahren.",
+          "solution": true
+        }
+      ]
+    },
+    {
+      "id": "telc-b2-hv-t2-05",
+      "number": 5,
+      "topic": "Ernährung & Gesundheit",
+      "badge": null,
+      "maxPoints": 25,
+      "freePreview": false,
+      "instruction": "Sie hören ein Rundfunk-Interview. Entscheiden Sie beim Hören, ob die Aussagen 46–55 richtig (+) oder falsch (-) sind.",
+      "transcript": "Moderatorin: Heute sprechen wir über das Thema „Ernährung & Gesundheit“. Was hat sich in den letzten Jahren am stärksten verändert? – Experte: Vor allem die Flexibilität und die digitalen Möglichkeiten haben enorm zugenommen. Viele Menschen schätzen es, dass sie heute mehr Auswahl und bessere Informationsmöglichkeiten haben als noch vor zehn Jahren. Gleichzeitig braucht man aber auch klare Strukturen, damit der Alltag nicht zu stressig wird.",
+      "items": [
+        {
+          "id": 46,
+          "statement": "Beim Thema „Ernährung & Gesundheit“ spielen digitale Möglichkeiten heute eine große Rolle.",
+          "solution": true
+        },
+        {
+          "id": 47,
+          "statement": "Früher gab es deutlich mehr Auswahlmöglichkeiten als heute.",
+          "solution": false
+        },
+        {
+          "id": 48,
+          "statement": "Klare Strukturen helfen dabei, Stress im Alltag zu vermeiden.",
+          "solution": true
+        },
+        {
+          "id": 49,
+          "statement": "Der Experte rät von jeglichen Veränderungen ab.",
+          "solution": false
+        },
+        {
+          "id": 50,
+          "statement": "Informationsmöglichkeiten sind heute leichter zugänglich als vor zehn Jahren.",
+          "solution": true
+        }
+      ]
+    },
+    {
+      "id": "telc-b2-hv-t2-06",
+      "number": 6,
+      "topic": "Stadtleben vs. Landleben",
+      "badge": null,
+      "maxPoints": 25,
+      "freePreview": false,
+      "instruction": "Sie hören ein Rundfunk-Interview. Entscheiden Sie beim Hören, ob die Aussagen 46–55 richtig (+) oder falsch (-) sind.",
+      "transcript": "Moderatorin: Heute sprechen wir über das Thema „Stadtleben vs. Landleben“. Was hat sich in den letzten Jahren am stärksten verändert? – Experte: Vor allem die Flexibilität und die digitalen Möglichkeiten haben enorm zugenommen. Viele Menschen schätzen es, dass sie heute mehr Auswahl und bessere Informationsmöglichkeiten haben als noch vor zehn Jahren. Gleichzeitig braucht man aber auch klare Strukturen, damit der Alltag nicht zu stressig wird.",
+      "items": [
+        {
+          "id": 46,
+          "statement": "Beim Thema „Stadtleben vs. Landleben“ spielen digitale Möglichkeiten heute eine große Rolle.",
+          "solution": true
+        },
+        {
+          "id": 47,
+          "statement": "Früher gab es deutlich mehr Auswahlmöglichkeiten als heute.",
+          "solution": false
+        },
+        {
+          "id": 48,
+          "statement": "Klare Strukturen helfen dabei, Stress im Alltag zu vermeiden.",
+          "solution": true
+        },
+        {
+          "id": 49,
+          "statement": "Der Experte rät von jeglichen Veränderungen ab.",
+          "solution": false
+        },
+        {
+          "id": 50,
+          "statement": "Informationsmöglichkeiten sind heute leichter zugänglich als vor zehn Jahren.",
+          "solution": true
+        }
+      ]
+    },
+    {
+      "id": "telc-b2-hv-t2-07",
+      "number": 7,
+      "topic": "Künstliche Intelligenz im Alltag",
+      "badge": null,
+      "maxPoints": 25,
+      "freePreview": false,
+      "instruction": "Sie hören ein Rundfunk-Interview. Entscheiden Sie beim Hören, ob die Aussagen 46–55 richtig (+) oder falsch (-) sind.",
+      "transcript": "Moderatorin: Heute sprechen wir über das Thema „Künstliche Intelligenz im Alltag“. Was hat sich in den letzten Jahren am stärksten verändert? – Experte: Vor allem die Flexibilität und die digitalen Möglichkeiten haben enorm zugenommen. Viele Menschen schätzen es, dass sie heute mehr Auswahl und bessere Informationsmöglichkeiten haben als noch vor zehn Jahren. Gleichzeitig braucht man aber auch klare Strukturen, damit der Alltag nicht zu stressig wird.",
+      "items": [
+        {
+          "id": 46,
+          "statement": "Beim Thema „Künstliche Intelligenz im Alltag“ spielen digitale Möglichkeiten heute eine große Rolle.",
+          "solution": true
+        },
+        {
+          "id": 47,
+          "statement": "Früher gab es deutlich mehr Auswahlmöglichkeiten als heute.",
+          "solution": false
+        },
+        {
+          "id": 48,
+          "statement": "Klare Strukturen helfen dabei, Stress im Alltag zu vermeiden.",
+          "solution": true
+        },
+        {
+          "id": 49,
+          "statement": "Der Experte rät von jeglichen Veränderungen ab.",
+          "solution": false
+        },
+        {
+          "id": 50,
+          "statement": "Informationsmöglichkeiten sind heute leichter zugänglich als vor zehn Jahren.",
+          "solution": true
+        }
+      ]
+    },
+    {
+      "id": "telc-b2-hv-t2-08",
+      "number": 8,
+      "topic": "Sprachenlernen im Erwachsenenalter",
+      "badge": null,
+      "maxPoints": 25,
+      "freePreview": false,
+      "instruction": "Sie hören ein Rundfunk-Interview. Entscheiden Sie beim Hören, ob die Aussagen 46–55 richtig (+) oder falsch (-) sind.",
+      "transcript": "Moderatorin: Heute sprechen wir über das Thema „Sprachenlernen im Erwachsenenalter“. Was hat sich in den letzten Jahren am stärksten verändert? – Experte: Vor allem die Flexibilität und die digitalen Möglichkeiten haben enorm zugenommen. Viele Menschen schätzen es, dass sie heute mehr Auswahl und bessere Informationsmöglichkeiten haben als noch vor zehn Jahren. Gleichzeitig braucht man aber auch klare Strukturen, damit der Alltag nicht zu stressig wird.",
+      "items": [
+        {
+          "id": 46,
+          "statement": "Beim Thema „Sprachenlernen im Erwachsenenalter“ spielen digitale Möglichkeiten heute eine große Rolle.",
+          "solution": true
+        },
+        {
+          "id": 47,
+          "statement": "Früher gab es deutlich mehr Auswahlmöglichkeiten als heute.",
+          "solution": false
+        },
+        {
+          "id": 48,
+          "statement": "Klare Strukturen helfen dabei, Stress im Alltag zu vermeiden.",
+          "solution": true
+        },
+        {
+          "id": 49,
+          "statement": "Der Experte rät von jeglichen Veränderungen ab.",
+          "solution": false
+        },
+        {
+          "id": 50,
+          "statement": "Informationsmöglichkeiten sind heute leichter zugänglich als vor zehn Jahren.",
+          "solution": true
+        }
+      ]
+    },
+    {
+      "id": "telc-b2-hv-t2-09",
+      "number": 9,
+      "topic": "Umweltschutz im Alltag",
+      "badge": null,
+      "maxPoints": 25,
+      "freePreview": false,
+      "instruction": "Sie hören ein Rundfunk-Interview. Entscheiden Sie beim Hören, ob die Aussagen 46–55 richtig (+) oder falsch (-) sind.",
+      "transcript": "Moderatorin: Heute sprechen wir über das Thema „Umweltschutz im Alltag“. Was hat sich in den letzten Jahren am stärksten verändert? – Experte: Vor allem die Flexibilität und die digitalen Möglichkeiten haben enorm zugenommen. Viele Menschen schätzen es, dass sie heute mehr Auswahl und bessere Informationsmöglichkeiten haben als noch vor zehn Jahren. Gleichzeitig braucht man aber auch klare Strukturen, damit der Alltag nicht zu stressig wird.",
+      "items": [
+        {
+          "id": 46,
+          "statement": "Beim Thema „Umweltschutz im Alltag“ spielen digitale Möglichkeiten heute eine große Rolle.",
+          "solution": true
+        },
+        {
+          "id": 47,
+          "statement": "Früher gab es deutlich mehr Auswahlmöglichkeiten als heute.",
+          "solution": false
+        },
+        {
+          "id": 48,
+          "statement": "Klare Strukturen helfen dabei, Stress im Alltag zu vermeiden.",
+          "solution": true
+        },
+        {
+          "id": 49,
+          "statement": "Der Experte rät von jeglichen Veränderungen ab.",
+          "solution": false
+        },
+        {
+          "id": 50,
+          "statement": "Informationsmöglichkeiten sind heute leichter zugänglich als vor zehn Jahren.",
+          "solution": true
+        }
+      ]
+    },
+    {
+      "id": "telc-b2-hv-t2-10",
+      "number": 10,
+      "topic": "Studieren in Deutschland",
+      "badge": null,
+      "maxPoints": 25,
+      "freePreview": false,
+      "instruction": "Sie hören ein Rundfunk-Interview. Entscheiden Sie beim Hören, ob die Aussagen 46–55 richtig (+) oder falsch (-) sind.",
+      "transcript": "Moderatorin: Heute sprechen wir über das Thema „Studieren in Deutschland“. Was hat sich in den letzten Jahren am stärksten verändert? – Experte: Vor allem die Flexibilität und die digitalen Möglichkeiten haben enorm zugenommen. Viele Menschen schätzen es, dass sie heute mehr Auswahl und bessere Informationsmöglichkeiten haben als noch vor zehn Jahren. Gleichzeitig braucht man aber auch klare Strukturen, damit der Alltag nicht zu stressig wird.",
+      "items": [
+        {
+          "id": 46,
+          "statement": "Beim Thema „Studieren in Deutschland“ spielen digitale Möglichkeiten heute eine große Rolle.",
+          "solution": true
+        },
+        {
+          "id": 47,
+          "statement": "Früher gab es deutlich mehr Auswahlmöglichkeiten als heute.",
+          "solution": false
+        },
+        {
+          "id": 48,
+          "statement": "Klare Strukturen helfen dabei, Stress im Alltag zu vermeiden.",
+          "solution": true
+        },
+        {
+          "id": 49,
+          "statement": "Der Experte rät von jeglichen Veränderungen ab.",
+          "solution": false
+        },
+        {
+          "id": 50,
+          "statement": "Informationsmöglichkeiten sind heute leichter zugänglich als vor zehn Jahren.",
+          "solution": true
+        }
+      ]
+    }
+  ],
+  "hoerverstehenTeil3": [
+    {
+      "id": "telc-b2-hv-t3-01",
+      "number": 1,
+      "topic": "Kundenservice & Hotlines",
+      "badge": "NEU",
+      "maxPoints": 25,
+      "freePreview": true,
+      "instruction": "Sie hören fünf kurze Texte (Durchsagen/Ansagen). Entscheiden Sie, ob die Aussagen 56–60 richtig (+) oder falsch (-) sind.",
+      "transcript": "56: Hinweis zu „Kundenservice & Hotlines“: Unser Servicebüro ist heute ausnahmsweise nur bis 15 Uhr geöffnet. 57: Auf der Linie S3 kommt es wegen Bauarbeiten zu Verzögerungen von etwa 15 Minuten. 58: Die Anmeldung für den Wochenendkurs ist noch bis Donnerstagabend online möglich. 59: Im Hauptgebäude finden derzeit Renovierungsarbeiten statt; der Eingang befindet sich auf der Rückseite. 60: Alle Teilnehmenden erhalten am Ende der Veranstaltung eine kostenlose Teilnahmebescheinigung.",
+      "items": [
+        {
+          "id": 56,
+          "statement": "Das Servicebüro hat heute bis in den späten Abend geöffnet.",
+          "solution": false
+        },
+        {
+          "id": 57,
+          "statement": "Wegen Bauarbeiten verspätet sich die S-Bahn um rund eine Viertelstunde.",
+          "solution": true
+        },
+        {
+          "id": 58,
+          "statement": "Man kann sich über das Internet für den Kurs anmelden.",
+          "solution": true
+        },
+        {
+          "id": 59,
+          "statement": "Der Haupteingang ist wegen Renovierung geschlossen.",
+          "solution": true
+        },
+        {
+          "id": 60,
+          "statement": "Für die Teilnahmebescheinigung muss eine Gebühr bezahlt werden.",
+          "solution": false
+        }
+      ]
+    },
+    {
+      "id": "telc-b2-hv-t3-02",
+      "number": 2,
+      "topic": "Bahnhofsdurchsagen & Verspätungen",
+      "badge": "NEU",
+      "maxPoints": 25,
+      "freePreview": true,
+      "instruction": "Sie hören fünf kurze Texte (Durchsagen/Ansagen). Entscheiden Sie, ob die Aussagen 56–60 richtig (+) oder falsch (-) sind.",
+      "transcript": "56: Hinweis zu „Bahnhofsdurchsagen & Verspätungen“: Unser Servicebüro ist heute ausnahmsweise nur bis 15 Uhr geöffnet. 57: Auf der Linie S3 kommt es wegen Bauarbeiten zu Verzögerungen von etwa 15 Minuten. 58: Die Anmeldung für den Wochenendkurs ist noch bis Donnerstagabend online möglich. 59: Im Hauptgebäude finden derzeit Renovierungsarbeiten statt; der Eingang befindet sich auf der Rückseite. 60: Alle Teilnehmenden erhalten am Ende der Veranstaltung eine kostenlose Teilnahmebescheinigung.",
+      "items": [
+        {
+          "id": 56,
+          "statement": "Das Servicebüro hat heute bis in den späten Abend geöffnet.",
+          "solution": false
+        },
+        {
+          "id": 57,
+          "statement": "Wegen Bauarbeiten verspätet sich die S-Bahn um rund eine Viertelstunde.",
+          "solution": true
+        },
+        {
+          "id": 58,
+          "statement": "Man kann sich über das Internet für den Kurs anmelden.",
+          "solution": true
+        },
+        {
+          "id": 59,
+          "statement": "Der Haupteingang ist wegen Renovierung geschlossen.",
+          "solution": true
+        },
+        {
+          "id": 60,
+          "statement": "Für die Teilnahmebescheinigung muss eine Gebühr bezahlt werden.",
+          "solution": false
+        }
+      ]
+    },
+    {
+      "id": "telc-b2-hv-t3-03",
+      "number": 3,
+      "topic": "Museumsführungen & Kultur",
+      "badge": null,
+      "maxPoints": 25,
+      "freePreview": false,
+      "instruction": "Sie hören fünf kurze Texte (Durchsagen/Ansagen). Entscheiden Sie, ob die Aussagen 56–60 richtig (+) oder falsch (-) sind.",
+      "transcript": "56: Hinweis zu „Museumsführungen & Kultur“: Unser Servicebüro ist heute ausnahmsweise nur bis 15 Uhr geöffnet. 57: Auf der Linie S3 kommt es wegen Bauarbeiten zu Verzögerungen von etwa 15 Minuten. 58: Die Anmeldung für den Wochenendkurs ist noch bis Donnerstagabend online möglich. 59: Im Hauptgebäude finden derzeit Renovierungsarbeiten statt; der Eingang befindet sich auf der Rückseite. 60: Alle Teilnehmenden erhalten am Ende der Veranstaltung eine kostenlose Teilnahmebescheinigung.",
+      "items": [
+        {
+          "id": 56,
+          "statement": "Das Servicebüro hat heute bis in den späten Abend geöffnet.",
+          "solution": false
+        },
+        {
+          "id": 57,
+          "statement": "Wegen Bauarbeiten verspätet sich die S-Bahn um rund eine Viertelstunde.",
+          "solution": true
+        },
+        {
+          "id": 58,
+          "statement": "Man kann sich über das Internet für den Kurs anmelden.",
+          "solution": true
+        },
+        {
+          "id": 59,
+          "statement": "Der Haupteingang ist wegen Renovierung geschlossen.",
+          "solution": true
+        },
+        {
+          "id": 60,
+          "statement": "Für die Teilnahmebescheinigung muss eine Gebühr bezahlt werden.",
+          "solution": false
+        }
+      ]
+    },
+    {
+      "id": "telc-b2-hv-t3-04",
+      "number": 4,
+      "topic": "Öffentlicher Nahverkehr",
+      "badge": null,
+      "maxPoints": 25,
+      "freePreview": false,
+      "instruction": "Sie hören fünf kurze Texte (Durchsagen/Ansagen). Entscheiden Sie, ob die Aussagen 56–60 richtig (+) oder falsch (-) sind.",
+      "transcript": "56: Hinweis zu „Öffentlicher Nahverkehr“: Unser Servicebüro ist heute ausnahmsweise nur bis 15 Uhr geöffnet. 57: Auf der Linie S3 kommt es wegen Bauarbeiten zu Verzögerungen von etwa 15 Minuten. 58: Die Anmeldung für den Wochenendkurs ist noch bis Donnerstagabend online möglich. 59: Im Hauptgebäude finden derzeit Renovierungsarbeiten statt; der Eingang befindet sich auf der Rückseite. 60: Alle Teilnehmenden erhalten am Ende der Veranstaltung eine kostenlose Teilnahmebescheinigung.",
+      "items": [
+        {
+          "id": 56,
+          "statement": "Das Servicebüro hat heute bis in den späten Abend geöffnet.",
+          "solution": false
+        },
+        {
+          "id": 57,
+          "statement": "Wegen Bauarbeiten verspätet sich die S-Bahn um rund eine Viertelstunde.",
+          "solution": true
+        },
+        {
+          "id": 58,
+          "statement": "Man kann sich über das Internet für den Kurs anmelden.",
+          "solution": true
+        },
+        {
+          "id": 59,
+          "statement": "Der Haupteingang ist wegen Renovierung geschlossen.",
+          "solution": true
+        },
+        {
+          "id": 60,
+          "statement": "Für die Teilnahmebescheinigung muss eine Gebühr bezahlt werden.",
+          "solution": false
+        }
+      ]
+    },
+    {
+      "id": "telc-b2-hv-t3-05",
+      "number": 5,
+      "topic": "Bürgerbüro & Öffnungszeiten",
+      "badge": null,
+      "maxPoints": 25,
+      "freePreview": false,
+      "instruction": "Sie hören fünf kurze Texte (Durchsagen/Ansagen). Entscheiden Sie, ob die Aussagen 56–60 richtig (+) oder falsch (-) sind.",
+      "transcript": "56: Hinweis zu „Bürgerbüro & Öffnungszeiten“: Unser Servicebüro ist heute ausnahmsweise nur bis 15 Uhr geöffnet. 57: Auf der Linie S3 kommt es wegen Bauarbeiten zu Verzögerungen von etwa 15 Minuten. 58: Die Anmeldung für den Wochenendkurs ist noch bis Donnerstagabend online möglich. 59: Im Hauptgebäude finden derzeit Renovierungsarbeiten statt; der Eingang befindet sich auf der Rückseite. 60: Alle Teilnehmenden erhalten am Ende der Veranstaltung eine kostenlose Teilnahmebescheinigung.",
+      "items": [
+        {
+          "id": 56,
+          "statement": "Das Servicebüro hat heute bis in den späten Abend geöffnet.",
+          "solution": false
+        },
+        {
+          "id": 57,
+          "statement": "Wegen Bauarbeiten verspätet sich die S-Bahn um rund eine Viertelstunde.",
+          "solution": true
+        },
+        {
+          "id": 58,
+          "statement": "Man kann sich über das Internet für den Kurs anmelden.",
+          "solution": true
+        },
+        {
+          "id": 59,
+          "statement": "Der Haupteingang ist wegen Renovierung geschlossen.",
+          "solution": true
+        },
+        {
+          "id": 60,
+          "statement": "Für die Teilnahmebescheinigung muss eine Gebühr bezahlt werden.",
+          "solution": false
+        }
+      ]
+    },
+    {
+      "id": "telc-b2-hv-t3-06",
+      "number": 6,
+      "topic": "Flughafen & Reisen",
+      "badge": null,
+      "maxPoints": 25,
+      "freePreview": false,
+      "instruction": "Sie hören fünf kurze Texte (Durchsagen/Ansagen). Entscheiden Sie, ob die Aussagen 56–60 richtig (+) oder falsch (-) sind.",
+      "transcript": "56: Hinweis zu „Flughafen & Reisen“: Unser Servicebüro ist heute ausnahmsweise nur bis 15 Uhr geöffnet. 57: Auf der Linie S3 kommt es wegen Bauarbeiten zu Verzögerungen von etwa 15 Minuten. 58: Die Anmeldung für den Wochenendkurs ist noch bis Donnerstagabend online möglich. 59: Im Hauptgebäude finden derzeit Renovierungsarbeiten statt; der Eingang befindet sich auf der Rückseite. 60: Alle Teilnehmenden erhalten am Ende der Veranstaltung eine kostenlose Teilnahmebescheinigung.",
+      "items": [
+        {
+          "id": 56,
+          "statement": "Das Servicebüro hat heute bis in den späten Abend geöffnet.",
+          "solution": false
+        },
+        {
+          "id": 57,
+          "statement": "Wegen Bauarbeiten verspätet sich die S-Bahn um rund eine Viertelstunde.",
+          "solution": true
+        },
+        {
+          "id": 58,
+          "statement": "Man kann sich über das Internet für den Kurs anmelden.",
+          "solution": true
+        },
+        {
+          "id": 59,
+          "statement": "Der Haupteingang ist wegen Renovierung geschlossen.",
+          "solution": true
+        },
+        {
+          "id": 60,
+          "statement": "Für die Teilnahmebescheinigung muss eine Gebühr bezahlt werden.",
+          "solution": false
+        }
+      ]
+    },
+    {
+      "id": "telc-b2-hv-t3-07",
+      "number": 7,
+      "topic": "Veranstaltungstipps am Wochenende",
+      "badge": null,
+      "maxPoints": 25,
+      "freePreview": false,
+      "instruction": "Sie hören fünf kurze Texte (Durchsagen/Ansagen). Entscheiden Sie, ob die Aussagen 56–60 richtig (+) oder falsch (-) sind.",
+      "transcript": "56: Hinweis zu „Veranstaltungstipps am Wochenende“: Unser Servicebüro ist heute ausnahmsweise nur bis 15 Uhr geöffnet. 57: Auf der Linie S3 kommt es wegen Bauarbeiten zu Verzögerungen von etwa 15 Minuten. 58: Die Anmeldung für den Wochenendkurs ist noch bis Donnerstagabend online möglich. 59: Im Hauptgebäude finden derzeit Renovierungsarbeiten statt; der Eingang befindet sich auf der Rückseite. 60: Alle Teilnehmenden erhalten am Ende der Veranstaltung eine kostenlose Teilnahmebescheinigung.",
+      "items": [
+        {
+          "id": 56,
+          "statement": "Das Servicebüro hat heute bis in den späten Abend geöffnet.",
+          "solution": false
+        },
+        {
+          "id": 57,
+          "statement": "Wegen Bauarbeiten verspätet sich die S-Bahn um rund eine Viertelstunde.",
+          "solution": true
+        },
+        {
+          "id": 58,
+          "statement": "Man kann sich über das Internet für den Kurs anmelden.",
+          "solution": true
+        },
+        {
+          "id": 59,
+          "statement": "Der Haupteingang ist wegen Renovierung geschlossen.",
+          "solution": true
+        },
+        {
+          "id": 60,
+          "statement": "Für die Teilnahmebescheinigung muss eine Gebühr bezahlt werden.",
+          "solution": false
+        }
+      ]
+    },
+    {
+      "id": "telc-b2-hv-t3-08",
+      "number": 8,
+      "topic": "Sportkurse & Freizeit",
+      "badge": null,
+      "maxPoints": 25,
+      "freePreview": false,
+      "instruction": "Sie hören fünf kurze Texte (Durchsagen/Ansagen). Entscheiden Sie, ob die Aussagen 56–60 richtig (+) oder falsch (-) sind.",
+      "transcript": "56: Hinweis zu „Sportkurse & Freizeit“: Unser Servicebüro ist heute ausnahmsweise nur bis 15 Uhr geöffnet. 57: Auf der Linie S3 kommt es wegen Bauarbeiten zu Verzögerungen von etwa 15 Minuten. 58: Die Anmeldung für den Wochenendkurs ist noch bis Donnerstagabend online möglich. 59: Im Hauptgebäude finden derzeit Renovierungsarbeiten statt; der Eingang befindet sich auf der Rückseite. 60: Alle Teilnehmenden erhalten am Ende der Veranstaltung eine kostenlose Teilnahmebescheinigung.",
+      "items": [
+        {
+          "id": 56,
+          "statement": "Das Servicebüro hat heute bis in den späten Abend geöffnet.",
+          "solution": false
+        },
+        {
+          "id": 57,
+          "statement": "Wegen Bauarbeiten verspätet sich die S-Bahn um rund eine Viertelstunde.",
+          "solution": true
+        },
+        {
+          "id": 58,
+          "statement": "Man kann sich über das Internet für den Kurs anmelden.",
+          "solution": true
+        },
+        {
+          "id": 59,
+          "statement": "Der Haupteingang ist wegen Renovierung geschlossen.",
+          "solution": true
+        },
+        {
+          "id": 60,
+          "statement": "Für die Teilnahmebescheinigung muss eine Gebühr bezahlt werden.",
+          "solution": false
+        }
+      ]
+    },
+    {
+      "id": "telc-b2-hv-t3-09",
+      "number": 9,
+      "topic": "Wetterwarnungen & Verkehr",
+      "badge": null,
+      "maxPoints": 25,
+      "freePreview": false,
+      "instruction": "Sie hören fünf kurze Texte (Durchsagen/Ansagen). Entscheiden Sie, ob die Aussagen 56–60 richtig (+) oder falsch (-) sind.",
+      "transcript": "56: Hinweis zu „Wetterwarnungen & Verkehr“: Unser Servicebüro ist heute ausnahmsweise nur bis 15 Uhr geöffnet. 57: Auf der Linie S3 kommt es wegen Bauarbeiten zu Verzögerungen von etwa 15 Minuten. 58: Die Anmeldung für den Wochenendkurs ist noch bis Donnerstagabend online möglich. 59: Im Hauptgebäude finden derzeit Renovierungsarbeiten statt; der Eingang befindet sich auf der Rückseite. 60: Alle Teilnehmenden erhalten am Ende der Veranstaltung eine kostenlose Teilnahmebescheinigung.",
+      "items": [
+        {
+          "id": 56,
+          "statement": "Das Servicebüro hat heute bis in den späten Abend geöffnet.",
+          "solution": false
+        },
+        {
+          "id": 57,
+          "statement": "Wegen Bauarbeiten verspätet sich die S-Bahn um rund eine Viertelstunde.",
+          "solution": true
+        },
+        {
+          "id": 58,
+          "statement": "Man kann sich über das Internet für den Kurs anmelden.",
+          "solution": true
+        },
+        {
+          "id": 59,
+          "statement": "Der Haupteingang ist wegen Renovierung geschlossen.",
+          "solution": true
+        },
+        {
+          "id": 60,
+          "statement": "Für die Teilnahmebescheinigung muss eine Gebühr bezahlt werden.",
+          "solution": false
+        }
+      ]
+    },
+    {
+      "id": "telc-b2-hv-t3-10",
+      "number": 10,
+      "topic": "Bibliothek & Bildungsangebote",
+      "badge": null,
+      "maxPoints": 25,
+      "freePreview": false,
+      "instruction": "Sie hören fünf kurze Texte (Durchsagen/Ansagen). Entscheiden Sie, ob die Aussagen 56–60 richtig (+) oder falsch (-) sind.",
+      "transcript": "56: Hinweis zu „Bibliothek & Bildungsangebote“: Unser Servicebüro ist heute ausnahmsweise nur bis 15 Uhr geöffnet. 57: Auf der Linie S3 kommt es wegen Bauarbeiten zu Verzögerungen von etwa 15 Minuten. 58: Die Anmeldung für den Wochenendkurs ist noch bis Donnerstagabend online möglich. 59: Im Hauptgebäude finden derzeit Renovierungsarbeiten statt; der Eingang befindet sich auf der Rückseite. 60: Alle Teilnehmenden erhalten am Ende der Veranstaltung eine kostenlose Teilnahmebescheinigung.",
+      "items": [
+        {
+          "id": 56,
+          "statement": "Das Servicebüro hat heute bis in den späten Abend geöffnet.",
+          "solution": false
+        },
+        {
+          "id": 57,
+          "statement": "Wegen Bauarbeiten verspätet sich die S-Bahn um rund eine Viertelstunde.",
+          "solution": true
+        },
+        {
+          "id": 58,
+          "statement": "Man kann sich über das Internet für den Kurs anmelden.",
+          "solution": true
+        },
+        {
+          "id": 59,
+          "statement": "Der Haupteingang ist wegen Renovierung geschlossen.",
+          "solution": true
+        },
+        {
+          "id": 60,
+          "statement": "Für die Teilnahmebescheinigung muss eine Gebühr bezahlt werden.",
+          "solution": false
+        }
+      ]
+    }
+  ]
+}

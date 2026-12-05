@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   calculateTelcB2SectionStats,
   countGermanWords,
+  evaluateTelcB2HoerenSubmission,
   evaluateTelcB2LesenTeil2Submission,
   evaluateTelcB2LesenTeil3Submission,
   evaluateTelcB2Sb1Submission,
@@ -14,6 +15,9 @@ import {
   isTelcB2SchreibenTaskUnlocked,
   mergeTelcB2AlleTeileProgress,
   pickMixedItem,
+  TELC_B2_HV_TEIL1_TOPICS,
+  TELC_B2_HV_TEIL2_TOPICS,
+  TELC_B2_HV_TEIL3_TOPICS,
   TELC_B2_LESEN_TEIL2_TOPICS,
   TELC_B2_LESEN_TEIL3_TOPICS,
   TELC_B2_SB_TEIL1_TOPICS,
@@ -21,11 +25,14 @@ import {
   TELC_B2_SCHREIBEN_TASKS,
 } from './telcB2AlleTeileLogic';
 
-test('dataset contains exact topic counts and NEU badges across all 5 sections', () => {
+test('dataset contains exact topic counts and NEU badges across all 8 sections + Schreiben', () => {
   assert.equal(TELC_B2_LESEN_TEIL2_TOPICS.length, 32);
   assert.equal(TELC_B2_LESEN_TEIL3_TOPICS.length, 33);
   assert.equal(TELC_B2_SB_TEIL1_TOPICS.length, 35);
   assert.equal(TELC_B2_SB_TEIL2_TOPICS.length, 37);
+  assert.equal(TELC_B2_HV_TEIL1_TOPICS.length, 12);
+  assert.equal(TELC_B2_HV_TEIL2_TOPICS.length, 10);
+  assert.equal(TELC_B2_HV_TEIL3_TOPICS.length, 10);
   assert.equal(TELC_B2_SCHREIBEN_TASKS.length, 6);
 
   assert.equal(
@@ -44,17 +51,32 @@ test('dataset contains exact topic counts and NEU badges across all 5 sections',
     TELC_B2_SB_TEIL2_TOPICS.filter((t) => t.badge === 'NEU').length,
     6
   );
+  assert.equal(
+    TELC_B2_HV_TEIL1_TOPICS.filter((t) => t.badge === 'NEU').length,
+    2
+  );
+  assert.equal(
+    TELC_B2_HV_TEIL2_TOPICS.filter((t) => t.badge === 'NEU').length,
+    2
+  );
+  assert.equal(
+    TELC_B2_HV_TEIL3_TOPICS.filter((t) => t.badge === 'NEU').length,
+    2
+  );
 
   assert.equal(getSchreibenTasksByCategory('Beschwerde').length, 3);
   assert.equal(getSchreibenTasksByCategory('Informationsanfrage').length, 3);
 });
 
-test('guest unlock policy unlocks exactly the first 2 exercises per section', () => {
+test('guest unlock policy unlocks exactly the first 2 exercises per section including Hörverstehen 1-3', () => {
   for (const list of [
     TELC_B2_LESEN_TEIL2_TOPICS,
     TELC_B2_LESEN_TEIL3_TOPICS,
     TELC_B2_SB_TEIL1_TOPICS,
     TELC_B2_SB_TEIL2_TOPICS,
+    TELC_B2_HV_TEIL1_TOPICS,
+    TELC_B2_HV_TEIL2_TOPICS,
+    TELC_B2_HV_TEIL3_TOPICS,
   ]) {
     assert.equal(isTelcB2GridTopicUnlocked(list[0], false, false), true);
     assert.equal(isTelcB2GridTopicUnlocked(list[1], false, false), true);
@@ -75,6 +97,33 @@ test('guest unlock policy unlocks exactly the first 2 exercises per section', ()
     freeSchreiben.some((t) => t.category === 'Informationsanfrage'),
     true
   );
+});
+
+test('Hörverstehen Teil 1-3 evaluator scores Richtig (+) / Falsch (-) on 25-point scale', () => {
+  const hv1 = TELC_B2_HV_TEIL1_TOPICS[0];
+  const perfectHv1 = evaluateTelcB2HoerenSubmission('hoerverstehenTeil1', hv1, {
+    41: true,
+    42: false,
+    43: true,
+    44: false,
+    45: true,
+  });
+  assert.equal(perfectHv1.score, 25);
+  assert.equal(perfectHv1.maxScore, 25);
+  assert.equal(perfectHv1.correctCount, 5);
+  assert.equal(perfectHv1.passed, true);
+
+  const hv3 = TELC_B2_HV_TEIL3_TOPICS[0];
+  const failHv3 = evaluateTelcB2HoerenSubmission('hoerverstehenTeil3', hv3, {
+    56: false,
+    57: true,
+    58: false,
+    59: false,
+    60: true,
+  });
+  assert.equal(failHv3.score, 10);
+  assert.equal(failHv3.correctCount, 2);
+  assert.equal(failHv3.passed, false);
 });
 
 test('Lesen Teil 2 and Lesen Teil 3 evaluators compute scores and 60% pass threshold', () => {
