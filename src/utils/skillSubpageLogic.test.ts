@@ -3,11 +3,17 @@ import test from 'node:test';
 import { ALL_EXERCISES } from '../data/exercises';
 import {
   buildExpandedHangmanPool,
+  buildLearnLevelGrammarCards,
+  buildLearnLevelIdioms,
+  buildLearnLevelMixedPracticeCards,
+  buildLearnLevelVocabCards,
   buildSkillExerciseCards,
   buildSplitScreenPracticePayload,
+  DASHBOARD_PROVIDER_OPTIONS,
   GERMAN_LEVEL_ENTRY_CARDS,
   getSkillHeadingDe,
   splitIntoHighlightableSentences,
+  type DashboardProviderFilter,
   type SkillSubpageId,
 } from './skillSubpageLogic';
 
@@ -23,46 +29,117 @@ test('GERMAN_LEVEL_ENTRY_CARDS defines exactly 4 core German levels A1-B2 with c
   assert.equal(GERMAN_LEVEL_ENTRY_CARDS[3].titleDe, 'B2 · Beruf & Prüfung');
 });
 
-test('buildSkillExerciseCards marks Card 1 free and Card 2+ non-free across all skills and levels', () => {
-  const skills: SkillSubpageId[] = ['hoeren', 'lesen', 'schreiben', 'sprechen'];
-  for (const level of ['A1', 'A2', 'B1', 'B2'] as const) {
-    for (const skill of skills) {
-      const cards = buildSkillExerciseCards(ALL_EXERCISES, level, skill, 'all');
-      assert.ok(cards.length >= 3, `${level} ${skill} should have at least 3 exercise cards`);
-      assert.equal(cards[0].isFreePreview, true, `${level} ${skill} Card 1 must be free`);
-      assert.equal(cards[1].isFreePreview, false, `${level} ${skill} Card 2 must require unlock`);
+test('DASHBOARD_PROVIDER_OPTIONS exposes Alle, TELC (uppercase), Goethe, and ÖSD', () => {
+  assert.deepEqual(
+    DASHBOARD_PROVIDER_OPTIONS.map((p) => p.id),
+    ['all', 'telc', 'goethe', 'oesd']
+  );
+  assert.equal(DASHBOARD_PROVIDER_OPTIONS[1].labelDe, 'TELC');
+  assert.equal(DASHBOARD_PROVIDER_OPTIONS[2].labelDe, 'Goethe');
+  assert.equal(DASHBOARD_PROVIDER_OPTIONS[3].labelDe, 'ÖSD');
+});
 
-      const simCards = buildSkillExerciseCards(ALL_EXERCISES, level, skill, 'simulation');
-      assert.ok(simCards.length >= 1, `${level} ${skill} should include simulation cards`);
+test('Every (A1-B2) x (TELC, Goethe, ÖSD) combination has >= 6 cards in Hoeren, Lesen, Sprachbausteine, Schreiben, Sprechen and >= 3 Modelltests in Komplett', () => {
+  const providers: Exclude<DashboardProviderFilter, 'all'>[] = ['telc', 'goethe', 'oesd'];
+  const practiceSkills: Exclude<SkillSubpageId, 'komplett'>[] = [
+    'hoeren',
+    'lesen',
+    'sprachbausteine',
+    'schreiben',
+    'sprechen',
+  ];
+
+  for (const level of ['A1', 'A2', 'B1', 'B2'] as const) {
+    for (const provider of providers) {
+      for (const skill of practiceSkills) {
+        const cards = buildSkillExerciseCards(ALL_EXERCISES, level, skill, 'all', provider);
+        assert.ok(
+          cards.length >= 6,
+          `${level} ${provider} ${skill} expected >= 6 cards, got ${cards.length}`
+        );
+        assert.equal(
+          cards[0].isFreePreview,
+          true,
+          `${level} ${provider} ${skill} Card 1 must be free`
+        );
+        assert.equal(
+          cards[1].isFreePreview,
+          false,
+          `${level} ${provider} ${skill} Card 2 must require unlock`
+        );
+        assert.ok(
+          cards.every((c) => c.provider === provider),
+          `${level} ${provider} ${skill} cards must all match selected provider`
+        );
+      }
+
+      const fullTests = buildSkillExerciseCards(ALL_EXERCISES, level, 'komplett', 'all', provider);
+      assert.ok(
+        fullTests.length >= 3,
+        `${level} ${provider} komplett expected >= 3 Modelltests, got ${fullTests.length}`
+      );
+      assert.equal(fullTests[0].isFreePreview, true);
+      assert.equal(fullTests[1].isFreePreview, false);
     }
   }
 });
 
-test('buildSplitScreenPracticePayload converts reading and listening exercises with highlightable sentences and meanings', () => {
-  const readingCards = buildSkillExerciseCards(ALL_EXERCISES, 'B1', 'lesen', 'teil-2');
-  const readingPayload = buildSplitScreenPracticePayload(readingCards[0]);
-  assert.ok(readingPayload);
-  assert.equal(readingPayload.mode, 'reading');
-  assert.ok(readingPayload.sections.length >= 1);
-  assert.ok(readingPayload.sections[0].sentences.length >= 1);
-  assert.ok(readingPayload.questions.length >= 3);
-  assert.ok(readingPayload.meanings.length >= 4);
+test('Path 1 (Deutsch lernen) returns strictly level-filtered Grammatik, Wortschatz, Redewendungen, and Übungen for A1, A2, B1, and B2', () => {
+  for (const level of ['A1', 'A2', 'B1', 'B2'] as const) {
+    const grammar = buildLearnLevelGrammarCards(ALL_EXERCISES, level);
+    assert.ok(grammar.length >= 4, `${level} grammar should have >= 4 cards`);
+    assert.equal(grammar[0].isFreePreview, true);
+    assert.ok(grammar.every((c) => c.level === level));
 
-  const listeningCards = buildSkillExerciseCards(ALL_EXERCISES, 'B2', 'hoeren', 'teil-1');
-  const listeningPayload = buildSplitScreenPracticePayload(listeningCards[0]);
-  assert.ok(listeningPayload);
-  assert.equal(listeningPayload.mode, 'listening');
-  assert.ok(listeningPayload.audioTranscript && listeningPayload.audioTranscript.length >= 1);
-  assert.ok(listeningPayload.questions.length >= 3);
+    const grammarPayload = buildSplitScreenPracticePayload(grammar[0]);
+    assert.ok(grammarPayload && grammarPayload.questions.length >= 3);
+
+    const vocab = buildLearnLevelVocabCards(level);
+    assert.ok(vocab.length >= 10, `${level} vocab should have >= 10 entries`);
+    assert.ok(vocab.every((v) => v.level === level));
+
+    const idioms = buildLearnLevelIdioms(level);
+    assert.ok(idioms.length >= 5, `${level} Redewendungen should have >= 5 entries`);
+    assert.ok(idioms.every((i) => i.level === level));
+
+    const mixed = buildLearnLevelMixedPracticeCards(ALL_EXERCISES, level);
+    assert.ok(mixed.length >= 6, `${level} mixed exercises should have >= 6 cards`);
+    assert.equal(mixed[0].isFreePreview, true);
+    assert.ok(mixed.every((m) => m.level === level));
+  }
 });
 
-test('splitIntoHighlightableSentences and getSkillHeadingDe format German text and level headings cleanly', () => {
+test('buildSplitScreenPracticePayload builds interactive payloads for Sprachbausteine, Lesen, Hören, Schreiben, and Sprechen', () => {
+  const sbCards = buildSkillExerciseCards(ALL_EXERCISES, 'B2', 'sprachbausteine', 'all', 'telc');
+  const sbPayload = buildSplitScreenPracticePayload(sbCards[0]);
+  assert.ok(sbPayload);
+  assert.equal(sbPayload.mode, 'reading');
+  assert.equal(sbPayload.providerLabelDe, 'TELC');
+  assert.ok(sbPayload.questions.length >= 3);
+
+  const oesdSb = buildSkillExerciseCards(ALL_EXERCISES, 'A1', 'sprachbausteine', 'all', 'oesd');
+  const oesdSbPayload = buildSplitScreenPracticePayload(oesdSb[0]);
+  assert.ok(oesdSbPayload && oesdSbPayload.questions.length >= 3);
+
+  const goetheSpeak = buildSkillExerciseCards(ALL_EXERCISES, 'B1', 'sprechen', 'all', 'goethe');
+  const speakPayload = buildSplitScreenPracticePayload(goetheSpeak[0]);
+  assert.ok(
+    speakPayload?.speakingPrompt && speakPayload.speakingPrompt.sampleDialogue.length >= 2
+  );
+});
+
+test('splitIntoHighlightableSentences and getSkillHeadingDe format headings cleanly with TELC uppercase', () => {
   const sentences = splitIntoHighlightableSentences(
     'Berlin ist groß. Viele Menschen arbeiten dort! Kommst du mit?'
   );
   assert.equal(sentences.length, 3);
-  assert.equal(getSkillHeadingDe('B1', 'hoeren'), 'telc B1 Hören');
-  assert.equal(getSkillHeadingDe('B2', 'lesen'), 'Deutsch B2 Lesen');
+  assert.equal(getSkillHeadingDe('B1', 'hoeren', 'telc'), 'TELC B1 Hören');
+  assert.equal(
+    getSkillHeadingDe('B2', 'sprachbausteine', 'telc'),
+    'TELC B2 Lückentexte / Sprachbausteine'
+  );
+  assert.equal(getSkillHeadingDe('B1', 'lesen', 'goethe'), 'Goethe B1 Lesen');
+  assert.equal(getSkillHeadingDe('A1', 'sprechen', 'oesd'), 'ÖSD A1 Sprechen');
 });
 
 test('buildExpandedHangmanPool provides a rich multi-level German word bank across A1-B2', () => {

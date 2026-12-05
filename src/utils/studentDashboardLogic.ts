@@ -57,10 +57,20 @@ export interface SkillChecklistItem {
   actionLabelDe: string;
 }
 
+export type DashboardProviderStoreValue = 'all' | 'telc' | 'goethe' | 'oesd';
+
+const VALID_PROVIDER_VALUES: DashboardProviderStoreValue[] = [
+  'all',
+  'telc',
+  'goethe',
+  'oesd',
+];
+
 export interface DashboardActivityStore {
   completedStations: Partial<Record<DashboardLevel, RoadmapStationId[]>>;
   activeDates: string[]; // YYYY-MM-DD
   lastLevel?: DashboardLevel;
+  lastProvider?: DashboardProviderStoreValue;
 }
 
 export interface StudentDashboardSnapshot {
@@ -109,6 +119,10 @@ export function loadDashboardStore(userId?: string | null): DashboardActivitySto
       lastLevel:
         parsed.lastLevel && DASHBOARD_ALL_LEVELS.includes(parsed.lastLevel)
           ? parsed.lastLevel
+          : undefined,
+      lastProvider:
+        parsed.lastProvider && VALID_PROVIDER_VALUES.includes(parsed.lastProvider)
+          ? parsed.lastProvider
           : undefined,
     };
   } catch {

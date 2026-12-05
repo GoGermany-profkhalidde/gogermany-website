@@ -209,14 +209,14 @@ export function SplitScreenPracticeView({
     return trimmed.split(/\s+/).length;
   }, [draftText]);
 
-  const skillHeading = getSkillHeadingDe(payload.level, payload.skill);
+  const skillHeading = getSkillHeadingDe(payload.level, payload.skill, payload.provider);
 
   return (
     <section
       data-testid={`split-screen-practice-${payload.mode}`}
       className="space-y-4"
     >
-      {/* TOP WORKSPACE TOOLBAR: Back + Level Title + Markieren + Bedeutung + Timer */}
+      {/* TOP WORKSPACE TOOLBAR: Back + Level/Provider Title + Markieren + Bedeutung + Timer */}
       <div className="rounded-2xl border border-slate-200/90 bg-white p-4 sm:px-5 shadow-[0_2px_12px_rgba(15,27,51,0.04)] flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="space-y-1 min-w-0">
           <button
@@ -235,6 +235,9 @@ export function SplitScreenPracticeView({
             <h2 className="font-display text-base sm:text-lg font-extrabold text-[#162647] truncate">
               {payload.title}
             </h2>
+            <span className="rounded-lg bg-[#EFF6FF] border border-[#162647]/20 px-2 py-0.5 text-[11px] font-extrabold text-[#162647] shrink-0">
+              {payload.providerLabelDe}
+            </span>
             <span className="rounded-lg bg-[#FEF2F2] border border-[#C81E1E]/25 px-2 py-0.5 text-[11px] font-extrabold text-[#C81E1E] shrink-0">
               Deutsch {payload.level} · {payload.partLabelDe}
             </span>
@@ -465,7 +468,11 @@ export function SplitScreenPracticeView({
                     ? 'Aufgabenblatt & Information'
                     : payload.mode === 'speaking'
                       ? 'Prüfungsübersicht'
-                      : 'Lesetext'}
+                      : payload.skill === 'sprachbausteine'
+                        ? 'Lückentext · Sprachbausteine'
+                        : payload.partLabelDe === 'Grammatik'
+                          ? 'Grammatik · Regeln & Kontext'
+                          : 'Lesetext'}
               </p>
 
               <p className="text-xs sm:text-sm text-slate-600 bg-[#F8FAFC] border border-slate-200/80 rounded-xl px-3.5 py-2.5">
@@ -642,16 +649,21 @@ export function SplitScreenPracticeView({
 
                       {submitted && (
                         <div
-                          className={`rounded-xl border px-3.5 py-2.5 text-xs leading-relaxed ${
+                          className={`rounded-xl border px-3.5 py-2.5 text-xs leading-relaxed space-y-1 ${
                             isCorrect
                               ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
                               : 'border-rose-200 bg-rose-50 text-rose-950'
                           }`}
                         >
-                          <strong className="block mb-0.5">
+                          <strong className="block">
                             {isCorrect ? 'Richtig gelöst!' : 'Erklärung zur Lösung:'}
                           </strong>
-                          <span>{q.explanationDe}</span>
+                          <span className="block">{q.explanationDe}</span>
+                          {q.explanationAr && (
+                            <span dir="rtl" className="block font-semibold opacity-90 pt-0.5">
+                              {q.explanationAr}
+                            </span>
+                          )}
                         </div>
                       )}
                     </div>
@@ -785,10 +797,23 @@ export function SplitScreenPracticeView({
                 </button>
               </div>
 
+              {payload.writingPrompt.redemittel && payload.writingPrompt.redemittel.length > 0 && (
+                <div className="rounded-xl border border-amber-200/80 bg-[#FFFBEB] p-3.5 space-y-1">
+                  <p className="text-xs font-extrabold text-[#92400E]">
+                    Hilfreiche Redemittel ({payload.providerLabelDe} {payload.level})
+                  </p>
+                  <ul className="space-y-1 text-xs text-[#162647]">
+                    {payload.writingPrompt.redemittel.slice(0, 5).map((phrase, idx) => (
+                      <li key={idx}>• {phrase}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
               {sampleOpen && (
                 <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 text-xs sm:text-sm text-[#162647] whitespace-pre-line leading-relaxed">
                   <p className="font-extrabold text-emerald-900 mb-2">
-                    Musterlösung ({payload.level})
+                    Musterlösung ({payload.providerLabelDe} {payload.level})
                   </p>
                   {payload.writingPrompt.sampleLetter}
                 </div>
@@ -800,7 +825,8 @@ export function SplitScreenPracticeView({
           {payload.mode === 'speaking' && payload.speakingPrompt && (
             <div className="space-y-4">
               <h3 className="font-display text-base sm:text-lg font-extrabold text-[#162647] pb-2 border-b border-slate-100">
-                Sprechaufgaben &amp; Redemittel · {payload.level}
+                Sprechaufgaben, Redemittel &amp; Beispiel-Dialog · {payload.providerLabelDe}{' '}
+                {payload.level}
               </h3>
 
               <div className="space-y-3">
@@ -818,6 +844,31 @@ export function SplitScreenPracticeView({
                   </div>
                 ))}
               </div>
+
+              {/* BEISPIEL-DIALOG (PRÜFER / PARTNER A & B) */}
+              {payload.speakingPrompt.sampleDialogue.length > 0 && (
+                <div
+                  data-testid="speaking-sample-dialogue"
+                  className="rounded-xl border border-blue-200/80 bg-[#EFF6FF]/65 p-4 space-y-2.5"
+                >
+                  <p className="text-xs font-extrabold uppercase tracking-wider text-[#162647]">
+                    Beispiel-Dialog ({payload.providerLabelDe} {payload.level})
+                  </p>
+                  <div className="space-y-2">
+                    {payload.speakingPrompt.sampleDialogue.map((turn, tIdx) => (
+                      <div
+                        key={tIdx}
+                        className="rounded-xl border border-white bg-white px-3.5 py-2.5 text-xs sm:text-sm shadow-2xs"
+                      >
+                        <span className="block text-[11px] font-extrabold text-[#C81E1E] mb-0.5">
+                          {turn.speaker}
+                        </span>
+                        <p className="text-[#162647] leading-relaxed">{turn.text}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               {payload.speakingPrompt.redemittel.length > 0 && (
                 <div className="space-y-2">
