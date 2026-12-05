@@ -48,6 +48,7 @@ import { OnboardingVideoModal } from '../OnboardingVideoModal';
 import { QuickStartTestView } from '../levelHub/QuickStartTestView';
 import { StudyPlanHangmanModal } from '../levelHub/StudyPlanHangmanModal';
 import type { ExamCenterLaunchOptions } from '../WelcomeScreen';
+import { CareerAusbildungWorkspace } from './CareerAusbildungWorkspace';
 import { ExamWorkspaceHub } from './ExamWorkspaceHub';
 import { LearnLevelWorkspace } from './LearnLevelWorkspace';
 import { SplitScreenPracticeView } from './SplitScreenPracticeView';
@@ -103,7 +104,8 @@ type TwoPathNavState =
       level: EntryHubLevel;
       provider: ExamCenterProvider;
       skill: SkillSubpageId | null;
-    };
+    }
+  | { step: 'career-hub' };
 
 export function StudentDashboardShell({
   exercises,
@@ -515,7 +517,10 @@ export function StudentDashboardShell({
             setNavState({ step: 'exam-level' });
             scrollTop();
           }}
-          onOpenCareerModal={() => setCareerModalOpen(true)}
+          onOpenCareerModal={() => {
+            setNavState({ step: 'career-hub' });
+            scrollTop();
+          }}
           onOpenLogin={onOpenLogin}
           onOpenProfile={onOpenProfile}
           onOpenAdminFolder={onOpenAdminFolder}
@@ -775,6 +780,21 @@ export function StudentDashboardShell({
               onOpenFullExamCenter={() =>
                 launchCompleteExams(navState.level, navState.provider)
               }
+            />
+          ) : navState.step === 'career-hub' ? (
+            <CareerAusbildungWorkspace
+              careerStudioLocked={careerStudioLocked}
+              isLoggedIn={Boolean(currentUser)}
+              onBackHome={goHome}
+              onOpenAusbildungMarokko={onOpenAusbildungMarokko}
+              onOpenCareerStudio={onOpenCareerStudio}
+              onOpenDeutschlandCenter={
+                onOpenDeutschlandCenter
+                  ? () => onOpenDeutschlandCenter('karriere-hub')
+                  : undefined
+              }
+              onOpenVipPortal={onOpenVipPortal}
+              onOpenLogin={onOpenLogin}
             />
           ) : null}
         </main>

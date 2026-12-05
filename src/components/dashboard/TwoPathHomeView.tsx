@@ -77,9 +77,9 @@ export function TwoPathHomeView({
           </div>
         </header>
 
-        {/* CENTERED 2-WAY MAIN CARDS (MAX 680PX WIDE, ZERO CLUTTER, ZERO CARTOONS) */}
-        <main className="mx-auto max-w-[680px] px-4 sm:px-6 pt-8 sm:pt-12 pb-10 space-y-6">
-          <div className="text-center space-y-1.5">
+        {/* CENTERED 3-CARD MAIN START PAGE (MAX 680PX WIDE, ZERO CLUTTER, ZERO CARTOONS) */}
+        <main className="mx-auto max-w-[680px] px-4 sm:px-6 pt-6 sm:pt-9 pb-8 space-y-5">
+          <div className="text-center space-y-1">
             <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-[#162647] text-balance">
               Was möchtest du heute trainieren?
             </h1>
@@ -89,15 +89,15 @@ export function TwoPathHomeView({
           </div>
 
           <section
-            aria-label="Hauptauswahl: Deutsch lernen oder Prüfungsvorbereitung"
-            className="space-y-4 sm:space-y-5"
+            aria-label="Hauptauswahl: Deutsch lernen, Prüfungsvorbereitung oder Ausbildung & Bewerbungs-Studio"
+            className="space-y-4"
           >
             {/* OBERSTE FLÄCHE 1: DEUTSCH LERNEN FÜR ALLE NIVEAUS */}
             <button
               type="button"
               data-testid="home-path-learn"
               onClick={onChooseLearnPath}
-              className="group relative w-full overflow-hidden rounded-2xl border border-slate-200/90 bg-white p-6 sm:p-7 text-left shadow-[0_4px_20px_rgba(15,27,51,0.05)] hover:shadow-[0_12px_32px_rgba(15,27,51,0.10)] hover:-translate-y-0.5 hover:border-[#162647]/40 transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#162647]"
+              className="group relative w-full overflow-hidden rounded-2xl border border-slate-200/90 bg-white p-5 sm:p-6 text-left shadow-[0_4px_18px_rgba(15,27,51,0.05)] hover:shadow-[0_12px_30px_rgba(15,27,51,0.10)] hover:-translate-y-0.5 hover:border-[#162647]/40 transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#162647]"
             >
               <span
                 aria-hidden="true"
@@ -105,18 +105,18 @@ export function TwoPathHomeView({
               />
 
               <div className="flex items-start justify-between gap-4 pt-1">
-                <div className="flex items-start gap-4 min-w-0">
-                  <span className="inline-flex h-13 w-13 shrink-0 items-center justify-center rounded-2xl bg-[#EFF6FF] text-[#162647] border border-blue-200/70">
-                    <BookOpen className="h-6 w-6" aria-hidden="true" />
+                <div className="flex items-start gap-3.5 sm:gap-4 min-w-0">
+                  <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#EFF6FF] text-[#162647] border border-blue-200/70">
+                    <BookOpen className="h-5 w-5 sm:h-6 sm:w-6" aria-hidden="true" />
                   </span>
 
-                  <div className="space-y-1.5 min-w-0">
-                    <h2 className="font-display text-xl sm:text-2xl font-extrabold tracking-tight text-[#162647] leading-snug">
+                  <div className="space-y-1 min-w-0">
+                    <h2 className="font-display text-lg sm:text-2xl font-extrabold tracking-tight text-[#162647] leading-snug">
                       Deutsch lernen für alle Niveaus
                     </h2>
                     <p
                       dir="rtl"
-                      className="text-base sm:text-lg font-bold text-[#B45309] leading-snug text-left"
+                      className="text-sm sm:text-base font-bold text-[#B45309] leading-snug text-left"
                     >
                       تعلم اللغة الألمانية لجميع المستويات
                     </p>
@@ -131,7 +131,7 @@ export function TwoPathHomeView({
                 </span>
               </div>
 
-              <div className="mt-5 pt-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-4">
+              <div className="mt-4 pt-3.5 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-4">
                 <p className="text-xs sm:text-sm font-semibold text-slate-600 flex-1 min-w-0">
                   A1 · A2 · B1 · B2 — Grammatik, Wortschatz, Redewendungen &amp; Übungen
                 </p>
@@ -147,7 +147,7 @@ export function TwoPathHomeView({
               type="button"
               data-testid="home-path-exam"
               onClick={onChooseExamPath}
-              className="group relative w-full overflow-hidden rounded-2xl border border-[#C81E1E]/25 bg-white p-6 sm:p-7 text-left shadow-[0_6px_24px_rgba(200,30,30,0.07)] hover:shadow-[0_14px_36px_rgba(200,30,30,0.13)] hover:-translate-y-0.5 hover:border-[#C81E1E]/55 transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C81E1E]"
+              className="group relative w-full overflow-hidden rounded-2xl border border-[#C81E1E]/25 bg-white p-5 sm:p-6 text-left shadow-[0_6px_22px_rgba(200,30,30,0.07)] hover:shadow-[0_14px_34px_rgba(200,30,30,0.13)] hover:-translate-y-0.5 hover:border-[#C81E1E]/55 transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C81E1E]"
             >
               <span
                 aria-hidden="true"
@@ -155,15 +155,15 @@ export function TwoPathHomeView({
               />
 
               <div className="flex items-start justify-between gap-4 pt-1">
-                <div className="flex items-start gap-4 min-w-0">
-                  <span className="inline-flex h-13 w-13 shrink-0 items-center justify-center rounded-2xl bg-[#FEF2F2] text-[#C81E1E] border border-rose-200/80">
-                    <GraduationCap className="h-6 w-6" aria-hidden="true" />
+                <div className="flex items-start gap-3.5 sm:gap-4 min-w-0">
+                  <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#FEF2F2] text-[#C81E1E] border border-rose-200/80">
+                    <GraduationCap className="h-5 w-5 sm:h-6 sm:w-6" aria-hidden="true" />
                   </span>
 
-                  <div className="space-y-1.5 min-w-0">
-                    <h2 className="font-display text-xl sm:text-2xl font-extrabold tracking-tight text-[#162647] leading-snug">
+                  <div className="space-y-1 min-w-0">
+                    <h2 className="font-display text-lg sm:text-2xl font-extrabold tracking-tight text-[#162647] leading-snug">
                       Deutsch-Prüfungsvorbereitung für alle:{' '}
-                      <span className="text-[#C81E1E] text-2xl sm:text-[28px] tracking-wide font-black">
+                      <span className="text-[#C81E1E] text-xl sm:text-[26px] tracking-wide font-black">
                         TELC
                       </span>{' '}
                       <span className="text-slate-400 font-bold">·</span> ÖSD{' '}
@@ -171,7 +171,7 @@ export function TwoPathHomeView({
                     </h2>
                     <p
                       dir="rtl"
-                      className="text-base sm:text-lg font-bold text-[#B45309] leading-snug text-left"
+                      className="text-sm sm:text-base font-bold text-[#B45309] leading-snug text-left"
                     >
                       التحضير لامتحانات اللغة الألمانية:{' '}
                       <span className="text-[#C81E1E] font-black">TELC</span> · ÖSD · Goethe
@@ -187,7 +187,7 @@ export function TwoPathHomeView({
                 </span>
               </div>
 
-              <div className="mt-5 pt-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-4">
+              <div className="mt-4 pt-3.5 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-4">
                 <p className="text-xs sm:text-sm font-semibold text-slate-600 flex-1 min-w-0">
                   Gezieltes Training für A1, A2, B1 &amp; B2
                 </p>
@@ -197,53 +197,94 @@ export function TwoPathHomeView({
                 </span>
               </div>
             </button>
-          </section>
 
-          {/* DEZENTER LINK GANZ UNTEN: AUSBILDUNG & BEWERBUNGS-STUDIO + ADMIN-ZUGANG */}
-          <div className="pt-3 flex flex-wrap items-center justify-center gap-x-6 gap-y-2.5 text-xs sm:text-sm font-semibold text-slate-500">
+            {/* DRITTE FLÄCHE 3: AUSBILDUNG & BEWERBUNGS-STUDIO */}
             <button
               type="button"
-              data-testid="home-career-link"
+              data-testid="home-path-career"
               onClick={onOpenCareerModal}
-              className="inline-flex items-center gap-1.5 text-slate-600 hover:text-[#162647] underline underline-offset-4 decoration-slate-300 hover:decoration-[#162647] transition-colors cursor-pointer"
+              className="group relative w-full overflow-hidden rounded-2xl border border-[#D97706]/30 bg-white p-5 sm:p-6 text-left shadow-[0_4px_18px_rgba(217,119,6,0.06)] hover:shadow-[0_12px_30px_rgba(217,119,6,0.12)] hover:-translate-y-0.5 hover:border-[#D97706]/60 transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D97706]"
             >
-              <Briefcase className="h-4 w-4 text-[#C81E1E]" aria-hidden="true" />
-              <span>Ausbildung &amp; Bewerbungs-Studio</span>
-            </button>
+              <span
+                aria-hidden="true"
+                className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-[#D97706] to-[#162647]"
+              />
 
-            {isAdmin && onOpenDozentenStudio && (
+              <div className="flex items-start justify-between gap-4 pt-1">
+                <div className="flex items-start gap-3.5 sm:gap-4 min-w-0">
+                  <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#FFFBEB] text-[#B45309] border border-amber-200/80">
+                    <Briefcase className="h-5 w-5 sm:h-6 sm:w-6" aria-hidden="true" />
+                  </span>
+
+                  <div className="space-y-1 min-w-0">
+                    <h2 className="font-display text-lg sm:text-2xl font-extrabold tracking-tight text-[#162647] leading-snug">
+                      Ausbildung &amp; Bewerbungs-Studio
+                    </h2>
+                    <p
+                      dir="rtl"
+                      className="text-sm sm:text-base font-bold text-[#B45309] leading-snug text-left"
+                    >
+                      التكوين المهني في ألمانيا واستوديو السيرة الذاتية
+                    </p>
+                  </div>
+                </div>
+
+                <span
+                  aria-hidden="true"
+                  className="hidden sm:inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FFFBEB] text-[#B45309] group-hover:bg-[#D97706] group-hover:text-white transition-colors"
+                >
+                  <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-0.5" />
+                </span>
+              </div>
+
+              <div className="mt-4 pt-3.5 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-4">
+                <p className="text-xs sm:text-sm font-semibold text-slate-600 flex-1 min-w-0">
+                  Ausbildungsplätze finden, Lebenslauf &amp; Anschreiben erstellen, Vorstellungsgespräch trainieren
+                </p>
+                <span className="inline-flex shrink-0 items-center gap-1.5 text-xs sm:text-sm font-extrabold text-[#B45309] group-hover:text-[#162647] transition-colors whitespace-nowrap">
+                  <span>Studio öffnen</span>
+                  <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                </span>
+              </div>
+            </button>
+          </section>
+        </main>
+      </div>
+
+      {/* FUSSZEILE MIT DEZENTEM ZUGANG ZUM DOZENTEN-/ADMIN-STUDIO */}
+      <div className="border-t border-slate-200/80 bg-white">
+        {isAdmin && (
+          <div className="mx-auto max-w-4xl px-4 sm:px-6 pt-3 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs font-bold">
+            {onOpenDozentenStudio && (
               <button
                 type="button"
                 data-testid="home-dozenten-studio-btn"
                 onClick={onOpenDozentenStudio}
-                className="inline-flex items-center gap-1.5 text-[#92400E] hover:text-[#162647] font-bold transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 text-[#92400E] hover:text-[#162647] transition-colors cursor-pointer"
               >
-                <Settings2 className="h-4 w-4 text-[#D97706]" aria-hidden="true" />
+                <Settings2 className="h-3.5 w-3.5 text-[#D97706]" aria-hidden="true" />
                 <span>Dozent-Studio</span>
               </button>
             )}
-
-            {isAdmin && (
-              <button
-                type="button"
-                data-testid="home-admin-folder-btn"
-                onClick={onOpenAdminFolder}
-                className="inline-flex items-center gap-1.5 text-[#162647] hover:text-[#C81E1E] font-bold transition-colors cursor-pointer"
-              >
-                <FolderLock className="h-4 w-4 text-[#C81E1E]" aria-hidden="true" />
-                <span>Admin-Ordner</span>
-              </button>
-            )}
+            <button
+              type="button"
+              data-testid="home-admin-folder-btn"
+              onClick={onOpenAdminFolder}
+              className="inline-flex items-center gap-1.5 text-[#162647] hover:text-[#C81E1E] transition-colors cursor-pointer"
+            >
+              <FolderLock className="h-3.5 w-3.5 text-[#C81E1E]" aria-hidden="true" />
+              <span>Admin-Ordner</span>
+            </button>
           </div>
-        </main>
-      </div>
+        )}
 
-      <FooterVisitorBar
-        variant="light"
-        visitorSummary={visitorSummary}
-        isAdmin={isAdmin}
-        onOpenVisitorDetails={onOpenVisitorDetails}
-      />
+        <FooterVisitorBar
+          variant="light"
+          visitorSummary={visitorSummary}
+          isAdmin={isAdmin}
+          onOpenVisitorDetails={onOpenVisitorDetails}
+        />
+      </div>
     </div>
   );
 }
