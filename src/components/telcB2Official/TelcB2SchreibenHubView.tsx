@@ -2,9 +2,13 @@ import {
   AlertCircle,
   ArrowRight,
   Check,
+  ChevronDown,
+  ChevronUp,
+  Copy,
   HelpCircle,
   Lock,
   PenLine,
+  Volume2,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import type {
@@ -19,6 +23,7 @@ import {
   TELC_B2_SCHREIBEN_MAX_POINTS,
   TELC_B2_SCHREIBEN_TASKS,
 } from '../../utils/telcB2AlleTeileLogic';
+import { TELC_B2_REDEMITTEL } from '../../utils/telcB2SprechenMasterLogic';
 
 export interface TelcB2SchreibenHubViewProps {
   progressMap: TelcB2AlleTeileProgressMap;
@@ -75,6 +80,29 @@ export function TelcB2SchreibenHubView({
 }: TelcB2SchreibenHubViewProps) {
   const [selectedCategory, setSelectedCategory] =
     useState<TelcB2SchreibenCategory | null>(null);
+  const [redemittelOpen, setRedemittelOpen] = useState<boolean>(false);
+  const [copiedPhrase, setCopiedPhrase] = useState<string | null>(null);
+
+  const speakPhrase = (phrase: string) => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(phrase.replace(/\.\.\./g, ''));
+    utter.lang = 'de-DE';
+    utter.rate = 0.95;
+    window.speechSynthesis.speak(utter);
+  };
+
+  const copyPhrase = async (phrase: string) => {
+    try {
+      await navigator.clipboard?.writeText(phrase);
+    } catch {
+      // ignore
+    }
+    setCopiedPhrase(phrase);
+    window.setTimeout(() => {
+      setCopiedPhrase((c) => (c === phrase ? null : c));
+    }, 1400);
+  };
 
   const stats = useMemo(
     () =>
@@ -315,6 +343,96 @@ export function TelcB2SchreibenHubView({
             </div>
           );
         })}
+      </div>
+
+      {/* FORMELLE B2-REDEMITTEL (BESCHWERDE, FORDERUNG & ANFRAGE) */}
+      <div className="rounded-2xl border border-slate-200/90 bg-white shadow-[0_3px_14px_rgba(15,27,51,0.04)] overflow-hidden">
+        <button
+          type="button"
+          data-testid="telc-b2-schreiben-redemittel-toggle"
+          aria-expanded={redemittelOpen}
+          onClick={() => setRedemittelOpen((prev) => !prev)}
+          className="w-full flex items-center justify-between gap-3 px-5 py-4 text-left hover:bg-[#F8FAFC] transition-colors cursor-pointer"
+        >
+          <div>
+            <p className="font-display text-base font-extrabold text-[#162647]">
+              Formelle B2-Redemittel · Beschwerde, Forderung &amp; Anfrage (9 Satzbausteine)
+            </p>
+            <p className="text-xs text-slate-500">
+              Aufklappen zum Anhören &amp; Kopieren für deinen formellen telc B2 Brief
+            </p>
+          </div>
+          {redemittelOpen ? (
+            <ChevronUp className="h-5 w-5 text-slate-500 shrink-0" aria-hidden="true" />
+          ) : (
+            <ChevronDown className="h-5 w-5 text-slate-500 shrink-0" aria-hidden="true" />
+          )}
+        </button>
+
+        {redemittelOpen && (
+          <div
+            data-testid="telc-b2-schreiben-redemittel-content"
+            className="border-t border-slate-100 p-5 grid grid-cols-1 md:grid-cols-3 gap-4 bg-[#F8FAFC]"
+          >
+            {(
+              [
+                {
+                  label: 'Beschwerde · Einleitung',
+                  phrases: TELC_B2_REDEMITTEL.schreiben_formell.beschwerde_einleitung,
+                },
+                {
+                  label: 'Forderung & Schluss',
+                  phrases: TELC_B2_REDEMITTEL.schreiben_formell.forderung_und_schluss,
+                },
+                {
+                  label: 'Informationsanfrage · Einleitung',
+                  phrases: TELC_B2_REDEMITTEL.schreiben_formell.anfrage_einleitung,
+                },
+              ] as const
+            ).map((col) => (
+              <div
+                key={col.label}
+                className="rounded-xl border border-slate-200/80 bg-white p-4 space-y-2.5"
+              >
+                <p className="text-xs font-extrabold text-[#C81E1E]">{col.label}</p>
+                <div className="space-y-2">
+                  {col.phrases.map((phrase, idx) => (
+                    <div
+                      key={idx}
+                      className="flex items-start justify-between gap-2 rounded-lg border border-slate-100 bg-[#F8FAFC] p-2.5"
+                    >
+                      <p className="text-xs font-medium text-[#162647] leading-relaxed">
+                        {phrase}
+                      </p>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => speakPhrase(phrase)}
+                          aria-label="Satz anhören"
+                          className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 hover:text-[#162647] cursor-pointer"
+                        >
+                          <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => copyPhrase(phrase)}
+                          aria-label="Satz kopieren"
+                          className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 hover:text-[#162647] cursor-pointer"
+                        >
+                          {copiedPhrase === phrase ? (
+                            <Check className="h-3.5 w-3.5 text-emerald-600 stroke-[3]" aria-hidden="true" />
+                          ) : (
+                            <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                          )}
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </section>
   );

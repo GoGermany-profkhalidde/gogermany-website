@@ -1,0 +1,235 @@
+{
+  "meta": {
+    "pruefung": "telc Deutsch B2",
+    "version": "1.0.0",
+    "sprache": "de",
+    "zielgruppe": "App- und Web-Entwicklung"
+  },
+  "redemittel": {
+    "sprechen_teil_1_praesentation": {
+      "einleitung": [
+        "Ich möchte heute über das Thema ... sprechen.",
+        "In meiner Präsentation geht es um ...",
+        "Ich habe mich für dieses Thema entschieden, weil ..."
+      ],
+      "hauptteil": [
+        "Besonders beeindruckt hat mich dabei, dass ...",
+        "Ein wichtiger Aspekt ist meiner Meinung nach ...",
+        "Darüber hinaus sollte man erwähnen, dass ..."
+      ],
+      "schluss": [
+        "Zusammenfassend lässt sich sagen, dass ...",
+        "Ich kann dieses Buch / diesen Film jedem empfehlen, der ...",
+        "Vielen Dank für Ihre Aufmerksamkeit. Haben Sie noch Fragen?"
+      ]
+    },
+    "sprechen_teil_2_diskussion": {
+      "meinung_aeussern": [
+        "Meiner Ansicht nach überwiegen die Vorteile, weil ...",
+        "Ich stehe diesem Thema eher kritisch gegenüber, da ...",
+        "Auf der einen Seite ..., auf der anderen Seite ..."
+      ],
+      "zustimmen_und_widersprechen": [
+        "Da stimme ich Ihnen vollkommen zu.",
+        "Das sehe ich allerdings etwas anders, denn ...",
+        "Einerseits haben Sie recht, andererseits darf man nicht vergessen, dass ..."
+      ]
+    },
+    "sprechen_teil_3_problemloesung": {
+      "vorschlaege_machen": [
+        "Ich schlage vor, dass wir zuerst ... organisieren.",
+        "Was halten Sie davon, wenn wir ...?",
+        "Eine gute Möglichkeit wäre es, ..."
+      ],
+      "einigung": [
+        "Dann sind wir uns ja einig.",
+        "Das klingt nach einem guten Kompromiss.",
+        "Halten wir also fest, dass ich mich um ... kümmere."
+      ]
+    },
+    "schreiben_formell": {
+      "beschwerde_einleitung": [
+        "Hiermit möchte ich mich über ... beschweren.",
+        "Leider entsprach ... überhaupt nicht meinen Erwartungen.",
+        "Ich wende mich an Sie, weil es bei ... zu erheblichen Mängeln kam."
+      ],
+      "forderung_und_schluss": [
+        "Aus diesem Grund erwarte ich eine angemessene Rückerstattung.",
+        "Ich bitte Sie, mir bis zum [Datum] eine Rückmeldung zu geben.",
+        "Sollte ich nichts von Ihnen hören, sehe ich mich gezwungen, weitere Schritte einzuleiten."
+      ],
+      "anfrage_einleitung": [
+        "Mit großem Interesse habe ich Ihre Anzeige gelesen.",
+        "Ich interessiere mich sehr für ... und hätte dazu noch einige Fragen.",
+        "Könnten Sie mir bitte nähere Informationen über ... zusenden?"
+      ]
+    }
+  },
+  "sprechen": {
+    "teil_1_praesentation": [
+      {
+        "id": "b2_s1_01",
+        "thema": "Ein Buch, das mich beeindruckt hat",
+        "leitpunkte": [
+          "Titel und Autor",
+          "Kurze Zusammenfassung des Inhalts",
+          "Warum das Buch empfehlenswert ist"
+        ],
+        "vokabeln": [
+          { "wort": "der Bestseller", "erklaerung": "ein besonders erfolgreich verkauftes Buch" },
+          { "wort": "die Handlung", "erklaerung": "die Geschichte oder der Ablauf in einem Buch oder Film" },
+          { "wort": "fesselnd", "erklaerung": "sehr spannend und interessant" }
+        ],
+        "musterloesung": "Ich möchte Ihnen heute den Roman 'Der Vorleser' von Bernhard Schlink vorstellen. Die Handlung spielt im Nachkriegsdeutschland und erzählt die Geschichte des jungen Michael Berg, der eine Beziehung zu einer deutlich älteren Frau namens Hanna hat. Jahre später begegnet er ihr als Jurastudent vor Gericht wieder. Besonders fesselnd fand ich, wie das Buch Themen wie Schuld, Verantwortung und Analphabetismus behandelt. Ich empfehle dieses Buch allen, die sich für deutsche Geschichte und tiefgründige psychologische Dramen interessieren."
+      },
+      {
+        "id": "b2_s1_02",
+        "thema": "Eine Reise, die ich nie vergessen werde",
+        "leitpunkte": [
+          "Reiseziel und Reisezeit",
+          "Besondere Erlebnisse und Kultur",
+          "Warum diese Reise so besonders war"
+        ],
+        "vokabeln": [
+          { "wort": "die Gastfreundschaft", "erklaerung": "freundliche Aufnahme von Gästen" },
+          { "wort": "die Sehenswürdigkeit", "erklaerung": "etwas, das für Touristen besonders interessant ist" },
+          { "wort": "unvergesslich", "erklaerung": "so schön oder eindrucksvoll, dass man es nie vergisst" }
+        ],
+        "musterloesung": "In meiner Präsentation geht es um meine Rundreise durch Marokko im letzten Herbst. Ich habe unter anderem die Königsstädte Fès und Marrakesch besucht. Besonders beeindruckt hat mich die enorme Gastfreundschaft der Einheimischen sowie die farbenfrohen Märkte in den Altstädten. Diese Reise war für mich unvergesslich, weil ich eine völlig neue Kultur hautnah erleben konnte und viele wertvolle Eindrücke gesammelt habe."
+      },
+      {
+        "id": "b2_s1_03",
+        "thema": "Ein Film, den ich gerne weiterempfehle",
+        "leitpunkte": [
+          "Genre und Hauptdarsteller",
+          "Handlung und Atmosphäre",
+          "Persönliche Bewertung"
+        ],
+        "vokabeln": [
+          { "wort": "der Regisseur", "erklaerung": "die Person, die einen Film künstlerisch leitet" },
+          { "wort": "berührend", "erklaerung": "emotional bewegend" },
+          { "wort": "die Besetzung", "erklaerung": "die Schauspieler, die in einem Film mitspielen" }
+        ],
+        "musterloesung": "Ich möchte heute über den Film 'Ziemlich beste Freunde' sprechen. Es handelt sich um eine französische Tragikomödie mit François Cluzet und Omar Sy in den Hauptrollen. Der Film handelt von einem wohlhabenden, gelähmten Mann, der einen jungen Mann aus der Vorstadt als Pfleger einstellt. Trotz ihrer unterschiedlichen Herkunft entwickelt sich eine tiefe Freundschaft. Der Film ist gleichzeitig humorvoll und sehr berührend."
+      },
+      {
+        "id": "b2_s1_04",
+        "thema": "Ein wichtiges Ereignis in meinem Leben",
+        "leitpunkte": [
+          "Was genau passiert ist",
+          "Wer daran beteiligt war",
+          "Wie es mein Leben verändert hat"
+        ],
+        "vokabeln": [
+          { "wort": "der Wendepunkt", "erklaerung": "ein Moment, ab dem sich vieles verändert" },
+          { "wort": "die Herausforderung", "erklaerung": "eine schwierige Aufgabe, die man meistern muss" },
+          { "wort": "selbstständig", "erklaerung": "unabhängig von der Hilfe anderer" }
+        ],
+        "musterloesung": "Ein sehr wichtiges Ereignis in meinem Leben war mein Umzug in eine fremde Stadt, um dort mein Studium zu beginnen. Anfangs war es eine große Herausforderung, alles allein zu organisieren und neue Freunde zu finden. Mit der Zeit bin ich jedoch viel selbstständiger und selbstbewusster geworden. Rückblickend war dieser Schritt ein echter Wendepunkt für meine persönliche Entwicklung."
+      }
+    ],
+    "teil_2_diskussion": [
+      {
+        "id": "b2_s2_01",
+        "titel": "Homeoffice vs. Arbeit im Büro",
+        "pro_argumente": [
+          "Zeitersparnis durch den Wegfall des täglichen Arbeitswegs",
+          "Bessere Vereinbarkeit von Familie und Beruf"
+        ],
+        "kontra_argumente": [
+          "Soziale Isolation und weniger Teamgefühl",
+          "Schwierige räumliche und zeitliche Trennung von Arbeit und Freizeit"
+        ],
+        "vokabeln": [
+          { "wort": "die Work-Life-Balance", "erklaerung": "Gleichgewicht zwischen Berufs- und Privatleben" },
+          { "wort": "pendeln", "erklaerung": "regelmäßig zwischen Wohnort und Arbeitsplatz hin- und herfahren" },
+          { "wort": "die Produktivität", "erklaerung": "Leistungsfähigkeit bei der Arbeit" }
+        ],
+        "musterloesung": "Meiner Ansicht nach bietet das Homeoffice enorme Vorteile, vor allem weil man nicht mehr jeden Tag pendeln muss und dadurch viel Zeit spart. Andererseits darf man nicht vergessen, dass der persönliche Austausch im Büro für den Teamgeist sehr wichtig ist. Deshalb halte ich ein hybrides Modell, bei dem man zwei bis drei Tage von zu Hause arbeitet, für die beste Lösung."
+      },
+      {
+        "id": "b2_s2_02",
+        "titel": "Studium oder Berufsausbildung?",
+        "pro_argumente": [
+          "Höhere Einstiegsgehälter und bessere Führungspositionen nach einem Studium",
+          "Schnellerer Berufseinstieg und direktes Einkommen bei einer Ausbildung"
+        ],
+        "kontra_argumente": [
+          "Hohe finanzielle Belastung während eines langen Studiums",
+          "Oft zu viel Theorie und wenig Praxiserfahrung an Universitäten"
+        ],
+        "vokabeln": [
+          { "wort": "die Aufstiegschancen", "erklaerung": "Möglichkeiten, im Beruf Karriere zu machen" },
+          { "wort": "der Praxisbezug", "erklaerung": "Verbindung zur praktischen Arbeit" },
+          { "wort": "die Ausbildungsvergütung", "erklaerung": "das Gehalt während einer Ausbildung" }
+        ],
+        "musterloesung": "Auf der einen Seite eröffnet ein Hochschulstudium oft bessere Aufstiegschancen und ein höheres Gehalt. Auf der anderen Seite sammeln Auszubildende von Anfang an wertvolle Praxiserfahrung und verdienen bereits eigenes Geld. Letztendlich hängt die richtige Entscheidung von den individuellen Stärken und Berufszielen ab."
+      },
+      {
+        "id": "b2_s2_03",
+        "titel": "Leben in der Großstadt oder auf dem Land?",
+        "pro_argumente": [
+          "Vielfältiges Kulturangebot und gute öffentliche Verkehrsmittel in der Stadt",
+          "Ruhe, saubere Luft und bezahlbarer Wohnraum auf dem Land"
+        ],
+        "kontra_argumente": [
+          "Lärm, Hektik und extrem hohe Mietpreise in Großstädten",
+          "Abhängigkeit vom eigenen Auto und wenige Arbeitsplätze auf dem Land"
+        ],
+        "vokabeln": [
+          { "wort": "die Lebenshaltungskosten", "erklaerung": "Ausgaben für Miete, Essen und Alltag" },
+          { "wort": "die Infrastruktur", "erklaerung": "Versorgung mit Verkehr, Schulen, Ärzten und Geschäften" },
+          { "wort": "die Lebensqualität", "erklaerung": "Zufriedenheit und Wohlbefinden im Alltag" }
+        ],
+        "musterloesung": "Auf der einen Seite bietet das Leben in der Großstadt eine hervorragende Infrastruktur, zahlreiche Arbeitsplätze und ein breites Kulturangebot. Auf der anderen Seite steigen die Lebenshaltungskosten und Mieten stark an, während man auf dem Land deutlich mehr Ruhe und Nähe zur Natur genießt. Für viele Familien ist daher das Leben im grünen Umland mit guter Bahnanbindung der ideale Kompromiss."
+      }
+    ],
+    "teil_3_problemloesung": [
+      {
+        "id": "b2_s3_01",
+        "titel": "Gemeinsame Abschiedsfeier für den Deutschkurs planen",
+        "aufgabenpunkte": [
+          "Termin und geeigneten Veranstaltungsort festlegen",
+          "Essen, Getränke und Musik aufteilen",
+          "Ein kleines Geschenk für die Lehrkraft organisieren"
+        ],
+        "vokabeln": [
+          { "wort": "der Kompromiss", "erklaerung": "eine Einigung, bei der beide Seiten etwas entgegenkommen" },
+          { "wort": "die Aufgabenverteilung", "erklaerung": "wer welche Aufgabe übernimmt" },
+          { "wort": "die Rückmeldung", "erklaerung": "Antwort oder Information nach einer Anfrage" }
+        ],
+        "musterloesung": "Ich schlage vor, dass wir die Abschiedsfeier am Freitagabend direkt nach der Prüfung organisieren. Was halten Sie davon, wenn wir einen Raum im Café neben der Sprachschule reservieren und jeder eine kleine Spezialität aus seinem Heimatland mitbringt? Halten wir also fest, dass ich mich um die Reservierung kümmere und Sie das Geschenk für unsere Lehrerin besorgen."
+      },
+      {
+        "id": "b2_s3_02",
+        "titel": "Einen gemeinsamen Lernabend vor der B2-Prüfung organisieren",
+        "aufgabenpunkte": [
+          "Lerninhalte und Zeitplan festlegen (Lesen, Hören, Sprechen)",
+          "Passende Materialien und Prüfungsbögen aufteilen",
+          "Ort (Bibliothek oder Online-Treffen) und Pausen vereinbaren"
+        ],
+        "vokabeln": [
+          { "wort": "der Zeitplan", "erklaerung": "genaue Einteilung, wann welcher Schritt stattfindet" },
+          { "wort": "die Generalprobe", "erklaerung": "letzter vollständiger Durchlauf vor einer Prüfung" },
+          { "wort": "effizient", "erklaerung": "wirksam und ohne unnötigen Zeitverlust" }
+        ],
+        "musterloesung": "Eine gute Möglichkeit wäre es, dass wir uns am Samstagvormittag in der Stadtbibliothek treffen und zunächst eine komplette Prüfung unter Zeitdruck simulieren. Danach könnten wir uns gegenseitig beim mündlichen Teil Feedback geben. Das klingt nach einem guten Kompromiss – ich bringe die Modellprüfungen und eine Stoppuhr mit."
+      },
+      {
+        "id": "b2_s3_03",
+        "titel": "Einen Ausflug für internationale Studierende planen",
+        "aufgabenpunkte": [
+          "Ausflugsziel und Anreise (Bahn oder Bus) auswählen",
+          "Budget und Kosten pro Person realistisch kalkulieren",
+          "Programm für Vormittag, Mittagessen und Nachmittag festlegen"
+        ],
+        "vokabeln": [
+          { "wort": "das Gruppenticket", "erklaerung": "günstige Fahrkarte für mehrere Personen zusammen" },
+          { "wort": "die Stadtführung", "erklaerung": "geführter Rundgang durch Sehenswürdigkeiten einer Stadt" },
+          { "wort": "verbindlich", "erklaerung": "fest zugesagt und zuverlässig" }
+        ],
+        "musterloesung": "Was halten Sie davon, wenn wir mit dem Gruppenticket der Bahn einen Tagesausflug nach Heidelberg machen? Am Vormittag könnten wir gemeinsam das Schloss besichtigen und danach in einem günstigen Studentenrestaurant essen. Dann sind wir uns ja einig: Ich erstelle die Anmeldeliste und kläre die Zugverbindungen."
+      }
+    ]
+  }
+}

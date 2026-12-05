@@ -42,6 +42,7 @@ import { TELC_THEMEN_CATALOG } from '../../utils/telcThemenLogic';
 import { TelcB2LesenTeil1GridView } from './TelcB2LesenTeil1GridView';
 import { TelcB2SchreibenHubView } from './TelcB2SchreibenHubView';
 import { TelcB2SectionTopicGridView } from './TelcB2SectionTopicGridView';
+import { TelcB2SprechenMasterTrainer } from './TelcB2SprechenMasterTrainer';
 import { TelcThemenTrainerPanel } from './TelcThemenTrainerPanel';
 
 export interface TelcB2UnifiedWorkspaceProps {
@@ -366,17 +367,13 @@ export function TelcB2UnifiedWorkspace({
         />
       )}
 
-      {/* TAB 10: SPRECHEN (B2 THEMEN-TRAINER + ALL 10 OFFICIAL TELC B2 EXAMS) */}
+      {/* TAB 10: SPRECHEN (B2 SPRECHEN & REDEMITTEL-STUDIO + ALL 10 OFFICIAL TELC B2 EXAMS) */}
       {activeTab === 'sprechen' && (
         <section
           data-testid="telc-b2-subtest-hub-sprechen"
           className="space-y-6 pb-10"
         >
-          <TelcThemenTrainerPanel
-            defaultLevel="B2"
-            defaultSkill="sprechen"
-            compactHeader
-          />
+          <TelcB2SprechenMasterTrainer />
 
           <div className="rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-6 shadow-[0_3px_14px_rgba(15,27,51,0.04)] space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
