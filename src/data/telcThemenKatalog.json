@@ -1,0 +1,117 @@
+{
+  "telc_themen": {
+    "B1": {
+      "sprechen_teil_2_diskussion": [
+        {
+          "id": "b1_01",
+          "titel": "Umweltschutz im Alltag",
+          "leitfragen": [
+            "Was tun Sie persönlich für die Umwelt?",
+            "Wie wichtig ist Mülltrennung?",
+            "Sollte man mehr öffentliche Verkehrsmittel nutzen?"
+          ]
+        },
+        {
+          "id": "b1_02",
+          "titel": "Gesunde Ernährung und Sport",
+          "leitfragen": [
+            "Wie oft treiben Sie Sport?",
+            "Was gehört für Sie zu einer gesunden Ernährung?",
+            "Warum bewegen sich heute viele Menschen zu wenig?"
+          ]
+        },
+        {
+          "id": "b1_03",
+          "titel": "Soziale Netzwerke und Smartphones",
+          "leitfragen": [
+            "Wofür nutzen Sie Ihr Smartphone am häufigsten?",
+            "Welche Vor- und Nachteile haben soziale Medien?",
+            "Ab welchem Alter sollten Kinder ein eigenes Handy haben?"
+          ]
+        }
+      ],
+      "schreiben_email_themen": [
+        "Beschwerde über einen Sprachkurs oder eine Reise",
+        "Einladung zu einer Feier annehmen oder absagen",
+        "Nachbarschaftshilfe oder Wohnungsprobleme"
+      ]
+    },
+    "B2": {
+      "sprechen_teil_1_praesentation": [
+        "Ein Buch oder ein Film, der mich beeindruckt hat",
+        "Eine Reise, die ich nie vergessen werde",
+        "Ein wichtiges Ereignis in meinem Leben",
+        "Ein Vorbild aus meinem Leben oder der Geschichte"
+      ],
+      "sprechen_teil_2_diskussion": [
+        {
+          "id": "b2_01",
+          "titel": "Homeoffice vs. Arbeit im Büro",
+          "aspekte": [
+            "Flexibilität und Work-Life-Balance",
+            "Teamarbeit und Kommunikation",
+            "Produktivität und Ablenkung zu Hause"
+          ]
+        },
+        {
+          "id": "b2_02",
+          "titel": "Studieren oder eine Ausbildung machen?",
+          "aspekte": [
+            "Karrierechancen und Gehalt",
+            "Praxiserfahrung vs. Theorie",
+            "Finanzierung während der Lernzeit"
+          ]
+        },
+        {
+          "id": "b2_03",
+          "titel": "Leben in der Stadt oder auf dem Land?",
+          "aspekte": [
+            "Mietpreise und Lebenshaltungskosten",
+            "Infrastruktur und Arbeitsplätze",
+            "Ruhe, Natur und Lebensqualität"
+          ]
+        }
+      ],
+      "schreiben_b2": [
+        "Bitte um Informationen (z. B. Weiterbildung, Hotel, Kurs)",
+        "Beschwerde (z. B. defektes Produkt, schlechter Service)"
+      ]
+    },
+    "C1_Hochschule": {
+      "sprechen_teil_1_praesentation": [
+        {
+          "id": "c1_01",
+          "titel": "Künstliche Intelligenz in der Bildung und Arbeitswelt",
+          "schwerpunkte": [
+            "Chancen für personalisiertes Lernen",
+            "Risiken für den Arbeitsmarkt und Urheberrecht",
+            "Ethische Grenzen"
+          ]
+        },
+        {
+          "id": "c1_02",
+          "titel": "Globalisierung und kulturelle Identität",
+          "schwerpunkte": [
+            "Wirtschaftliche Vorteile vs. Abhängigkeit",
+            "Verlust lokaler Traditionen und Sprachen",
+            "Interkultureller Austausch"
+          ]
+        },
+        {
+          "id": "c1_03",
+          "titel": "Nachhaltigkeit und Wirtschaftswachstum",
+          "schwerpunkte": [
+            "Vereinbarkeit von Ökologie und Ökonomie",
+            "Verantwortung von Unternehmen vs. Konsumenten",
+            "Staatliche Regulierungen"
+          ]
+        }
+      ],
+      "schreiben_eroerterung": [
+        "Sollten Studiengebühren wieder eingeführt werden?",
+        "Ist ein verpflichtendes soziales Jahr für junge Erwachsene sinnvoll?",
+        "Sollte der private Autoverkehr in Innenstädten verboten werden?"
+      ]
+    }
+  }
+}

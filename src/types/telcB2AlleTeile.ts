@@ -9,6 +9,7 @@ export type TelcB2ModuleTabId =
   | 'hoeren-t3'
   | 'schreiben'
   | 'sprechen'
+  | 'themen-b1-c1'
   | 'komplett';
 
 export type TelcB2HoerenSectionKey =

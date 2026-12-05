@@ -38,9 +38,11 @@ import {
   TELC_B2_SCHREIBEN_TASKS,
 } from '../../utils/telcB2AlleTeileLogic';
 import { TELC_B2_LESEN_TEIL1_TOPICS } from '../../utils/telcB2LesenTeil1Logic';
+import { TELC_THEMEN_CATALOG } from '../../utils/telcThemenLogic';
 import { TelcB2LesenTeil1GridView } from './TelcB2LesenTeil1GridView';
 import { TelcB2SchreibenHubView } from './TelcB2SchreibenHubView';
 import { TelcB2SectionTopicGridView } from './TelcB2SectionTopicGridView';
+import { TelcThemenTrainerPanel } from './TelcThemenTrainerPanel';
 
 export interface TelcB2UnifiedWorkspaceProps {
   activeTab: TelcB2ModuleTabId;
@@ -135,6 +137,12 @@ const MODULE_TABS: {
     count:
       GOGERMANY_TELC_B2_KOMPLETTPAKET_EXAMS.length + TELC_B2_OFFICIAL_EXAMS.length,
     Icon: MessageCircle,
+  },
+  {
+    id: 'themen-b1-c1',
+    label: 'Themen B1–C1',
+    count: TELC_THEMEN_CATALOG.length,
+    Icon: GraduationCap,
   },
   {
     id: 'komplett',
@@ -358,12 +366,18 @@ export function TelcB2UnifiedWorkspace({
         />
       )}
 
-      {/* TAB 10: SPRECHEN (CONNECTED TO ALL 10 OFFICIAL TELC B2 EXAMS) */}
+      {/* TAB 10: SPRECHEN (B2 THEMEN-TRAINER + ALL 10 OFFICIAL TELC B2 EXAMS) */}
       {activeTab === 'sprechen' && (
         <section
           data-testid="telc-b2-subtest-hub-sprechen"
-          className="space-y-5 pb-10"
+          className="space-y-6 pb-10"
         >
+          <TelcThemenTrainerPanel
+            defaultLevel="B2"
+            defaultSkill="sprechen"
+            compactHeader
+          />
+
           <div className="rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-6 shadow-[0_3px_14px_rgba(15,27,51,0.04)] space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="flex items-center gap-2.5">
@@ -450,7 +464,10 @@ export function TelcB2UnifiedWorkspace({
         </section>
       )}
 
-      {/* TAB 9: KOMPLETTE PRÜFUNGEN (100% PRESERVED: 4 KOMPLETTPAKET + 6 MODELLPRÜFUNGEN + ARCHIV) */}
+      {/* TAB 11: TELC THEMEN B1 · B2 · C1 HOCHSCHULE (21 STRUKTURIERTE THEMEN) */}
+      {activeTab === 'themen-b1-c1' && <TelcThemenTrainerPanel defaultLevel="B2" />}
+
+      {/* TAB 12: KOMPLETTE PRÜFUNGEN (100% PRESERVED: 4 KOMPLETTPAKET + 6 MODELLPRÜFUNGEN + ARCHIV) */}
       {activeTab === 'komplett' && (
         <div className="space-y-6 pb-10">
           {/* IMPORTED GOGERMANY TELC B2 KOMPLETTPAKET (4 EXAMS) */}

@@ -37,6 +37,7 @@ import {
 } from '../../utils/telcB2LesenTeil1Logic';
 import { getOfficialExamDurationMinutes } from '../../utils/unifiedExamTrainingLogic';
 import { TelcB2UnifiedWorkspace } from '../telcB2Official/TelcB2UnifiedWorkspace';
+import { TelcThemenTrainerPanel } from '../telcB2Official/TelcThemenTrainerPanel';
 import { SkillLibraryView } from './SkillLibraryView';
 
 interface ExamWorkspaceHubProps {
@@ -455,6 +456,10 @@ export function ExamWorkspaceHub({
               );
             })}
           </div>
+
+          {provider === 'telc' && level === 'B1' && (
+            <TelcThemenTrainerPanel defaultLevel="B1" compactHeader />
+          )}
         </div>
       )}
     </section>
