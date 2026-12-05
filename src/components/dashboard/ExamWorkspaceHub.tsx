@@ -26,7 +26,17 @@ import {
   type SkillExerciseCard,
   type SkillSubpageId,
 } from '../../utils/skillSubpageLogic';
+import type {
+  TelcB2LesenTeil1ProgressMap,
+  TelcB2LesenTeil1Topic,
+} from '../../types/telcB2LesenTeil1';
+import {
+  calculateTelcB2LesenTeil1Stats,
+  pickMixedTelcB2LesenTeil1Topic,
+  TELC_B2_LESEN_TEIL1_TOPICS,
+} from '../../utils/telcB2LesenTeil1Logic';
 import { getOfficialExamDurationMinutes } from '../../utils/unifiedExamTrainingLogic';
+import { TelcB2LesenTeil1GridView } from '../telcB2Official/TelcB2LesenTeil1GridView';
 import { SkillLibraryView } from './SkillLibraryView';
 
 interface ExamWorkspaceHubProps {
@@ -35,12 +45,19 @@ interface ExamWorkspaceHubProps {
   activeSkill: SkillSubpageId | null;
   exercises: Exercise[];
   hasFullAccess: boolean;
+  isAdmin?: boolean;
+  telcB2LesenT1Progress?: TelcB2LesenTeil1ProgressMap;
   onSelectSkill: (skill: SkillSubpageId | null) => void;
   onOpenUnifiedTrainer: (tab: UnifiedExamTabId) => void;
   onOpenTelcB2Official?: (
     examIdOrNumber: string | (1 | 2 | 3 | 4 | 5 | 6),
     initialTab?: TelcB2SubtestTabId
   ) => void;
+  onOpenTelcB2LesenT1Topic?: (
+    topic: TelcB2LesenTeil1Topic,
+    isMixed?: boolean
+  ) => void;
+  onUnlockTelcB2LesenT1Topic?: (topic: TelcB2LesenTeil1Topic) => void;
   onChangeLevel: (level: EntryHubLevel) => void;
   onChangeProvider: (provider: ExamCenterProvider) => void;
   onBackToProviders: () => void;
@@ -137,9 +154,13 @@ export function ExamWorkspaceHub({
   activeSkill,
   exercises,
   hasFullAccess,
+  isAdmin = false,
+  telcB2LesenT1Progress = {},
   onSelectSkill,
   onOpenUnifiedTrainer,
   onOpenTelcB2Official,
+  onOpenTelcB2LesenT1Topic,
+  onUnlockTelcB2LesenT1Topic,
   onChangeLevel,
   onChangeProvider,
   onBackToProviders,
@@ -152,6 +173,22 @@ export function ExamWorkspaceHub({
   const officialMinutes = getOfficialExamDurationMinutes(provider, level);
   const isOfficialTelcB2 =
     provider === 'telc' && level === 'B2' && Boolean(onOpenTelcB2Official);
+  const lesenT1Stats = calculateTelcB2LesenTeil1Stats(
+    TELC_B2_LESEN_TEIL1_TOPICS,
+    telcB2LesenT1Progress
+  );
+  const handleStartMixedLesenT1 = () => {
+    if (!onOpenTelcB2LesenT1Topic) return;
+    const picked = pickMixedTelcB2LesenTeil1Topic(
+      TELC_B2_LESEN_TEIL1_TOPICS,
+      telcB2LesenT1Progress,
+      hasFullAccess,
+      isAdmin
+    );
+    if (picked) {
+      onOpenTelcB2LesenT1Topic(picked, true);
+    }
+  };
   const visibleSections = EXAM_SECTIONS.filter(
     (sec) => !sec.telcOnly || provider === 'telc'
   );
@@ -303,8 +340,26 @@ export function ExamWorkspaceHub({
         )}
       </div>
 
-      {/* EITHER THE SELECTED SKILL LIBRARY OR THE UNIFIED EXAM SECTION CARDS */}
-      {activeSkill !== null ? (
+      {/* EITHER TELC B2 LESEN TEIL 1 (46 THEMEN), SELECTED SKILL LIBRARY, OR THE UNIFIED EXAM SECTION CARDS */}
+      {activeSkill === 'lesen' &&
+      isOfficialTelcB2 &&
+      onOpenTelcB2LesenT1Topic &&
+      onUnlockTelcB2LesenT1Topic ? (
+        <TelcB2LesenTeil1GridView
+          progressMap={telcB2LesenT1Progress}
+          hasFullAccess={hasFullAccess}
+          isAdmin={isAdmin}
+          onBackToTelcB2={() => onSelectSkill(null)}
+          onSelectTopic={(topic) => onOpenTelcB2LesenT1Topic(topic, false)}
+          onStartMixed={handleStartMixedLesenT1}
+          onRequestUnlock={onUnlockTelcB2LesenT1Topic}
+          onOpenOfficialLesenParts={
+            onOpenTelcB2Official
+              ? () => onOpenTelcB2Official(1, 'leseverstehen')
+              : undefined
+          }
+        />
+      ) : activeSkill !== null ? (
         <SkillLibraryView
           level={level}
           provider={provider}
@@ -319,6 +374,78 @@ export function ExamWorkspaceHub({
         />
       ) : (
         <div className="space-y-6">
+          {/* TELC B2 LESEN — TEIL 1 (46 THEMEN-RASTER) FEATURED ENTRY CARD */}
+          {isOfficialTelcB2 && onOpenTelcB2LesenT1Topic && (
+            <div
+              data-testid="telc-b2-lesen-t1-hub-card"
+              className="rounded-2xl border border-slate-200/90 bg-white p-5 sm:p-6 shadow-[0_3px_14px_rgba(15,27,51,0.04)] space-y-4"
+            >
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex items-start gap-3">
+                  <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#EFF6FF] border border-blue-200/80 text-[#162647]">
+                    <BookOpen className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-slate-500">
+                      <span className="text-[#C81E1E] font-extrabold">TELC B2</span>
+                      <span aria-hidden="true">·</span>
+                      <span>Max. 5 Punkte pro Übung</span>
+                      <span aria-hidden="true">·</span>
+                      <span className="text-emerald-700 font-extrabold">
+                        GESUNDHEIT &amp; Umwelt kostenlos
+                      </span>
+                    </div>
+                    <h2 className="font-display text-lg sm:text-xl font-extrabold text-[#162647]">
+                      Lesen — Teil 1 · Alle 46 Themen im Kachel-Raster
+                    </h2>
+                    <p className="text-xs sm:text-sm text-slate-600">
+                      Globalverstehen mit 5 Texten &amp; 10 Überschriften (a–j) im Split-Screen mit
+                      Timer und sofortiger Auswertung.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    data-testid="telc-b2-open-lesen-t1-grid-btn"
+                    onClick={() => onSelectSkill('lesen')}
+                    className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#162647] hover:bg-[#1F3560] px-4 text-xs font-extrabold text-white shadow-xs transition-colors cursor-pointer whitespace-nowrap"
+                  >
+                    <span>Alle 46 Themen öffnen</span>
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="telc-b2-hub-mixed-lesen-t1-btn"
+                    onClick={handleStartMixedLesenT1}
+                    className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#C81E1E] hover:bg-[#AE1919] px-4 text-xs font-extrabold text-white shadow-xs transition-colors cursor-pointer whitespace-nowrap"
+                  >
+                    <span aria-hidden="true">🎲</span>
+                    <span>Gemischte Aufgabe</span>
+                  </button>
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between text-xs font-bold">
+                  <span className="text-slate-500">Fortschritt Lesen — Teil 1</span>
+                  <span className="text-[#162647] font-extrabold tabular-nums">
+                    {lesenT1Stats.passedCount} / {lesenT1Stats.totalCount} ·{' '}
+                    {lesenT1Stats.percentComplete} %
+                  </span>
+                </div>
+                <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100 border border-slate-200/70">
+                  <div
+                    className="h-full rounded-full bg-emerald-600 transition-all duration-300"
+                    style={{
+                      width: `${Math.max(lesenT1Stats.percentComplete, lesenT1Stats.passedCount > 0 ? 3 : 0)}%`,
+                    }}
+                  />
+                </div>
+              </div>
+            </div>
+          )}
           {/* IMPORTED GOGERMANY TELC B2 KOMPLETTPAKET (PROF. KHALID · FIXED JSON DATA FILE) */}
           {isOfficialTelcB2 && onOpenTelcB2Official && (
             <div
@@ -516,7 +643,7 @@ export function ExamWorkspaceHub({
                 const Icon = sec.Icon;
                 const telcB2Meta =
                   sec.id === 'lesen'
-                    ? '75 Pkt. · Teil 1–3'
+                    ? '46 Themen (T1) · T2–3'
                     : sec.id === 'sprachbausteine'
                       ? '30 Pkt. · Teil 1–2'
                       : sec.id === 'hoeren'
@@ -532,7 +659,17 @@ export function ExamWorkspaceHub({
                     type="button"
                     data-testid={`exam-tile-${sec.id}`}
                     onClick={() => {
-                      if (isOfficialTelcB2 && onOpenTelcB2Official && sec.id !== 'komplett') {
+                      if (
+                        isOfficialTelcB2 &&
+                        sec.id === 'lesen' &&
+                        onOpenTelcB2LesenT1Topic
+                      ) {
+                        onSelectSkill('lesen');
+                      } else if (
+                        isOfficialTelcB2 &&
+                        onOpenTelcB2Official &&
+                        sec.id !== 'komplett'
+                      ) {
                         onOpenTelcB2Official(1, mapSectionToTelcB2Tab(sec.id));
                       } else {
                         onOpenUnifiedTrainer(sec.unifiedTab);

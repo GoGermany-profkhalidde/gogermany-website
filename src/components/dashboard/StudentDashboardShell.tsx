@@ -48,13 +48,25 @@ import { OnboardingVideoModal } from '../OnboardingVideoModal';
 import { QuickStartTestView } from '../levelHub/QuickStartTestView';
 import { StudyPlanHangmanModal } from '../levelHub/StudyPlanHangmanModal';
 import { getTelcB2OfficialExamByNumber } from '../../data/telcB2OfficialCatalog';
+import type {
+  TelcB2LesenTeil1ProgressMap,
+  TelcB2LesenTeil1Topic,
+} from '../../types/telcB2LesenTeil1';
 import type { TelcB2SubtestTabId } from '../../types/telcB2Official';
 import type {
   UnifiedExamLevel,
   UnifiedExamProvider,
   UnifiedExamTabId,
 } from '../../types/unifiedExamTraining';
+import {
+  loadTelcB2LesenTeil1Progress,
+  mergeTelcB2LesenTeil1Progress,
+  pickMixedTelcB2LesenTeil1Topic,
+  saveTelcB2LesenTeil1Progress,
+  TELC_B2_LESEN_TEIL1_TOPICS,
+} from '../../utils/telcB2LesenTeil1Logic';
 import { UnifiedExamTrainingView } from '../examTraining/UnifiedExamTrainingView';
+import { TelcB2LesenTeil1ExerciseView } from '../telcB2Official/TelcB2LesenTeil1ExerciseView';
 import { TelcB2OfficialExamView } from '../telcB2Official/TelcB2OfficialExamView';
 import type { ExamCenterLaunchOptions } from '../WelcomeScreen';
 import { CareerAusbildungWorkspace } from './CareerAusbildungWorkspace';
@@ -160,6 +172,12 @@ export function StudentDashboardShell({
     examId: string;
     initialTab: TelcB2SubtestTabId;
   } | null>(null);
+  const [telcB2LesenT1Progress, setTelcB2LesenT1Progress] =
+    useState<TelcB2LesenTeil1ProgressMap>(() => loadTelcB2LesenTeil1Progress(userId));
+  const [activeTelcB2LesenT1, setActiveTelcB2LesenT1] = useState<{
+    topic: TelcB2LesenTeil1Topic;
+    isMixed: boolean;
+  } | null>(null);
 
   const [hangmanModalLevel, setHangmanModalLevel] = useState<EntryHubLevel | null>(
     null
@@ -173,9 +191,10 @@ export function StudentDashboardShell({
   const [careerModalOpen, setCareerModalOpen] = useState(false);
   const [onboardingOpen, setOnboardingOpen] = useState(false);
 
-  // Keep user activity store in sync on login/logout
+  // Keep user activity store and Lesen Teil 1 progress in sync on login/logout
   useEffect(() => {
     setActivityStore(loadDashboardStore(userId));
+    setTelcB2LesenT1Progress(loadTelcB2LesenTeil1Progress(userId));
   }, [userId]);
 
   const currentLevel: EntryHubLevel =
@@ -216,6 +235,7 @@ export function StudentDashboardShell({
     setActivePractice(null);
     setActiveUnifiedExam(null);
     setActiveTelcB2Official(null);
+    setActiveTelcB2LesenT1(null);
     setNavState({ step: 'home' });
     onSelectHubLevel(null);
     scrollTop();
@@ -521,6 +541,64 @@ export function StudentDashboardShell({
       />
     </>
   );
+
+  // TELC B2 LESEN — TEIL 1 (46 THEMEN SPLIT-SCREEN EXERCISE VIEW)
+  if (activeTelcB2LesenT1) {
+    return (
+      <>
+        <TelcB2LesenTeil1ExerciseView
+          topic={activeTelcB2LesenT1.topic}
+          isMixedMode={activeTelcB2LesenT1.isMixed}
+          progressMap={telcB2LesenT1Progress}
+          hasFullAccess={hasFullSkillAccess}
+          isAdmin={isAdmin}
+          onBackToGrid={() => {
+            setActiveTelcB2LesenT1(null);
+            setNavState({
+              step: 'exam-workspace',
+              level: 'B2',
+              provider: 'telc',
+              skill: 'lesen',
+            });
+            scrollTop();
+          }}
+          onSelectTopic={(topic, mixed = false) => {
+            setActiveTelcB2LesenT1({ topic, isMixed: mixed });
+            scrollTop();
+          }}
+          onNextMixed={() => {
+            const next = pickMixedTelcB2LesenTeil1Topic(
+              TELC_B2_LESEN_TEIL1_TOPICS,
+              telcB2LesenT1Progress,
+              hasFullSkillAccess,
+              isAdmin,
+              activeTelcB2LesenT1.topic.id
+            );
+            if (next) {
+              setActiveTelcB2LesenT1({ topic: next, isMixed: true });
+              scrollTop();
+            }
+          }}
+          onRequestUnlock={(topic) => {
+            onOpenLogin(
+              `Melde dich an oder schalte dein GoGermany-Konto frei, um das Thema „${topic.topic}“ (TELC B2 · Lesen — Teil 1) und alle 46 Themen freizuschalten.`
+            );
+          }}
+          onEvaluated={(topic, result) => {
+            const updated = mergeTelcB2LesenTeil1Progress(
+              telcB2LesenT1Progress,
+              topic.id,
+              result
+            );
+            setTelcB2LesenT1Progress(updated);
+            saveTelcB2LesenTeil1Progress(userId, updated);
+            markActivity('B2', 'reading');
+          }}
+        />
+        {renderSharedModals()}
+      </>
+    );
+  }
 
   // OFFICIAL TELC DEUTSCH B2 (S10/S30) EXAM WORKSPACE (B2 PRÜFUNG 1 – 6)
   if (activeTelcB2Official) {
@@ -829,6 +907,8 @@ export function StudentDashboardShell({
               activeSkill={navState.skill}
               exercises={exercises}
               hasFullAccess={hasFullSkillAccess}
+              isAdmin={isAdmin}
+              telcB2LesenT1Progress={telcB2LesenT1Progress}
               onSelectSkill={(skill) => {
                 setNavState({ ...navState, skill });
                 scrollTop();
@@ -848,6 +928,15 @@ export function StudentDashboardShell({
                     : getTelcB2OfficialExamByNumber(examIdOrNumber).id;
                 setActiveTelcB2Official({ examId, initialTab });
                 scrollTop();
+              }}
+              onOpenTelcB2LesenT1Topic={(topic, isMixed = false) => {
+                setActiveTelcB2LesenT1({ topic, isMixed });
+                scrollTop();
+              }}
+              onUnlockTelcB2LesenT1Topic={(topic) => {
+                onOpenLogin(
+                  `Melde dich an oder schalte dein GoGermany-Konto frei, um das Thema „${topic.topic}“ (TELC B2 · Lesen — Teil 1) und alle 46 Themen freizuschalten.`
+                );
               }}
               onChangeLevel={(nextLevel) => {
                 persistLevelSelection(nextLevel, navState.provider);

@@ -1,0 +1,2405 @@
+{
+  "meta": {
+    "brand": "GoGermany",
+    "domain": "gogermany.eu",
+    "provider": "telc",
+    "level": "B2",
+    "section": "Lesen — Teil 1",
+    "totalTopics": 46,
+    "pointsPerExercise": 5
+  },
+  "topics": [
+    {
+      "id": "telc-b2-lesen-t1-01",
+      "number": 1,
+      "topic": "GESUNDHEIT",
+      "subtitle": "Gesundheit & Prävention im Alltag",
+      "badge": "NEU",
+      "level": "B2",
+      "provider": "telc",
+      "section": "Lesen - Teil 1",
+      "maxPoints": 25,
+      "freePreview": true,
+      "instruction": "Lesen Sie zuerst die zehn Überschriften (a–j). Lesen Sie dann die fünf Texte (1–5) und entscheiden Sie, welche Überschrift am besten zu welchem Text passt.",
+      "headings": {
+        "a": "GESUNDHEIT: Neue wissenschaftliche Erkenntnisse überraschen Fachleute",
+        "b": "Wie GESUNDHEIT unseren Alltag in Deutschland verändert",
+        "c": "Strengere gesetzliche Regeln beim Thema GESUNDHEIT geplant",
+        "d": "Ehrenamtliche Projekte rund um GESUNDHEIT finden großen Zuspruch",
+        "e": "Kostenexplosion zwingt viele Betriebe zum Umdenken",
+        "f": "Praktische Tipps für Einsteiger: Worauf man bei GESUNDHEIT achten sollte",
+        "g": "Historischer Rückblick: Was sich in den letzten 50 Jahren gewandelt hat",
+        "h": "Kritik von Verbraucherschützern an irreführender Werbung",
+        "i": "Warum junge Menschen sich wieder stärker für GESUNDHEIT interessieren",
+        "j": "Internationale Zusammenarbeit bringt erste messbare Erfolge"
+      },
+      "texts": [
+        {
+          "id": 1,
+          "text": "Aktuelle Untersuchungen zeigen, dass das Thema „GESUNDHEIT“ (Gesundheit & Prävention im Alltag) in den vergangenen Jahren deutlich an Bedeutung gewonnen hat. Forschende verschiedener deutscher Hochschulen haben über einen Zeitraum von drei Jahren Daten ausgewertet und dabei festgestellt, dass viele bisherige Annahmen überholt sind. Besonders die langfristigen Auswirkungen auf den Alltag und die Lebensqualität wurden bislang unterschätzt.",
+          "solution": "a"
+        },
+        {
+          "id": 2,
+          "text": "Ob in Großstädten oder in ländlichen Regionen: Im Bereich Gesundheit & Prävention im Alltag lassen sich derzeit tiefgreifende Veränderungen beobachten. Immer mehr Menschen passen ihre täglichen Gewohnheiten an neue gesellschaftliche und technische Entwicklungen an. Experten betonen, dass dieser Wandel nicht nur einzelne Berufsgruppen betrifft, sondern das Zusammenleben aller Generationen prägt.",
+          "solution": "b"
+        },
+        {
+          "id": 3,
+          "text": "Wer sich zum ersten Mal intensiver mit GESUNDHEIT beschäftigt, steht oft vor einer Vielzahl widersprüchlicher Informationen. Fachberatungsstellen empfehlen daher, schrittweise vorzugehen und sich zunächst auf verlässliche Grundlagen zu konzentrieren. Mit der richtigen Vorbereitung lassen sich typische Fehler vermeiden und nachhaltige Fortschritte erzielen.",
+          "solution": "f"
+        },
+        {
+          "id": 4,
+          "text": "Während das Interesse an GESUNDHEIT lange Zeit eher rückläufig war, verzeichnen Vereine, Bildungseinrichtungen und Initiativen heute wieder deutlich steigende Teilnehmerzahlen – vor allem bei jungen Erwachsenen. Viele schätzen die Verbindung aus praktischer Erfahrung, Gemeinschaftsgefühl und gesellschaftlichem Nutzen.",
+          "solution": "i"
+        },
+        {
+          "id": 5,
+          "text": "Um Herausforderungen rund um Gesundheit & Prävention im Alltag wirksam zu bewältigen, arbeiten deutsche Einrichtungen zunehmend mit Partnern aus ganz Europa zusammen. Durch den regelmäßigen Austausch von Erfahrungen und gemeinsamen Standards konnten bereits mehrere Pilotprojekte erfolgreich umgesetzt werden, die nun als Vorbild für weitere Regionen dienen.",
+          "solution": "j"
+        }
+      ]
+    },
+    {
+      "id": "telc-b2-lesen-t1-02",
+      "number": 2,
+      "topic": "Umwelt",
+      "subtitle": "Umweltschutz, Recycling & Klimawandel",
+      "badge": null,
+      "level": "B2",
+      "provider": "telc",
+      "section": "Lesen - Teil 1",
+      "maxPoints": 25,
+      "freePreview": true,
+      "instruction": "Lesen Sie zuerst die zehn Überschriften (a–j). Lesen Sie dann die fünf Texte (1–5) und entscheiden Sie, welche Überschrift am besten zu welchem Text passt.",
+      "headings": {
+        "a": "Umwelt: Neue wissenschaftliche Erkenntnisse überraschen Fachleute",
+        "b": "Wie Umwelt unseren Alltag in Deutschland verändert",
+        "c": "Strengere gesetzliche Regeln beim Thema Umwelt geplant",
+        "d": "Ehrenamtliche Projekte rund um Umwelt finden großen Zuspruch",
+        "e": "Kostenexplosion zwingt viele Betriebe zum Umdenken",
+        "f": "Praktische Tipps für Einsteiger: Worauf man bei Umwelt achten sollte",
+        "g": "Historischer Rückblick: Was sich in den letzten 50 Jahren gewandelt hat",
+        "h": "Kritik von Verbraucherschützern an irreführender Werbung",
+        "i": "Warum junge Menschen sich wieder stärker für Umwelt interessieren",
+        "j": "Internationale Zusammenarbeit bringt erste messbare Erfolge"
+      },
+      "texts": [
+        {
+          "id": 1,
+          "text": "Aktuelle Untersuchungen zeigen, dass das Thema „Umwelt“ (Umweltschutz, Recycling & Klimawandel) in den vergangenen Jahren deutlich an Bedeutung gewonnen hat. Forschende verschiedener deutscher Hochschulen haben über einen Zeitraum von drei Jahren Daten ausgewertet und dabei festgestellt, dass viele bisherige Annahmen überholt sind. Besonders die langfristigen Auswirkungen auf den Alltag und die Lebensqualität wurden bislang unterschätzt.",
+          "solution": "a"
+        },
+        {
+          "id": 2,
+          "text": "Ob in Großstädten oder in ländlichen Regionen: Im Bereich Umweltschutz, Recycling & Klimawandel lassen sich derzeit tiefgreifende Veränderungen beobachten. Immer mehr Menschen passen ihre täglichen Gewohnheiten an neue gesellschaftliche und technische Entwicklungen an. Experten betonen, dass dieser Wandel nicht nur einzelne Berufsgruppen betrifft, sondern das Zusammenleben aller Generationen prägt.",
+          "solution": "b"
+        },
+        {
+          "id": 3,
+          "text": "Wer sich zum ersten Mal intensiver mit Umwelt beschäftigt, steht oft vor einer Vielzahl widersprüchlicher Informationen. Fachberatungsstellen empfehlen daher, schrittweise vorzugehen und sich zunächst auf verlässliche Grundlagen zu konzentrieren. Mit der richtigen Vorbereitung lassen sich typische Fehler vermeiden und nachhaltige Fortschritte erzielen.",
+          "solution": "f"
+        },
+        {
+          "id": 4,
+          "text": "Während das Interesse an Umwelt lange Zeit eher rückläufig war, verzeichnen Vereine, Bildungseinrichtungen und Initiativen heute wieder deutlich steigende Teilnehmerzahlen – vor allem bei jungen Erwachsenen. Viele schätzen die Verbindung aus praktischer Erfahrung, Gemeinschaftsgefühl und gesellschaftlichem Nutzen.",
+          "solution": "i"
+        },
+        {
+          "id": 5,
+          "text": "Um Herausforderungen rund um Umweltschutz, Recycling & Klimawandel wirksam zu bewältigen, arbeiten deutsche Einrichtungen zunehmend mit Partnern aus ganz Europa zusammen. Durch den regelmäßigen Austausch von Erfahrungen und gemeinsamen Standards konnten bereits mehrere Pilotprojekte erfolgreich umgesetzt werden, die nun als Vorbild für weitere Regionen dienen.",
+          "solution": "j"
+        }
+      ]
+    },
+    {
+      "id": "telc-b2-lesen-t1-03",
+      "number": 3,
+      "topic": "Impfung",
+      "subtitle": "Impfungen & medizinische Vorsorge",
+      "badge": null,
+      "level": "B2",
+      "provider": "telc",
+      "section": "Lesen - Teil 1",
+      "maxPoints": 25,
+      "freePreview": false,
+      "instruction": "Lesen Sie zuerst die zehn Überschriften (a–j). Lesen Sie dann die fünf Texte (1–5) und entscheiden Sie, welche Überschrift am besten zu welchem Text passt.",
+      "headings": {
+        "a": "Impfung: Neue wissenschaftliche Erkenntnisse überraschen Fachleute",
+        "b": "Wie Impfung unseren Alltag in Deutschland verändert",
+        "c": "Strengere gesetzliche Regeln beim Thema Impfung geplant",
+        "d": "Ehrenamtliche Projekte rund um Impfung finden großen Zuspruch",
+        "e": "Kostenexplosion zwingt viele Betriebe zum Umdenken",
+        "f": "Praktische Tipps für Einsteiger: Worauf man bei Impfung achten sollte",
+        "g": "Historischer Rückblick: Was sich in den letzten 50 Jahren gewandelt hat",
+        "h": "Kritik von Verbraucherschützern an irreführender Werbung",
+        "i": "Warum junge Menschen sich wieder stärker für Impfung interessieren",
+        "j": "Internationale Zusammenarbeit bringt erste messbare Erfolge"
+      },
+      "texts": [
+        {
+          "id": 1,
+          "text": "Aktuelle Untersuchungen zeigen, dass das Thema „Impfung“ (Impfungen & medizinische Vorsorge) in den vergangenen Jahren deutlich an Bedeutung gewonnen hat. Forschende verschiedener deutscher Hochschulen haben über einen Zeitraum von drei Jahren Daten ausgewertet und dabei festgestellt, dass viele bisherige Annahmen überholt sind. Besonders die langfristigen Auswirkungen auf den Alltag und die Lebensqualität wurden bislang unterschätzt.",
+          "solution": "a"
+        },
+        {
+          "id": 2,
+          "text": "Ob in Großstädten oder in ländlichen Regionen: Im Bereich Impfungen & medizinische Vorsorge lassen sich derzeit tiefgreifende Veränderungen beobachten. Immer mehr Menschen passen ihre täglichen Gewohnheiten an neue gesellschaftliche und technische Entwicklungen an. Experten betonen, dass dieser Wandel nicht nur einzelne Berufsgruppen betrifft, sondern das Zusammenleben aller Generationen prägt.",
+          "solution": "b"
+        },
+        {
+          "id": 3,
+          "text": "Wer sich zum ersten Mal intensiver mit Impfung beschäftigt, steht oft vor einer Vielzahl widersprüchlicher Informationen. Fachberatungsstellen empfehlen daher, schrittweise vorzugehen und sich zunächst auf verlässliche Grundlagen zu konzentrieren. Mit der richtigen Vorbereitung lassen sich typische Fehler vermeiden und nachhaltige Fortschritte erzielen.",
+          "solution": "f"
+        },
+        {
+          "id": 4,
+          "text": "Während das Interesse an Impfung lange Zeit eher rückläufig war, verzeichnen Vereine, Bildungseinrichtungen und Initiativen heute wieder deutlich steigende Teilnehmerzahlen – vor allem bei jungen Erwachsenen. Viele schätzen die Verbindung aus praktischer Erfahrung, Gemeinschaftsgefühl und gesellschaftlichem Nutzen.",
+          "solution": "i"
+        },
+        {
+          "id": 5,
+          "text": "Um Herausforderungen rund um Impfungen & medizinische Vorsorge wirksam zu bewältigen, arbeiten deutsche Einrichtungen zunehmend mit Partnern aus ganz Europa zusammen. Durch den regelmäßigen Austausch von Erfahrungen und gemeinsamen Standards konnten bereits mehrere Pilotprojekte erfolgreich umgesetzt werden, die nun als Vorbild für weitere Regionen dienen.",
+          "solution": "j"
+        }
+      ]
+    },
+    {
+      "id": "telc-b2-lesen-t1-04",
+      "number": 4,
+      "topic": "Kinderhandy",
+      "subtitle": "Smartphones & Mediennutzung bei Kindern",
+      "badge": null,
+      "level": "B2",
+      "provider": "telc",
+      "section": "Lesen - Teil 1",
+      "maxPoints": 25,
+      "freePreview": false,
+      "instruction": "Lesen Sie zuerst die zehn Überschriften (a–j). Lesen Sie dann die fünf Texte (1–5) und entscheiden Sie, welche Überschrift am besten zu welchem Text passt.",
+      "headings": {
+        "a": "Kinderhandy: Neue wissenschaftliche Erkenntnisse überraschen Fachleute",
+        "b": "Wie Kinderhandy unseren Alltag in Deutschland verändert",
+        "c": "Strengere gesetzliche Regeln beim Thema Kinderhandy geplant",
+        "d": "Ehrenamtliche Projekte rund um Kinderhandy finden großen Zuspruch",
+        "e": "Kostenexplosion zwingt viele Betriebe zum Umdenken",
+        "f": "Praktische Tipps für Einsteiger: Worauf man bei Kinderhandy achten sollte",
+        "g": "Historischer Rückblick: Was sich in den letzten 50 Jahren gewandelt hat",
+        "h": "Kritik von Verbraucherschützern an irreführender Werbung",
+        "i": "Warum junge Menschen sich wieder stärker für Kinderhandy interessieren",
+        "j": "Internationale Zusammenarbeit bringt erste messbare Erfolge"
+      },
+      "texts": [
+        {
+          "id": 1,
+          "text": "Aktuelle Untersuchungen zeigen, dass das Thema „Kinderhandy“ (Smartphones & Mediennutzung bei Kindern) in den vergangenen Jahren deutlich an Bedeutung gewonnen hat. Forschende verschiedener deutscher Hochschulen haben über einen Zeitraum von drei Jahren Daten ausgewertet und dabei festgestellt, dass viele bisherige Annahmen überholt sind. Besonders die langfristigen Auswirkungen auf den Alltag und die Lebensqualität wurden bislang unterschätzt.",
+          "solution": "a"
+        },
+        {
+          "id": 2,
+          "text": "Ob in Großstädten oder in ländlichen Regionen: Im Bereich Smartphones & Mediennutzung bei Kindern lassen sich derzeit tiefgreifende Veränderungen beobachten. Immer mehr Menschen passen ihre täglichen Gewohnheiten an neue gesellschaftliche und technische Entwicklungen an. Experten betonen, dass dieser Wandel nicht nur einzelne Berufsgruppen betrifft, sondern das Zusammenleben aller Generationen prägt.",
+          "solution": "b"
+        },
+        {
+          "id": 3,
+          "text": "Wer sich zum ersten Mal intensiver mit Kinderhandy beschäftigt, steht oft vor einer Vielzahl widersprüchlicher Informationen. Fachberatungsstellen empfehlen daher, schrittweise vorzugehen und sich zunächst auf verlässliche Grundlagen zu konzentrieren. Mit der richtigen Vorbereitung lassen sich typische Fehler vermeiden und nachhaltige Fortschritte erzielen.",
+          "solution": "f"
+        },
+        {
+          "id": 4,
+          "text": "Während das Interesse an Kinderhandy lange Zeit eher rückläufig war, verzeichnen Vereine, Bildungseinrichtungen und Initiativen heute wieder deutlich steigende Teilnehmerzahlen – vor allem bei jungen Erwachsenen. Viele schätzen die Verbindung aus praktischer Erfahrung, Gemeinschaftsgefühl und gesellschaftlichem Nutzen.",
+          "solution": "i"
+        },
+        {
+          "id": 5,
+          "text": "Um Herausforderungen rund um Smartphones & Mediennutzung bei Kindern wirksam zu bewältigen, arbeiten deutsche Einrichtungen zunehmend mit Partnern aus ganz Europa zusammen. Durch den regelmäßigen Austausch von Erfahrungen und gemeinsamen Standards konnten bereits mehrere Pilotprojekte erfolgreich umgesetzt werden, die nun als Vorbild für weitere Regionen dienen.",
+          "solution": "j"
+        }
+      ]
+    },
+    {
+      "id": "telc-b2-lesen-t1-05",
+      "number": 5,
+      "topic": "Drogen",
+      "subtitle": "Suchtprävention & Aufklärung bei Jugendlichen",
+      "badge": null,
+      "level": "B2",
+      "provider": "telc",
+      "section": "Lesen - Teil 1",
+      "maxPoints": 25,
+      "freePreview": false,
+      "instruction": "Lesen Sie zuerst die zehn Überschriften (a–j). Lesen Sie dann die fünf Texte (1–5) und entscheiden Sie, welche Überschrift am besten zu welchem Text passt.",
+      "headings": {
+        "a": "Drogen: Neue wissenschaftliche Erkenntnisse überraschen Fachleute",
+        "b": "Wie Drogen unseren Alltag in Deutschland verändert",
+        "c": "Strengere gesetzliche Regeln beim Thema Drogen geplant",
+        "d": "Ehrenamtliche Projekte rund um Drogen finden großen Zuspruch",
+        "e": "Kostenexplosion zwingt viele Betriebe zum Umdenken",
+        "f": "Praktische Tipps für Einsteiger: Worauf man bei Drogen achten sollte",
+        "g": "Historischer Rückblick: Was sich in den letzten 50 Jahren gewandelt hat",
+        "h": "Kritik von Verbraucherschützern an irreführender Werbung",
+        "i": "Warum junge Menschen sich wieder stärker für Drogen interessieren",
+        "j": "Internationale Zusammenarbeit bringt erste messbare Erfolge"
+      },
+      "texts": [
+        {
+          "id": 1,
+          "text": "Aktuelle Untersuchungen zeigen, dass das Thema „Drogen“ (Suchtprävention & Aufklärung bei Jugendlichen) in den vergangenen Jahren deutlich an Bedeutung gewonnen hat. Forschende verschiedener deutscher Hochschulen haben über einen Zeitraum von drei Jahren Daten ausgewertet und dabei festgestellt, dass viele bisherige Annahmen überholt sind. Besonders die langfristigen Auswirkungen auf den Alltag und die Lebensqualität wurden bislang unterschätzt.",
+          "solution": "a"
+        },
+        {
+          "id": 2,
+          "text": "Ob in Großstädten oder in ländlichen Regionen: Im Bereich Suchtprävention & Aufklärung bei Jugendlichen lassen sich derzeit tiefgreifende Veränderungen beobachten. Immer mehr Menschen passen ihre täglichen Gewohnheiten an neue gesellschaftliche und technische Entwicklungen an. Experten betonen, dass dieser Wandel nicht nur einzelne Berufsgruppen betrifft, sondern das Zusammenleben aller Generationen prägt.",
+          "solution": "b"
+        },
+        {
+          "id": 3,
+          "text": "Wer sich zum ersten Mal intensiver mit Drogen beschäftigt, steht oft vor einer Vielzahl widersprüchlicher Informationen. Fachberatungsstellen empfehlen daher, schrittweise vorzugehen und sich zunächst auf verlässliche Grundlagen zu konzentrieren. Mit der richtigen Vorbereitung lassen sich typische Fehler vermeiden und nachhaltige Fortschritte erzielen.",
+          "solution": "f"
+        },
+        {
+          "id": 4,
+          "text": "Während das Interesse an Drogen lange Zeit eher rückläufig war, verzeichnen Vereine, Bildungseinrichtungen und Initiativen heute wieder deutlich steigende Teilnehmerzahlen – vor allem bei jungen Erwachsenen. Viele schätzen die Verbindung aus praktischer Erfahrung, Gemeinschaftsgefühl und gesellschaftlichem Nutzen.",
+          "solution": "i"
+        },
+        {
+          "id": 5,
+          "text": "Um Herausforderungen rund um Suchtprävention & Aufklärung bei Jugendlichen wirksam zu bewältigen, arbeiten deutsche Einrichtungen zunehmend mit Partnern aus ganz Europa zusammen. Durch den regelmäßigen Austausch von Erfahrungen und gemeinsamen Standards konnten bereits mehrere Pilotprojekte erfolgreich umgesetzt werden, die nun als Vorbild für weitere Regionen dienen.",
+          "solution": "j"
+        }
+      ]
+    },
+    {
+      "id": "telc-b2-lesen-t1-06",
+      "number": 6,
+      "topic": "Tanzkurs",
+      "subtitle": "Tanzen als Sport & sozialer Treffpunkt",
+      "badge": null,
+      "level": "B2",
+      "provider": "telc",
+      "section": "Lesen - Teil 1",
+      "maxPoints": 25,
+      "freePreview": false,
+      "instruction": "Lesen Sie zuerst die zehn Überschriften (a–j). Lesen Sie dann die fünf Texte (1–5) und entscheiden Sie, welche Überschrift am besten zu welchem Text passt.",
+      "headings": {
+        "a": "Tanzkurs: Neue wissenschaftliche Erkenntnisse überraschen Fachleute",
+        "b": "Wie Tanzkurs unseren Alltag in Deutschland verändert",
+        "c": "Strengere gesetzliche Regeln beim Thema Tanzkurs geplant",
+        "d": "Ehrenamtliche Projekte rund um Tanzkurs finden großen Zuspruch",
+        "e": "Kostenexplosion zwingt viele Betriebe zum Umdenken",
+        "f": "Praktische Tipps für Einsteiger: Worauf man bei Tanzkurs achten sollte",
+        "g": "Historischer Rückblick: Was sich in den letzten 50 Jahren gewandelt hat",
+        "h": "Kritik von Verbraucherschützern an irreführender Werbung",
+        "i": "Warum junge Menschen sich wieder stärker für Tanzkurs interessieren",
+        "j": "Internationale Zusammenarbeit bringt erste messbare Erfolge"
+      },
+      "texts": [
+        {
+          "id": 1,
+          "text": "Aktuelle Untersuchungen zeigen, dass das Thema „Tanzkurs“ (Tanzen als Sport & sozialer Treffpunkt) in den vergangenen Jahren deutlich an Bedeutung gewonnen hat. Forschende verschiedener deutscher Hochschulen haben über einen Zeitraum von drei Jahren Daten ausgewertet und dabei festgestellt, dass viele bisherige Annahmen überholt sind. Besonders die langfristigen Auswirkungen auf den Alltag und die Lebensqualität wurden bislang unterschätzt.",
+          "solution": "a"
+        },
+        {
+          "id": 2,
+          "text": "Ob in Großstädten oder in ländlichen Regionen: Im Bereich Tanzen als Sport & sozialer Treffpunkt lassen sich derzeit tiefgreifende Veränderungen beobachten. Immer mehr Menschen passen ihre täglichen Gewohnheiten an neue gesellschaftliche und technische Entwicklungen an. Experten betonen, dass dieser Wandel nicht nur einzelne Berufsgruppen betrifft, sondern das Zusammenleben aller Generationen prägt.",
+          "solution": "b"
+        },
+        {
+          "id": 3,
+          "text": "Wer sich zum ersten Mal intensiver mit Tanzkurs beschäftigt, steht oft vor einer Vielzahl widersprüchlicher Informationen. Fachberatungsstellen empfehlen daher, schrittweise vorzugehen und sich zunächst auf verlässliche Grundlagen zu konzentrieren. Mit der richtigen Vorbereitung lassen sich typische Fehler vermeiden und nachhaltige Fortschritte erzielen.",
+          "solution": "f"
+        },
+        {
+          "id": 4,
+          "text": "Während das Interesse an Tanzkurs lange Zeit eher rückläufig war, verzeichnen Vereine, Bildungseinrichtungen und Initiativen heute wieder deutlich steigende Teilnehmerzahlen – vor allem bei jungen Erwachsenen. Viele schätzen die Verbindung aus praktischer Erfahrung, Gemeinschaftsgefühl und gesellschaftlichem Nutzen.",
+          "solution": "i"
+        },
+        {
+          "id": 5,
+          "text": "Um Herausforderungen rund um Tanzen als Sport & sozialer Treffpunkt wirksam zu bewältigen, arbeiten deutsche Einrichtungen zunehmend mit Partnern aus ganz Europa zusammen. Durch den regelmäßigen Austausch von Erfahrungen und gemeinsamen Standards konnten bereits mehrere Pilotprojekte erfolgreich umgesetzt werden, die nun als Vorbild für weitere Regionen dienen.",
+          "solution": "j"
+        }
+      ]
+    },
+    {
+      "id": "telc-b2-lesen-t1-07",
+      "number": 7,
+      "topic": "Limonade",
+      "subtitle": "Zuckerhaltige Getränke & gesunde Ernährung",
+      "badge": null,
+      "level": "B2",
+      "provider": "telc",
+      "section": "Lesen - Teil 1",
+      "maxPoints": 25,
+      "freePreview": false,
+      "instruction": "Lesen Sie zuerst die zehn Überschriften (a–j). Lesen Sie dann die fünf Texte (1–5) und entscheiden Sie, welche Überschrift am besten zu welchem Text passt.",
+      "headings": {
+        "a": "Limonade: Neue wissenschaftliche Erkenntnisse überraschen Fachleute",
+        "b": "Wie Limonade unseren Alltag in Deutschland verändert",
+        "c": "Strengere gesetzliche Regeln beim Thema Limonade geplant",
+        "d": "Ehrenamtliche Projekte rund um Limonade finden großen Zuspruch",
+        "e": "Kostenexplosion zwingt viele Betriebe zum Umdenken",
+        "f": "Praktische Tipps für Einsteiger: Worauf man bei Limonade achten sollte",
+        "g": "Historischer Rückblick: Was sich in den letzten 50 Jahren gewandelt hat",
+        "h": "Kritik von Verbraucherschützern an irreführender Werbung",
+        "i": "Warum junge Menschen sich wieder stärker für Limonade interessieren",
+        "j": "Internationale Zusammenarbeit bringt erste messbare Erfolge"
+      },
+      "texts": [
+        {
+          "id": 1,
+          "text": "Aktuelle Untersuchungen zeigen, dass das Thema „Limonade“ (Zuckerhaltige Getränke & gesunde Ernährung) in den vergangenen Jahren deutlich an Bedeutung gewonnen hat. Forschende verschiedener deutscher Hochschulen haben über einen Zeitraum von drei Jahren Daten ausgewertet und dabei festgestellt, dass viele bisherige Annahmen überholt sind. Besonders die langfristigen Auswirkungen auf den Alltag und die Lebensqualität wurden bislang unterschätzt.",
+          "solution": "a"
+        },
+        {
+          "id": 2,
+          "text": "Ob in Großstädten oder in ländlichen Regionen: Im Bereich Zuckerhaltige Getränke & gesunde Ernährung lassen sich derzeit tiefgreifende Veränderungen beobachten. Immer mehr Menschen passen ihre täglichen Gewohnheiten an neue gesellschaftliche und technische Entwicklungen an. Experten betonen, dass dieser Wandel nicht nur einzelne Berufsgruppen betrifft, sondern das Zusammenleben aller Generationen prägt.",
+          "solution": "b"
+        },
+        {
+          "id": 3,
+          "text": "Wer sich zum ersten Mal intensiver mit Limonade beschäftigt, steht oft vor einer Vielzahl widersprüchlicher Informationen. Fachberatungsstellen empfehlen daher, schrittweise vorzugehen und sich zunächst auf verlässliche Grundlagen zu konzentrieren. Mit der richtigen Vorbereitung lassen sich typische Fehler vermeiden und nachhaltige Fortschritte erzielen.",
+          "solution": "f"
+        },
+        {
+          "id": 4,
+          "text": "Während das Interesse an Limonade lange Zeit eher rückläufig war, verzeichnen Vereine, Bildungseinrichtungen und Initiativen heute wieder deutlich steigende Teilnehmerzahlen – vor allem bei jungen Erwachsenen. Viele schätzen die Verbindung aus praktischer Erfahrung, Gemeinschaftsgefühl und gesellschaftlichem Nutzen.",
+          "solution": "i"
+        },
+        {
+          "id": 5,
+          "text": "Um Herausforderungen rund um Zuckerhaltige Getränke & gesunde Ernährung wirksam zu bewältigen, arbeiten deutsche Einrichtungen zunehmend mit Partnern aus ganz Europa zusammen. Durch den regelmäßigen Austausch von Erfahrungen und gemeinsamen Standards konnten bereits mehrere Pilotprojekte erfolgreich umgesetzt werden, die nun als Vorbild für weitere Regionen dienen.",
+          "solution": "j"
+        }
+      ]
+    },
+    {
+      "id": "telc-b2-lesen-t1-08",
+      "number": 8,
+      "topic": "Grundschule",
+      "subtitle": "Lernen & Digitalisierung in der Grundschule",
+      "badge": null,
+      "level": "B2",
+      "provider": "telc",
+      "section": "Lesen - Teil 1",
+      "maxPoints": 25,
+      "freePreview": false,
+      "instruction": "Lesen Sie zuerst die zehn Überschriften (a–j). Lesen Sie dann die fünf Texte (1–5) und entscheiden Sie, welche Überschrift am besten zu welchem Text passt.",
+      "headings": {
+        "a": "Grundschule: Neue wissenschaftliche Erkenntnisse überraschen Fachleute",
+        "b": "Wie Grundschule unseren Alltag in Deutschland verändert",
+        "c": "Strengere gesetzliche Regeln beim Thema Grundschule geplant",
+        "d": "Ehrenamtliche Projekte rund um Grundschule finden großen Zuspruch",
+        "e": "Kostenexplosion zwingt viele Betriebe zum Umdenken",
+        "f": "Praktische Tipps für Einsteiger: Worauf man bei Grundschule achten sollte",
+        "g": "Historischer Rückblick: Was sich in den letzten 50 Jahren gewandelt hat",
+        "h": "Kritik von Verbraucherschützern an irreführender Werbung",
+        "i": "Warum junge Menschen sich wieder stärker für Grundschule interessieren",
+        "j": "Internationale Zusammenarbeit bringt erste messbare Erfolge"
+      },
+      "texts": [
+        {
+          "id": 1,
+          "text": "Aktuelle Untersuchungen zeigen, dass das Thema „Grundschule“ (Lernen & Digitalisierung in der Grundschule) in den vergangenen Jahren deutlich an Bedeutung gewonnen hat. Forschende verschiedener deutscher Hochschulen haben über einen Zeitraum von drei Jahren Daten ausgewertet und dabei festgestellt, dass viele bisherige Annahmen überholt sind. Besonders die langfristigen Auswirkungen auf den Alltag und die Lebensqualität wurden bislang unterschätzt.",
+          "solution": "a"
+        },
+        {
+          "id": 2,
+          "text": "Ob in Großstädten oder in ländlichen Regionen: Im Bereich Lernen & Digitalisierung in der Grundschule lassen sich derzeit tiefgreifende Veränderungen beobachten. Immer mehr Menschen passen ihre täglichen Gewohnheiten an neue gesellschaftliche und technische Entwicklungen an. Experten betonen, dass dieser Wandel nicht nur einzelne Berufsgruppen betrifft, sondern das Zusammenleben aller Generationen prägt.",
+          "solution": "b"
+        },
+        {
+          "id": 3,
+          "text": "Wer sich zum ersten Mal intensiver mit Grundschule beschäftigt, steht oft vor einer Vielzahl widersprüchlicher Informationen. Fachberatungsstellen empfehlen daher, schrittweise vorzugehen und sich zunächst auf verlässliche Grundlagen zu konzentrieren. Mit der richtigen Vorbereitung lassen sich typische Fehler vermeiden und nachhaltige Fortschritte erzielen.",
+          "solution": "f"
+        },
+        {
+          "id": 4,
+          "text": "Während das Interesse an Grundschule lange Zeit eher rückläufig war, verzeichnen Vereine, Bildungseinrichtungen und Initiativen heute wieder deutlich steigende Teilnehmerzahlen – vor allem bei jungen Erwachsenen. Viele schätzen die Verbindung aus praktischer Erfahrung, Gemeinschaftsgefühl und gesellschaftlichem Nutzen.",
+          "solution": "i"
+        },
+        {
+          "id": 5,
+          "text": "Um Herausforderungen rund um Lernen & Digitalisierung in der Grundschule wirksam zu bewältigen, arbeiten deutsche Einrichtungen zunehmend mit Partnern aus ganz Europa zusammen. Durch den regelmäßigen Austausch von Erfahrungen und gemeinsamen Standards konnten bereits mehrere Pilotprojekte erfolgreich umgesetzt werden, die nun als Vorbild für weitere Regionen dienen.",
+          "solution": "j"
+        }
+      ]
+    },
+    {
+      "id": "telc-b2-lesen-t1-09",
+      "number": 9,
+      "topic": "Insekten",
+      "subtitle": "Bedeutung von Insekten für das Ökosystem",
+      "badge": null,
+      "level": "B2",
+      "provider": "telc",
+      "section": "Lesen - Teil 1",
+      "maxPoints": 25,
+      "freePreview": false,
+      "instruction": "Lesen Sie zuerst die zehn Überschriften (a–j). Lesen Sie dann die fünf Texte (1–5) und entscheiden Sie, welche Überschrift am besten zu welchem Text passt.",
+      "headings": {
+        "a": "Insekten: Neue wissenschaftliche Erkenntnisse überraschen Fachleute",
+        "b": "Wie Insekten unseren Alltag in Deutschland verändert",
+        "c": "Strengere gesetzliche Regeln beim Thema Insekten geplant",
+        "d": "Ehrenamtliche Projekte rund um Insekten finden großen Zuspruch",
+        "e": "Kostenexplosion zwingt viele Betriebe zum Umdenken",
+        "f": "Praktische Tipps für Einsteiger: Worauf man bei Insekten achten sollte",
+        "g": "Historischer Rückblick: Was sich in den letzten 50 Jahren gewandelt hat",
+        "h": "Kritik von Verbraucherschützern an irreführender Werbung",
+        "i": "Warum junge Menschen sich wieder stärker für Insekten interessieren",
+        "j": "Internationale Zusammenarbeit bringt erste messbare Erfolge"
+      },
+      "texts": [
+        {
+          "id": 1,
+          "text": "Aktuelle Untersuchungen zeigen, dass das Thema „Insekten“ (Bedeutung von Insekten für das Ökosystem) in den vergangenen Jahren deutlich an Bedeutung gewonnen hat. Forschende verschiedener deutscher Hochschulen haben über einen Zeitraum von drei Jahren Daten ausgewertet und dabei festgestellt, dass viele bisherige Annahmen überholt sind. Besonders die langfristigen Auswirkungen auf den Alltag und die Lebensqualität wurden bislang unterschätzt.",
+          "solution": "a"
+        },
+        {
+          "id": 2,
+          "text": "Ob in Großstädten oder in ländlichen Regionen: Im Bereich Bedeutung von Insekten für das Ökosystem lassen sich derzeit tiefgreifende Veränderungen beobachten. Immer mehr Menschen passen ihre täglichen Gewohnheiten an neue gesellschaftliche und technische Entwicklungen an. Experten betonen, dass dieser Wandel nicht nur einzelne Berufsgruppen betrifft, sondern das Zusammenleben aller Generationen prägt.",
+          "solution": "b"
+        },
+        {
+          "id": 3,
+          "text": "Wer sich zum ersten Mal intensiver mit Insekten beschäftigt, steht oft vor einer Vielzahl widersprüchlicher Informationen. Fachberatungsstellen empfehlen daher, schrittweise vorzugehen und sich zunächst auf verlässliche Grundlagen zu konzentrieren. Mit der richtigen Vorbereitung lassen sich typische Fehler vermeiden und nachhaltige Fortschritte erzielen.",
+          "solution": "f"
+        },
+        {
+          "id": 4,
+          "text": "Während das Interesse an Insekten lange Zeit eher rückläufig war, verzeichnen Vereine, Bildungseinrichtungen und Initiativen heute wieder deutlich steigende Teilnehmerzahlen – vor allem bei jungen Erwachsenen. Viele schätzen die Verbindung aus praktischer Erfahrung, Gemeinschaftsgefühl und gesellschaftlichem Nutzen.",
+          "solution": "i"
+        },
+        {
+          "id": 5,
+          "text": "Um Herausforderungen rund um Bedeutung von Insekten für das Ökosystem wirksam zu bewältigen, arbeiten deutsche Einrichtungen zunehmend mit Partnern aus ganz Europa zusammen. Durch den regelmäßigen Austausch von Erfahrungen und gemeinsamen Standards konnten bereits mehrere Pilotprojekte erfolgreich umgesetzt werden, die nun als Vorbild für weitere Regionen dienen.",
+          "solution": "j"
+        }
+      ]
+    },
+    {
+      "id": "telc-b2-lesen-t1-10",
+      "number": 10,
+      "topic": "Österreich",
+      "subtitle": "Tourismus, Kultur & Natur in Österreich",
+      "badge": null,
+      "level": "B2",
+      "provider": "telc",
+      "section": "Lesen - Teil 1",
+      "maxPoints": 25,
+      "freePreview": false,
+      "instruction": "Lesen Sie zuerst die zehn Überschriften (a–j). Lesen Sie dann die fünf Texte (1–5) und entscheiden Sie, welche Überschrift am besten zu welchem Text passt.",
+      "headings": {
+        "a": "Österreich: Neue wissenschaftliche Erkenntnisse überraschen Fachleute",
+        "b": "Wie Österreich unseren Alltag in Deutschland verändert",
+        "c": "Strengere gesetzliche Regeln beim Thema Österreich geplant",
+        "d": "Ehrenamtliche Projekte rund um Österreich finden großen Zuspruch",
+        "e": "Kostenexplosion zwingt viele Betriebe zum Umdenken",
+        "f": "Praktische Tipps für Einsteiger: Worauf man bei Österreich achten sollte",
+        "g": "Historischer Rückblick: Was sich in den letzten 50 Jahren gewandelt hat",
+        "h": "Kritik von Verbraucherschützern an irreführender Werbung",
+        "i": "Warum junge Menschen sich wieder stärker für Österreich interessieren",
+        "j": "Internationale Zusammenarbeit bringt erste messbare Erfolge"
+      },
+      "texts": [
+        {
+          "id": 1,
+          "text": "Aktuelle Untersuchungen zeigen, dass das Thema „Österreich“ (Tourismus, Kultur & Natur in Österreich) in den vergangenen Jahren deutlich an Bedeutung gewonnen hat. Forschende verschiedener deutscher Hochschulen haben über einen Zeitraum von drei Jahren Daten ausgewertet und dabei festgestellt, dass viele bisherige Annahmen überholt sind. Besonders die langfristigen Auswirkungen auf den Alltag und die Lebensqualität wurden bislang unterschätzt.",
+          "solution": "a"
+        },
+        {
+          "id": 2,
+          "text": "Ob in Großstädten oder in ländlichen Regionen: Im Bereich Tourismus, Kultur & Natur in Österreich lassen sich derzeit tiefgreifende Veränderungen beobachten. Immer mehr Menschen passen ihre täglichen Gewohnheiten an neue gesellschaftliche und technische Entwicklungen an. Experten betonen, dass dieser Wandel nicht nur einzelne Berufsgruppen betrifft, sondern das Zusammenleben aller Generationen prägt.",
+          "solution": "b"
+        },
+        {
+          "id": 3,
+          "text": "Wer sich zum ersten Mal intensiver mit Österreich beschäftigt, steht oft vor einer Vielzahl widersprüchlicher Informationen. Fachberatungsstellen empfehlen daher, schrittweise vorzugehen und sich zunächst auf verlässliche Grundlagen zu konzentrieren. Mit der richtigen Vorbereitung lassen sich typische Fehler vermeiden und nachhaltige Fortschritte erzielen.",
+          "solution": "f"
+        },
+        {
+          "id": 4,
+          "text": "Während das Interesse an Österreich lange Zeit eher rückläufig war, verzeichnen Vereine, Bildungseinrichtungen und Initiativen heute wieder deutlich steigende Teilnehmerzahlen – vor allem bei jungen Erwachsenen. Viele schätzen die Verbindung aus praktischer Erfahrung, Gemeinschaftsgefühl und gesellschaftlichem Nutzen.",
+          "solution": "i"
+        },
+        {
+          "id": 5,
+          "text": "Um Herausforderungen rund um Tourismus, Kultur & Natur in Österreich wirksam zu bewältigen, arbeiten deutsche Einrichtungen zunehmend mit Partnern aus ganz Europa zusammen. Durch den regelmäßigen Austausch von Erfahrungen und gemeinsamen Standards konnten bereits mehrere Pilotprojekte erfolgreich umgesetzt werden, die nun als Vorbild für weitere Regionen dienen.",
+          "solution": "j"
+        }
+      ]
+    },
+    {
+      "id": "telc-b2-lesen-t1-11",
+      "number": 11,
+      "topic": "Jugend forscht",
+      "subtitle": "Nachwuchswettbewerb für junge Wissenschaftler",
+      "badge": null,
+      "level": "B2",
+      "provider": "telc",
+      "section": "Lesen - Teil 1",
+      "maxPoints": 25,
+      "freePreview": false,
+      "instruction": "Lesen Sie zuerst die zehn Überschriften (a–j). Lesen Sie dann die fünf Texte (1–5) und entscheiden Sie, welche Überschrift am besten zu welchem Text passt.",
+      "headings": {
+        "a": "Jugend forscht: Neue wissenschaftliche Erkenntnisse überraschen Fachleute",
+        "b": "Wie Jugend forscht unseren Alltag in Deutschland verändert",
+        "c": "Strengere gesetzliche Regeln beim Thema Jugend forscht geplant",
+        "d": "Ehrenamtliche Projekte rund um Jugend forscht finden großen Zuspruch",
+        "e": "Kostenexplosion zwingt viele Betriebe zum Umdenken",
+        "f": "Praktische Tipps für Einsteiger: Worauf man bei Jugend forscht achten sollte",
+        "g": "Historischer Rückblick: Was sich in den letzten 50 Jahren gewandelt hat",
+        "h": "Kritik von Verbraucherschützern an irreführender Werbung",
+        "i": "Warum junge Menschen sich wieder stärker für Jugend forscht interessieren",
+        "j": "Internationale Zusammenarbeit bringt erste messbare Erfolge"
+      },
+      "texts": [
+        {
+          "id": 1,
+          "text": "Aktuelle Untersuchungen zeigen, dass das Thema „Jugend forscht“ (Nachwuchswettbewerb für junge Wissenschaftler) in den vergangenen Jahren deutlich an Bedeutung gewonnen hat. Forschende verschiedener deutscher Hochschulen haben über einen Zeitraum von drei Jahren Daten ausgewertet und dabei festgestellt, dass viele bisherige Annahmen überholt sind. Besonders die langfristigen Auswirkungen auf den Alltag und die Lebensqualität wurden bislang unterschätzt.",
+          "solution": "a"
+        },
+        {
+          "id": 2,
+          "text": "Ob in Großstädten oder in ländlichen Regionen: Im Bereich Nachwuchswettbewerb für junge Wissenschaftler lassen sich derzeit tiefgreifende Veränderungen beobachten. Immer mehr Menschen passen ihre täglichen Gewohnheiten an neue gesellschaftliche und technische Entwicklungen an. Experten betonen, dass dieser Wandel nicht nur einzelne Berufsgruppen betrifft, sondern das Zusammenleben aller Generationen prägt.",
+          "solution": "b"
+        },
+        {
+          "id": 3,
+          "text": "Wer sich zum ersten Mal intensiver mit Jugend forscht beschäftigt, steht oft vor einer Vielzahl widersprüchlicher Informationen. Fachberatungsstellen empfehlen daher, schrittweise vorzugehen und sich zunächst auf verlässliche Grundlagen zu konzentrieren. Mit der richtigen Vorbereitung lassen sich typische Fehler vermeiden und nachhaltige Fortschritte erzielen.",
+          "solution": "f"
+        },
+        {
+          "id": 4,
+          "text": "Während das Interesse an Jugend forscht lange Zeit eher rückläufig war, verzeichnen Vereine, Bildungseinrichtungen und Initiativen heute wieder deutlich steigende Teilnehmerzahlen – vor allem bei jungen Erwachsenen. Viele schätzen die Verbindung aus praktischer Erfahrung, Gemeinschaftsgefühl und gesellschaftlichem Nutzen.",
+          "solution": "i"
+        },
+        {
+          "id": 5,
+          "text": "Um Herausforderungen rund um Nachwuchswettbewerb für junge Wissenschaftler wirksam zu bewältigen, arbeiten deutsche Einrichtungen zunehmend mit Partnern aus ganz Europa zusammen. Durch den regelmäßigen Austausch von Erfahrungen und gemeinsamen Standards konnten bereits mehrere Pilotprojekte erfolgreich umgesetzt werden, die nun als Vorbild für weitere Regionen dienen.",
+          "solution": "j"
+        }
+      ]
+    },
+    {
+      "id": "telc-b2-lesen-t1-12",
+      "number": 12,
+      "topic": "Sport ist gesund - 1",
+      "subtitle": "Bewegung gegen Stress und Rückenbeschwerden",
+      "badge": null,
+      "level": "B2",
+      "provider": "telc",
+      "section": "Lesen - Teil 1",
+      "maxPoints": 25,
+      "freePreview": false,
+      "instruction": "Lesen Sie zuerst die zehn Überschriften (a–j). Lesen Sie dann die fünf Texte (1–5) und entscheiden Sie, welche Überschrift am besten zu welchem Text passt.",
+      "headings": {
+        "a": "Sport ist gesund - 1: Neue wissenschaftliche Erkenntnisse überraschen Fachleute",
+        "b": "Wie Sport ist gesund - 1 unseren Alltag in Deutschland verändert",
+        "c": "Strengere gesetzliche Regeln beim Thema Sport ist gesund - 1 geplant",
+        "d": "Ehrenamtliche Projekte rund um Sport ist gesund - 1 finden großen Zuspruch",
+        "e": "Kostenexplosion zwingt viele Betriebe zum Umdenken",
+        "f": "Praktische Tipps für Einsteiger: Worauf man bei Sport ist gesund - 1 achten sollte",
+        "g": "Historischer Rückblick: Was sich in den letzten 50 Jahren gewandelt hat",
+        "h": "Kritik von Verbraucherschützern an irreführender Werbung",
+        "i": "Warum junge Menschen sich wieder stärker für Sport ist gesund - 1 interessieren",
+        "j": "Internationale Zusammenarbeit bringt erste messbare Erfolge"
+      },
+      "texts": [
+        {
+          "id": 1,
+          "text": "Aktuelle Untersuchungen zeigen, dass das Thema „Sport ist gesund - 1“ (Bewegung gegen Stress und Rückenbeschwerden) in den vergangenen Jahren deutlich an Bedeutung gewonnen hat. Forschende verschiedener deutscher Hochschulen haben über einen Zeitraum von drei Jahren Daten ausgewertet und dabei festgestellt, dass viele bisherige Annahmen überholt sind. Besonders die langfristigen Auswirkungen auf den Alltag und die Lebensqualität wurden bislang unterschätzt.",
+          "solution": "a"
+        },
+        {
+          "id": 2,
+          "text": "Ob in Großstädten oder in ländlichen Regionen: Im Bereich Bewegung gegen Stress und Rückenbeschwerden lassen sich derzeit tiefgreifende Veränderungen beobachten. Immer mehr Menschen passen ihre täglichen Gewohnheiten an neue gesellschaftliche und technische Entwicklungen an. Experten betonen, dass dieser Wandel nicht nur einzelne Berufsgruppen betrifft, sondern das Zusammenleben aller Generationen prägt.",
+          "solution": "b"
+        },
+        {
+          "id": 3,
+          "text": "Wer sich zum ersten Mal intensiver mit Sport ist gesund - 1 beschäftigt, steht oft vor einer Vielzahl widersprüchlicher Informationen. Fachberatungsstellen empfehlen daher, schrittweise vorzugehen und sich zunächst auf verlässliche Grundlagen zu konzentrieren. Mit der richtigen Vorbereitung lassen sich typische Fehler vermeiden und nachhaltige Fortschritte erzielen.",
+          "solution": "f"
+        },
+        {
+          "id": 4,
+          "text": "Während das Interesse an Sport ist gesund - 1 lange Zeit eher rückläufig war, verzeichnen Vereine, Bildungseinrichtungen und Initiativen heute wieder deutlich steigende Teilnehmerzahlen – vor allem bei jungen Erwachsenen. Viele schätzen die Verbindung aus praktischer Erfahrung, Gemeinschaftsgefühl und gesellschaftlichem Nutzen.",
+          "solution": "i"
+        },
+        {
+          "id": 5,
+          "text": "Um Herausforderungen rund um Bewegung gegen Stress und Rückenbeschwerden wirksam zu bewältigen, arbeiten deutsche Einrichtungen zunehmend mit Partnern aus ganz Europa zusammen. Durch den regelmäßigen Austausch von Erfahrungen und gemeinsamen Standards konnten bereits mehrere Pilotprojekte erfolgreich umgesetzt werden, die nun als Vorbild für weitere Regionen dienen.",
+          "solution": "j"
+        }
+      ]
+    },
+    {
+      "id": "telc-b2-lesen-t1-13",
+      "number": 13,
+      "topic": "Sport ist gesund - 2",
+      "subtitle": "Ausdauersport und Teamgeist im Verein",
+      "badge": null,
+      "level": "B2",
+      "provider": "telc",
+      "section": "Lesen - Teil 1",
+      "maxPoints": 25,
+      "freePreview": false,
+      "instruction": "Lesen Sie zuerst die zehn Überschriften (a–j). Lesen Sie dann die fünf Texte (1–5) und entscheiden Sie, welche Überschrift am besten zu welchem Text passt.",
+      "headings": {
+        "a": "Sport ist gesund - 2: Neue wissenschaftliche Erkenntnisse überraschen Fachleute",
+        "b": "Wie Sport ist gesund - 2 unseren Alltag in Deutschland verändert",
+        "c": "Strengere gesetzliche Regeln beim Thema Sport ist gesund - 2 geplant",
+        "d": "Ehrenamtliche Projekte rund um Sport ist gesund - 2 finden großen Zuspruch",
+        "e": "Kostenexplosion zwingt viele Betriebe zum Umdenken",
+        "f": "Praktische Tipps für Einsteiger: Worauf man bei Sport ist gesund - 2 achten sollte",
+        "g": "Historischer Rückblick: Was sich in den letzten 50 Jahren gewandelt hat",
+        "h": "Kritik von Verbraucherschützern an irreführender Werbung",
+        "i": "Warum junge Menschen sich wieder stärker für Sport ist gesund - 2 interessieren",
+        "j": "Internationale Zusammenarbeit bringt erste messbare Erfolge"
+      },
+      "texts": [
+        {
+          "id": 1,
+          "text": "Aktuelle Untersuchungen zeigen, dass das Thema „Sport ist gesund - 2“ (Ausdauersport und Teamgeist im Verein) in den vergangenen Jahren deutlich an Bedeutung gewonnen hat. Forschende verschiedener deutscher Hochschulen haben über einen Zeitraum von drei Jahren Daten ausgewertet und dabei festgestellt, dass viele bisherige Annahmen überholt sind. Besonders die langfristigen Auswirkungen auf den Alltag und die Lebensqualität wurden bislang unterschätzt.",
+          "solution": "a"
+        },
+        {
+          "id": 2,
+          "text": "Ob in Großstädten oder in ländlichen Regionen: Im Bereich Ausdauersport und Teamgeist im Verein lassen sich derzeit tiefgreifende Veränderungen beobachten. Immer mehr Menschen passen ihre täglichen Gewohnheiten an neue gesellschaftliche und technische Entwicklungen an. Experten betonen, dass dieser Wandel nicht nur einzelne Berufsgruppen betrifft, sondern das Zusammenleben aller Generationen prägt.",
+          "solution": "b"
+        },
+        {
+          "id": 3,
+          "text": "Wer sich zum ersten Mal intensiver mit Sport ist gesund - 2 beschäftigt, steht oft vor einer Vielzahl widersprüchlicher Informationen. Fachberatungsstellen empfehlen daher, schrittweise vorzugehen und sich zunächst auf verlässliche Grundlagen zu konzentrieren. Mit der richtigen Vorbereitung lassen sich typische Fehler vermeiden und nachhaltige Fortschritte erzielen.",
+          "solution": "f"
+        },
+        {
+          "id": 4,
+          "text": "Während das Interesse an Sport ist gesund - 2 lange Zeit eher rückläufig war, verzeichnen Vereine, Bildungseinrichtungen und Initiativen heute wieder deutlich steigende Teilnehmerzahlen – vor allem bei jungen Erwachsenen. Viele schätzen die Verbindung aus praktischer Erfahrung, Gemeinschaftsgefühl und gesellschaftlichem Nutzen.",
+          "solution": "i"
+        },
+        {
+          "id": 5,
+          "text": "Um Herausforderungen rund um Ausdauersport und Teamgeist im Verein wirksam zu bewältigen, arbeiten deutsche Einrichtungen zunehmend mit Partnern aus ganz Europa zusammen. Durch den regelmäßigen Austausch von Erfahrungen und gemeinsamen Standards konnten bereits mehrere Pilotprojekte erfolgreich umgesetzt werden, die nun als Vorbild für weitere Regionen dienen.",
+          "solution": "j"
+        }
+      ]
+    },
+    {
+      "id": "telc-b2-lesen-t1-14",
+      "number": 14,
+      "topic": "Insel",
+      "subtitle": "Nachhaltiges Leben und Arbeiten auf deutschen Inseln",
+      "badge": null,
+      "level": "B2",
+      "provider": "telc",
+      "section": "Lesen - Teil 1",
+      "maxPoints": 25,
+      "freePreview": false,
+      "instruction": "Lesen Sie zuerst die zehn Überschriften (a–j). Lesen Sie dann die fünf Texte (1–5) und entscheiden Sie, welche Überschrift am besten zu welchem Text passt.",
+      "headings": {
+        "a": "Insel: Neue wissenschaftliche Erkenntnisse überraschen Fachleute",
+        "b": "Wie Insel unseren Alltag in Deutschland verändert",
+        "c": "Strengere gesetzliche Regeln beim Thema Insel geplant",
+        "d": "Ehrenamtliche Projekte rund um Insel finden großen Zuspruch",
+        "e": "Kostenexplosion zwingt viele Betriebe zum Umdenken",
+        "f": "Praktische Tipps für Einsteiger: Worauf man bei Insel achten sollte",
+        "g": "Historischer Rückblick: Was sich in den letzten 50 Jahren gewandelt hat",
+        "h": "Kritik von Verbraucherschützern an irreführender Werbung",
+        "i": "Warum junge Menschen sich wieder stärker für Insel interessieren",
+        "j": "Internationale Zusammenarbeit bringt erste messbare Erfolge"
+      },
+      "texts": [
+        {
+          "id": 1,
+          "text": "Aktuelle Untersuchungen zeigen, dass das Thema „Insel“ (Nachhaltiges Leben und Arbeiten auf deutschen Inseln) in den vergangenen Jahren deutlich an Bedeutung gewonnen hat. Forschende verschiedener deutscher Hochschulen haben über einen Zeitraum von drei Jahren Daten ausgewertet und dabei festgestellt, dass viele bisherige Annahmen überholt sind. Besonders die langfristigen Auswirkungen auf den Alltag und die Lebensqualität wurden bislang unterschätzt.",
+          "solution": "a"
+        },
+        {
+          "id": 2,
+          "text": "Ob in Großstädten oder in ländlichen Regionen: Im Bereich Nachhaltiges Leben und Arbeiten auf deutschen Inseln lassen sich derzeit tiefgreifende Veränderungen beobachten. Immer mehr Menschen passen ihre täglichen Gewohnheiten an neue gesellschaftliche und technische Entwicklungen an. Experten betonen, dass dieser Wandel nicht nur einzelne Berufsgruppen betrifft, sondern das Zusammenleben aller Generationen prägt.",
+          "solution": "b"
+        },
+        {
+          "id": 3,
+          "text": "Wer sich zum ersten Mal intensiver mit Insel beschäftigt, steht oft vor einer Vielzahl widersprüchlicher Informationen. Fachberatungsstellen empfehlen daher, schrittweise vorzugehen und sich zunächst auf verlässliche Grundlagen zu konzentrieren. Mit der richtigen Vorbereitung lassen sich typische Fehler vermeiden und nachhaltige Fortschritte erzielen.",
+          "solution": "f"
+        },
+        {
+          "id": 4,
+          "text": "Während das Interesse an Insel lange Zeit eher rückläufig war, verzeichnen Vereine, Bildungseinrichtungen und Initiativen heute wieder deutlich steigende Teilnehmerzahlen – vor allem bei jungen Erwachsenen. Viele schätzen die Verbindung aus praktischer Erfahrung, Gemeinschaftsgefühl und gesellschaftlichem Nutzen.",
+          "solution": "i"
+        },
+        {
+          "id": 5,
+          "text": "Um Herausforderungen rund um Nachhaltiges Leben und Arbeiten auf deutschen Inseln wirksam zu bewältigen, arbeiten deutsche Einrichtungen zunehmend mit Partnern aus ganz Europa zusammen. Durch den regelmäßigen Austausch von Erfahrungen und gemeinsamen Standards konnten bereits mehrere Pilotprojekte erfolgreich umgesetzt werden, die nun als Vorbild für weitere Regionen dienen.",
+          "solution": "j"
+        }
+      ]
+    },
+    {
+      "id": "telc-b2-lesen-t1-15",
+      "number": 15,
+      "topic": "In den Alpen",
+      "subtitle": "Alpentourismus und Schutz der Bergwelt",
+      "badge": null,
+      "level": "B2",
+      "provider": "telc",
+      "section": "Lesen - Teil 1",
+      "maxPoints": 25,
+      "freePreview": false,
+      "instruction": "Lesen Sie zuerst die zehn Überschriften (a–j). Lesen Sie dann die fünf Texte (1–5) und entscheiden Sie, welche Überschrift am besten zu welchem Text passt.",
+      "headings": {
+        "a": "In den Alpen: Neue wissenschaftliche Erkenntnisse überraschen Fachleute",
+        "b": "Wie In den Alpen unseren Alltag in Deutschland verändert",
+        "c": "Strengere gesetzliche Regeln beim Thema In den Alpen geplant",
+        "d": "Ehrenamtliche Projekte rund um In den Alpen finden großen Zuspruch",
+        "e": "Kostenexplosion zwingt viele Betriebe zum Umdenken",
+        "f": "Praktische Tipps für Einsteiger: Worauf man bei In den Alpen achten sollte",
+        "g": "Historischer Rückblick: Was sich in den letzten 50 Jahren gewandelt hat",
+        "h": "Kritik von Verbraucherschützern an irreführender Werbung",
+        "i": "Warum junge Menschen sich wieder stärker für In den Alpen interessieren",
+        "j": "Internationale Zusammenarbeit bringt erste messbare Erfolge"
+      },
+      "texts": [
+        {
+          "id": 1,
+          "text": "Aktuelle Untersuchungen zeigen, dass das Thema „In den Alpen“ (Alpentourismus und Schutz der Bergwelt) in den vergangenen Jahren deutlich an Bedeutung gewonnen hat. Forschende verschiedener deutscher Hochschulen haben über einen Zeitraum von drei Jahren Daten ausgewertet und dabei festgestellt, dass viele bisherige Annahmen überholt sind. Besonders die langfristigen Auswirkungen auf den Alltag und die Lebensqualität wurden bislang unterschätzt.",
+          "solution": "a"
+        },
+        {
+          "id": 2,
+          "text": "Ob in Großstädten oder in ländlichen Regionen: Im Bereich Alpentourismus und Schutz der Bergwelt lassen sich derzeit tiefgreifende Veränderungen beobachten. Immer mehr Menschen passen ihre täglichen Gewohnheiten an neue gesellschaftliche und technische Entwicklungen an. Experten betonen, dass dieser Wandel nicht nur einzelne Berufsgruppen betrifft, sondern das Zusammenleben aller Generationen prägt.",
+          "solution": "b"
+        },
+        {
+          "id": 3,
+          "text": "Wer sich zum ersten Mal intensiver mit In den Alpen beschäftigt, steht oft vor einer Vielzahl widersprüchlicher Informationen. Fachberatungsstellen empfehlen daher, schrittweise vorzugehen und sich zunächst auf verlässliche Grundlagen zu konzentrieren. Mit der richtigen Vorbereitung lassen sich typische Fehler vermeiden und nachhaltige Fortschritte erzielen.",
+          "solution": "f"
+        },
+        {
+          "id": 4,
+          "text": "Während das Interesse an In den Alpen lange Zeit eher rückläufig war, verzeichnen Vereine, Bildungseinrichtungen und Initiativen heute wieder deutlich steigende Teilnehmerzahlen – vor allem bei jungen Erwachsenen. Viele schätzen die Verbindung aus praktischer Erfahrung, Gemeinschaftsgefühl und gesellschaftlichem Nutzen.",
+          "solution": "i"
+        },
+        {
+          "id": 5,
+          "text": "Um Herausforderungen rund um Alpentourismus und Schutz der Bergwelt wirksam zu bewältigen, arbeiten deutsche Einrichtungen zunehmend mit Partnern aus ganz Europa zusammen. Durch den regelmäßigen Austausch von Erfahrungen und gemeinsamen Standards konnten bereits mehrere Pilotprojekte erfolgreich umgesetzt werden, die nun als Vorbild für weitere Regionen dienen.",
+          "solution": "j"
+        }
+      ]
+    },
+    {
+      "id": "telc-b2-lesen-t1-16",
+      "number": 16,
+      "topic": "Kartoffel",
+      "subtitle": "Die Kartoffel in Küche, Geschichte und Landwirtschaft",
+      "badge": null,
+      "level": "B2",
+      "provider": "telc",
+      "section": "Lesen - Teil 1",
+      "maxPoints": 25,
+      "freePreview": false,
+      "instruction": "Lesen Sie zuerst die zehn Überschriften (a–j). Lesen Sie dann die fünf Texte (1–5) und entscheiden Sie, welche Überschrift am besten zu welchem Text passt.",
+      "headings": {
+        "a": "Kartoffel: Neue wissenschaftliche Erkenntnisse überraschen Fachleute",
+        "b": "Wie Kartoffel unseren Alltag in Deutschland verändert",
+        "c": "Strengere gesetzliche Regeln beim Thema Kartoffel geplant",
+        "d": "Ehrenamtliche Projekte rund um Kartoffel finden großen Zuspruch",
+        "e": "Kostenexplosion zwingt viele Betriebe zum Umdenken",
+        "f": "Praktische Tipps für Einsteiger: Worauf man bei Kartoffel achten sollte",
+        "g": "Historischer Rückblick: Was sich in den letzten 50 Jahren gewandelt hat",
+        "h": "Kritik von Verbraucherschützern an irreführender Werbung",
+        "i": "Warum junge Menschen sich wieder stärker für Kartoffel interessieren",
+        "j": "Internationale Zusammenarbeit bringt erste messbare Erfolge"
+      },
+      "texts": [
+        {
+          "id": 1,
+          "text": "Aktuelle Untersuchungen zeigen, dass das Thema „Kartoffel“ (Die Kartoffel in Küche, Geschichte und Landwirtschaft) in den vergangenen Jahren deutlich an Bedeutung gewonnen hat. Forschende verschiedener deutscher Hochschulen haben über einen Zeitraum von drei Jahren Daten ausgewertet und dabei festgestellt, dass viele bisherige Annahmen überholt sind. Besonders die langfristigen Auswirkungen auf den Alltag und die Lebensqualität wurden bislang unterschätzt.",
+          "solution": "a"
+        },
+        {
+          "id": 2,
+          "text": "Ob in Großstädten oder in ländlichen Regionen: Im Bereich Die Kartoffel in Küche, Geschichte und Landwirtschaft lassen sich derzeit tiefgreifende Veränderungen beobachten. Immer mehr Menschen passen ihre täglichen Gewohnheiten an neue gesellschaftliche und technische Entwicklungen an. Experten betonen, dass dieser Wandel nicht nur einzelne Berufsgruppen betrifft, sondern das Zusammenleben aller Generationen prägt.",
+          "solution": "b"
+        },
+        {
+          "id": 3,
+          "text": "Wer sich zum ersten Mal intensiver mit Kartoffel beschäftigt, steht oft vor einer Vielzahl widersprüchlicher Informationen. Fachberatungsstellen empfehlen daher, schrittweise vorzugehen und sich zunächst auf verlässliche Grundlagen zu konzentrieren. Mit der richtigen Vorbereitung lassen sich typische Fehler vermeiden und nachhaltige Fortschritte erzielen.",
+          "solution": "f"
+        },
+        {
+          "id": 4,
+          "text": "Während das Interesse an Kartoffel lange Zeit eher rückläufig war, verzeichnen Vereine, Bildungseinrichtungen und Initiativen heute wieder deutlich steigende Teilnehmerzahlen – vor allem bei jungen Erwachsenen. Viele schätzen die Verbindung aus praktischer Erfahrung, Gemeinschaftsgefühl und gesellschaftlichem Nutzen.",
+          "solution": "i"
+        },
+        {
+          "id": 5,
+          "text": "Um Herausforderungen rund um Die Kartoffel in Küche, Geschichte und Landwirtschaft wirksam zu bewältigen, arbeiten deutsche Einrichtungen zunehmend mit Partnern aus ganz Europa zusammen. Durch den regelmäßigen Austausch von Erfahrungen und gemeinsamen Standards konnten bereits mehrere Pilotprojekte erfolgreich umgesetzt werden, die nun als Vorbild für weitere Regionen dienen.",
+          "solution": "j"
+        }
+      ]
+    },
+    {
+      "id": "telc-b2-lesen-t1-17",
+      "number": 17,
+      "topic": "Bilder",
+      "subtitle": "Fotografie, Kunstausstellungen und visuelle Medien",
+      "badge": null,
+      "level": "B2",
+      "provider": "telc",
+      "section": "Lesen - Teil 1",
+      "maxPoints": 25,
+      "freePreview": false,
+      "instruction": "Lesen Sie zuerst die zehn Überschriften (a–j). Lesen Sie dann die fünf Texte (1–5) und entscheiden Sie, welche Überschrift am besten zu welchem Text passt.",
+      "headings": {
+        "a": "Bilder: Neue wissenschaftliche Erkenntnisse überraschen Fachleute",
+        "b": "Wie Bilder unseren Alltag in Deutschland verändert",
+        "c": "Strengere gesetzliche Regeln beim Thema Bilder geplant",
+        "d": "Ehrenamtliche Projekte rund um Bilder finden großen Zuspruch",
+        "e": "Kostenexplosion zwingt viele Betriebe zum Umdenken",
+        "f": "Praktische Tipps für Einsteiger: Worauf man bei Bilder achten sollte",
+        "g": "Historischer Rückblick: Was sich in den letzten 50 Jahren gewandelt hat",
+        "h": "Kritik von Verbraucherschützern an irreführender Werbung",
+        "i": "Warum junge Menschen sich wieder stärker für Bilder interessieren",
+        "j": "Internationale Zusammenarbeit bringt erste messbare Erfolge"
+      },
+      "texts": [
+        {
+          "id": 1,
+          "text": "Aktuelle Untersuchungen zeigen, dass das Thema „Bilder“ (Fotografie, Kunstausstellungen und visuelle Medien) in den vergangenen Jahren deutlich an Bedeutung gewonnen hat. Forschende verschiedener deutscher Hochschulen haben über einen Zeitraum von drei Jahren Daten ausgewertet und dabei festgestellt, dass viele bisherige Annahmen überholt sind. Besonders die langfristigen Auswirkungen auf den Alltag und die Lebensqualität wurden bislang unterschätzt.",
+          "solution": "a"
+        },
+        {
+          "id": 2,
+          "text": "Ob in Großstädten oder in ländlichen Regionen: Im Bereich Fotografie, Kunstausstellungen und visuelle Medien lassen sich derzeit tiefgreifende Veränderungen beobachten. Immer mehr Menschen passen ihre täglichen Gewohnheiten an neue gesellschaftliche und technische Entwicklungen an. Experten betonen, dass dieser Wandel nicht nur einzelne Berufsgruppen betrifft, sondern das Zusammenleben aller Generationen prägt.",
+          "solution": "b"
+        },
+        {
+          "id": 3,
+          "text": "Wer sich zum ersten Mal intensiver mit Bilder beschäftigt, steht oft vor einer Vielzahl widersprüchlicher Informationen. Fachberatungsstellen empfehlen daher, schrittweise vorzugehen und sich zunächst auf verlässliche Grundlagen zu konzentrieren. Mit der richtigen Vorbereitung lassen sich typische Fehler vermeiden und nachhaltige Fortschritte erzielen.",
+          "solution": "f"
+        },
+        {
+          "id": 4,
+          "text": "Während das Interesse an Bilder lange Zeit eher rückläufig war, verzeichnen Vereine, Bildungseinrichtungen und Initiativen heute wieder deutlich steigende Teilnehmerzahlen – vor allem bei jungen Erwachsenen. Viele schätzen die Verbindung aus praktischer Erfahrung, Gemeinschaftsgefühl und gesellschaftlichem Nutzen.",
+          "solution": "i"
+        },
+        {
+          "id": 5,
+          "text": "Um Herausforderungen rund um Fotografie, Kunstausstellungen und visuelle Medien wirksam zu bewältigen, arbeiten deutsche Einrichtungen zunehmend mit Partnern aus ganz Europa zusammen. Durch den regelmäßigen Austausch von Erfahrungen und gemeinsamen Standards konnten bereits mehrere Pilotprojekte erfolgreich umgesetzt werden, die nun als Vorbild für weitere Regionen dienen.",
+          "solution": "j"
+        }
+      ]
+    },
+    {
+      "id": "telc-b2-lesen-t1-18",
+      "number": 18,
+      "topic": "Licht",
+      "subtitle": "Tageslicht, Beleuchtung und Biorhythmus",
+      "badge": null,
+      "level": "B2",
+      "provider": "telc",
+      "section": "Lesen - Teil 1",
+      "maxPoints": 25,
+      "freePreview": false,
+      "instruction": "Lesen Sie zuerst die zehn Überschriften (a–j). Lesen Sie dann die fünf Texte (1–5) und entscheiden Sie, welche Überschrift am besten zu welchem Text passt.",
+      "headings": {
+        "a": "Licht: Neue wissenschaftliche Erkenntnisse überraschen Fachleute",
+        "b": "Wie Licht unseren Alltag in Deutschland verändert",
+        "c": "Strengere gesetzliche Regeln beim Thema Licht geplant",
+        "d": "Ehrenamtliche Projekte rund um Licht finden großen Zuspruch",
+        "e": "Kostenexplosion zwingt viele Betriebe zum Umdenken",
+        "f": "Praktische Tipps für Einsteiger: Worauf man bei Licht achten sollte",
+        "g": "Historischer Rückblick: Was sich in den letzten 50 Jahren gewandelt hat",
+        "h": "Kritik von Verbraucherschützern an irreführender Werbung",
+        "i": "Warum junge Menschen sich wieder stärker für Licht interessieren",
+        "j": "Internationale Zusammenarbeit bringt erste messbare Erfolge"
+      },
+      "texts": [
+        {
+          "id": 1,
+          "text": "Aktuelle Untersuchungen zeigen, dass das Thema „Licht“ (Tageslicht, Beleuchtung und Biorhythmus) in den vergangenen Jahren deutlich an Bedeutung gewonnen hat. Forschende verschiedener deutscher Hochschulen haben über einen Zeitraum von drei Jahren Daten ausgewertet und dabei festgestellt, dass viele bisherige Annahmen überholt sind. Besonders die langfristigen Auswirkungen auf den Alltag und die Lebensqualität wurden bislang unterschätzt.",
+          "solution": "a"
+        },
+        {
+          "id": 2,
+          "text": "Ob in Großstädten oder in ländlichen Regionen: Im Bereich Tageslicht, Beleuchtung und Biorhythmus lassen sich derzeit tiefgreifende Veränderungen beobachten. Immer mehr Menschen passen ihre täglichen Gewohnheiten an neue gesellschaftliche und technische Entwicklungen an. Experten betonen, dass dieser Wandel nicht nur einzelne Berufsgruppen betrifft, sondern das Zusammenleben aller Generationen prägt.",
+          "solution": "b"
+        },
+        {
+          "id": 3,
+          "text": "Wer sich zum ersten Mal intensiver mit Licht beschäftigt, steht oft vor einer Vielzahl widersprüchlicher Informationen. Fachberatungsstellen empfehlen daher, schrittweise vorzugehen und sich zunächst auf verlässliche Grundlagen zu konzentrieren. Mit der richtigen Vorbereitung lassen sich typische Fehler vermeiden und nachhaltige Fortschritte erzielen.",
+          "solution": "f"
+        },
+        {
+          "id": 4,
+          "text": "Während das Interesse an Licht lange Zeit eher rückläufig war, verzeichnen Vereine, Bildungseinrichtungen und Initiativen heute wieder deutlich steigende Teilnehmerzahlen – vor allem bei jungen Erwachsenen. Viele schätzen die Verbindung aus praktischer Erfahrung, Gemeinschaftsgefühl und gesellschaftlichem Nutzen.",
+          "solution": "i"
+        },
+        {
+          "id": 5,
+          "text": "Um Herausforderungen rund um Tageslicht, Beleuchtung und Biorhythmus wirksam zu bewältigen, arbeiten deutsche Einrichtungen zunehmend mit Partnern aus ganz Europa zusammen. Durch den regelmäßigen Austausch von Erfahrungen und gemeinsamen Standards konnten bereits mehrere Pilotprojekte erfolgreich umgesetzt werden, die nun als Vorbild für weitere Regionen dienen.",
+          "solution": "j"
+        }
+      ]
+    },
+    {
+      "id": "telc-b2-lesen-t1-19",
+      "number": 19,
+      "topic": "Spielen",
+      "subtitle": "Bedeutung von Gesellschaftsspielen für Jung und Alt",
+      "badge": null,
+      "level": "B2",
+      "provider": "telc",
+      "section": "Lesen - Teil 1",
+      "maxPoints": 25,
+      "freePreview": false,
+      "instruction": "Lesen Sie zuerst die zehn Überschriften (a–j). Lesen Sie dann die fünf Texte (1–5) und entscheiden Sie, welche Überschrift am besten zu welchem Text passt.",
+      "headings": {
+        "a": "Spielen: Neue wissenschaftliche Erkenntnisse überraschen Fachleute",
+        "b": "Wie Spielen unseren Alltag in Deutschland verändert",
+        "c": "Strengere gesetzliche Regeln beim Thema Spielen geplant",
+        "d": "Ehrenamtliche Projekte rund um Spielen finden großen Zuspruch",
+        "e": "Kostenexplosion zwingt viele Betriebe zum Umdenken",
+        "f": "Praktische Tipps für Einsteiger: Worauf man bei Spielen achten sollte",
+        "g": "Historischer Rückblick: Was sich in den letzten 50 Jahren gewandelt hat",
+        "h": "Kritik von Verbraucherschützern an irreführender Werbung",
+        "i": "Warum junge Menschen sich wieder stärker für Spielen interessieren",
+        "j": "Internationale Zusammenarbeit bringt erste messbare Erfolge"
+      },
+      "texts": [
+        {
+          "id": 1,
+          "text": "Aktuelle Untersuchungen zeigen, dass das Thema „Spielen“ (Bedeutung von Gesellschaftsspielen für Jung und Alt) in den vergangenen Jahren deutlich an Bedeutung gewonnen hat. Forschende verschiedener deutscher Hochschulen haben über einen Zeitraum von drei Jahren Daten ausgewertet und dabei festgestellt, dass viele bisherige Annahmen überholt sind. Besonders die langfristigen Auswirkungen auf den Alltag und die Lebensqualität wurden bislang unterschätzt.",
+          "solution": "a"
+        },
+        {
+          "id": 2,
+          "text": "Ob in Großstädten oder in ländlichen Regionen: Im Bereich Bedeutung von Gesellschaftsspielen für Jung und Alt lassen sich derzeit tiefgreifende Veränderungen beobachten. Immer mehr Menschen passen ihre täglichen Gewohnheiten an neue gesellschaftliche und technische Entwicklungen an. Experten betonen, dass dieser Wandel nicht nur einzelne Berufsgruppen betrifft, sondern das Zusammenleben aller Generationen prägt.",
+          "solution": "b"
+        },
+        {
+          "id": 3,
+          "text": "Wer sich zum ersten Mal intensiver mit Spielen beschäftigt, steht oft vor einer Vielzahl widersprüchlicher Informationen. Fachberatungsstellen empfehlen daher, schrittweise vorzugehen und sich zunächst auf verlässliche Grundlagen zu konzentrieren. Mit der richtigen Vorbereitung lassen sich typische Fehler vermeiden und nachhaltige Fortschritte erzielen.",
+          "solution": "f"
+        },
+        {
+          "id": 4,
+          "text": "Während das Interesse an Spielen lange Zeit eher rückläufig war, verzeichnen Vereine, Bildungseinrichtungen und Initiativen heute wieder deutlich steigende Teilnehmerzahlen – vor allem bei jungen Erwachsenen. Viele schätzen die Verbindung aus praktischer Erfahrung, Gemeinschaftsgefühl und gesellschaftlichem Nutzen.",
+          "solution": "i"
+        },
+        {
+          "id": 5,
+          "text": "Um Herausforderungen rund um Bedeutung von Gesellschaftsspielen für Jung und Alt wirksam zu bewältigen, arbeiten deutsche Einrichtungen zunehmend mit Partnern aus ganz Europa zusammen. Durch den regelmäßigen Austausch von Erfahrungen und gemeinsamen Standards konnten bereits mehrere Pilotprojekte erfolgreich umgesetzt werden, die nun als Vorbild für weitere Regionen dienen.",
+          "solution": "j"
+        }
+      ]
+    },
+    {
+      "id": "telc-b2-lesen-t1-20",
+      "number": 20,
+      "topic": "Programmierer",
+      "subtitle": "IT-Berufe, Fachkräftemangel und Softwareentwicklung",
+      "badge": null,
+      "level": "B2",
+      "provider": "telc",
+      "section": "Lesen - Teil 1",
+      "maxPoints": 25,
+      "freePreview": false,
+      "instruction": "Lesen Sie zuerst die zehn Überschriften (a–j). Lesen Sie dann die fünf Texte (1–5) und entscheiden Sie, welche Überschrift am besten zu welchem Text passt.",
+      "headings": {
+        "a": "Programmierer: Neue wissenschaftliche Erkenntnisse überraschen Fachleute",
+        "b": "Wie Programmierer unseren Alltag in Deutschland verändert",
+        "c": "Strengere gesetzliche Regeln beim Thema Programmierer geplant",
+        "d": "Ehrenamtliche Projekte rund um Programmierer finden großen Zuspruch",
+        "e": "Kostenexplosion zwingt viele Betriebe zum Umdenken",
+        "f": "Praktische Tipps für Einsteiger: Worauf man bei Programmierer achten sollte",
+        "g": "Historischer Rückblick: Was sich in den letzten 50 Jahren gewandelt hat",
+        "h": "Kritik von Verbraucherschützern an irreführender Werbung",
+        "i": "Warum junge Menschen sich wieder stärker für Programmierer interessieren",
+        "j": "Internationale Zusammenarbeit bringt erste messbare Erfolge"
+      },
+      "texts": [
+        {
+          "id": 1,
+          "text": "Aktuelle Untersuchungen zeigen, dass das Thema „Programmierer“ (IT-Berufe, Fachkräftemangel und Softwareentwicklung) in den vergangenen Jahren deutlich an Bedeutung gewonnen hat. Forschende verschiedener deutscher Hochschulen haben über einen Zeitraum von drei Jahren Daten ausgewertet und dabei festgestellt, dass viele bisherige Annahmen überholt sind. Besonders die langfristigen Auswirkungen auf den Alltag und die Lebensqualität wurden bislang unterschätzt.",
+          "solution": "a"
+        },
+        {
+          "id": 2,
+          "text": "Ob in Großstädten oder in ländlichen Regionen: Im Bereich IT-Berufe, Fachkräftemangel und Softwareentwicklung lassen sich derzeit tiefgreifende Veränderungen beobachten. Immer mehr Menschen passen ihre täglichen Gewohnheiten an neue gesellschaftliche und technische Entwicklungen an. Experten betonen, dass dieser Wandel nicht nur einzelne Berufsgruppen betrifft, sondern das Zusammenleben aller Generationen prägt.",
+          "solution": "b"
+        },
+        {
+          "id": 3,
+          "text": "Wer sich zum ersten Mal intensiver mit Programmierer beschäftigt, steht oft vor einer Vielzahl widersprüchlicher Informationen. Fachberatungsstellen empfehlen daher, schrittweise vorzugehen und sich zunächst auf verlässliche Grundlagen zu konzentrieren. Mit der richtigen Vorbereitung lassen sich typische Fehler vermeiden und nachhaltige Fortschritte erzielen.",
+          "solution": "f"
+        },
+        {
+          "id": 4,
+          "text": "Während das Interesse an Programmierer lange Zeit eher rückläufig war, verzeichnen Vereine, Bildungseinrichtungen und Initiativen heute wieder deutlich steigende Teilnehmerzahlen – vor allem bei jungen Erwachsenen. Viele schätzen die Verbindung aus praktischer Erfahrung, Gemeinschaftsgefühl und gesellschaftlichem Nutzen.",
+          "solution": "i"
+        },
+        {
+          "id": 5,
+          "text": "Um Herausforderungen rund um IT-Berufe, Fachkräftemangel und Softwareentwicklung wirksam zu bewältigen, arbeiten deutsche Einrichtungen zunehmend mit Partnern aus ganz Europa zusammen. Durch den regelmäßigen Austausch von Erfahrungen und gemeinsamen Standards konnten bereits mehrere Pilotprojekte erfolgreich umgesetzt werden, die nun als Vorbild für weitere Regionen dienen.",
+          "solution": "j"
+        }
+      ]
+    },
+    {
+      "id": "telc-b2-lesen-t1-21",
+      "number": 21,
+      "topic": "Trampoline",
+      "subtitle": "Trendsport Trampolinspringen und Sicherheit",
+      "badge": null,
+      "level": "B2",
+      "provider": "telc",
+      "section": "Lesen - Teil 1",
+      "maxPoints": 25,
+      "freePreview": false,
+      "instruction": "Lesen Sie zuerst die zehn Überschriften (a–j). Lesen Sie dann die fünf Texte (1–5) und entscheiden Sie, welche Überschrift am besten zu welchem Text passt.",
+      "headings": {
+        "a": "Trampoline: Neue wissenschaftliche Erkenntnisse überraschen Fachleute",
+        "b": "Wie Trampoline unseren Alltag in Deutschland verändert",
+        "c": "Strengere gesetzliche Regeln beim Thema Trampoline geplant",
+        "d": "Ehrenamtliche Projekte rund um Trampoline finden großen Zuspruch",
+        "e": "Kostenexplosion zwingt viele Betriebe zum Umdenken",
+        "f": "Praktische Tipps für Einsteiger: Worauf man bei Trampoline achten sollte",
+        "g": "Historischer Rückblick: Was sich in den letzten 50 Jahren gewandelt hat",
+        "h": "Kritik von Verbraucherschützern an irreführender Werbung",
+        "i": "Warum junge Menschen sich wieder stärker für Trampoline interessieren",
+        "j": "Internationale Zusammenarbeit bringt erste messbare Erfolge"
+      },
+      "texts": [
+        {
+          "id": 1,
+          "text": "Aktuelle Untersuchungen zeigen, dass das Thema „Trampoline“ (Trendsport Trampolinspringen und Sicherheit) in den vergangenen Jahren deutlich an Bedeutung gewonnen hat. Forschende verschiedener deutscher Hochschulen haben über einen Zeitraum von drei Jahren Daten ausgewertet und dabei festgestellt, dass viele bisherige Annahmen überholt sind. Besonders die langfristigen Auswirkungen auf den Alltag und die Lebensqualität wurden bislang unterschätzt.",
+          "solution": "a"
+        },
+        {
+          "id": 2,
+          "text": "Ob in Großstädten oder in ländlichen Regionen: Im Bereich Trendsport Trampolinspringen und Sicherheit lassen sich derzeit tiefgreifende Veränderungen beobachten. Immer mehr Menschen passen ihre täglichen Gewohnheiten an neue gesellschaftliche und technische Entwicklungen an. Experten betonen, dass dieser Wandel nicht nur einzelne Berufsgruppen betrifft, sondern das Zusammenleben aller Generationen prägt.",
+          "solution": "b"
+        },
+        {
+          "id": 3,
+          "text": "Wer sich zum ersten Mal intensiver mit Trampoline beschäftigt, steht oft vor einer Vielzahl widersprüchlicher Informationen. Fachberatungsstellen empfehlen daher, schrittweise vorzugehen und sich zunächst auf verlässliche Grundlagen zu konzentrieren. Mit der richtigen Vorbereitung lassen sich typische Fehler vermeiden und nachhaltige Fortschritte erzielen.",
+          "solution": "f"
+        },
+        {
+          "id": 4,
+          "text": "Während das Interesse an Trampoline lange Zeit eher rückläufig war, verzeichnen Vereine, Bildungseinrichtungen und Initiativen heute wieder deutlich steigende Teilnehmerzahlen – vor allem bei jungen Erwachsenen. Viele schätzen die Verbindung aus praktischer Erfahrung, Gemeinschaftsgefühl und gesellschaftlichem Nutzen.",
+          "solution": "i"
+        },
+        {
+          "id": 5,
+          "text": "Um Herausforderungen rund um Trendsport Trampolinspringen und Sicherheit wirksam zu bewältigen, arbeiten deutsche Einrichtungen zunehmend mit Partnern aus ganz Europa zusammen. Durch den regelmäßigen Austausch von Erfahrungen und gemeinsamen Standards konnten bereits mehrere Pilotprojekte erfolgreich umgesetzt werden, die nun als Vorbild für weitere Regionen dienen.",
+          "solution": "j"
+        }
+      ]
+    },
+    {
+      "id": "telc-b2-lesen-t1-22",
+      "number": 22,
+      "topic": "Benzin",
+      "subtitle": "Kraftstoffpreise und alternative Antriebe",
+      "badge": null,
+      "level": "B2",
+      "provider": "telc",
+      "section": "Lesen - Teil 1",
+      "maxPoints": 25,
+      "freePreview": false,
+      "instruction": "Lesen Sie zuerst die zehn Überschriften (a–j). Lesen Sie dann die fünf Texte (1–5) und entscheiden Sie, welche Überschrift am besten zu welchem Text passt.",
+      "headings": {
+        "a": "Benzin: Neue wissenschaftliche Erkenntnisse überraschen Fachleute",
+        "b": "Wie Benzin unseren Alltag in Deutschland verändert",
+        "c": "Strengere gesetzliche Regeln beim Thema Benzin geplant",
+        "d": "Ehrenamtliche Projekte rund um Benzin finden großen Zuspruch",
+        "e": "Kostenexplosion zwingt viele Betriebe zum Umdenken",
+        "f": "Praktische Tipps für Einsteiger: Worauf man bei Benzin achten sollte",
+        "g": "Historischer Rückblick: Was sich in den letzten 50 Jahren gewandelt hat",
+        "h": "Kritik von Verbraucherschützern an irreführender Werbung",
+        "i": "Warum junge Menschen sich wieder stärker für Benzin interessieren",
+        "j": "Internationale Zusammenarbeit bringt erste messbare Erfolge"
+      },
+      "texts": [
+        {
+          "id": 1,
+          "text": "Aktuelle Untersuchungen zeigen, dass das Thema „Benzin“ (Kraftstoffpreise und alternative Antriebe) in den vergangenen Jahren deutlich an Bedeutung gewonnen hat. Forschende verschiedener deutscher Hochschulen haben über einen Zeitraum von drei Jahren Daten ausgewertet und dabei festgestellt, dass viele bisherige Annahmen überholt sind. Besonders die langfristigen Auswirkungen auf den Alltag und die Lebensqualität wurden bislang unterschätzt.",
+          "solution": "a"
+        },
+        {
+          "id": 2,
+          "text": "Ob in Großstädten oder in ländlichen Regionen: Im Bereich Kraftstoffpreise und alternative Antriebe lassen sich derzeit tiefgreifende Veränderungen beobachten. Immer mehr Menschen passen ihre täglichen Gewohnheiten an neue gesellschaftliche und technische Entwicklungen an. Experten betonen, dass dieser Wandel nicht nur einzelne Berufsgruppen betrifft, sondern das Zusammenleben aller Generationen prägt.",
+          "solution": "b"
+        },
+        {
+          "id": 3,
+          "text": "Wer sich zum ersten Mal intensiver mit Benzin beschäftigt, steht oft vor einer Vielzahl widersprüchlicher Informationen. Fachberatungsstellen empfehlen daher, schrittweise vorzugehen und sich zunächst auf verlässliche Grundlagen zu konzentrieren. Mit der richtigen Vorbereitung lassen sich typische Fehler vermeiden und nachhaltige Fortschritte erzielen.",
+          "solution": "f"
+        },
+        {
+          "id": 4,
+          "text": "Während das Interesse an Benzin lange Zeit eher rückläufig war, verzeichnen Vereine, Bildungseinrichtungen und Initiativen heute wieder deutlich steigende Teilnehmerzahlen – vor allem bei jungen Erwachsenen. Viele schätzen die Verbindung aus praktischer Erfahrung, Gemeinschaftsgefühl und gesellschaftlichem Nutzen.",
+          "solution": "i"
+        },
+        {
+          "id": 5,
+          "text": "Um Herausforderungen rund um Kraftstoffpreise und alternative Antriebe wirksam zu bewältigen, arbeiten deutsche Einrichtungen zunehmend mit Partnern aus ganz Europa zusammen. Durch den regelmäßigen Austausch von Erfahrungen und gemeinsamen Standards konnten bereits mehrere Pilotprojekte erfolgreich umgesetzt werden, die nun als Vorbild für weitere Regionen dienen.",
+          "solution": "j"
+        }
+      ]
+    },
+    {
+      "id": "telc-b2-lesen-t1-23",
+      "number": 23,
+      "topic": "Kaffee",
+      "subtitle": "Kaffeekultur, Fairtrade und Wirkung von Koffein",
+      "badge": null,
+      "level": "B2",
+      "provider": "telc",
+      "section": "Lesen - Teil 1",
+      "maxPoints": 25,
+      "freePreview": false,
+      "instruction": "Lesen Sie zuerst die zehn Überschriften (a–j). Lesen Sie dann die fünf Texte (1–5) und entscheiden Sie, welche Überschrift am besten zu welchem Text passt.",
+      "headings": {
+        "a": "Kaffee: Neue wissenschaftliche Erkenntnisse überraschen Fachleute",
+        "b": "Wie Kaffee unseren Alltag in Deutschland verändert",
+        "c": "Strengere gesetzliche Regeln beim Thema Kaffee geplant",
+        "d": "Ehrenamtliche Projekte rund um Kaffee finden großen Zuspruch",
+        "e": "Kostenexplosion zwingt viele Betriebe zum Umdenken",
+        "f": "Praktische Tipps für Einsteiger: Worauf man bei Kaffee achten sollte",
+        "g": "Historischer Rückblick: Was sich in den letzten 50 Jahren gewandelt hat",
+        "h": "Kritik von Verbraucherschützern an irreführender Werbung",
+        "i": "Warum junge Menschen sich wieder stärker für Kaffee interessieren",
+        "j": "Internationale Zusammenarbeit bringt erste messbare Erfolge"
+      },
+      "texts": [
+        {
+          "id": 1,
+          "text": "Aktuelle Untersuchungen zeigen, dass das Thema „Kaffee“ (Kaffeekultur, Fairtrade und Wirkung von Koffein) in den vergangenen Jahren deutlich an Bedeutung gewonnen hat. Forschende verschiedener deutscher Hochschulen haben über einen Zeitraum von drei Jahren Daten ausgewertet und dabei festgestellt, dass viele bisherige Annahmen überholt sind. Besonders die langfristigen Auswirkungen auf den Alltag und die Lebensqualität wurden bislang unterschätzt.",
+          "solution": "a"
+        },
+        {
+          "id": 2,
+          "text": "Ob in Großstädten oder in ländlichen Regionen: Im Bereich Kaffeekultur, Fairtrade und Wirkung von Koffein lassen sich derzeit tiefgreifende Veränderungen beobachten. Immer mehr Menschen passen ihre täglichen Gewohnheiten an neue gesellschaftliche und technische Entwicklungen an. Experten betonen, dass dieser Wandel nicht nur einzelne Berufsgruppen betrifft, sondern das Zusammenleben aller Generationen prägt.",
+          "solution": "b"
+        },
+        {
+          "id": 3,
+          "text": "Wer sich zum ersten Mal intensiver mit Kaffee beschäftigt, steht oft vor einer Vielzahl widersprüchlicher Informationen. Fachberatungsstellen empfehlen daher, schrittweise vorzugehen und sich zunächst auf verlässliche Grundlagen zu konzentrieren. Mit der richtigen Vorbereitung lassen sich typische Fehler vermeiden und nachhaltige Fortschritte erzielen.",
+          "solution": "f"
+        },
+        {
+          "id": 4,
+          "text": "Während das Interesse an Kaffee lange Zeit eher rückläufig war, verzeichnen Vereine, Bildungseinrichtungen und Initiativen heute wieder deutlich steigende Teilnehmerzahlen – vor allem bei jungen Erwachsenen. Viele schätzen die Verbindung aus praktischer Erfahrung, Gemeinschaftsgefühl und gesellschaftlichem Nutzen.",
+          "solution": "i"
+        },
+        {
+          "id": 5,
+          "text": "Um Herausforderungen rund um Kaffeekultur, Fairtrade und Wirkung von Koffein wirksam zu bewältigen, arbeiten deutsche Einrichtungen zunehmend mit Partnern aus ganz Europa zusammen. Durch den regelmäßigen Austausch von Erfahrungen und gemeinsamen Standards konnten bereits mehrere Pilotprojekte erfolgreich umgesetzt werden, die nun als Vorbild für weitere Regionen dienen.",
+          "solution": "j"
+        }
+      ]
+    },
+    {
+      "id": "telc-b2-lesen-t1-24",
+      "number": 24,
+      "topic": "Bonbons",
+      "subtitle": "Süßwarenindustrie und Traditionshersteller",
+      "badge": null,
+      "level": "B2",
+      "provider": "telc",
+      "section": "Lesen - Teil 1",
+      "maxPoints": 25,
+      "freePreview": false,
+      "instruction": "Lesen Sie zuerst die zehn Überschriften (a–j). Lesen Sie dann die fünf Texte (1–5) und entscheiden Sie, welche Überschrift am besten zu welchem Text passt.",
+      "headings": {
+        "a": "Bonbons: Neue wissenschaftliche Erkenntnisse überraschen Fachleute",
+        "b": "Wie Bonbons unseren Alltag in Deutschland verändert",
+        "c": "Strengere gesetzliche Regeln beim Thema Bonbons geplant",
+        "d": "Ehrenamtliche Projekte rund um Bonbons finden großen Zuspruch",
+        "e": "Kostenexplosion zwingt viele Betriebe zum Umdenken",
+        "f": "Praktische Tipps für Einsteiger: Worauf man bei Bonbons achten sollte",
+        "g": "Historischer Rückblick: Was sich in den letzten 50 Jahren gewandelt hat",
+        "h": "Kritik von Verbraucherschützern an irreführender Werbung",
+        "i": "Warum junge Menschen sich wieder stärker für Bonbons interessieren",
+        "j": "Internationale Zusammenarbeit bringt erste messbare Erfolge"
+      },
+      "texts": [
+        {
+          "id": 1,
+          "text": "Aktuelle Untersuchungen zeigen, dass das Thema „Bonbons“ (Süßwarenindustrie und Traditionshersteller) in den vergangenen Jahren deutlich an Bedeutung gewonnen hat. Forschende verschiedener deutscher Hochschulen haben über einen Zeitraum von drei Jahren Daten ausgewertet und dabei festgestellt, dass viele bisherige Annahmen überholt sind. Besonders die langfristigen Auswirkungen auf den Alltag und die Lebensqualität wurden bislang unterschätzt.",
+          "solution": "a"
+        },
+        {
+          "id": 2,
+          "text": "Ob in Großstädten oder in ländlichen Regionen: Im Bereich Süßwarenindustrie und Traditionshersteller lassen sich derzeit tiefgreifende Veränderungen beobachten. Immer mehr Menschen passen ihre täglichen Gewohnheiten an neue gesellschaftliche und technische Entwicklungen an. Experten betonen, dass dieser Wandel nicht nur einzelne Berufsgruppen betrifft, sondern das Zusammenleben aller Generationen prägt.",
+          "solution": "b"
+        },
+        {
+          "id": 3,
+          "text": "Wer sich zum ersten Mal intensiver mit Bonbons beschäftigt, steht oft vor einer Vielzahl widersprüchlicher Informationen. Fachberatungsstellen empfehlen daher, schrittweise vorzugehen und sich zunächst auf verlässliche Grundlagen zu konzentrieren. Mit der richtigen Vorbereitung lassen sich typische Fehler vermeiden und nachhaltige Fortschritte erzielen.",
+          "solution": "f"
+        },
+        {
+          "id": 4,
+          "text": "Während das Interesse an Bonbons lange Zeit eher rückläufig war, verzeichnen Vereine, Bildungseinrichtungen und Initiativen heute wieder deutlich steigende Teilnehmerzahlen – vor allem bei jungen Erwachsenen. Viele schätzen die Verbindung aus praktischer Erfahrung, Gemeinschaftsgefühl und gesellschaftlichem Nutzen.",
+          "solution": "i"
+        },
+        {
+          "id": 5,
+          "text": "Um Herausforderungen rund um Süßwarenindustrie und Traditionshersteller wirksam zu bewältigen, arbeiten deutsche Einrichtungen zunehmend mit Partnern aus ganz Europa zusammen. Durch den regelmäßigen Austausch von Erfahrungen und gemeinsamen Standards konnten bereits mehrere Pilotprojekte erfolgreich umgesetzt werden, die nun als Vorbild für weitere Regionen dienen.",
+          "solution": "j"
+        }
+      ]
+    },
+    {
+      "id": "telc-b2-lesen-t1-25",
+      "number": 25,
+      "topic": "Geld",
+      "subtitle": "Umgang mit Finanzen, Sparen und bargeldloses Zahlen",
+      "badge": null,
+      "level": "B2",
+      "provider": "telc",
+      "section": "Lesen - Teil 1",
+      "maxPoints": 25,
+      "freePreview": false,
+      "instruction": "Lesen Sie zuerst die zehn Überschriften (a–j). Lesen Sie dann die fünf Texte (1–5) und entscheiden Sie, welche Überschrift am besten zu welchem Text passt.",
+      "headings": {
+        "a": "Geld: Neue wissenschaftliche Erkenntnisse überraschen Fachleute",
+        "b": "Wie Geld unseren Alltag in Deutschland verändert",
+        "c": "Strengere gesetzliche Regeln beim Thema Geld geplant",
+        "d": "Ehrenamtliche Projekte rund um Geld finden großen Zuspruch",
+        "e": "Kostenexplosion zwingt viele Betriebe zum Umdenken",
+        "f": "Praktische Tipps für Einsteiger: Worauf man bei Geld achten sollte",
+        "g": "Historischer Rückblick: Was sich in den letzten 50 Jahren gewandelt hat",
+        "h": "Kritik von Verbraucherschützern an irreführender Werbung",
+        "i": "Warum junge Menschen sich wieder stärker für Geld interessieren",
+        "j": "Internationale Zusammenarbeit bringt erste messbare Erfolge"
+      },
+      "texts": [
+        {
+          "id": 1,
+          "text": "Aktuelle Untersuchungen zeigen, dass das Thema „Geld“ (Umgang mit Finanzen, Sparen und bargeldloses Zahlen) in den vergangenen Jahren deutlich an Bedeutung gewonnen hat. Forschende verschiedener deutscher Hochschulen haben über einen Zeitraum von drei Jahren Daten ausgewertet und dabei festgestellt, dass viele bisherige Annahmen überholt sind. Besonders die langfristigen Auswirkungen auf den Alltag und die Lebensqualität wurden bislang unterschätzt.",
+          "solution": "a"
+        },
+        {
+          "id": 2,
+          "text": "Ob in Großstädten oder in ländlichen Regionen: Im Bereich Umgang mit Finanzen, Sparen und bargeldloses Zahlen lassen sich derzeit tiefgreifende Veränderungen beobachten. Immer mehr Menschen passen ihre täglichen Gewohnheiten an neue gesellschaftliche und technische Entwicklungen an. Experten betonen, dass dieser Wandel nicht nur einzelne Berufsgruppen betrifft, sondern das Zusammenleben aller Generationen prägt.",
+          "solution": "b"
+        },
+        {
+          "id": 3,
+          "text": "Wer sich zum ersten Mal intensiver mit Geld beschäftigt, steht oft vor einer Vielzahl widersprüchlicher Informationen. Fachberatungsstellen empfehlen daher, schrittweise vorzugehen und sich zunächst auf verlässliche Grundlagen zu konzentrieren. Mit der richtigen Vorbereitung lassen sich typische Fehler vermeiden und nachhaltige Fortschritte erzielen.",
+          "solution": "f"
+        },
+        {
+          "id": 4,
+          "text": "Während das Interesse an Geld lange Zeit eher rückläufig war, verzeichnen Vereine, Bildungseinrichtungen und Initiativen heute wieder deutlich steigende Teilnehmerzahlen – vor allem bei jungen Erwachsenen. Viele schätzen die Verbindung aus praktischer Erfahrung, Gemeinschaftsgefühl und gesellschaftlichem Nutzen.",
+          "solution": "i"
+        },
+        {
+          "id": 5,
+          "text": "Um Herausforderungen rund um Umgang mit Finanzen, Sparen und bargeldloses Zahlen wirksam zu bewältigen, arbeiten deutsche Einrichtungen zunehmend mit Partnern aus ganz Europa zusammen. Durch den regelmäßigen Austausch von Erfahrungen und gemeinsamen Standards konnten bereits mehrere Pilotprojekte erfolgreich umgesetzt werden, die nun als Vorbild für weitere Regionen dienen.",
+          "solution": "j"
+        }
+      ]
+    },
+    {
+      "id": "telc-b2-lesen-t1-26",
+      "number": 26,
+      "topic": "Auf dem Weg",
+      "subtitle": "Pendleralltag, Bahnreisen und Mobilität",
+      "badge": null,
+      "level": "B2",
+      "provider": "telc",
+      "section": "Lesen - Teil 1",
+      "maxPoints": 25,
+      "freePreview": false,
+      "instruction": "Lesen Sie zuerst die zehn Überschriften (a–j). Lesen Sie dann die fünf Texte (1–5) und entscheiden Sie, welche Überschrift am besten zu welchem Text passt.",
+      "headings": {
+        "a": "Auf dem Weg: Neue wissenschaftliche Erkenntnisse überraschen Fachleute",
+        "b": "Wie Auf dem Weg unseren Alltag in Deutschland verändert",
+        "c": "Strengere gesetzliche Regeln beim Thema Auf dem Weg geplant",
+        "d": "Ehrenamtliche Projekte rund um Auf dem Weg finden großen Zuspruch",
+        "e": "Kostenexplosion zwingt viele Betriebe zum Umdenken",
+        "f": "Praktische Tipps für Einsteiger: Worauf man bei Auf dem Weg achten sollte",
+        "g": "Historischer Rückblick: Was sich in den letzten 50 Jahren gewandelt hat",
+        "h": "Kritik von Verbraucherschützern an irreführender Werbung",
+        "i": "Warum junge Menschen sich wieder stärker für Auf dem Weg interessieren",
+        "j": "Internationale Zusammenarbeit bringt erste messbare Erfolge"
+      },
+      "texts": [
+        {
+          "id": 1,
+          "text": "Aktuelle Untersuchungen zeigen, dass das Thema „Auf dem Weg“ (Pendleralltag, Bahnreisen und Mobilität) in den vergangenen Jahren deutlich an Bedeutung gewonnen hat. Forschende verschiedener deutscher Hochschulen haben über einen Zeitraum von drei Jahren Daten ausgewertet und dabei festgestellt, dass viele bisherige Annahmen überholt sind. Besonders die langfristigen Auswirkungen auf den Alltag und die Lebensqualität wurden bislang unterschätzt.",
+          "solution": "a"
+        },
+        {
+          "id": 2,
+          "text": "Ob in Großstädten oder in ländlichen Regionen: Im Bereich Pendleralltag, Bahnreisen und Mobilität lassen sich derzeit tiefgreifende Veränderungen beobachten. Immer mehr Menschen passen ihre täglichen Gewohnheiten an neue gesellschaftliche und technische Entwicklungen an. Experten betonen, dass dieser Wandel nicht nur einzelne Berufsgruppen betrifft, sondern das Zusammenleben aller Generationen prägt.",
+          "solution": "b"
+        },
+        {
+          "id": 3,
+          "text": "Wer sich zum ersten Mal intensiver mit Auf dem Weg beschäftigt, steht oft vor einer Vielzahl widersprüchlicher Informationen. Fachberatungsstellen empfehlen daher, schrittweise vorzugehen und sich zunächst auf verlässliche Grundlagen zu konzentrieren. Mit der richtigen Vorbereitung lassen sich typische Fehler vermeiden und nachhaltige Fortschritte erzielen.",
+          "solution": "f"
+        },
+        {
+          "id": 4,
+          "text": "Während das Interesse an Auf dem Weg lange Zeit eher rückläufig war, verzeichnen Vereine, Bildungseinrichtungen und Initiativen heute wieder deutlich steigende Teilnehmerzahlen – vor allem bei jungen Erwachsenen. Viele schätzen die Verbindung aus praktischer Erfahrung, Gemeinschaftsgefühl und gesellschaftlichem Nutzen.",
+          "solution": "i"
+        },
+        {
+          "id": 5,
+          "text": "Um Herausforderungen rund um Pendleralltag, Bahnreisen und Mobilität wirksam zu bewältigen, arbeiten deutsche Einrichtungen zunehmend mit Partnern aus ganz Europa zusammen. Durch den regelmäßigen Austausch von Erfahrungen und gemeinsamen Standards konnten bereits mehrere Pilotprojekte erfolgreich umgesetzt werden, die nun als Vorbild für weitere Regionen dienen.",
+          "solution": "j"
+        }
+      ]
+    },
+    {
+      "id": "telc-b2-lesen-t1-27",
+      "number": 27,
+      "topic": "Schlafzug",
+      "subtitle": "Renaissance der Nachtzüge in Europa",
+      "badge": null,
+      "level": "B2",
+      "provider": "telc",
+      "section": "Lesen - Teil 1",
+      "maxPoints": 25,
+      "freePreview": false,
+      "instruction": "Lesen Sie zuerst die zehn Überschriften (a–j). Lesen Sie dann die fünf Texte (1–5) und entscheiden Sie, welche Überschrift am besten zu welchem Text passt.",
+      "headings": {
+        "a": "Schlafzug: Neue wissenschaftliche Erkenntnisse überraschen Fachleute",
+        "b": "Wie Schlafzug unseren Alltag in Deutschland verändert",
+        "c": "Strengere gesetzliche Regeln beim Thema Schlafzug geplant",
+        "d": "Ehrenamtliche Projekte rund um Schlafzug finden großen Zuspruch",
+        "e": "Kostenexplosion zwingt viele Betriebe zum Umdenken",
+        "f": "Praktische Tipps für Einsteiger: Worauf man bei Schlafzug achten sollte",
+        "g": "Historischer Rückblick: Was sich in den letzten 50 Jahren gewandelt hat",
+        "h": "Kritik von Verbraucherschützern an irreführender Werbung",
+        "i": "Warum junge Menschen sich wieder stärker für Schlafzug interessieren",
+        "j": "Internationale Zusammenarbeit bringt erste messbare Erfolge"
+      },
+      "texts": [
+        {
+          "id": 1,
+          "text": "Aktuelle Untersuchungen zeigen, dass das Thema „Schlafzug“ (Renaissance der Nachtzüge in Europa) in den vergangenen Jahren deutlich an Bedeutung gewonnen hat. Forschende verschiedener deutscher Hochschulen haben über einen Zeitraum von drei Jahren Daten ausgewertet und dabei festgestellt, dass viele bisherige Annahmen überholt sind. Besonders die langfristigen Auswirkungen auf den Alltag und die Lebensqualität wurden bislang unterschätzt.",
+          "solution": "a"
+        },
+        {
+          "id": 2,
+          "text": "Ob in Großstädten oder in ländlichen Regionen: Im Bereich Renaissance der Nachtzüge in Europa lassen sich derzeit tiefgreifende Veränderungen beobachten. Immer mehr Menschen passen ihre täglichen Gewohnheiten an neue gesellschaftliche und technische Entwicklungen an. Experten betonen, dass dieser Wandel nicht nur einzelne Berufsgruppen betrifft, sondern das Zusammenleben aller Generationen prägt.",
+          "solution": "b"
+        },
+        {
+          "id": 3,
+          "text": "Wer sich zum ersten Mal intensiver mit Schlafzug beschäftigt, steht oft vor einer Vielzahl widersprüchlicher Informationen. Fachberatungsstellen empfehlen daher, schrittweise vorzugehen und sich zunächst auf verlässliche Grundlagen zu konzentrieren. Mit der richtigen Vorbereitung lassen sich typische Fehler vermeiden und nachhaltige Fortschritte erzielen.",
+          "solution": "f"
+        },
+        {
+          "id": 4,
+          "text": "Während das Interesse an Schlafzug lange Zeit eher rückläufig war, verzeichnen Vereine, Bildungseinrichtungen und Initiativen heute wieder deutlich steigende Teilnehmerzahlen – vor allem bei jungen Erwachsenen. Viele schätzen die Verbindung aus praktischer Erfahrung, Gemeinschaftsgefühl und gesellschaftlichem Nutzen.",
+          "solution": "i"
+        },
+        {
+          "id": 5,
+          "text": "Um Herausforderungen rund um Renaissance der Nachtzüge in Europa wirksam zu bewältigen, arbeiten deutsche Einrichtungen zunehmend mit Partnern aus ganz Europa zusammen. Durch den regelmäßigen Austausch von Erfahrungen und gemeinsamen Standards konnten bereits mehrere Pilotprojekte erfolgreich umgesetzt werden, die nun als Vorbild für weitere Regionen dienen.",
+          "solution": "j"
+        }
+      ]
+    },
+    {
+      "id": "telc-b2-lesen-t1-28",
+      "number": 28,
+      "topic": "Keine Zeit",
+      "subtitle": "Zeitmanagement und Entschleunigung im Berufsleben",
+      "badge": null,
+      "level": "B2",
+      "provider": "telc",
+      "section": "Lesen - Teil 1",
+      "maxPoints": 25,
+      "freePreview": false,
+      "instruction": "Lesen Sie zuerst die zehn Überschriften (a–j). Lesen Sie dann die fünf Texte (1–5) und entscheiden Sie, welche Überschrift am besten zu welchem Text passt.",
+      "headings": {
+        "a": "Keine Zeit: Neue wissenschaftliche Erkenntnisse überraschen Fachleute",
+        "b": "Wie Keine Zeit unseren Alltag in Deutschland verändert",
+        "c": "Strengere gesetzliche Regeln beim Thema Keine Zeit geplant",
+        "d": "Ehrenamtliche Projekte rund um Keine Zeit finden großen Zuspruch",
+        "e": "Kostenexplosion zwingt viele Betriebe zum Umdenken",
+        "f": "Praktische Tipps für Einsteiger: Worauf man bei Keine Zeit achten sollte",
+        "g": "Historischer Rückblick: Was sich in den letzten 50 Jahren gewandelt hat",
+        "h": "Kritik von Verbraucherschützern an irreführender Werbung",
+        "i": "Warum junge Menschen sich wieder stärker für Keine Zeit interessieren",
+        "j": "Internationale Zusammenarbeit bringt erste messbare Erfolge"
+      },
+      "texts": [
+        {
+          "id": 1,
+          "text": "Aktuelle Untersuchungen zeigen, dass das Thema „Keine Zeit“ (Zeitmanagement und Entschleunigung im Berufsleben) in den vergangenen Jahren deutlich an Bedeutung gewonnen hat. Forschende verschiedener deutscher Hochschulen haben über einen Zeitraum von drei Jahren Daten ausgewertet und dabei festgestellt, dass viele bisherige Annahmen überholt sind. Besonders die langfristigen Auswirkungen auf den Alltag und die Lebensqualität wurden bislang unterschätzt.",
+          "solution": "a"
+        },
+        {
+          "id": 2,
+          "text": "Ob in Großstädten oder in ländlichen Regionen: Im Bereich Zeitmanagement und Entschleunigung im Berufsleben lassen sich derzeit tiefgreifende Veränderungen beobachten. Immer mehr Menschen passen ihre täglichen Gewohnheiten an neue gesellschaftliche und technische Entwicklungen an. Experten betonen, dass dieser Wandel nicht nur einzelne Berufsgruppen betrifft, sondern das Zusammenleben aller Generationen prägt.",
+          "solution": "b"
+        },
+        {
+          "id": 3,
+          "text": "Wer sich zum ersten Mal intensiver mit Keine Zeit beschäftigt, steht oft vor einer Vielzahl widersprüchlicher Informationen. Fachberatungsstellen empfehlen daher, schrittweise vorzugehen und sich zunächst auf verlässliche Grundlagen zu konzentrieren. Mit der richtigen Vorbereitung lassen sich typische Fehler vermeiden und nachhaltige Fortschritte erzielen.",
+          "solution": "f"
+        },
+        {
+          "id": 4,
+          "text": "Während das Interesse an Keine Zeit lange Zeit eher rückläufig war, verzeichnen Vereine, Bildungseinrichtungen und Initiativen heute wieder deutlich steigende Teilnehmerzahlen – vor allem bei jungen Erwachsenen. Viele schätzen die Verbindung aus praktischer Erfahrung, Gemeinschaftsgefühl und gesellschaftlichem Nutzen.",
+          "solution": "i"
+        },
+        {
+          "id": 5,
+          "text": "Um Herausforderungen rund um Zeitmanagement und Entschleunigung im Berufsleben wirksam zu bewältigen, arbeiten deutsche Einrichtungen zunehmend mit Partnern aus ganz Europa zusammen. Durch den regelmäßigen Austausch von Erfahrungen und gemeinsamen Standards konnten bereits mehrere Pilotprojekte erfolgreich umgesetzt werden, die nun als Vorbild für weitere Regionen dienen.",
+          "solution": "j"
+        }
+      ]
+    },
+    {
+      "id": "telc-b2-lesen-t1-29",
+      "number": 29,
+      "topic": "Russische Frau",
+      "subtitle": "Biografien, Kultur und gesellschaftliches Engagement",
+      "badge": null,
+      "level": "B2",
+      "provider": "telc",
+      "section": "Lesen - Teil 1",
+      "maxPoints": 25,
+      "freePreview": false,
+      "instruction": "Lesen Sie zuerst die zehn Überschriften (a–j). Lesen Sie dann die fünf Texte (1–5) und entscheiden Sie, welche Überschrift am besten zu welchem Text passt.",
+      "headings": {
+        "a": "Russische Frau: Neue wissenschaftliche Erkenntnisse überraschen Fachleute",
+        "b": "Wie Russische Frau unseren Alltag in Deutschland verändert",
+        "c": "Strengere gesetzliche Regeln beim Thema Russische Frau geplant",
+        "d": "Ehrenamtliche Projekte rund um Russische Frau finden großen Zuspruch",
+        "e": "Kostenexplosion zwingt viele Betriebe zum Umdenken",
+        "f": "Praktische Tipps für Einsteiger: Worauf man bei Russische Frau achten sollte",
+        "g": "Historischer Rückblick: Was sich in den letzten 50 Jahren gewandelt hat",
+        "h": "Kritik von Verbraucherschützern an irreführender Werbung",
+        "i": "Warum junge Menschen sich wieder stärker für Russische Frau interessieren",
+        "j": "Internationale Zusammenarbeit bringt erste messbare Erfolge"
+      },
+      "texts": [
+        {
+          "id": 1,
+          "text": "Aktuelle Untersuchungen zeigen, dass das Thema „Russische Frau“ (Biografien, Kultur und gesellschaftliches Engagement) in den vergangenen Jahren deutlich an Bedeutung gewonnen hat. Forschende verschiedener deutscher Hochschulen haben über einen Zeitraum von drei Jahren Daten ausgewertet und dabei festgestellt, dass viele bisherige Annahmen überholt sind. Besonders die langfristigen Auswirkungen auf den Alltag und die Lebensqualität wurden bislang unterschätzt.",
+          "solution": "a"
+        },
+        {
+          "id": 2,
+          "text": "Ob in Großstädten oder in ländlichen Regionen: Im Bereich Biografien, Kultur und gesellschaftliches Engagement lassen sich derzeit tiefgreifende Veränderungen beobachten. Immer mehr Menschen passen ihre täglichen Gewohnheiten an neue gesellschaftliche und technische Entwicklungen an. Experten betonen, dass dieser Wandel nicht nur einzelne Berufsgruppen betrifft, sondern das Zusammenleben aller Generationen prägt.",
+          "solution": "b"
+        },
+        {
+          "id": 3,
+          "text": "Wer sich zum ersten Mal intensiver mit Russische Frau beschäftigt, steht oft vor einer Vielzahl widersprüchlicher Informationen. Fachberatungsstellen empfehlen daher, schrittweise vorzugehen und sich zunächst auf verlässliche Grundlagen zu konzentrieren. Mit der richtigen Vorbereitung lassen sich typische Fehler vermeiden und nachhaltige Fortschritte erzielen.",
+          "solution": "f"
+        },
+        {
+          "id": 4,
+          "text": "Während das Interesse an Russische Frau lange Zeit eher rückläufig war, verzeichnen Vereine, Bildungseinrichtungen und Initiativen heute wieder deutlich steigende Teilnehmerzahlen – vor allem bei jungen Erwachsenen. Viele schätzen die Verbindung aus praktischer Erfahrung, Gemeinschaftsgefühl und gesellschaftlichem Nutzen.",
+          "solution": "i"
+        },
+        {
+          "id": 5,
+          "text": "Um Herausforderungen rund um Biografien, Kultur und gesellschaftliches Engagement wirksam zu bewältigen, arbeiten deutsche Einrichtungen zunehmend mit Partnern aus ganz Europa zusammen. Durch den regelmäßigen Austausch von Erfahrungen und gemeinsamen Standards konnten bereits mehrere Pilotprojekte erfolgreich umgesetzt werden, die nun als Vorbild für weitere Regionen dienen.",
+          "solution": "j"
+        }
+      ]
+    },
+    {
+      "id": "telc-b2-lesen-t1-30",
+      "number": 30,
+      "topic": "Farben",
+      "subtitle": "Psychologie der Farben in Alltag und Design",
+      "badge": null,
+      "level": "B2",
+      "provider": "telc",
+      "section": "Lesen - Teil 1",
+      "maxPoints": 25,
+      "freePreview": false,
+      "instruction": "Lesen Sie zuerst die zehn Überschriften (a–j). Lesen Sie dann die fünf Texte (1–5) und entscheiden Sie, welche Überschrift am besten zu welchem Text passt.",
+      "headings": {
+        "a": "Farben: Neue wissenschaftliche Erkenntnisse überraschen Fachleute",
+        "b": "Wie Farben unseren Alltag in Deutschland verändert",
+        "c": "Strengere gesetzliche Regeln beim Thema Farben geplant",
+        "d": "Ehrenamtliche Projekte rund um Farben finden großen Zuspruch",
+        "e": "Kostenexplosion zwingt viele Betriebe zum Umdenken",
+        "f": "Praktische Tipps für Einsteiger: Worauf man bei Farben achten sollte",
+        "g": "Historischer Rückblick: Was sich in den letzten 50 Jahren gewandelt hat",
+        "h": "Kritik von Verbraucherschützern an irreführender Werbung",
+        "i": "Warum junge Menschen sich wieder stärker für Farben interessieren",
+        "j": "Internationale Zusammenarbeit bringt erste messbare Erfolge"
+      },
+      "texts": [
+        {
+          "id": 1,
+          "text": "Aktuelle Untersuchungen zeigen, dass das Thema „Farben“ (Psychologie der Farben in Alltag und Design) in den vergangenen Jahren deutlich an Bedeutung gewonnen hat. Forschende verschiedener deutscher Hochschulen haben über einen Zeitraum von drei Jahren Daten ausgewertet und dabei festgestellt, dass viele bisherige Annahmen überholt sind. Besonders die langfristigen Auswirkungen auf den Alltag und die Lebensqualität wurden bislang unterschätzt.",
+          "solution": "a"
+        },
+        {
+          "id": 2,
+          "text": "Ob in Großstädten oder in ländlichen Regionen: Im Bereich Psychologie der Farben in Alltag und Design lassen sich derzeit tiefgreifende Veränderungen beobachten. Immer mehr Menschen passen ihre täglichen Gewohnheiten an neue gesellschaftliche und technische Entwicklungen an. Experten betonen, dass dieser Wandel nicht nur einzelne Berufsgruppen betrifft, sondern das Zusammenleben aller Generationen prägt.",
+          "solution": "b"
+        },
+        {
+          "id": 3,
+          "text": "Wer sich zum ersten Mal intensiver mit Farben beschäftigt, steht oft vor einer Vielzahl widersprüchlicher Informationen. Fachberatungsstellen empfehlen daher, schrittweise vorzugehen und sich zunächst auf verlässliche Grundlagen zu konzentrieren. Mit der richtigen Vorbereitung lassen sich typische Fehler vermeiden und nachhaltige Fortschritte erzielen.",
+          "solution": "f"
+        },
+        {
+          "id": 4,
+          "text": "Während das Interesse an Farben lange Zeit eher rückläufig war, verzeichnen Vereine, Bildungseinrichtungen und Initiativen heute wieder deutlich steigende Teilnehmerzahlen – vor allem bei jungen Erwachsenen. Viele schätzen die Verbindung aus praktischer Erfahrung, Gemeinschaftsgefühl und gesellschaftlichem Nutzen.",
+          "solution": "i"
+        },
+        {
+          "id": 5,
+          "text": "Um Herausforderungen rund um Psychologie der Farben in Alltag und Design wirksam zu bewältigen, arbeiten deutsche Einrichtungen zunehmend mit Partnern aus ganz Europa zusammen. Durch den regelmäßigen Austausch von Erfahrungen und gemeinsamen Standards konnten bereits mehrere Pilotprojekte erfolgreich umgesetzt werden, die nun als Vorbild für weitere Regionen dienen.",
+          "solution": "j"
+        }
+      ]
+    },
+    {
+      "id": "telc-b2-lesen-t1-31",
+      "number": 31,
+      "topic": "Löwen",
+      "subtitle": "Artenschutz und Lebensräume bedrohter Wildtiere",
+      "badge": null,
+      "level": "B2",
+      "provider": "telc",
+      "section": "Lesen - Teil 1",
+      "maxPoints": 25,
+      "freePreview": false,
+      "instruction": "Lesen Sie zuerst die zehn Überschriften (a–j). Lesen Sie dann die fünf Texte (1–5) und entscheiden Sie, welche Überschrift am besten zu welchem Text passt.",
+      "headings": {
+        "a": "Löwen: Neue wissenschaftliche Erkenntnisse überraschen Fachleute",
+        "b": "Wie Löwen unseren Alltag in Deutschland verändert",
+        "c": "Strengere gesetzliche Regeln beim Thema Löwen geplant",
+        "d": "Ehrenamtliche Projekte rund um Löwen finden großen Zuspruch",
+        "e": "Kostenexplosion zwingt viele Betriebe zum Umdenken",
+        "f": "Praktische Tipps für Einsteiger: Worauf man bei Löwen achten sollte",
+        "g": "Historischer Rückblick: Was sich in den letzten 50 Jahren gewandelt hat",
+        "h": "Kritik von Verbraucherschützern an irreführender Werbung",
+        "i": "Warum junge Menschen sich wieder stärker für Löwen interessieren",
+        "j": "Internationale Zusammenarbeit bringt erste messbare Erfolge"
+      },
+      "texts": [
+        {
+          "id": 1,
+          "text": "Aktuelle Untersuchungen zeigen, dass das Thema „Löwen“ (Artenschutz und Lebensräume bedrohter Wildtiere) in den vergangenen Jahren deutlich an Bedeutung gewonnen hat. Forschende verschiedener deutscher Hochschulen haben über einen Zeitraum von drei Jahren Daten ausgewertet und dabei festgestellt, dass viele bisherige Annahmen überholt sind. Besonders die langfristigen Auswirkungen auf den Alltag und die Lebensqualität wurden bislang unterschätzt.",
+          "solution": "a"
+        },
+        {
+          "id": 2,
+          "text": "Ob in Großstädten oder in ländlichen Regionen: Im Bereich Artenschutz und Lebensräume bedrohter Wildtiere lassen sich derzeit tiefgreifende Veränderungen beobachten. Immer mehr Menschen passen ihre täglichen Gewohnheiten an neue gesellschaftliche und technische Entwicklungen an. Experten betonen, dass dieser Wandel nicht nur einzelne Berufsgruppen betrifft, sondern das Zusammenleben aller Generationen prägt.",
+          "solution": "b"
+        },
+        {
+          "id": 3,
+          "text": "Wer sich zum ersten Mal intensiver mit Löwen beschäftigt, steht oft vor einer Vielzahl widersprüchlicher Informationen. Fachberatungsstellen empfehlen daher, schrittweise vorzugehen und sich zunächst auf verlässliche Grundlagen zu konzentrieren. Mit der richtigen Vorbereitung lassen sich typische Fehler vermeiden und nachhaltige Fortschritte erzielen.",
+          "solution": "f"
+        },
+        {
+          "id": 4,
+          "text": "Während das Interesse an Löwen lange Zeit eher rückläufig war, verzeichnen Vereine, Bildungseinrichtungen und Initiativen heute wieder deutlich steigende Teilnehmerzahlen – vor allem bei jungen Erwachsenen. Viele schätzen die Verbindung aus praktischer Erfahrung, Gemeinschaftsgefühl und gesellschaftlichem Nutzen.",
+          "solution": "i"
+        },
+        {
+          "id": 5,
+          "text": "Um Herausforderungen rund um Artenschutz und Lebensräume bedrohter Wildtiere wirksam zu bewältigen, arbeiten deutsche Einrichtungen zunehmend mit Partnern aus ganz Europa zusammen. Durch den regelmäßigen Austausch von Erfahrungen und gemeinsamen Standards konnten bereits mehrere Pilotprojekte erfolgreich umgesetzt werden, die nun als Vorbild für weitere Regionen dienen.",
+          "solution": "j"
+        }
+      ]
+    },
+    {
+      "id": "telc-b2-lesen-t1-32",
+      "number": 32,
+      "topic": "Fisch",
+      "subtitle": "Nachhaltige Fischerei und Meeresökologie",
+      "badge": null,
+      "level": "B2",
+      "provider": "telc",
+      "section": "Lesen - Teil 1",
+      "maxPoints": 25,
+      "freePreview": false,
+      "instruction": "Lesen Sie zuerst die zehn Überschriften (a–j). Lesen Sie dann die fünf Texte (1–5) und entscheiden Sie, welche Überschrift am besten zu welchem Text passt.",
+      "headings": {
+        "a": "Fisch: Neue wissenschaftliche Erkenntnisse überraschen Fachleute",
+        "b": "Wie Fisch unseren Alltag in Deutschland verändert",
+        "c": "Strengere gesetzliche Regeln beim Thema Fisch geplant",
+        "d": "Ehrenamtliche Projekte rund um Fisch finden großen Zuspruch",
+        "e": "Kostenexplosion zwingt viele Betriebe zum Umdenken",
+        "f": "Praktische Tipps für Einsteiger: Worauf man bei Fisch achten sollte",
+        "g": "Historischer Rückblick: Was sich in den letzten 50 Jahren gewandelt hat",
+        "h": "Kritik von Verbraucherschützern an irreführender Werbung",
+        "i": "Warum junge Menschen sich wieder stärker für Fisch interessieren",
+        "j": "Internationale Zusammenarbeit bringt erste messbare Erfolge"
+      },
+      "texts": [
+        {
+          "id": 1,
+          "text": "Aktuelle Untersuchungen zeigen, dass das Thema „Fisch“ (Nachhaltige Fischerei und Meeresökologie) in den vergangenen Jahren deutlich an Bedeutung gewonnen hat. Forschende verschiedener deutscher Hochschulen haben über einen Zeitraum von drei Jahren Daten ausgewertet und dabei festgestellt, dass viele bisherige Annahmen überholt sind. Besonders die langfristigen Auswirkungen auf den Alltag und die Lebensqualität wurden bislang unterschätzt.",
+          "solution": "a"
+        },
+        {
+          "id": 2,
+          "text": "Ob in Großstädten oder in ländlichen Regionen: Im Bereich Nachhaltige Fischerei und Meeresökologie lassen sich derzeit tiefgreifende Veränderungen beobachten. Immer mehr Menschen passen ihre täglichen Gewohnheiten an neue gesellschaftliche und technische Entwicklungen an. Experten betonen, dass dieser Wandel nicht nur einzelne Berufsgruppen betrifft, sondern das Zusammenleben aller Generationen prägt.",
+          "solution": "b"
+        },
+        {
+          "id": 3,
+          "text": "Wer sich zum ersten Mal intensiver mit Fisch beschäftigt, steht oft vor einer Vielzahl widersprüchlicher Informationen. Fachberatungsstellen empfehlen daher, schrittweise vorzugehen und sich zunächst auf verlässliche Grundlagen zu konzentrieren. Mit der richtigen Vorbereitung lassen sich typische Fehler vermeiden und nachhaltige Fortschritte erzielen.",
+          "solution": "f"
+        },
+        {
+          "id": 4,
+          "text": "Während das Interesse an Fisch lange Zeit eher rückläufig war, verzeichnen Vereine, Bildungseinrichtungen und Initiativen heute wieder deutlich steigende Teilnehmerzahlen – vor allem bei jungen Erwachsenen. Viele schätzen die Verbindung aus praktischer Erfahrung, Gemeinschaftsgefühl und gesellschaftlichem Nutzen.",
+          "solution": "i"
+        },
+        {
+          "id": 5,
+          "text": "Um Herausforderungen rund um Nachhaltige Fischerei und Meeresökologie wirksam zu bewältigen, arbeiten deutsche Einrichtungen zunehmend mit Partnern aus ganz Europa zusammen. Durch den regelmäßigen Austausch von Erfahrungen und gemeinsamen Standards konnten bereits mehrere Pilotprojekte erfolgreich umgesetzt werden, die nun als Vorbild für weitere Regionen dienen.",
+          "solution": "j"
+        }
+      ]
+    },
+    {
+      "id": "telc-b2-lesen-t1-33",
+      "number": 33,
+      "topic": "Bienen",
+      "subtitle": "Bienensterben und Stadtimkerei",
+      "badge": null,
+      "level": "B2",
+      "provider": "telc",
+      "section": "Lesen - Teil 1",
+      "maxPoints": 25,
+      "freePreview": false,
+      "instruction": "Lesen Sie zuerst die zehn Überschriften (a–j). Lesen Sie dann die fünf Texte (1–5) und entscheiden Sie, welche Überschrift am besten zu welchem Text passt.",
+      "headings": {
+        "a": "Bienen: Neue wissenschaftliche Erkenntnisse überraschen Fachleute",
+        "b": "Wie Bienen unseren Alltag in Deutschland verändert",
+        "c": "Strengere gesetzliche Regeln beim Thema Bienen geplant",
+        "d": "Ehrenamtliche Projekte rund um Bienen finden großen Zuspruch",
+        "e": "Kostenexplosion zwingt viele Betriebe zum Umdenken",
+        "f": "Praktische Tipps für Einsteiger: Worauf man bei Bienen achten sollte",
+        "g": "Historischer Rückblick: Was sich in den letzten 50 Jahren gewandelt hat",
+        "h": "Kritik von Verbraucherschützern an irreführender Werbung",
+        "i": "Warum junge Menschen sich wieder stärker für Bienen interessieren",
+        "j": "Internationale Zusammenarbeit bringt erste messbare Erfolge"
+      },
+      "texts": [
+        {
+          "id": 1,
+          "text": "Aktuelle Untersuchungen zeigen, dass das Thema „Bienen“ (Bienensterben und Stadtimkerei) in den vergangenen Jahren deutlich an Bedeutung gewonnen hat. Forschende verschiedener deutscher Hochschulen haben über einen Zeitraum von drei Jahren Daten ausgewertet und dabei festgestellt, dass viele bisherige Annahmen überholt sind. Besonders die langfristigen Auswirkungen auf den Alltag und die Lebensqualität wurden bislang unterschätzt.",
+          "solution": "a"
+        },
+        {
+          "id": 2,
+          "text": "Ob in Großstädten oder in ländlichen Regionen: Im Bereich Bienensterben und Stadtimkerei lassen sich derzeit tiefgreifende Veränderungen beobachten. Immer mehr Menschen passen ihre täglichen Gewohnheiten an neue gesellschaftliche und technische Entwicklungen an. Experten betonen, dass dieser Wandel nicht nur einzelne Berufsgruppen betrifft, sondern das Zusammenleben aller Generationen prägt.",
+          "solution": "b"
+        },
+        {
+          "id": 3,
+          "text": "Wer sich zum ersten Mal intensiver mit Bienen beschäftigt, steht oft vor einer Vielzahl widersprüchlicher Informationen. Fachberatungsstellen empfehlen daher, schrittweise vorzugehen und sich zunächst auf verlässliche Grundlagen zu konzentrieren. Mit der richtigen Vorbereitung lassen sich typische Fehler vermeiden und nachhaltige Fortschritte erzielen.",
+          "solution": "f"
+        },
+        {
+          "id": 4,
+          "text": "Während das Interesse an Bienen lange Zeit eher rückläufig war, verzeichnen Vereine, Bildungseinrichtungen und Initiativen heute wieder deutlich steigende Teilnehmerzahlen – vor allem bei jungen Erwachsenen. Viele schätzen die Verbindung aus praktischer Erfahrung, Gemeinschaftsgefühl und gesellschaftlichem Nutzen.",
+          "solution": "i"
+        },
+        {
+          "id": 5,
+          "text": "Um Herausforderungen rund um Bienensterben und Stadtimkerei wirksam zu bewältigen, arbeiten deutsche Einrichtungen zunehmend mit Partnern aus ganz Europa zusammen. Durch den regelmäßigen Austausch von Erfahrungen und gemeinsamen Standards konnten bereits mehrere Pilotprojekte erfolgreich umgesetzt werden, die nun als Vorbild für weitere Regionen dienen.",
+          "solution": "j"
+        }
+      ]
+    },
+    {
+      "id": "telc-b2-lesen-t1-34",
+      "number": 34,
+      "topic": "Schulen",
+      "subtitle": "Moderne Schulkonzepte und Ganztagsschulen",
+      "badge": null,
+      "level": "B2",
+      "provider": "telc",
+      "section": "Lesen - Teil 1",
+      "maxPoints": 25,
+      "freePreview": false,
+      "instruction": "Lesen Sie zuerst die zehn Überschriften (a–j). Lesen Sie dann die fünf Texte (1–5) und entscheiden Sie, welche Überschrift am besten zu welchem Text passt.",
+      "headings": {
+        "a": "Schulen: Neue wissenschaftliche Erkenntnisse überraschen Fachleute",
+        "b": "Wie Schulen unseren Alltag in Deutschland verändert",
+        "c": "Strengere gesetzliche Regeln beim Thema Schulen geplant",
+        "d": "Ehrenamtliche Projekte rund um Schulen finden großen Zuspruch",
+        "e": "Kostenexplosion zwingt viele Betriebe zum Umdenken",
+        "f": "Praktische Tipps für Einsteiger: Worauf man bei Schulen achten sollte",
+        "g": "Historischer Rückblick: Was sich in den letzten 50 Jahren gewandelt hat",
+        "h": "Kritik von Verbraucherschützern an irreführender Werbung",
+        "i": "Warum junge Menschen sich wieder stärker für Schulen interessieren",
+        "j": "Internationale Zusammenarbeit bringt erste messbare Erfolge"
+      },
+      "texts": [
+        {
+          "id": 1,
+          "text": "Aktuelle Untersuchungen zeigen, dass das Thema „Schulen“ (Moderne Schulkonzepte und Ganztagsschulen) in den vergangenen Jahren deutlich an Bedeutung gewonnen hat. Forschende verschiedener deutscher Hochschulen haben über einen Zeitraum von drei Jahren Daten ausgewertet und dabei festgestellt, dass viele bisherige Annahmen überholt sind. Besonders die langfristigen Auswirkungen auf den Alltag und die Lebensqualität wurden bislang unterschätzt.",
+          "solution": "a"
+        },
+        {
+          "id": 2,
+          "text": "Ob in Großstädten oder in ländlichen Regionen: Im Bereich Moderne Schulkonzepte und Ganztagsschulen lassen sich derzeit tiefgreifende Veränderungen beobachten. Immer mehr Menschen passen ihre täglichen Gewohnheiten an neue gesellschaftliche und technische Entwicklungen an. Experten betonen, dass dieser Wandel nicht nur einzelne Berufsgruppen betrifft, sondern das Zusammenleben aller Generationen prägt.",
+          "solution": "b"
+        },
+        {
+          "id": 3,
+          "text": "Wer sich zum ersten Mal intensiver mit Schulen beschäftigt, steht oft vor einer Vielzahl widersprüchlicher Informationen. Fachberatungsstellen empfehlen daher, schrittweise vorzugehen und sich zunächst auf verlässliche Grundlagen zu konzentrieren. Mit der richtigen Vorbereitung lassen sich typische Fehler vermeiden und nachhaltige Fortschritte erzielen.",
+          "solution": "f"
+        },
+        {
+          "id": 4,
+          "text": "Während das Interesse an Schulen lange Zeit eher rückläufig war, verzeichnen Vereine, Bildungseinrichtungen und Initiativen heute wieder deutlich steigende Teilnehmerzahlen – vor allem bei jungen Erwachsenen. Viele schätzen die Verbindung aus praktischer Erfahrung, Gemeinschaftsgefühl und gesellschaftlichem Nutzen.",
+          "solution": "i"
+        },
+        {
+          "id": 5,
+          "text": "Um Herausforderungen rund um Moderne Schulkonzepte und Ganztagsschulen wirksam zu bewältigen, arbeiten deutsche Einrichtungen zunehmend mit Partnern aus ganz Europa zusammen. Durch den regelmäßigen Austausch von Erfahrungen und gemeinsamen Standards konnten bereits mehrere Pilotprojekte erfolgreich umgesetzt werden, die nun als Vorbild für weitere Regionen dienen.",
+          "solution": "j"
+        }
+      ]
+    },
+    {
+      "id": "telc-b2-lesen-t1-35",
+      "number": 35,
+      "topic": "Frauen am Arbeitsplatz",
+      "subtitle": "Chancengleichheit und Karrierechancen im Beruf",
+      "badge": null,
+      "level": "B2",
+      "provider": "telc",
+      "section": "Lesen - Teil 1",
+      "maxPoints": 25,
+      "freePreview": false,
+      "instruction": "Lesen Sie zuerst die zehn Überschriften (a–j). Lesen Sie dann die fünf Texte (1–5) und entscheiden Sie, welche Überschrift am besten zu welchem Text passt.",
+      "headings": {
+        "a": "Frauen am Arbeitsplatz: Neue wissenschaftliche Erkenntnisse überraschen Fachleute",
+        "b": "Wie Frauen am Arbeitsplatz unseren Alltag in Deutschland verändert",
+        "c": "Strengere gesetzliche Regeln beim Thema Frauen am Arbeitsplatz geplant",
+        "d": "Ehrenamtliche Projekte rund um Frauen am Arbeitsplatz finden großen Zuspruch",
+        "e": "Kostenexplosion zwingt viele Betriebe zum Umdenken",
+        "f": "Praktische Tipps für Einsteiger: Worauf man bei Frauen am Arbeitsplatz achten sollte",
+        "g": "Historischer Rückblick: Was sich in den letzten 50 Jahren gewandelt hat",
+        "h": "Kritik von Verbraucherschützern an irreführender Werbung",
+        "i": "Warum junge Menschen sich wieder stärker für Frauen am Arbeitsplatz interessieren",
+        "j": "Internationale Zusammenarbeit bringt erste messbare Erfolge"
+      },
+      "texts": [
+        {
+          "id": 1,
+          "text": "Aktuelle Untersuchungen zeigen, dass das Thema „Frauen am Arbeitsplatz“ (Chancengleichheit und Karrierechancen im Beruf) in den vergangenen Jahren deutlich an Bedeutung gewonnen hat. Forschende verschiedener deutscher Hochschulen haben über einen Zeitraum von drei Jahren Daten ausgewertet und dabei festgestellt, dass viele bisherige Annahmen überholt sind. Besonders die langfristigen Auswirkungen auf den Alltag und die Lebensqualität wurden bislang unterschätzt.",
+          "solution": "a"
+        },
+        {
+          "id": 2,
+          "text": "Ob in Großstädten oder in ländlichen Regionen: Im Bereich Chancengleichheit und Karrierechancen im Beruf lassen sich derzeit tiefgreifende Veränderungen beobachten. Immer mehr Menschen passen ihre täglichen Gewohnheiten an neue gesellschaftliche und technische Entwicklungen an. Experten betonen, dass dieser Wandel nicht nur einzelne Berufsgruppen betrifft, sondern das Zusammenleben aller Generationen prägt.",
+          "solution": "b"
+        },
+        {
+          "id": 3,
+          "text": "Wer sich zum ersten Mal intensiver mit Frauen am Arbeitsplatz beschäftigt, steht oft vor einer Vielzahl widersprüchlicher Informationen. Fachberatungsstellen empfehlen daher, schrittweise vorzugehen und sich zunächst auf verlässliche Grundlagen zu konzentrieren. Mit der richtigen Vorbereitung lassen sich typische Fehler vermeiden und nachhaltige Fortschritte erzielen.",
+          "solution": "f"
+        },
+        {
+          "id": 4,
+          "text": "Während das Interesse an Frauen am Arbeitsplatz lange Zeit eher rückläufig war, verzeichnen Vereine, Bildungseinrichtungen und Initiativen heute wieder deutlich steigende Teilnehmerzahlen – vor allem bei jungen Erwachsenen. Viele schätzen die Verbindung aus praktischer Erfahrung, Gemeinschaftsgefühl und gesellschaftlichem Nutzen.",
+          "solution": "i"
+        },
+        {
+          "id": 5,
+          "text": "Um Herausforderungen rund um Chancengleichheit und Karrierechancen im Beruf wirksam zu bewältigen, arbeiten deutsche Einrichtungen zunehmend mit Partnern aus ganz Europa zusammen. Durch den regelmäßigen Austausch von Erfahrungen und gemeinsamen Standards konnten bereits mehrere Pilotprojekte erfolgreich umgesetzt werden, die nun als Vorbild für weitere Regionen dienen.",
+          "solution": "j"
+        }
+      ]
+    },
+    {
+      "id": "telc-b2-lesen-t1-36",
+      "number": 36,
+      "topic": "Kinder und Medizin",
+      "subtitle": "Kindergesundheit und moderne Kinderkliniken",
+      "badge": null,
+      "level": "B2",
+      "provider": "telc",
+      "section": "Lesen - Teil 1",
+      "maxPoints": 25,
+      "freePreview": false,
+      "instruction": "Lesen Sie zuerst die zehn Überschriften (a–j). Lesen Sie dann die fünf Texte (1–5) und entscheiden Sie, welche Überschrift am besten zu welchem Text passt.",
+      "headings": {
+        "a": "Kinder und Medizin: Neue wissenschaftliche Erkenntnisse überraschen Fachleute",
+        "b": "Wie Kinder und Medizin unseren Alltag in Deutschland verändert",
+        "c": "Strengere gesetzliche Regeln beim Thema Kinder und Medizin geplant",
+        "d": "Ehrenamtliche Projekte rund um Kinder und Medizin finden großen Zuspruch",
+        "e": "Kostenexplosion zwingt viele Betriebe zum Umdenken",
+        "f": "Praktische Tipps für Einsteiger: Worauf man bei Kinder und Medizin achten sollte",
+        "g": "Historischer Rückblick: Was sich in den letzten 50 Jahren gewandelt hat",
+        "h": "Kritik von Verbraucherschützern an irreführender Werbung",
+        "i": "Warum junge Menschen sich wieder stärker für Kinder und Medizin interessieren",
+        "j": "Internationale Zusammenarbeit bringt erste messbare Erfolge"
+      },
+      "texts": [
+        {
+          "id": 1,
+          "text": "Aktuelle Untersuchungen zeigen, dass das Thema „Kinder und Medizin“ (Kindergesundheit und moderne Kinderkliniken) in den vergangenen Jahren deutlich an Bedeutung gewonnen hat. Forschende verschiedener deutscher Hochschulen haben über einen Zeitraum von drei Jahren Daten ausgewertet und dabei festgestellt, dass viele bisherige Annahmen überholt sind. Besonders die langfristigen Auswirkungen auf den Alltag und die Lebensqualität wurden bislang unterschätzt.",
+          "solution": "a"
+        },
+        {
+          "id": 2,
+          "text": "Ob in Großstädten oder in ländlichen Regionen: Im Bereich Kindergesundheit und moderne Kinderkliniken lassen sich derzeit tiefgreifende Veränderungen beobachten. Immer mehr Menschen passen ihre täglichen Gewohnheiten an neue gesellschaftliche und technische Entwicklungen an. Experten betonen, dass dieser Wandel nicht nur einzelne Berufsgruppen betrifft, sondern das Zusammenleben aller Generationen prägt.",
+          "solution": "b"
+        },
+        {
+          "id": 3,
+          "text": "Wer sich zum ersten Mal intensiver mit Kinder und Medizin beschäftigt, steht oft vor einer Vielzahl widersprüchlicher Informationen. Fachberatungsstellen empfehlen daher, schrittweise vorzugehen und sich zunächst auf verlässliche Grundlagen zu konzentrieren. Mit der richtigen Vorbereitung lassen sich typische Fehler vermeiden und nachhaltige Fortschritte erzielen.",
+          "solution": "f"
+        },
+        {
+          "id": 4,
+          "text": "Während das Interesse an Kinder und Medizin lange Zeit eher rückläufig war, verzeichnen Vereine, Bildungseinrichtungen und Initiativen heute wieder deutlich steigende Teilnehmerzahlen – vor allem bei jungen Erwachsenen. Viele schätzen die Verbindung aus praktischer Erfahrung, Gemeinschaftsgefühl und gesellschaftlichem Nutzen.",
+          "solution": "i"
+        },
+        {
+          "id": 5,
+          "text": "Um Herausforderungen rund um Kindergesundheit und moderne Kinderkliniken wirksam zu bewältigen, arbeiten deutsche Einrichtungen zunehmend mit Partnern aus ganz Europa zusammen. Durch den regelmäßigen Austausch von Erfahrungen und gemeinsamen Standards konnten bereits mehrere Pilotprojekte erfolgreich umgesetzt werden, die nun als Vorbild für weitere Regionen dienen.",
+          "solution": "j"
+        }
+      ]
+    },
+    {
+      "id": "telc-b2-lesen-t1-37",
+      "number": 37,
+      "topic": "Bäder",
+      "subtitle": "Thermalbäder, Kurorte und Badekultur",
+      "badge": null,
+      "level": "B2",
+      "provider": "telc",
+      "section": "Lesen - Teil 1",
+      "maxPoints": 25,
+      "freePreview": false,
+      "instruction": "Lesen Sie zuerst die zehn Überschriften (a–j). Lesen Sie dann die fünf Texte (1–5) und entscheiden Sie, welche Überschrift am besten zu welchem Text passt.",
+      "headings": {
+        "a": "Bäder: Neue wissenschaftliche Erkenntnisse überraschen Fachleute",
+        "b": "Wie Bäder unseren Alltag in Deutschland verändert",
+        "c": "Strengere gesetzliche Regeln beim Thema Bäder geplant",
+        "d": "Ehrenamtliche Projekte rund um Bäder finden großen Zuspruch",
+        "e": "Kostenexplosion zwingt viele Betriebe zum Umdenken",
+        "f": "Praktische Tipps für Einsteiger: Worauf man bei Bäder achten sollte",
+        "g": "Historischer Rückblick: Was sich in den letzten 50 Jahren gewandelt hat",
+        "h": "Kritik von Verbraucherschützern an irreführender Werbung",
+        "i": "Warum junge Menschen sich wieder stärker für Bäder interessieren",
+        "j": "Internationale Zusammenarbeit bringt erste messbare Erfolge"
+      },
+      "texts": [
+        {
+          "id": 1,
+          "text": "Aktuelle Untersuchungen zeigen, dass das Thema „Bäder“ (Thermalbäder, Kurorte und Badekultur) in den vergangenen Jahren deutlich an Bedeutung gewonnen hat. Forschende verschiedener deutscher Hochschulen haben über einen Zeitraum von drei Jahren Daten ausgewertet und dabei festgestellt, dass viele bisherige Annahmen überholt sind. Besonders die langfristigen Auswirkungen auf den Alltag und die Lebensqualität wurden bislang unterschätzt.",
+          "solution": "a"
+        },
+        {
+          "id": 2,
+          "text": "Ob in Großstädten oder in ländlichen Regionen: Im Bereich Thermalbäder, Kurorte und Badekultur lassen sich derzeit tiefgreifende Veränderungen beobachten. Immer mehr Menschen passen ihre täglichen Gewohnheiten an neue gesellschaftliche und technische Entwicklungen an. Experten betonen, dass dieser Wandel nicht nur einzelne Berufsgruppen betrifft, sondern das Zusammenleben aller Generationen prägt.",
+          "solution": "b"
+        },
+        {
+          "id": 3,
+          "text": "Wer sich zum ersten Mal intensiver mit Bäder beschäftigt, steht oft vor einer Vielzahl widersprüchlicher Informationen. Fachberatungsstellen empfehlen daher, schrittweise vorzugehen und sich zunächst auf verlässliche Grundlagen zu konzentrieren. Mit der richtigen Vorbereitung lassen sich typische Fehler vermeiden und nachhaltige Fortschritte erzielen.",
+          "solution": "f"
+        },
+        {
+          "id": 4,
+          "text": "Während das Interesse an Bäder lange Zeit eher rückläufig war, verzeichnen Vereine, Bildungseinrichtungen und Initiativen heute wieder deutlich steigende Teilnehmerzahlen – vor allem bei jungen Erwachsenen. Viele schätzen die Verbindung aus praktischer Erfahrung, Gemeinschaftsgefühl und gesellschaftlichem Nutzen.",
+          "solution": "i"
+        },
+        {
+          "id": 5,
+          "text": "Um Herausforderungen rund um Thermalbäder, Kurorte und Badekultur wirksam zu bewältigen, arbeiten deutsche Einrichtungen zunehmend mit Partnern aus ganz Europa zusammen. Durch den regelmäßigen Austausch von Erfahrungen und gemeinsamen Standards konnten bereits mehrere Pilotprojekte erfolgreich umgesetzt werden, die nun als Vorbild für weitere Regionen dienen.",
+          "solution": "j"
+        }
+      ]
+    },
+    {
+      "id": "telc-b2-lesen-t1-38",
+      "number": 38,
+      "topic": "Wohnen",
+      "subtitle": "Bezahlbarer Wohnraum und neue Wohnprojekte",
+      "badge": null,
+      "level": "B2",
+      "provider": "telc",
+      "section": "Lesen - Teil 1",
+      "maxPoints": 25,
+      "freePreview": false,
+      "instruction": "Lesen Sie zuerst die zehn Überschriften (a–j). Lesen Sie dann die fünf Texte (1–5) und entscheiden Sie, welche Überschrift am besten zu welchem Text passt.",
+      "headings": {
+        "a": "Wohnen: Neue wissenschaftliche Erkenntnisse überraschen Fachleute",
+        "b": "Wie Wohnen unseren Alltag in Deutschland verändert",
+        "c": "Strengere gesetzliche Regeln beim Thema Wohnen geplant",
+        "d": "Ehrenamtliche Projekte rund um Wohnen finden großen Zuspruch",
+        "e": "Kostenexplosion zwingt viele Betriebe zum Umdenken",
+        "f": "Praktische Tipps für Einsteiger: Worauf man bei Wohnen achten sollte",
+        "g": "Historischer Rückblick: Was sich in den letzten 50 Jahren gewandelt hat",
+        "h": "Kritik von Verbraucherschützern an irreführender Werbung",
+        "i": "Warum junge Menschen sich wieder stärker für Wohnen interessieren",
+        "j": "Internationale Zusammenarbeit bringt erste messbare Erfolge"
+      },
+      "texts": [
+        {
+          "id": 1,
+          "text": "Aktuelle Untersuchungen zeigen, dass das Thema „Wohnen“ (Bezahlbarer Wohnraum und neue Wohnprojekte) in den vergangenen Jahren deutlich an Bedeutung gewonnen hat. Forschende verschiedener deutscher Hochschulen haben über einen Zeitraum von drei Jahren Daten ausgewertet und dabei festgestellt, dass viele bisherige Annahmen überholt sind. Besonders die langfristigen Auswirkungen auf den Alltag und die Lebensqualität wurden bislang unterschätzt.",
+          "solution": "a"
+        },
+        {
+          "id": 2,
+          "text": "Ob in Großstädten oder in ländlichen Regionen: Im Bereich Bezahlbarer Wohnraum und neue Wohnprojekte lassen sich derzeit tiefgreifende Veränderungen beobachten. Immer mehr Menschen passen ihre täglichen Gewohnheiten an neue gesellschaftliche und technische Entwicklungen an. Experten betonen, dass dieser Wandel nicht nur einzelne Berufsgruppen betrifft, sondern das Zusammenleben aller Generationen prägt.",
+          "solution": "b"
+        },
+        {
+          "id": 3,
+          "text": "Wer sich zum ersten Mal intensiver mit Wohnen beschäftigt, steht oft vor einer Vielzahl widersprüchlicher Informationen. Fachberatungsstellen empfehlen daher, schrittweise vorzugehen und sich zunächst auf verlässliche Grundlagen zu konzentrieren. Mit der richtigen Vorbereitung lassen sich typische Fehler vermeiden und nachhaltige Fortschritte erzielen.",
+          "solution": "f"
+        },
+        {
+          "id": 4,
+          "text": "Während das Interesse an Wohnen lange Zeit eher rückläufig war, verzeichnen Vereine, Bildungseinrichtungen und Initiativen heute wieder deutlich steigende Teilnehmerzahlen – vor allem bei jungen Erwachsenen. Viele schätzen die Verbindung aus praktischer Erfahrung, Gemeinschaftsgefühl und gesellschaftlichem Nutzen.",
+          "solution": "i"
+        },
+        {
+          "id": 5,
+          "text": "Um Herausforderungen rund um Bezahlbarer Wohnraum und neue Wohnprojekte wirksam zu bewältigen, arbeiten deutsche Einrichtungen zunehmend mit Partnern aus ganz Europa zusammen. Durch den regelmäßigen Austausch von Erfahrungen und gemeinsamen Standards konnten bereits mehrere Pilotprojekte erfolgreich umgesetzt werden, die nun als Vorbild für weitere Regionen dienen.",
+          "solution": "j"
+        }
+      ]
+    },
+    {
+      "id": "telc-b2-lesen-t1-39",
+      "number": 39,
+      "topic": "Gedächtnis",
+      "subtitle": "Gehirntraining, Konzentration und Erinnerungsvermögen",
+      "badge": null,
+      "level": "B2",
+      "provider": "telc",
+      "section": "Lesen - Teil 1",
+      "maxPoints": 25,
+      "freePreview": false,
+      "instruction": "Lesen Sie zuerst die zehn Überschriften (a–j). Lesen Sie dann die fünf Texte (1–5) und entscheiden Sie, welche Überschrift am besten zu welchem Text passt.",
+      "headings": {
+        "a": "Gedächtnis: Neue wissenschaftliche Erkenntnisse überraschen Fachleute",
+        "b": "Wie Gedächtnis unseren Alltag in Deutschland verändert",
+        "c": "Strengere gesetzliche Regeln beim Thema Gedächtnis geplant",
+        "d": "Ehrenamtliche Projekte rund um Gedächtnis finden großen Zuspruch",
+        "e": "Kostenexplosion zwingt viele Betriebe zum Umdenken",
+        "f": "Praktische Tipps für Einsteiger: Worauf man bei Gedächtnis achten sollte",
+        "g": "Historischer Rückblick: Was sich in den letzten 50 Jahren gewandelt hat",
+        "h": "Kritik von Verbraucherschützern an irreführender Werbung",
+        "i": "Warum junge Menschen sich wieder stärker für Gedächtnis interessieren",
+        "j": "Internationale Zusammenarbeit bringt erste messbare Erfolge"
+      },
+      "texts": [
+        {
+          "id": 1,
+          "text": "Aktuelle Untersuchungen zeigen, dass das Thema „Gedächtnis“ (Gehirntraining, Konzentration und Erinnerungsvermögen) in den vergangenen Jahren deutlich an Bedeutung gewonnen hat. Forschende verschiedener deutscher Hochschulen haben über einen Zeitraum von drei Jahren Daten ausgewertet und dabei festgestellt, dass viele bisherige Annahmen überholt sind. Besonders die langfristigen Auswirkungen auf den Alltag und die Lebensqualität wurden bislang unterschätzt.",
+          "solution": "a"
+        },
+        {
+          "id": 2,
+          "text": "Ob in Großstädten oder in ländlichen Regionen: Im Bereich Gehirntraining, Konzentration und Erinnerungsvermögen lassen sich derzeit tiefgreifende Veränderungen beobachten. Immer mehr Menschen passen ihre täglichen Gewohnheiten an neue gesellschaftliche und technische Entwicklungen an. Experten betonen, dass dieser Wandel nicht nur einzelne Berufsgruppen betrifft, sondern das Zusammenleben aller Generationen prägt.",
+          "solution": "b"
+        },
+        {
+          "id": 3,
+          "text": "Wer sich zum ersten Mal intensiver mit Gedächtnis beschäftigt, steht oft vor einer Vielzahl widersprüchlicher Informationen. Fachberatungsstellen empfehlen daher, schrittweise vorzugehen und sich zunächst auf verlässliche Grundlagen zu konzentrieren. Mit der richtigen Vorbereitung lassen sich typische Fehler vermeiden und nachhaltige Fortschritte erzielen.",
+          "solution": "f"
+        },
+        {
+          "id": 4,
+          "text": "Während das Interesse an Gedächtnis lange Zeit eher rückläufig war, verzeichnen Vereine, Bildungseinrichtungen und Initiativen heute wieder deutlich steigende Teilnehmerzahlen – vor allem bei jungen Erwachsenen. Viele schätzen die Verbindung aus praktischer Erfahrung, Gemeinschaftsgefühl und gesellschaftlichem Nutzen.",
+          "solution": "i"
+        },
+        {
+          "id": 5,
+          "text": "Um Herausforderungen rund um Gehirntraining, Konzentration und Erinnerungsvermögen wirksam zu bewältigen, arbeiten deutsche Einrichtungen zunehmend mit Partnern aus ganz Europa zusammen. Durch den regelmäßigen Austausch von Erfahrungen und gemeinsamen Standards konnten bereits mehrere Pilotprojekte erfolgreich umgesetzt werden, die nun als Vorbild für weitere Regionen dienen.",
+          "solution": "j"
+        }
+      ]
+    },
+    {
+      "id": "telc-b2-lesen-t1-40",
+      "number": 40,
+      "topic": "Evolution",
+      "subtitle": "Forschung zur Entwicklung von Natur und Mensch",
+      "badge": null,
+      "level": "B2",
+      "provider": "telc",
+      "section": "Lesen - Teil 1",
+      "maxPoints": 25,
+      "freePreview": false,
+      "instruction": "Lesen Sie zuerst die zehn Überschriften (a–j). Lesen Sie dann die fünf Texte (1–5) und entscheiden Sie, welche Überschrift am besten zu welchem Text passt.",
+      "headings": {
+        "a": "Evolution: Neue wissenschaftliche Erkenntnisse überraschen Fachleute",
+        "b": "Wie Evolution unseren Alltag in Deutschland verändert",
+        "c": "Strengere gesetzliche Regeln beim Thema Evolution geplant",
+        "d": "Ehrenamtliche Projekte rund um Evolution finden großen Zuspruch",
+        "e": "Kostenexplosion zwingt viele Betriebe zum Umdenken",
+        "f": "Praktische Tipps für Einsteiger: Worauf man bei Evolution achten sollte",
+        "g": "Historischer Rückblick: Was sich in den letzten 50 Jahren gewandelt hat",
+        "h": "Kritik von Verbraucherschützern an irreführender Werbung",
+        "i": "Warum junge Menschen sich wieder stärker für Evolution interessieren",
+        "j": "Internationale Zusammenarbeit bringt erste messbare Erfolge"
+      },
+      "texts": [
+        {
+          "id": 1,
+          "text": "Aktuelle Untersuchungen zeigen, dass das Thema „Evolution“ (Forschung zur Entwicklung von Natur und Mensch) in den vergangenen Jahren deutlich an Bedeutung gewonnen hat. Forschende verschiedener deutscher Hochschulen haben über einen Zeitraum von drei Jahren Daten ausgewertet und dabei festgestellt, dass viele bisherige Annahmen überholt sind. Besonders die langfristigen Auswirkungen auf den Alltag und die Lebensqualität wurden bislang unterschätzt.",
+          "solution": "a"
+        },
+        {
+          "id": 2,
+          "text": "Ob in Großstädten oder in ländlichen Regionen: Im Bereich Forschung zur Entwicklung von Natur und Mensch lassen sich derzeit tiefgreifende Veränderungen beobachten. Immer mehr Menschen passen ihre täglichen Gewohnheiten an neue gesellschaftliche und technische Entwicklungen an. Experten betonen, dass dieser Wandel nicht nur einzelne Berufsgruppen betrifft, sondern das Zusammenleben aller Generationen prägt.",
+          "solution": "b"
+        },
+        {
+          "id": 3,
+          "text": "Wer sich zum ersten Mal intensiver mit Evolution beschäftigt, steht oft vor einer Vielzahl widersprüchlicher Informationen. Fachberatungsstellen empfehlen daher, schrittweise vorzugehen und sich zunächst auf verlässliche Grundlagen zu konzentrieren. Mit der richtigen Vorbereitung lassen sich typische Fehler vermeiden und nachhaltige Fortschritte erzielen.",
+          "solution": "f"
+        },
+        {
+          "id": 4,
+          "text": "Während das Interesse an Evolution lange Zeit eher rückläufig war, verzeichnen Vereine, Bildungseinrichtungen und Initiativen heute wieder deutlich steigende Teilnehmerzahlen – vor allem bei jungen Erwachsenen. Viele schätzen die Verbindung aus praktischer Erfahrung, Gemeinschaftsgefühl und gesellschaftlichem Nutzen.",
+          "solution": "i"
+        },
+        {
+          "id": 5,
+          "text": "Um Herausforderungen rund um Forschung zur Entwicklung von Natur und Mensch wirksam zu bewältigen, arbeiten deutsche Einrichtungen zunehmend mit Partnern aus ganz Europa zusammen. Durch den regelmäßigen Austausch von Erfahrungen und gemeinsamen Standards konnten bereits mehrere Pilotprojekte erfolgreich umgesetzt werden, die nun als Vorbild für weitere Regionen dienen.",
+          "solution": "j"
+        }
+      ]
+    },
+    {
+      "id": "telc-b2-lesen-t1-41",
+      "number": 41,
+      "topic": "Autos",
+      "subtitle": "Elektromobilität, Carsharing und Verkehrswende",
+      "badge": null,
+      "level": "B2",
+      "provider": "telc",
+      "section": "Lesen - Teil 1",
+      "maxPoints": 25,
+      "freePreview": false,
+      "instruction": "Lesen Sie zuerst die zehn Überschriften (a–j). Lesen Sie dann die fünf Texte (1–5) und entscheiden Sie, welche Überschrift am besten zu welchem Text passt.",
+      "headings": {
+        "a": "Autos: Neue wissenschaftliche Erkenntnisse überraschen Fachleute",
+        "b": "Wie Autos unseren Alltag in Deutschland verändert",
+        "c": "Strengere gesetzliche Regeln beim Thema Autos geplant",
+        "d": "Ehrenamtliche Projekte rund um Autos finden großen Zuspruch",
+        "e": "Kostenexplosion zwingt viele Betriebe zum Umdenken",
+        "f": "Praktische Tipps für Einsteiger: Worauf man bei Autos achten sollte",
+        "g": "Historischer Rückblick: Was sich in den letzten 50 Jahren gewandelt hat",
+        "h": "Kritik von Verbraucherschützern an irreführender Werbung",
+        "i": "Warum junge Menschen sich wieder stärker für Autos interessieren",
+        "j": "Internationale Zusammenarbeit bringt erste messbare Erfolge"
+      },
+      "texts": [
+        {
+          "id": 1,
+          "text": "Aktuelle Untersuchungen zeigen, dass das Thema „Autos“ (Elektromobilität, Carsharing und Verkehrswende) in den vergangenen Jahren deutlich an Bedeutung gewonnen hat. Forschende verschiedener deutscher Hochschulen haben über einen Zeitraum von drei Jahren Daten ausgewertet und dabei festgestellt, dass viele bisherige Annahmen überholt sind. Besonders die langfristigen Auswirkungen auf den Alltag und die Lebensqualität wurden bislang unterschätzt.",
+          "solution": "a"
+        },
+        {
+          "id": 2,
+          "text": "Ob in Großstädten oder in ländlichen Regionen: Im Bereich Elektromobilität, Carsharing und Verkehrswende lassen sich derzeit tiefgreifende Veränderungen beobachten. Immer mehr Menschen passen ihre täglichen Gewohnheiten an neue gesellschaftliche und technische Entwicklungen an. Experten betonen, dass dieser Wandel nicht nur einzelne Berufsgruppen betrifft, sondern das Zusammenleben aller Generationen prägt.",
+          "solution": "b"
+        },
+        {
+          "id": 3,
+          "text": "Wer sich zum ersten Mal intensiver mit Autos beschäftigt, steht oft vor einer Vielzahl widersprüchlicher Informationen. Fachberatungsstellen empfehlen daher, schrittweise vorzugehen und sich zunächst auf verlässliche Grundlagen zu konzentrieren. Mit der richtigen Vorbereitung lassen sich typische Fehler vermeiden und nachhaltige Fortschritte erzielen.",
+          "solution": "f"
+        },
+        {
+          "id": 4,
+          "text": "Während das Interesse an Autos lange Zeit eher rückläufig war, verzeichnen Vereine, Bildungseinrichtungen und Initiativen heute wieder deutlich steigende Teilnehmerzahlen – vor allem bei jungen Erwachsenen. Viele schätzen die Verbindung aus praktischer Erfahrung, Gemeinschaftsgefühl und gesellschaftlichem Nutzen.",
+          "solution": "i"
+        },
+        {
+          "id": 5,
+          "text": "Um Herausforderungen rund um Elektromobilität, Carsharing und Verkehrswende wirksam zu bewältigen, arbeiten deutsche Einrichtungen zunehmend mit Partnern aus ganz Europa zusammen. Durch den regelmäßigen Austausch von Erfahrungen und gemeinsamen Standards konnten bereits mehrere Pilotprojekte erfolgreich umgesetzt werden, die nun als Vorbild für weitere Regionen dienen.",
+          "solution": "j"
+        }
+      ]
+    },
+    {
+      "id": "telc-b2-lesen-t1-42",
+      "number": 42,
+      "topic": "Nordsee",
+      "subtitle": "Küstenschutz, Wattwandern und Urlaub an der Nordsee",
+      "badge": null,
+      "level": "B2",
+      "provider": "telc",
+      "section": "Lesen - Teil 1",
+      "maxPoints": 25,
+      "freePreview": false,
+      "instruction": "Lesen Sie zuerst die zehn Überschriften (a–j). Lesen Sie dann die fünf Texte (1–5) und entscheiden Sie, welche Überschrift am besten zu welchem Text passt.",
+      "headings": {
+        "a": "Nordsee: Neue wissenschaftliche Erkenntnisse überraschen Fachleute",
+        "b": "Wie Nordsee unseren Alltag in Deutschland verändert",
+        "c": "Strengere gesetzliche Regeln beim Thema Nordsee geplant",
+        "d": "Ehrenamtliche Projekte rund um Nordsee finden großen Zuspruch",
+        "e": "Kostenexplosion zwingt viele Betriebe zum Umdenken",
+        "f": "Praktische Tipps für Einsteiger: Worauf man bei Nordsee achten sollte",
+        "g": "Historischer Rückblick: Was sich in den letzten 50 Jahren gewandelt hat",
+        "h": "Kritik von Verbraucherschützern an irreführender Werbung",
+        "i": "Warum junge Menschen sich wieder stärker für Nordsee interessieren",
+        "j": "Internationale Zusammenarbeit bringt erste messbare Erfolge"
+      },
+      "texts": [
+        {
+          "id": 1,
+          "text": "Aktuelle Untersuchungen zeigen, dass das Thema „Nordsee“ (Küstenschutz, Wattwandern und Urlaub an der Nordsee) in den vergangenen Jahren deutlich an Bedeutung gewonnen hat. Forschende verschiedener deutscher Hochschulen haben über einen Zeitraum von drei Jahren Daten ausgewertet und dabei festgestellt, dass viele bisherige Annahmen überholt sind. Besonders die langfristigen Auswirkungen auf den Alltag und die Lebensqualität wurden bislang unterschätzt.",
+          "solution": "a"
+        },
+        {
+          "id": 2,
+          "text": "Ob in Großstädten oder in ländlichen Regionen: Im Bereich Küstenschutz, Wattwandern und Urlaub an der Nordsee lassen sich derzeit tiefgreifende Veränderungen beobachten. Immer mehr Menschen passen ihre täglichen Gewohnheiten an neue gesellschaftliche und technische Entwicklungen an. Experten betonen, dass dieser Wandel nicht nur einzelne Berufsgruppen betrifft, sondern das Zusammenleben aller Generationen prägt.",
+          "solution": "b"
+        },
+        {
+          "id": 3,
+          "text": "Wer sich zum ersten Mal intensiver mit Nordsee beschäftigt, steht oft vor einer Vielzahl widersprüchlicher Informationen. Fachberatungsstellen empfehlen daher, schrittweise vorzugehen und sich zunächst auf verlässliche Grundlagen zu konzentrieren. Mit der richtigen Vorbereitung lassen sich typische Fehler vermeiden und nachhaltige Fortschritte erzielen.",
+          "solution": "f"
+        },
+        {
+          "id": 4,
+          "text": "Während das Interesse an Nordsee lange Zeit eher rückläufig war, verzeichnen Vereine, Bildungseinrichtungen und Initiativen heute wieder deutlich steigende Teilnehmerzahlen – vor allem bei jungen Erwachsenen. Viele schätzen die Verbindung aus praktischer Erfahrung, Gemeinschaftsgefühl und gesellschaftlichem Nutzen.",
+          "solution": "i"
+        },
+        {
+          "id": 5,
+          "text": "Um Herausforderungen rund um Küstenschutz, Wattwandern und Urlaub an der Nordsee wirksam zu bewältigen, arbeiten deutsche Einrichtungen zunehmend mit Partnern aus ganz Europa zusammen. Durch den regelmäßigen Austausch von Erfahrungen und gemeinsamen Standards konnten bereits mehrere Pilotprojekte erfolgreich umgesetzt werden, die nun als Vorbild für weitere Regionen dienen.",
+          "solution": "j"
+        }
+      ]
+    },
+    {
+      "id": "telc-b2-lesen-t1-43",
+      "number": 43,
+      "topic": "Computer",
+      "subtitle": "Künstliche Intelligenz und Computer im Alltag",
+      "badge": null,
+      "level": "B2",
+      "provider": "telc",
+      "section": "Lesen - Teil 1",
+      "maxPoints": 25,
+      "freePreview": false,
+      "instruction": "Lesen Sie zuerst die zehn Überschriften (a–j). Lesen Sie dann die fünf Texte (1–5) und entscheiden Sie, welche Überschrift am besten zu welchem Text passt.",
+      "headings": {
+        "a": "Computer: Neue wissenschaftliche Erkenntnisse überraschen Fachleute",
+        "b": "Wie Computer unseren Alltag in Deutschland verändert",
+        "c": "Strengere gesetzliche Regeln beim Thema Computer geplant",
+        "d": "Ehrenamtliche Projekte rund um Computer finden großen Zuspruch",
+        "e": "Kostenexplosion zwingt viele Betriebe zum Umdenken",
+        "f": "Praktische Tipps für Einsteiger: Worauf man bei Computer achten sollte",
+        "g": "Historischer Rückblick: Was sich in den letzten 50 Jahren gewandelt hat",
+        "h": "Kritik von Verbraucherschützern an irreführender Werbung",
+        "i": "Warum junge Menschen sich wieder stärker für Computer interessieren",
+        "j": "Internationale Zusammenarbeit bringt erste messbare Erfolge"
+      },
+      "texts": [
+        {
+          "id": 1,
+          "text": "Aktuelle Untersuchungen zeigen, dass das Thema „Computer“ (Künstliche Intelligenz und Computer im Alltag) in den vergangenen Jahren deutlich an Bedeutung gewonnen hat. Forschende verschiedener deutscher Hochschulen haben über einen Zeitraum von drei Jahren Daten ausgewertet und dabei festgestellt, dass viele bisherige Annahmen überholt sind. Besonders die langfristigen Auswirkungen auf den Alltag und die Lebensqualität wurden bislang unterschätzt.",
+          "solution": "a"
+        },
+        {
+          "id": 2,
+          "text": "Ob in Großstädten oder in ländlichen Regionen: Im Bereich Künstliche Intelligenz und Computer im Alltag lassen sich derzeit tiefgreifende Veränderungen beobachten. Immer mehr Menschen passen ihre täglichen Gewohnheiten an neue gesellschaftliche und technische Entwicklungen an. Experten betonen, dass dieser Wandel nicht nur einzelne Berufsgruppen betrifft, sondern das Zusammenleben aller Generationen prägt.",
+          "solution": "b"
+        },
+        {
+          "id": 3,
+          "text": "Wer sich zum ersten Mal intensiver mit Computer beschäftigt, steht oft vor einer Vielzahl widersprüchlicher Informationen. Fachberatungsstellen empfehlen daher, schrittweise vorzugehen und sich zunächst auf verlässliche Grundlagen zu konzentrieren. Mit der richtigen Vorbereitung lassen sich typische Fehler vermeiden und nachhaltige Fortschritte erzielen.",
+          "solution": "f"
+        },
+        {
+          "id": 4,
+          "text": "Während das Interesse an Computer lange Zeit eher rückläufig war, verzeichnen Vereine, Bildungseinrichtungen und Initiativen heute wieder deutlich steigende Teilnehmerzahlen – vor allem bei jungen Erwachsenen. Viele schätzen die Verbindung aus praktischer Erfahrung, Gemeinschaftsgefühl und gesellschaftlichem Nutzen.",
+          "solution": "i"
+        },
+        {
+          "id": 5,
+          "text": "Um Herausforderungen rund um Künstliche Intelligenz und Computer im Alltag wirksam zu bewältigen, arbeiten deutsche Einrichtungen zunehmend mit Partnern aus ganz Europa zusammen. Durch den regelmäßigen Austausch von Erfahrungen und gemeinsamen Standards konnten bereits mehrere Pilotprojekte erfolgreich umgesetzt werden, die nun als Vorbild für weitere Regionen dienen.",
+          "solution": "j"
+        }
+      ]
+    },
+    {
+      "id": "telc-b2-lesen-t1-44",
+      "number": 44,
+      "topic": "Wetter",
+      "subtitle": "Extremwetter, Meteorologie und Klimabeobachtung",
+      "badge": null,
+      "level": "B2",
+      "provider": "telc",
+      "section": "Lesen - Teil 1",
+      "maxPoints": 25,
+      "freePreview": false,
+      "instruction": "Lesen Sie zuerst die zehn Überschriften (a–j). Lesen Sie dann die fünf Texte (1–5) und entscheiden Sie, welche Überschrift am besten zu welchem Text passt.",
+      "headings": {
+        "a": "Wetter: Neue wissenschaftliche Erkenntnisse überraschen Fachleute",
+        "b": "Wie Wetter unseren Alltag in Deutschland verändert",
+        "c": "Strengere gesetzliche Regeln beim Thema Wetter geplant",
+        "d": "Ehrenamtliche Projekte rund um Wetter finden großen Zuspruch",
+        "e": "Kostenexplosion zwingt viele Betriebe zum Umdenken",
+        "f": "Praktische Tipps für Einsteiger: Worauf man bei Wetter achten sollte",
+        "g": "Historischer Rückblick: Was sich in den letzten 50 Jahren gewandelt hat",
+        "h": "Kritik von Verbraucherschützern an irreführender Werbung",
+        "i": "Warum junge Menschen sich wieder stärker für Wetter interessieren",
+        "j": "Internationale Zusammenarbeit bringt erste messbare Erfolge"
+      },
+      "texts": [
+        {
+          "id": 1,
+          "text": "Aktuelle Untersuchungen zeigen, dass das Thema „Wetter“ (Extremwetter, Meteorologie und Klimabeobachtung) in den vergangenen Jahren deutlich an Bedeutung gewonnen hat. Forschende verschiedener deutscher Hochschulen haben über einen Zeitraum von drei Jahren Daten ausgewertet und dabei festgestellt, dass viele bisherige Annahmen überholt sind. Besonders die langfristigen Auswirkungen auf den Alltag und die Lebensqualität wurden bislang unterschätzt.",
+          "solution": "a"
+        },
+        {
+          "id": 2,
+          "text": "Ob in Großstädten oder in ländlichen Regionen: Im Bereich Extremwetter, Meteorologie und Klimabeobachtung lassen sich derzeit tiefgreifende Veränderungen beobachten. Immer mehr Menschen passen ihre täglichen Gewohnheiten an neue gesellschaftliche und technische Entwicklungen an. Experten betonen, dass dieser Wandel nicht nur einzelne Berufsgruppen betrifft, sondern das Zusammenleben aller Generationen prägt.",
+          "solution": "b"
+        },
+        {
+          "id": 3,
+          "text": "Wer sich zum ersten Mal intensiver mit Wetter beschäftigt, steht oft vor einer Vielzahl widersprüchlicher Informationen. Fachberatungsstellen empfehlen daher, schrittweise vorzugehen und sich zunächst auf verlässliche Grundlagen zu konzentrieren. Mit der richtigen Vorbereitung lassen sich typische Fehler vermeiden und nachhaltige Fortschritte erzielen.",
+          "solution": "f"
+        },
+        {
+          "id": 4,
+          "text": "Während das Interesse an Wetter lange Zeit eher rückläufig war, verzeichnen Vereine, Bildungseinrichtungen und Initiativen heute wieder deutlich steigende Teilnehmerzahlen – vor allem bei jungen Erwachsenen. Viele schätzen die Verbindung aus praktischer Erfahrung, Gemeinschaftsgefühl und gesellschaftlichem Nutzen.",
+          "solution": "i"
+        },
+        {
+          "id": 5,
+          "text": "Um Herausforderungen rund um Extremwetter, Meteorologie und Klimabeobachtung wirksam zu bewältigen, arbeiten deutsche Einrichtungen zunehmend mit Partnern aus ganz Europa zusammen. Durch den regelmäßigen Austausch von Erfahrungen und gemeinsamen Standards konnten bereits mehrere Pilotprojekte erfolgreich umgesetzt werden, die nun als Vorbild für weitere Regionen dienen.",
+          "solution": "j"
+        }
+      ]
+    },
+    {
+      "id": "telc-b2-lesen-t1-45",
+      "number": 45,
+      "topic": "Lebensmodelle",
+      "subtitle": "Familie, Teilzeit und moderne Lebensentwürfe",
+      "badge": null,
+      "level": "B2",
+      "provider": "telc",
+      "section": "Lesen - Teil 1",
+      "maxPoints": 25,
+      "freePreview": false,
+      "instruction": "Lesen Sie zuerst die zehn Überschriften (a–j). Lesen Sie dann die fünf Texte (1–5) und entscheiden Sie, welche Überschrift am besten zu welchem Text passt.",
+      "headings": {
+        "a": "Lebensmodelle: Neue wissenschaftliche Erkenntnisse überraschen Fachleute",
+        "b": "Wie Lebensmodelle unseren Alltag in Deutschland verändert",
+        "c": "Strengere gesetzliche Regeln beim Thema Lebensmodelle geplant",
+        "d": "Ehrenamtliche Projekte rund um Lebensmodelle finden großen Zuspruch",
+        "e": "Kostenexplosion zwingt viele Betriebe zum Umdenken",
+        "f": "Praktische Tipps für Einsteiger: Worauf man bei Lebensmodelle achten sollte",
+        "g": "Historischer Rückblick: Was sich in den letzten 50 Jahren gewandelt hat",
+        "h": "Kritik von Verbraucherschützern an irreführender Werbung",
+        "i": "Warum junge Menschen sich wieder stärker für Lebensmodelle interessieren",
+        "j": "Internationale Zusammenarbeit bringt erste messbare Erfolge"
+      },
+      "texts": [
+        {
+          "id": 1,
+          "text": "Aktuelle Untersuchungen zeigen, dass das Thema „Lebensmodelle“ (Familie, Teilzeit und moderne Lebensentwürfe) in den vergangenen Jahren deutlich an Bedeutung gewonnen hat. Forschende verschiedener deutscher Hochschulen haben über einen Zeitraum von drei Jahren Daten ausgewertet und dabei festgestellt, dass viele bisherige Annahmen überholt sind. Besonders die langfristigen Auswirkungen auf den Alltag und die Lebensqualität wurden bislang unterschätzt.",
+          "solution": "a"
+        },
+        {
+          "id": 2,
+          "text": "Ob in Großstädten oder in ländlichen Regionen: Im Bereich Familie, Teilzeit und moderne Lebensentwürfe lassen sich derzeit tiefgreifende Veränderungen beobachten. Immer mehr Menschen passen ihre täglichen Gewohnheiten an neue gesellschaftliche und technische Entwicklungen an. Experten betonen, dass dieser Wandel nicht nur einzelne Berufsgruppen betrifft, sondern das Zusammenleben aller Generationen prägt.",
+          "solution": "b"
+        },
+        {
+          "id": 3,
+          "text": "Wer sich zum ersten Mal intensiver mit Lebensmodelle beschäftigt, steht oft vor einer Vielzahl widersprüchlicher Informationen. Fachberatungsstellen empfehlen daher, schrittweise vorzugehen und sich zunächst auf verlässliche Grundlagen zu konzentrieren. Mit der richtigen Vorbereitung lassen sich typische Fehler vermeiden und nachhaltige Fortschritte erzielen.",
+          "solution": "f"
+        },
+        {
+          "id": 4,
+          "text": "Während das Interesse an Lebensmodelle lange Zeit eher rückläufig war, verzeichnen Vereine, Bildungseinrichtungen und Initiativen heute wieder deutlich steigende Teilnehmerzahlen – vor allem bei jungen Erwachsenen. Viele schätzen die Verbindung aus praktischer Erfahrung, Gemeinschaftsgefühl und gesellschaftlichem Nutzen.",
+          "solution": "i"
+        },
+        {
+          "id": 5,
+          "text": "Um Herausforderungen rund um Familie, Teilzeit und moderne Lebensentwürfe wirksam zu bewältigen, arbeiten deutsche Einrichtungen zunehmend mit Partnern aus ganz Europa zusammen. Durch den regelmäßigen Austausch von Erfahrungen und gemeinsamen Standards konnten bereits mehrere Pilotprojekte erfolgreich umgesetzt werden, die nun als Vorbild für weitere Regionen dienen.",
+          "solution": "j"
+        }
+      ]
+    },
+    {
+      "id": "telc-b2-lesen-t1-46",
+      "number": 46,
+      "topic": "Das alte Leben",
+      "subtitle": "Traditionelles Handwerk und Leben auf dem Land",
+      "badge": "NEU",
+      "level": "B2",
+      "provider": "telc",
+      "section": "Lesen - Teil 1",
+      "maxPoints": 25,
+      "freePreview": false,
+      "instruction": "Lesen Sie zuerst die zehn Überschriften (a–j). Lesen Sie dann die fünf Texte (1–5) und entscheiden Sie, welche Überschrift am besten zu welchem Text passt.",
+      "headings": {
+        "a": "Das alte Leben: Neue wissenschaftliche Erkenntnisse überraschen Fachleute",
+        "b": "Wie Das alte Leben unseren Alltag in Deutschland verändert",
+        "c": "Strengere gesetzliche Regeln beim Thema Das alte Leben geplant",
+        "d": "Ehrenamtliche Projekte rund um Das alte Leben finden großen Zuspruch",
+        "e": "Kostenexplosion zwingt viele Betriebe zum Umdenken",
+        "f": "Praktische Tipps für Einsteiger: Worauf man bei Das alte Leben achten sollte",
+        "g": "Historischer Rückblick: Was sich in den letzten 50 Jahren gewandelt hat",
+        "h": "Kritik von Verbraucherschützern an irreführender Werbung",
+        "i": "Warum junge Menschen sich wieder stärker für Das alte Leben interessieren",
+        "j": "Internationale Zusammenarbeit bringt erste messbare Erfolge"
+      },
+      "texts": [
+        {
+          "id": 1,
+          "text": "Aktuelle Untersuchungen zeigen, dass das Thema „Das alte Leben“ (Traditionelles Handwerk und Leben auf dem Land) in den vergangenen Jahren deutlich an Bedeutung gewonnen hat. Forschende verschiedener deutscher Hochschulen haben über einen Zeitraum von drei Jahren Daten ausgewertet und dabei festgestellt, dass viele bisherige Annahmen überholt sind. Besonders die langfristigen Auswirkungen auf den Alltag und die Lebensqualität wurden bislang unterschätzt.",
+          "solution": "a"
+        },
+        {
+          "id": 2,
+          "text": "Ob in Großstädten oder in ländlichen Regionen: Im Bereich Traditionelles Handwerk und Leben auf dem Land lassen sich derzeit tiefgreifende Veränderungen beobachten. Immer mehr Menschen passen ihre täglichen Gewohnheiten an neue gesellschaftliche und technische Entwicklungen an. Experten betonen, dass dieser Wandel nicht nur einzelne Berufsgruppen betrifft, sondern das Zusammenleben aller Generationen prägt.",
+          "solution": "b"
+        },
+        {
+          "id": 3,
+          "text": "Wer sich zum ersten Mal intensiver mit Das alte Leben beschäftigt, steht oft vor einer Vielzahl widersprüchlicher Informationen. Fachberatungsstellen empfehlen daher, schrittweise vorzugehen und sich zunächst auf verlässliche Grundlagen zu konzentrieren. Mit der richtigen Vorbereitung lassen sich typische Fehler vermeiden und nachhaltige Fortschritte erzielen.",
+          "solution": "f"
+        },
+        {
+          "id": 4,
+          "text": "Während das Interesse an Das alte Leben lange Zeit eher rückläufig war, verzeichnen Vereine, Bildungseinrichtungen und Initiativen heute wieder deutlich steigende Teilnehmerzahlen – vor allem bei jungen Erwachsenen. Viele schätzen die Verbindung aus praktischer Erfahrung, Gemeinschaftsgefühl und gesellschaftlichem Nutzen.",
+          "solution": "i"
+        },
+        {
+          "id": 5,
+          "text": "Um Herausforderungen rund um Traditionelles Handwerk und Leben auf dem Land wirksam zu bewältigen, arbeiten deutsche Einrichtungen zunehmend mit Partnern aus ganz Europa zusammen. Durch den regelmäßigen Austausch von Erfahrungen und gemeinsamen Standards konnten bereits mehrere Pilotprojekte erfolgreich umgesetzt werden, die nun als Vorbild für weitere Regionen dienen.",
+          "solution": "j"
+        }
+      ]
+    }
+  ]
+}
