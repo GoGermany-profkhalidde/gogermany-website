@@ -1,0 +1,1806 @@
+import {
+  ArrowLeft,
+  ArrowRight,
+  Bookmark,
+  Check,
+  CheckCircle2,
+  Clock,
+  Moon,
+  Pause,
+  Play,
+  RotateCcw,
+  Shuffle,
+  Sun,
+  Trash2,
+  Volume2,
+  X,
+  XCircle,
+} from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type {
+  ActiveTelcB2AlleTeileExercise,
+  TelcB2AlleTeileEvalResult,
+  TelcB2AlleTeileProgressMap,
+  TelcB2LesenTeil3Key,
+  TelcB2McOptionKey,
+  TelcB2Sb2WordKey,
+} from '../../types/telcB2AlleTeile';
+import type { SavedVocabItem } from '../../types/unifiedExamTraining';
+import {
+  countGermanWords,
+  evaluateTelcB2LesenTeil2Submission,
+  evaluateTelcB2LesenTeil3Submission,
+  evaluateTelcB2Sb1Submission,
+  evaluateTelcB2Sb2Submission,
+  evaluateTelcB2SchreibenSubmission,
+  getSortedSb1Keys,
+  getSortedSb2Keys,
+  getTelcB2SchreibenBriefing,
+  isTelcB2GridTopicUnlocked,
+  isTelcB2SchreibenTaskUnlocked,
+  TELC_B2_GRID_SECTION_CONFIG,
+  TELC_B2_LESEN_TEIL2_TOPICS,
+  TELC_B2_LESEN_TEIL3_TOPICS,
+  TELC_B2_LV3_ANSWER_KEYS,
+  TELC_B2_LV3_INFO_KEYS,
+  TELC_B2_MC_KEYS,
+  TELC_B2_SB_TEIL1_TOPICS,
+  TELC_B2_SB_TEIL2_TOPICS,
+  TELC_B2_SB2_WORD_KEYS,
+  TELC_B2_SCHREIBEN_MAX_POINTS,
+  TELC_B2_SCHREIBEN_TASKS,
+  TELC_B2_SCHREIBEN_TIMER_SECONDS,
+} from '../../utils/telcB2AlleTeileLogic';
+import {
+  loadExamDarkMode,
+  loadSavedExamVocab,
+  removeExamVocabItem,
+  saveExamDarkMode,
+  saveExamVocabItem,
+} from '../../utils/unifiedExamCustomStorage';
+import {
+  cleanWordToken,
+  formatCountdownSeconds,
+  lookupWordTranslation,
+} from '../../utils/unifiedExamTrainingLogic';
+import { BrandLogo } from '../BrandLogo';
+
+export interface TelcB2AlleTeileExerciseViewProps {
+  activeExercise: ActiveTelcB2AlleTeileExercise;
+  progressMap: TelcB2AlleTeileProgressMap;
+  hasFullAccess: boolean;
+  isAdmin?: boolean;
+  onBackToGrid: () => void;
+  onSelectExercise: (next: ActiveTelcB2AlleTeileExercise) => void;
+  onNextMixed: () => void;
+  onRequestUnlock: (sectionTitle: string, itemTitle: string) => void;
+  onEvaluated: (itemId: string, result: TelcB2AlleTeileEvalResult) => void;
+}
+
+type FontScale = 'sm' | 'md' | 'lg';
+type MobilePane = 'left' | 'right';
+
+const UMLAUTS = ['ä', 'ö', 'ü', 'ß', 'Ä', 'Ö', 'Ü'] as const;
+
+export function TelcB2AlleTeileExerciseView({
+  activeExercise,
+  progressMap,
+  hasFullAccess,
+  isAdmin = false,
+  onBackToGrid,
+  onSelectExercise,
+  onNextMixed,
+  onRequestUnlock,
+  onEvaluated,
+}: TelcB2AlleTeileExerciseViewProps) {
+  const itemId =
+    activeExercise.section === 'schreiben'
+      ? activeExercise.task.id
+      : activeExercise.topic.id;
+  const itemTitle =
+    activeExercise.section === 'schreiben'
+      ? activeExercise.task.title
+      : activeExercise.topic.topic;
+
+  const sectionLabel =
+    activeExercise.section === 'schreiben'
+      ? 'Schreiben'
+      : TELC_B2_GRID_SECTION_CONFIG[activeExercise.section].titleDe;
+  const maxPoints =
+    activeExercise.section === 'schreiben'
+      ? TELC_B2_SCHREIBEN_MAX_POINTS
+      : TELC_B2_GRID_SECTION_CONFIG[activeExercise.section].pointsPerExercise;
+  const initialTimerSeconds =
+    activeExercise.section === 'schreiben'
+      ? TELC_B2_SCHREIBEN_TIMER_SECONDS
+      : TELC_B2_GRID_SECTION_CONFIG[activeExercise.section].timerSeconds;
+
+  // Section-specific interactive states
+  const [lv2Answers, setLv2Answers] = useState<
+    Record<number, TelcB2McOptionKey | undefined>
+  >({});
+  const [lv3Answers, setLv3Answers] = useState<
+    Record<number, TelcB2LesenTeil3Key | undefined>
+  >({});
+  const [sb1Answers, setSb1Answers] = useState<
+    Record<string, TelcB2McOptionKey | undefined>
+  >({});
+  const [sb2Answers, setSb2Answers] = useState<
+    Record<string, TelcB2Sb2WordKey | undefined>
+  >({});
+  const [activeGapKey, setActiveGapKey] = useState<string>('');
+  const [writingDraft, setWritingDraft] = useState<string>('');
+  const [checkedLeitpunkte, setCheckedLeitpunkte] = useState<Record<number, boolean>>({});
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+
+  const [evalResult, setEvalResult] = useState<TelcB2AlleTeileEvalResult | null>(null);
+  const [mobilePane, setMobilePane] = useState<MobilePane>('left');
+  const [fontScale, setFontScale] = useState<FontScale>('md');
+  const [isDark, setIsDark] = useState<boolean>(() => loadExamDarkMode());
+
+  // Timer
+  const [secondsLeft, setSecondsLeft] = useState<number>(initialTimerSeconds);
+  const [timerRunning, setTimerRunning] = useState<boolean>(true);
+
+  // Word translation & Merkliste
+  const [savedVocab, setSavedVocab] = useState<SavedVocabItem[]>(() => loadSavedExamVocab());
+  const [vocabDrawerOpen, setVocabDrawerOpen] = useState<boolean>(false);
+  const [selectedWord, setSelectedWord] = useState<{
+    word: string;
+    translationAr: string;
+    explanationDe: string;
+  } | null>(null);
+
+  // Reset cleanly whenever exercise changes
+  useEffect(() => {
+    setLv2Answers({});
+    setLv3Answers({});
+    setSb1Answers({});
+    setSb2Answers({});
+    setWritingDraft('');
+    setCheckedLeitpunkte({});
+    setEvalResult(null);
+    setMobilePane('left');
+    setSecondsLeft(initialTimerSeconds);
+    setTimerRunning(true);
+    setSelectedWord(null);
+
+    if (activeExercise.section === 'sprachbausteineTeil1') {
+      const keys = getSortedSb1Keys(activeExercise.topic);
+      setActiveGapKey(keys[0] ?? '21');
+    } else if (activeExercise.section === 'sprachbausteineTeil2') {
+      const keys = getSortedSb2Keys(activeExercise.topic);
+      setActiveGapKey(keys[0] ?? '31');
+    } else {
+      setActiveGapKey('');
+    }
+  }, [activeExercise.section, itemId, initialTimerSeconds]);
+
+  // Countdown tick
+  useEffect(() => {
+    if (!timerRunning || evalResult !== null) return;
+    const handle = window.setInterval(() => {
+      setSecondsLeft((prev) => (prev > 0 ? prev - 1 : 0));
+    }, 1000);
+    return () => window.clearInterval(handle);
+  }, [timerRunning, evalResult]);
+
+  // Options for the sub-header dropdown switcher
+  const switcherOptions = useMemo(() => {
+    if (activeExercise.section === 'lesenTeil2') {
+      return TELC_B2_LESEN_TEIL2_TOPICS.map((t) => ({
+        id: t.id,
+        label: `${String(t.number).padStart(2, '0')}. ${t.topic}`,
+        unlocked: isTelcB2GridTopicUnlocked(t, hasFullAccess, isAdmin),
+        freePreview: t.freePreview,
+      }));
+    }
+    if (activeExercise.section === 'lesenTeil3') {
+      return TELC_B2_LESEN_TEIL3_TOPICS.map((t) => ({
+        id: t.id,
+        label: `${String(t.number).padStart(2, '0')}. ${t.topic}`,
+        unlocked: isTelcB2GridTopicUnlocked(t, hasFullAccess, isAdmin),
+        freePreview: t.freePreview,
+      }));
+    }
+    if (activeExercise.section === 'sprachbausteineTeil1') {
+      return TELC_B2_SB_TEIL1_TOPICS.map((t) => ({
+        id: t.id,
+        label: `${String(t.number).padStart(2, '0')}. ${t.topic}`,
+        unlocked: isTelcB2GridTopicUnlocked(t, hasFullAccess, isAdmin),
+        freePreview: t.freePreview,
+      }));
+    }
+    if (activeExercise.section === 'sprachbausteineTeil2') {
+      return TELC_B2_SB_TEIL2_TOPICS.map((t) => ({
+        id: t.id,
+        label: `${String(t.number).padStart(2, '0')}. ${t.topic}`,
+        unlocked: isTelcB2GridTopicUnlocked(t, hasFullAccess, isAdmin),
+        freePreview: t.freePreview,
+      }));
+    }
+    return TELC_B2_SCHREIBEN_TASKS.map((t, idx) => ({
+      id: t.id,
+      label: `${String(idx + 1).padStart(2, '0')}. [${t.category}] ${t.title}`,
+      unlocked: isTelcB2SchreibenTaskUnlocked(t, hasFullAccess, isAdmin),
+      freePreview: isTelcB2SchreibenTaskUnlocked(t, false, false),
+    }));
+  }, [activeExercise.section, hasFullAccess, isAdmin]);
+
+  const selectById = (targetId: string) => {
+    if (activeExercise.section === 'lesenTeil2') {
+      const target = TELC_B2_LESEN_TEIL2_TOPICS.find((t) => t.id === targetId);
+      if (!target) return;
+      if (!isTelcB2GridTopicUnlocked(target, hasFullAccess, isAdmin)) {
+        onRequestUnlock(sectionLabel, target.topic);
+        return;
+      }
+      onSelectExercise({ section: 'lesenTeil2', topic: target, isMixed: false });
+    } else if (activeExercise.section === 'lesenTeil3') {
+      const target = TELC_B2_LESEN_TEIL3_TOPICS.find((t) => t.id === targetId);
+      if (!target) return;
+      if (!isTelcB2GridTopicUnlocked(target, hasFullAccess, isAdmin)) {
+        onRequestUnlock(sectionLabel, target.topic);
+        return;
+      }
+      onSelectExercise({ section: 'lesenTeil3', topic: target, isMixed: false });
+    } else if (activeExercise.section === 'sprachbausteineTeil1') {
+      const target = TELC_B2_SB_TEIL1_TOPICS.find((t) => t.id === targetId);
+      if (!target) return;
+      if (!isTelcB2GridTopicUnlocked(target, hasFullAccess, isAdmin)) {
+        onRequestUnlock(sectionLabel, target.topic);
+        return;
+      }
+      onSelectExercise({
+        section: 'sprachbausteineTeil1',
+        topic: target,
+        isMixed: false,
+      });
+    } else if (activeExercise.section === 'sprachbausteineTeil2') {
+      const target = TELC_B2_SB_TEIL2_TOPICS.find((t) => t.id === targetId);
+      if (!target) return;
+      if (!isTelcB2GridTopicUnlocked(target, hasFullAccess, isAdmin)) {
+        onRequestUnlock(sectionLabel, target.topic);
+        return;
+      }
+      onSelectExercise({
+        section: 'sprachbausteineTeil2',
+        topic: target,
+        isMixed: false,
+      });
+    } else {
+      const target = TELC_B2_SCHREIBEN_TASKS.find((t) => t.id === targetId);
+      if (!target) return;
+      if (!isTelcB2SchreibenTaskUnlocked(target, hasFullAccess, isAdmin)) {
+        onRequestUnlock(sectionLabel, target.title);
+        return;
+      }
+      onSelectExercise({ section: 'schreiben', task: target, isMixed: false });
+    }
+  };
+
+  const nextUnlockedOption = useMemo(() => {
+    const idx = switcherOptions.findIndex((o) => o.id === itemId);
+    if (idx < 0) return null;
+    for (let i = idx + 1; i < switcherOptions.length; i += 1) {
+      if (switcherOptions[i].unlocked) return switcherOptions[i];
+    }
+    return null;
+  }, [switcherOptions, itemId]);
+
+  // SB2 word usage map: wordKey -> gapKey
+  const sb2WordUsage = useMemo(() => {
+    const map: Partial<Record<TelcB2Sb2WordKey, string>> = {};
+    for (const [gapKey, chosen] of Object.entries(sb2Answers)) {
+      if (chosen) map[chosen] = gapKey;
+    }
+    return map;
+  }, [sb2Answers]);
+
+  const assignSb2Word = (gapKey: string, wordKey: TelcB2Sb2WordKey) => {
+    if (evalResult !== null) return;
+    setSb2Answers((prev) => {
+      const next = { ...prev };
+      if (next[gapKey] === wordKey) {
+        delete next[gapKey];
+        return next;
+      }
+      // Prevent duplicate word usage across gaps
+      for (const existingGap of Object.keys(next)) {
+        if (next[existingGap] === wordKey) {
+          delete next[existingGap];
+        }
+      }
+      next[gapKey] = wordKey;
+      return next;
+    });
+  };
+
+  const handleEvaluate = () => {
+    let result: TelcB2AlleTeileEvalResult;
+    if (activeExercise.section === 'lesenTeil2') {
+      result = evaluateTelcB2LesenTeil2Submission(activeExercise.topic, lv2Answers);
+    } else if (activeExercise.section === 'lesenTeil3') {
+      result = evaluateTelcB2LesenTeil3Submission(activeExercise.topic, lv3Answers);
+    } else if (activeExercise.section === 'sprachbausteineTeil1') {
+      result = evaluateTelcB2Sb1Submission(activeExercise.topic, sb1Answers);
+    } else if (activeExercise.section === 'sprachbausteineTeil2') {
+      result = evaluateTelcB2Sb2Submission(activeExercise.topic, sb2Answers);
+    } else {
+      result = evaluateTelcB2SchreibenSubmission(activeExercise.task, writingDraft);
+    }
+
+    setEvalResult(result);
+    setTimerRunning(false);
+    onEvaluated(itemId, result);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleReset = () => {
+    setLv2Answers({});
+    setLv3Answers({});
+    setSb1Answers({});
+    setSb2Answers({});
+    setWritingDraft('');
+    setEvalResult(null);
+    setSecondsLeft(initialTimerSeconds);
+    setTimerRunning(true);
+  };
+
+  const toggleDarkMode = () => {
+    setIsDark((prev) => {
+      const next = !prev;
+      saveExamDarkMode(next);
+      return next;
+    });
+  };
+
+  const handleWordClick = (rawToken: string) => {
+    const cleaned = cleanWordToken(rawToken);
+    if (!cleaned || cleaned.length < 2) return;
+    const hit = lookupWordTranslation(cleaned);
+    setSelectedWord({
+      word: cleaned,
+      translationAr: hit.translationAr,
+      explanationDe: hit.explanationDe,
+    });
+  };
+
+  const handleSaveSelectedWord = () => {
+    if (!selectedWord) return;
+    const updated = saveExamVocabItem({
+      id: `telc-b2-${activeExercise.section}-${selectedWord.word.toLowerCase()}-${Date.now()}`,
+      word: selectedWord.word,
+      translationAr: selectedWord.translationAr,
+      explanationDe: selectedWord.explanationDe,
+      level: 'B2',
+      sourceSetTitle: `TELC B2 · ${sectionLabel} · ${itemTitle}`,
+      savedAt: new Date().toISOString(),
+    });
+    setSavedVocab(updated);
+  };
+
+  const handleRemoveVocab = (id: string) => {
+    setSavedVocab(removeExamVocabItem(id));
+  };
+
+  const speakWord = (text: string) => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = 'de-DE';
+    utter.rate = 0.95;
+    window.speechSynthesis.speak(utter);
+  };
+
+  const renderClickableText = (text: string) => {
+    const tokens = text.split(/(\s+)/);
+    return tokens.map((token, idx) => {
+      if (!token.trim()) return <span key={idx}>{token}</span>;
+      return (
+        <button
+          key={idx}
+          type="button"
+          onClick={() => handleWordClick(token)}
+          className="inline rounded px-0.5 -mx-0.5 text-left hover:bg-amber-100/90 dark:hover:bg-amber-500/25 transition-colors cursor-pointer"
+        >
+          {token}
+        </button>
+      );
+    });
+  };
+
+  // Render cloze text with clickable inline gap chips for SB1 & SB2
+  const renderClozeTextWithGaps = (
+    rawText: string,
+    getGapDisplay: (gapKey: string) => {
+      label: string;
+      filled: boolean;
+      status: 'neutral' | 'active' | 'correct' | 'wrong';
+    }
+  ) => {
+    const paragraphs = rawText.split(/\n\n+/);
+    return paragraphs.map((para, pIdx) => {
+      const parts = para.split(/(\[\d+\]\s*___)/g);
+      return (
+        <p key={pIdx} className={`text-slate-700 dark:text-slate-200 ${textSizeClass}`}>
+          {parts.map((part, idx) => {
+            const match = part.match(/^\[(\d+)\]\s*___$/);
+            if (!match) {
+              return <span key={idx}>{renderClickableText(part)}</span>;
+            }
+            const gapKey = match[1];
+            const info = getGapDisplay(gapKey);
+            let chipClass =
+              'border-slate-300 dark:border-slate-600 bg-[#F4F6FA] dark:bg-slate-800 text-[#162647] dark:text-slate-100';
+            if (info.status === 'correct') {
+              chipClass =
+                'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300';
+            } else if (info.status === 'wrong') {
+              chipClass =
+                'border-[#C81E1E] bg-rose-50 dark:bg-rose-950/60 text-[#C81E1E] dark:text-rose-300';
+            } else if (info.status === 'active') {
+              chipClass =
+                'border-[#C81E1E] bg-rose-50/80 dark:bg-rose-950/40 text-[#C81E1E] dark:text-rose-200 ring-2 ring-[#C81E1E]/20';
+            } else if (info.filled) {
+              chipClass =
+                'border-[#162647] dark:border-blue-500 bg-[#EFF6FF] dark:bg-blue-950/50 text-[#162647] dark:text-blue-200';
+            }
+            return (
+              <button
+                key={idx}
+                type="button"
+                data-testid={`cloze-gap-chip-${gapKey}`}
+                onClick={() => setActiveGapKey(gapKey)}
+                className={`inline-flex items-center gap-1 mx-1 my-0.5 rounded-lg border px-2 py-0.5 text-xs sm:text-sm font-extrabold align-baseline transition-all cursor-pointer ${chipClass}`}
+              >
+                <span className="opacity-75 tabular-nums">[{gapKey}]</span>
+                <span>{info.label}</span>
+              </button>
+            );
+          })}
+        </p>
+      );
+    });
+  };
+
+  const insertTextAtCursor = (snippet: string) => {
+    const el = textareaRef.current;
+    if (!el) {
+      setWritingDraft((prev) => `${prev}${snippet}`);
+      return;
+    }
+    const start = el.selectionStart ?? writingDraft.length;
+    const end = el.selectionEnd ?? writingDraft.length;
+    const next = `${writingDraft.slice(0, start)}${snippet}${writingDraft.slice(end)}`;
+    setWritingDraft(next);
+    window.requestAnimationFrame(() => {
+      el.focus();
+      const pos = start + snippet.length;
+      el.setSelectionRange(pos, pos);
+    });
+  };
+
+  const textSizeClass =
+    fontScale === 'sm'
+      ? 'text-[13px] leading-relaxed'
+      : fontScale === 'lg'
+        ? 'text-[17px] leading-[1.75]'
+        : 'text-[15px] leading-[1.68]';
+
+  const wordCount =
+    activeExercise.section === 'schreiben' ? countGermanWords(writingDraft) : 0;
+
+  const mobileLabels: { left: string; right: string } =
+    activeExercise.section === 'lesenTeil2'
+      ? { left: '2 Artikel', right: 'Aufgaben 6–10' }
+      : activeExercise.section === 'lesenTeil3'
+        ? { left: 'Situationen 11–15', right: 'Anzeigen (a–f)' }
+        : activeExercise.section === 'sprachbausteineTeil1'
+          ? { left: 'Brief / E-Mail', right: 'Lücken (a–c)' }
+          : activeExercise.section === 'sprachbausteineTeil2'
+            ? { left: 'Lückentext', right: 'Wortliste (a–l)' }
+            : { left: 'Aufgabe & Redemittel', right: 'Brief schreiben' };
+
+  const backButtonLabel =
+    activeExercise.section === 'schreiben'
+      ? 'Schreiben'
+      : `${switcherOptions.length} Themen`;
+
+  const prevProgress = progressMap[itemId];
+
+  return (
+    <div
+      data-testid="telc-b2-alle-teile-exercise-view"
+      data-section={activeExercise.section}
+      data-item-id={itemId}
+      className={isDark ? 'dark' : ''}
+    >
+      <div className="min-h-screen flex flex-col bg-[#F4F6FA] dark:bg-[#0B1120] text-[#162647] dark:text-slate-100 transition-colors">
+        {/* STICKY TOP HEADER */}
+        <header className="sticky top-0 z-30 border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-[#0F172A]/95 backdrop-blur-md">
+          <div className="mx-auto max-w-[1400px] px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <button
+                type="button"
+                data-testid="alle-teile-back-grid-btn"
+                onClick={onBackToGrid}
+                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 px-3 text-xs font-extrabold text-[#162647] dark:text-slate-100 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{backButtonLabel}</span>
+              </button>
+
+              <div className="hidden md:block shrink-0">
+                <BrandLogo
+                  variant={isDark ? 'dark' : 'light'}
+                  size="sm"
+                  showSubtitle={false}
+                />
+              </div>
+
+              <div className="min-w-0">
+                <p className="text-xs sm:text-sm font-extrabold text-[#162647] dark:text-white truncate">
+                  <span className="text-[#C81E1E] dark:text-rose-400">TELC B2</span> ·{' '}
+                  {sectionLabel}
+                  {activeExercise.isMixed ? ' · Gemischt' : ''}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+              {/* Countdown Timer */}
+              <div
+                data-testid="alle-teile-timer"
+                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800 px-2.5 text-xs font-extrabold tabular-nums text-[#162647] dark:text-slate-100"
+              >
+                <Clock
+                  className={`h-3.5 w-3.5 ${
+                    secondsLeft <= 120
+                      ? 'text-[#C81E1E]'
+                      : 'text-slate-500 dark:text-slate-400'
+                  }`}
+                  aria-hidden="true"
+                />
+                <span>{formatCountdownSeconds(secondsLeft)}</span>
+                <button
+                  type="button"
+                  aria-label={timerRunning ? 'Timer pausieren' : 'Timer fortsetzen'}
+                  onClick={() => setTimerRunning((r) => !r)}
+                  className="ml-0.5 rounded p-0.5 text-slate-500 hover:text-[#162647] dark:text-slate-400 dark:hover:text-white cursor-pointer"
+                >
+                  {timerRunning ? (
+                    <Pause className="h-3.5 w-3.5" aria-hidden="true" />
+                  ) : (
+                    <Play className="h-3.5 w-3.5" aria-hidden="true" />
+                  )}
+                </button>
+              </div>
+
+              {/* Merkliste */}
+              <button
+                type="button"
+                data-testid="alle-teile-merkliste-btn"
+                onClick={() => setVocabDrawerOpen(true)}
+                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 px-2.5 text-xs font-extrabold text-[#162647] dark:text-slate-100 cursor-pointer whitespace-nowrap"
+              >
+                <Bookmark className="h-3.5 w-3.5 text-[#D97706]" aria-hidden="true" />
+                <span className="hidden sm:inline">Merkliste</span>
+                <span className="tabular-nums font-black text-amber-800 dark:text-amber-300">
+                  ({savedVocab.length})
+                </span>
+              </button>
+
+              {/* Font controls */}
+              <div className="hidden sm:inline-flex items-center gap-0.5 rounded-xl bg-[#F8FAFC] dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-0.5">
+                {(
+                  [
+                    { id: 'sm', label: 'A-' },
+                    { id: 'md', label: 'A' },
+                    { id: 'lg', label: 'A+' },
+                  ] as const
+                ).map((fs) => (
+                  <button
+                    key={fs.id}
+                    type="button"
+                    onClick={() => setFontScale(fs.id)}
+                    className={`h-7 w-7 rounded-lg text-xs font-extrabold cursor-pointer ${
+                      fontScale === fs.id
+                        ? 'bg-[#162647] dark:bg-blue-600 text-white'
+                        : 'text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-700'
+                    }`}
+                  >
+                    {fs.label}
+                  </button>
+                ))}
+              </div>
+
+              {/* Dark/Light toggle */}
+              <button
+                type="button"
+                onClick={toggleDarkMode}
+                aria-label={isDark ? 'Heller Modus' : 'Dunkler Modus'}
+                className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800 text-[#162647] dark:text-amber-300 hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer"
+              >
+                {isDark ? (
+                  <Sun className="h-4 w-4" aria-hidden="true" />
+                ) : (
+                  <Moon className="h-4 w-4" aria-hidden="true" />
+                )}
+              </button>
+            </div>
+          </div>
+
+          {/* SUB-HEADER: TOPIC SWITCHER + RANDOM BUTTON */}
+          <div className="border-t border-slate-200/80 dark:border-slate-800 bg-[#F8FAFC] dark:bg-[#111827]">
+            <div className="mx-auto max-w-[1400px] px-3 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0 flex-1 sm:flex-initial">
+                <label
+                  htmlFor="alle-teile-topic-select"
+                  className="text-xs font-bold text-slate-500 dark:text-slate-400 shrink-0"
+                >
+                  Thema:
+                </label>
+                <select
+                  id="alle-teile-topic-select"
+                  data-testid="alle-teile-topic-select"
+                  value={itemId}
+                  onChange={(e) => selectById(e.target.value)}
+                  className="h-9 min-w-0 w-full sm:w-auto sm:min-w-[270px] rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 text-xs font-extrabold text-[#162647] dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#C81E1E]"
+                >
+                  {switcherOptions.map((opt) => {
+                    const done = progressMap[opt.id];
+                    const scoreStr = done ? ` (${done.bestScore}/${maxPoints})` : '';
+                    return (
+                      <option key={opt.id} value={opt.id}>
+                        {opt.label}
+                        {scoreStr}
+                        {!opt.unlocked ? ' 🔒' : opt.freePreview ? ' · Frei' : ''}
+                      </option>
+                    );
+                  })}
+                </select>
+              </div>
+
+              <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                <span className="hidden md:inline font-semibold tabular-nums">
+                  Max. {maxPoints} Punkte pro Übung
+                </span>
+                <button
+                  type="button"
+                  data-testid="alle-teile-next-mixed-header-btn"
+                  onClick={onNextMixed}
+                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-[#162647]/40 px-2.5 text-xs font-extrabold text-[#162647] dark:text-slate-100 cursor-pointer whitespace-nowrap"
+                >
+                  <Shuffle className="h-3.5 w-3.5 text-[#C81E1E]" aria-hidden="true" />
+                  <span>Zufällige Aufgabe</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        {/* WORD TRANSLATION BAR */}
+        {selectedWord && (
+          <div
+            data-testid="alle-teile-word-translator-bar"
+            className="border-b border-amber-200 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/60"
+          >
+            <div className="mx-auto max-w-[1400px] px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-black text-[#162647] dark:text-amber-100">
+                  {selectedWord.word}
+                </span>
+                <span aria-hidden="true" className="text-slate-400">
+                  →
+                </span>
+                <span dir="rtl" className="font-bold text-amber-900 dark:text-amber-200">
+                  {selectedWord.translationAr}
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => speakWord(selectedWord.word)}
+                  className="inline-flex items-center gap-1 rounded-lg border border-amber-300 dark:border-amber-700 bg-white dark:bg-slate-900 px-2.5 py-1 text-xs font-bold text-[#162647] dark:text-slate-100 cursor-pointer"
+                >
+                  <Volume2 className="h-3.5 w-3.5 text-[#C81E1E]" aria-hidden="true" />
+                  <span>Anhören</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSaveSelectedWord}
+                  className="inline-flex items-center gap-1 rounded-lg bg-[#162647] hover:bg-[#1F3560] px-2.5 py-1 text-xs font-bold text-white cursor-pointer"
+                >
+                  <Bookmark className="h-3.5 w-3.5 text-[#FBBF24]" aria-hidden="true" />
+                  <span>+ Merkliste</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedWord(null)}
+                  aria-label="Übersetzung schließen"
+                  className="rounded-lg p-1 text-slate-500 hover:bg-amber-200/60 cursor-pointer"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* MAIN SPLIT-SCREEN WORKSPACE */}
+        <main className="mx-auto w-full max-w-[1400px] flex-1 px-3 sm:px-5 pt-4 sm:pt-6 pb-20 space-y-4">
+          {/* IMMEDIATE EVALUATION RESULT BANNER */}
+          {evalResult && (
+            <section
+              data-testid="alle-teile-result-banner"
+              aria-live="polite"
+              className={`rounded-2xl border p-5 sm:p-6 shadow-xs space-y-4 ${
+                evalResult.passed
+                  ? 'border-emerald-200 dark:border-emerald-800/70 bg-emerald-50/70 dark:bg-emerald-950/40'
+                  : 'border-amber-200 dark:border-amber-800/70 bg-amber-50/70 dark:bg-amber-950/40'
+              }`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div className="flex items-start gap-3">
+                  {evalResult.passed ? (
+                    <CheckCircle2
+                      className="h-7 w-7 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5"
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <XCircle
+                      className="h-7 w-7 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5"
+                      aria-hidden="true"
+                    />
+                  )}
+                  <div className="space-y-1">
+                    <h2 className="font-display text-lg sm:text-xl font-extrabold text-[#162647] dark:text-white">
+                      {evalResult.passed
+                        ? 'Bestanden — Starke Leistung!'
+                        : 'Noch etwas üben — Prüfe die Lösungen und Tipps'}
+                    </h2>
+                    <p
+                      data-testid="alle-teile-result-score"
+                      className="text-sm font-bold text-slate-700 dark:text-slate-200 tabular-nums"
+                    >
+                      Ergebnis: {evalResult.score} / {evalResult.maxScore} Punkte
+                      {activeExercise.section !== 'schreiben'
+                        ? ` (${evalResult.correctCount} / ${evalResult.totalItems} richtig)`
+                        : ` (${evalResult.wordCount ?? 0} Wörter)`}
+                      {' · '}
+                      telc-Skala: {evalResult.officialPoints} / {evalResult.officialMaxPoints}{' '}
+                      Punkte
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    data-testid="alle-teile-retry-btn"
+                    onClick={handleReset}
+                    className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 px-4 text-xs font-extrabold text-[#162647] dark:text-slate-100 cursor-pointer whitespace-nowrap"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Nochmal üben</span>
+                  </button>
+
+                  {activeExercise.isMixed ? (
+                    <button
+                      type="button"
+                      onClick={onNextMixed}
+                      className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#C81E1E] hover:bg-[#AE1919] px-4 text-xs font-extrabold text-white shadow-xs cursor-pointer whitespace-nowrap"
+                    >
+                      <Shuffle className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Nächste gemischte Aufgabe</span>
+                    </button>
+                  ) : nextUnlockedOption ? (
+                    <button
+                      type="button"
+                      onClick={() => selectById(nextUnlockedOption.id)}
+                      className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#C81E1E] hover:bg-[#AE1919] px-4 text-xs font-extrabold text-white shadow-xs cursor-pointer whitespace-nowrap"
+                    >
+                      <span>Nächste Aufgabe</span>
+                      <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  ) : null}
+
+                  <button
+                    type="button"
+                    data-testid="alle-teile-return-grid-btn"
+                    onClick={onBackToGrid}
+                    className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#162647] hover:bg-[#1F3560] px-4 text-xs font-extrabold text-white shadow-xs cursor-pointer whitespace-nowrap"
+                  >
+                    <span>Zurück zur Übersicht</span>
+                  </button>
+                </div>
+              </div>
+            </section>
+          )}
+
+          {/* MOBILE PANE TOGGLE */}
+          <div className="lg:hidden grid grid-cols-2 gap-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-1">
+            <button
+              type="button"
+              onClick={() => setMobilePane('left')}
+              className={`h-9 rounded-lg text-xs font-extrabold cursor-pointer ${
+                mobilePane === 'left'
+                  ? 'bg-[#162647] dark:bg-blue-600 text-white'
+                  : 'text-slate-600 dark:text-slate-300'
+              }`}
+            >
+              {mobileLabels.left}
+            </button>
+            <button
+              type="button"
+              onClick={() => setMobilePane('right')}
+              className={`h-9 rounded-lg text-xs font-extrabold cursor-pointer ${
+                mobilePane === 'right'
+                  ? 'bg-[#C81E1E] text-white'
+                  : 'text-slate-600 dark:text-slate-300'
+              }`}
+            >
+              {mobileLabels.right}
+            </button>
+          </div>
+
+          {/* === SECTION 1: LESEN TEIL 2 (2 ARTICLES LEFT + 5 MC QUESTIONS 6–10 RIGHT) === */}
+          {activeExercise.section === 'lesenTeil2' && (
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+              <div
+                className={`lg:col-span-7 space-y-4 ${
+                  mobilePane === 'right' ? 'hidden lg:block' : 'block'
+                }`}
+              >
+                <div className="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#111827] p-5 shadow-xs space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-slate-500 dark:text-slate-400 tabular-nums">
+                    <span>
+                      Thema {String(activeExercise.topic.number).padStart(2, '0')} von{' '}
+                      {TELC_B2_LESEN_TEIL2_TOPICS.length} · TELC B2 · Lesen Teil 2
+                    </span>
+                    {prevProgress && (
+                      <span className="text-emerald-700 dark:text-emerald-400">
+                        Bestleistung: {prevProgress.bestScore} / {maxPoints}
+                      </span>
+                    )}
+                  </div>
+                  <h1 className="font-display text-xl sm:text-2xl font-extrabold text-[#162647] dark:text-white">
+                    {activeExercise.topic.topic}
+                  </h1>
+                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                    {TELC_B2_GRID_SECTION_CONFIG.lesenTeil2.instructionDe}
+                  </p>
+                </div>
+
+                {activeExercise.topic.articles.map((article, idx) => (
+                  <article
+                    key={idx}
+                    className="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#111827] p-5 shadow-xs space-y-3"
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <span className="inline-flex h-7 px-2.5 items-center justify-center rounded-lg bg-[#162647] dark:bg-blue-600 text-xs font-black text-white">
+                        Text {idx + 1}
+                      </span>
+                      <h2 className="font-display text-base font-extrabold text-[#162647] dark:text-white">
+                        {article.title}
+                      </h2>
+                    </div>
+                    <p className={`text-slate-700 dark:text-slate-200 ${textSizeClass}`}>
+                      {renderClickableText(article.content)}
+                    </p>
+                  </article>
+                ))}
+              </div>
+
+              <aside
+                className={`lg:col-span-5 lg:sticky lg:top-[126px] space-y-4 ${
+                  mobilePane === 'left' ? 'hidden lg:block' : 'block'
+                }`}
+              >
+                <div className="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#111827] p-5 shadow-xs space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h2 className="font-display text-base sm:text-lg font-extrabold text-[#162647] dark:text-white">
+                      Aufgaben 6 – 10
+                    </h2>
+                    <span className="text-xs font-bold text-slate-500 tabular-nums">
+                      {Object.keys(lv2Answers).length} / {activeExercise.topic.questions.length}
+                    </span>
+                  </div>
+
+                  <div className="space-y-4">
+                    {activeExercise.topic.questions.map((q) => {
+                      const chosen = lv2Answers[q.id];
+                      const itemEval = evalResult?.items?.find(
+                        (i) => i.itemKey === String(q.id)
+                      );
+                      return (
+                        <div
+                          key={q.id}
+                          data-testid={`lv2-question-${q.id}`}
+                          className="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-900/50 p-3.5 space-y-2.5"
+                        >
+                          <p className="text-xs sm:text-sm font-extrabold text-[#162647] dark:text-white">
+                            <span className="text-[#C81E1E] dark:text-rose-400 mr-1.5 tabular-nums">
+                              {q.id}.
+                            </span>
+                            {q.question}
+                          </p>
+                          <div className="space-y-1.5">
+                            {TELC_B2_MC_KEYS.map((optKey) => {
+                              const isSelected = chosen === optKey;
+                              const isCorrect = evalResult && q.solution === optKey;
+                              const isWrong =
+                                evalResult && isSelected && q.solution !== optKey;
+
+                              let cls =
+                                'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:border-[#162647]/45';
+                              if (isCorrect) {
+                                cls =
+                                  'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-900 dark:text-emerald-200';
+                              } else if (isWrong) {
+                                cls =
+                                  'border-[#C81E1E] bg-rose-50 dark:bg-rose-950/60 text-[#C81E1E] dark:text-rose-200';
+                              } else if (isSelected) {
+                                cls =
+                                  'border-[#162647] dark:border-blue-500 bg-[#EFF6FF] dark:bg-blue-950/50 text-[#162647] dark:text-white';
+                              }
+
+                              return (
+                                <button
+                                  key={optKey}
+                                  type="button"
+                                  disabled={evalResult !== null}
+                                  data-testid={`lv2-q${q.id}-opt-${optKey}`}
+                                  onClick={() =>
+                                    setLv2Answers((prev) => ({ ...prev, [q.id]: optKey }))
+                                  }
+                                  className={`w-full flex items-start gap-2 rounded-xl border px-3 py-2 text-left text-xs font-semibold transition-colors cursor-pointer disabled:cursor-default ${cls}`}
+                                >
+                                  <span className="font-black uppercase shrink-0">
+                                    {optKey})
+                                  </span>
+                                  <span className="flex-1">{q.options[optKey]}</span>
+                                  {isCorrect && (
+                                    <Check className="h-4 w-4 text-emerald-600 shrink-0" />
+                                  )}
+                                  {isWrong && (
+                                    <X className="h-4 w-4 text-[#C81E1E] shrink-0" />
+                                  )}
+                                </button>
+                              );
+                            })}
+                          </div>
+                          {itemEval && !itemEval.isCorrect && (
+                            <p className="text-[11px] font-bold text-emerald-700 dark:text-emerald-400">
+                              Richtige Lösung: {q.solution.toUpperCase()}
+                            </p>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {renderActionFooter()}
+                </div>
+              </aside>
+            </div>
+          )}
+
+          {/* === SECTION 2: LESEN TEIL 3 (5 SITUATIONS 11–15 LEFT + 6 INFO TEXTS a–f RIGHT) === */}
+          {activeExercise.section === 'lesenTeil3' && (
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+              <div
+                className={`lg:col-span-6 space-y-4 ${
+                  mobilePane === 'right' ? 'hidden lg:block' : 'block'
+                }`}
+              >
+                <div className="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#111827] p-5 shadow-xs space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-slate-500 dark:text-slate-400 tabular-nums">
+                    <span>
+                      Thema {String(activeExercise.topic.number).padStart(2, '0')} von{' '}
+                      {TELC_B2_LESEN_TEIL3_TOPICS.length} · TELC B2 · Lesen Teil 3
+                    </span>
+                    {prevProgress && (
+                      <span className="text-emerald-700 dark:text-emerald-400">
+                        Bestleistung: {prevProgress.bestScore} / {maxPoints}
+                      </span>
+                    )}
+                  </div>
+                  <h1 className="font-display text-xl sm:text-2xl font-extrabold text-[#162647] dark:text-white">
+                    {activeExercise.topic.topic}
+                  </h1>
+                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                    {TELC_B2_GRID_SECTION_CONFIG.lesenTeil3.instructionDe}
+                  </p>
+                </div>
+
+                {activeExercise.topic.situations.map((sit) => {
+                  const chosen = lv3Answers[sit.id];
+                  const itemEval = evalResult?.items?.find(
+                    (i) => i.itemKey === String(sit.id)
+                  );
+                  return (
+                    <article
+                      key={sit.id}
+                      data-testid={`lv3-situation-${sit.id}`}
+                      className={`rounded-2xl border bg-white dark:bg-[#111827] p-4 sm:p-5 shadow-xs space-y-3 ${
+                        itemEval
+                          ? itemEval.isCorrect
+                            ? 'border-emerald-300 dark:border-emerald-700'
+                            : 'border-rose-300 dark:border-rose-700'
+                          : 'border-slate-200/90 dark:border-slate-800'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-start gap-2.5">
+                          <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#162647] dark:bg-blue-600 text-xs font-black text-white tabular-nums">
+                            {sit.id}
+                          </span>
+                          <p className={`font-semibold text-[#162647] dark:text-slate-100 ${textSizeClass}`}>
+                            {renderClickableText(sit.text)}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+                        <span className="text-[11px] font-bold text-slate-500 mr-1">
+                          Anzeige:
+                        </span>
+                        {TELC_B2_LV3_ANSWER_KEYS.map((key) => {
+                          const isSelected = chosen === key;
+                          const isExpected = evalResult && sit.solution === key;
+                          const isWrong =
+                            evalResult && isSelected && sit.solution !== key;
+
+                          let btnClass =
+                            'border-slate-200 dark:border-slate-700 bg-[#F4F6FA] dark:bg-slate-800 text-[#162647] dark:text-slate-200 hover:border-[#162647]/50';
+                          if (isExpected) {
+                            btnClass = 'border-emerald-600 bg-emerald-600 text-white';
+                          } else if (isWrong) {
+                            btnClass = 'border-[#C81E1E] bg-[#C81E1E] text-white';
+                          } else if (isSelected) {
+                            btnClass =
+                              'border-[#162647] dark:border-blue-600 bg-[#162647] dark:bg-blue-600 text-white';
+                          }
+
+                          return (
+                            <button
+                              key={key}
+                              type="button"
+                              disabled={evalResult !== null}
+                              data-testid={`lv3-s${sit.id}-opt-${key}`}
+                              onClick={() =>
+                                setLv3Answers((prev) => ({ ...prev, [sit.id]: key }))
+                              }
+                              className={`h-8 min-w-[34px] px-2 rounded-lg border text-xs font-extrabold uppercase transition-colors cursor-pointer disabled:cursor-default ${btnClass}`}
+                            >
+                              {key === 'x' ? 'X' : key}
+                            </button>
+                          );
+                        })}
+                        <span className="text-[11px] text-slate-400 ml-1">
+                          (X = keine passt)
+                        </span>
+                      </div>
+                    </article>
+                  );
+                })}
+
+                <div className="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#111827] p-4 shadow-xs">
+                  {renderActionFooter()}
+                </div>
+              </div>
+
+              <aside
+                className={`lg:col-span-6 lg:sticky lg:top-[126px] space-y-3 ${
+                  mobilePane === 'left' ? 'hidden lg:block' : 'block'
+                }`}
+              >
+                <div className="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#111827] p-5 shadow-xs space-y-3">
+                  <h2 className="font-display text-base sm:text-lg font-extrabold text-[#162647] dark:text-white">
+                    6 Anzeigen (a – f)
+                  </h2>
+                  <div className="space-y-2.5">
+                    {TELC_B2_LV3_INFO_KEYS.map((key) => {
+                      const assignedSit = activeExercise.topic.situations.find(
+                        (s) => lv3Answers[s.id] === key
+                      );
+                      return (
+                        <div
+                          key={key}
+                          className={`rounded-xl border p-3.5 space-y-1.5 ${
+                            assignedSit
+                              ? 'border-[#162647]/35 bg-[#EFF6FF]/60 dark:bg-blue-950/30'
+                              : 'border-slate-200/80 dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-900/60'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="inline-flex h-6 px-2 items-center justify-center rounded-md bg-[#162647] dark:bg-blue-600 text-xs font-black uppercase text-white">
+                              Anzeige {key}
+                            </span>
+                            {assignedSit && (
+                              <span className="text-[11px] font-black text-[#162647] dark:text-blue-300 tabular-nums">
+                                → Situation {assignedSit.id}
+                              </span>
+                            )}
+                          </div>
+                          <p className={`text-slate-700 dark:text-slate-200 ${textSizeClass}`}>
+                            {renderClickableText(activeExercise.topic.infoTexts[key])}
+                          </p>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </aside>
+            </div>
+          )}
+
+          {/* === SECTION 3: SPRACHBAUSTEINE TEIL 1 (EMAIL/LETTER LEFT + GAP MC RIGHT) === */}
+          {activeExercise.section === 'sprachbausteineTeil1' && (() => {
+            const topic = activeExercise.topic;
+            const gapKeys = getSortedSb1Keys(topic);
+            return (
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                <div
+                  className={`lg:col-span-7 space-y-4 ${
+                    mobilePane === 'right' ? 'hidden lg:block' : 'block'
+                  }`}
+                >
+                  <div className="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#111827] p-5 shadow-xs space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-slate-500 dark:text-slate-400 tabular-nums">
+                      <span>
+                        Übung {String(topic.number).padStart(2, '0')} von{' '}
+                        {TELC_B2_SB_TEIL1_TOPICS.length} · TELC B2 · Sprachbausteine Teil 1
+                      </span>
+                      {prevProgress && (
+                        <span className="text-emerald-700 dark:text-emerald-400">
+                          Bestleistung: {prevProgress.bestScore} / {maxPoints}
+                        </span>
+                      )}
+                    </div>
+                    <h1 className="font-display text-xl sm:text-2xl font-extrabold text-[#162647] dark:text-white">
+                      {topic.topic}
+                    </h1>
+                    <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+                      {TELC_B2_GRID_SECTION_CONFIG.sprachbausteineTeil1.instructionDe}
+                    </p>
+                  </div>
+
+                  <article className="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#111827] p-5 sm:p-6 shadow-xs space-y-4">
+                    {renderClozeTextWithGaps(topic.text, (gapKey) => {
+                      const gap = topic.items[gapKey];
+                      const chosen = sb1Answers[gapKey];
+                      const label =
+                        chosen && gap ? gap.options[chosen] : '___';
+                      const isCorrect =
+                        evalResult !== null && gap && chosen === gap.solution;
+                      const isWrong =
+                        evalResult !== null && gap && chosen !== gap.solution;
+                      return {
+                        label,
+                        filled: Boolean(chosen),
+                        status: isCorrect
+                          ? 'correct'
+                          : isWrong
+                            ? 'wrong'
+                            : activeGapKey === gapKey
+                              ? 'active'
+                              : 'neutral',
+                      };
+                    })}
+                  </article>
+                </div>
+
+                <aside
+                  className={`lg:col-span-5 lg:sticky lg:top-[126px] space-y-4 ${
+                    mobilePane === 'left' ? 'hidden lg:block' : 'block'
+                  }`}
+                >
+                  <div className="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#111827] p-5 shadow-xs space-y-4">
+                    <div className="flex items-center justify-between">
+                      <h2 className="font-display text-base sm:text-lg font-extrabold text-[#162647] dark:text-white">
+                        Lücken auswählen (a – c)
+                      </h2>
+                      <span className="text-xs font-bold text-slate-500 tabular-nums">
+                        {Object.keys(sb1Answers).length} / {gapKeys.length}
+                      </span>
+                    </div>
+
+                    <div className="space-y-3">
+                      {gapKeys.map((gapKey) => {
+                        const gap = topic.items[gapKey];
+                        const chosen = sb1Answers[gapKey];
+                        const isFocused = activeGapKey === gapKey;
+                        return (
+                          <div
+                            key={gapKey}
+                            data-testid={`sb1-gap-${gapKey}`}
+                            onClick={() => setActiveGapKey(gapKey)}
+                            className={`rounded-xl border p-3.5 space-y-2 transition-colors ${
+                              isFocused
+                                ? 'border-[#162647]/50 bg-[#EFF6FF]/40 dark:bg-blue-950/20'
+                                : 'border-slate-200/80 dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-900/50'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between text-xs font-extrabold text-[#162647] dark:text-white">
+                              <span>Lücke [{gapKey}]</span>
+                              {evalResult && (
+                                <span
+                                  className={
+                                    chosen === gap.solution
+                                      ? 'text-emerald-700 dark:text-emerald-400'
+                                      : 'text-[#C81E1E] dark:text-rose-400'
+                                  }
+                                >
+                                  {chosen === gap.solution
+                                    ? 'Richtig'
+                                    : `Lösung: ${gap.solution.toUpperCase()}) ${gap.options[gap.solution]}`}
+                                </span>
+                              )}
+                            </div>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
+                              {TELC_B2_MC_KEYS.map((optKey) => {
+                                const isSelected = chosen === optKey;
+                                const isExpected = evalResult && gap.solution === optKey;
+                                const isWrong =
+                                  evalResult && isSelected && gap.solution !== optKey;
+
+                                let cls =
+                                  'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-[#162647] dark:text-slate-200 hover:border-[#162647]/50';
+                                if (isExpected) {
+                                  cls = 'border-emerald-600 bg-emerald-600 text-white';
+                                } else if (isWrong) {
+                                  cls = 'border-[#C81E1E] bg-[#C81E1E] text-white';
+                                } else if (isSelected) {
+                                  cls =
+                                    'border-[#162647] dark:border-blue-600 bg-[#162647] dark:bg-blue-600 text-white';
+                                }
+
+                                return (
+                                  <button
+                                    key={optKey}
+                                    type="button"
+                                    disabled={evalResult !== null}
+                                    data-testid={`sb1-g${gapKey}-opt-${optKey}`}
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setActiveGapKey(gapKey);
+                                      setSb1Answers((prev) => ({
+                                        ...prev,
+                                        [gapKey]: optKey,
+                                      }));
+                                    }}
+                                    className={`rounded-lg border px-2.5 py-2 text-xs font-extrabold text-left transition-colors cursor-pointer disabled:cursor-default ${cls}`}
+                                  >
+                                    <span className="uppercase opacity-75 mr-1">
+                                      {optKey})
+                                    </span>
+                                    <span>{gap.options[optKey]}</span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    {renderActionFooter()}
+                  </div>
+                </aside>
+              </div>
+            );
+          })()}
+
+          {/* === SECTION 4: SPRACHBAUSTEINE TEIL 2 (CLOZE TEXT LEFT + 12-WORD BANK RIGHT) === */}
+          {activeExercise.section === 'sprachbausteineTeil2' && (() => {
+            const topic = activeExercise.topic;
+            const gapKeys = getSortedSb2Keys(topic);
+            const effectiveActiveGap = activeGapKey || gapKeys[0] || '31';
+
+            return (
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                <div
+                  className={`lg:col-span-7 space-y-4 ${
+                    mobilePane === 'right' ? 'hidden lg:block' : 'block'
+                  }`}
+                >
+                  <div className="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#111827] p-5 shadow-xs space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-slate-500 dark:text-slate-400 tabular-nums">
+                      <span>
+                        Übung {String(topic.number).padStart(2, '0')} von{' '}
+                        {TELC_B2_SB_TEIL2_TOPICS.length} · TELC B2 · Sprachbausteine Teil 2
+                      </span>
+                      {prevProgress && (
+                        <span className="text-emerald-700 dark:text-emerald-400">
+                          Bestleistung: {prevProgress.bestScore} / {maxPoints}
+                        </span>
+                      )}
+                    </div>
+                    <h1 className="font-display text-xl sm:text-2xl font-extrabold text-[#162647] dark:text-white">
+                      {topic.topic}
+                    </h1>
+                    <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+                      {TELC_B2_GRID_SECTION_CONFIG.sprachbausteineTeil2.instructionDe}
+                    </p>
+                  </div>
+
+                  <article className="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#111827] p-5 sm:p-6 shadow-xs space-y-4">
+                    {renderClozeTextWithGaps(topic.text, (gapKey) => {
+                      const chosenKey = sb2Answers[gapKey];
+                      const expectedKey = topic.solutions[gapKey];
+                      const label = chosenKey
+                        ? `${chosenKey.toUpperCase()}: ${topic.wordBank[chosenKey]}`
+                        : '___';
+                      const isCorrect =
+                        evalResult !== null && chosenKey === expectedKey;
+                      const isWrong =
+                        evalResult !== null && chosenKey !== expectedKey;
+                      return {
+                        label,
+                        filled: Boolean(chosenKey),
+                        status: isCorrect
+                          ? 'correct'
+                          : isWrong
+                            ? 'wrong'
+                            : effectiveActiveGap === gapKey
+                              ? 'active'
+                              : 'neutral',
+                      };
+                    })}
+
+                    {evalResult && (
+                      <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-1.5">
+                        <p className="text-xs font-extrabold text-[#162647] dark:text-white">
+                          Musterlösungen:
+                        </p>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs">
+                          {gapKeys.map((gk) => {
+                            const exp = topic.solutions[gk];
+                            const ok = sb2Answers[gk] === exp;
+                            return (
+                              <div
+                                key={gk}
+                                className={`rounded-lg px-2.5 py-1.5 font-bold ${
+                                  ok
+                                    ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300'
+                                    : 'bg-rose-50 text-[#C81E1E] dark:bg-rose-950/50 dark:text-rose-300'
+                                }`}
+                              >
+                                [{gk}] {exp.toUpperCase()}) {topic.wordBank[exp]}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+                  </article>
+                </div>
+
+                <aside
+                  className={`lg:col-span-5 lg:sticky lg:top-[126px] space-y-4 ${
+                    mobilePane === 'left' ? 'hidden lg:block' : 'block'
+                  }`}
+                >
+                  <div className="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#111827] p-5 shadow-xs space-y-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <div>
+                        <h2 className="font-display text-base sm:text-lg font-extrabold text-[#162647] dark:text-white">
+                          Wortliste (a – l)
+                        </h2>
+                        <p className="text-xs text-slate-500">
+                          Wähle zuerst eine Lücke, dann das passende Wort.
+                        </p>
+                      </div>
+                      {!evalResult && (
+                        <span className="text-xs font-extrabold text-[#C81E1E] tabular-nums">
+                          Aktiv: [{effectiveActiveGap}]
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Active gap selector bar */}
+                    {!evalResult && (
+                      <div className="grid grid-cols-3 sm:grid-cols-6 gap-1 rounded-xl bg-[#F4F6FA] dark:bg-slate-800/80 p-1 border border-slate-200/70 dark:border-slate-700">
+                        {gapKeys.map((gk) => {
+                          const active = effectiveActiveGap === gk;
+                          const chosen = sb2Answers[gk];
+                          return (
+                            <button
+                              key={gk}
+                              type="button"
+                              data-testid={`sb2-select-gap-${gk}`}
+                              onClick={() => setActiveGapKey(gk)}
+                              className={`h-8 rounded-lg text-xs font-extrabold tabular-nums transition-colors cursor-pointer ${
+                                active
+                                  ? 'bg-[#162647] dark:bg-blue-600 text-white shadow-xs'
+                                  : chosen
+                                    ? 'bg-white dark:bg-slate-900 text-emerald-700 dark:text-emerald-400'
+                                    : 'text-slate-600 dark:text-slate-300 hover:bg-white/70'
+                              }`}
+                            >
+                              {gk}
+                              {chosen ? `·${chosen.toUpperCase()}` : ''}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    {/* 12-word bank grid */}
+                    <div className="grid grid-cols-2 gap-2">
+                      {TELC_B2_SB2_WORD_KEYS.map((wKey) => {
+                        const usedByGap = sb2WordUsage[wKey];
+                        const isSelectedForActive =
+                          evalResult === null && usedByGap === effectiveActiveGap;
+                        return (
+                          <button
+                            key={wKey}
+                            type="button"
+                            disabled={evalResult !== null}
+                            data-testid={`sb2-word-${wKey}`}
+                            onClick={() => {
+                              assignSb2Word(effectiveActiveGap, wKey);
+                              // Auto-advance to next unfilled gap for fast keyboard/mouse flow
+                              const currentIdx = gapKeys.indexOf(effectiveActiveGap);
+                              const nextUnfilled = gapKeys
+                                .slice(currentIdx + 1)
+                                .find((k) => !sb2Answers[k]);
+                              if (nextUnfilled) {
+                                setActiveGapKey(nextUnfilled);
+                              }
+                            }}
+                            className={`flex items-center justify-between gap-1.5 rounded-xl border px-2.5 py-2 text-left text-xs font-extrabold transition-colors cursor-pointer disabled:cursor-default ${
+                              isSelectedForActive
+                                ? 'border-[#162647] bg-[#162647] text-white'
+                                : usedByGap
+                                  ? 'border-emerald-300 bg-emerald-50/70 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300'
+                                  : 'border-slate-200/85 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-900/60 text-[#162647] dark:text-slate-200 hover:border-[#162647]/45 hover:bg-white'
+                            }`}
+                          >
+                            <span className="truncate">
+                              <span className="uppercase opacity-75 mr-1">{wKey})</span>
+                              {topic.wordBank[wKey]}
+                            </span>
+                            {usedByGap && (
+                              <span className="shrink-0 text-[10px] font-black tabular-nums opacity-90">
+                                [{usedByGap}]
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {renderActionFooter()}
+                  </div>
+                </aside>
+              </div>
+            );
+          })()}
+
+          {/* === SECTION 5: SCHREIBEN (BRIEFING & REDEMITTEL LEFT + EDITOR & RUBRIC RIGHT) === */}
+          {activeExercise.section === 'schreiben' && (() => {
+            const task = activeExercise.task;
+            const briefing = getTelcB2SchreibenBriefing(task);
+            const wordPercent = Math.min(
+              100,
+              Math.round((wordCount / task.minWords) * 100)
+            );
+            return (
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                <div
+                  className={`lg:col-span-5 space-y-4 ${
+                    mobilePane === 'right' ? 'hidden lg:block' : 'block'
+                  }`}
+                >
+                  <div className="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#111827] p-5 shadow-xs space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-2 rounded-lg bg-[#FEF2F2] dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 px-2.5 py-1 text-xs font-extrabold text-[#C81E1E] dark:text-rose-300">
+                        <span>{task.category}</span>
+                        <span aria-hidden="true">·</span>
+                        <span dir="rtl">{task.categoryAr}</span>
+                      </span>
+                      <span className="text-xs font-bold text-slate-500 tabular-nums">
+                        Mind. {task.minWords} Wörter
+                      </span>
+                    </div>
+
+                    <h1 className="font-display text-xl font-extrabold text-[#162647] dark:text-white leading-snug">
+                      {task.title}
+                    </h1>
+                    <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                      {briefing.situationDe}
+                    </p>
+                    <p
+                      dir="rtl"
+                      className="text-xs font-semibold text-slate-500 dark:text-slate-400 leading-relaxed"
+                    >
+                      {briefing.situationAr}
+                    </p>
+                  </div>
+
+                  {/* Interactive Leitpunkte Checklist */}
+                  <div className="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#111827] p-5 shadow-xs space-y-3">
+                    <h2 className="font-display text-sm font-extrabold text-[#162647] dark:text-white">
+                      Leitpunkte-Checkliste (alle 4 Punkte einbauen)
+                    </h2>
+                    <div className="space-y-2">
+                      {briefing.leitpunkte.map((point, idx) => {
+                        const checked = Boolean(checkedLeitpunkte[idx]);
+                        return (
+                          <button
+                            key={idx}
+                            type="button"
+                            onClick={() =>
+                              setCheckedLeitpunkte((prev) => ({
+                                ...prev,
+                                [idx]: !prev[idx],
+                              }))
+                            }
+                            className={`w-full flex items-start gap-2.5 rounded-xl border p-3 text-left text-xs font-semibold transition-colors cursor-pointer ${
+                              checked
+                                ? 'border-emerald-300 bg-emerald-50/70 dark:bg-emerald-950/30 text-emerald-900 dark:text-emerald-200'
+                                : 'border-slate-200/80 dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-900/50 text-slate-700 dark:text-slate-200'
+                            }`}
+                          >
+                            <span
+                              className={`mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded border ${
+                                checked
+                                  ? 'border-emerald-600 bg-emerald-600 text-white'
+                                  : 'border-slate-300 bg-white dark:bg-slate-800'
+                              }`}
+                            >
+                              {checked && <Check className="h-3 w-3 stroke-[3]" />}
+                            </span>
+                            <span>{point}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Click-to-insert B2 Redemittel */}
+                  <div className="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#111827] p-5 shadow-xs space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <h2 className="font-display text-sm font-extrabold text-[#162647] dark:text-white">
+                        Hilfreiche B2-Redemittel
+                      </h2>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setWritingDraft((prev) =>
+                            prev.trim() ? prev : briefing.sampleOpening
+                          )
+                        }
+                        className="text-[11px] font-extrabold text-[#C81E1E] hover:underline cursor-pointer"
+                      >
+                        + Briefanfang einfügen
+                      </button>
+                    </div>
+                    <div className="space-y-1.5">
+                      {briefing.redemittel.map((phrase, idx) => (
+                        <button
+                          key={idx}
+                          type="button"
+                          onClick={() => insertTextAtCursor(`${phrase} `)}
+                          className="w-full rounded-lg border border-slate-200/75 dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-900/60 hover:border-[#162647]/40 px-3 py-2 text-left text-xs font-medium text-slate-700 dark:text-slate-300 cursor-pointer transition-colors"
+                        >
+                          + {phrase}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                <div
+                  className={`lg:col-span-7 space-y-4 ${
+                    mobilePane === 'left' ? 'hidden lg:block' : 'block'
+                  }`}
+                >
+                  <div className="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#111827] p-5 shadow-xs space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="text-xs font-bold text-slate-500 mr-1">
+                          Sonderzeichen:
+                        </span>
+                        {UMLAUTS.map((ch) => (
+                          <button
+                            key={ch}
+                            type="button"
+                            onClick={() => insertTextAtCursor(ch)}
+                            className="h-8 w-8 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800 hover:bg-slate-100 text-xs font-extrabold text-[#162647] dark:text-white cursor-pointer"
+                          >
+                            {ch}
+                          </button>
+                        ))}
+                      </div>
+
+                      <span
+                        data-testid="schreiben-word-count"
+                        className={`text-xs font-extrabold tabular-nums ${
+                          wordCount >= task.minWords
+                            ? 'text-emerald-700 dark:text-emerald-400'
+                            : 'text-[#162647] dark:text-slate-200'
+                        }`}
+                      >
+                        {wordCount} / {task.minWords} Wörter
+                      </span>
+                    </div>
+
+                    <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                      <div
+                        className={`h-full rounded-full transition-all duration-300 ${
+                          wordCount >= task.minWords ? 'bg-emerald-600' : 'bg-[#C81E1E]'
+                        }`}
+                        style={{ width: `${wordPercent}%` }}
+                      />
+                    </div>
+
+                    <textarea
+                      ref={textareaRef}
+                      data-testid="schreiben-textarea"
+                      value={writingDraft}
+                      onChange={(e) => setWritingDraft(e.target.value)}
+                      rows={14}
+                      placeholder="Betreff: ...\n\nSehr geehrte Damen und Herren,\n\n..."
+                      aria-label="Dein deutscher Brief"
+                      className={`w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-900 p-4 font-medium text-[#162647] dark:text-slate-100 placeholder:text-slate-400 focus:bg-white dark:focus:bg-slate-950 focus:outline-none focus:ring-2 focus:ring-[#162647]/25 resize-y ${textSizeClass}`}
+                    />
+
+                    {/* Rubric Criteria Breakdown after Evaluation */}
+                    {evalResult?.criteria && (
+                      <div
+                        data-testid="schreiben-rubric-feedback"
+                        className="rounded-xl border border-slate-200 dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-900/70 p-4 space-y-2.5"
+                      >
+                        <h3 className="text-xs font-extrabold uppercase tracking-wide text-slate-500">
+                          Bewertung nach B2-Kriterien
+                        </h3>
+                        {evalResult.criteria.map((c) => (
+                          <div
+                            key={c.id}
+                            className="flex items-start justify-between gap-3 rounded-lg bg-white dark:bg-slate-900 border border-slate-200/75 dark:border-slate-800 p-3"
+                          >
+                            <div className="space-y-0.5">
+                              <p className="text-xs font-extrabold text-[#162647] dark:text-white">
+                                {c.labelDe}
+                              </p>
+                              <p className="text-xs text-slate-600 dark:text-slate-300">
+                                {c.tipDe}
+                              </p>
+                            </div>
+                            <span
+                              className={`shrink-0 rounded-lg px-2 py-1 text-xs font-black tabular-nums ${
+                                c.met
+                                  ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+                                  : 'bg-amber-50 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
+                              }`}
+                            >
+                              {c.points} / {c.maxPoints}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {renderActionFooter()}
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
+        </main>
+
+        {/* MERKLISTE DRAWER */}
+        {vocabDrawerOpen && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Vokabel-Merkliste"
+            className="fixed inset-0 z-50 flex justify-end bg-slate-900/50 backdrop-blur-xs"
+          >
+            <div className="w-full max-w-md bg-white dark:bg-[#0F172A] h-full shadow-2xl flex flex-col">
+              <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-800">
+                <div>
+                  <h2 className="font-display text-base font-extrabold text-[#162647] dark:text-white">
+                    Vokabel-Merkliste ({savedVocab.length})
+                  </h2>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    Gespeicherte Wörter aus deinem Prüfungstraining
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setVocabDrawerOpen(false)}
+                  aria-label="Merkliste schließen"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+              <div className="flex-1 overflow-y-auto p-4 space-y-2.5">
+                {savedVocab.length === 0 ? (
+                  <p className="text-sm text-slate-500 dark:text-slate-400 text-center py-10">
+                    Klicke auf ein Wort im Lesetext, um es zu übersetzen und hier zu speichern.
+                  </p>
+                ) : (
+                  savedVocab.map((item) => (
+                    <div
+                      key={item.id}
+                      className="flex items-start justify-between gap-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-900 p-3.5"
+                    >
+                      <div className="min-w-0 space-y-0.5">
+                        <p className="text-sm font-extrabold text-[#162647] dark:text-white">
+                          {item.word}
+                        </p>
+                        <p
+                          dir="rtl"
+                          className="text-xs font-bold text-amber-800 dark:text-amber-300"
+                        >
+                          {item.translationAr}
+                        </p>
+                        <p className="text-[11px] text-slate-400 truncate">
+                          {item.sourceSetTitle}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveVocab(item.id)}
+                        aria-label={`${item.word} entfernen`}
+                        className="rounded-lg p-1.5 text-slate-400 hover:text-[#C81E1E] hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer shrink-0"
+                      >
+                        <Trash2 className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+
+  function renderActionFooter() {
+    return (
+      <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2">
+        {!evalResult ? (
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              data-testid="alle-teile-evaluate-btn"
+              onClick={handleEvaluate}
+              className="flex-1 min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-[#C81E1E] hover:bg-[#AE1919] px-4 py-2.5 text-sm font-extrabold text-white shadow-xs transition-colors cursor-pointer"
+            >
+              <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+              <span>Jetzt auswerten</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleReset}
+              aria-label="Auswahl zurücksetzen"
+              title="Auswahl zurücksetzen"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer"
+            >
+              <RotateCcw className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={handleReset}
+            className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 px-4 py-2.5 text-sm font-extrabold text-[#162647] dark:text-slate-100 transition-colors cursor-pointer"
+          >
+            <RotateCcw className="h-4 w-4" aria-hidden="true" />
+            <span>Übung neu starten</span>
+          </button>
+        )}
+      </div>
+    );
+  }
+}

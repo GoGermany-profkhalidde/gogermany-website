@@ -49,6 +49,12 @@ import { QuickStartTestView } from '../levelHub/QuickStartTestView';
 import { StudyPlanHangmanModal } from '../levelHub/StudyPlanHangmanModal';
 import { getTelcB2OfficialExamByNumber } from '../../data/telcB2OfficialCatalog';
 import type {
+  ActiveTelcB2AlleTeileExercise,
+  TelcB2AlleTeileProgressMap,
+  TelcB2GridSectionKey,
+  TelcB2ModuleTabId,
+} from '../../types/telcB2AlleTeile';
+import type {
   TelcB2LesenTeil1ProgressMap,
   TelcB2LesenTeil1Topic,
 } from '../../types/telcB2LesenTeil1';
@@ -59,6 +65,20 @@ import type {
   UnifiedExamTabId,
 } from '../../types/unifiedExamTraining';
 import {
+  isTelcB2GridTopicUnlocked,
+  isTelcB2SchreibenTaskUnlocked,
+  loadTelcB2AlleTeileProgress,
+  mergeTelcB2AlleTeileProgress,
+  pickMixedItem,
+  saveTelcB2AlleTeileProgress,
+  TELC_B2_GRID_SECTION_CONFIG,
+  TELC_B2_LESEN_TEIL2_TOPICS,
+  TELC_B2_LESEN_TEIL3_TOPICS,
+  TELC_B2_SB_TEIL1_TOPICS,
+  TELC_B2_SB_TEIL2_TOPICS,
+  TELC_B2_SCHREIBEN_TASKS,
+} from '../../utils/telcB2AlleTeileLogic';
+import {
   loadTelcB2LesenTeil1Progress,
   mergeTelcB2LesenTeil1Progress,
   pickMixedTelcB2LesenTeil1Topic,
@@ -66,6 +86,7 @@ import {
   TELC_B2_LESEN_TEIL1_TOPICS,
 } from '../../utils/telcB2LesenTeil1Logic';
 import { UnifiedExamTrainingView } from '../examTraining/UnifiedExamTrainingView';
+import { TelcB2AlleTeileExerciseView } from '../telcB2Official/TelcB2AlleTeileExerciseView';
 import { TelcB2LesenTeil1ExerciseView } from '../telcB2Official/TelcB2LesenTeil1ExerciseView';
 import { TelcB2OfficialExamView } from '../telcB2Official/TelcB2OfficialExamView';
 import type { ExamCenterLaunchOptions } from '../WelcomeScreen';
@@ -174,10 +195,15 @@ export function StudentDashboardShell({
   } | null>(null);
   const [telcB2LesenT1Progress, setTelcB2LesenT1Progress] =
     useState<TelcB2LesenTeil1ProgressMap>(() => loadTelcB2LesenTeil1Progress(userId));
+  const [telcB2AlleTeileProgress, setTelcB2AlleTeileProgress] =
+    useState<TelcB2AlleTeileProgressMap>(() => loadTelcB2AlleTeileProgress(userId));
+  const [telcB2ActiveTab, setTelcB2ActiveTab] = useState<TelcB2ModuleTabId>('lesen-t1');
   const [activeTelcB2LesenT1, setActiveTelcB2LesenT1] = useState<{
     topic: TelcB2LesenTeil1Topic;
     isMixed: boolean;
   } | null>(null);
+  const [activeTelcB2AlleTeile, setActiveTelcB2AlleTeile] =
+    useState<ActiveTelcB2AlleTeileExercise | null>(null);
 
   const [hangmanModalLevel, setHangmanModalLevel] = useState<EntryHubLevel | null>(
     null
@@ -191,10 +217,11 @@ export function StudentDashboardShell({
   const [careerModalOpen, setCareerModalOpen] = useState(false);
   const [onboardingOpen, setOnboardingOpen] = useState(false);
 
-  // Keep user activity store and Lesen Teil 1 progress in sync on login/logout
+  // Keep user activity store and TELC B2 progress in sync on login/logout
   useEffect(() => {
     setActivityStore(loadDashboardStore(userId));
     setTelcB2LesenT1Progress(loadTelcB2LesenTeil1Progress(userId));
+    setTelcB2AlleTeileProgress(loadTelcB2AlleTeileProgress(userId));
   }, [userId]);
 
   const currentLevel: EntryHubLevel =
@@ -236,9 +263,84 @@ export function StudentDashboardShell({
     setActiveUnifiedExam(null);
     setActiveTelcB2Official(null);
     setActiveTelcB2LesenT1(null);
+    setActiveTelcB2AlleTeile(null);
     setNavState({ step: 'home' });
     onSelectHubLevel(null);
     scrollTop();
+  };
+
+  const openTelcB2AlleTeileById = (
+    section: TelcB2GridSectionKey,
+    topicId: string,
+    isMixed = false
+  ) => {
+    if (section === 'lesenTeil2') {
+      const topic = TELC_B2_LESEN_TEIL2_TOPICS.find((t) => t.id === topicId);
+      if (topic) setActiveTelcB2AlleTeile({ section, topic, isMixed });
+    } else if (section === 'lesenTeil3') {
+      const topic = TELC_B2_LESEN_TEIL3_TOPICS.find((t) => t.id === topicId);
+      if (topic) setActiveTelcB2AlleTeile({ section, topic, isMixed });
+    } else if (section === 'sprachbausteineTeil1') {
+      const topic = TELC_B2_SB_TEIL1_TOPICS.find((t) => t.id === topicId);
+      if (topic) setActiveTelcB2AlleTeile({ section, topic, isMixed });
+    } else {
+      const topic = TELC_B2_SB_TEIL2_TOPICS.find((t) => t.id === topicId);
+      if (topic) setActiveTelcB2AlleTeile({ section, topic, isMixed });
+    }
+    scrollTop();
+  };
+
+  const startMixedTelcB2AlleTeile = (
+    section: TelcB2GridSectionKey,
+    excludeId?: string
+  ) => {
+    if (section === 'lesenTeil2') {
+      const picked = pickMixedItem(
+        TELC_B2_LESEN_TEIL2_TOPICS,
+        (t) => isTelcB2GridTopicUnlocked(t, hasFullSkillAccess, isAdmin),
+        telcB2AlleTeileProgress,
+        excludeId
+      );
+      if (picked) setActiveTelcB2AlleTeile({ section, topic: picked, isMixed: true });
+    } else if (section === 'lesenTeil3') {
+      const picked = pickMixedItem(
+        TELC_B2_LESEN_TEIL3_TOPICS,
+        (t) => isTelcB2GridTopicUnlocked(t, hasFullSkillAccess, isAdmin),
+        telcB2AlleTeileProgress,
+        excludeId
+      );
+      if (picked) setActiveTelcB2AlleTeile({ section, topic: picked, isMixed: true });
+    } else if (section === 'sprachbausteineTeil1') {
+      const picked = pickMixedItem(
+        TELC_B2_SB_TEIL1_TOPICS,
+        (t) => isTelcB2GridTopicUnlocked(t, hasFullSkillAccess, isAdmin),
+        telcB2AlleTeileProgress,
+        excludeId
+      );
+      if (picked) setActiveTelcB2AlleTeile({ section, topic: picked, isMixed: true });
+    } else {
+      const picked = pickMixedItem(
+        TELC_B2_SB_TEIL2_TOPICS,
+        (t) => isTelcB2GridTopicUnlocked(t, hasFullSkillAccess, isAdmin),
+        telcB2AlleTeileProgress,
+        excludeId
+      );
+      if (picked) setActiveTelcB2AlleTeile({ section, topic: picked, isMixed: true });
+    }
+    scrollTop();
+  };
+
+  const startMixedTelcB2Schreiben = (excludeId?: string) => {
+    const picked = pickMixedItem(
+      TELC_B2_SCHREIBEN_TASKS,
+      (t) => isTelcB2SchreibenTaskUnlocked(t, hasFullSkillAccess, isAdmin),
+      telcB2AlleTeileProgress,
+      excludeId
+    );
+    if (picked) {
+      setActiveTelcB2AlleTeile({ section: 'schreiben', task: picked, isMixed: true });
+      scrollTop();
+    }
   };
 
   const launchCompleteExams = (
@@ -542,6 +644,84 @@ export function StudentDashboardShell({
     </>
   );
 
+  // TELC B2 ALLE TEILE (LV2, LV3, SB1, SB2, SCHREIBEN) INTERACTIVE SPLIT-SCREEN VIEW
+  if (activeTelcB2AlleTeile) {
+    const currentTabForSection: TelcB2ModuleTabId =
+      activeTelcB2AlleTeile.section === 'lesenTeil2'
+        ? 'lesen-t2'
+        : activeTelcB2AlleTeile.section === 'lesenTeil3'
+          ? 'lesen-t3'
+          : activeTelcB2AlleTeile.section === 'sprachbausteineTeil1'
+            ? 'sb-t1'
+            : activeTelcB2AlleTeile.section === 'sprachbausteineTeil2'
+              ? 'sb-t2'
+              : 'schreiben';
+
+    const currentItemId =
+      activeTelcB2AlleTeile.section === 'schreiben'
+        ? activeTelcB2AlleTeile.task.id
+        : activeTelcB2AlleTeile.topic.id;
+
+    return (
+      <>
+        <TelcB2AlleTeileExerciseView
+          activeExercise={activeTelcB2AlleTeile}
+          progressMap={telcB2AlleTeileProgress}
+          hasFullAccess={hasFullSkillAccess}
+          isAdmin={isAdmin}
+          onBackToGrid={() => {
+            setActiveTelcB2AlleTeile(null);
+            setTelcB2ActiveTab(currentTabForSection);
+            setNavState({
+              step: 'exam-workspace',
+              level: 'B2',
+              provider: 'telc',
+              skill: null,
+            });
+            scrollTop();
+          }}
+          onSelectExercise={(next) => {
+            setActiveTelcB2AlleTeile(next);
+            scrollTop();
+          }}
+          onNextMixed={() => {
+            if (activeTelcB2AlleTeile.section === 'schreiben') {
+              startMixedTelcB2Schreiben(currentItemId);
+            } else {
+              startMixedTelcB2AlleTeile(
+                activeTelcB2AlleTeile.section,
+                currentItemId
+              );
+            }
+          }}
+          onRequestUnlock={(sectionTitle, itemTitle) => {
+            onOpenLogin(
+              `Melde dich an oder schalte dein GoGermany-Konto frei, um „${itemTitle}“ (TELC B2 · ${sectionTitle}) und alle weiteren Übungen freizuschalten.`
+            );
+          }}
+          onEvaluated={(evaluatedItemId, result) => {
+            const updated = mergeTelcB2AlleTeileProgress(
+              telcB2AlleTeileProgress,
+              evaluatedItemId,
+              result
+            );
+            setTelcB2AlleTeileProgress(updated);
+            saveTelcB2AlleTeileProgress(userId, updated);
+            const station: RoadmapStationId | undefined =
+              result.section === 'lesenTeil2' || result.section === 'lesenTeil3'
+                ? 'reading'
+                : result.section === 'sprachbausteineTeil1' ||
+                    result.section === 'sprachbausteineTeil2'
+                  ? 'grammar'
+                  : undefined;
+            markActivity('B2', station);
+          }}
+        />
+        {renderSharedModals()}
+      </>
+    );
+  }
+
   // TELC B2 LESEN — TEIL 1 (46 THEMEN SPLIT-SCREEN EXERCISE VIEW)
   if (activeTelcB2LesenT1) {
     return (
@@ -554,11 +734,12 @@ export function StudentDashboardShell({
           isAdmin={isAdmin}
           onBackToGrid={() => {
             setActiveTelcB2LesenT1(null);
+            setTelcB2ActiveTab('lesen-t1');
             setNavState({
               step: 'exam-workspace',
               level: 'B2',
               provider: 'telc',
-              skill: 'lesen',
+              skill: null,
             });
             scrollTop();
           }}
@@ -908,7 +1089,12 @@ export function StudentDashboardShell({
               exercises={exercises}
               hasFullAccess={hasFullSkillAccess}
               isAdmin={isAdmin}
+              telcB2ActiveTab={telcB2ActiveTab}
+              onChangeTelcB2Tab={(tab) => {
+                setTelcB2ActiveTab(tab);
+              }}
               telcB2LesenT1Progress={telcB2LesenT1Progress}
+              telcB2AlleTeileProgress={telcB2AlleTeileProgress}
               onSelectSkill={(skill) => {
                 setNavState({ ...navState, skill });
                 scrollTop();
@@ -936,6 +1122,34 @@ export function StudentDashboardShell({
               onUnlockTelcB2LesenT1Topic={(topic) => {
                 onOpenLogin(
                   `Melde dich an oder schalte dein GoGermany-Konto frei, um das Thema „${topic.topic}“ (TELC B2 · Lesen — Teil 1) und alle 46 Themen freizuschalten.`
+                );
+              }}
+              onOpenTelcB2AlleTeileTopic={(section, topicId) => {
+                openTelcB2AlleTeileById(section, topicId, false);
+              }}
+              onStartMixedTelcB2AlleTeile={(section) => {
+                startMixedTelcB2AlleTeile(section);
+              }}
+              onUnlockTelcB2AlleTeileTopic={(section, topic) => {
+                const sectionTitle = TELC_B2_GRID_SECTION_CONFIG[section].titleDe;
+                onOpenLogin(
+                  `Melde dich an oder schalte dein GoGermany-Konto frei, um das Thema „${topic.topic}“ (TELC B2 · ${sectionTitle}) und alle weiteren Themen freizuschalten.`
+                );
+              }}
+              onOpenTelcB2SchreibenTask={(task) => {
+                setActiveTelcB2AlleTeile({
+                  section: 'schreiben',
+                  task,
+                  isMixed: false,
+                });
+                scrollTop();
+              }}
+              onStartMixedTelcB2Schreiben={() => {
+                startMixedTelcB2Schreiben();
+              }}
+              onUnlockTelcB2SchreibenTask={(task) => {
+                onOpenLogin(
+                  `Melde dich an oder schalte dein GoGermany-Konto frei, um die Schreibaufgabe „${task.title}“ (TELC B2 · Schreiben) und alle weiteren Aufgaben freizuschalten.`
                 );
               }}
               onChangeLevel={(nextLevel) => {

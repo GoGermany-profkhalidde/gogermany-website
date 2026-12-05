@@ -25,6 +25,7 @@ export interface TelcB2LesenTeil1GridViewProps {
   progressMap: TelcB2LesenTeil1ProgressMap;
   hasFullAccess: boolean;
   isAdmin?: boolean;
+  embedded?: boolean;
   onBackToTelcB2: () => void;
   onSelectTopic: (topic: TelcB2LesenTeil1Topic) => void;
   onStartMixed: () => void;
@@ -36,6 +37,7 @@ export function TelcB2LesenTeil1GridView({
   progressMap,
   hasFullAccess,
   isAdmin = false,
+  embedded = false,
   onBackToTelcB2,
   onSelectTopic,
   onStartMixed,
@@ -76,47 +78,49 @@ export function TelcB2LesenTeil1GridView({
     >
       {/* TOP STATUS & PROGRESS CARD */}
       <div className="rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-6 shadow-[0_3px_14px_rgba(15,27,51,0.04)] space-y-5">
-        {/* Back link & Part Switcher */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <button
-            type="button"
-            data-testid="lesen-t1-back-hub-btn"
-            onClick={onBackToTelcB2}
-            className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-extrabold text-slate-500 hover:text-[#162647] transition-colors cursor-pointer self-start"
-          >
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            <span>Zurück zu TELC B2</span>
-          </button>
-
-          {onOpenOfficialLesenParts && (
-            <div
-              role="tablist"
-              aria-label="Lesen Prüfungsteile"
-              className="grid grid-cols-2 sm:inline-flex items-center gap-1 rounded-xl bg-[#F4F6FA] p-1 border border-slate-200/70 w-full sm:w-auto"
+        {/* Back link & Part Switcher (only shown when standalone) */}
+        {!embedded && (
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <button
+              type="button"
+              data-testid="lesen-t1-back-hub-btn"
+              onClick={onBackToTelcB2}
+              className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-extrabold text-slate-500 hover:text-[#162647] transition-colors cursor-pointer self-start"
             >
-              <button
-                type="button"
-                role="tab"
-                aria-selected="true"
-                className="h-8 px-2.5 sm:px-3 rounded-lg bg-[#162647] text-white text-xs font-extrabold shadow-xs whitespace-nowrap truncate"
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              <span>Zurück zu TELC B2</span>
+            </button>
+
+            {onOpenOfficialLesenParts && (
+              <div
+                role="tablist"
+                aria-label="Lesen Prüfungsteile"
+                className="grid grid-cols-2 sm:inline-flex items-center gap-1 rounded-xl bg-[#F4F6FA] p-1 border border-slate-200/70 w-full sm:w-auto"
               >
-                <span className="sm:hidden">Teil 1 (46 Themen)</span>
-                <span className="hidden sm:inline">Lesen — Teil 1 (46 Themen)</span>
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected="false"
-                data-testid="lesen-t1-switch-official-btn"
-                onClick={onOpenOfficialLesenParts}
-                className="h-8 px-2.5 sm:px-3 rounded-lg text-xs font-extrabold text-[#162647] hover:bg-white transition-colors cursor-pointer whitespace-nowrap truncate"
-              >
-                <span className="sm:hidden">Teil 2 &amp; 3</span>
-                <span className="hidden sm:inline">Teil 2 &amp; 3 · Modellprüfung</span>
-              </button>
-            </div>
-          )}
-        </div>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected="true"
+                  className="h-8 px-2.5 sm:px-3 rounded-lg bg-[#162647] text-white text-xs font-extrabold shadow-xs whitespace-nowrap truncate"
+                >
+                  <span className="sm:hidden">Teil 1 (46 Themen)</span>
+                  <span className="hidden sm:inline">Lesen — Teil 1 (46 Themen)</span>
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected="false"
+                  data-testid="lesen-t1-switch-official-btn"
+                  onClick={onOpenOfficialLesenParts}
+                  className="h-8 px-2.5 sm:px-3 rounded-lg text-xs font-extrabold text-[#162647] hover:bg-white transition-colors cursor-pointer whitespace-nowrap truncate"
+                >
+                  <span className="sm:hidden">Teil 2 &amp; 3</span>
+                  <span className="hidden sm:inline">Teil 2 &amp; 3 · Modellprüfung</span>
+                </button>
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Main Header + Mixed Task CTA */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
