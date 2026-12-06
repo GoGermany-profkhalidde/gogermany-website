@@ -31,12 +31,49 @@ import {
   MID_SPRECHEN_SETS,
 } from '../data/telcModelBankMid';
 import {
+  MID_LESEN_EXTRA_SETS,
+  MID_SPRACHBAUSTEINE_EXTRA_SETS,
+} from '../data/telcModelBankMidExtra';
+import {
   ADV_HOEREN_SETS,
   ADV_LESEN_SETS,
   ADV_SCHREIBEN_SETS,
   ADV_SPRACHBAUSTEINE_SETS,
   ADV_SPRECHEN_SETS,
 } from '../data/telcModelBankAdv';
+import {
+  GOETHE_BASIC_HOEREN,
+  GOETHE_BASIC_LESEN,
+  GOETHE_BASIC_SB,
+  GOETHE_BASIC_SCHREIBEN,
+  GOETHE_BASIC_SPRECHEN,
+  GOETHE_MID_HOEREN,
+  GOETHE_MID_LESEN,
+  GOETHE_MID_SB,
+  GOETHE_MID_SCHREIBEN,
+  GOETHE_MID_SPRECHEN,
+} from '../data/goetheModelBankBasicMid';
+import {
+  GOETHE_ADV_HOEREN,
+  GOETHE_ADV_LESEN,
+  GOETHE_ADV_SB,
+  GOETHE_ADV_SCHREIBEN,
+  GOETHE_ADV_SPRECHEN,
+} from '../data/goetheModelBankAdv';
+import {
+  getOesdHoerenSets,
+  getOesdLesenSets,
+  getOesdSchreibenSets,
+  getOesdSprachbausteineSets,
+  getOesdSprechenSets,
+} from '../data/oesdModelBank';
+import type {
+  TelcHoerenSet,
+  TelcLesenSet,
+  TelcSchreibenSet,
+  TelcSprachbausteineSet,
+  TelcSprechenSet,
+} from '../data/telcModelBankBasic';
 import {
   createAntiRepeatSeed,
   getGrammarTopicsForLevel,
@@ -87,12 +124,21 @@ function isAbcMultipleChoice(q: LiveExamQuestion): boolean {
   return keys === 'a,b,c';
 }
 
+function isFixedOrderTruthChoice(q: LiveExamQuestion): boolean {
+  if (q.options.length <= 2) return true;
+  if (q.options.length === 3) {
+    const keys = q.options.map((o) => o.key.toLowerCase()).sort().join(',');
+    return keys === 'f,n,r';
+  }
+  return false;
+}
+
 function shuffleQuestionOptions(
   questions: readonly LiveExamQuestion[],
   mode: 'mc-relabel' | 'preserve-keys'
 ): LiveExamQuestion[] {
   return questions.map((q, idx) => {
-    if (q.options.length <= 2) {
+    if (isFixedOrderTruthChoice(q)) {
       return {
         ...q,
         id: `q-${idx + 1}`,
@@ -161,6 +207,8 @@ function formatExamLabel(provider: LiveExamProvider, level: LiveCefrLevel): stri
   if (provider === 'telc' && level === 'A1') return 'telc Deutsch A1 (Start Deutsch 1)';
   if (provider === 'telc' && level === 'A2') return 'telc Deutsch A2 (Start Deutsch 2)';
   if (provider === 'telc' && level === 'C1') return 'telc Deutsch C1 / C1 Hochschule';
+  if (provider === 'goethe' && level === 'A1') return 'Goethe-Zertifikat A1 (Start Deutsch 1)';
+  if (provider === 'oesd') return `ÖSD Zertifikat ${level}`;
   return `${getProviderFullName(provider)} ${level}`;
 }
 
@@ -884,8 +932,140 @@ export function generateLocalGrammarExercise(params: {
 }
 
 /* ============================================================================
- * 2. OFFICIAL TELC MODEL TEST GENERATOR (A1–C2 · 4 THEMATIC SETS PER PART)
+ * 2. OFFICIAL MODEL TEST POOLS (TELC + GOETHE + ÖSD · A1–C2)
  * ============================================================================ */
+
+function getLesenPool(
+  provider: LiveExamProvider,
+  level: LiveCefrLevel,
+  part: LiveLesenPart
+): readonly TelcLesenSet[] {
+  const band = getLevelBand(level);
+  if (provider === 'goethe') {
+    return band === 'basic'
+      ? GOETHE_BASIC_LESEN[part]
+      : band === 'mid'
+        ? GOETHE_MID_LESEN[part]
+        : GOETHE_ADV_LESEN[part];
+  }
+  if (provider === 'oesd') {
+    return getOesdLesenSets(level, part);
+  }
+  if (band === 'basic') return BASIC_LESEN_SETS[part];
+  if (band === 'mid') return [...MID_LESEN_SETS[part], ...MID_LESEN_EXTRA_SETS[part]];
+  return ADV_LESEN_SETS[part];
+}
+
+function getSprachbausteinePool(
+  provider: LiveExamProvider,
+  level: LiveCefrLevel,
+  part: LiveSprachbausteinePart
+): readonly TelcSprachbausteineSet[] {
+  const band = getLevelBand(level);
+  if (provider === 'goethe') {
+    return band === 'basic'
+      ? GOETHE_BASIC_SB[part]
+      : band === 'mid'
+        ? GOETHE_MID_SB[part]
+        : GOETHE_ADV_SB[part];
+  }
+  if (provider === 'oesd') {
+    return getOesdSprachbausteineSets(level, part);
+  }
+  if (band === 'basic') return BASIC_SPRACHBAUSTEINE_SETS[part];
+  if (band === 'mid') {
+    return [...MID_SPRACHBAUSTEINE_SETS[part], ...MID_SPRACHBAUSTEINE_EXTRA_SETS[part]];
+  }
+  return ADV_SPRACHBAUSTEINE_SETS[part];
+}
+
+function getHoerenPool(
+  provider: LiveExamProvider,
+  level: LiveCefrLevel,
+  part: LiveHoerenPart
+): readonly TelcHoerenSet[] {
+  const band = getLevelBand(level);
+  if (provider === 'goethe') {
+    return band === 'basic'
+      ? GOETHE_BASIC_HOEREN[part]
+      : band === 'mid'
+        ? GOETHE_MID_HOEREN[part]
+        : GOETHE_ADV_HOEREN[part];
+  }
+  if (provider === 'oesd') {
+    return getOesdHoerenSets(level, part);
+  }
+  return band === 'basic'
+    ? BASIC_HOEREN_SETS[part]
+    : band === 'mid'
+      ? MID_HOEREN_SETS[part]
+      : ADV_HOEREN_SETS[part];
+}
+
+function getSchreibenPool(
+  provider: LiveExamProvider,
+  level: LiveCefrLevel
+): readonly TelcSchreibenSet[] {
+  if (provider === 'goethe') {
+    if (level === 'A1' || level === 'A2') return GOETHE_BASIC_SCHREIBEN[level];
+    if (level === 'B1' || level === 'B2') return GOETHE_MID_SCHREIBEN[level];
+    return GOETHE_ADV_SCHREIBEN[level];
+  }
+  if (provider === 'oesd') {
+    return getOesdSchreibenSets(level);
+  }
+  if (level === 'A1' || level === 'A2') return BASIC_SCHREIBEN_SETS[level];
+  if (level === 'B1' || level === 'B2') return MID_SCHREIBEN_SETS[level];
+  return ADV_SCHREIBEN_SETS[level];
+}
+
+function getSprechenPool(
+  provider: LiveExamProvider,
+  level: LiveCefrLevel
+): readonly TelcSprechenSet[] {
+  const band = getLevelBand(level);
+  if (provider === 'goethe') {
+    return band === 'basic'
+      ? GOETHE_BASIC_SPRECHEN
+      : band === 'mid'
+        ? GOETHE_MID_SPRECHEN
+        : GOETHE_ADV_SPRECHEN;
+  }
+  if (provider === 'oesd') {
+    return getOesdSprechenSets(level);
+  }
+  return band === 'basic'
+    ? BASIC_SPRECHEN_SETS
+    : band === 'mid'
+      ? MID_SPRECHEN_SETS
+      : ADV_SPRECHEN_SETS;
+}
+
+export function getLocalExamPoolCount(params: {
+  provider: LiveExamProvider;
+  level: LiveCefrLevel;
+  skill: LiveExamSkill;
+  part?: LiveLesenPart | LiveSprachbausteinePart | LiveHoerenPart;
+}): number {
+  if (params.skill === 'lesen') {
+    const part: LiveLesenPart =
+      params.part === 'teil2' || params.part === 'teil3' ? params.part : 'teil1';
+    return getLesenPool(params.provider, params.level, part).length;
+  }
+  if (params.skill === 'sprachbausteine') {
+    const part: LiveSprachbausteinePart = params.part === 'teil2' ? 'teil2' : 'teil1';
+    return getSprachbausteinePool(params.provider, params.level, part).length;
+  }
+  if (params.skill === 'hoeren') {
+    const part: LiveHoerenPart =
+      params.part === 'teil2' || params.part === 'teil3' ? params.part : 'teil1';
+    return getHoerenPool(params.provider, params.level, part).length;
+  }
+  if (params.skill === 'schreiben') {
+    return getSchreibenPool(params.provider, params.level).length;
+  }
+  return getSprechenPool(params.provider, params.level).length;
+}
 
 export function generateLocalExamExercise(params: {
   provider: LiveExamProvider;
@@ -905,21 +1085,16 @@ export function generateLocalExamExercise(params: {
   if (params.skill === 'lesen') {
     const part: LiveLesenPart =
       params.part === 'teil2' || params.part === 'teil3' ? params.part : 'teil1';
-    const bank =
-      band === 'basic'
-        ? BASIC_LESEN_SETS[part]
-        : band === 'mid'
-          ? MID_LESEN_SETS[part]
-          : ADV_LESEN_SETS[part];
+    const bank = getLesenPool(params.provider, params.level, part);
     const variant = pickVariant(bank, params.excludeTheme);
 
+    const hasReferenceList = Boolean(variant.referenceList && variant.referenceList.length > 0);
     const isMatchingPart =
-      (band !== 'basic' && (part === 'teil1' || part === 'teil3')) ||
-      (band === 'basic' && part === 'teil2');
+      hasReferenceList || (params.provider === 'telc' && band === 'basic' && part === 'teil2');
 
-    // Shuffle situation order on B1–C2 Lesen Teil 3 for extra variety while keeping Anzeigen A–L neatly ordered
+    // Shuffle situation order on B1–C2 Lesen Teil 3 matching sets while keeping Anzeigen neatly ordered
     let preparedQuestions =
-      band !== 'basic' && part === 'teil3'
+      band !== 'basic' && part === 'teil3' && hasReferenceList && variant.questions[0]?.targetTextLabel?.startsWith('Situation')
         ? shuffleArray(variant.questions).map((q, idx) => ({
             ...q,
             targetTextLabel: `Situation ${idx + 1}`,
@@ -954,12 +1129,7 @@ export function generateLocalExamExercise(params: {
 
   if (params.skill === 'sprachbausteine') {
     const part: LiveSprachbausteinePart = params.part === 'teil2' ? 'teil2' : 'teil1';
-    const bank =
-      band === 'basic'
-        ? BASIC_SPRACHBAUSTEINE_SETS[part]
-        : band === 'mid'
-          ? MID_SPRACHBAUSTEINE_SETS[part]
-          : ADV_SPRACHBAUSTEINE_SETS[part];
+    const bank = getSprachbausteinePool(params.provider, params.level, part);
     const variant = pickVariant(bank, params.excludeTheme);
     const gapRange = `[1]–[${variant.questions.length}]`;
 
@@ -1000,12 +1170,7 @@ export function generateLocalExamExercise(params: {
   if (params.skill === 'hoeren') {
     const part: LiveHoerenPart =
       params.part === 'teil2' || params.part === 'teil3' ? params.part : 'teil1';
-    const bank =
-      band === 'basic'
-        ? BASIC_HOEREN_SETS[part]
-        : band === 'mid'
-          ? MID_HOEREN_SETS[part]
-          : ADV_HOEREN_SETS[part];
+    const bank = getHoerenPool(params.provider, params.level, part);
     const variant = pickVariant(bank, params.excludeTheme);
 
     return {
@@ -1027,12 +1192,7 @@ export function generateLocalExamExercise(params: {
   }
 
   if (params.skill === 'schreiben') {
-    const bank =
-      params.level === 'A1' || params.level === 'A2'
-        ? BASIC_SCHREIBEN_SETS[params.level]
-        : params.level === 'B1' || params.level === 'B2'
-          ? MID_SCHREIBEN_SETS[params.level]
-          : ADV_SCHREIBEN_SETS[params.level];
+    const bank = getSchreibenPool(params.provider, params.level);
     const variant = pickVariant(bank, params.excludeTheme);
 
     return {
@@ -1054,12 +1214,7 @@ export function generateLocalExamExercise(params: {
     } satisfies LiveExamSchreibenPayload;
   }
 
-  const sprechenBank =
-    band === 'basic'
-      ? BASIC_SPRECHEN_SETS
-      : band === 'mid'
-        ? MID_SPRECHEN_SETS
-        : ADV_SPRECHEN_SETS;
+  const sprechenBank = getSprechenPool(params.provider, params.level);
   const variant = pickVariant(sprechenBank, params.excludeTheme);
 
   return {
