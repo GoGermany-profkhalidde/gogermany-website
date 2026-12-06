@@ -78,6 +78,21 @@ import {
   proofreadDocumentWithAi,
   summarizeNewsWithAi,
 } from './server/deutschlandService.ts';
+import {
+  generateLiveCareerStudioWithAi,
+  generateLiveExamWithAi,
+  generateLiveGrammarWithAi,
+} from './server/liveAiGeneratorService.ts';
+import {
+  isLiveCefrLevel,
+  isLiveExamProvider,
+} from './src/utils/liveAiPromptLogic.ts';
+import type {
+  LiveExamSkill,
+  LiveHoerenPart,
+  LiveLesenPart,
+  LiveSprachbausteinePart,
+} from './src/types/liveAiGenerator.ts';
 import type {
   ApplicationDocumentType,
   DeutschlandLang,
@@ -2794,6 +2809,159 @@ async function createApp(): Promise<http.Server> {
       'attachment; filename="gogermany-teilnehmer-ordner.json"'
     );
     res.json(payload);
+  });
+
+  const liveAiRateLimiter = createRateLimiter(30, 60_000);
+  const VALID_LIVE_SKILLS = new Set<LiveExamSkill>([
+    'lesen',
+    'sprachbausteine',
+    'hoeren',
+    'schreiben',
+    'sprechen',
+  ]);
+
+  app.post('/api/ai/live-generate/grammar', async (req, res) => {
+    const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+    const limit = liveAiRateLimiter.check(`live-grammar:${clientIp}`);
+    if (!limit.allowed) {
+      res.status(429).json({
+        error: `Zu viele Anfragen in kurzer Zeit. Bitte warte ${limit.retryAfterSeconds} Sekunden und versuche es erneut.`,
+      });
+      return;
+    }
+
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const rawLevel = typeof body.level === 'string' ? body.level.trim().toUpperCase() : 'B1';
+    if (!isLiveCefrLevel(rawLevel)) {
+      res.status(400).json({ error: 'Ungültiges Sprachniveau. Erlaubt sind A1 bis C2.' });
+      return;
+    }
+
+    const topicId =
+      typeof body.topicId === 'string' ? body.topicId.trim().slice(0, 64) : 'gemischt';
+    const excludeTheme =
+      typeof body.excludeTheme === 'string'
+        ? body.excludeTheme.trim().slice(0, 100)
+        : undefined;
+    const itemCount =
+      typeof body.itemCount === 'number' && Number.isFinite(body.itemCount)
+        ? Math.max(12, Math.min(15, Math.round(body.itemCount)))
+        : 13;
+
+    try {
+      const payload = await generateLiveGrammarWithAi({
+        level: rawLevel,
+        topicId,
+        excludeTheme,
+        itemCount,
+      });
+      res.json(payload);
+    } catch (err) {
+      if (err instanceof AssistantApiError) {
+        res.status(err.status).json({ error: err.message });
+        return;
+      }
+      res.status(502).json({
+        error: 'Neue Grammatik-Aufgabe konnte nicht erstellt werden. Bitte versuche es erneut.',
+      });
+    }
+  });
+
+  app.post('/api/ai/live-generate/exam', async (req, res) => {
+    const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+    const limit = liveAiRateLimiter.check(`live-exam:${clientIp}`);
+    if (!limit.allowed) {
+      res.status(429).json({
+        error: `Zu viele Anfragen in kurzer Zeit. Bitte warte ${limit.retryAfterSeconds} Sekunden und versuche es erneut.`,
+      });
+      return;
+    }
+
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const rawLevel = typeof body.level === 'string' ? body.level.trim().toUpperCase() : 'B2';
+    const rawProvider =
+      typeof body.provider === 'string' ? body.provider.trim().toLowerCase() : 'telc';
+    const rawSkill =
+      typeof body.skill === 'string' ? body.skill.trim().toLowerCase() : 'lesen';
+    const rawPart =
+      typeof body.part === 'string' ? body.part.trim().toLowerCase() : undefined;
+    const excludeTheme =
+      typeof body.excludeTheme === 'string'
+        ? body.excludeTheme.trim().slice(0, 100)
+        : undefined;
+
+    if (!isLiveCefrLevel(rawLevel)) {
+      res.status(400).json({ error: 'Ungültiges Sprachniveau (A1–C2).' });
+      return;
+    }
+    if (!isLiveExamProvider(rawProvider)) {
+      res.status(400).json({ error: 'Ungültiger Prüfungsanbieter (telc, goethe, oesd).' });
+      return;
+    }
+    if (!VALID_LIVE_SKILLS.has(rawSkill as LiveExamSkill)) {
+      res.status(400).json({ error: 'Ungültiger Prüfungsteil.' });
+      return;
+    }
+
+    const safePart =
+      rawPart === 'teil1' || rawPart === 'teil2' || rawPart === 'teil3'
+        ? (rawPart as LiveLesenPart | LiveSprachbausteinePart | LiveHoerenPart)
+        : undefined;
+
+    try {
+      const payload = await generateLiveExamWithAi({
+        provider: rawProvider,
+        level: rawLevel,
+        skill: rawSkill as LiveExamSkill,
+        part: safePart,
+        excludeTheme,
+      });
+      res.json(payload);
+    } catch (err) {
+      if (err instanceof AssistantApiError) {
+        res.status(err.status).json({ error: err.message });
+        return;
+      }
+      res.status(502).json({
+        error: 'Neue Prüfungsaufgabe konnte nicht erstellt werden. Bitte versuche es erneut.',
+      });
+    }
+  });
+
+  app.post('/api/ai/live-generate/career', async (req, res) => {
+    const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+    const limit = liveAiRateLimiter.check(`live-career:${clientIp}`);
+    if (!limit.allowed) {
+      res.status(429).json({
+        error: `Zu viele Anfragen in kurzer Zeit. Bitte warte ${limit.retryAfterSeconds} Sekunden und versuche es erneut.`,
+      });
+      return;
+    }
+
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const profession =
+      typeof body.profession === 'string' && body.profession.trim()
+        ? body.profession.trim().slice(0, 120)
+        : 'Pflegefachkraft / Krankenpflege';
+    const rawLevel =
+      typeof body.targetLevel === 'string' ? body.targetLevel.trim().toUpperCase() : 'B2';
+    const targetLevel = isLiveCefrLevel(rawLevel) ? rawLevel : 'B2';
+
+    try {
+      const payload = await generateLiveCareerStudioWithAi({
+        profession,
+        targetLevel,
+      });
+      res.json(payload);
+    } catch (err) {
+      if (err instanceof AssistantApiError) {
+        res.status(err.status).json({ error: err.message });
+        return;
+      }
+      res.status(502).json({
+        error: 'Bewerbungsunterlagen konnten nicht generiert werden. Bitte versuche es erneut.',
+      });
+    }
   });
 
   app.use('/api', (_req, res) => {

@@ -16,7 +16,9 @@ import {
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import type { Exercise } from '../../types/exam';
-import type { EntryHubLevel } from '../../utils/levelHubCatalog';
+import type { LiveCefrLevel } from '../../types/liveAiGenerator';
+import { isEntryHubLevel, type EntryHubLevel } from '../../utils/levelHubCatalog';
+import { ALL_LIVE_CEFR_LEVELS } from '../../utils/liveAiPromptLogic';
 import {
   buildExpandedHangmanPool,
   buildLearnLevelGrammarCards,
@@ -25,15 +27,16 @@ import {
   buildLearnLevelVocabCards,
   type SkillExerciseCard,
 } from '../../utils/skillSubpageLogic';
+import { LiveAiGrammarTrainer } from '../liveAi/LiveAiGrammarTrainer';
 
 export type LearnCategoryId = 'grammatik' | 'wortschatz' | 'redewendungen' | 'uebungen';
 
 interface LearnLevelWorkspaceProps {
-  level: EntryHubLevel;
+  level: LiveCefrLevel;
   exercises: Exercise[];
   hasFullAccess: boolean;
   grammarVocabLocked: boolean;
-  onChangeLevel: (level: EntryHubLevel) => void;
+  onChangeLevel: (level: LiveCefrLevel) => void;
   onBackToLevels: () => void;
   onBackHome: () => void;
   onStartCard: (card: SkillExerciseCard) => void;
@@ -44,7 +47,7 @@ interface LearnLevelWorkspaceProps {
   onOpenQuickTest: () => void;
 }
 
-const LEVELS: EntryHubLevel[] = ['A1', 'A2', 'B1', 'B2'];
+const LEVELS: readonly LiveCefrLevel[] = ALL_LIVE_CEFR_LEVELS;
 
 function speakGerman(text: string) {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
@@ -71,20 +74,21 @@ export function LearnLevelWorkspace({
   onOpenQuickTest,
 }: LearnLevelWorkspaceProps) {
   const [activeCategory, setActiveCategory] = useState<LearnCategoryId | null>(null);
+  const legacyLevel: EntryHubLevel = isEntryHubLevel(level) ? level : 'B2';
 
   const grammarCards = useMemo(
-    () => buildLearnLevelGrammarCards(exercises, level),
-    [exercises, level]
+    () => buildLearnLevelGrammarCards(exercises, legacyLevel),
+    [exercises, legacyLevel]
   );
   const mixedCards = useMemo(
-    () => buildLearnLevelMixedPracticeCards(exercises, level),
-    [exercises, level]
+    () => buildLearnLevelMixedPracticeCards(exercises, legacyLevel),
+    [exercises, legacyLevel]
   );
-  const idiomCards = useMemo(() => buildLearnLevelIdioms(level), [level]);
-  const vocabCards = useMemo(() => buildLearnLevelVocabCards(level), [level]);
+  const idiomCards = useMemo(() => buildLearnLevelIdioms(legacyLevel), [legacyLevel]);
+  const vocabCards = useMemo(() => buildLearnLevelVocabCards(legacyLevel), [legacyLevel]);
   const hangmanTotalWords = useMemo(
-    () => buildExpandedHangmanPool(level).totalWordsAllLevels,
-    [level]
+    () => buildExpandedHangmanPool(legacyLevel).totalWordsAllLevels,
+    [legacyLevel]
   );
 
   const renderExerciseGrid = (cards: SkillExerciseCard[]) => (
@@ -271,23 +275,24 @@ export function LearnLevelWorkspace({
               <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[#EFF6FF] text-[#162647] border border-blue-200/70">
                 <Puzzle className="h-6 w-6" aria-hidden="true" />
               </span>
-              <span className="text-xs font-extrabold text-slate-400 tabular-nums">
-                {grammarCards.length} Einheiten
+              <span className="inline-flex items-center gap-1 text-xs font-extrabold text-[#C81E1E]">
+                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Live KI-Generator</span>
               </span>
             </div>
             <div className="mt-4 space-y-1.5">
               <h2 className="font-display text-lg sm:text-xl font-extrabold text-[#162647]">
-                Grammatik ({level})
+                Grammatik-Trainer ({level})
               </h2>
               <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                Klare Regeln, Merksätze, Arbeitsblätter und interaktive Grammatikübungen für {level}.
+                Unbegrenzte, brandneue Grammatikübungen für {level} mit direkter Korrektur &amp; deutsch-arabischer Erklärung.
               </p>
               <p dir="rtl" className="text-xs font-semibold text-slate-500">
-                قواعد اللغة الألمانية وتمارين مستوى {level}
+                تمارين قواعد حية متجددة لمستوى {level} مع الشرح بالألمانية والعربية
               </p>
             </div>
             <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-extrabold text-[#162647] group-hover:text-[#C81E1E]">
-              <span>Grammatik öffnen</span>
+              <span>Live KI-Grammatik starten</span>
               <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
             </div>
           </button>
@@ -393,25 +398,37 @@ export function LearnLevelWorkspace({
         </div>
       )}
 
-      {/* SUBVIEW 1: GRAMMATIK */}
+      {/* SUBVIEW 1: GRAMMATIK (100% LIVE KI-GENERATOR + OPTIONAL ARCHIVE) */}
       {activeCategory === 'grammatik' && (
-        <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/85 bg-white px-5 py-4">
-            <p className="text-xs sm:text-sm font-semibold text-slate-600">
-              1. Grammatik-Übung sofort frei testbar – alle Arbeitsblätter im Grammatik-Studio.
-            </p>
-            <button
-              type="button"
-              data-testid="learn-open-full-grammar-btn"
-              onClick={onOpenFullGrammar}
-              className="inline-flex h-9 items-center gap-2 rounded-xl border border-slate-200 bg-[#F8FAFC] hover:border-[#162647]/40 px-3.5 text-xs font-extrabold text-[#162647] transition-colors cursor-pointer"
-            >
-              <BookMarked className="h-4 w-4 text-[#C81E1E]" aria-hidden="true" />
-              <span>Alle {level} Grammatik-Arbeitsblätter</span>
-              {grammarVocabLocked && <Lock className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />}
-            </button>
-          </div>
-          {renderExerciseGrid(grammarCards)}
+        <div className="space-y-6">
+          <LiveAiGrammarTrainer level={level} />
+
+          <details className="rounded-2xl border border-slate-200/85 bg-white px-5 py-4">
+            <summary className="cursor-pointer list-none flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm font-extrabold text-[#162647]">
+              <span>Klassisches Grammatik-Archiv &amp; Arbeitsblätter (Offline-Fallback)</span>
+              <span className="text-xs font-semibold text-slate-500">
+                {grammarCards.length} gespeicherte Einheiten anzeigen
+              </span>
+            </summary>
+            <div className="mt-4 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="text-xs text-slate-600">
+                  Zusätzliche gespeicherte Grammatik-Arbeitsblätter im Studio:
+                </p>
+                <button
+                  type="button"
+                  data-testid="learn-open-full-grammar-btn"
+                  onClick={onOpenFullGrammar}
+                  className="inline-flex h-9 items-center gap-2 rounded-xl border border-slate-200 bg-[#F8FAFC] hover:border-[#162647]/40 px-3.5 text-xs font-extrabold text-[#162647] transition-colors cursor-pointer"
+                >
+                  <BookMarked className="h-4 w-4 text-[#C81E1E]" aria-hidden="true" />
+                  <span>Alle {legacyLevel} Grammatik-Arbeitsblätter</span>
+                  {grammarVocabLocked && <Lock className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />}
+                </button>
+              </div>
+              {renderExerciseGrid(grammarCards)}
+            </div>
+          </details>
         </div>
       )}
 

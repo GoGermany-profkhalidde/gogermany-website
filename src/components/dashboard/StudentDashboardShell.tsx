@@ -28,7 +28,12 @@ import type {
 import type { ExamCenterProvider } from '../../types/examCenter';
 import type { GrammarVocabTabId } from '../../types/grammarWorksheets';
 import type { LearningCenterLevel } from '../../types/learningCenter';
-import type { EntryHubLevel } from '../../utils/levelHubCatalog';
+import type {
+  LiveCefrLevel,
+  LiveExamProvider,
+  LiveExamSkill,
+} from '../../types/liveAiGenerator';
+import { isEntryHubLevel, type EntryHubLevel } from '../../utils/levelHubCatalog';
 import {
   buildSplitScreenPracticePayload,
   type SkillExerciseCard,
@@ -92,6 +97,7 @@ import { TelcB2AlleTeileExerciseView } from '../telcB2Official/TelcB2AlleTeileEx
 import { TelcB2LesenTeil1ExerciseView } from '../telcB2Official/TelcB2LesenTeil1ExerciseView';
 import { TelcB2OfficialExamView } from '../telcB2Official/TelcB2OfficialExamView';
 import type { ExamCenterLaunchOptions } from '../WelcomeScreen';
+import { LiveAiExamTrainer } from '../liveAi/LiveAiExamTrainer';
 import { CareerAusbildungWorkspace } from './CareerAusbildungWorkspace';
 import { ExamWorkspaceHub } from './ExamWorkspaceHub';
 import { LearnLevelWorkspace } from './LearnLevelWorkspace';
@@ -140,16 +146,20 @@ export interface StudentDashboardShellProps {
 type TwoPathNavState =
   | { step: 'home' }
   | { step: 'learn-level' }
-  | { step: 'learn-workspace'; level: EntryHubLevel }
+  | { step: 'learn-workspace'; level: LiveCefrLevel }
   | { step: 'exam-level' }
-  | { step: 'exam-provider'; level: EntryHubLevel }
+  | { step: 'exam-provider'; level: LiveCefrLevel }
   | {
       step: 'exam-workspace';
-      level: EntryHubLevel;
+      level: LiveCefrLevel;
       provider: ExamCenterProvider;
       skill: SkillSubpageId | null;
     }
   | { step: 'career-hub' };
+
+function toEntryHubLevel(level: LiveCefrLevel): EntryHubLevel {
+  return isEntryHubLevel(level) ? level : 'B2';
+}
 
 export function StudentDashboardShell({
   exercises,
@@ -191,6 +201,11 @@ export function StudentDashboardShell({
     level: UnifiedExamLevel;
     initialTab: UnifiedExamTabId;
   } | null>(null);
+  const [activeLiveAiExam, setActiveLiveAiExam] = useState<{
+    provider: LiveExamProvider;
+    level: LiveCefrLevel;
+    skill: LiveExamSkill;
+  } | null>(null);
   const [activeTelcB2Official, setActiveTelcB2Official] = useState<{
     examId: string;
     initialTab: TelcB2SubtestTabId;
@@ -230,7 +245,7 @@ export function StudentDashboardShell({
     navState.step === 'learn-workspace' ||
     navState.step === 'exam-provider' ||
     navState.step === 'exam-workspace'
-      ? navState.level
+      ? toEntryHubLevel(navState.level)
       : 'B1';
 
   const hasFullSkillAccess = Boolean(currentUser);
@@ -240,29 +255,32 @@ export function StudentDashboardShell({
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const markActivity = (level: EntryHubLevel, stationId?: RoadmapStationId) => {
-    const next = recordDashboardActivity(activityStore, level, stationId);
+  const markActivity = (level: LiveCefrLevel, stationId?: RoadmapStationId) => {
+    const legacy = toEntryHubLevel(level);
+    const next = recordDashboardActivity(activityStore, legacy, stationId);
     setActivityStore(next);
     saveDashboardStore(userId, next);
   };
 
   const persistLevelSelection = (
-    level: EntryHubLevel,
+    level: LiveCefrLevel,
     provider?: ExamCenterProvider
   ) => {
+    const legacy = toEntryHubLevel(level);
     const updated: DashboardActivityStore = {
       ...activityStore,
-      lastLevel: level,
+      lastLevel: legacy,
       ...(provider ? { lastProvider: provider } : {}),
     };
     setActivityStore(updated);
     saveDashboardStore(userId, updated);
-    onSelectHubLevel(level);
+    onSelectHubLevel(legacy);
   };
 
   const goHome = () => {
     setActivePractice(null);
     setActiveUnifiedExam(null);
+    setActiveLiveAiExam(null);
     setActiveTelcB2Official(null);
     setActiveTelcB2LesenT1(null);
     setActiveTelcB2AlleTeile(null);
@@ -357,7 +375,7 @@ export function StudentDashboardShell({
   };
 
   const launchCompleteExams = (
-    level: EntryHubLevel,
+    level: LiveCefrLevel,
     provider: ExamCenterProvider = 'telc'
   ) => {
     markActivity(level);
@@ -397,7 +415,7 @@ export function StudentDashboardShell({
     );
   };
 
-  const handleOpenFullGrammar = (level: EntryHubLevel) => {
+  const handleOpenFullGrammar = (level: LiveCefrLevel) => {
     if (grammarVocabLocked) {
       onOpenLogin(
         'Melde dich an, um alle Grammatik-Übungen und Arbeitsblätter zu öffnen.'
@@ -405,10 +423,10 @@ export function StudentDashboardShell({
       return;
     }
     markActivity(level, 'grammar');
-    onOpenGrammarVocab(level);
+    onOpenGrammarVocab(toEntryHubLevel(level));
   };
 
-  const handleOpenFullVocab = (level: EntryHubLevel) => {
+  const handleOpenFullVocab = (level: LiveCefrLevel) => {
     if (grammarVocabLocked) {
       onOpenLogin(
         'Melde dich an, um das komplette Wortschatz-Training zu öffnen — oder übe direkt kostenlos im Hangman-Spiel.'
@@ -833,6 +851,34 @@ export function StudentDashboardShell({
     );
   }
 
+  // LIVE KI EXAM TRAINING WORKSPACE (A1–C2 · TELC / GOETHE / ÖSD)
+  if (activeLiveAiExam) {
+    return (
+      <div className="min-h-screen bg-[#F4F6FA] px-4 sm:px-6 py-6 sm:py-8">
+        <LiveAiExamTrainer
+          provider={activeLiveAiExam.provider}
+          level={activeLiveAiExam.level}
+          initialSkill={activeLiveAiExam.skill}
+          onChangeProvider={(nextProv) =>
+            setActiveLiveAiExam((prev) =>
+              prev ? { ...prev, provider: nextProv } : prev
+            )
+          }
+          onChangeLevel={(nextLvl) =>
+            setActiveLiveAiExam((prev) =>
+              prev ? { ...prev, level: nextLvl } : prev
+            )
+          }
+          onBack={() => {
+            setActiveLiveAiExam(null);
+            scrollTop();
+          }}
+        />
+        {renderSharedModals()}
+      </div>
+    );
+  }
+
   // UNIFIED SPLIT-SCREEN EXAM TRAINING WORKSPACE (FULL-BLEED, ALL PROVIDERS & LEVELS A1–B2)
   if (activeUnifiedExam) {
     return (
@@ -1061,13 +1107,13 @@ export function StudentDashboardShell({
               onBackHome={goHome}
               onStartCard={handleStartSkillCard}
               onUnlockRequest={handleUnlockSkillCard}
-              onOpenHangman={() => setHangmanModalLevel(navState.level)}
+              onOpenHangman={() => setHangmanModalLevel(toEntryHubLevel(navState.level))}
               onOpenFullGrammar={() => handleOpenFullGrammar(navState.level)}
               onOpenFullVocab={() => handleOpenFullVocab(navState.level)}
               onOpenQuickTest={() =>
                 setQuickTestModal({
                   open: true,
-                  level: navState.level,
+                  level: toEntryHubLevel(navState.level),
                   stationToComplete: 'grammar',
                   titleDe: `Kurztest · Deutsch ${navState.level}`,
                 })
@@ -1123,8 +1169,16 @@ export function StudentDashboardShell({
               onOpenUnifiedTrainer={(tab) => {
                 setActiveUnifiedExam({
                   provider: navState.provider,
-                  level: navState.level,
+                  level: toEntryHubLevel(navState.level),
                   initialTab: tab,
+                });
+                scrollTop();
+              }}
+              onOpenLiveAiExam={(skill) => {
+                setActiveLiveAiExam({
+                  provider: navState.provider,
+                  level: navState.level,
+                  skill,
                 });
                 scrollTop();
               }}

@@ -133,7 +133,7 @@ export function TwoPathHomeView({
 
               <div className="mt-4 pt-3.5 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-4">
                 <p className="text-xs sm:text-sm font-semibold text-slate-600 flex-1 min-w-0">
-                  A1 · A2 · B1 · B2 — Grammatik, Wortschatz, Redewendungen &amp; Übungen
+                  A1 · A2 · B1 · B2 · C1 · C2 — Live KI-Grammatik, Wortschatz, Redewendungen &amp; Übungen
                 </p>
                 <span className="inline-flex shrink-0 items-center gap-1.5 text-xs sm:text-sm font-extrabold text-[#162647] group-hover:text-[#C81E1E] transition-colors whitespace-nowrap">
                   <span>Niveau wählen</span>
@@ -189,7 +189,7 @@ export function TwoPathHomeView({
 
               <div className="mt-4 pt-3.5 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-4">
                 <p className="text-xs sm:text-sm font-semibold text-slate-600 flex-1 min-w-0">
-                  Gezieltes Training für A1, A2, B1 &amp; B2
+                  Gezieltes Live-Training für A1, A2, B1, B2, C1 &amp; C2
                 </p>
                 <span className="inline-flex shrink-0 items-center gap-1.5 text-xs sm:text-sm font-extrabold text-[#C81E1E] transition-colors whitespace-nowrap">
                   <span>Prüfung starten</span>

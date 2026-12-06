@@ -6,50 +6,14 @@ import {
   Landmark,
 } from 'lucide-react';
 import type { ExamCenterProvider } from '../../types/examCenter';
-import type { EntryHubLevel } from '../../utils/levelHubCatalog';
+import type { LiveCefrLevel } from '../../types/liveAiGenerator';
+import { LIVE_LEVEL_METADATA } from '../../utils/liveAiPromptLogic';
 
 interface LevelStepProps {
   mode: 'learn' | 'exam';
   onBackHome: () => void;
-  onSelectLevel: (level: EntryHubLevel) => void;
+  onSelectLevel: (level: LiveCefrLevel) => void;
 }
-
-const LEVEL_CARDS: {
-  level: EntryHubLevel;
-  labelDe: string;
-  labelAr: string;
-  accentTop: string;
-  badgeColor: string;
-}[] = [
-  {
-    level: 'A1',
-    labelDe: 'Anfänger · Grundlagen',
-    labelAr: 'المستوى الأول · المبتدئون',
-    accentTop: 'bg-[#162647]',
-    badgeColor: 'text-[#162647]',
-  },
-  {
-    level: 'A2',
-    labelDe: 'Grundstufe · Alltag',
-    labelAr: 'المستوى الثاني · الحياة اليومية',
-    accentTop: 'bg-[#D97706]',
-    badgeColor: 'text-[#B45309]',
-  },
-  {
-    level: 'B1',
-    labelDe: 'Mittelstufe · Zertifikat',
-    labelAr: 'المستوى المتوسط · الشهادة',
-    accentTop: 'bg-[#C81E1E]',
-    badgeColor: 'text-[#C81E1E]',
-  },
-  {
-    level: 'B2',
-    labelDe: 'Beruf & Prüfung',
-    labelAr: 'المستوى المتقدم · المهنة والامتحان',
-    accentTop: 'bg-gradient-to-r from-[#162647] to-[#C81E1E]',
-    badgeColor: 'text-[#162647]',
-  },
-];
 
 export function TwoPathLevelSelector({
   mode,
@@ -61,7 +25,7 @@ export function TwoPathLevelSelector({
   return (
     <section
       data-testid={`two-path-level-step-${mode}`}
-      className="mx-auto max-w-[680px] space-y-6"
+      className="mx-auto max-w-[760px] space-y-6"
     >
       <div className="space-y-2">
         <button
@@ -76,27 +40,27 @@ export function TwoPathLevelSelector({
 
         <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-[#162647]">
           {isExam
-            ? 'Prüfungsvorbereitung – Niveau wählen'
-            : 'Deutsch lernen – Niveau wählen'}
+            ? 'Prüfungsvorbereitung – Niveau wählen (A1–C2)'
+            : 'Deutsch lernen – Niveau wählen (A1–C2)'}
         </h1>
         <p className="text-xs sm:text-sm font-medium text-slate-600">
           {isExam
-            ? 'Wähle zuerst dein Sprachniveau, danach deinen Prüfungsanbieter (TELC, Goethe oder ÖSD).'
-            : 'Wähle dein Niveau – du siehst anschließend nur Grammatik, Wortschatz, Redewendungen & Übungen für dieses Niveau.'}
+            ? 'Wähle dein Sprachniveau (A1 bis C2) und danach deinen Prüfungsanbieter (TELC, Goethe oder ÖSD) mit unbegrenzter KI-Live-Generierung.'
+            : 'Wähle dein Niveau (A1 bis C2) – der Live KI-Grammatik-Trainer erstellt für jede Sitzung brandneue Übungen mit deutscher & arabischer Erklärung.'}
         </p>
         <p dir="rtl" className="text-xs sm:text-sm font-bold text-[#B45309]">
           {isExam
-            ? 'اختر مستواك أولاً ثم اختر الامتحان (TELC · Goethe · ÖSD)'
-            : 'اختر مستواك لعرض القواعد والمفردات والتعابير والتمارين الخاصة به فقط'}
+            ? 'اختر مستواك من A1 إلى C2 ثم اختر الامتحان (TELC · Goethe · ÖSD)'
+            : 'اختر مستواك من A1 إلى C2 لتوليد تمارين قواعد حية ومفردات مخصصة لمستواك'}
         </p>
       </div>
 
-      {/* 4 LARGE CLEAR LEVEL BUTTONS: [ A1 ] [ A2 ] [ B1 ] [ B2 ] */}
+      {/* 6 CLEAR LEVEL BUTTONS: [ A1 ] [ A2 ] [ B1 ] [ B2 ] [ C1 ] [ C2 ] */}
       <div
         data-testid="step-level-grid"
-        className="grid grid-cols-2 gap-4"
+        className="grid grid-cols-2 sm:grid-cols-3 gap-4"
       >
-        {LEVEL_CARDS.map((item) => (
+        {LIVE_LEVEL_METADATA.map((item) => (
           <button
             key={item.level}
             type="button"
@@ -139,7 +103,7 @@ export function TwoPathLevelSelector({
 }
 
 interface ProviderStepProps {
-  level: EntryHubLevel;
+  level: LiveCefrLevel;
   onBackToLevels: () => void;
   onBackHome: () => void;
   onSelectProvider: (provider: ExamCenterProvider) => void;
@@ -156,23 +120,23 @@ const PROVIDER_CARDS: {
   {
     id: 'telc',
     titlePrefix: 'TELC',
-    subtitleDe: 'Offizielles TELC-Format: Lesen, Sprachbausteine, Hören, Schreiben, Sprechen & Modelltests',
-    subtitleAr: 'امتحان TELC الرسمي بجميع أقسامه ونماذج الامتحانات الكاملة',
+    subtitleDe: 'Offizielles TELC-Format: Lesen, Sprachbausteine, Hören, Schreiben, Sprechen & KI-Live-Generator',
+    subtitleAr: 'امتحان TELC الرسمي بجميع أقسامه ونماذج الامتحانات الحية المتجددة',
     highlighted: true,
     Icon: GraduationCap,
   },
   {
     id: 'goethe',
     titlePrefix: 'Goethe',
-    subtitleDe: 'Goethe-Zertifikat: Hören, Lesen, Lückentexte, Schreiben, Sprechen & komplette Modelltests',
-    subtitleAr: 'شهادة معهد غوته بجميع المهارات والنماذج التدريبية',
+    subtitleDe: 'Goethe-Zertifikat: Hören, Lesen, Sprachbausteine, Schreiben, Sprechen & KI-Live-Generator',
+    subtitleAr: 'شهادة معهد غوته بجميع المهارات والنماذج التدريبية الحية',
     Icon: Landmark,
   },
   {
     id: 'oesd',
     titlePrefix: 'ÖSD',
-    subtitleDe: 'Österreichisches Sprachdiplom: Hören, Lesen, Lückentexte, Schreiben, Sprechen & Modelltests',
-    subtitleAr: 'شهادة ÖSD النمساوية بجميع الأقسام والاختبارات الكاملة',
+    subtitleDe: 'Österreichisches Sprachdiplom: Hören, Lesen, Sprachbausteine, Schreiben, Sprechen & KI-Live-Generator',
+    subtitleAr: 'شهادة ÖSD النمساوية بجميع الأقسام والاختبارات الحية المتجددة',
     Icon: Award,
   },
 ];

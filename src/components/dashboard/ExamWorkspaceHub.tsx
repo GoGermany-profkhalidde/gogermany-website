@@ -8,6 +8,7 @@ import {
   MessageCircle,
   PenLine,
   Puzzle,
+  Sparkles,
 } from 'lucide-react';
 import { GOGERMANY_TELC_B2_KOMPLETTPAKET_EXAMS } from '../../data/telcB2OfficialCatalog';
 import type { Exercise } from '../../types/exam';
@@ -24,8 +25,16 @@ import type {
   TelcB2LesenTeil1Topic,
 } from '../../types/telcB2LesenTeil1';
 import type { TelcB2SubtestTabId } from '../../types/telcB2Official';
+import type {
+  LiveCefrLevel,
+  LiveExamSkill,
+} from '../../types/liveAiGenerator';
 import type { UnifiedExamTabId } from '../../types/unifiedExamTraining';
-import type { EntryHubLevel } from '../../utils/levelHubCatalog';
+import { isEntryHubLevel, type EntryHubLevel } from '../../utils/levelHubCatalog';
+import {
+  ALL_LIVE_CEFR_LEVELS,
+  getLiveExamDurationMinutes,
+} from '../../utils/liveAiPromptLogic';
 import {
   getProviderShortName,
   type SkillExerciseCard,
@@ -35,13 +44,12 @@ import {
   pickMixedTelcB2LesenTeil1Topic,
   TELC_B2_LESEN_TEIL1_TOPICS,
 } from '../../utils/telcB2LesenTeil1Logic';
-import { getOfficialExamDurationMinutes } from '../../utils/unifiedExamTrainingLogic';
 import { TelcB2UnifiedWorkspace } from '../telcB2Official/TelcB2UnifiedWorkspace';
 import { TelcThemenTrainerPanel } from '../telcB2Official/TelcThemenTrainerPanel';
 import { SkillLibraryView } from './SkillLibraryView';
 
 interface ExamWorkspaceHubProps {
-  level: EntryHubLevel;
+  level: LiveCefrLevel;
   provider: ExamCenterProvider;
   activeSkill: SkillSubpageId | null;
   exercises: Exercise[];
@@ -53,6 +61,7 @@ interface ExamWorkspaceHubProps {
   telcB2AlleTeileProgress?: TelcB2AlleTeileProgressMap;
   onSelectSkill: (skill: SkillSubpageId | null) => void;
   onOpenUnifiedTrainer: (tab: UnifiedExamTabId) => void;
+  onOpenLiveAiExam?: (skill: LiveExamSkill) => void;
   onOpenTelcB2Official?: (
     examIdOrNumber: string | (1 | 2 | 3 | 4 | 5 | 6),
     initialTab?: TelcB2SubtestTabId
@@ -74,7 +83,7 @@ interface ExamWorkspaceHubProps {
   onOpenTelcB2SchreibenTask?: (task: TelcB2SchreibenTask) => void;
   onStartMixedTelcB2Schreiben?: () => void;
   onUnlockTelcB2SchreibenTask?: (task: TelcB2SchreibenTask) => void;
-  onChangeLevel: (level: EntryHubLevel) => void;
+  onChangeLevel: (level: LiveCefrLevel) => void;
   onChangeProvider: (provider: ExamCenterProvider) => void;
   onBackToProviders: () => void;
   onBackHome: () => void;
@@ -83,7 +92,7 @@ interface ExamWorkspaceHubProps {
   onOpenFullExamCenter: () => void;
 }
 
-const LEVELS: EntryHubLevel[] = ['A1', 'A2', 'B1', 'B2'];
+const LEVELS: readonly LiveCefrLevel[] = ALL_LIVE_CEFR_LEVELS;
 const PROVIDERS: { id: ExamCenterProvider; label: string }[] = [
   { id: 'telc', label: 'TELC' },
   { id: 'goethe', label: 'Goethe' },
@@ -177,6 +186,7 @@ export function ExamWorkspaceHub({
   telcB2AlleTeileProgress = {},
   onSelectSkill,
   onOpenUnifiedTrainer,
+  onOpenLiveAiExam,
   onOpenTelcB2Official,
   onOpenTelcB2LesenT1Topic,
   onUnlockTelcB2LesenT1Topic,
@@ -195,7 +205,8 @@ export function ExamWorkspaceHub({
   onOpenFullExamCenter,
 }: ExamWorkspaceHubProps) {
   const providerLabel = getProviderShortName(provider);
-  const officialMinutes = getOfficialExamDurationMinutes(provider, level);
+  const officialMinutes = getLiveExamDurationMinutes(provider, level);
+  const legacyLevel: EntryHubLevel = isEntryHubLevel(level) ? level : 'B2';
   const isOfficialTelcB2 =
     provider === 'telc' && level === 'B2' && Boolean(onOpenTelcB2Official);
   const handleStartMixedLesenT1 = () => {
@@ -210,9 +221,7 @@ export function ExamWorkspaceHub({
       onOpenTelcB2LesenT1Topic(picked, true);
     }
   };
-  const visibleSections = EXAM_SECTIONS.filter(
-    (sec) => !sec.telcOnly || provider === 'telc'
-  );
+  const visibleSections = EXAM_SECTIONS;
 
   return (
     <section
@@ -311,32 +320,46 @@ export function ExamWorkspaceHub({
               </h1>
               <p className="text-xs sm:text-sm font-medium text-slate-500">
                 {isOfficialTelcB2
-                  ? 'Alle TELC B2 Prüfungsteile komplett: 183+ Themen in Lesen Teil 1–3, Sprachbausteine Teil 1–2, Schreiben, Hören, Sprechen & 10 komplette Prüfungen.'
-                  : `15 realistische Prüfungsthemen im einheitlichen Split-Screen-Layout · Offizielle Prüfungszeit: ${officialMinutes}:00 Min. · Set 1 kostenlos testbar.`}
+                  ? 'Alle TELC B2 Prüfungsteile komplett + unbegrenzte Live KI-Generierung für neue Prüfungsaufgaben (Lesen, Sprachbausteine, Hören, Schreiben & Sprechen).'
+                  : `100 % dynamische Live KI-Prüfungsaufgaben für ${providerLabel} ${level} (Lesen, Sprachbausteine, Hören, Schreiben & Sprechen) · Offizielle Prüfungszeit: ${officialMinutes}:00 Min.`}
               </p>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                data-testid="exam-start-unified-btn"
-                onClick={() =>
-                  isOfficialTelcB2 && onOpenTelcB2Official
-                    ? onOpenTelcB2Official(
-                        GOGERMANY_TELC_B2_KOMPLETTPAKET_EXAMS[0]?.id ?? 1,
-                        'leseverstehen'
-                      )
-                    : onOpenUnifiedTrainer('lesen')
-                }
-                className="inline-flex h-10 items-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-4 text-xs font-extrabold text-white shadow-xs transition-colors cursor-pointer whitespace-nowrap"
-              >
-                <BookOpen className="h-4 w-4" aria-hidden="true" />
-                <span>
-                  {isOfficialTelcB2
-                    ? 'Komplettpaket · Prüfung 1 starten'
-                    : 'Split-Screen Training starten'}
-                </span>
-              </button>
+              {onOpenLiveAiExam && (
+                <button
+                  type="button"
+                  data-testid="exam-start-live-ai-btn"
+                  onClick={() => onOpenLiveAiExam('lesen')}
+                  className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#C81E1E] hover:bg-[#AE1919] px-4 text-xs font-extrabold text-white shadow-xs transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  <Sparkles className="h-4 w-4" aria-hidden="true" />
+                  <span>Live KI-Prüfung generieren</span>
+                </button>
+              )}
+
+              {isEntryHubLevel(level) && (
+                <button
+                  type="button"
+                  data-testid="exam-start-unified-btn"
+                  onClick={() =>
+                    isOfficialTelcB2 && onOpenTelcB2Official
+                      ? onOpenTelcB2Official(
+                          GOGERMANY_TELC_B2_KOMPLETTPAKET_EXAMS[0]?.id ?? 1,
+                          'leseverstehen'
+                        )
+                      : onOpenUnifiedTrainer('lesen')
+                  }
+                  className="inline-flex h-10 items-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-4 text-xs font-extrabold text-white shadow-xs transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  <BookOpen className="h-4 w-4" aria-hidden="true" />
+                  <span>
+                    {isOfficialTelcB2
+                      ? 'Komplettpaket · Prüfung 1'
+                      : 'Archiv Split-Screen'}
+                  </span>
+                </button>
+              )}
 
               <button
                 type="button"
@@ -388,7 +411,7 @@ export function ExamWorkspaceHub({
         />
       ) : activeSkill !== null ? (
         <SkillLibraryView
-          level={level}
+          level={legacyLevel}
           provider={provider}
           skill={activeSkill}
           exercises={exercises}
@@ -412,7 +435,11 @@ export function ExamWorkspaceHub({
                   key={sec.id}
                   type="button"
                   data-testid={`exam-tile-${sec.id}`}
-                  onClick={() => onOpenUnifiedTrainer(sec.unifiedTab)}
+                  onClick={() =>
+                    onOpenLiveAiExam
+                      ? onOpenLiveAiExam(sec.unifiedTab)
+                      : onOpenUnifiedTrainer(sec.unifiedTab)
+                  }
                   className="group relative overflow-hidden flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-5 sm:p-6 text-left shadow-[0_3px_14px_rgba(15,27,51,0.04)] hover:shadow-[0_10px_28px_rgba(15,27,51,0.09)] hover:-translate-y-0.5 hover:border-[#162647]/40 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C81E1E]"
                 >
                   <span
@@ -427,8 +454,9 @@ export function ExamWorkspaceHub({
                       >
                         <Icon className="h-5 w-5" aria-hidden="true" />
                       </span>
-                      <span className="text-xs font-extrabold text-slate-500 tabular-nums">
-                        15 Themen-Sets
+                      <span className="inline-flex items-center gap-1 text-xs font-extrabold text-[#C81E1E]">
+                        <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Live KI</span>
                       </span>
                     </div>
 
@@ -445,7 +473,7 @@ export function ExamWorkspaceHub({
 
                   <div className="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-extrabold text-[#162647] group-hover:text-[#C81E1E]">
                     <span>
-                      {providerLabel} {level} öffnen
+                      {providerLabel} {level} live starten
                     </span>
                     <ArrowRight
                       className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
@@ -457,8 +485,11 @@ export function ExamWorkspaceHub({
             })}
           </div>
 
-          {provider === 'telc' && level === 'B1' && (
-            <TelcThemenTrainerPanel defaultLevel="B1" compactHeader />
+          {provider === 'telc' && (level === 'B1' || level === 'C1') && (
+            <TelcThemenTrainerPanel
+              defaultLevel={level === 'C1' ? 'C1_Hochschule' : 'B1'}
+              compactHeader
+            />
           )}
         </div>
       )}

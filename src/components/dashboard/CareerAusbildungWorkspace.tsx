@@ -9,6 +9,7 @@ import {
   Lock,
   MessageSquare,
 } from 'lucide-react';
+import { LiveAiCareerStudioPanel } from '../liveAi/LiveAiCareerStudioPanel';
 
 interface CareerAusbildungWorkspaceProps {
   careerStudioLocked: boolean;
@@ -77,6 +78,9 @@ export function CareerAusbildungWorkspace({
           </p>
         </div>
       </div>
+
+      {/* LIVE KI-GENERATOR FÜR ANSCHREIBEN, LEBENSLAUF & VORSTELLUNGSGESPRÄCH */}
+      <LiveAiCareerStudioPanel />
 
       {/* 4 CLEAR ACTION CARDS FOR AUSBILDUNG & BEWERBUNGS-STUDIO */}
       <div
