@@ -17,6 +17,27 @@ import type {
   LiveSprachbausteinePart,
 } from '../types/liveAiGenerator';
 import {
+  BASIC_HOEREN_SETS,
+  BASIC_LESEN_SETS,
+  BASIC_SCHREIBEN_SETS,
+  BASIC_SPRACHBAUSTEINE_SETS,
+  BASIC_SPRECHEN_SETS,
+} from '../data/telcModelBankBasic';
+import {
+  MID_HOEREN_SETS,
+  MID_LESEN_SETS,
+  MID_SCHREIBEN_SETS,
+  MID_SPRACHBAUSTEINE_SETS,
+  MID_SPRECHEN_SETS,
+} from '../data/telcModelBankMid';
+import {
+  ADV_HOEREN_SETS,
+  ADV_LESEN_SETS,
+  ADV_SCHREIBEN_SETS,
+  ADV_SPRACHBAUSTEINE_SETS,
+  ADV_SPRECHEN_SETS,
+} from '../data/telcModelBankAdv';
+import {
   createAntiRepeatSeed,
   getGrammarTopicsForLevel,
   getProviderFullName,
@@ -60,13 +81,87 @@ function pickVariant<T extends { theme: string }>(
   return pool[Math.floor(Math.random() * pool.length)];
 }
 
-function shuffleQuestionOptions(questions: readonly LiveExamQuestion[]): LiveExamQuestion[] {
-  return questions.map((q, idx) => ({
+function isAbcMultipleChoice(q: LiveExamQuestion): boolean {
+  if (q.options.length !== 3) return false;
+  const keys = q.options.map((o) => o.key.toLowerCase()).sort().join(',');
+  return keys === 'a,b,c';
+}
+
+function shuffleQuestionOptions(
+  questions: readonly LiveExamQuestion[],
+  mode: 'mc-relabel' | 'preserve-keys'
+): LiveExamQuestion[] {
+  return questions.map((q, idx) => {
+    if (q.options.length <= 2) {
+      return {
+        ...q,
+        id: `q-${idx + 1}`,
+        number: idx + 1,
+        options: [...q.options],
+      };
+    }
+
+    if (mode === 'mc-relabel' && isAbcMultipleChoice(q)) {
+      const shuffled = shuffleArray(q.options);
+      const abc = ['a', 'b', 'c'] as const;
+      let nextCorrectKey = q.correctKey;
+      const relabeled = shuffled.map((opt, optIdx) => {
+        const newKey = abc[optIdx];
+        if (opt.key.toLowerCase() === q.correctKey.toLowerCase()) {
+          nextCorrectKey = newKey;
+        }
+        return { key: newKey, label: opt.label };
+      });
+      return {
+        ...q,
+        id: `q-${idx + 1}`,
+        number: idx + 1,
+        options: relabeled,
+        correctKey: nextCorrectKey,
+      };
+    }
+
+    const xOpt = q.options.find((o) => o.key.toLowerCase() === 'x');
+    const nonX = shuffleArray(q.options.filter((o) => o.key.toLowerCase() !== 'x'));
+    return {
+      ...q,
+      id: `q-${idx + 1}`,
+      number: idx + 1,
+      options: xOpt ? [...nonX, xOpt] : nonX,
+    };
+  });
+}
+
+function permuteKeyedList<T extends { key: string }>(
+  list: readonly T[],
+  questions: readonly LiveExamQuestion[]
+): { list: T[]; questions: LiveExamQuestion[] } {
+  const keys = list.map((item) => item.key);
+  const shuffledItems = shuffleArray(list);
+  const keyMap = new Map<string, string>();
+  const remappedList = shuffledItems.map((item, idx) => {
+    const newKey = keys[idx];
+    keyMap.set(item.key, newKey);
+    return { ...item, key: newKey };
+  });
+
+  const remappedQuestions = questions.map((q) => ({
     ...q,
-    id: `q-${idx + 1}`,
-    number: idx + 1,
-    options: q.options.length > 2 ? shuffleArray(q.options) : [...q.options],
+    correctKey: keyMap.get(q.correctKey) ?? q.correctKey,
+    options: q.options.map((opt) => ({
+      ...opt,
+      key: keyMap.get(opt.key) ?? opt.key,
+    })),
   }));
+
+  return { list: remappedList, questions: remappedQuestions };
+}
+
+function formatExamLabel(provider: LiveExamProvider, level: LiveCefrLevel): string {
+  if (provider === 'telc' && level === 'A1') return 'telc Deutsch A1 (Start Deutsch 1)';
+  if (provider === 'telc' && level === 'A2') return 'telc Deutsch A2 (Start Deutsch 2)';
+  if (provider === 'telc' && level === 'C1') return 'telc Deutsch C1 / C1 Hochschule';
+  return `${getProviderFullName(provider)} ${level}`;
 }
 
 /* ============================================================================
@@ -746,7 +841,6 @@ export function generateLocalGrammarExercise(params: {
   const chosenTopic = topics.find((t) => t.id === params.topicId) ?? topics[0];
   const levelPool = GRAMMAR_BANK[params.level] ?? GRAMMAR_BANK.B1;
 
-  // Prioritize items matching selected topic, then fill with shuffled remaining items from the same level
   const matching =
     chosenTopic.id === 'gemischt'
       ? []
@@ -790,1318 +884,8 @@ export function generateLocalGrammarExercise(params: {
 }
 
 /* ============================================================================
- * 2. COMPACT EXAM GENERATOR (TELC / GOETHE / ÖSD · A1–C2 · ALL 5 SKILLS)
+ * 2. OFFICIAL TELC MODEL TEST GENERATOR (A1–C2 · 4 THEMATIC SETS PER PART)
  * ============================================================================ */
-
-interface LesenVariant {
-  theme: string;
-  partTitleDe: string;
-  instructionsDe: string;
-  instructionsAr: string;
-  referenceList?: { key: string; text: string }[];
-  texts: { id: string; label: string; title: string; body: string }[];
-  questions: LiveExamQuestion[];
-}
-
-const LESEN_VARIANTS: Record<LiveLesenPart, readonly LesenVariant[]> = {
-  teil1: [
-    {
-      theme: 'Gesundheit & Alltag',
-      partTitleDe: 'Lesen · Teil 1 (Globalverstehen)',
-      instructionsDe: 'Lies die kurzen Sachtexte und ordne jedem Text die passende Überschrift zu.',
-      instructionsAr: 'اقرأ النصوص القصيرة واختر العنوان الأنسب لكل نص.',
-      referenceList: [
-        { key: 'a', text: 'Kurze Spaziergänge stärken die Konzentration am Arbeitsplatz' },
-        { key: 'b', text: 'Warum regelmäßiger Schlaf für das Gedächtnis entscheidend ist' },
-        { key: 'c', text: 'Mehr Gemüse in deutschen Betriebskantinen gefragt' },
-        { key: 'd', text: 'Neue Fitness-App speziell für Profisportler' },
-        { key: 'e', text: 'Kostenlose Zahnvorsorge an Grundschulen geplant' },
-      ],
-      texts: [
-        {
-          id: 't1',
-          label: 'Text 1',
-          title: 'Bewegung in der Mittagspause',
-          body: 'Eine aktuelle Umfrage unter Büroangestellten zeigt: Bereits 15 Minuten schnelles Gehen an der frischen Luft reichen aus, um am Nachmittag deutlich aufmerksamer und entspannter zu arbeiten.',
-        },
-        {
-          id: 't2',
-          label: 'Text 2',
-          title: 'Erholung in der Nacht',
-          body: 'Schlafforscher betonen, dass unser Gehirn nachts neue Vokabeln und Fachwissen dauerhaft abspeichert. Wer dauerhaft weniger als sechs Stunden schläft, vergisst Gelerntes deutlich schneller.',
-        },
-        {
-          id: 't3',
-          label: 'Text 3',
-          title: 'Trend beim Mittagessen im Betrieb',
-          body: 'Immer mehr Unternehmen stellen ihre Speisepläne um: Vegetarische Gerichte, frische Salate und saisonale Suppen stehen mittlerweile häufiger auf der Karte als klassische Fleischgerichte.',
-        },
-      ],
-      questions: [
-        {
-          id: 'q1',
-          number: 1,
-          targetTextLabel: 'Text 1',
-          prompt: 'Welche Überschrift passt am besten zu Text 1?',
-          options: [
-            { key: 'a', label: 'Kurze Spaziergänge stärken die Konzentration am Arbeitsplatz' },
-            { key: 'b', label: 'Warum regelmäßiger Schlaf für das Gedächtnis entscheidend ist' },
-            { key: 'd', label: 'Neue Fitness-App speziell für Profisportler' },
-          ],
-          correctKey: 'a',
-          explanationDe: 'Text 1 beschreibt, wie 15 Minuten Gehen in der Mittagspause die Konzentration steigern.',
-          explanationAr: 'النص 1 يتحدث عن أن المشي 15 دقيقة في الاستراحة يزيد التركيز في العمل.',
-        },
-        {
-          id: 'q2',
-          number: 2,
-          targetTextLabel: 'Text 2',
-          prompt: 'Welche Überschrift passt am besten zu Text 2?',
-          options: [
-            { key: 'b', label: 'Warum regelmäßiger Schlaf für das Gedächtnis entscheidend ist' },
-            { key: 'c', label: 'Mehr Gemüse in deutschen Betriebskantinen gefragt' },
-            { key: 'e', label: 'Kostenlose Zahnvorsorge an Grundschulen geplant' },
-          ],
-          correctKey: 'b',
-          explanationDe: 'Text 2 erklärt die Bedeutung von ausreichendem Schlaf für das Abspeichern von Wissen.',
-          explanationAr: 'النص 2 يوضح أهمية النوم الكافي لتثبيت المعلومات في الذاكرة.',
-        },
-        {
-          id: 'q3',
-          number: 3,
-          targetTextLabel: 'Text 3',
-          prompt: 'Welche Überschrift passt am besten zu Text 3?',
-          options: [
-            { key: 'c', label: 'Mehr Gemüse in deutschen Betriebskantinen gefragt' },
-            { key: 'a', label: 'Kurze Spaziergänge stärken die Konzentration am Arbeitsplatz' },
-            { key: 'd', label: 'Neue Fitness-App speziell für Profisportler' },
-          ],
-          correctKey: 'c',
-          explanationDe: 'Text 3 behandelt das wachsende vegetarische und frische Angebot in Kantinen.',
-          explanationAr: 'النص 3 يتناول زيادة الطلب على الوجبات النباتية والخضروات في مطاعم الشركات.',
-        },
-      ],
-    },
-    {
-      theme: 'Arbeit & Digitalisierung',
-      partTitleDe: 'Lesen · Teil 1 (Globalverstehen)',
-      instructionsDe: 'Lies die kurzen Sachtexte und wähle die jeweils passende Überschrift.',
-      instructionsAr: 'اقرأ النصوص القصيرة ثم اختر العنوان المناسب لكل نص.',
-      referenceList: [
-        { key: 'a', text: 'Flexible Arbeitszeiten erhöhen die Zufriedenheit im Team' },
-        { key: 'b', text: 'Handwerksbetriebe suchen verstärkt nach Auszubildenden' },
-        { key: 'c', text: 'Digitale Lernplattformen ergänzen den Präsenzunterricht' },
-        { key: 'd', text: 'Neue Steuerregeln für internationale Fluggesellschaften' },
-      ],
-      texts: [
-        {
-          id: 't1',
-          label: 'Text 1',
-          title: 'Gleitzeit im Büroalltag',
-          body: 'Wenn Mitarbeitende selbst entscheiden können, ob sie um sieben oder um neun Uhr beginnen, sinkt der Stress am Morgen spürbar. Viele Betriebe melden dadurch weniger Krankheitstage.',
-        },
-        {
-          id: 't2',
-          label: 'Text 2',
-          title: 'Nachwuchs im Handwerk',
-          body: 'Ob Elektrotechnik, Sanitär oder Holzbau: Tausende Ausbildungsplätze bleiben derzeit unbesetzt. Betriebe bieten deshalb höhere Vergütungen und feste Übernahmegarantien an.',
-        },
-        {
-          id: 't3',
-          label: 'Text 3',
-          title: 'Blended Learning in Sprachschulen',
-          body: 'Interaktive Apps ersetzen zwar nicht das persönliche Gespräch im Kursraum, helfen Lernenden jedoch dabei, Grammatik und Wortschatz täglich flexibel zu wiederholen.',
-        },
-      ],
-      questions: [
-        {
-          id: 'q1',
-          number: 1,
-          targetTextLabel: 'Text 1',
-          prompt: 'Welche Überschrift passt am besten zu Text 1?',
-          options: [
-            { key: 'a', label: 'Flexible Arbeitszeiten erhöhen die Zufriedenheit im Team' },
-            { key: 'b', label: 'Handwerksbetriebe suchen verstärkt nach Auszubildenden' },
-            { key: 'd', label: 'Neue Steuerregeln für internationale Fluggesellschaften' },
-          ],
-          correctKey: 'a',
-          explanationDe: 'Text 1 schildert die positiven Folgen flexibler Arbeitszeiten (Gleitzeit).',
-          explanationAr: 'النص 1 يشرح الفوائد الإيجابية لأوقات العمل المرنة.',
-        },
-        {
-          id: 'q2',
-          number: 2,
-          targetTextLabel: 'Text 2',
-          prompt: 'Welche Überschrift passt am besten zu Text 2?',
-          options: [
-            { key: 'b', label: 'Handwerksbetriebe suchen verstärkt nach Auszubildenden' },
-            { key: 'c', label: 'Digitale Lernplattformen ergänzen den Präsenzunterricht' },
-            { key: 'a', label: 'Flexible Arbeitszeiten erhöhen die Zufriedenheit im Team' },
-          ],
-          correctKey: 'b',
-          explanationDe: 'Text 2 beschreibt den großen Bedarf an Auszubildenden im Handwerk.',
-          explanationAr: 'النص 2 يتحدث عن حاجة شركات الحرف اليدوية إلى متدربين جدد.',
-        },
-        {
-          id: 'q3',
-          number: 3,
-          targetTextLabel: 'Text 3',
-          prompt: 'Welche Überschrift passt am besten zu Text 3?',
-          options: [
-            { key: 'c', label: 'Digitale Lernplattformen ergänzen den Präsenzunterricht' },
-            { key: 'd', label: 'Neue Steuerregeln für internationale Fluggesellschaften' },
-            { key: 'b', label: 'Handwerksbetriebe suchen verstärkt nach Auszubildenden' },
-          ],
-          correctKey: 'c',
-          explanationDe: 'Text 3 betont die Kombination aus Kursraum und digitalen Lernplattformen.',
-          explanationAr: 'النص 3 يبرز دور المنصات الرقمية كمكمّل للدروس الحضورية.',
-        },
-      ],
-    },
-  ],
-  teil2: [
-    {
-      theme: 'Umwelt & Stadtverkehr',
-      partTitleDe: 'Lesen · Teil 2 (Detailverstehen)',
-      instructionsDe: 'Lies den Zeitungsartikel aufmerksam und wähle die jeweils richtige Antwort (a, b oder c).',
-      instructionsAr: 'اقرأ المقال الصحفي بعناية واختر الإجابة الصحيحة لكل سؤال.',
-      texts: [
-        {
-          id: 'art1',
-          label: 'Artikel',
-          title: 'Autofreie Innenstädte: Chance oder Belastung?',
-          body: 'In immer mehr europäischen Großstädten werden historische Zentren für den privaten Autoverkehr gesperrt. Befürworter weisen darauf hin, dass Luftqualität und Lebensqualität in den betroffenen Vierteln spürbar steigen und Cafés sowie kleinere Geschäfte mehr Laufkundschaft anziehen. Kritiker hingegen befürchten längere Lieferwege für Handwerker und fordern zunächst einen deutlich dichteren Takt bei Bussen und Straßenbahnen. In Städten wie Freiburg oder Wien zeigt sich jedoch: Wo zuverlässiger Nahverkehr und sichere Radwege parallel ausgebaut werden, sinkt der Widerstand nach wenigen Monaten erheblich.',
-        },
-      ],
-      questions: [
-        {
-          id: 'q1',
-          number: 1,
-          prompt: 'Welchen Vorteil nennen Befürworter autofreier Innenstädte?',
-          options: [
-            { key: 'a', label: 'Bessere Luft und mehr Besucher für kleine Läden und Cafés.' },
-            { key: 'b', label: 'Niedrigere Mieten für alle Wohnungen im Zentrum.' },
-            { key: 'c', label: 'Schnellere Parkplatzsuche für Pendler.' },
-          ],
-          correctKey: 'a',
-          explanationDe: 'Im Text steht, dass Luft- und Lebensqualität steigen und Cafés sowie kleine Geschäfte mehr Laufkundschaft erhalten.',
-          explanationAr: 'يذكر النص تحسن جودة الهواء وزيادة الزبائن للمقاهي والمتاجر الصغيرة.',
-        },
-        {
-          id: 'q2',
-          number: 2,
-          prompt: 'Was fordern Kritiker vor einer Sperrung des Zentrums?',
-          options: [
-            { key: 'a', label: 'Den Bau zusätzlicher Autobahnen rund um den Stadtkern.' },
-            { key: 'b', label: 'Häufigere Verbindungen bei Bussen und Straßenbahnen.' },
-            { key: 'c', label: 'Ein generelles Verbot von Fahrrädern in Fußgängerzonen.' },
-          ],
-          correctKey: 'b',
-          explanationDe: 'Kritiker fordern zunächst einen deutlich dichteren Takt im öffentlichen Nahverkehr.',
-          explanationAr: 'يطالب المنتقدون أولاً بزيادة وتيرة الحافلات والترام بشكل ملحوظ.',
-        },
-        {
-          id: 'q3',
-          number: 3,
-          prompt: 'Welche Erfahrung haben Städte wie Freiburg und Wien gemacht?',
-          options: [
-            { key: 'a', label: 'Die Skepsis nimmt ab, wenn Nahverkehr und Radwege mitwachsen.' },
-            { key: 'b', label: 'Die Innenstädte mussten nach wenigen Monaten wieder geöffnet werden.' },
-            { key: 'c', label: 'Nur Touristen profitieren von den neuen Maßnahmen.' },
-          ],
-          correctKey: 'a',
-          explanationDe: 'Der letzte Satz zeigt, dass der Widerstand bei gutem Nahverkehr und Radwegen rasch abnimmt.',
-          explanationAr: 'تُظهر الجملة الأخيرة أن الاعتراضات تتراجع سريعاً عند تطوير النقل العام ومسارات الدراجات.',
-        },
-      ],
-    },
-    {
-      theme: 'Bildung & Mehrsprachigkeit',
-      partTitleDe: 'Lesen · Teil 2 (Detailverstehen)',
-      instructionsDe: 'Lies den Fachartikel und entscheide für jede Aufgabe, welche Lösung zutrifft.',
-      instructionsAr: 'اقرأ المقال بعناية وحدد الإجابة الصحيحة لكل سؤال.',
-      texts: [
-        {
-          id: 'art1',
-          label: 'Artikel',
-          title: 'Warum aktives Sprechen schneller zum Ziel führt als bloßes Auswendiglernen',
-          body: 'Viele Sprachlernende verbringen Monate mit Vokabellisten und Grammatiktabellen, zögern jedoch im Alltag, den ersten Satz laut auszusprechen. Sprachdidaktiker erklären dieses Phänomen mit der Angst vor Fehlern. Studien belegen allerdings, dass Lernende, die schon früh kurze Dialoge führen und neue Ausdrücke in eigenen Sätzen anwenden, sich Wörter bis zu dreimal besser merken. Entscheidend ist dabei nicht Perfektion, sondern regelmäßige Praxis in realistischen Situationen — etwa beim Einkaufen, im Bewerbungsgespräch oder in Tandems.',
-        },
-      ],
-      questions: [
-        {
-          id: 'q1',
-          number: 1,
-          prompt: 'Warum sprechen viele Lernende trotz guter Vorbereitung im Alltag nur zögerlich?',
-          options: [
-            { key: 'a', label: 'Weil sie Angst haben, Fehler zu machen.' },
-            { key: 'b', label: 'Weil es zu wenige Grammatikbücher gibt.' },
-            { key: 'c', label: 'Weil sie im Unterricht keine Vokabeln lernen.' },
-          ],
-          correctKey: 'a',
-          explanationDe: 'Sprachdidaktiker führen das Zögern direkt auf die Angst vor Fehlern zurück.',
-          explanationAr: 'يعزو خبراء اللغات التردد في الكلام إلى الخوف من ارتكاب الأخطاء.',
-        },
-        {
-          id: 'q2',
-          number: 2,
-          prompt: 'Was zeigen Studien zum frühen aktiven Anwenden der Sprache?',
-          options: [
-            { key: 'a', label: 'Man behält neuen Wortschatz deutlich nachhaltiger.' },
-            { key: 'b', label: 'Man braucht überhaupt keine Grammatik mehr zu lernen.' },
-            { key: 'c', label: 'Es funktioniert nur bei Kindern unter zehn Jahren.' },
-          ],
-          correctKey: 'a',
-          explanationDe: 'Wer neue Ausdrücke aktiv in eigenen Sätzen nutzt, merkt sich Wörter bis zu dreimal besser.',
-          explanationAr: 'تثبت الدراسات أن توظيف الكلمات في جمل وحوارات يرسّخها ثلاث مرات أفضل.',
-        },
-        {
-          id: 'q3',
-          number: 3,
-          prompt: 'Worauf kommt es laut Artikel beim Sprachenlernen besonders an?',
-          options: [
-            { key: 'a', label: 'Auf fehlerfreie Sätze ab dem ersten Tag.' },
-            { key: 'b', label: 'Auf regelmäßige Anwendung in alltagsnahen Situationen.' },
-            { key: 'c', label: 'Auf möglichst lange theoretische Vorträge.' },
-          ],
-          correctKey: 'b',
-          explanationDe: 'Nicht Perfektion, sondern regelmäßige Praxis in realistischen Situationen ist entscheidend.',
-          explanationAr: 'المهم ليس الكمال التام بل الممارسة المنتظمة في مواقف واقعية.',
-        },
-      ],
-    },
-  ],
-  teil3: [
-    {
-      theme: 'Wohnen, Kurse & Service',
-      partTitleDe: 'Lesen · Teil 3 (Selektives Verstehen)',
-      instructionsDe: 'Lies die Anzeigen (A–D) und ordne jeder Situation die passende Anzeige zu (oder „x“, wenn keine passt).',
-      instructionsAr: 'اقرأ الإعلانات (A–D) واختر الإعلان المناسب لكل موقف (أو x إذا لم يناسب أي إعلان).',
-      texts: [
-        {
-          id: 'a1',
-          label: 'Anzeige A',
-          title: 'Abendkurs Deutsch im Beruf (B2/C1)',
-          body: 'Jeden Dienstag & Donnerstag, 18:30–20:30 Uhr. Schwerpunkt: Geschäftsbriefe, Telefonate und Präsentationen. Kleingruppen bis 10 Personen.',
-        },
-        {
-          id: 'a2',
-          label: 'Anzeige B',
-          title: 'WG-Zimmer nahe Hauptbahnhof',
-          body: 'Helles 16-m²-Zimmer ab 1. Mai an ruhige Studentin oder Auszubildende zu vermieten. 420 € warm inkl. WLAN. Keine Haustiere.',
-        },
-        {
-          id: 'a3',
-          label: 'Anzeige C',
-          title: 'Fahrrad-Selbsthilfewerkstatt am Samstag',
-          body: 'Bremsen einstellen, Schlauch wechseln, Licht prüfen — Werkzeug stellen wir kostenlos bereit! Jeden Samstag 10–15 Uhr im Bürgerhaus.',
-        },
-        {
-          id: 'a4',
-          label: 'Anzeige D',
-          title: 'Kostenlose Bewerbungsberatung für Fachkräfte',
-          body: 'Wir prüfen Lebenslauf und Anschreiben und trainieren typische Interviewfragen. Terminvereinbarung per E-Mail beim Karriere-Zentrum.',
-        },
-      ],
-      questions: [
-        {
-          id: 'q1',
-          number: 1,
-          prompt: 'Karim arbeitet tagsüber und möchte abends sein Geschäftsdeutsch verbessern.',
-          options: [
-            { key: 'a', label: 'Anzeige A – Abendkurs Deutsch im Beruf' },
-            { key: 'd', label: 'Anzeige D – Bewerbungsberatung' },
-            { key: 'x', label: 'Keine Anzeige passt (x)' },
-          ],
-          correctKey: 'a',
-          explanationDe: 'Anzeige A bietet abends (18:30–20:30 Uhr) gezielt Deutsch im Beruf an.',
-          explanationAr: 'الإعلان A يقدم دورة مسائية مخصصة للألمانية المهنية.',
-        },
-        {
-          id: 'q2',
-          number: 2,
-          prompt: 'Salma möchte vor ihrem Vorstellungsgespräch ihren Lebenslauf professionell prüfen lassen.',
-          options: [
-            { key: 'd', label: 'Anzeige D – Bewerbungsberatung' },
-            { key: 'a', label: 'Anzeige A – Abendkurs Deutsch im Beruf' },
-            { key: 'x', label: 'Keine Anzeige passt (x)' },
-          ],
-          correctKey: 'd',
-          explanationDe: 'Anzeige D bietet eine kostenlose Prüfung von Lebenslauf, Anschreiben und Interviewtraining.',
-          explanationAr: 'الإعلان D يوفر مراجعة مجانية للسيرة الذاتية والتدريب على المقابلة.',
-        },
-        {
-          id: 'q3',
-          number: 3,
-          prompt: 'Tarik sucht eine Wohnung für sich und seinen großen Hund ab nächstem Monat.',
-          options: [
-            { key: 'b', label: 'Anzeige B – WG-Zimmer nahe Hauptbahnhof' },
-            { key: 'c', label: 'Anzeige C – Fahrradwerkstatt' },
-            { key: 'x', label: 'Keine Anzeige passt (x)' },
-          ],
-          correctKey: 'x',
-          explanationDe: 'In Anzeige B sind Haustiere ausdrücklich ausgeschlossen („Keine Haustiere“), daher passt keine Anzeige.',
-          explanationAr: 'الإعلان B يمنع الحيوانات الأليفة صراحةً، لذا لا يوجد إعلان مناسب (x).',
-        },
-      ],
-    },
-    {
-      theme: 'Freizeit, Gesundheit & Mobilität',
-      partTitleDe: 'Lesen · Teil 3 (Selektives Verstehen)',
-      instructionsDe: 'Ordne jede Alltagssituation der passenden Anzeige zu (oder „x“).',
-      instructionsAr: 'طابق كل موقف مع الإعلان المناسب له أو اختر x.',
-      texts: [
-        {
-          id: 'a1',
-          label: 'Anzeige A',
-          title: 'Schwimmkurs für erwachsene Anfänger',
-          body: 'Montags und mittwochs um 19 Uhr im Stadtbad Süd. Kleine Gruppen mit zertifizierten Trainern.',
-        },
-        {
-          id: 'a2',
-          label: 'Anzeige B',
-          title: 'Sprachtandem Deutsch–Arabisch im Café',
-          body: 'Jeden Freitag ab 17 Uhr treffen wir uns im Kulturcafé zum offenen Austausch. Eintritt frei, keine Anmeldung nötig.',
-        },
-        {
-          id: 'a3',
-          label: 'Anzeige C',
-          title: 'Gebrauchte Laptops mit Garantie',
-          body: 'Generalüberholte Business-Notebooks ab 220 € inkl. 12 Monate Gewährleistung — ideal für Studium und Ausbildung.',
-        },
-      ],
-      questions: [
-        {
-          id: 'q1',
-          number: 1,
-          prompt: 'Youssef möchte am Wochenende ohne Anmeldung kostenlos Deutsch sprechen üben.',
-          options: [
-            { key: 'b', label: 'Anzeige B – Sprachtandem im Café' },
-            { key: 'a', label: 'Anzeige A – Schwimmkurs' },
-            { key: 'x', label: 'Keine Anzeige passt (x)' },
-          ],
-          correctKey: 'b',
-          explanationDe: 'Anzeige B bietet kostenlosen offenen Austausch ohne Anmeldung (freitags ab 17 Uhr).',
-          explanationAr: 'الإعلان B يوفر لقاءً مجانياً لتبادل اللغة دون الحاجة للتسجيل المسبق.',
-        },
-        {
-          id: 'q2',
-          number: 2,
-          prompt: 'Nadia braucht für ihre Ausbildung ein günstiges Notebook mit Garantie.',
-          options: [
-            { key: 'c', label: 'Anzeige C – Gebrauchte Laptops mit Garantie' },
-            { key: 'b', label: 'Anzeige B – Sprachtandem' },
-            { key: 'x', label: 'Keine Anzeige passt (x)' },
-          ],
-          correctKey: 'c',
-          explanationDe: 'Anzeige C verkauft günstige generalüberholte Notebooks mit 12 Monaten Gewährleistung.',
-          explanationAr: 'الإعلان C يعرض حواسيب مجددة بسعر مناسب مع ضمان لمدة 12 شهراً.',
-        },
-        {
-          id: 'q3',
-          number: 3,
-          prompt: 'Omar sucht einen Gitarrenlehrer für Samstagvormittag.',
-          options: [
-            { key: 'a', label: 'Anzeige A – Schwimmkurs' },
-            { key: 'c', label: 'Anzeige C – Laptops' },
-            { key: 'x', label: 'Keine Anzeige passt (x)' },
-          ],
-          correctKey: 'x',
-          explanationDe: 'Keine der drei Anzeigen bietet Musik- oder Gitarrenunterricht an.',
-          explanationAr: 'لا يوجد أي إعلان عن دروس الموسيقى أو الجيتار، لذا الإجابة هي x.',
-        },
-      ],
-    },
-  ],
-};
-
-interface SbVariant {
-  theme: string;
-  textTitle: string;
-  clozeText: string;
-  wordBank?: { key: string; word: string }[];
-  questions: LiveExamQuestion[];
-}
-
-const SPRACHBAUSTEINE_VARIANTS: Record<LiveSprachbausteinePart, readonly SbVariant[]> = {
-  teil1: [
-    {
-      theme: 'Bewerbung & Praktikum',
-      textTitle: 'E-Mail an eine neue Kollegin',
-      clozeText:
-        'Liebe Hanna,\n\nich freue mich sehr, [1] ich nächste Woche mein Praktikum in eurer Abteilung beginnen kann. Gestern habe ich bereits alle Unterlagen an die Personalabteilung [2]. Könntest du mir kurz schreiben, [3] welcher Uhrzeit ich am Montag genau da sein soll? [4] ich die Stadt noch nicht gut kenne, fahre ich lieber etwas früher los.\n\nVielen Dank im Voraus [5] deine Hilfe!\nHerzliche Grüße\nAmir',
-      questions: [
-        {
-          id: 'q1',
-          number: 1,
-          prompt: 'Lücke [1]',
-          options: [
-            { key: 'a', label: 'dass' },
-            { key: 'b', label: 'ob' },
-            { key: 'c', label: 'denn' },
-          ],
-          correctKey: 'a',
-          explanationDe: 'Nach „sich freuen“ folgt ein Inhaltssatz mit „dass“.',
-          explanationAr: 'بعد الفعل sich freuen نستخدم أداة الربط dass لإدخال الجملة الفرعية.',
-        },
-        {
-          id: 'q2',
-          number: 2,
-          prompt: 'Lücke [2]',
-          options: [
-            { key: 'a', label: 'geschickt' },
-            { key: 'b', label: 'schicken' },
-            { key: 'c', label: 'schickte' },
-          ],
-          correctKey: 'a',
-          explanationDe: 'Perfekt mit „habe“ + Partizip II → habe geschickt.',
-          explanationAr: 'في زمن Perfekt يأتي بعد habe التصريف الثالث geschickt.',
-        },
-        {
-          id: 'q3',
-          number: 3,
-          prompt: 'Lücke [3]',
-          options: [
-            { key: 'a', label: 'zu' },
-            { key: 'b', label: 'auf' },
-            { key: 'c', label: 'über' },
-          ],
-          correctKey: 'a',
-          explanationDe: 'Korrekte Verbindung: „zu welcher Uhrzeit“ (Dativ).',
-          explanationAr: 'التركيب الصحيح للسؤال عن الوقت هو zu welcher Uhrzeit.',
-        },
-        {
-          id: 'q4',
-          number: 4,
-          prompt: 'Lücke [4]',
-          options: [
-            { key: 'a', label: 'Weil' },
-            { key: 'b', label: 'Obwohl' },
-            { key: 'c', label: 'Trotzdem' },
-          ],
-          correctKey: 'a',
-          explanationDe: 'Der Grund für die frühe Abfahrt wird mit dem Kausalsatz „Weil“ eingeleitet.',
-          explanationAr: 'تبدأ الجملة السببية بأداة الربط Weil مع إرسال الفعل إلى النهاية.',
-        },
-        {
-          id: 'q5',
-          number: 5,
-          prompt: 'Lücke [5]',
-          options: [
-            { key: 'a', label: 'für' },
-            { key: 'b', label: 'mit' },
-            { key: 'c', label: 'an' },
-          ],
-          correctKey: 'a',
-          explanationDe: 'Feste Wendung: „Vielen Dank für + Akkusativ“.',
-          explanationAr: 'التعبير الثابت هو Vielen Dank für + Akkusativ.',
-        },
-      ],
-    },
-    {
-      theme: 'Wohnungssuche & Umzug',
-      textTitle: 'Nachricht an einen guten Freund',
-      clozeText:
-        'Hallo Lukas,\n\nendlich habe ich eine helle Wohnung gefunden, [1] nicht weit von meiner Arbeitsstelle liegt. Am Samstag ziehe ich ein und wollte dich fragen, [2] du mir vielleicht zwei Stunden helfen könntest. Alle Kisten [3] schon fertig gepackt. Danach lade ich alle Helfer [4] einer großen Pizza ein. Sag mir einfach kurz Bescheid, [5] es bei dir klappt.\n\nViele Grüße\nLina',
-      questions: [
-        {
-          id: 'q1',
-          number: 1,
-          prompt: 'Lücke [1]',
-          options: [
-            { key: 'a', label: 'die' },
-            { key: 'b', label: 'der' },
-            { key: 'c', label: 'das' },
-          ],
-          correctKey: 'a',
-          explanationDe: 'Bezugswort „die Wohnung“ (feminin Nominativ) → Relativpronomen „die“.',
-          explanationAr: 'الكلمة المرجعية die Wohnung مؤنث في حالة الرفع، لذا نستخدم die.',
-        },
-        {
-          id: 'q2',
-          number: 2,
-          prompt: 'Lücke [2]',
-          options: [
-            { key: 'a', label: 'ob' },
-            { key: 'b', label: 'dass' },
-            { key: 'c', label: 'weil' },
-          ],
-          correctKey: 'a',
-          explanationDe: 'Indirekte Ja/Nein-Frage nach „fragen“ → „ob“.',
-          explanationAr: 'بعد الفعل fragen في السؤال غير المباشر نستخدم ob.',
-        },
-        {
-          id: 'q3',
-          number: 3,
-          prompt: 'Lücke [3]',
-          options: [
-            { key: 'a', label: 'sind' },
-            { key: 'b', label: 'haben' },
-            { key: 'c', label: 'wird' },
-          ],
-          correctKey: 'a',
-          explanationDe: 'Zustandspassiv im Plural („alle Kisten“) → sind gepackt.',
-          explanationAr: 'للدلالة على الحالة الناتجة (مُعبّأة وجاهزة) في الجمع نستخدم sind.',
-        },
-        {
-          id: 'q4',
-          number: 4,
-          prompt: 'Lücke [4]',
-          options: [
-            { key: 'a', label: 'zu' },
-            { key: 'b', label: 'für' },
-            { key: 'c', label: 'auf' },
-          ],
-          correctKey: 'a',
-          explanationDe: 'Feste Verbindung: „jemanden zu etwas einladen“ (Dativ).',
-          explanationAr: 'الفعل einladen يرتبط بحرف الجر zu (يدعو إلى).',
-        },
-        {
-          id: 'q5',
-          number: 5,
-          prompt: 'Lücke [5]',
-          options: [
-            { key: 'a', label: 'ob' },
-            { key: 'b', label: 'wann' },
-            { key: 'c', label: 'weil' },
-          ],
-          correctKey: 'a',
-          explanationDe: '„Bescheid sagen, ob es klappt“ (Ja/Nein-Bedingung).',
-          explanationAr: 'نستخدم ob للسؤال عما إذا كان الأمر ممكناً أم لا.',
-        },
-      ],
-    },
-  ],
-  teil2: [
-    {
-      theme: 'Weiterbildung & Karriere',
-      textTitle: 'Formelle Anfrage an ein Bildungsinstitut',
-      clozeText:
-        'Sehr geehrte Damen und Herren,\n\nmit großem Interesse habe ich Ihre Anzeige zu den berufsbegleitenden Sprachkursen gelesen. [1] ich meine Deutschkenntnisse gezielt für die Pflegebranche ausbauen möchte, interessiere ich mich besonders für den Kurs ab Oktober. [2] möchte ich erfahren, ob eine staatliche Förderung möglich ist. Bitte senden Sie mir [3] das vollständige Kursprogramm zu. Für eine kurze Rückmeldung bin ich Ihnen [4] sehr dankbar.\n\nMit freundlichen Grüßen\nYasmine El Mansouri',
-      wordBank: [
-        { key: 'a', word: 'Da' },
-        { key: 'b', word: 'Außerdem' },
-        { key: 'c', word: 'darüber hinaus' },
-        { key: 'd', word: 'im Voraus' },
-        { key: 'e', word: 'trotzdem' },
-        { key: 'f', word: 'obwohl' },
-      ],
-      questions: [
-        {
-          id: 'q1',
-          number: 1,
-          prompt: 'Lücke [1]',
-          options: [
-            { key: 'a', label: 'Da' },
-            { key: 'e', label: 'trotzdem' },
-            { key: 'f', label: 'obwohl' },
-          ],
-          correctKey: 'a',
-          explanationDe: '„Da“ leitet am Satzanfang elegant einen formellen Grund ein.',
-          explanationAr: 'تُستخدم Da في بداية الجملة الرسمية لتقديم السبب بأسلوب راقٍ.',
-        },
-        {
-          id: 'q2',
-          number: 2,
-          prompt: 'Lücke [2]',
-          options: [
-            { key: 'b', label: 'Außerdem' },
-            { key: 'e', label: 'trotzdem' },
-            { key: 'f', label: 'obwohl' },
-          ],
-          correctKey: 'b',
-          explanationDe: '„Außerdem“ fügt eine weitere Frage hinzu und steht auf Position 1 vor dem Verb „möchte“.',
-          explanationAr: 'الأداة Außerdem تضيف معلومة أو سؤالاً جديداً وتأتي في المركز الأول قبل الفعل.',
-        },
-        {
-          id: 'q3',
-          number: 3,
-          prompt: 'Lücke [3]',
-          options: [
-            { key: 'c', label: 'darüber hinaus' },
-            { key: 'a', label: 'Da' },
-            { key: 'f', label: 'obwohl' },
-          ],
-          correctKey: 'c',
-          explanationDe: '„darüber hinaus“ (= zusätzlich) passt stilistisch ideal in formelle E-Mails.',
-          explanationAr: 'التعبير darüber hinaus يعني (علاوة على ذلك) ويناسب الرسائل الرسمية.',
-        },
-        {
-          id: 'q4',
-          number: 4,
-          prompt: 'Lücke [4]',
-          options: [
-            { key: 'd', label: 'im Voraus' },
-            { key: 'e', label: 'trotzdem' },
-            { key: 'a', label: 'Da' },
-          ],
-          correctKey: 'd',
-          explanationDe: 'Feste Schlussformel: „im Voraus sehr dankbar sein“.',
-          explanationAr: 'التعبير الثابت في ختام الرسائل الرسمية هو im Voraus (مقدماً).',
-        },
-      ],
-    },
-    {
-      theme: 'Reklamation & Kundenservice',
-      textTitle: 'Formelle Beschwerde wegen Lieferverzögerung',
-      clozeText:
-        'Sehr geehrte Damen und Herren,\n\nam 4. März habe ich in Ihrem Online-Shop einen Schreibtisch bestellt. [1] einer zugesagten Lieferzeit von fünf Werktagen ist die Ware bis heute nicht eingetroffen. [2] konnte ich telefonisch niemanden im Kundenservice erreichen. Ich bitte Sie [3], den Lieferstatus umgehend zu klären und mir bis Freitag einen verbindlichen Termin zu nennen. [4] sehe ich mich gezwungen, vom Kaufvertrag zurückzutreten.\n\nMit freundlichen Grüßen\nMehdi Benali',
-      wordBank: [
-        { key: 'a', word: 'Trotz' },
-        { key: 'b', word: 'Leider' },
-        { key: 'c', word: 'daher' },
-        { key: 'd', word: 'Andernfalls' },
-        { key: 'e', word: 'Damit' },
-        { key: 'f', word: 'Während' },
-      ],
-      questions: [
-        {
-          id: 'q1',
-          number: 1,
-          prompt: 'Lücke [1]',
-          options: [
-            { key: 'a', label: 'Trotz' },
-            { key: 'e', label: 'Damit' },
-            { key: 'f', label: 'Während' },
-          ],
-          correctKey: 'a',
-          explanationDe: '„Trotz + Genitiv“ („einer zugesagten Lieferzeit“) drückt den Gegensatz aus.',
-          explanationAr: 'حرف الجر Trotz يأتي مع Genitiv ويوضح التناقض (رغم مدة التوصيل المتفق عليها).',
-        },
-        {
-          id: 'q2',
-          number: 2,
-          prompt: 'Lücke [2]',
-          options: [
-            { key: 'b', label: 'Leider' },
-            { key: 'e', label: 'Damit' },
-            { key: 'f', label: 'Während' },
-          ],
-          correctKey: 'b',
-          explanationDe: '„Leider“ drückt das Bedauern über die fehlende Erreichbarkeit aus.',
-          explanationAr: 'كلمة Leider تعبّر عن الأسف لعدم التمكن من الوصول لخدمة العملاء.',
-        },
-        {
-          id: 'q3',
-          number: 3,
-          prompt: 'Lücke [3]',
-          options: [
-            { key: 'c', label: 'daher' },
-            { key: 'a', label: 'Trotz' },
-            { key: 'f', label: 'Während' },
-          ],
-          correctKey: 'c',
-          explanationDe: '„daher“ (= aus diesem Grund) verbindet Problem und Forderung logisch.',
-          explanationAr: 'الأداة daher تعني (ولذلك) وتربط بين المشكلة والطلب بشكل منطقي.',
-        },
-        {
-          id: 'q4',
-          number: 4,
-          prompt: 'Lücke [4]',
-          options: [
-            { key: 'd', label: 'Andernfalls' },
-            { key: 'b', label: 'Leider' },
-            { key: 'e', label: 'Damit' },
-          ],
-          correctKey: 'd',
-          explanationDe: '„Andernfalls“ (= sonst / wenn das nicht geschieht) leitet die Konsequenz ein.',
-          explanationAr: 'كلمة Andernfalls تعني (وإلا / في حال عدم حدوث ذلك) وتُستخدم في الشكاوى الرسمية.',
-        },
-      ],
-    },
-  ],
-};
-
-interface HoerenVariant {
-  theme: string;
-  audioContextDe: string;
-  transcript: { speaker: string; text: string }[];
-  questions: LiveExamQuestion[];
-}
-
-const HOEREN_VARIANTS: Record<LiveHoerenPart, readonly HoerenVariant[]> = {
-  teil1: [
-    {
-      theme: 'Kurzmeldungen & Wetter',
-      audioContextDe: 'Du hörst kurze Radionachrichten. Entscheide für jede Aussage: Richtig (+) oder Falsch (-).',
-      transcript: [
-        { speaker: 'Sprecherin 1', text: 'Guten Morgen! Wegen Bauarbeiten am Hauptbahnhof fahren die S-Bahnen der Linie S3 heute bis 14 Uhr nur im 20-Minuten-Takt.' },
-        { speaker: 'Sprecher 2', text: 'Gute Nachrichten für Familien: Das neue Naturkundemuseum öffnet am kommenden Sonntag mit freiem Eintritt für Kinder und Jugendliche unter 18 Jahren.' },
-        { speaker: 'Sprecherin 1', text: 'Und das Wetter: Nach kühlem Nebel am Vormittag setzt sich am Nachmittag im ganzen Land die Sonne durch bei milden 19 Grad.' },
-      ],
-      questions: [
-        {
-          id: 'q1',
-          number: 1,
-          prompt: 'Die Linie S3 fällt heute den ganzen Tag komplett aus.',
-          options: [
-            { key: 'richtig', label: 'Richtig (+)' },
-            { key: 'falsch', label: 'Falsch (-)' },
-          ],
-          correctKey: 'falsch',
-          explanationDe: 'Die S3 fällt nicht aus, sondern fährt bis 14 Uhr im 20-Minuten-Takt.',
-          explanationAr: 'القطار S3 لم يُلغَ تماماً، بل يعمل كل 20 دقيقة حتى الساعة 14.',
-        },
-        {
-          id: 'q2',
-          number: 2,
-          prompt: 'Jugendliche unter 18 Jahren zahlen am Sonntag keinen Eintritt im Naturkundemuseum.',
-          options: [
-            { key: 'richtig', label: 'Richtig (+)' },
-            { key: 'falsch', label: 'Falsch (-)' },
-          ],
-          correctKey: 'richtig',
-          explanationDe: 'Der Eintritt ist für Kinder und Jugendliche unter 18 Jahren frei.',
-          explanationAr: 'الدخول مجاني للأطفال واليافعين دون سن 18 عاماً يوم الأحد.',
-        },
-        {
-          id: 'q3',
-          number: 3,
-          prompt: 'Am Nachmittag wird es sonnig und angenehm mild.',
-          options: [
-            { key: 'richtig', label: 'Richtig (+)' },
-            { key: 'falsch', label: 'Falsch (-)' },
-          ],
-          correctKey: 'richtig',
-          explanationDe: 'Nach dem Nebel am Vormittag kommt am Nachmittag die Sonne bei 19 Grad.',
-          explanationAr: 'بعد الضباب الصباحي يصبح الطقس مشمساً ومعتدلاً بعد الظهر.',
-        },
-      ],
-    },
-    {
-      theme: 'Kultur & Stadtleben',
-      audioContextDe: 'Du hörst drei kurze Alltagsmeldungen im Lokalradio.',
-      transcript: [
-        { speaker: 'Moderator', text: 'Die Stadtbibliothek verlängert ab Mai ihre Öffnungszeiten: Dienstags und donnerstags können Besucher nun bis 21 Uhr lernen und Medien ausleihen.' },
-        { speaker: 'Reporterin', text: 'Auf dem Marktplatz findet am Samstag ein internationaler Streetfood-Markt statt. Bei starkem Regen wird die Veranstaltung in die Stadthalle verlegt.' },
-        { speaker: 'Moderator', text: 'Wer sein Fahrrad kostenlos registrieren lassen möchte, kann am Freitag zwischen 13 und 17 Uhr direkt vor dem Rathaus vorbeikommen.' },
-      ],
-      questions: [
-        {
-          id: 'q1',
-          number: 1,
-          prompt: 'Die Stadtbibliothek bleibt ab Mai zweimal pro Woche länger geöffnet.',
-          options: [
-            { key: 'richtig', label: 'Richtig (+)' },
-            { key: 'falsch', label: 'Falsch (-)' },
-          ],
-          correctKey: 'richtig',
-          explanationDe: 'Dienstags und donnerstags ist sie neu bis 21 Uhr geöffnet.',
-          explanationAr: 'تبقى المكتبة مفتوحة حتى الساعة 21 يومي الثلاثاء والخميس.',
-        },
-        {
-          id: 'q2',
-          number: 2,
-          prompt: 'Bei Regen wird der Streetfood-Markt abgesagt.',
-          options: [
-            { key: 'richtig', label: 'Richtig (+)' },
-            { key: 'falsch', label: 'Falsch (-)' },
-          ],
-          correctKey: 'falsch',
-          explanationDe: 'Er wird nicht abgesagt, sondern in die Stadthalle verlegt.',
-          explanationAr: 'لن يُلغى السوق عند المطر، بل سيُنقل إلى القاعة البلدية (Stadthalle).',
-        },
-        {
-          id: 'q3',
-          number: 3,
-          prompt: 'Die Fahrradregistrierung am Freitag ist kostenfrei.',
-          options: [
-            { key: 'richtig', label: 'Richtig (+)' },
-            { key: 'falsch', label: 'Falsch (-)' },
-          ],
-          correctKey: 'richtig',
-          explanationDe: 'Im Text heißt es ausdrücklich „kostenlos registrieren lassen“.',
-          explanationAr: 'يذكر النص صراحة أن تسجيل الدراجة مجاني.',
-        },
-      ],
-    },
-  ],
-  teil2: [
-    {
-      theme: 'Radio-Interview · Ausbildung in Deutschland',
-      audioContextDe: 'Du hörst ein kurzes Radio-Interview mit einer Auszubildenden in der Pflege.',
-      transcript: [
-        { speaker: 'Moderator', text: 'Heute zu Gast im Studio: Amina, die im zweiten Jahr ihre Ausbildung zur Pflegefachkraft in Stuttgart macht. Amina, was war am Anfang die größte Herausforderung?' },
-        { speaker: 'Amina', text: 'Ganz klar die Fachsprache im Krankenhausalltag! Ich hatte zwar schon das B2-Zertifikat, aber die schnellen Übergaben im Team und der schwäbische Dialekt waren anfangs ungewohnt.' },
-        { speaker: 'Moderator', text: 'Und wie hast du das gemeistert?' },
-        { speaker: 'Amina', text: 'Meine Praxisanleiterin hat mir sehr geholfen. Ich habe mir jeden Tag fünf neue Fachbegriffe notiert und im Team offen nachgefragt, wenn ich etwas nicht sofort verstanden habe. Heute fühle ich mich sicher und übernehme schon eigene Aufgaben.' },
-      ],
-      questions: [
-        {
-          id: 'q1',
-          number: 1,
-          prompt: 'Amina befindet sich im ersten Monat ihrer Ausbildung.',
-          options: [
-            { key: 'richtig', label: 'Richtig (+)' },
-            { key: 'falsch', label: 'Falsch (-)' },
-          ],
-          correctKey: 'falsch',
-          explanationDe: 'Der Moderator sagt, dass Amina im zweiten Ausbildungsjahr ist.',
-          explanationAr: 'أمينة في سنتها التدريبية الثانية وليست في شهرها الأول.',
-        },
-        {
-          id: 'q2',
-          number: 2,
-          prompt: 'Trotz B2-Zertifikat fand sie die schnellen Gespräche und den Dialekt anfangs schwierig.',
-          options: [
-            { key: 'richtig', label: 'Richtig (+)' },
-            { key: 'falsch', label: 'Falsch (-)' },
-          ],
-          correctKey: 'richtig',
-          explanationDe: 'Amina erwähnt genau die Fachsprache, schnelle Übergaben und den schwäbischen Dialekt.',
-          explanationAr: 'تؤكد أمينة أن المصطلحات المهنية واللهجة المحلية كانت تحدياً في البداية رغم شهادة B2.',
-        },
-        {
-          id: 'q3',
-          number: 3,
-          prompt: 'Ihre Praxisanleiterin und das tägliche Notieren von Fachbegriffen haben ihr geholfen.',
-          options: [
-            { key: 'richtig', label: 'Richtig (+)' },
-            { key: 'falsch', label: 'Falsch (-)' },
-          ],
-          correctKey: 'richtig',
-          explanationDe: 'Sie notierte täglich fünf Fachbegriffe und bekam Unterstützung durch ihre Praxisanleiterin.',
-          explanationAr: 'ساعدتها المشرفة العملية وتدوين خمسة مصطلحات مهنية يومياً.',
-        },
-      ],
-    },
-    {
-      theme: 'Radio-Gespräch · Homeoffice & Teamkultur',
-      audioContextDe: 'Du hörst ein Gespräch zwischen einer Moderatorin und einem IT-Projektleiter.',
-      transcript: [
-        { speaker: 'Moderatorin', text: 'Herr Weber, in Ihrer Firma arbeiten viele Teams hybrid — drei Tage zu Hause, zwei Tage im Büro. Funktioniert das?' },
-        { speaker: 'Herr Weber', text: 'Sehr gut, solange die Regeln klar sind. Komplexe Programmieraufgaben erledigen viele konzentrierter im Homeoffice, aber für neue Ideen und den persönlichen Kontakt sind unsere gemeinsamen Bürotage unverzichtbar.' },
-        { speaker: 'Moderatorin', text: 'Gilt das auch für neue Mitarbeitende?' },
-        { speaker: 'Herr Weber', text: 'In den ersten vier Wochen empfehlen wir eine stärkere Präsenz vor Ort, damit die Einarbeitung reibungslos läuft und man alle Kollegen persönlich kennenlernt.' },
-      ],
-      questions: [
-        {
-          id: 'q1',
-          number: 1,
-          prompt: 'In Herrn Webers Firma arbeiten die Teams an fünf Tagen im Büro.',
-          options: [
-            { key: 'richtig', label: 'Richtig (+)' },
-            { key: 'falsch', label: 'Falsch (-)' },
-          ],
-          correctKey: 'falsch',
-          explanationDe: 'Sie arbeiten hybrid: drei Tage zu Hause und zwei Tage im Büro.',
-          explanationAr: 'يعمل الفريق بنظام هجين: ثلاثة أيام من المنزل ويومان في المكتب.',
-        },
-        {
-          id: 'q2',
-          number: 2,
-          prompt: 'Für kreativen Austausch hält Herr Weber gemeinsame Tage im Büro für sehr wichtig.',
-          options: [
-            { key: 'richtig', label: 'Richtig (+)' },
-            { key: 'falsch', label: 'Falsch (-)' },
-          ],
-          correctKey: 'richtig',
-          explanationDe: 'Er bezeichnet die gemeinsamen Bürotage für neue Ideen als unverzichtbar.',
-          explanationAr: 'يرى السيد فيبر أن أيام العمل المشتركة في المكتب ضرورية لتبادل الأفكار.',
-        },
-        {
-          id: 'q3',
-          number: 3,
-          prompt: 'Neue Mitarbeitende sollen anfangs öfter persönlich vor Ort sein.',
-          options: [
-            { key: 'richtig', label: 'Richtig (+)' },
-            { key: 'falsch', label: 'Falsch (-)' },
-          ],
-          correctKey: 'richtig',
-          explanationDe: 'In den ersten vier Wochen wird mehr Präsenz für eine gute Einarbeitung empfohlen.',
-          explanationAr: 'يُنصح بحضور الموظفين الجدد أكثر في الأسابيع الأربعة الأولى لتسهيل الاندماج.',
-        },
-      ],
-    },
-  ],
-  teil3: [
-    {
-      theme: 'Alltagsdurchsagen & Anrufbeantworter',
-      audioContextDe: 'Du hörst kurze Durchsagen und Nachrichten auf dem Anrufbeantworter.',
-      transcript: [
-        { speaker: 'Praxis Dr. Klein', text: 'Guten Tag, hier ist die Zahnarztpraxis Dr. Klein. Ihr Termin am Mittwoch um 10 Uhr muss leider auf Donnerstag um 11:30 Uhr verschoben werden. Bitte rufen Sie kurz zurück, falls es nicht passt.' },
-        { speaker: 'Bahnhofsdurchsage', text: 'Achtung an Gleis 4: Der ICE 624 nach Frankfurt fährt heute außergewöhnlich von Gleis 7 ab. Bitte wechseln Sie rechtzeitig den Bahnsteig.' },
-        { speaker: 'Sprachschule', text: 'Hallo, hier ist das Sekretariat der Sprachschule. Ihre telc-Prüfungsergebnisse liegen ab sofort zur Abholung bereit. Bitte bringen Sie Ihren Personalausweis mit.' },
-      ],
-      questions: [
-        {
-          id: 'q1',
-          number: 1,
-          prompt: 'Der Zahnarzttermin findet wie geplant am Mittwoch statt.',
-          options: [
-            { key: 'richtig', label: 'Richtig (+)' },
-            { key: 'falsch', label: 'Falsch (-)' },
-          ],
-          correctKey: 'falsch',
-          explanationDe: 'Der Termin wurde auf Donnerstag um 11:30 Uhr verschoben.',
-          explanationAr: 'تم تأجيل الموعد إلى يوم الخميس الساعة 11:30.',
-        },
-        {
-          id: 'q2',
-          number: 2,
-          prompt: 'Reisende nach Frankfurt müssen zu Gleis 7 gehen.',
-          options: [
-            { key: 'richtig', label: 'Richtig (+)' },
-            { key: 'falsch', label: 'Falsch (-)' },
-          ],
-          correctKey: 'richtig',
-          explanationDe: 'Der ICE 624 fährt heute ausnahmsweise von Gleis 7 statt Gleis 4 ab.',
-          explanationAr: 'سينطلق القطار إلى فرانكفورت اليوم من الرصيف 7 بدلاً من الرصيف 4.',
-        },
-        {
-          id: 'q3',
-          number: 3,
-          prompt: 'Für die Abholung der Prüfungsergebnisse braucht man einen Ausweis.',
-          options: [
-            { key: 'richtig', label: 'Richtig (+)' },
-            { key: 'falsch', label: 'Falsch (-)' },
-          ],
-          correctKey: 'richtig',
-          explanationDe: 'Das Sekretariat bittet darum, den Personalausweis mitzubringen.',
-          explanationAr: 'تطلب سكرتارية المدرسة إحضار بطاقة الهوية عند استلام النتائج.',
-        },
-      ],
-    },
-    {
-      theme: 'Veranstaltungen & Servicehinweise',
-      audioContextDe: 'Du hörst zwei kurze Ansagen aus dem Alltag.',
-      transcript: [
-        { speaker: 'Kaufhaus-Durchsage', text: 'Liebe Kundinnen und Kunden, unser Haus schließt in 15 Minuten. Bitte begeben Sie sich langsam zu den Kassen im Erdgeschoss.' },
-        { speaker: 'Volkshochschule', text: 'Guten Tag! Der Kurs „Bewerbungstraining“ am Freitag findet nicht in Raum 204, sondern im großen Seminarraum im Erdgeschoss statt. Die Uhrzeit bleibt unverändert.' },
-      ],
-      questions: [
-        {
-          id: 'q1',
-          number: 1,
-          prompt: 'Das Kaufhaus hat noch über eine Stunde geöffnet.',
-          options: [
-            { key: 'richtig', label: 'Richtig (+)' },
-            { key: 'falsch', label: 'Falsch (-)' },
-          ],
-          correctKey: 'falsch',
-          explanationDe: 'Das Kaufhaus schließt bereits in 15 Minuten.',
-          explanationAr: 'سيغلق المتجر بعد 15 دقيقة فقط.',
-        },
-        {
-          id: 'q2',
-          number: 2,
-          prompt: 'Der Kurs „Bewerbungstraining“ findet zur gewohnten Zeit in einem anderen Raum statt.',
-          options: [
-            { key: 'richtig', label: 'Richtig (+)' },
-            { key: 'falsch', label: 'Falsch (-)' },
-          ],
-          correctKey: 'richtig',
-          explanationDe: 'Der Raum ändert sich (Erdgeschoss), aber die Uhrzeit bleibt gleich.',
-          explanationAr: 'تغيرت القاعة فقط إلى الطابق الأرضي، أما التوقيت فبقي كما هو.',
-        },
-      ],
-    },
-  ],
-};
-
-interface SchreibenVariant {
-  theme: string;
-  taskType: string;
-  title: string;
-  situationDe: string;
-  situationAr: string;
-  instructionsDe: string;
-  register: 'formell' | 'halbformell' | 'informell';
-  minWords: number;
-  contentPoints: string[];
-  redemittel: { category: string; phrases: string[] }[];
-  modelSolution: string;
-  modelSolutionNotesDe: string;
-}
-
-const SCHREIBEN_BANK: Record<LevelBand, readonly SchreibenVariant[]> = {
-  basic: [
-    {
-      theme: 'Einladung zum Geburtstag',
-      taskType: 'Informelle E-Mail',
-      title: 'Einladung zur kleinen Feier am Samstag',
-      situationDe: 'Du feierst am Samstag deinen Geburtstag zu Hause und möchtest deine Freundin Sara einladen.',
-      situationAr: 'ستحتفل بعيد ميلادك يوم السبت في المنزل وتريد دعوة صديقتك سارة عبر البريد الإلكتروني.',
-      instructionsDe: 'Schreibe eine freundliche E-Mail (mind. 50 Wörter) und gehe auf alle 4 Punkte ein.',
-      register: 'informell',
-      minWords: 50,
-      contentPoints: [
-        'Warum schreibst du?',
-        'Wann und wo findet die Feier statt?',
-        'Was gibt es zu essen und zu trinken?',
-        'Bitte um eine kurze Antwort.',
-      ],
-      redemittel: [
-        { category: 'Anrede & Einleitung', phrases: ['Liebe Sara,', 'wie geht es dir? Ich habe am Samstag Geburtstag.'] },
-        { category: 'Einladung & Schluss', phrases: ['Ich möchte dich herzlich einladen.', 'Bitte sag mir kurz Bescheid! Liebe Grüße'] },
-      ],
-      modelSolution:
-        'Liebe Sara,\n\nwie geht es dir? Am Samstag habe ich Geburtstag und mache eine kleine Feier bei mir zu Hause. Ich möchte dich herzlich einladen!\n\nDie Party beginnt um 18:00 Uhr in der Gartenstraße 12. Es gibt selbstgemachte Pizza, Salat, Kuchen und kalte Getränke. Du musst nichts mitbringen.\n\nHast du Zeit? Bitte schreib mir bis Donnerstag kurz zurück. Ich freue mich sehr auf dich!\n\nLiebe Grüße\nNadia',
-      modelSolutionNotesDe: 'Alle 4 Leitpunkte sind klar, kurz und im passenden „du“-Stil beantwortet.',
-    },
-    {
-      theme: 'Termin verschieben',
-      taskType: 'Halbformelle Nachricht',
-      title: 'Deutschkurs: Entschuldigung wegen Arzttermin',
-      situationDe: 'Du kannst morgen nicht in den Deutschkurs kommen, weil du einen wichtigen Arzttermin hast.',
-      situationAr: 'لا يمكنك حضور درس اللغة الألمانية غداً لأن لديك موعداً مهماً عند الطبيب.',
-      instructionsDe: 'Schreibe eine kurze E-Mail an deine Lehrerin Frau Bergmann (mind. 50 Wörter).',
-      register: 'formell',
-      minWords: 50,
-      contentPoints: [
-        'Warum kannst du morgen nicht kommen?',
-        'Entschuldige dich höflich.',
-        'Frage nach den Hausaufgaben.',
-        'Wann kommst du wieder in den Kurs?',
-      ],
-      redemittel: [
-        { category: 'Anrede', phrases: ['Sehr geehrte Frau Bergmann,', 'Entschuldigen Sie bitte, ...'] },
-        { category: 'Frage & Abschluss', phrases: ['Könnten Sie mir bitte die Hausaufgaben schicken?', 'Mit freundlichen Grüßen'] },
-      ],
-      modelSolution:
-        'Sehr geehrte Frau Bergmann,\n\nleider kann ich morgen nicht zum Deutschkurs kommen, weil ich um 10:00 Uhr einen wichtigen Arzttermin habe. Es tut mir sehr leid.\n\nKönnten Sie mir bitte schreiben, welche Hausaufgaben wir machen sollen? Am Donnerstag komme ich wieder pünktlich in den Unterricht.\n\nVielen Dank und mit freundlichen Grüßen\nYoussef',
-      modelSolutionNotesDe: 'Höfliche Sie-Form, klarer Grund und direkte Frage nach den Hausaufgaben.',
-    },
-  ],
-  mid: [
-    {
-      theme: 'Beschwerde · Sprachkurs',
-      taskType: 'Formeller Beschwerdebrief',
-      title: 'Beschwerde über einen Intensivkurs Deutsch',
-      situationDe: 'Du hast einen 4-wöchigen Intensivkurs gebucht. Die Gruppe war jedoch mit 24 Personen viel zu groß und das angekündigte Zusatzmaterial fehlte.',
-      situationAr: 'سجلت في دورة ألمانية مكثفة لمدة 4 أسابيع، لكن عدد الطلاب كان كبيراً جداً ولم تحصل على المواد التدريبية الموعودة.',
-      instructionsDe: 'Schreibe eine formelle Beschwerde an die Kursleitung (mind. 150 Wörter) und behandle alle Leitpunkte.',
-      register: 'formell',
-      minWords: 150,
-      contentPoints: [
-        'Grund Ihres Schreibens und Ihre Erwartungen aus der Anzeige',
-        'Konkrete Probleme während des Kurses',
-        'Welche Lösung oder Rückerstattung Sie fordern',
-        'Klare Frist und freundlicher, aber bestimmter Abschluss',
-      ],
-      redemittel: [
-        { category: 'Einleitung', phrases: ['Hiermit möchte ich mich über ... beschweren.', 'In Ihrer Anzeige hatten Sie versprochen, dass ...'] },
-        { category: 'Forderung & Frist', phrases: ['Aus diesem Grund fordere ich eine anteilige Rückerstattung.', 'Ich bitte um Ihre Rückmeldung bis zum ...'] },
-      ],
-      modelSolution:
-        'Sehr geehrte Damen und Herren,\n\nim vergangenen Monat habe ich an Ihrem vierwöchigen B2-Intensivkurs teilgenommen. Leider entsprach der Kurs in wesentlichen Punkten nicht den Versprechungen aus Ihrer Anzeige, weshalb ich mich heute an Sie wende.\n\nSie hatten ausdrücklich kleine Lerngruppen mit maximal zwölf Teilnehmenden sowie umfangreiche Prüfungsunterlagen zugesichert. Tatsächlich saßen wir mit 24 Personen in einem engen Raum, sodass kaum Zeit für individuelle Sprechübungen blieb. Darüber hinaus wurden die angekündigten Modelltests erst in der letzten Kurswoche verteilt.\n\nObwohl unsere Lehrkraft sehr bemüht war, konnte ich mein Lernziel unter diesen Bedingungen nicht vollständig erreichen. Daher halte ich eine anteilige Rückerstattung von 30 Prozent der Kursgebühr für angemessen.\n\nBitte teilen Sie mir bis zum kommenden Freitag mit, wie wir diese Angelegenheit einvernehmlich klären können.\n\nMit freundlichen Grüßen\nKarim Benali',
-      modelSolutionNotesDe: 'Strukturierter B2-Beschwerdebrief mit klaren Konnektoren (weshalb, sodass, obwohl, daher) und sachlichem Ton.',
-    },
-    {
-      theme: 'Bitte um Information · Weiterbildung',
-      taskType: 'Formelle Informationsanfrage',
-      title: 'Anfrage zu einem berufsbegleitenden Fachkurs',
-      situationDe: 'Du interessierst dich für eine Weiterbildung in Deutschland und brauchst genaue Infos zu Terminen, Kosten und Anerkennung.',
-      situationAr: 'أنت مهتم بدورة تكوين مهني في ألمانيا وتحتاج معلومات دقيقة حول المواعيد والتكاليف والاعتراف بالشهادة.',
-      instructionsDe: 'Schreibe eine formelle E-Mail an das Institut (mind. 150 Wörter).',
-      register: 'formell',
-      minWords: 150,
-      contentPoints: [
-        'Stellen Sie sich kurz vor und erklären Sie Ihr Interesse.',
-        'Fragen Sie nach den genauen Kurszeiten und Voraussetzungen.',
-        'Erkundigen Sie sich nach Gebühren und Fördermöglichkeiten.',
-        'Bitten Sie um Informationsmaterial oder einen Beratungstermin.',
-      ],
-      redemittel: [
-        { category: 'Interesse zeigen', phrases: ['Mit großem Interesse habe ich Ihr Angebot entdeckt.', 'Da ich bald in Deutschland arbeiten möchte, ...'] },
-        { category: 'Nachfragen', phrases: ['Könnten Sie mir bitte mitteilen, ob ...?', 'Ich wäre Ihnen sehr dankbar, wenn Sie mir ...'] },
-      ],
-      modelSolution:
-        'Sehr geehrte Damen und Herren,\n\nauf Ihrer Website bin ich auf Ihren berufsbegleitenden Fachkurs aufmerksam geworden, der im Herbst beginnt. Da ich meine berufliche Zukunft in Deutschland plane und bereits über gute Deutschkenntnisse verfüge, passt dieses Programm hervorragend zu meinen Zielen.\n\nBevor ich mich verbindlich anmelde, hätte ich noch einige Fragen. Könnten Sie mir bitte mitteilen, an welchen Wochentagen der Unterricht stattfindet und ob ein Teil davon online absolviert werden kann? Außerdem würde ich gern wissen, welche Nachweise für die Zulassung erforderlich sind.\n\nDarüber hinaus interessiert mich, wie hoch die gesamten Kursgebühren sind und ob eine Ratenzahlung oder staatliche Förderung möglich ist. Über das aktuelle Informationspaket sowie einen kurzen telefonischen Beratungstermin würde ich mich sehr freuen.\n\nVielen Dank im Voraus für Ihre Mühe.\n\nMit freundlichen Grüßen\nSalma Haddad',
-      modelSolutionNotesDe: 'Höfliche indirekte Fragen, saubere Gliederung und gehobener B2-Wortschatz.',
-    },
-  ],
-  adv: [
-    {
-      theme: 'Künstliche Intelligenz in der Bildung',
-      taskType: 'Akademische Stellungnahme / Erörterung',
-      title: 'Chancen und Grenzen von KI im Hochschul- und Sprachunterricht',
-      situationDe: 'Immer mehr Schulen und Universitäten diskutieren, wie KI-Tools sinnvoll in den Lernalltag integriert werden können, ohne selbstständiges Denken zu schwächen.',
-      situationAr: 'تناقش الجامعات والمدارس كيفية دمج أدوات الذكاء الاصطناعي في التعليم دون إضعاف التفكير المستقل.',
-      instructionsDe: 'Verfasse eine differenzierte Stellungnahme (mind. 220 Wörter) mit Pro-, Kontra-Argumenten und eigenem Fazit.',
-      register: 'formell',
-      minWords: 220,
-      contentPoints: [
-        'Aktuelle Relevanz des Themas präzise einordnen',
-        'Chancen für individualisiertes Lernen argumentativ entfalten',
-        'Risiken (Abhängigkeit, Prüfungsfairness) kritisch beleuchten',
-        'Abgewogene eigene Position und Ausblick formulieren',
-      ],
-      redemittel: [
-        { category: 'Einleitung & These', phrases: ['In der gegenwärtigen Bildungsdebatte steht die Frage im Mittelpunkt, inwieweit ...', 'Die Meinungen hierzu gehen weit auseinander.'] },
-        { category: 'Abwägung & Fazit', phrases: ['Dem steht jedoch der Einwand gegenüber, dass ...', 'Zusammenfassend lässt sich festhalten, dass ...'] },
-      ],
-      modelSolution:
-        'Kaum eine technologische Entwicklung der vergangenen Jahre hat das Bildungswesen so tiefgreifend verändert wie der breite Einsatz generativer Künstlicher Intelligenz. Während Befürworter darin eine historische Chance für individuelle Förderung sehen, warnen Kritiker vor einem schleichenden Verlust grundlegender Schreib- und Analysekompetenzen.\n\nFür den gezielten Einsatz spricht zweifellos das Potenzial zur Personalisierung: Lernende erhalten unmittelbares Feedback, können komplexe grammatikalische Strukturen in eigenem Tempo trainieren und sprachliche Hürden schneller überwinden. Insbesondere in heterogenen Lerngruppen entlasten digitale Assistenzsysteme Lehrende von Routineaufgaben, sodass mehr Raum für persönlichen Austausch entsteht.\n\nDem steht allerdings das gewichtige Risiko gegenüber, dass eine unreflektierte Nutzung eigenständiges Denken ersetzt. Werden Texte ungeprüft übernommen, leidet nicht nur die kognitive Tiefe, sondern auch die Aussagekraft klassischer Prüfungsformate.\n\nZusammenfassend lässt sich festhalten, dass weder ein pauschales Verbot noch blinde Technikbegeisterung zielführend sind. Entscheidend ist vielmehr eine kritische Medienkompetenz, die KI als lernförderndes Werkzeug begreift — unter klarer pädagogischer Anleitung.',
-      modelSolutionNotesDe: 'C1/C2-Niveau: Nominalstil, präzise Konnektoren (während, inwieweit, dem steht gegenüber, vielmehr) und klare Argumentationsstruktur.',
-    },
-    {
-      theme: 'Vier-Tage-Woche im Arbeitsmarkt',
-      taskType: 'Wissenschaftliche Erörterung',
-      title: 'Ist die Vier-Tage-Woche ein tragfähiges Modell für die Zukunft?',
-      situationDe: 'Angesichts von Fachkräftemangel und wachsender Arbeitsbelastung testen zahlreiche Unternehmen verkürzte Arbeitswochen bei vollem Lohnausgleich.',
-      situationAr: 'في ظل نقص الكفاءات وضغط العمل، تختبر شركات عديدة أسبوع عمل من أربعة أيام بنفس الراتب.',
-      instructionsDe: 'Schreibe eine strukturierte Erörterung (mind. 220 Wörter) unter Abwägung wirtschaftlicher und gesellschaftlicher Aspekte.',
-      register: 'formell',
-      minWords: 220,
-      contentPoints: [
-        'Ausgangslage auf dem modernen Arbeitsmarkt skizzieren',
-        'Vorteile für Gesundheit, Motivation und Produktivität darlegen',
-        'Branchenspezifische Grenzen (Pflege, Handwerk, Schichtdienst) analysieren',
-        'Differenziertes Fazit ziehen',
-      ],
-      redemittel: [
-        { category: 'Argumentation', phrases: ['Befürworter führen ins Feld, dass ...', 'Nicht außer Acht gelassen werden darf hingegen, dass ...'] },
-        { category: 'Schlussfolgerung', phrases: ['Mithin erscheint eine branchenspezifische Lösung am sinnvollsten.'] },
-      ],
-      modelSolution:
-        'Vor dem Hintergrund des demografischen Wandels und steigender psychischer Belastungen gewinnt die Debatte um die Vier-Tage-Woche zunehmend an Dynamik. Pilotprojekte in Europa legen nahe, dass eine Reduzierung der Arbeitszeit keineswegs automatisch zu Produktivitätseinbußen führen muss.\n\nBefürworter betonen vor allem den messbaren Gewinn an Lebensqualität: Erholtere Beschäftigte arbeiten fokussierter, weisen geringere Fehlzeiten auf und binden sich langfristiger an ihren Arbeitgeber. Zudem zwingt das Modell Betriebe dazu, ineffiziente Besprechungen und veraltete Abläufe konsequent zu straffen.\n\nGleichwohl darf nicht übersehen werden, dass sich dieses Konzept nicht schablonenhaft auf sämtliche Sektoren übertragen lässt. In personalintensiven Bereichen wie der stationären Pflege, dem Handwerk oder dem öffentlichen Nahverkehr ist Präsenzzeit nicht beliebig verdichtbar, sodass eine verkürzte Woche ohne zusätzliches Personal rasch an Kapazitätsgrenzen stößt.\n\nMithin spricht vieles dafür, die Vier-Tage-Woche nicht als starres Einheitsmodell, sondern als flexiblen Baustein moderner Arbeitszeitpolitik zu betrachten, der jeweils an die Realität der Branche angepasst wird.',
-      modelSolutionNotesDe: 'C1/C2-Erörterung mit differenzierter Branchenperspektive und schriftsprachlichen Konnektoren (gleichwohl, mithin).',
-    },
-  ],
-};
-
-interface SprechenVariant {
-  theme: string;
-  title: string;
-  topicSummaryDe: string;
-  parts: LiveExamSprechenPayload['parts'];
-}
-
-const SPRECHEN_VARIANTS: readonly SprechenVariant[] = [
-  {
-    theme: 'Arbeit, Gesundheit & Alltag',
-    title: 'Mündliche Prüfung · Gesundheit & moderne Arbeitswelt',
-    topicSummaryDe: 'Präsentation, Pro-/Kontra-Diskussion und gemeinsame Planung rund um Beruf und Wohlbefinden.',
-    parts: [
-      {
-        partNumber: 1,
-        title: 'Präsentation / Kurzreferat',
-        taskDescriptionDe: 'Stelle eine persönliche Erfahrung oder ein wichtiges Buch/Projekt vor, das dich motiviert hat (ca. 2–3 Minuten).',
-        taskDescriptionAr: 'قدّم عرضاً قصيراً (2–3 دقائق) حول تجربة شخصية أو مشروع ألهمك.',
-        guidingQuestions: [
-          'Worum ging es genau und warum hast du dieses Thema gewählt?',
-          'Was war für dich besonders eindrucksvoll oder lehrreich?',
-          'Wem würdest du diese Erfahrung weiterempfehlen?',
-        ],
-        redemittel: [
-          { de: 'Ich möchte heute über ein Thema sprechen, das mir persönlich sehr am Herzen liegt.', ar: 'أود اليوم التحدث عن موضوع يهمني شخصياً.' },
-          { de: 'Besonders beeindruckt hat mich dabei, dass ...', ar: 'ما أثار إعجابي بشكل خاص هو أن ...' },
-          { de: 'Zusammenfassend lässt sich sagen, dass ...', ar: 'وخلاصة القول يمكننا القول إن ...' },
-        ],
-        sampleDialogue: [
-          { speaker: 'Prüfling', text: 'Ich möchte heute kurz über mein erstes Praktikum im Krankenhaus sprechen. Besonders beeindruckt hat mich die gute Zusammenarbeit im Team.' },
-          { speaker: 'Prüferin', text: 'Vielen Dank! Was war dabei die wichtigste Erfahrung für Ihren weiteren Weg?' },
-          { speaker: 'Prüfling', text: 'Ich habe gemerkt, wie wichtig klare und empathische Kommunikation mit den Patientinnen und Patienten ist.' },
-        ],
-      },
-      {
-        partNumber: 2,
-        title: 'Diskussion (Pro & Kontra)',
-        taskDescriptionDe: 'Diskutiere mit deinem Partner über das Thema: „Sollte Homeoffice in allen Büroberufen ein gesetzliches Recht sein?“',
-        taskDescriptionAr: 'ناقش مع زميلك الإيجابيات والسلبيات حول: هل يجب أن يكون العمل عن بُعد حقاً قانونياً؟',
-        guidingQuestions: [
-          'Welche Vorteile bietet Homeoffice für Familien und Pendler?',
-          'Welche Nachteile entstehen für den Teamgeist?',
-          'Welcher Kompromiss ist realistisch?',
-        ],
-        redemittel: [
-          { de: 'Meiner Ansicht nach überwiegen die Vorteile, weil ...', ar: 'من وجهة نظري تفوق المزايا العيوب لأن ...' },
-          { de: 'Da stimme ich dir teilweise zu, allerdings sollte man bedenken, dass ...', ar: 'أوافقك جزئياً، ولكن ينبغي أن نأخذ في الاعتبار أن ...' },
-          { de: 'Könnten wir uns auf einen hybriden Kompromiss einigen?', ar: 'هل يمكننا الاتفاق على حل وسط هجين؟' },
-        ],
-        sampleDialogue: [
-          { speaker: 'Partner A', text: 'Ich finde Homeoffice großartig, weil man täglich viel Fahrzeit spart und konzentrierter arbeiten kann.' },
-          { speaker: 'Partner B', text: 'Das stimmt zwar, aber mir persönlich fehlt der direkte Austausch im Büro. Zwei Tage vor Ort pro Woche wären ein guter Mittelweg.' },
-        ],
-      },
-      {
-        partNumber: 3,
-        title: 'Gemeinsam etwas planen',
-        taskDescriptionDe: 'Plant gemeinsam einen „Tag der gesunden Ernährung und Bewegung“ für eure Sprachschule.',
-        taskDescriptionAr: 'خططا معاً لتنظيم يوم للتغذية الصحية والرياضة في مدرستكم اللغوية.',
-        guidingQuestions: [
-          'Wann und wo soll die Veranstaltung stattfinden?',
-          'Welche Aktivitäten (z. B. Workshop, gemeinsames Kochen) bietet ihr an?',
-          'Wer übernimmt die Organisation und Werbung?',
-        ],
-        redemittel: [
-          { de: 'Ich schlage vor, dass wir zuerst den Termin festlegen.', ar: 'أقترح أن نحدد الموعد أولاً.' },
-          { de: 'Das ist eine ausgezeichnete Idee! Ich könnte die Einladungen gestalten.', ar: 'هذه فكرة ممتازة! يمكنني تصميم الدعوات.' },
-          { de: 'Abgemacht, dann fassen wir unsere Aufgaben kurz zusammen.', ar: 'اتفقنا، دعنا نلخص مهامنا باختصار.' },
-        ],
-        sampleDialogue: [
-          { speaker: 'Partner A', text: 'Wollen wir den Gesundheitstag am kommenden Samstagvormittag im Hof der Schule veranstalten?' },
-          { speaker: 'Partner B', text: 'Gern! Ich organisiere frisches Obst und kleine Snacks, und du könntest einen kurzen Bewegungs-Workshop leiten.' },
-        ],
-      },
-    ],
-  },
-  {
-    theme: 'Digitalisierung, Reisen & Gemeinschaft',
-    title: 'Mündliche Prüfung · Digitale Medien & Zusammenleben',
-    topicSummaryDe: 'Kurzvortrag, Streitgespräch zu Smartphones im Unterricht und Planung eines internationalen Kulturabends.',
-    parts: [
-      {
-        partNumber: 1,
-        title: 'Präsentation / Erfahrungsbericht',
-        taskDescriptionDe: 'Berichte über eine Reise oder eine Stadt, die dich besonders fasziniert hat.',
-        taskDescriptionAr: 'تحدث عن رحلة أو مدينة أثارت إعجابك بشكل خاص.',
-        guidingQuestions: [
-          'Wann warst du dort und mit wem?',
-          'Was hat dir an Kultur, Essen oder Menschen am besten gefallen?',
-          'Warum lohnt sich ein Besuch?',
-        ],
-        redemittel: [
-          { de: 'In meinem kurzen Vortrag möchte ich von meiner Reise nach ... berichten.', ar: 'في عرضي القصير أود أن أحكي عن رحلتي إلى ...' },
-          { de: 'Ein unvergesslicher Moment war für mich, als ...', ar: 'كانت لحظة لا تُنسى بالنسبة لي عندما ...' },
-        ],
-        sampleDialogue: [
-          { speaker: 'Prüfling', text: 'Letzten Sommer habe ich Hamburg besucht. Besonders faszinierend fand ich die Mischung aus modernem Hafen und grünen Parks.' },
-          { speaker: 'Prüfer', text: 'Haben Sie einen Tipp für Besucher, die nur ein Wochenende Zeit haben?' },
-        ],
-      },
-      {
-        partNumber: 2,
-        title: 'Diskussion (Pro & Kontra)',
-        taskDescriptionDe: 'Tauscht eure Meinungen aus: „Sollten Smartphones in Schulen komplett verboten werden?“',
-        taskDescriptionAr: 'تبادلا الآراء حول: هل ينبغي حظر الهواتف الذكية تماماً في المدارس؟',
-        guidingQuestions: [
-          'Stören Smartphones die Konzentration im Unterricht?',
-          'Welche sinnvollen Lernmöglichkeiten bieten digitale Geräte?',
-          'Wie kann man einen verantwortungsvollen Umgang lernen?',
-        ],
-        redemittel: [
-          { de: 'Einerseits lenken Handys ab, andererseits gehören sie zur Lebensrealität.', ar: 'من ناحية تشتت الهواتف الانتباه، ومن ناحية أخرى هي جزء من الواقع.' },
-          { de: 'Statt eines Totalverbots plädiere ich für klare Regeln.', ar: 'بدلاً من الحظر التام أدعو إلى وضع قواعد واضحة.' },
-        ],
-        sampleDialogue: [
-          { speaker: 'Partner A', text: 'Im Unterricht sollten Handys in der Tasche bleiben, damit sich alle besser konzentrieren.' },
-          { speaker: 'Partner B', text: 'Einverstanden — nur wenn die Lehrkraft eine Lern-App einsetzt, sollten sie genutzt werden dürfen.' },
-        ],
-      },
-      {
-        partNumber: 3,
-        title: 'Gemeinsam etwas planen',
-        taskDescriptionDe: 'Plant zusammen einen internationalen Kultur- und Sprachabend für neue Kursteilnehmende.',
-        taskDescriptionAr: 'خططا معاً لأمسية ثقافية ولغوية دولية للطلاب الجدد.',
-        guidingQuestions: [
-          'Welches Programm (Musik, Quiz, Spezialitäten) passt am besten?',
-          'Wie finanzieren und organisieren wir das Buffet?',
-          'Wie laden wir alle Kurse ein?',
-        ],
-        redemittel: [
-          { de: 'Wie wäre es, wenn jeder ein typisches Gericht aus seiner Heimat mitbringt?', ar: 'ما رأيك لو أحضر كل شخص طبقاً تقليدياً من بلده؟' },
-          { de: 'Einverstanden! Dann übernehme ich die Musik und das Begrüßungsquiz.', ar: 'موافق! إذن سأتولى الموسيقى ومسابقـة الترحيب.' },
-        ],
-        sampleDialogue: [
-          { speaker: 'Partner A', text: 'Sollen wir den Kulturabend am Freitag ab 18 Uhr im großen Saal organisieren?' },
-          { speaker: 'Partner B', text: 'Perfekt! Jeder bringt etwas fürs Buffet mit, und wir machen ein kleines deutsch-internationales Quiz zum Kennenlernen.' },
-        ],
-      },
-    ],
-  },
-];
 
 export function generateLocalExamExercise(params: {
   provider: LiveExamProvider;
@@ -2110,7 +894,8 @@ export function generateLocalExamExercise(params: {
   part?: LiveLesenPart | LiveSprachbausteinePart | LiveHoerenPart;
   excludeTheme?: string;
 }): LiveExamPayload {
-  const providerFull = getProviderFullName(params.provider);
+  const band = getLevelBand(params.level);
+  const examLabel = formatExamLabel(params.provider, params.level);
   const metaBase = {
     seed: createAntiRepeatSeed(),
     generatedAt: new Date().toISOString(),
@@ -2120,42 +905,94 @@ export function generateLocalExamExercise(params: {
   if (params.skill === 'lesen') {
     const part: LiveLesenPart =
       params.part === 'teil2' || params.part === 'teil3' ? params.part : 'teil1';
-    const variant = pickVariant(LESEN_VARIANTS[part], params.excludeTheme);
+    const bank =
+      band === 'basic'
+        ? BASIC_LESEN_SETS[part]
+        : band === 'mid'
+          ? MID_LESEN_SETS[part]
+          : ADV_LESEN_SETS[part];
+    const variant = pickVariant(bank, params.excludeTheme);
+
+    const isMatchingPart =
+      (band !== 'basic' && (part === 'teil1' || part === 'teil3')) ||
+      (band === 'basic' && part === 'teil2');
+
+    // Shuffle situation order on B1–C2 Lesen Teil 3 for extra variety while keeping Anzeigen A–L neatly ordered
+    let preparedQuestions =
+      band !== 'basic' && part === 'teil3'
+        ? shuffleArray(variant.questions).map((q, idx) => ({
+            ...q,
+            targetTextLabel: `Situation ${idx + 1}`,
+          }))
+        : variant.questions;
+
+    let preparedRefList = variant.referenceList ? [...variant.referenceList] : undefined;
+    if (preparedRefList && preparedRefList.length > 0) {
+      const permuted = permuteKeyedList(preparedRefList, preparedQuestions);
+      preparedRefList = permuted.list;
+      preparedQuestions = permuted.questions;
+    }
+
     return {
       skill: 'lesen',
       provider: params.provider,
       level: params.level,
       part,
-      partTitleDe: `${providerFull} ${params.level} · ${variant.partTitleDe}`,
-      title: `${providerFull} ${params.level} – ${variant.theme}`,
+      partTitleDe: `${examLabel} · ${variant.partTitleDe}`,
+      title: `${examLabel} – ${variant.theme}`,
       instructionsDe: variant.instructionsDe,
       instructionsAr: variant.instructionsAr,
-      referenceList: variant.referenceList ? shuffleArray(variant.referenceList) : undefined,
-      texts: variant.texts,
-      questions: shuffleQuestionOptions(variant.questions),
+      referenceList: preparedRefList,
+      texts: [...variant.texts],
+      questions: shuffleQuestionOptions(
+        preparedQuestions,
+        isMatchingPart ? 'preserve-keys' : 'mc-relabel'
+      ),
       meta: { ...metaBase, theme: variant.theme },
     } satisfies LiveExamLesenPayload;
   }
 
   if (params.skill === 'sprachbausteine') {
     const part: LiveSprachbausteinePart = params.part === 'teil2' ? 'teil2' : 'teil1';
-    const variant = pickVariant(SPRACHBAUSTEINE_VARIANTS[part], params.excludeTheme);
+    const bank =
+      band === 'basic'
+        ? BASIC_SPRACHBAUSTEINE_SETS[part]
+        : band === 'mid'
+          ? MID_SPRACHBAUSTEINE_SETS[part]
+          : ADV_SPRACHBAUSTEINE_SETS[part];
+    const variant = pickVariant(bank, params.excludeTheme);
+    const gapRange = `[1]–[${variant.questions.length}]`;
+
+    let preparedWordBank = variant.wordBank ? [...variant.wordBank] : undefined;
+    let preparedSbQuestions = variant.questions;
+    if (preparedWordBank && preparedWordBank.length > 0) {
+      const permuted = permuteKeyedList(preparedWordBank, preparedSbQuestions);
+      preparedWordBank = permuted.list;
+      preparedSbQuestions = permuted.questions;
+    }
+
     return {
       skill: 'sprachbausteine',
       provider: params.provider,
       level: params.level,
       part,
-      partTitleDe: `${providerFull} ${params.level} · Sprachbausteine ${part === 'teil1' ? 'Teil 1' : 'Teil 2'}`,
+      partTitleDe: `${examLabel} · Sprachbausteine ${part === 'teil1' ? 'Teil 1 (Grammatik)' : 'Teil 2 (Wortschatz · Wortkasten)'}`,
       title: `${variant.textTitle} (${params.level})`,
       instructionsDe:
         part === 'teil1'
-          ? 'Lies den Text und wähle für jede Lücke [1]–[5] die grammatikalisch richtige Lösung.'
-          : 'Ergänze die Lücken mithilfe der Wortbox stilistisch und inhaltlich passend.',
-      instructionsAr: 'اقرأ النص واختر الإجابة النحوية أو اللغوية الصحيحة لكل فراغ.',
+          ? `Lies den Text und wähle für jede Lücke ${gapRange} die grammatikalisch richtige Lösung (a, b oder c).`
+          : `Lies den Text und ergänze die Lücken ${gapRange} mithilfe des Wortkastens (a–${preparedWordBank?.[preparedWordBank.length - 1]?.key ?? 'o'}).`,
+      instructionsAr:
+        part === 'teil1'
+          ? `اقرأ النص واختر الإجابة النحوية الصحيحة لكل فراغ ${gapRange} (a أو b أو c).`
+          : `اقرأ النص وأكمل الفراغات ${gapRange} باستخدام الكلمات المناسبة من صندوق الكلمات.`,
       textTitle: variant.textTitle,
       clozeText: variant.clozeText,
-      wordBank: variant.wordBank ? shuffleArray(variant.wordBank) : undefined,
-      questions: shuffleQuestionOptions(variant.questions),
+      wordBank: preparedWordBank,
+      questions: shuffleQuestionOptions(
+        preparedSbQuestions,
+        part === 'teil2' ? 'preserve-keys' : 'mc-relabel'
+      ),
       meta: { ...metaBase, theme: variant.theme },
     } satisfies LiveExamSprachbausteinePayload;
   }
@@ -2163,51 +1000,73 @@ export function generateLocalExamExercise(params: {
   if (params.skill === 'hoeren') {
     const part: LiveHoerenPart =
       params.part === 'teil2' || params.part === 'teil3' ? params.part : 'teil1';
-    const variant = pickVariant(HOEREN_VARIANTS[part], params.excludeTheme);
+    const bank =
+      band === 'basic'
+        ? BASIC_HOEREN_SETS[part]
+        : band === 'mid'
+          ? MID_HOEREN_SETS[part]
+          : ADV_HOEREN_SETS[part];
+    const variant = pickVariant(bank, params.excludeTheme);
+
     return {
       skill: 'hoeren',
       provider: params.provider,
       level: params.level,
       part,
-      partTitleDe: `${providerFull} ${params.level} · Hören ${part.replace('teil', 'Teil ')}`,
-      title: `${providerFull} ${params.level} – ${variant.theme}`,
+      partTitleDe: `${examLabel} · Hören ${part.replace('teil', 'Teil ')}`,
+      title: `${examLabel} – ${variant.theme}`,
       audioContextDe: variant.audioContextDe,
-      instructionsDe: 'Starte die Audio-Wiedergabe, höre aufmerksam zu und löse alle Aussagen.',
-      instructionsAr: 'شغّل التسجيل الصوتي، استمع بتركيز ثم أجب عن جميع الجمل.',
-      transcript: variant.transcript,
-      questions: shuffleQuestionOptions(variant.questions),
+      instructionsDe:
+        'Starte die Audio-Wiedergabe, höre aufmerksam zu und löse alle Aussagen. Das Transkript lässt sich zur Kontrolle einblenden.',
+      instructionsAr:
+        'شغّل التسجيل الصوتي، استمع بتركيز ثم أجب عن جميع الأسئلة. يمكنك إظهار النص للمراجعة بعد الحل.',
+      transcript: [...variant.transcript],
+      questions: shuffleQuestionOptions(variant.questions, 'mc-relabel'),
       meta: { ...metaBase, theme: variant.theme },
     } satisfies LiveExamHoerenPayload;
   }
 
   if (params.skill === 'schreiben') {
-    const band = getLevelBand(params.level);
-    const variant = pickVariant(SCHREIBEN_BANK[band], params.excludeTheme);
+    const bank =
+      params.level === 'A1' || params.level === 'A2'
+        ? BASIC_SCHREIBEN_SETS[params.level]
+        : params.level === 'B1' || params.level === 'B2'
+          ? MID_SCHREIBEN_SETS[params.level]
+          : ADV_SCHREIBEN_SETS[params.level];
+    const variant = pickVariant(bank, params.excludeTheme);
+
     return {
       skill: 'schreiben',
       provider: params.provider,
       level: params.level,
       taskType: variant.taskType,
-      title: `${providerFull} ${params.level} – ${variant.title}`,
+      title: `${examLabel} – ${variant.title}`,
       situationDe: variant.situationDe,
       situationAr: variant.situationAr,
       instructionsDe: variant.instructionsDe,
       register: variant.register,
       minWords: variant.minWords,
-      contentPoints: variant.contentPoints,
-      redemittel: variant.redemittel,
+      contentPoints: [...variant.contentPoints],
+      redemittel: variant.redemittel.map((r) => ({ category: r.category, phrases: [...r.phrases] })),
       modelSolution: variant.modelSolution,
       modelSolutionNotesDe: variant.modelSolutionNotesDe,
       meta: { ...metaBase, theme: variant.theme },
     } satisfies LiveExamSchreibenPayload;
   }
 
-  const variant = pickVariant(SPRECHEN_VARIANTS, params.excludeTheme);
+  const sprechenBank =
+    band === 'basic'
+      ? BASIC_SPRECHEN_SETS
+      : band === 'mid'
+        ? MID_SPRECHEN_SETS
+        : ADV_SPRECHEN_SETS;
+  const variant = pickVariant(sprechenBank, params.excludeTheme);
+
   return {
     skill: 'sprechen',
     provider: params.provider,
     level: params.level,
-    title: `${providerFull} ${params.level} – ${variant.title}`,
+    title: `${examLabel} – ${variant.title}`,
     topicSummaryDe: variant.topicSummaryDe,
     parts: variant.parts,
     meta: { ...metaBase, theme: variant.theme },
