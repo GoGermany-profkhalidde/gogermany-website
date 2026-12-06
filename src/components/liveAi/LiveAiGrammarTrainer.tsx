@@ -12,6 +12,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { LiveCefrLevel, LiveGrammarPayload } from '../../types/liveAiGenerator';
 import { fetchLiveGrammarExercise } from '../../utils/liveAiClient';
 import {
+  getDiagnosticLabelDe,
+  LiveAiDiagnosticError,
+  type LiveAiErrorCode,
+} from '../../utils/liveAiErrorDiagnosis';
+import {
   ALL_LIVE_CEFR_LEVELS,
   getGrammarTopicsForLevel,
 } from '../../utils/liveAiPromptLogic';
@@ -41,7 +46,10 @@ export function LiveAiGrammarTrainer({
   const [selectedTopicId, setSelectedTopicId] = useState<string>(initialTopicId);
   const [payload, setPayload] = useState<LiveGrammarPayload | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [errorState, setErrorState] = useState<{
+    message: string;
+    code?: LiveAiErrorCode;
+  } | null>(null);
   const [selectedAnswers, setSelectedAnswers] = useState<Record<string, string>>({});
   const [checkedAll, setCheckedAll] = useState<boolean>(false);
   const lastThemeRef = useRef<string | undefined>(undefined);
@@ -60,7 +68,7 @@ export function LiveAiGrammarTrainer({
       abortRef.current = controller;
 
       setIsLoading(true);
-      setErrorMsg(null);
+      setErrorState(null);
       setSelectedAnswers({});
       setCheckedAll(false);
 
@@ -77,11 +85,15 @@ export function LiveAiGrammarTrainer({
         setPayload(result);
       } catch (err) {
         if (controller.signal.aborted) return;
-        const msg =
-          err instanceof Error
-            ? err.message
-            : 'Die KI-Aufgabe konnte nicht geladen werden. Bitte versuche es erneut.';
-        setErrorMsg(msg);
+        if (err instanceof LiveAiDiagnosticError) {
+          setErrorState({ message: err.message, code: err.code });
+        } else {
+          const msg =
+            err instanceof Error
+              ? err.message
+              : 'Die KI-Aufgabe konnte nicht geladen werden. Bitte versuche es erneut.';
+          setErrorState({ message: msg });
+        }
       } finally {
         if (!controller.signal.aborted) {
           setIsLoading(false);
@@ -222,7 +234,7 @@ export function LiveAiGrammarTrainer({
       )}
 
       {/* ERROR STATE */}
-      {!isLoading && errorMsg && (
+      {!isLoading && errorState && (
         <div
           role="alert"
           data-testid="live-grammar-error"
@@ -231,10 +243,22 @@ export function LiveAiGrammarTrainer({
           <div className="flex items-start gap-3">
             <AlertCircle className="h-5 w-5 text-[#C81E1E] shrink-0 mt-0.5" aria-hidden="true" />
             <div className="space-y-1">
-              <p className="text-sm font-extrabold text-[#162647]">
-                Aufgabe konnte gerade nicht generiert werden
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="text-sm font-extrabold text-[#162647]">
+                  {getDiagnosticLabelDe(errorState.code)}
+                </p>
+                {errorState.code && (
+                  <span
+                    data-testid="live-grammar-error-code"
+                    className="rounded-md bg-rose-100 border border-rose-200 px-2 py-0.5 text-[11px] font-mono font-bold text-[#991B1B]"
+                  >
+                    {errorState.code}
+                  </span>
+                )}
+              </div>
+              <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
+                {errorState.message}
               </p>
-              <p className="text-xs sm:text-sm text-slate-700">{errorMsg}</p>
             </div>
           </div>
           <button
@@ -250,7 +274,7 @@ export function LiveAiGrammarTrainer({
       )}
 
       {/* GENERATED LIVE EXERCISES */}
-      {!isLoading && !errorMsg && payload && (
+      {!isLoading && !errorState && payload && (
         <div className="space-y-4">
           {/* SESSION HEADER + PROGRESS */}
           <div className="rounded-2xl border border-slate-200/90 bg-white px-5 py-4 flex flex-wrap items-center justify-between gap-3">

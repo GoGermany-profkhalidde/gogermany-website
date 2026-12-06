@@ -34,6 +34,11 @@ import type {
 } from '../../types/liveAiGenerator';
 import { fetchLiveExamExercise } from '../../utils/liveAiClient';
 import {
+  getDiagnosticLabelDe,
+  LiveAiDiagnosticError,
+  type LiveAiErrorCode,
+} from '../../utils/liveAiErrorDiagnosis';
+import {
   ALL_LIVE_CEFR_LEVELS,
   getLiveExamDurationMinutes,
   getProviderFullName,
@@ -87,7 +92,10 @@ export function LiveAiExamTrainer({
 
   const [payload, setPayload] = useState<LiveExamPayload | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [errorState, setErrorState] = useState<{
+    message: string;
+    code?: LiveAiErrorCode;
+  } | null>(null);
 
   // Objective answers + evaluation
   const [answers, setAnswers] = useState<Record<string, string>>({});
@@ -164,7 +172,7 @@ export function LiveAiExamTrainer({
       abortRef.current = controller;
 
       setIsLoading(true);
-      setErrorMsg(null);
+      setErrorState(null);
       setAnswers({});
       setEvaluated(false);
       setTranscriptOpen(false);
@@ -188,11 +196,16 @@ export function LiveAiExamTrainer({
         setRemainingSeconds(getLiveExamDurationMinutes(targetProvider, targetLevel) * 60);
       } catch (err) {
         if (controller.signal.aborted) return;
-        setErrorMsg(
-          err instanceof Error
-            ? err.message
-            : 'Die neue Prüfungsaufgabe konnte nicht geladen werden.'
-        );
+        if (err instanceof LiveAiDiagnosticError) {
+          setErrorState({ message: err.message, code: err.code });
+        } else {
+          setErrorState({
+            message:
+              err instanceof Error
+                ? err.message
+                : 'Die neue Prüfungsaufgabe konnte nicht geladen werden.',
+          });
+        }
       } finally {
         if (!controller.signal.aborted) {
           setIsLoading(false);
@@ -605,7 +618,7 @@ export function LiveAiExamTrainer({
       )}
 
       {/* ERROR STATE */}
-      {!isLoading && errorMsg && (
+      {!isLoading && errorState && (
         <div
           role="alert"
           data-testid="live-exam-error"
@@ -614,10 +627,22 @@ export function LiveAiExamTrainer({
           <div className="flex items-start gap-3">
             <AlertCircle className="h-5 w-5 text-[#C81E1E] shrink-0 mt-0.5" aria-hidden="true" />
             <div className="space-y-1">
-              <p className="text-sm font-extrabold text-[#162647]">
-                Prüfungsaufgabe konnte gerade nicht geladen werden
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="text-sm font-extrabold text-[#162647]">
+                  {getDiagnosticLabelDe(errorState.code)}
+                </p>
+                {errorState.code && (
+                  <span
+                    data-testid="live-exam-error-code"
+                    className="rounded-md bg-rose-100 border border-rose-200 px-2 py-0.5 text-[11px] font-mono font-bold text-[#991B1B]"
+                  >
+                    {errorState.code}
+                  </span>
+                )}
+              </div>
+              <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
+                {errorState.message}
               </p>
-              <p className="text-xs sm:text-sm text-slate-700">{errorMsg}</p>
             </div>
           </div>
           <button
@@ -633,7 +658,7 @@ export function LiveAiExamTrainer({
       )}
 
       {/* RENDER GENERATED EXAM PAYLOAD */}
-      {!isLoading && !errorMsg && payload && (
+      {!isLoading && !errorState && payload && (
         <div className="space-y-4">
           {/* META BANNER */}
           <div className="rounded-2xl border border-slate-200/90 bg-white px-5 py-4 space-y-1">

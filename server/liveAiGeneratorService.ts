@@ -29,21 +29,26 @@ import {
   normalizeLiveGrammarItems,
   pickRandomEverydayTheme,
 } from '../src/utils/liveAiPromptLogic.ts';
+import {
+  assertActiveGeminiModel,
+  classifyGeminiHttpError,
+  LIVE_AI_ACTIVE_MODELS,
+} from '../src/utils/liveAiErrorDiagnosis.ts';
 
 const MODEL_CANDIDATES: {
   model: string;
   thinkingConfig?: { thinkingBudget?: number; thinkingLevel?: ThinkingLevel };
 }[] = [
   {
-    model: 'gemini-2.5-flash',
+    model: assertActiveGeminiModel(LIVE_AI_ACTIVE_MODELS[0]),
     thinkingConfig: { thinkingBudget: 0 },
   },
   {
-    model: 'gemini-3.1-flash-lite',
+    model: assertActiveGeminiModel(LIVE_AI_ACTIVE_MODELS[1]),
     thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL },
   },
   {
-    model: 'gemini-4-hydrogen',
+    model: assertActiveGeminiModel(LIVE_AI_ACTIVE_MODELS[2]),
     thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
   },
 ];
@@ -83,7 +88,8 @@ function requireGeminiKey(): string {
   if (!apiKey) {
     throw new AssistantApiError(
       503,
-      'Der KI-Generator ist momentan nicht verbunden. Bitte prüfe die Server-Konfiguration und versuche es erneut.'
+      'Fehlender Gemini API-Key (GEMINI_API_KEY ist auf dem Server nicht konfiguriert).',
+      'MISSING_API_KEY'
     );
   }
   return apiKey;
@@ -97,24 +103,37 @@ function getStatusCode(err: unknown): number | undefined {
   return undefined;
 }
 
-function mapGeminiError(err: unknown, fallbackDe: string): AssistantApiError {
+function mapGeminiError(
+  err: unknown,
+  fallbackDe: string,
+  attemptedModel?: string
+): AssistantApiError {
   if (err instanceof AssistantApiError) return err;
   const status = getStatusCode(err);
   const msg = err instanceof Error ? err.message : String(err);
+  const classified = classifyGeminiHttpError({
+    status,
+    rawMessage: msg,
+    model: attemptedModel,
+  });
 
-  if (status === 400 || status === 403 || /API_KEY_INVALID|PERMISSION_DENIED/i.test(msg)) {
-    return new AssistantApiError(
-      503,
-      'Der KI-Dienst konnte nicht authentifiziert werden. Bitte versuche es später erneut.'
-    );
+  if (classified.code === 'INVALID_API_KEY') {
+    return new AssistantApiError(503, classified.userMessageDe, classified.code);
   }
-  if (status === 429 || /RESOURCE_EXHAUSTED/i.test(msg)) {
-    return new AssistantApiError(
-      429,
-      'Gerade werden sehr viele KI-Aufgaben gleichzeitig erstellt. Bitte warte einen kurzen Moment und klicke auf „Erneut versuchen“.'
-    );
+  if (classified.code === 'MODEL_NOT_FOUND') {
+    return new AssistantApiError(404, classified.userMessageDe, classified.code);
   }
-  return new AssistantApiError(502, fallbackDe);
+  if (classified.code === 'QUOTA_EXCEEDED') {
+    return new AssistantApiError(429, classified.userMessageDe, classified.code);
+  }
+  if (classified.code === 'MISSING_API_KEY') {
+    return new AssistantApiError(503, classified.userMessageDe, classified.code);
+  }
+  return new AssistantApiError(
+    502,
+    classified.userMessageDe || fallbackDe,
+    classified.code
+  );
 }
 
 async function generateStructuredJson<T>(
@@ -127,8 +146,10 @@ async function generateStructuredJson<T>(
   const candidates = MODEL_CANDIDATES.filter((c) => !unavailableModels.has(c.model));
   const modelsToTry = candidates.length > 0 ? candidates : MODEL_CANDIDATES;
   let lastError: unknown = null;
+  let lastAttemptedModel = modelsToTry[0]?.model;
 
   for (const candidate of modelsToTry) {
+    lastAttemptedModel = candidate.model;
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
         const response = await ai.models.generateContent({
@@ -168,12 +189,12 @@ async function generateStructuredJson<T>(
         if (candidate !== modelsToTry[modelsToTry.length - 1]) {
           break; // try next model candidate before failing
         }
-        throw mapGeminiError(err, fallbackErrorDe);
+        throw mapGeminiError(err, fallbackErrorDe, candidate.model);
       }
     }
   }
 
-  throw mapGeminiError(lastError, fallbackErrorDe);
+  throw mapGeminiError(lastError, fallbackErrorDe, lastAttemptedModel);
 }
 
 /* ============================================================================

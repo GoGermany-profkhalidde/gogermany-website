@@ -2826,6 +2826,7 @@ async function createApp(): Promise<http.Server> {
     if (!limit.allowed) {
       res.status(429).json({
         error: `Zu viele Anfragen in kurzer Zeit. Bitte warte ${limit.retryAfterSeconds} Sekunden und versuche es erneut.`,
+        errorCode: 'QUOTA_EXCEEDED',
       });
       return;
     }
@@ -2858,11 +2859,15 @@ async function createApp(): Promise<http.Server> {
       res.json(payload);
     } catch (err) {
       if (err instanceof AssistantApiError) {
-        res.status(err.status).json({ error: err.message });
+        res.status(err.status).json({
+          error: err.message,
+          errorCode: err.errorCode ?? 'UPSTREAM_ERROR',
+        });
         return;
       }
       res.status(502).json({
         error: 'Neue Grammatik-Aufgabe konnte nicht erstellt werden. Bitte versuche es erneut.',
+        errorCode: 'UPSTREAM_ERROR',
       });
     }
   });
@@ -2873,6 +2878,7 @@ async function createApp(): Promise<http.Server> {
     if (!limit.allowed) {
       res.status(429).json({
         error: `Zu viele Anfragen in kurzer Zeit. Bitte warte ${limit.retryAfterSeconds} Sekunden und versuche es erneut.`,
+        errorCode: 'QUOTA_EXCEEDED',
       });
       return;
     }
@@ -2919,11 +2925,15 @@ async function createApp(): Promise<http.Server> {
       res.json(payload);
     } catch (err) {
       if (err instanceof AssistantApiError) {
-        res.status(err.status).json({ error: err.message });
+        res.status(err.status).json({
+          error: err.message,
+          errorCode: err.errorCode ?? 'UPSTREAM_ERROR',
+        });
         return;
       }
       res.status(502).json({
         error: 'Neue Prüfungsaufgabe konnte nicht erstellt werden. Bitte versuche es erneut.',
+        errorCode: 'UPSTREAM_ERROR',
       });
     }
   });
@@ -2934,6 +2944,7 @@ async function createApp(): Promise<http.Server> {
     if (!limit.allowed) {
       res.status(429).json({
         error: `Zu viele Anfragen in kurzer Zeit. Bitte warte ${limit.retryAfterSeconds} Sekunden und versuche es erneut.`,
+        errorCode: 'QUOTA_EXCEEDED',
       });
       return;
     }
@@ -2955,11 +2966,15 @@ async function createApp(): Promise<http.Server> {
       res.json(payload);
     } catch (err) {
       if (err instanceof AssistantApiError) {
-        res.status(err.status).json({ error: err.message });
+        res.status(err.status).json({
+          error: err.message,
+          errorCode: err.errorCode ?? 'UPSTREAM_ERROR',
+        });
         return;
       }
       res.status(502).json({
         error: 'Bewerbungsunterlagen konnten nicht generiert werden. Bitte versuche es erneut.',
+        errorCode: 'UPSTREAM_ERROR',
       });
     }
   });

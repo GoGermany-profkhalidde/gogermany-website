@@ -20,6 +20,11 @@ import type {
   LiveCefrLevel,
 } from '../../types/liveAiGenerator';
 import { fetchLiveCareerStudioPack } from '../../utils/liveAiClient';
+import {
+  getDiagnosticLabelDe,
+  LiveAiDiagnosticError,
+  type LiveAiErrorCode,
+} from '../../utils/liveAiErrorDiagnosis';
 import { AUSBILDUNG_PROFESSIONS } from '../../utils/liveAiPromptLogic';
 
 type CareerSubTab = 'anschreiben' | 'lebenslauf' | 'interview';
@@ -44,7 +49,10 @@ export function LiveAiCareerStudioPanel() {
   const [activeTab, setActiveTab] = useState<CareerSubTab>('anschreiben');
   const [payload, setPayload] = useState<LiveCareerStudioPayload | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [errorState, setErrorState] = useState<{
+    message: string;
+    code?: LiveAiErrorCode;
+  } | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [openQuestionIds, setOpenQuestionIds] = useState<Record<string, boolean>>({});
   const abortRef = useRef<AbortController | null>(null);
@@ -61,7 +69,7 @@ export function LiveAiCareerStudioPanel() {
       abortRef.current = controller;
 
       setIsLoading(true);
-      setErrorMsg(null);
+      setErrorState(null);
       setOpenQuestionIds({});
 
       try {
@@ -74,11 +82,16 @@ export function LiveAiCareerStudioPanel() {
         setPayload(result);
       } catch (err) {
         if (controller.signal.aborted) return;
-        setErrorMsg(
-          err instanceof Error
-            ? err.message
-            : 'Die Bewerbungsunterlagen konnten gerade nicht erstellt werden.'
-        );
+        if (err instanceof LiveAiDiagnosticError) {
+          setErrorState({ message: err.message, code: err.code });
+        } else {
+          setErrorState({
+            message:
+              err instanceof Error
+                ? err.message
+                : 'Die Bewerbungsunterlagen konnten gerade nicht erstellt werden.',
+          });
+        }
       } finally {
         if (!controller.signal.aborted) {
           setIsLoading(false);
@@ -232,7 +245,7 @@ export function LiveAiCareerStudioPanel() {
       )}
 
       {/* ERROR STATE */}
-      {!isLoading && errorMsg && (
+      {!isLoading && errorState && (
         <div
           role="alert"
           data-testid="live-career-error"
@@ -240,7 +253,24 @@ export function LiveAiCareerStudioPanel() {
         >
           <div className="flex items-start gap-2.5">
             <AlertCircle className="h-5 w-5 text-[#C81E1E] shrink-0 mt-0.5" aria-hidden="true" />
-            <p className="text-xs sm:text-sm font-semibold text-[#162647]">{errorMsg}</p>
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="text-sm font-extrabold text-[#162647]">
+                  {getDiagnosticLabelDe(errorState.code)}
+                </p>
+                {errorState.code && (
+                  <span
+                    data-testid="live-career-error-code"
+                    className="rounded-md bg-rose-100 border border-rose-200 px-2 py-0.5 text-[11px] font-mono font-bold text-[#991B1B]"
+                  >
+                    {errorState.code}
+                  </span>
+                )}
+              </div>
+              <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
+                {errorState.message}
+              </p>
+            </div>
           </div>
           <button
             type="button"
@@ -254,7 +284,7 @@ export function LiveAiCareerStudioPanel() {
       )}
 
       {/* GENERATED CONTENT TABS */}
-      {!isLoading && !errorMsg && payload && (
+      {!isLoading && !errorState && payload && (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
             <div className="flex flex-wrap items-center gap-2">
