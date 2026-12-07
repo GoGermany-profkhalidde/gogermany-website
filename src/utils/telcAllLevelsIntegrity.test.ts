@@ -152,10 +152,21 @@ test('TELC B2 JSON datasets contain zero duplicate boilerplate opening templates
   }
 });
 
-test('TELC B1 (Zertifikat Deutsch): 6 official exams with exact structure and 300-point dual 60% scoring', () => {
-  assert.equal(TELC_B1_OFFICIAL_EXAMS.length, 6);
-  assert.equal(getTelcJuniorExamsByLevel('B1').length, 6);
+test('TELC B1 (Zertifikat Deutsch): 27 official exams (Nr. 1 from uploaded JSON + 26 more) with exact structure and 300-point dual 60% scoring', () => {
+  assert.equal(TELC_B1_OFFICIAL_EXAMS.length, 27);
+  assert.equal(getTelcJuniorExamsByLevel('B1').length, 27);
 
+  // Verify Nr. 1 preserves uploaded gogermany_telc_a1_a2_b1_komplett.json verbatim content
+  const b1Uploaded = TELC_B1_OFFICIAL_EXAMS[0];
+  assert.equal(b1Uploaded.id, 'telc-b1-modelltest-1');
+  assert.equal(b1Uploaded.sourceBadge, 'Offizielles JSON-Paket');
+  assert.ok(b1Uploaded.leseverstehen.teil1.texts[0].text.includes('Repair-Cafés'));
+  assert.ok(b1Uploaded.leseverstehen.teil2.articleTitle.includes('Handwerk'));
+  assert.ok(b1Uploaded.sprachbausteine.teil1.bodyWithGaps.includes('Geburtstagsparty'));
+  assert.ok(b1Uploaded.sprachbausteine.teil2.bodyWithGaps.includes('Layla Mansouri'));
+  assert.ok(b1Uploaded.schreiben.incomingText.includes('Lena'));
+
+  const seenIds = new Set<string>();
   const seenThemes = new Set<string>();
   const seenLv1Starts = new Set<string>();
 
@@ -164,6 +175,8 @@ test('TELC B1 (Zertifikat Deutsch): 6 official exams with exact structure and 30
     assert.equal(exam.level, 'B1');
     assert.equal(exam.examNumber, idx + 1);
     assert.equal(exam.isFreeForGuests, idx === 0);
+    assert.ok(!seenIds.has(exam.id), `Duplicate B1 ID: ${exam.id}`);
+    seenIds.add(exam.id);
 
     assert.ok(!seenThemes.has(exam.themeDe), `Duplicate B1 theme: ${exam.themeDe}`);
     seenThemes.add(exam.themeDe);
@@ -175,7 +188,7 @@ test('TELC B1 (Zertifikat Deutsch): 6 official exams with exact structure and 30
     for (const t of exam.leseverstehen.teil1.texts) {
       assert.ok(headingKeys.has(t.correctKey), `B1 Exam ${exam.examNumber} LV1 invalid key ${t.correctKey}`);
       const p = prefixKey(t.text, 45);
-      assert.ok(!seenLv1Starts.has(p), `Duplicate B1 LV1 text opening: ${p}`);
+      assert.ok(!seenLv1Starts.has(p), `Duplicate B1 LV1 text opening in Exam ${exam.examNumber}: ${p}`);
       seenLv1Starts.add(p);
     }
 
@@ -259,16 +272,26 @@ test('TELC B1 (Zertifikat Deutsch): 6 official exams with exact structure and 30
   }
 });
 
-test('TELC A2 (Start Deutsch 2): 6 official exams with exact structure and 60-point scoring', () => {
-  assert.equal(TELC_A2_OFFICIAL_EXAMS.length, 6);
-  assert.equal(getTelcJuniorExamsByLevel('A2').length, 6);
+test('TELC A2 (Start Deutsch 2): 27 official exams (Nr. 1 from uploaded JSON + 26 more) with exact structure and 60-point scoring', () => {
+  assert.equal(TELC_A2_OFFICIAL_EXAMS.length, 27);
+  assert.equal(getTelcJuniorExamsByLevel('A2').length, 27);
 
+  // Verify Nr. 1 preserves uploaded JSON content verbatim
+  const a2Uploaded = TELC_A2_OFFICIAL_EXAMS[0];
+  assert.equal(a2Uploaded.id, 'telc-a2-modelltest-1');
+  assert.equal(a2Uploaded.sourceBadge, 'Offizielles JSON-Paket');
+  assert.ok(a2Uploaded.lesen.teil1.boardTitle.includes('Sonnenschein'));
+  assert.ok(a2Uploaded.schreiben.teil1.contextText.includes('Amina Tazi'));
+
+  const seenIds = new Set<string>();
   const seenThemes = new Set<string>();
   for (let idx = 0; idx < TELC_A2_OFFICIAL_EXAMS.length; idx++) {
     const exam = TELC_A2_OFFICIAL_EXAMS[idx];
     assert.equal(exam.level, 'A2');
     assert.equal(exam.examNumber, idx + 1);
     assert.equal(exam.isFreeForGuests, idx === 0);
+    assert.ok(!seenIds.has(exam.id), `Duplicate A2 ID: ${exam.id}`);
+    seenIds.add(exam.id);
     assert.ok(!seenThemes.has(exam.themeDe), `Duplicate A2 theme: ${exam.themeDe}`);
     seenThemes.add(exam.themeDe);
 
@@ -323,16 +346,26 @@ test('TELC A2 (Start Deutsch 2): 6 official exams with exact structure and 60-po
   }
 });
 
-test('TELC A1 (Start Deutsch 1): 6 official exams with exact structure and 60-point scoring', () => {
-  assert.equal(TELC_A1_OFFICIAL_EXAMS.length, 6);
-  assert.equal(getTelcJuniorExamsByLevel('A1').length, 6);
+test('TELC A1 (Start Deutsch 1): 27 official exams (Nr. 1 from uploaded JSON + 26 more) with exact structure and 60-point scoring', () => {
+  assert.equal(TELC_A1_OFFICIAL_EXAMS.length, 27);
+  assert.equal(getTelcJuniorExamsByLevel('A1').length, 27);
 
+  // Verify Nr. 1 preserves uploaded JSON content verbatim
+  const a1Uploaded = TELC_A1_OFFICIAL_EXAMS[0];
+  assert.equal(a1Uploaded.id, 'telc-a1-modelltest-1');
+  assert.equal(a1Uploaded.sourceBadge, 'Offizielles JSON-Paket');
+  assert.ok(a1Uploaded.lesen.teil1.texts[0].body.includes('Lukas'));
+  assert.ok(a1Uploaded.schreiben.teil1.contextText.includes('Youssef Benali'));
+
+  const seenIds = new Set<string>();
   const seenThemes = new Set<string>();
   for (let idx = 0; idx < TELC_A1_OFFICIAL_EXAMS.length; idx++) {
     const exam = TELC_A1_OFFICIAL_EXAMS[idx];
     assert.equal(exam.level, 'A1');
     assert.equal(exam.examNumber, idx + 1);
     assert.equal(exam.isFreeForGuests, idx === 0);
+    assert.ok(!seenIds.has(exam.id), `Duplicate A1 ID: ${exam.id}`);
+    seenIds.add(exam.id);
     assert.ok(!seenThemes.has(exam.themeDe), `Duplicate A1 theme: ${exam.themeDe}`);
     seenThemes.add(exam.themeDe);
 
@@ -376,9 +409,9 @@ test('TELC A1 (Start Deutsch 1): 6 official exams with exact structure and 60-po
   }
 });
 
-test('Guest access guard: Exam Nr. 1 is free, Nr. 2-6 require approval/admin; ExamCenter adapter exposes all 18', () => {
+test('Guest access guard: Exam Nr. 1 is free, Nr. 2-27 require approval/admin; ExamCenter adapter exposes all 81', () => {
   assert.equal(isTelcJuniorExamUnlocked(1, false, false), true);
-  for (const n of [2, 3, 4, 5, 6]) {
+  for (let n = 2; n <= 27; n++) {
     assert.equal(isTelcJuniorExamUnlocked(n, false, false), false);
     assert.equal(isTelcJuniorExamUnlocked(n, true, false), true);
     assert.equal(isTelcJuniorExamUnlocked(n, false, true), true);
@@ -398,9 +431,9 @@ test('Guest access guard: Exam Nr. 1 is free, Nr. 2-6 require approval/admin; Ex
   assert.ok(solidEval.meetsLength === false || solidEval.wordCount >= 25);
   assert.ok(solidEval.estimatedPoints >= 7);
 
-  // ExamCenter adapter exposes 18 simulations (6 A1, 6 A2, 6 B1)
-  assert.equal(TELC_A1_A2_B1_EXAM_CENTER_SIMULATIONS.length, 18);
-  assert.equal(TELC_A1_A2_B1_EXAM_CENTER_SIMULATIONS.filter((e) => e.level === 'A1').length, 6);
-  assert.equal(TELC_A1_A2_B1_EXAM_CENTER_SIMULATIONS.filter((e) => e.level === 'A2').length, 6);
-  assert.equal(TELC_A1_A2_B1_EXAM_CENTER_SIMULATIONS.filter((e) => e.level === 'B1').length, 6);
+  // ExamCenter adapter exposes 81 simulations (27 A1, 27 A2, 27 B1)
+  assert.equal(TELC_A1_A2_B1_EXAM_CENTER_SIMULATIONS.length, 81);
+  assert.equal(TELC_A1_A2_B1_EXAM_CENTER_SIMULATIONS.filter((e) => e.level === 'A1').length, 27);
+  assert.equal(TELC_A1_A2_B1_EXAM_CENTER_SIMULATIONS.filter((e) => e.level === 'A2').length, 27);
+  assert.equal(TELC_A1_A2_B1_EXAM_CENTER_SIMULATIONS.filter((e) => e.level === 'B1').length, 27);
 });

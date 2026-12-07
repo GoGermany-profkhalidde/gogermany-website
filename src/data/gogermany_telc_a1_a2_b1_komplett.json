@@ -1,0 +1,514 @@
+{
+  "meta": {
+    "brand": "GoGermany",
+    "domain": "gogermany.eu",
+    "author": "Prof. Khalid",
+    "provider": "telc",
+    "levelsIncluded": [
+      "A1",
+      "A2",
+      "B1"
+    ],
+    "format": "Offizielles telc-Prüfungsformat (Start Deutsch 1, Start Deutsch 2, Zertifikat Deutsch B1)"
+  },
+  "A1": [
+    {
+      "id": "telc-a1-modelltest-1",
+      "title": "telc Deutsch A1 (Start Deutsch 1) – Modelltest 1",
+      "level": "A1",
+      "provider": "telc",
+      "maxPoints": 60,
+      "passPoints": 36,
+      "freePreview": true,
+      "hoeren": {
+        "teil1": [
+          {
+            "id": 1,
+            "transcript": "Kundin: Entschuldigung, was kostet der rote Pullover dort im Schaufenster? – Verkäufer: Der kostet normalerweise 39 Euro, aber heute haben wir ein Sonderangebot: nur 25 Euro. – Kundin: Super, den nehme ich!",
+            "question": "Was kostet der Pullover heute?",
+            "options": {
+              "a": "25 Euro.",
+              "b": "39 Euro.",
+              "c": "15 Euro."
+            },
+            "solution": "a"
+          },
+          {
+            "id": 2,
+            "transcript": "Mann: Wann fährt der nächste Zug nach Köln? – Frau: Um 14:15 Uhr von Gleis 3. – Mann: Oh, dann habe ich noch zehn Minuten Zeit für einen Kaffee.",
+            "question": "Wann fährt der Zug nach Köln ab?",
+            "options": {
+              "a": "Um 14:05 Uhr.",
+              "b": "Um 14:15 Uhr.",
+              "c": "Um 14:50 Uhr."
+            },
+            "solution": "b"
+          },
+          {
+            "id": 3,
+            "transcript": "Frau: Guten Tag, ich möchte bitte einen Termin bei Dr. Müller. – Sprechstundenhilfe: Passt es Ihnen am Donnerstag um 10 Uhr? – Frau: Am Donnerstag arbeite ich bis 12 Uhr. Geht es auch am Freitagvormittag? – Sprechstundenhilfe: Ja, Freitag um 9:30 Uhr ist frei.",
+            "question": "Wann geht die Frau zum Arzt?",
+            "options": {
+              "a": "Am Donnerstag um 10:00 Uhr.",
+              "b": "Am Donnerstag um 12:00 Uhr.",
+              "c": "Am Freitag um 9:30 Uhr."
+            },
+            "solution": "c"
+          }
+        ],
+        "teil2": [
+          {
+            "id": 7,
+            "transcript": "Achtung, eine Durchsage für die Fahrgäste nach Hamburg: Der ICE 572 fährt heute nicht von Gleis 4, sondern von Gleis 7 ab. Bitte steigen Sie auf Gleis 7 ein.",
+            "statement": "Der Zug nach Hamburg fährt heute von Gleis 7 ab.",
+            "solution": true
+          },
+          {
+            "id": 8,
+            "transcript": "Liebe Kunden, unser Supermarkt schließt heute wegen Inventur schon um 18 Uhr. Morgen sind wir wieder wie gewohnt ab 7 Uhr für Sie da.",
+            "statement": "Der Supermarkt ist heute bis 20 Uhr geöffnet.",
+            "solution": false
+          }
+        ],
+        "teil3": [
+          {
+            "id": 11,
+            "transcript": "Hallo Sara, hier ist Miriam. Unser Deutschkurs fällt heute leider aus, weil unsere Lehrerin krank ist. Wir treffen uns aber morgen wieder pünktlich um 9 Uhr. Bis morgen!",
+            "question": "Warum ruft Miriam an?",
+            "options": {
+              "a": "Der Deutschkurs findet heute nicht statt.",
+              "b": "Sara soll heute um 9 Uhr kommen.",
+              "c": "Miriam ist heute krank."
+            },
+            "solution": "a"
+          }
+        ]
+      },
+      "lesen": {
+        "teil1": {
+          "texts": [
+            {
+              "title": "E-Mail von Lukas an Karim",
+              "content": "Hallo Karim, am Samstag feiere ich meinen Geburtstag bei mir zu Hause in der Bahnhofstraße 14. Wir fangen um 19 Uhr an. Es gibt Pizza und Getränke. Bitte bring nichts mit, komm einfach vorbei! Viele Grüße, Lukas"
+            }
+          ],
+          "questions": [
+            {
+              "id": 1,
+              "statement": "Lukas feiert am Samstagabend in einem Restaurant.",
+              "solution": false
+            },
+            {
+              "id": 2,
+              "statement": "Karim soll etwas zu essen mitbringen.",
+              "solution": false
+            }
+          ]
+        },
+        "teil2": [
+          {
+            "id": 6,
+            "situation": "Sie möchten am Sonntagabend mit Freunden im Kino einen deutschen Film sehen.",
+            "optionA": "www.stadtkino-zentrum.de – Jeden Sonntag um 20:00 Uhr: Aktuelle deutsche Filme im Original, Eintritt 8 €.",
+            "optionB": "www.kino-kids.de – Samstagnachmittag Kinderkino um 15:00 Uhr mit Popcorn und Spielen.",
+            "solution": "a"
+          },
+          {
+            "id": 7,
+            "situation": "Sie suchen eine günstige Wohnung in Frankfurt mit zwei Zimmern.",
+            "optionA": "www.wg-zimmer-ffm.de – Möbliertes Einzelzimmer in einer 4er-WG für Studenten, 380 €.",
+            "optionB": "www.immowelt-hessen.de – Schöne 2-Zimmer-Wohnung in Frankfurt-Sachsenhausen, 690 € warm, frei ab sofort.",
+            "solution": "b"
+          }
+        ],
+        "teil3": [
+          {
+            "id": 11,
+            "sign": "Stadtbibliothek – Öffnungszeiten: Mo–Fr 10:00–19:00 Uhr, Sa 10:00–14:00 Uhr. Sonntags geschlossen.",
+            "statement": "Am Samstagvormittag kann man in der Bibliothek Bücher ausleihen.",
+            "solution": true
+          },
+          {
+            "id": 12,
+            "sign": "Parkhaus Hauptbahnhof: Erste 30 Minuten kostenlos, danach 2,00 € pro Stunde.",
+            "statement": "Man muss hier schon für 15 Minuten Parken Geld bezahlen.",
+            "solution": false
+          }
+        ]
+      },
+      "schreiben": {
+        "teil1": {
+          "instruction": "Ihr Freund Youssef Benali (geb. 14.05.1999 in Fès, Marokko) möchte einen Deutschkurs besuchen. Er wohnt in der Goethestraße 22, 60313 Frankfurt, hat keine Kreditkarte und möchte bar bezahlen. Helfen Sie ihm beim Formular (5 Lücken):",
+          "fields": [
+            {
+              "label": "Familienname, Vorname",
+              "solution": "Benali, Youssef"
+            },
+            {
+              "label": "Geburtsdatum",
+              "solution": "14.05.1999"
+            },
+            {
+              "label": "Geburtsort",
+              "solution": "Fès"
+            },
+            {
+              "label": "Wohnort / Adresse",
+              "solution": "Goethestraße 22, 60313 Frankfurt"
+            },
+            {
+              "label": "Zahlungsweise",
+              "solution": "bar"
+            }
+          ]
+        },
+        "teil2": {
+          "prompt": "Sie möchten am Samstag Ihre Freundin Julia besuchen. Schreiben Sie eine kurze E-Mail (ca. 30 Wörter): 1) Wann kommen Sie an? 2) Was bringen Sie mit? 3) Fragen Sie nach dem Weg vom Bahnhof.",
+          "sampleSolution": "Liebe Julia,\nich komme am Samstag um 15 Uhr mit dem Zug an. Ich bringe einen Kuchen mit. Wie komme ich vom Bahnhof zu deiner Wohnung?\nViele Grüße\nNadia"
+        }
+      },
+      "sprechen": {
+        "teil1": "Stellen Sie sich vor (Name, Alter, Land, Wohnort, Sprachen, Beruf, Hobbys). Buchstabieren Sie Ihren Nachnamen und nennen Sie Ihre Telefonnummer.",
+        "teil2": [
+          "Thema Einkaufen: Sonntag?",
+          "Thema Einkaufen: Supermarkt?",
+          "Thema Freizeit: Sport?",
+          "Thema Essen: Lieblingsessen?"
+        ],
+        "teil3": [
+          "Bildkarte: Apfel / Wasser (Bitte geben Sie mir bitte ein Glas Wasser!)",
+          "Bildkarte: Stift (Können Sie mir bitte einen Stift leihen?)"
+        ]
+      }
+    }
+  ],
+  "A2": [
+    {
+      "id": "telc-a2-modelltest-1",
+      "title": "telc Deutsch A2 (Start Deutsch 2) – Modelltest 1",
+      "level": "A2",
+      "provider": "telc",
+      "maxPoints": 60,
+      "passPoints": 36,
+      "freePreview": true,
+      "hoeren": {
+        "teil1": [
+          {
+            "id": 1,
+            "transcript": "Wetterbericht für morgen: Am Vormittag scheint im ganzen Land die Sonne bei 22 Grad. Am Nachmittag ziehen aus Westen Wolken auf und es kann leicht regnen.",
+            "question": "Wie wird das Wetter morgen am Vormittag?",
+            "options": {
+              "a": "Es regnet stark.",
+              "b": "Es ist sonnig und warm.",
+              "c": "Es ist kalt und windig."
+            },
+            "solution": "b"
+          },
+          {
+            "id": 2,
+            "transcript": "Hallo Herr Alami, hier spricht Frau König von der Sprachschule. Ihr B1-Kurs beginnt nicht am Montag, sondern erst am Mittwoch um 17:30 Uhr in Raum 204.",
+            "question": "Wann fängt der Kurs an?",
+            "options": {
+              "a": "Am Montag um 17:30 Uhr.",
+              "b": "Am Mittwoch um 17:30 Uhr.",
+              "c": "Am Mittwoch um 20:04 Uhr."
+            },
+            "solution": "b"
+          }
+        ]
+      },
+      "lesen": {
+        "teil1": {
+          "directory": "Kaufhaus Sonnenschein: EG: Kosmetik, Schmuck, Information · 1. OG: Damenmode · 2. OG: Herrenmode & Sport · 3. OG: Bücher, Schreibwaren & Café · UG: Supermarkt & Bäckerei",
+          "questions": [
+            {
+              "id": 1,
+              "question": "Sie möchten ein Wörterbuch kaufen. Wohin gehen Sie?",
+              "options": {
+                "a": "Ins 1. OG.",
+                "b": "Ins 3. OG.",
+                "c": "Ins UG."
+              },
+              "solution": "b"
+            },
+            {
+              "id": 2,
+              "question": "Sie suchen Laufschuhe für Ihren Bruder. Wohin gehen Sie?",
+              "options": {
+                "a": "Ins 2. OG.",
+                "b": "Ins EG.",
+                "c": "Ins 3. OG."
+              },
+              "solution": "a"
+            }
+          ]
+        },
+        "teil2": {
+          "title": "Immer mehr Menschen fahren mit dem Fahrrad zur Arbeit",
+          "content": "In vielen deutschen Städten lassen Berufstätige ihr Auto immer öfter stehen und fahren mit dem Fahrrad ins Büro. Besonders beliebt sind moderne Elektrofahrräder, mit denen man auch längere Strecken ohne große Anstrengung schafft. Viele Firmen unterstützen ihre Mitarbeiter und bezahlen einen Teil des neuen Rades. Das spart Benzin, hält fit und schont die Umwelt.",
+          "questions": [
+            {
+              "id": 6,
+              "statement": "Viele Berufstätige nutzen heute Elektrofahrräder für den Arbeitsweg.",
+              "solution": true
+            },
+            {
+              "id": 7,
+              "statement": "Arbeitgeber verbieten ihren Mitarbeitern das Radfahren.",
+              "solution": false
+            }
+          ]
+        },
+        "teil3": {
+          "situations": [
+            {
+              "id": 11,
+              "text": "Sie möchten am Wochenende einen Deutschkurs für Anfänger besuchen.",
+              "solution": "a"
+            },
+            {
+              "id": 12,
+              "text": "Sie suchen ein günstiges gebrauchtes Sofa für Ihre neue Wohnung.",
+              "solution": "b"
+            }
+          ],
+          "ads": {
+            "a": "Sprachstudio Aktiv: Intensiv- und Wochenendkurse Deutsch A1–B1, kleine Gruppen, Einstieg jeden Monat möglich.",
+            "b": "Möbel-Fundgrube: Gut erhaltene Sofas, Tische und Schränke aus zweiter Hand zu kleinen Preisen – Lieferung möglich!",
+            "c": "Fahrrad-Verleih am Bahnhof: Räder für Tagestouren ab 12 € pro Tag."
+          }
+        }
+      },
+      "schreiben": {
+        "teil1": {
+          "instruction": "Füllen Sie die Anmeldung für den Sportverein aus (5 Angaben):",
+          "fields": [
+            {
+              "label": "Name",
+              "solution": "Tazi, Amina"
+            },
+            {
+              "label": "Gewünschter Kurs",
+              "solution": "Schwimmen"
+            },
+            {
+              "label": "Kurstag",
+              "solution": "Samstag"
+            }
+          ]
+        },
+        "teil2": {
+          "prompt": "Ihr Kollege Thomas hat Sie am Freitagabend zum Grillen eingeladen. Schreiben Sie eine E-Mail: 1) Bedanken Sie sich für die Einladung. 2) Sagen Sie, dass Sie gerne kommen, aber 30 Minuten später. 3) Fragen Sie, ob Sie einen Salat mitbringen sollen.",
+          "sampleSolution": "Lieber Thomas,\nvielen Dank für deine nette Einladung zum Grillen am Freitag! Ich komme sehr gerne, aber ich muss bis 18 Uhr arbeiten und bin deshalb erst gegen 18:30 Uhr da. Soll ich einen frischen Salat mitbringen?\nHerzliche Grüße\nKarim"
+        }
+      },
+      "sprechen": {
+        "teil1": "Stellen Sie sich mit 4 Stichwortkarten vor (Wohnort, Beruf/Ausbildung, Sprachen, Freizeit).",
+        "teil2": "Erzählen Sie Ihrem Partner: Was machen Sie gern am Wochenende? (Mit wem? Wo? Warum?)",
+        "teil3": "Sie möchten am Sonntag zusammen mit Ihrem Partner kochen. Planen Sie gemeinsam: Was kochen Sie? Wer kauft ein? Wann treffen Sie sich?"
+      }
+    }
+  ],
+  "B1": [
+    {
+      "id": "telc-b1-modelltest-1",
+      "title": "telc Deutsch B1 (Zertifikat Deutsch) – Modelltest 1",
+      "level": "B1",
+      "provider": "telc",
+      "maxPoints": 300,
+      "passPoints": 180,
+      "freePreview": true,
+      "leseverstehen": {
+        "teil1": {
+          "headings": {
+            "a": "Ehrenamtliche Helfer reparieren kaputte Elektrogeräte",
+            "b": "Immer mehr Schüler lernen eine zweite Fremdsprache",
+            "c": "Kostenlose Stadtführungen für neue Bürgerinnen und Bürger",
+            "d": "Krankenkassen zahlen Zuschuss für Sportkurse",
+            "e": "Neue Nachtzüge verbinden europäische Hauptstädte",
+            "f": "Warum immer mehr Familien aufs Land ziehen",
+            "g": "Bio-Bauernhöfe laden zum Tag der offenen Tür ein",
+            "h": "Weniger Plastikmüll durch unverpackte Lebensmittel",
+            "i": "Senioren geben Nachhilfe für Grundschulkinder",
+            "j": "Digitales Ticket ersetzt Papierfahrkarten im Bus"
+          },
+          "texts": [
+            {
+              "id": 1,
+              "text": "Wenn der Toaster nicht mehr funktioniert oder das Fahrrad einen Platten hat, muss man es nicht sofort wegwerfen. In sogenannten Repair-Cafés treffen sich einmal im Monat erfahrene Handwerker mit Besuchern, um defekte Alltagsgegenstände gemeinsam und kostenlos wieder funktionsfähig zu machen. Bei Kaffee und Kuchen wird geschraubt, genäht und gleichzeitig die Umwelt geschont.",
+              "solution": "a"
+            },
+            {
+              "id": 2,
+              "text": "Um den Umstieg vom Flugzeug auf die Schiene attraktiver zu machen, bauen europäische Bahngesellschaften ihr Nachtzugnetz kräftig aus. Reisende steigen abends in Frankfurt oder München in den Schlafwagen ein und wachen am nächsten Morgen ausgeruht mitten in Wien, Paris oder Rom auf. Besonders bei jungen Urlaubern und Geschäftsreisenden sind die neuen Verbindungen sehr gefragt.",
+              "solution": "e"
+            },
+            {
+              "id": 3,
+              "text": "Wer regelmäßig Sport treibt, bleibt länger gesund und beugt Rückenschmerzen vor. Deshalb unterstützen viele gesetzliche Krankenkassen zertifizierte Gesundheitskurse wie Rückenschule, Schwimmen oder Yoga und übernehmen bis zu achtzig Prozent der Kursgebühren. Voraussetzung ist lediglich, dass man an mindestens acht von zehn Terminen teilnimmt.",
+              "solution": "d"
+            },
+            {
+              "id": 4,
+              "text": "In vielen Städten haben Geschäfte eröffnet, in denen Reis, Nudeln, Nüsse und Gewürze in großen Glasbehältern angeboten werden. Die Kunden bringen ihre eigenen Dosen oder Stoffbeutel von zu Hause mit und füllen genau die Menge ab, die sie tatsächlich brauchen. Dadurch entsteht im Haushalt deutlich weniger Verpackungsmüll.",
+              "solution": "h"
+            },
+            {
+              "id": 5,
+              "text": "Viele ältere Menschen im Ruhestand möchten ihre Lebenserfahrung sinnvoll weitergeben und engagieren sich an Grundschulen als Lesepaten. Zweimal pro Woche üben sie mit Kindern das Lesen und helfen bei den Hausaufgaben. Sowohl die Schülerinnen und Schüler als auch die Seniorinnen und Senioren profitieren von diesem regelmäßigen Austausch.",
+              "solution": "i"
+            }
+          ]
+        },
+        "teil2": {
+          "title": "Ausbildung mit Zukunft: Warum das Handwerk dringend Nachwuchs sucht",
+          "content": "Ob Elektriker, Bäcker, Tischler oder Anlagenmechaniker für Sanitär- und Klimatechnik – viele Handwerksbetriebe in Deutschland suchen derzeit händeringend nach Auszubildenden. Während immer mehr junge Menschen nach der Schule an die Universität gehen möchten, bleiben im Handwerk jedes Jahr Zehntausende Ausbildungsplätze unbesetzt. Dabei bieten Handwerksberufe heute sehr gute Karriere- und Verdienstmöglichkeiten. Moderne Werkstätten arbeiten längst mit digitaler Technik, Computern und umweltfreundlichen Energiesystemen. Zudem haben Auszubildende nach dem erfolgreichen Abschluss hervorragende Chancen, direkt vom Betrieb übernommen zu werden oder später selbst die Meisterprüfung abzulegen und ein eigenes Unternehmen zu gründen.",
+          "questions": [
+            {
+              "id": 6,
+              "question": "Im deutschen Handwerk gibt es aktuell viele freie Ausbildungsplätze, weil",
+              "options": {
+                "a": "die meisten Jugendlichen lieber studieren möchten.",
+                "b": "Handwerksbetriebe keine Auszubildenden mehr einstellen.",
+                "c": "die Ausbildung länger als zehn Jahre dauert."
+              },
+              "solution": "a"
+            },
+            {
+              "id": 7,
+              "question": "Moderne Handwerksberufe zeichnen sich heute dadurch aus, dass",
+              "options": {
+                "a": "dort überhaupt keine Technik verwendet wird.",
+                "b": "digitale Werkzeuge und moderne Energietechnik zum Alltag gehören.",
+                "c": "man nach der Ausbildung kaum Arbeit findet."
+              },
+              "solution": "b"
+            },
+            {
+              "id": 8,
+              "question": "Nach dem Abschluss einer Handwerksausbildung können Gesellen",
+              "options": {
+                "a": "den Meistertitel erwerben und sich selbstständig machen.",
+                "b": "nicht mehr in ihrem Beruf weiterarbeiten.",
+                "c": "keine eigenen Betriebe leiten."
+              },
+              "solution": "a"
+            }
+          ]
+        },
+        "teil3": {
+          "situations": [
+            {
+              "id": 11,
+              "text": "Ihr Freund sucht einen Wochenendkurs, um bessere Fotos mit seiner Kamera zu machen.",
+              "solution": "a"
+            },
+            {
+              "id": 12,
+              "text": "Eine Bekannte möchte am Sonntag mit ihren Kindern einen Bauernhof besuchen.",
+              "solution": "b"
+            },
+            {
+              "id": 13,
+              "text": "Sie suchen einen Sprachpartner, um abends Deutsch und Arabisch zu üben.",
+              "solution": "c"
+            },
+            {
+              "id": 14,
+              "text": "Ihr Nachbar möchte ein gebrauchtes Kinderfahrrad verkaufen.",
+              "solution": "x"
+            }
+          ],
+          "ads": {
+            "a": "Fotokurs für Einsteiger: Lernen Sie am Samstag und Sonntag (10–16 Uhr), wie Sie Licht, Perspektive und Kameratechnik optimal nutzen.",
+            "b": "Familientag auf dem Sonnenhof: Jeden Sonntag von 11 bis 17 Uhr Tiere füttern, Traktor fahren und frisches Bauernbrot probieren.",
+            "c": "Sprachtandem International: Wir treffen uns jeden Dienstagabend um 18:30 Uhr im Kulturcafé zum gemeinsamen Sprachenlernen (Deutsch, Arabisch, Französisch).",
+            "d": "Fahrradwerkstatt Blitz: Wir reparieren alle Marken schnell und preiswert – Mo bis Fr 9–18 Uhr."
+          }
+        }
+      },
+      "sprachbausteine": {
+        "teil1": {
+          "text": "Lieber Paul,\n\nvielen Dank für deine Einladung zu deiner Geburtstagsparty am nächsten Samstag, [21] ___ ich mich sehr gefreut habe. Natürlich komme ich sehr gerne! Kann ich noch meinen Bruder mitbringen, [22] ___ gerade für ein paar Tage bei mir zu Besuch ist?\n\nSag mir bitte auch noch Bescheid, [23] ___ ich einen Kuchen oder einen Salat mitbringen soll. Ich freue mich schon darauf, dich und unsere alten Freunde wiederzusehen.\n\nHerzliche Grüße\nSamir",
+          "items": {
+            "21": {
+              "options": {
+                "a": "über die",
+                "b": "auf die",
+                "c": "für die"
+              },
+              "solution": "a"
+            },
+            "22": {
+              "options": {
+                "a": "den",
+                "b": "der",
+                "c": "dem"
+              },
+              "solution": "b"
+            },
+            "23": {
+              "options": {
+                "a": "ob",
+                "b": "dass",
+                "c": "weil"
+              },
+              "solution": "a"
+            }
+          }
+        },
+        "teil2": {
+          "wordBank": {
+            "a": "BEVOR",
+            "b": "DAMIT",
+            "c": "DESHALB",
+            "d": "OBWOHL",
+            "e": "WEIL",
+            "f": "WENN"
+          },
+          "text": "Sehr geehrte Damen und Herren,\n\nich interessiere mich für Ihren B1-Intensivkurs im Juli. [31] ___ ich bereits im letzten Jahr einen A2-Kurs besucht habe, möchte ich meine Sprachkenntnisse nun gezielt verbessern, [32] ___ ich im Herbst eine Ausbildung beginnen kann. Bitte teilen Sie mir mit, ob noch Plätze frei sind, [33] ___ ich mich rechtzeitig anmelden kann.\n\nMit freundlichen Grüßen\nLayla Mansouri",
+          "solutions": {
+            "31": "e",
+            "32": "b",
+            "33": "b"
+          }
+        }
+      },
+      "hoerverstehen": {
+        "teil1": [
+          {
+            "id": 41,
+            "transcript": "In vielen deutschen Städten werden ab dem nächsten Monat mehr Fahrradwege gebaut, damit Pendler sicherer zur Arbeit fahren können.",
+            "statement": "In Zukunft soll es in deutschen Städten mehr Fahrradwege geben.",
+            "solution": true
+          }
+        ],
+        "teil2": [
+          {
+            "id": 46,
+            "transcript": "Interviewer: Frau Berger, Sie arbeiten seit fünf Jahren als Krankenschwester in Frankfurt. Was gefällt Ihnen an Ihrem Beruf besonders? – Frau Berger: Vor allem der tägliche Kontakt mit den Patienten und die gute Zusammenarbeit im Team. Natürlich ist der Schichtdienst manchmal anstrengend, aber die Arbeit ist sehr sinnvoll.",
+            "statement": "Frau Berger arbeitet gern mit ihren Kolleginnen und Kollegen zusammen.",
+            "solution": true
+          }
+        ],
+        "teil3": [
+          {
+            "id": 56,
+            "transcript": "Liebe Fahrgäste, wegen einer Signalstörung hat die S-Bahn Linie S1 nach Wiesbaden heute zehn Minuten Verspätung.",
+            "statement": "Die S-Bahn nach Wiesbaden fährt heute pünktlich ab.",
+            "solution": false
+          }
+        ]
+      },
+      "schriftlicherAusdruck": {
+        "prompt": "Ihre Freundin Lena hat Ihnen geschrieben, dass sie eine neue Wohnung gefunden hat und am Samstag umzieht. Antworten Sie ihr (ca. 120 Wörter): 1) Gratulieren Sie zur neuen Wohnung. 2) Bieten Sie Ihre Hilfe beim Umzug an. 3) Fragen Sie, wann Sie kommen sollen und was noch gebraucht wird. 4) Schlagen Sie vor, danach zusammen etwas zu essen.",
+        "sampleSolution": "Liebe Lena,\n\nich habe mich riesig über deine Nachricht gefreut! Herzlichen Glückwunsch zu deiner neuen Wohnung – das klingt wirklich fantastisch.\n\nNatürlich helfe ich dir am Samstag sehr gerne beim Umzug. Ich bin stark und kann Kisten tragen oder beim Aufbauen der Möbel helfen. Sag mir bitte kurz Bescheid, um wie viel Uhr ich bei deiner alten Wohnung sein soll und ob ich noch Werkzeug oder Umzugskartons mitbringen soll.\n\nNach der ganzen Arbeit lade ich dich abends gerne auf eine Pizza ein, um deine neue Wohnung gebührend zu feiern!\n\nBis Samstag!\nLiebe Grüße\nSalma"
+      },
+      "sprechen": {
+        "teil1": "Kontaktaufnahme: Lernen Sie Ihren Prüfungspartner kennen (Name, Herkunft, Wohnort, Familie, Beruf/Ausbildung, Sprachlern-Erfahrung).",
+        "teil2": "Über ein Thema sprechen: „Sollten Kinder schon in der Grundschule eine Fremdsprache lernen?“ (Berichten Sie von Ihren Erfahrungen und Ihrer Meinung).",
+        "teil3": "Gemeinsam etwas planen: Ein Teilnehmer aus Ihrem Deutschkurs hatte einen kleinen Unfall und liegt im Krankenhaus. Planen Sie gemeinsam einen Besuch und ein Geschenk (Wann? Was mitbringen? Wie hinfahren?)."
+      }
+    }
+  ]
+}

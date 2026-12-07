@@ -344,8 +344,8 @@ export function ExamWorkspaceHub({
               <p className="text-xs sm:text-sm font-medium text-slate-500">
                 {isOfficialTelcB2
                   ? 'Alle TELC B2 Prüfungsteile komplett + unbegrenzte Live KI-Generierung für neue Prüfungsaufgaben (Lesen, Sprachbausteine, Hören, Schreiben & Sprechen).'
-                  : isOfficialTelcJunior
-                    ? `6 komplette offizielle TELC ${level} Modellprüfungen + Einzelteile (${level === 'B1' ? 'Lesen, Sprachbausteine, Hören, Schreiben & Sprechen · 300 Punkte' : 'Hören, Lesen, Schreiben mit Formular & Sprechen · 60 Punkte'}).`
+                  : isOfficialTelcJunior && telcJuniorLevel
+                    ? `${getTelcJuniorExamsByLevel(telcJuniorLevel).length} komplette offizielle TELC ${level} Modellprüfungen + Einzelteile (${level === 'B1' ? 'Lesen, Sprachbausteine, Hören, Schreiben & Sprechen · 300 Punkte' : 'Hören, Lesen, Schreiben mit Formular & Sprechen · 60 Punkte'}).`
                     : `100 % dynamische Live KI-Prüfungsaufgaben für ${providerLabel} ${level} (Lesen, Sprachbausteine, Hören, Schreiben & Sprechen) · Offizielle Prüfungszeit: ${officialMinutes}:00 Min.`}
               </p>
             </div>

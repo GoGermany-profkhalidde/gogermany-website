@@ -172,11 +172,12 @@ export interface TelcB1SpeakingTask {
 export interface TelcB1OfficialExam {
   id: string;
   level: 'B1';
-  examNumber: 1 | 2 | 3 | 4 | 5 | 6;
+  examNumber: number;
   label: string;
   themeDe: string;
   themeAr: string;
   isFreeForGuests: boolean;
+  sourceBadge?: string;
   leseverstehen: {
     teil1: TelcB1ReadingPart1;
     teil2: TelcB1ReadingPart2;
@@ -205,11 +206,12 @@ export type TelcA2AdKey = 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g' | 'h';
 export interface TelcA2OfficialExam {
   id: string;
   level: 'A2';
-  examNumber: 1 | 2 | 3 | 4 | 5 | 6;
+  examNumber: number;
   label: string;
   themeDe: string;
   themeAr: string;
   isFreeForGuests: boolean;
+  sourceBadge?: string;
   hoeren: {
     teil1: {
       instructionDe: string;
@@ -306,11 +308,12 @@ export interface TelcA2OfficialExam {
 export interface TelcA1OfficialExam {
   id: string;
   level: 'A1';
-  examNumber: 1 | 2 | 3 | 4 | 5 | 6;
+  examNumber: number;
   label: string;
   themeDe: string;
   themeAr: string;
   isFreeForGuests: boolean;
+  sourceBadge?: string;
   hoeren: {
     teil1: {
       instructionDe: string;
