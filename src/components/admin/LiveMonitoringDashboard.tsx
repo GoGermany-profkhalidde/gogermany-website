@@ -29,10 +29,16 @@ import type {
 import {
   clearLiveMonitoringLogs,
   fetchLiveMonitoringSnapshot,
-  subscribeLiveMonitoringStream,
+  loadCachedLiveMonitoringSnapshot,
+  MANUAL_MONITORING_VISITS_LIMIT,
   updateLiveMonitoringSettings,
   type StreamConnectionState,
 } from '../../utils/liveMonitoringClient';
+import {
+  LIVE_MONITORING_PAUSED_MESSAGE,
+  isFirestoreQuotaCircuitOpen,
+  isFirestoreQuotaError,
+} from '../../utils/firestoreQuotaGuard';
 
 interface LiveMonitoringDashboardProps {
   legacyToken?: string | null;
@@ -285,9 +291,15 @@ export function LiveMonitoringDashboard({
   onOnlineCountChange,
   onSnapshotChange,
 }: LiveMonitoringDashboardProps) {
-  const [snapshot, setSnapshot] = useState<LiveMonitoringSnapshot | null>(null);
-  const [streamState, setStreamState] = useState<StreamConnectionState>('connecting');
-  const [loading, setLoading] = useState(true);
+  const [snapshot, setSnapshot] = useState<LiveMonitoringSnapshot | null>(() =>
+    loadCachedLiveMonitoringSnapshot()
+  );
+  const [quotaPaused, setQuotaPaused] = useState<boolean>(() => isFirestoreQuotaCircuitOpen());
+  const [streamState, setStreamState] = useState<StreamConnectionState>(() => {
+    if (isFirestoreQuotaCircuitOpen()) return 'paused';
+    return loadCachedLiveMonitoringSnapshot() ? 'connected' : 'idle';
+  });
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
 
@@ -305,8 +317,8 @@ export function LiveMonitoringDashboard({
 
   // Threshold settings panel
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [onlineSec, setOnlineSec] = useState(120);
-  const [expireSec, setExpireSec] = useState(600);
+  const [onlineSec, setOnlineSec] = useState(() => snapshot?.settings.onlineThresholdSeconds ?? 120);
+  const [expireSec, setExpireSec] = useState(() => snapshot?.settings.sessionExpireSeconds ?? 600);
   const [savingSettings, setSavingSettings] = useState(false);
   const [settingsNotice, setSettingsNotice] = useState<string | null>(null);
 
@@ -314,63 +326,46 @@ export function LiveMonitoringDashboard({
   const [confirmClear, setConfirmClear] = useState(false);
   const [clearingLog, setClearingLog] = useState(false);
 
-  // Live 1-second clock for smooth session duration display
+  // Sync cached snapshot to parent header counters without triggering any Firestore read
   useEffect(() => {
+    if (!snapshot) return;
+    onOnlineCountChange?.(snapshot.summary.currentlyOnline);
+    onSnapshotChange?.(snapshot);
+  }, [snapshot, onOnlineCountChange, onSnapshotChange]);
+
+  // Local clock for session duration labels (only ticks when snapshot data is loaded)
+  useEffect(() => {
+    if (!snapshot) return;
     const interval = window.setInterval(() => {
       setNowMs(Date.now());
-    }, 1000);
+    }, 5000);
     return () => window.clearInterval(interval);
-  }, []);
-
-  // Real-time Cloud Firestore onSnapshot listener (no polling, no Express 404s)
-  useEffect(() => {
-    let active = true;
-    let initializedSettings = false;
-
-    const unsubscribe = subscribeLiveMonitoringStream({
-      legacyToken,
-      onSnapshot: (nextSnap) => {
-        if (!active) return;
-        setSnapshot(nextSnap);
-        if (!initializedSettings) {
-          setOnlineSec(nextSnap.settings.onlineThresholdSeconds);
-          setExpireSec(nextSnap.settings.sessionExpireSeconds);
-          initializedSettings = true;
-        }
-        setLoading(false);
-        setError(null);
-        onOnlineCountChange?.(nextSnap.summary.currentlyOnline);
-        onSnapshotChange?.(nextSnap);
-      },
-      onStatusChange: (status) => {
-        if (active) setStreamState(status);
-      },
-      onError: (msg) => {
-        if (active) {
-          setError(msg);
-          setLoading(false);
-        }
-      },
-    });
-
-    return () => {
-      active = false;
-      unsubscribe();
-    };
-  }, [legacyToken, onOnlineCountChange, onSnapshotChange]);
+  }, [snapshot]);
 
   const handleManualRefresh = async () => {
+    setRefreshing(true);
+    setError(null);
     try {
-      const fresh = await fetchLiveMonitoringSnapshot(legacyToken);
+      const fresh = await fetchLiveMonitoringSnapshot(legacyToken, { forceRetry: true });
       setSnapshot(fresh);
       setOnlineSec(fresh.settings.onlineThresholdSeconds);
       setExpireSec(fresh.settings.sessionExpireSeconds);
+      setQuotaPaused(false);
       setError(null);
       setStreamState('connected');
       onOnlineCountChange?.(fresh.summary.currentlyOnline);
       onSnapshotChange?.(fresh);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Aktualisierung fehlgeschlagen.');
+      if (isFirestoreQuotaError(err)) {
+        setQuotaPaused(true);
+        setError(null);
+        setStreamState('paused');
+      } else {
+        setStreamState('error');
+        setError(err instanceof Error ? err.message : 'Aktualisierung fehlgeschlagen.');
+      }
+    } finally {
+      setRefreshing(false);
     }
   };
 
@@ -388,10 +383,17 @@ export function LiveMonitoringDashboard({
       );
       setOnlineSec(updated.onlineThresholdSeconds);
       setExpireSec(updated.sessionExpireSeconds);
+      setQuotaPaused(false);
       setSettingsNotice('Zeitfenster erfolgreich gespeichert.');
       void handleManualRefresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Einstellungen konnten nicht gespeichert werden.');
+      if (isFirestoreQuotaError(err)) {
+        setQuotaPaused(true);
+        setError(null);
+        setStreamState('paused');
+      } else {
+        setError(err instanceof Error ? err.message : 'Einstellungen konnten nicht gespeichert werden.');
+      }
     } finally {
       setSavingSettings(false);
     }
@@ -403,11 +405,20 @@ export function LiveMonitoringDashboard({
       const fresh = await clearLiveMonitoringLogs(legacyToken);
       setSnapshot(fresh);
       setConfirmClear(false);
+      setQuotaPaused(false);
       setError(null);
+      setStreamState('connected');
       onOnlineCountChange?.(fresh.summary.currentlyOnline);
       onSnapshotChange?.(fresh);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Protokoll konnte nicht geleert werden.');
+      if (isFirestoreQuotaError(err)) {
+        setConfirmClear(false);
+        setQuotaPaused(true);
+        setError(null);
+        setStreamState('paused');
+      } else {
+        setError(err instanceof Error ? err.message : 'Protokoll konnte nicht geleert werden.');
+      }
     } finally {
       setClearingLog(false);
     }
@@ -453,26 +464,13 @@ export function LiveMonitoringDashboard({
     return snapshot.charts[chartRange];
   }, [snapshot, chartRange]);
 
-  if (loading && !snapshot) {
-    return (
-      <div className="mt-6 rounded-xl border border-slate-200 bg-white p-12 text-center">
-        <p className="text-sm font-semibold text-[#162647]">
-          Live-Besuchermonitoring wird verbunden...
-        </p>
-        <p className="mt-1 text-xs text-slate-500">
-          Echtzeit-Datenstrom wird authentifiziert.
-        </p>
-      </div>
-    );
-  }
-
   const summary = snapshot?.summary;
 
   return (
     <div data-testid="live-monitoring-dashboard" className="mt-6 space-y-6">
-      {/* Live Status & Controls Header */}
+      {/* Manual On-Demand Status & Controls Header */}
       <section
-        aria-label="Echtzeit-Steuerung"
+        aria-label="Monitoring-Steuerung"
         className="rounded-xl border border-slate-200 bg-white p-5"
       >
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
@@ -484,36 +482,42 @@ export function LiveMonitoringDashboard({
               <span
                 data-testid="live-stream-badge"
                 className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-0.5 text-[11px] font-bold ${
-                  streamState === 'connected' || (snapshot && !error)
-                    ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-                    : streamState === 'error'
-                      ? 'border-red-200 bg-red-50 text-[#C81E1E]'
-                      : 'border-amber-200 bg-amber-50 text-amber-800'
+                  quotaPaused || streamState === 'paused'
+                    ? 'border-slate-200 bg-slate-100 text-slate-600'
+                    : streamState === 'connected' && snapshot && !error
+                      ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                      : streamState === 'error'
+                        ? 'border-red-200 bg-red-50 text-[#C81E1E]'
+                        : 'border-slate-200 bg-slate-100 text-slate-600'
                 }`}
               >
                 <span
                   className={`h-2 w-2 rounded-full ${
-                    streamState === 'connected' || (snapshot && !error)
-                      ? 'bg-[#16A34A] animate-pulse'
-                      : streamState === 'error'
-                        ? 'bg-[#C81E1E]'
-                        : 'bg-amber-500'
+                    quotaPaused || streamState === 'paused'
+                      ? 'bg-slate-400'
+                      : streamState === 'connected' && snapshot && !error
+                        ? 'bg-[#16A34A]'
+                        : streamState === 'error'
+                          ? 'bg-[#C81E1E]'
+                          : 'bg-slate-400'
                   }`}
                   aria-hidden="true"
                 />
                 <span>
-                  {streamState === 'connected'
-                    ? 'Live verbunden'
-                    : snapshot && !error
-                      ? 'Live verbunden'
-                      : streamState === 'error'
-                        ? 'Verbindung getrennt'
-                        : 'Verbinde...'}
+                  {quotaPaused || streamState === 'paused'
+                    ? 'Pausiert'
+                    : refreshing
+                      ? 'Lädt...'
+                      : streamState === 'connected' && snapshot && !error
+                        ? 'Stand geladen'
+                        : streamState === 'error'
+                          ? 'Fehler'
+                          : 'Manueller Abruf'}
                 </span>
               </span>
             </div>
             <p className="text-xs text-slate-500">
-              Cloud Firestore Echtzeit-Stream (site_visits) · Automatische Live-Aktualisierung ohne Neuladen
+              Sparsame Einzelabfrage (max. {MANUAL_MONITORING_VISITS_LIMIT} Einträge) · Wird nur beim Klick auf „Aktualisieren“ geladen
               {snapshot?.generatedAt && (
                 <span className="ml-2 font-mono text-[11px] text-slate-400 tabular-nums">
                   · Stand: {formatTimeOnly(snapshot.generatedAt)}
@@ -540,11 +544,15 @@ export function LiveMonitoringDashboard({
             <button
               type="button"
               data-testid="live-refresh-btn"
+              disabled={refreshing}
               onClick={() => void handleManualRefresh()}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-60"
             >
-              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Aktualisieren</span>
+              <RefreshCw
+                className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`}
+                aria-hidden="true"
+              />
+              <span>{refreshing ? 'Aktualisiert...' : 'Aktualisieren'}</span>
             </button>
 
             {!confirmClear ? (
@@ -640,12 +648,30 @@ export function LiveMonitoringDashboard({
           </div>
         )}
 
-        {error && (
+        {quotaPaused && (
+          <div
+            role="status"
+            data-testid="live-monitoring-quota-paused"
+            className="mt-4 rounded-lg border border-slate-200 bg-slate-100 px-3.5 py-2.5 text-xs font-medium text-slate-600"
+          >
+            {LIVE_MONITORING_PAUSED_MESSAGE}
+          </div>
+        )}
+
+        {error && !quotaPaused && (
           <div
             role="alert"
             className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-[#C81E1E]"
           >
             {error}
+          </div>
+        )}
+
+        {!snapshot && !quotaPaused && !error && (
+          <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50 px-4 py-4 text-center">
+            <p className="text-xs font-medium text-slate-600">
+              Kein automatischer Echtzeit-Stream aktiv. Klicke oben auf <strong>„Aktualisieren“</strong>, um die letzten {MANUAL_MONITORING_VISITS_LIMIT} Besucheraktivitäten abzurufen.
+            </p>
           </div>
         )}
       </section>

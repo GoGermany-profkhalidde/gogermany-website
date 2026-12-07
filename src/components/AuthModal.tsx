@@ -47,6 +47,10 @@ import {
   type HydratedFirebaseSession,
 } from '../utils/firebaseUserService';
 import {
+  buildLocalFallbackSession,
+  isFirestoreQuotaError,
+} from '../utils/firestoreQuotaGuard';
+import {
   QUICK_PIN_MISMATCH_ERROR,
   STUDENT_PIN_LENGTH,
   buildQuickStudentCredentials,
@@ -379,6 +383,13 @@ export function AuthModal({
           ar: QUICK_PIN_MISMATCH_ERROR.ar,
           de: QUICK_PIN_MISMATCH_ERROR.de,
         });
+      } else if (isFirestoreQuotaError(err) && auth.currentUser) {
+        onAuthenticated(buildLocalFallbackSession(auth.currentUser, { localProgressMap }));
+        onClose();
+        return;
+      } else if (isFirestoreQuotaError(err)) {
+        onClose();
+        return;
       } else {
         const mapped = mapSimpleAuthError(err, 'register');
         setTrilingualError(mapped.error);
@@ -456,6 +467,13 @@ export function AuthModal({
           displayName: validation.fullName,
         });
       } catch (err) {
+        if (isFirestoreQuotaError(err)) {
+          if (auth.currentUser) {
+            onAuthenticated(buildLocalFallbackSession(auth.currentUser, { localProgressMap }));
+          }
+          onClose();
+          return;
+        }
         const mapped = mapSimpleAuthError(err, 'register');
         setTrilingualError(mapped.error);
         setTechnicalDetail(mapped.technicalDetail ?? null);
@@ -517,6 +535,13 @@ export function AuthModal({
         email: validation.loginIdentifier,
       });
     } catch (err) {
+      if (isFirestoreQuotaError(err)) {
+        if (auth.currentUser) {
+          onAuthenticated(buildLocalFallbackSession(auth.currentUser, { localProgressMap }));
+        }
+        onClose();
+        return;
+      }
       const mapped = mapSimpleAuthError(err, 'login');
       setTrilingualError(mapped.error);
       setTechnicalDetail(mapped.technicalDetail ?? null);
@@ -573,6 +598,13 @@ export function AuthModal({
         email: validation.loginIdentifier,
       });
     } catch (err) {
+      if (isFirestoreQuotaError(err)) {
+        if (auth.currentUser) {
+          onAuthenticated(buildLocalFallbackSession(auth.currentUser, { localProgressMap }));
+        }
+        onClose();
+        return;
+      }
       const mapped = mapSimpleAuthError(err, 'login');
       setTrilingualError(mapped.error);
       setTechnicalDetail(mapped.technicalDetail ?? null);
@@ -611,6 +643,13 @@ export function AuthModal({
         email: result.email,
       });
     } catch (err) {
+      if (isFirestoreQuotaError(err)) {
+        if (auth.currentUser) {
+          onAuthenticated(buildLocalFallbackSession(auth.currentUser, { localProgressMap }));
+        }
+        onClose();
+        return;
+      }
       const mapped = mapFirebaseAuthError(err);
       setError(mapped.message);
       if (mapped.unauthorizedDomain) {

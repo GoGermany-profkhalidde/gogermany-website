@@ -26,11 +26,13 @@ const QUOTA_CIRCUIT_TTL_MS = 30 * 60 * 1000;
 let memoryQuotaOpenUntil = 0;
 const memoryFetchedUids = new Set<string>();
 
+export const LIVE_MONITORING_PAUSED_MESSAGE = 'Live-Statistik pausiert bis zum täglichen Reset';
+
 export class FirestoreQuotaFallbackError extends Error {
   readonly code = 'resource-exhausted';
   readonly isQuotaError = true;
 
-  constructor(message = 'Firestore-Tageslimit erreicht – lokaler Modus aktiv.') {
+  constructor(message = LIVE_MONITORING_PAUSED_MESSAGE) {
     super(message);
     this.name = 'FirestoreQuotaFallbackError';
   }

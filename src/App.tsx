@@ -1095,7 +1095,13 @@ export default function App() {
     uiLanguage: UiLanguage;
   }) => {
     if (!currentUser) return;
-    await updateFirestoreOwnProfile(currentUser.id, patch);
+    try {
+      await updateFirestoreOwnProfile(currentUser.id, patch);
+    } catch (err) {
+      if (!isFirestoreQuotaError(err)) {
+        throw err;
+      }
+    }
     setCurrentUser((prev) =>
       prev
         ? {

@@ -26,6 +26,7 @@ import {
   type BilingualDeletionMessage,
 } from '../utils/accountDeletionLogic';
 import { getUserInitials } from '../utils/firebaseAuthHelpers';
+import { isFirestoreQuotaError } from '../utils/firestoreQuotaGuard';
 import { normalizeStudentPin, STUDENT_PIN_LENGTH } from '../utils/quickNameAuthLogic';
 import { formatDisplayContactForStudent } from '../utils/studentLoginHelpers';
 import type { LegalDocumentTab } from './LegalDocumentModal';
@@ -158,12 +159,16 @@ export function UserProfileModal({
         uiLanguage: preferredLang,
       });
       setSavedOk(true);
-    } catch {
-      setError(
-        isAr
-          ? 'تعذر حفظ التغييرات. يرجى المحاولة مرة أخرى.'
-          : 'Änderungen konnten nicht gespeichert werden. Bitte versuche es erneut.'
-      );
+    } catch (err) {
+      if (isFirestoreQuotaError(err)) {
+        setSavedOk(true);
+      } else {
+        setError(
+          isAr
+            ? 'تعذر حفظ التغييرات. يرجى المحاولة مرة أخرى.'
+            : 'Änderungen konnten nicht gespeichert werden. Bitte versuche es erneut.'
+        );
+      }
     } finally {
       setSaving(false);
     }

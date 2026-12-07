@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
 import {
   FirestoreQuotaFallbackError,
+  LIVE_MONITORING_PAUSED_MESSAGE,
   buildLocalFallbackSession,
   clearCachedUserSession,
   hasFetchedUserProfileThisSession,
@@ -71,7 +72,10 @@ describe('firestoreQuotaGuard', () => {
       ),
       true
     );
-    assert.equal(isFirestoreQuotaError(new FirestoreQuotaFallbackError()), true);
+    const fallbackErr = new FirestoreQuotaFallbackError();
+    assert.equal(isFirestoreQuotaError(fallbackErr), true);
+    assert.equal(fallbackErr.message, LIVE_MONITORING_PAUSED_MESSAGE);
+    assert.equal(fallbackErr.message.includes('Firestore-Tageslimit'), false);
   });
 
   it('does NOT misclassify permission-denied or generic errors as quota errors', () => {

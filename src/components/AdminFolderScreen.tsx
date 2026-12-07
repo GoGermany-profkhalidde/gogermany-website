@@ -56,6 +56,10 @@ import {
   clearLiveMonitoringLogs,
   subscribePublicVisitorSummary,
 } from '../utils/liveMonitoringClient';
+import {
+  LIVE_MONITORING_PAUSED_MESSAGE,
+  isFirestoreQuotaError,
+} from '../utils/firestoreQuotaGuard';
 import type { LiveMonitoringSnapshot } from '../types/liveMonitoring';
 import {
   getUserInitials,
@@ -203,11 +207,15 @@ export function AdminFolderScreen({
         setSelectedId(list[0].id);
       }
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'Teilnehmerliste konnte nicht aus Firestore geladen werden.'
-      );
+      if (isFirestoreQuotaError(err)) {
+        setError(LIVE_MONITORING_PAUSED_MESSAGE);
+      } else {
+        setError(
+          err instanceof Error
+            ? err.message
+            : 'Teilnehmerliste konnte nicht aus Firestore geladen werden.'
+        );
+      }
     } finally {
       setLoadingList(false);
     }
@@ -278,11 +286,15 @@ export function AdminFolderScreen({
       })
       .catch((err) => {
         if (!cancelled) {
-          setError(
-            err instanceof Error
-              ? err.message
-              : 'Teilnehmerakte konnte nicht geladen werden.'
-          );
+          if (isFirestoreQuotaError(err)) {
+            setError(LIVE_MONITORING_PAUSED_MESSAGE);
+          } else {
+            setError(
+              err instanceof Error
+                ? err.message
+                : 'Teilnehmerakte konnte nicht geladen werden.'
+            );
+          }
         }
       })
       .finally(() => {
@@ -1353,12 +1365,22 @@ export function AdminFolderScreen({
         </section>
 
         {error && (
-          <div
-            role="alert"
-            className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-[#C81E1E]"
-          >
-            {error}
-          </div>
+          error === LIVE_MONITORING_PAUSED_MESSAGE ||
+          isFirestoreQuotaError(error) ? (
+            <div
+              role="status"
+              className="mt-4 rounded-xl border border-slate-200 bg-slate-100 px-4 py-3 text-xs font-medium text-slate-600"
+            >
+              {LIVE_MONITORING_PAUSED_MESSAGE}
+            </div>
+          ) : (
+            <div
+              role="alert"
+              className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-[#C81E1E]"
+            >
+              {error}
+            </div>
+          )
         )}
 
         {feedback && (
