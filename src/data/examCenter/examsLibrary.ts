@@ -20,6 +20,7 @@ import { EXAMS_EXPANSION_B1_PART2 } from './examsExpansionB1Part2';
 import { EXAMS_EXPANSION_B2_PART1 } from './examsExpansionB2Part1';
 import { EXAMS_EXPANSION_B2_PFLEGE } from './examsExpansionB2Part2';
 import { EXAMS_EXPANSION_C1_C2 } from './examsExpansionC1C2';
+import { TELC_A1_A2_B1_EXAM_CENTER_SIMULATIONS } from '../telcLevels/telcLevelsToExamCenterAdapter';
 import { getFormatById } from './formatsCatalog';
 
 export const FLAGSHIP_FULL_SIMULATIONS: ExamCenterModelExam[] = [
@@ -29,6 +30,7 @@ export const FLAGSHIP_FULL_SIMULATIONS: ExamCenterModelExam[] = [
 ];
 
 export const ALL_FULL_SIMULATIONS: ExamCenterModelExam[] = [
+  ...TELC_A1_A2_B1_EXAM_CENTER_SIMULATIONS,
   ...FLAGSHIP_FULL_SIMULATIONS,
   ...EXAMS_FULL_SIM_A1_A2_EXTRA,
   ...EXAMS_FULL_SIM_B1_B2_EXTRA,

@@ -103,6 +103,18 @@ import { UnifiedExamTrainingView } from '../examTraining/UnifiedExamTrainingView
 import { TelcB2AlleTeileExerciseView } from '../telcB2Official/TelcB2AlleTeileExerciseView';
 import { TelcB2LesenTeil1ExerciseView } from '../telcB2Official/TelcB2LesenTeil1ExerciseView';
 import { TelcB2OfficialExamView } from '../telcB2Official/TelcB2OfficialExamView';
+import { TelcLevelExamRunner } from '../telcLevels/TelcLevelExamRunner';
+import type {
+  TelcJuniorExam,
+  TelcLevelProgressMap,
+  TelcLevelTabId,
+} from '../../types/telcLevels';
+import {
+  isTelcJuniorExamUnlocked,
+  loadTelcLevelProgress,
+  mergeTelcLevelProgress,
+  saveTelcLevelProgress,
+} from '../../utils/telcLevelEngine';
 import type { ExamCenterLaunchOptions } from '../WelcomeScreen';
 import { LiveAiExamTrainer } from '../liveAi/LiveAiExamTrainer';
 import { CareerAusbildungWorkspace } from './CareerAusbildungWorkspace';
@@ -227,6 +239,13 @@ export function StudentDashboardShell({
     useState<TelcB2LesenTeil1ProgressMap>(() => loadTelcB2LesenTeil1Progress(userId));
   const [telcB2AlleTeileProgress, setTelcB2AlleTeileProgress] =
     useState<TelcB2AlleTeileProgressMap>(() => loadTelcB2AlleTeileProgress(userId));
+  const [telcJuniorProgress, setTelcJuniorProgress] = useState<TelcLevelProgressMap>(
+    () => loadTelcLevelProgress(userId)
+  );
+  const [activeTelcJuniorExam, setActiveTelcJuniorExam] = useState<{
+    exam: TelcJuniorExam;
+    initialTab: TelcLevelTabId;
+  } | null>(null);
   const [telcB2ActiveTab, setTelcB2ActiveTab] = useState<TelcB2ModuleTabId>('lesen-t1');
   const [activeTelcB2LesenT1, setActiveTelcB2LesenT1] = useState<{
     topic: TelcB2LesenTeil1Topic;
@@ -1006,6 +1025,31 @@ export function StudentDashboardShell({
     );
   }
 
+  // OFFICIAL TELC A1 / A2 / B1 EXAM & TRAINING RUNNER
+  if (activeTelcJuniorExam) {
+    return (
+      <div className="min-h-screen bg-[#F4F6FA] px-4 sm:px-6 py-6 sm:py-8">
+        <TelcLevelExamRunner
+          exam={activeTelcJuniorExam.exam}
+          initialTab={activeTelcJuniorExam.initialTab}
+          onBack={() => {
+            setActiveTelcJuniorExam(null);
+            scrollTop();
+          }}
+          onSaveProgress={(examId, lvl, percent, passed, partId) => {
+            setTelcJuniorProgress((prev) => {
+              const next = mergeTelcLevelProgress(prev, examId, lvl, percent, passed, partId);
+              saveTelcLevelProgress(userId, next);
+              return next;
+            });
+            markActivity(lvl, 'reading');
+          }}
+        />
+        {renderSharedModals()}
+      </div>
+    );
+  }
+
   // LIVE KI EXAM TRAINING WORKSPACE (A1–C2 · TELC / GOETHE / ÖSD)
   if (activeLiveAiExam) {
     return (
@@ -1360,6 +1404,7 @@ export function StudentDashboardShell({
               }}
               telcB2LesenT1Progress={telcB2LesenT1Progress}
               telcB2AlleTeileProgress={telcB2AlleTeileProgress}
+              telcJuniorProgress={telcJuniorProgress}
               onSelectSkill={(skill) => {
                 setNavState({ ...navState, skill });
                 scrollTop();
@@ -1386,6 +1431,14 @@ export function StudentDashboardShell({
                     ? examIdOrNumber
                     : getTelcB2OfficialExamByNumber(examIdOrNumber).id;
                 setActiveTelcB2Official({ examId, initialTab });
+                scrollTop();
+              }}
+              onOpenTelcJuniorExam={(exam, initialTab) => {
+                if (!isTelcJuniorExamUnlocked(exam.examNumber, hasFullSkillAccess, isAdmin)) {
+                  requestProtectedAccess(`TELC ${exam.level} · Modellprüfung ${exam.examNumber}`);
+                  return;
+                }
+                setActiveTelcJuniorExam({ exam, initialTab });
                 scrollTop();
               }}
               onOpenTelcB2LesenT1Topic={(topic, isMixed = false) => {

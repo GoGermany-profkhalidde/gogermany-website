@@ -25,31 +25,31 @@
       "maxPoints": 25,
       "freePreview": true,
       "instruction": "Sie hören eine Nachrichtensendung. Entscheiden Sie beim Hören, ob die Aussagen 41–45 richtig (+) oder falsch (-) sind.",
-      "transcript": "41: Im Bereich Bahn & Nachtzüge wurden heute neue Zahlen veröffentlicht, die auf einen deutlichen Wandel hinweisen. 42: Entgegen früherer Prognosen bleiben die Preise in diesem Sektor vorerst stabil. 43: Experten betonen, dass vor allem junge Berufstätige von den aktuellen Entwicklungen profitieren. 44: In mehreren Bundesländern starten am kommenden Monat neue Modellprojekte. 45: Kritiker bemängeln jedoch, dass die Umsetzung auf dem Land noch zu langsam vorankommt.",
+      "transcript": "41: Die Deutsche Bahn und europäische Partner erweitern zum Fahrplanwechsel das Nachtzugnetz um drei neue Direktverbindungen nach Italien und in die Schweiz. 42: Wegen höherer Energiepreise steigen die Ticketpreise im Nahverkehr ab sofort um dreißig Prozent. 43: Laut Verkehrsministerium nutzen besonders junge Berufstätige und Studierende die modernen Schlafwagen mit Einzelkabinen immer häufiger. 44: Im kommenden Sommer werden sämtliche Fahrradstellplätze in Fernzügen ersatzlos gestrichen. 45: Um Verspätungen dauerhaft zu verringern, werden in diesem Jahr über zweitausend Kilometer Gleise grundlegend saniert.",
       "items": [
         {
           "id": 41,
-          "statement": "Aktuelle Daten zum Thema „Bahn & Nachtzüge“ zeigen deutliche Veränderungen.",
+          "statement": "Zum Fahrplanwechsel kommen drei neue direkte Nachtzugverbindungen hinzu.",
           "solution": true
         },
         {
           "id": 42,
-          "statement": "Die Preise sind zuletzt stark gestiegen.",
+          "statement": "Die Preise im Nahverkehr bleiben laut Meldung unverändert.",
           "solution": false
         },
         {
           "id": 43,
-          "statement": "Junge Berufstätige ziehen Nutzen aus den neuen Entwicklungen.",
+          "statement": "Junge Berufstätige und Studierende buchen moderne Nachtzüge immer öfter.",
           "solution": true
         },
         {
           "id": 44,
-          "statement": "Neue Modellprojekte sind erst für das übernächste Jahr geplant.",
+          "statement": "Fahrgäste können im Sommer kostenlos beliebig viele Fahrräder ohne Reservierung mitnehmen.",
           "solution": false
         },
         {
           "id": 45,
-          "statement": "In ländlichen Regionen schreitet die Umsetzung noch zu langsam voran.",
+          "statement": "Großflächige Gleissanierungen sollen die Pünktlichkeit der Züge verbessern.",
           "solution": true
         }
       ]
@@ -62,32 +62,32 @@
       "maxPoints": 25,
       "freePreview": true,
       "instruction": "Sie hören eine Nachrichtensendung. Entscheiden Sie beim Hören, ob die Aussagen 41–45 richtig (+) oder falsch (-) sind.",
-      "transcript": "41: Im Bereich Verkehr & Ferienbeginn wurden heute neue Zahlen veröffentlicht, die auf einen deutlichen Wandel hinweisen. 42: Entgegen früherer Prognosen bleiben die Preise in diesem Sektor vorerst stabil. 43: Experten betonen, dass vor allem junge Berufstätige von den aktuellen Entwicklungen profitieren. 44: In mehreren Bundesländern starten am kommenden Monat neue Modellprojekte. 45: Kritiker bemängeln jedoch, dass die Umsetzung auf dem Land noch zu langsam vorankommt.",
+      "transcript": "41: Zum Start der Sommerferien in vier Bundesländern warnt der Automobilclub vor besonders langen Staus am Freitagnachmittag auf der A7 und der A8. 42: Reisende Richtung Süden sollten idealerweise erst am frühen Samstagmorgen oder am Dienstag aufbrechen. 43: An zahlreichen Raststätten wurden die Schnellladesäulen für Elektroautos im Vergleich zum Vorjahr verdoppelt. 44: Wegen einer Großbaustelle bleibt der Elbtunnel das gesamte Wochenende in beiden Richtungen komplett gesperrt. 45: Die Polizei erinnert alle Autofahrer daran, bei stockendem Verkehr sofort eine breite Rettungsgasse zu bilden.",
       "items": [
         {
           "id": 41,
-          "statement": "Aktuelle Daten zum Thema „Verkehr & Ferienbeginn“ zeigen deutliche Veränderungen.",
+          "statement": "Am Freitagnachmittag wird auf mehreren Autobahnen mit starkem Stau gerechnet.",
           "solution": true
         },
         {
           "id": 42,
-          "statement": "Die Preise sind zuletzt stark gestiegen.",
+          "statement": "Für eine ruhigere Fahrt empfiehlt der Club den späten Freitagnachmittag.",
           "solution": false
         },
         {
           "id": 43,
-          "statement": "Junge Berufstätige ziehen Nutzen aus den neuen Entwicklungen.",
+          "statement": "Es gibt deutlich mehr Schnellladepunkte für Elektrofahrzeuge als im letzten Jahr.",
           "solution": true
         },
         {
           "id": 44,
-          "statement": "Neue Modellprojekte sind erst für das übernächste Jahr geplant.",
-          "solution": false
+          "statement": "Der Elbtunnel ist am Wochenende teilweise oder komplett von Sperrungen betroffen.",
+          "solution": true
         },
         {
           "id": 45,
-          "statement": "In ländlichen Regionen schreitet die Umsetzung noch zu langsam voran.",
-          "solution": true
+          "statement": "Eine Rettungsgasse muss erst gebildet werden, wenn die Polizei direkt dahinter steht.",
+          "solution": false
         }
       ]
     },
@@ -99,31 +99,31 @@
       "maxPoints": 25,
       "freePreview": false,
       "instruction": "Sie hören eine Nachrichtensendung. Entscheiden Sie beim Hören, ob die Aussagen 41–45 richtig (+) oder falsch (-) sind.",
-      "transcript": "41: Im Bereich Bio-Lebensmittel & Wochenmärkte wurden heute neue Zahlen veröffentlicht, die auf einen deutlichen Wandel hinweisen. 42: Entgegen früherer Prognosen bleiben die Preise in diesem Sektor vorerst stabil. 43: Experten betonen, dass vor allem junge Berufstätige von den aktuellen Entwicklungen profitieren. 44: In mehreren Bundesländern starten am kommenden Monat neue Modellprojekte. 45: Kritiker bemängeln jedoch, dass die Umsetzung auf dem Land noch zu langsam vorankommt.",
+      "transcript": "41: Nach einer kurzen Kaufzurückhaltung greifen Verbraucher in Deutschland wieder häufiger zu regionalen Bio-Lebensmitteln vom Wochenmarkt. 42: Besonders saisonales Gemüse und frisches Sauerteigbrot verzeichneten im letzten Halbjahr deutliche Zuwächse. 43: Mehrere Städte verlängern die Marktzeiten bis achtzehn Uhr, damit auch Berufstätige nach Feierabend einkaufen können. 44: Alle Händler auf Wochenmärkten sind ab sofort verpflichtet, ausschließlich Bargeld zu akzeptieren. 45: Eine Studie zeigt, dass unverpackter Einkauf auf Märkten den Haushaltsmüll spürbar reduziert.",
       "items": [
         {
           "id": 41,
-          "statement": "Aktuelle Daten zum Thema „Bio-Lebensmittel & Wochenmärkte“ zeigen deutliche Veränderungen.",
+          "statement": "Die Nachfrage nach regionalen Bio-Produkten auf Wochenmärkten steigt wieder.",
           "solution": true
         },
         {
           "id": 42,
-          "statement": "Die Preise sind zuletzt stark gestiegen.",
+          "statement": "Saisonales Gemüse verkaufte sich deutlich schlechter als im Vorjahr.",
           "solution": false
         },
         {
           "id": 43,
-          "statement": "Junge Berufstätige ziehen Nutzen aus den neuen Entwicklungen.",
+          "statement": "Längere Marktzeiten sollen Berufstätigen den Einkauf nach der Arbeit erleichtern.",
           "solution": true
         },
         {
           "id": 44,
-          "statement": "Neue Modellprojekte sind erst für das übernächste Jahr geplant.",
+          "statement": "Kartenzahlung wird auf deutschen Wochenmärkten gesetzlich verboten.",
           "solution": false
         },
         {
           "id": 45,
-          "statement": "In ländlichen Regionen schreitet die Umsetzung noch zu langsam voran.",
+          "statement": "Unverpacktes Einkaufen hilft Haushalten dabei, weniger Verpackungsmüll zu erzeugen.",
           "solution": true
         }
       ]
@@ -136,31 +136,31 @@
       "maxPoints": 25,
       "freePreview": false,
       "instruction": "Sie hören eine Nachrichtensendung. Entscheiden Sie beim Hören, ob die Aussagen 41–45 richtig (+) oder falsch (-) sind.",
-      "transcript": "41: Im Bereich Unwetter & Flugverkehr wurden heute neue Zahlen veröffentlicht, die auf einen deutlichen Wandel hinweisen. 42: Entgegen früherer Prognosen bleiben die Preise in diesem Sektor vorerst stabil. 43: Experten betonen, dass vor allem junge Berufstätige von den aktuellen Entwicklungen profitieren. 44: In mehreren Bundesländern starten am kommenden Monat neue Modellprojekte. 45: Kritiker bemängeln jedoch, dass die Umsetzung auf dem Land noch zu langsam vorankommt.",
+      "transcript": "41: Heftige Sommergewitter mit Starkregen haben am Abend den Betrieb am Flughafen Frankfurt für knapp neunzig Minuten unterbrochen. 42: Rund vierzig Flüge mussten auf benachbarte Flughäfen umgeleitet werden; inzwischen laufen Starts und Landungen wieder regulär. 43: Betroffene Passagiere können ihre Tickets kostenlos auf Fernzüge der Bahn umbuchen lassen. 44: Der Deutsche Wetterdienst kündigt für morgen sonniges und ruhiges Wetter ohne weitere Gewitterwarnungen an. 45: Airlines raten Reisenden, den aktuellen Flugstatus vor der Fahrt zum Terminal online zu prüfen.",
       "items": [
         {
           "id": 41,
-          "statement": "Aktuelle Daten zum Thema „Unwetter & Flugverkehr“ zeigen deutliche Veränderungen.",
+          "statement": "Der Flughafen Frankfurt musste wegen eines Unwetters vorübergehend pausieren.",
           "solution": true
         },
         {
           "id": 42,
-          "statement": "Die Preise sind zuletzt stark gestiegen.",
+          "statement": "Der Flugbetrieb bleibt voraussichtlich noch die ganze Woche eingestellt.",
           "solution": false
         },
         {
           "id": 43,
-          "statement": "Junge Berufstätige ziehen Nutzen aus den neuen Entwicklungen.",
+          "statement": "Fluggäste erhalten die Möglichkeit, kostenfrei auf die Bahn umzusteigen.",
           "solution": true
         },
         {
           "id": 44,
-          "statement": "Neue Modellprojekte sind erst für das übernächste Jahr geplant.",
+          "statement": "Auch für den morgigen Tag warnt der Wetterdienst vor schweren Stürmen.",
           "solution": false
         },
         {
           "id": 45,
-          "statement": "In ländlichen Regionen schreitet die Umsetzung noch zu langsam voran.",
+          "statement": "Vor der Abreise zum Flughafen sollten Passagiere ihre Flugzeiten im Internet prüfen.",
           "solution": true
         }
       ]
@@ -173,31 +173,31 @@
       "maxPoints": 25,
       "freePreview": false,
       "instruction": "Sie hören eine Nachrichtensendung. Entscheiden Sie beim Hören, ob die Aussagen 41–45 richtig (+) oder falsch (-) sind.",
-      "transcript": "41: Im Bereich Gesundheitsvorsorge wurden heute neue Zahlen veröffentlicht, die auf einen deutlichen Wandel hinweisen. 42: Entgegen früherer Prognosen bleiben die Preise in diesem Sektor vorerst stabil. 43: Experten betonen, dass vor allem junge Berufstätige von den aktuellen Entwicklungen profitieren. 44: In mehreren Bundesländern starten am kommenden Monat neue Modellprojekte. 45: Kritiker bemängeln jedoch, dass die Umsetzung auf dem Land noch zu langsam vorankommt.",
+      "transcript": "41: Gesetzliche Krankenkassen melden, dass immer mehr Versicherte kostenlose Vorsorgekurse für Rückengesundheit und Stressabbau nutzen. 42: Digitale Gesundheitskurse per Video werden künftig genauso bezuschusst wie klassische Angebote vor Ort. 43: Kinderärzte warnen hingegen, dass die Teilnahme an Jugend-Vorsorgeuntersuchungen zwischen zwölf und vierzehn Jahren leicht zurückgegangen ist. 44: Ab Juli können Patienten Rezepte für Standardmedikamente nur noch persönlich in Papierform abholen. 45: Hausarztpraxen testen verstärkt Videosprechstunden für einfache Beratungen bei leichten Erkältungen.",
       "items": [
         {
           "id": 41,
-          "statement": "Aktuelle Daten zum Thema „Gesundheitsvorsorge“ zeigen deutliche Veränderungen.",
+          "statement": "Präventionskurse gegen Stress und Rückenprobleme werden stärker nachgefragt.",
           "solution": true
         },
         {
           "id": 42,
-          "statement": "Die Preise sind zuletzt stark gestiegen.",
+          "statement": "Online-Gesundheitskurse erhalten keinerlei finanziellen Zuschuss der Kassen.",
           "solution": false
         },
         {
           "id": 43,
-          "statement": "Junge Berufstätige ziehen Nutzen aus den neuen Entwicklungen.",
+          "statement": "Bei Jugendlichen gehen die Teilnahmezahlen an Vorsorge-Checks etwas zurück.",
           "solution": true
         },
         {
           "id": 44,
-          "statement": "Neue Modellprojekte sind erst für das übernächste Jahr geplant.",
+          "statement": "Das elektronische Rezept wird im Juli wieder abgeschafft.",
           "solution": false
         },
         {
           "id": 45,
-          "statement": "In ländlichen Regionen schreitet die Umsetzung noch zu langsam voran.",
+          "statement": "Einige Hausärzte bieten für leichtere Beschwerden inzwischen Videosprechstunden an.",
           "solution": true
         }
       ]
@@ -210,31 +210,31 @@
       "maxPoints": 25,
       "freePreview": false,
       "instruction": "Sie hören eine Nachrichtensendung. Entscheiden Sie beim Hören, ob die Aussagen 41–45 richtig (+) oder falsch (-) sind.",
-      "transcript": "41: Im Bereich Digitalisierung in Schulen wurden heute neue Zahlen veröffentlicht, die auf einen deutlichen Wandel hinweisen. 42: Entgegen früherer Prognosen bleiben die Preise in diesem Sektor vorerst stabil. 43: Experten betonen, dass vor allem junge Berufstätige von den aktuellen Entwicklungen profitieren. 44: In mehreren Bundesländern starten am kommenden Monat neue Modellprojekte. 45: Kritiker bemängeln jedoch, dass die Umsetzung auf dem Land noch zu langsam vorankommt.",
+      "transcript": "41: Mehr als achtzig Prozent aller weiterführenden Schulen in Deutschland verfügen inzwischen über schnelles Glasfaserinternet und WLAN in den Klassenräumen. 42: Bildungsforscher fordern nun, deutlich mehr Geld in regelmäßige Fortbildungen für Lehrkräfte statt nur in neue Geräte zu investieren. 43: In einem Pilotprojekt in Nordrhein-Westfalen lernen Zehntklässler, KI-generierte Texte kritisch auf Fehler zu prüfen. 44: Gedruckte Schulbücher sollen bereits zum kommenden Schuljahr landesweit komplett verboten werden. 45: Elternverbände begrüßen digitale Elternbriefe, wünschen sich aber weiterhin persönliche Sprechtage.",
       "items": [
         {
           "id": 41,
-          "statement": "Aktuelle Daten zum Thema „Digitalisierung in Schulen“ zeigen deutliche Veränderungen.",
+          "statement": "Die große Mehrheit der weiterführenden Schulen hat heute schnelles Internet.",
           "solution": true
         },
         {
           "id": 42,
-          "statement": "Die Preise sind zuletzt stark gestiegen.",
+          "statement": "Forscher halten zusätzliche Lehrerfortbildungen für überflüssig.",
           "solution": false
         },
         {
           "id": 43,
-          "statement": "Junge Berufstätige ziehen Nutzen aus den neuen Entwicklungen.",
+          "statement": "Schüler üben in einem Modellprojekt den kritischen Umgang mit KI-Texten.",
           "solution": true
         },
         {
           "id": 44,
-          "statement": "Neue Modellprojekte sind erst für das übernächste Jahr geplant.",
+          "statement": "Ab dem neuen Schuljahr gibt es überhaupt keine gedruckten Bücher mehr.",
           "solution": false
         },
         {
           "id": 45,
-          "statement": "In ländlichen Regionen schreitet die Umsetzung noch zu langsam voran.",
+          "statement": "Eltern möchten trotz digitaler Mitteilungen persönliche Gespräche mit Lehrern behalten.",
           "solution": true
         }
       ]
@@ -247,31 +247,31 @@
       "maxPoints": 25,
       "freePreview": false,
       "instruction": "Sie hören eine Nachrichtensendung. Entscheiden Sie beim Hören, ob die Aussagen 41–45 richtig (+) oder falsch (-) sind.",
-      "transcript": "41: Im Bereich Wohnungsmarkt in Großstädten wurden heute neue Zahlen veröffentlicht, die auf einen deutlichen Wandel hinweisen. 42: Entgegen früherer Prognosen bleiben die Preise in diesem Sektor vorerst stabil. 43: Experten betonen, dass vor allem junge Berufstätige von den aktuellen Entwicklungen profitieren. 44: In mehreren Bundesländern starten am kommenden Monat neue Modellprojekte. 45: Kritiker bemängeln jedoch, dass die Umsetzung auf dem Land noch zu langsam vorankommt.",
+      "transcript": "41: In deutschen Universitätsstädten steigen die Mieten für kleine Ein-Zimmer-Apartments vor dem Wintersemester erneut deutlich an. 42: Gemeinnützige Wohnungsbaugenossenschaften kündigen an, bis 2028 zwanzigtausend neue bezahlbare Wohnungen zu errichten. 43: Immer mehr Städte wandeln leer stehende Büroetagen im Zentrum in Studentenwohnheime und Familienwohnungen um. 44: Das Wohngeld steht ab diesem Jahr ausschließlich Eigentümern großer Villen zu. 45: Mietervereine bieten Erstsemestern kostenlose Sprechstunden zur Prüfung befristeter Mietverträge an.",
       "items": [
         {
           "id": 41,
-          "statement": "Aktuelle Daten zum Thema „Wohnungsmarkt in Großstädten“ zeigen deutliche Veränderungen.",
+          "statement": "Kleine Studentenwohnungen werden vor Semesterbeginn spürbar teurer.",
           "solution": true
         },
         {
           "id": 42,
-          "statement": "Die Preise sind zuletzt stark gestiegen.",
+          "statement": "Genossenschaften stoppen den Bau neuer bezahlbarer Wohnungen vollständig.",
           "solution": false
         },
         {
           "id": 43,
-          "statement": "Junge Berufstätige ziehen Nutzen aus den neuen Entwicklungen.",
+          "statement": "Ungenutzte Büroräume werden vermehrt zu neuem Wohnraum umgebaut.",
           "solution": true
         },
         {
           "id": 44,
-          "statement": "Neue Modellprojekte sind erst für das übernächste Jahr geplant.",
+          "statement": "Studierende und Mieter können keinen Anspruch auf Wohngeld mehr prüfen.",
           "solution": false
         },
         {
           "id": 45,
-          "statement": "In ländlichen Regionen schreitet die Umsetzung noch zu langsam voran.",
+          "statement": "Erstsemester erhalten bei Mietervereinen kostenfreie Hilfe beim Prüfen von Verträgen.",
           "solution": true
         }
       ]
@@ -284,31 +284,31 @@
       "maxPoints": 25,
       "freePreview": false,
       "instruction": "Sie hören eine Nachrichtensendung. Entscheiden Sie beim Hören, ob die Aussagen 41–45 richtig (+) oder falsch (-) sind.",
-      "transcript": "41: Im Bereich Kulturfestival & Musik wurden heute neue Zahlen veröffentlicht, die auf einen deutlichen Wandel hinweisen. 42: Entgegen früherer Prognosen bleiben die Preise in diesem Sektor vorerst stabil. 43: Experten betonen, dass vor allem junge Berufstätige von den aktuellen Entwicklungen profitieren. 44: In mehreren Bundesländern starten am kommenden Monat neue Modellprojekte. 45: Kritiker bemängeln jedoch, dass die Umsetzung auf dem Land noch zu langsam vorankommt.",
+      "transcript": "41: Das internationale Straßenmusikfestival in Ludwigsburg hat am Wochenende mit über fünfzigtausend Besuchern einen neuen Rekord aufgestellt. 42: Gruppen aus vierzehn Ländern spielten ohne große Bühnen direkt auf historischen Plätzen der Altstadt. 43: Statt fester Eintrittspreise sammelten die Künstler traditionell freiwillige Spenden in Hüten. 44: Wegen heftiger Anwohnerproteste wurde die Veranstaltung nach dem ersten Abend abgebrochen. 45: Im kommenden Jahr soll erstmals eine eigene Bühne für junge Nachwuchsbands aus Schulen eingerichtet werden.",
       "items": [
         {
           "id": 41,
-          "statement": "Aktuelle Daten zum Thema „Kulturfestival & Musik“ zeigen deutliche Veränderungen.",
+          "statement": "Das Festival zog in diesem Jahr so viele Gäste an wie noch nie.",
           "solution": true
         },
         {
           "id": 42,
-          "statement": "Die Preise sind zuletzt stark gestiegen.",
+          "statement": "Nur Musikgruppen aus Baden-Württemberg durften teilnehmen.",
           "solution": false
         },
         {
           "id": 43,
-          "statement": "Junge Berufstätige ziehen Nutzen aus den neuen Entwicklungen.",
+          "statement": "Besucher unterstützten die Musiker über freiwillige Hutspenden.",
           "solution": true
         },
         {
           "id": 44,
-          "statement": "Neue Modellprojekte sind erst für das übernächste Jahr geplant.",
+          "statement": "Das Festival musste vorzeitig wegen Beschwerden abgesagt werden.",
           "solution": false
         },
         {
           "id": 45,
-          "statement": "In ländlichen Regionen schreitet die Umsetzung noch zu langsam voran.",
+          "statement": "Für das nächste Jahr ist eine besondere Bühne für Schülerbands geplant.",
           "solution": true
         }
       ]
@@ -321,31 +321,31 @@
       "maxPoints": 25,
       "freePreview": false,
       "instruction": "Sie hören eine Nachrichtensendung. Entscheiden Sie beim Hören, ob die Aussagen 41–45 richtig (+) oder falsch (-) sind.",
-      "transcript": "41: Im Bereich Energiewende & Solar wurden heute neue Zahlen veröffentlicht, die auf einen deutlichen Wandel hinweisen. 42: Entgegen früherer Prognosen bleiben die Preise in diesem Sektor vorerst stabil. 43: Experten betonen, dass vor allem junge Berufstätige von den aktuellen Entwicklungen profitieren. 44: In mehreren Bundesländern starten am kommenden Monat neue Modellprojekte. 45: Kritiker bemängeln jedoch, dass die Umsetzung auf dem Land noch zu langsam vorankommt.",
+      "transcript": "41: Erstmals erzeugten Wind- und Solaranlagen in Deutschland im ersten Halbjahr mehr als sechzig Prozent des gesamten Strombedarfs. 42: Besonders private Hausdächer und kleine Balkonmodule trugen überraschend stark zu diesem Zuwachs bei. 43: Um sonnige Mittagsstunden besser zu nutzen, investieren Stadtwerke verstärkt in große Batteriespeicher. 44: Die Bundesregierung hat beschlossen, alle bestehenden Solaranlagen ab Herbst abzuschalten. 45: Handwerkskammern berichten von leicht verkürzten Wartezeiten bei der Installation neuer Photovoltaikanlagen.",
       "items": [
         {
           "id": 41,
-          "statement": "Aktuelle Daten zum Thema „Energiewende & Solar“ zeigen deutliche Veränderungen.",
+          "statement": "Erneuerbare Energien deckten im ersten Halbjahr über die Hälfte des Stromverbrauchs.",
           "solution": true
         },
         {
           "id": 42,
-          "statement": "Die Preise sind zuletzt stark gestiegen.",
+          "statement": "Private Solaranlagen spielten bei dem Anstieg kaum eine Rolle.",
           "solution": false
         },
         {
           "id": 43,
-          "statement": "Junge Berufstätige ziehen Nutzen aus den neuen Entwicklungen.",
+          "statement": "Große Batteriespeicher sollen überschüssigen Sonnenstrom besser auffangen.",
           "solution": true
         },
         {
           "id": 44,
-          "statement": "Neue Modellprojekte sind erst für das übernächste Jahr geplant.",
+          "statement": "Bestehende Solardächer dürfen ab dem Herbst keinen Strom mehr erzeugen.",
           "solution": false
         },
         {
           "id": 45,
-          "statement": "In ländlichen Regionen schreitet die Umsetzung noch zu langsam voran.",
+          "statement": "Kunden müssen heute etwas weniger lange auf die Montage einer Solaranlage warten.",
           "solution": true
         }
       ]
@@ -358,31 +358,31 @@
       "maxPoints": 25,
       "freePreview": false,
       "instruction": "Sie hören eine Nachrichtensendung. Entscheiden Sie beim Hören, ob die Aussagen 41–45 richtig (+) oder falsch (-) sind.",
-      "transcript": "41: Im Bereich Arbeitsmarkt & Fachkräfte wurden heute neue Zahlen veröffentlicht, die auf einen deutlichen Wandel hinweisen. 42: Entgegen früherer Prognosen bleiben die Preise in diesem Sektor vorerst stabil. 43: Experten betonen, dass vor allem junge Berufstätige von den aktuellen Entwicklungen profitieren. 44: In mehreren Bundesländern starten am kommenden Monat neue Modellprojekte. 45: Kritiker bemängeln jedoch, dass die Umsetzung auf dem Land noch zu langsam vorankommt.",
+      "transcript": "41: Laut aktueller Analyse der Arbeitsagentur fehlen in Deutschland besonders in der Pflege, im Handwerk und in der Kinderbetreuung zehntausende Fachkräfte. 42: Immer mehr Betriebe bieten Quereinsteigern bezahlte Einarbeitungsprogramme und Sprachkurse am Arbeitsplatz an. 43: Das neue Anerkennungsportal soll Verfahren für ausländische Berufsabschlüsse künftig deutlich verkürzen. 44: Im kommenden Jahr sollen sämtliche dualen Ausbildungsplätze um die Hälfte reduziert werden. 45: Personalexperten betonen, dass flexible Arbeitszeiten die Bindung älterer Mitarbeiter deutlich erhöhen.",
       "items": [
         {
           "id": 41,
-          "statement": "Aktuelle Daten zum Thema „Arbeitsmarkt & Fachkräfte“ zeigen deutliche Veränderungen.",
+          "statement": "Pflege, Handwerk und Kitas suchen besonders dringend qualifiziertes Personal.",
           "solution": true
         },
         {
           "id": 42,
-          "statement": "Die Preise sind zuletzt stark gestiegen.",
+          "statement": "Quereinsteiger haben auf dem aktuellen Arbeitsmarkt keinerlei Chancen.",
           "solution": false
         },
         {
           "id": 43,
-          "statement": "Junge Berufstätige ziehen Nutzen aus den neuen Entwicklungen.",
+          "statement": "Ein neues Portal soll die Anerkennung ausländischer Abschlüsse beschleunigen.",
           "solution": true
         },
         {
           "id": 44,
-          "statement": "Neue Modellprojekte sind erst für das übernächste Jahr geplant.",
+          "statement": "Betriebe wollen künftig nur noch halb so viele Auszubildende einstellen.",
           "solution": false
         },
         {
           "id": 45,
-          "statement": "In ländlichen Regionen schreitet die Umsetzung noch zu langsam voran.",
+          "statement": "Flexible Arbeitszeitmodelle motivieren ältere Fachkräfte, länger im Beruf zu bleiben.",
           "solution": true
         }
       ]
@@ -395,31 +395,31 @@
       "maxPoints": 25,
       "freePreview": false,
       "instruction": "Sie hören eine Nachrichtensendung. Entscheiden Sie beim Hören, ob die Aussagen 41–45 richtig (+) oder falsch (-) sind.",
-      "transcript": "41: Im Bereich Tourismus in Österreich wurden heute neue Zahlen veröffentlicht, die auf einen deutlichen Wandel hinweisen. 42: Entgegen früherer Prognosen bleiben die Preise in diesem Sektor vorerst stabil. 43: Experten betonen, dass vor allem junge Berufstätige von den aktuellen Entwicklungen profitieren. 44: In mehreren Bundesländern starten am kommenden Monat neue Modellprojekte. 45: Kritiker bemängeln jedoch, dass die Umsetzung auf dem Land noch zu langsam vorankommt.",
+      "transcript": "41: Österreich verzeichnet in diesem Sommer besonders viele Wanderurlauber aus Deutschland, den Niederlanden und der Schweiz. 42: Immer mehr Alpendörfer verbinden ihr Hotelangebot mit kostenlosen regionalen Bus- und Bergbahnkarten. 43: Weil die Temperaturen im Tal steigen, weichen viele Familien im Juli und August bewusst auf höher gelegene Bergseen aus. 44: Sämtliche Berghütten der Alpenvereine schließen ab sofort zwischen Juni und September. 45: Tourismusverbände legen großen Wert auf ganzjährige Angebote, um Saisonspitzen abzumildern.",
       "items": [
         {
           "id": 41,
-          "statement": "Aktuelle Daten zum Thema „Tourismus in Österreich“ zeigen deutliche Veränderungen.",
+          "statement": "Sommerurlaub zum Wandern in Österreich ist bei Gästen aus Nachbarländern sehr beliebt.",
           "solution": true
         },
         {
           "id": 42,
-          "statement": "Die Preise sind zuletzt stark gestiegen.",
+          "statement": "Öffentliche Busse in den Urlaubsregionen müssen von Hotelgästen immer doppelt bezahlt werden.",
           "solution": false
         },
         {
           "id": 43,
-          "statement": "Junge Berufstätige ziehen Nutzen aus den neuen Entwicklungen.",
+          "statement": "Wegen sommerlicher Hitze suchen viele Familien Kühlung an höher gelegenen Seen.",
           "solution": true
         },
         {
           "id": 44,
-          "statement": "Neue Modellprojekte sind erst für das übernächste Jahr geplant.",
+          "statement": "Berghütten bleiben im gesamten Sommer geschlossen.",
           "solution": false
         },
         {
           "id": 45,
-          "statement": "In ländlichen Regionen schreitet die Umsetzung noch zu langsam voran.",
+          "statement": "Die Regionen bemühen sich um attraktive Angebote über das ganze Jahr hinweg.",
           "solution": true
         }
       ]
@@ -432,31 +432,31 @@
       "maxPoints": 25,
       "freePreview": false,
       "instruction": "Sie hören eine Nachrichtensendung. Entscheiden Sie beim Hören, ob die Aussagen 41–45 richtig (+) oder falsch (-) sind.",
-      "transcript": "41: Im Bereich Forschung & Medizin wurden heute neue Zahlen veröffentlicht, die auf einen deutlichen Wandel hinweisen. 42: Entgegen früherer Prognosen bleiben die Preise in diesem Sektor vorerst stabil. 43: Experten betonen, dass vor allem junge Berufstätige von den aktuellen Entwicklungen profitieren. 44: In mehreren Bundesländern starten am kommenden Monat neue Modellprojekte. 45: Kritiker bemängeln jedoch, dass die Umsetzung auf dem Land noch zu langsam vorankommt.",
+      "transcript": "41: Forschende in Tübingen haben ein neues Schnellverfahren entwickelt, mit dem seltene Allergien bereits aus einem einzigen Blutstropfen erkannt werden können. 42: Bis zur regulären Zulassung in Hausarztpraxen sind jedoch noch klinische Tests über mindestens zwei Jahre erforderlich. 43: Ein weiteres Team aus München präsentierte eine leichte Armprothese aus dem 3D-Drucker, die deutlich günstiger ist als herkömmliche Modelle. 44: Die Studie ergab, dass Schlaf und Bewegung keinen messbaren Einfluss auf das Immunsystem haben. 45: Das Forschungsministerium stellt zusätzliche Fördermittel für junge Nachwuchsgruppen in der Medizintechnik bereit.",
       "items": [
         {
           "id": 41,
-          "statement": "Aktuelle Daten zum Thema „Forschung & Medizin“ zeigen deutliche Veränderungen.",
+          "statement": "Ein neuer Test in Tübingen soll Allergien mithilfe minimaler Blutmengen feststellen.",
           "solution": true
         },
         {
           "id": 42,
-          "statement": "Die Preise sind zuletzt stark gestiegen.",
+          "statement": "Das Verfahren ist bereits seit gestern in jeder Apotheke erhältlich.",
           "solution": false
         },
         {
           "id": 43,
-          "statement": "Junge Berufstätige ziehen Nutzen aus den neuen Entwicklungen.",
+          "statement": "3D-Druck ermöglicht kostengünstigere und leichtere Armprothesen.",
           "solution": true
         },
         {
           "id": 44,
-          "statement": "Neue Modellprojekte sind erst für das übernächste Jahr geplant.",
+          "statement": "Laut Studie spielen Bewegung und Schlaf für die Abwehrkräfte keine Rolle.",
           "solution": false
         },
         {
           "id": 45,
-          "statement": "In ländlichen Regionen schreitet die Umsetzung noch zu langsam voran.",
+          "statement": "Nachwuchsforschende in der Medizintechnik erhalten zusätzliche staatliche Förderung.",
           "solution": true
         }
       ]
@@ -471,32 +471,57 @@
       "maxPoints": 25,
       "freePreview": true,
       "instruction": "Sie hören ein Rundfunk-Interview. Entscheiden Sie beim Hören, ob die Aussagen 46–55 richtig (+) oder falsch (-) sind.",
-      "transcript": "Moderatorin: Heute sprechen wir über das Thema „Ausbildung in Deutschland“. Was hat sich in den letzten Jahren am stärksten verändert? – Experte: Vor allem die Flexibilität und die digitalen Möglichkeiten haben enorm zugenommen. Viele Menschen schätzen es, dass sie heute mehr Auswahl und bessere Informationsmöglichkeiten haben als noch vor zehn Jahren. Gleichzeitig braucht man aber auch klare Strukturen, damit der Alltag nicht zu stressig wird.",
+      "transcript": "Moderatorin: Guten Tag, Herr Youssef Alami! Sie koordinieren Ausbildungsprogramme bei einer großen Handwerkskammer in Nordrhein-Westfalen. Warum entscheiden sich wieder mehr Jugendliche für eine duale Ausbildung? – Youssef Alami: Viele junge Menschen merken, dass man im Betrieb vom ersten Tag an ein eigenes Gehalt verdient, echte Projekte anpackt und nach drei Jahren hervorragende Aufstiegschancen hat. – Moderatorin: Wie sieht es für Bewerber aus dem Ausland aus? – Youssef Alami: Sehr gut! Mit einem soliden B1- oder B2-Zertifikat stehen Türen in der Pflege, Elektronik, Hotellerie und im Maschinenbau weit offen. Wichtig ist, dass Betriebe anfangs bei der Wohnungssuche und beim Fachwortschatz unterstützen. – Moderatorin: Gibt es auch Hürden in der Berufsschule? – Youssef Alami: Anfangs fällt manchen Azubis das schnelle Tempo in Fächern wie Wirtschaftskunde schwer, doch kostenlose ausbildungsbegleitende Hilfen schließen diese Lücken rasch.",
       "items": [
         {
           "id": 46,
-          "statement": "Beim Thema „Ausbildung in Deutschland“ spielen digitale Möglichkeiten heute eine große Rolle.",
+          "statement": "Herr Alami arbeitet bei einer Handwerkskammer in Nordrhein-Westfalen.",
           "solution": true
         },
         {
           "id": 47,
-          "statement": "Früher gab es deutlich mehr Auswahlmöglichkeiten als heute.",
+          "statement": "Auszubildende erhalten während einer dualen Ausbildung erst im letzten Jahr Gehalt.",
           "solution": false
         },
         {
           "id": 48,
-          "statement": "Klare Strukturen helfen dabei, Stress im Alltag zu vermeiden.",
+          "statement": "Praxisbezug und gute Karrierechancen machen die Ausbildung wieder attraktiver.",
           "solution": true
         },
         {
           "id": 49,
-          "statement": "Der Experte rät von jeglichen Veränderungen ab.",
-          "solution": false
+          "statement": "Internationale Bewerber haben mit B1- oder B2-Kenntnissen in vielen Branchen gute Chancen.",
+          "solution": true
         },
         {
           "id": 50,
-          "statement": "Informationsmöglichkeiten sind heute leichter zugänglich als vor zehn Jahren.",
+          "statement": "Ausbildungsbetriebe lehnen jede Hilfe bei der Wohnungssuche grundsätzlich ab.",
+          "solution": false
+        },
+        {
+          "id": 51,
+          "statement": "In der Berufsschule kann besonders das Fach Wirtschaftskunde anfangs fordernd sein.",
           "solution": true
+        },
+        {
+          "id": 52,
+          "statement": "Kostenlose Förderangebote helfen Auszubildenden bei sprachlichen oder fachlichen Lücken.",
+          "solution": true
+        },
+        {
+          "id": 53,
+          "statement": "Nur Bewerber mit abgeschlossenem Universitätsstudium dürfen eine Lehre beginnen.",
+          "solution": false
+        },
+        {
+          "id": 54,
+          "statement": "Die duale Ausbildung dauert in den meisten Berufen rund drei Jahre.",
+          "solution": true
+        },
+        {
+          "id": 55,
+          "statement": "Herr Alami rät ausländischen Jugendlichen von einer Ausbildung in Deutschland ab.",
+          "solution": false
         }
       ]
     },
@@ -508,31 +533,56 @@
       "maxPoints": 25,
       "freePreview": true,
       "instruction": "Sie hören ein Rundfunk-Interview. Entscheiden Sie beim Hören, ob die Aussagen 46–55 richtig (+) oder falsch (-) sind.",
-      "transcript": "Moderatorin: Heute sprechen wir über das Thema „Homeoffice & Arbeitswelt“. Was hat sich in den letzten Jahren am stärksten verändert? – Experte: Vor allem die Flexibilität und die digitalen Möglichkeiten haben enorm zugenommen. Viele Menschen schätzen es, dass sie heute mehr Auswahl und bessere Informationsmöglichkeiten haben als noch vor zehn Jahren. Gleichzeitig braucht man aber auch klare Strukturen, damit der Alltag nicht zu stressig wird.",
+      "transcript": "Moderator: Willkommen im Studio, Frau Dr. Katrin Lorenz! Sie erforschen moderne Arbeitsformen an der Universität Köln. Ist das klassische Büro inzwischen ein Auslaufmodell? – Katrin Lorenz: Keineswegs! Unsere Befragungen zeigen, dass sich über siebzig Prozent der Beschäftigten ein hybrides Modell wünschen: zwei bis drei Tage konzentriert im Homeoffice und den Rest der Woche im Büro für kreativen Austausch. – Moderator: Welche Fehler machen Teams beim mobilen Arbeiten am häufigsten? – Katrin Lorenz: Oft fehlen klare Absprachen über Kernzeiten und Pausen. Manche Mitarbeitende fühlen sich verpflichtet, noch um 21 Uhr auf E-Mails zu antworten, was langfristig zu Erschöpfung führt. – Moderator: Profitieren auch kleinere Unternehmen von flexibler Arbeit? – Katrin Lorenz: Ja, sie finden plötzlich Fachkräfte aus weiter entfernten Regionen, die früher wegen des langen Arbeitswegs abgesagt hätten.",
       "items": [
         {
           "id": 46,
-          "statement": "Beim Thema „Homeoffice & Arbeitswelt“ spielen digitale Möglichkeiten heute eine große Rolle.",
-          "solution": true
-        },
-        {
-          "id": 47,
-          "statement": "Früher gab es deutlich mehr Auswahlmöglichkeiten als heute.",
+          "statement": "Frau Dr. Lorenz glaubt, dass Büros schon bald komplett verschwinden werden.",
           "solution": false
         },
         {
+          "id": 47,
+          "statement": "Die Mehrheit der Befragten bevorzugt eine Mischung aus Büro und Homeoffice.",
+          "solution": true
+        },
+        {
           "id": 48,
-          "statement": "Klare Strukturen helfen dabei, Stress im Alltag zu vermeiden.",
+          "statement": "Für kreativen Austausch im Team bleibt die persönliche Begegnung im Büro wertvoll.",
           "solution": true
         },
         {
           "id": 49,
-          "statement": "Der Experte rät von jeglichen Veränderungen ab.",
-          "solution": false
+          "statement": "Unklare Regeln zur Erreichbarkeit gehören zu den häufigsten Problemen beim mobilen Arbeiten.",
+          "solution": true
         },
         {
           "id": 50,
-          "statement": "Informationsmöglichkeiten sind heute leichter zugänglich als vor zehn Jahren.",
+          "statement": "Spätabendliches Beantworten von Arbeitsmails fördert laut Studie die Erholung.",
+          "solution": false
+        },
+        {
+          "id": 51,
+          "statement": "Kleinere Firmen können durch Homeoffice Bewerber aus einem größeren Umkreis gewinnen.",
+          "solution": true
+        },
+        {
+          "id": 52,
+          "statement": "Frau Dr. Lorenz empfiehlt Unternehmen, Kernzeiten und Pausen transparent zu vereinbaren.",
+          "solution": true
+        },
+        {
+          "id": 53,
+          "statement": "Im Homeoffice entstehen nach der Studie niemals Konzentrationsvorteile.",
+          "solution": false
+        },
+        {
+          "id": 54,
+          "statement": "Früher lehnten manche Fachkräfte Stellen wegen zu langer Pendelzeiten ab.",
+          "solution": true
+        },
+        {
+          "id": 55,
+          "statement": "Die Untersuchung wurde an der Universität Köln durchgeführt.",
           "solution": true
         }
       ]
@@ -545,31 +595,56 @@
       "maxPoints": 25,
       "freePreview": false,
       "instruction": "Sie hören ein Rundfunk-Interview. Entscheiden Sie beim Hören, ob die Aussagen 46–55 richtig (+) oder falsch (-) sind.",
-      "transcript": "Moderatorin: Heute sprechen wir über das Thema „Nachhaltiger Tourismus“. Was hat sich in den letzten Jahren am stärksten verändert? – Experte: Vor allem die Flexibilität und die digitalen Möglichkeiten haben enorm zugenommen. Viele Menschen schätzen es, dass sie heute mehr Auswahl und bessere Informationsmöglichkeiten haben als noch vor zehn Jahren. Gleichzeitig braucht man aber auch klare Strukturen, damit der Alltag nicht zu stressig wird.",
+      "transcript": "Moderatorin: Zu Gast ist heute Reisejournalist Lukas Brenner. Herr Brenner, bedeutet nachhaltiges Reisen automatisch Verzicht? – Lukas Brenner: Überhaupt nicht! Im Gegenteil: Wer langsamer reist, länger an einem Ort bleibt und regionale Gasthöfe besucht, erlebt ein Land viel intensiver als bei einer hektischen Drei-Städte-Tour im Flugzeug. – Moderatorin: Woran erkennen Urlauber wirklich nachhaltige Hotels? – Lukas Brenner: Man sollte auf unabhängige Umweltzeichen achten statt auf vage grüne Werbesprüche. Seriöse Häuser sparen Energie, kaufen Lebensmittel im Umkreis ein und zahlen ihren Angestellten faire Löhne. – Moderatorin: Und wie sieht es mit den Kosten aus? – Lukas Brenner: Wer außerhalb der Hauptsaison mit der Bahn reist und kleine Pensionen wählt, zahlt oft sogar weniger als für klassische Pauschalreisen.",
       "items": [
         {
           "id": 46,
-          "statement": "Beim Thema „Nachhaltiger Tourismus“ spielen digitale Möglichkeiten heute eine große Rolle.",
-          "solution": true
-        },
-        {
-          "id": 47,
-          "statement": "Früher gab es deutlich mehr Auswahlmöglichkeiten als heute.",
+          "statement": "Lukas Brenner hält nachhaltigen Urlaub für eine freudlose Pflicht voller Verzicht.",
           "solution": false
         },
         {
+          "id": 47,
+          "statement": "Längere Aufenthalte an einem einzigen Ort ermöglichen intensivere Reiseerlebnisse.",
+          "solution": true
+        },
+        {
           "id": 48,
-          "statement": "Klare Strukturen helfen dabei, Stress im Alltag zu vermeiden.",
+          "statement": "Unabhängige Umweltzertifikate helfen dabei, seriöse Öko-Hotels zu erkennen.",
           "solution": true
         },
         {
           "id": 49,
-          "statement": "Der Experte rät von jeglichen Veränderungen ab.",
-          "solution": false
+          "statement": "Nachhaltige Hotels achten laut Brenner auch auf faire Bezahlung ihres Personals.",
+          "solution": true
         },
         {
           "id": 50,
-          "statement": "Informationsmöglichkeiten sind heute leichter zugänglich als vor zehn Jahren.",
+          "statement": "Vage Werbeslogans reichen als Beweis für echten Klimaschutz völlig aus.",
+          "solution": false
+        },
+        {
+          "id": 51,
+          "statement": "Reisen in der Nebensaison mit der Bahn kann erstaunlich günstig sein.",
+          "solution": true
+        },
+        {
+          "id": 52,
+          "statement": "Regionale Lebensmittel in der Hotelküche sind ein Merkmal nachhaltiger Gastgeber.",
+          "solution": true
+        },
+        {
+          "id": 53,
+          "statement": "Brenner empfiehlt für ein Wochenende mindestens drei verschiedene Kurzstreckenflüge.",
+          "solution": false
+        },
+        {
+          "id": 54,
+          "statement": "Kleine Pensionen bieten oft eine gute Alternative zu großen Hotelketten.",
+          "solution": true
+        },
+        {
+          "id": 55,
+          "statement": "Im Interview werden ökologische, soziale und preisliche Aspekte angesprochen.",
           "solution": true
         }
       ]
@@ -582,32 +657,57 @@
       "maxPoints": 25,
       "freePreview": false,
       "instruction": "Sie hören ein Rundfunk-Interview. Entscheiden Sie beim Hören, ob die Aussagen 46–55 richtig (+) oder falsch (-) sind.",
-      "transcript": "Moderatorin: Heute sprechen wir über das Thema „Ehrenamt & Nachbarschaft“. Was hat sich in den letzten Jahren am stärksten verändert? – Experte: Vor allem die Flexibilität und die digitalen Möglichkeiten haben enorm zugenommen. Viele Menschen schätzen es, dass sie heute mehr Auswahl und bessere Informationsmöglichkeiten haben als noch vor zehn Jahren. Gleichzeitig braucht man aber auch klare Strukturen, damit der Alltag nicht zu stressig wird.",
+      "transcript": "Moderator: Frau Fatima Haddad, Sie leiten ein großes Nachbarschaftszentrum in Bremen. Wie viele Menschen engagieren sich bei Ihnen ehrenamtlich? – Fatima Haddad: Rund einhundertzwanzig Freiwillige zwischen siebzehn und achtzig Jahren! Sie bieten Hausaufgabenhilfe, ein Reparatur-Café, gemeinsame Kochabende und Begleitung für ältere Nachbarn an. – Moderator: Viele denken, für ein Ehrenamt bräuchte man jede Woche zehn Stunden Zeit. – Fatima Haddad: Das schreckt tatsächlich manche ab. Deshalb setzen wir auf flexible Mikro-Projekte: Wer nur einmal im Monat zwei Stunden helfen kann, ist genauso herzlich willkommen. – Moderator: Was bekommen die Freiwilligen zurück? – Fatima Haddad: Enorme Dankbarkeit, echte Freundschaften im Viertel und für junge Leute oft wertvolle Praxiserfahrung, die auch bei Bewerbungen geschätzt wird.",
       "items": [
         {
           "id": 46,
-          "statement": "Beim Thema „Ehrenamt & Nachbarschaft“ spielen digitale Möglichkeiten heute eine große Rolle.",
-          "solution": true
+          "statement": "Im Nachbarschaftszentrum engagieren sich ausschließlich Rentner über siebzig.",
+          "solution": false
         },
         {
           "id": 47,
-          "statement": "Früher gab es deutlich mehr Auswahlmöglichkeiten als heute.",
-          "solution": false
+          "statement": "Das Zentrum organisiert unter anderem Hausaufgabenhilfe und ein Reparatur-Café.",
+          "solution": true
         },
         {
           "id": 48,
-          "statement": "Klare Strukturen helfen dabei, Stress im Alltag zu vermeiden.",
-          "solution": true
-        },
-        {
-          "id": 49,
-          "statement": "Der Experte rät von jeglichen Veränderungen ab.",
+          "statement": "Freiwillige müssen verpflichtend jede Woche mindestens zehn Stunden arbeiten.",
           "solution": false
         },
         {
-          "id": 50,
-          "statement": "Informationsmöglichkeiten sind heute leichter zugänglich als vor zehn Jahren.",
+          "id": 49,
+          "statement": "Flexible, kleinere Einsätze erleichtern Berufstätigen den Einstieg ins Ehrenamt.",
           "solution": true
+        },
+        {
+          "id": 50,
+          "statement": "Auch ein Einsatz einmal im Monat ist im Zentrum willkommen.",
+          "solution": true
+        },
+        {
+          "id": 51,
+          "statement": "Junge Engagierte können ihre Erfahrungen positiv in Bewerbungen einbringen.",
+          "solution": true
+        },
+        {
+          "id": 52,
+          "statement": "Das Nachbarschaftszentrum befindet sich in Bremen.",
+          "solution": true
+        },
+        {
+          "id": 53,
+          "statement": "Alle Angebote richten sich ausschließlich an wohlhabende Hausbesitzer.",
+          "solution": false
+        },
+        {
+          "id": 54,
+          "statement": "Das Ehrenamt fördert laut Frau Haddad neue Kontakte innerhalb des Stadtteils.",
+          "solution": true
+        },
+        {
+          "id": 55,
+          "statement": "Für die Mitarbeit im Zentrum müssen Freiwillige eine hohe Gebühr entrichten.",
+          "solution": false
         }
       ]
     },
@@ -619,31 +719,56 @@
       "maxPoints": 25,
       "freePreview": false,
       "instruction": "Sie hören ein Rundfunk-Interview. Entscheiden Sie beim Hören, ob die Aussagen 46–55 richtig (+) oder falsch (-) sind.",
-      "transcript": "Moderatorin: Heute sprechen wir über das Thema „Ernährung & Gesundheit“. Was hat sich in den letzten Jahren am stärksten verändert? – Experte: Vor allem die Flexibilität und die digitalen Möglichkeiten haben enorm zugenommen. Viele Menschen schätzen es, dass sie heute mehr Auswahl und bessere Informationsmöglichkeiten haben als noch vor zehn Jahren. Gleichzeitig braucht man aber auch klare Strukturen, damit der Alltag nicht zu stressig wird.",
+      "transcript": "Moderatorin: Bei uns ist Ernährungsberaterin Sabine Vogt. Frau Vogt, viele Berufstätige klagen mittags über das berühmte Suppenkoma. Woran liegt das? – Sabine Vogt: Wer in der Mittagspause eine riesige Portion Weißmehlpasta oder sehr fettiges Fast Food isst, lässt seinen Blutzucker erst steil ansteigen und dann rasch abfallen – genau das macht schläfrig. – Moderatorin: Was wäre eine bessere Alternative für die Kantine? – Sabine Vogt: Eine bunte Mischung aus Gemüse, Hülsenfrüchten oder magerem Fisch und Vollkornbeilagen hält den Energiepegel über Stunden stabil. – Moderatorin: Und wie wichtig ist das Trinken im Büro? – Sabine Vogt: Enorm wichtig! Schon leichter Flüssigkeitsmangel löst Kopfschmerzen und Konzentrationsschwächen aus. Eine gefüllte Karaffe Wasser direkt neben dem Monitor wirkt Wunder.",
       "items": [
         {
           "id": 46,
-          "statement": "Beim Thema „Ernährung & Gesundheit“ spielen digitale Möglichkeiten heute eine große Rolle.",
+          "statement": "Schwere, sehr fettige Mahlzeiten fördern am Nachmittag häufig Müdigkeit.",
           "solution": true
         },
         {
           "id": 47,
-          "statement": "Früher gab es deutlich mehr Auswahlmöglichkeiten als heute.",
-          "solution": false
-        },
-        {
-          "id": 48,
-          "statement": "Klare Strukturen helfen dabei, Stress im Alltag zu vermeiden.",
+          "statement": "Starke Schwankungen des Blutzuckerspiegels beeinflussen die Wachheit nach dem Essen.",
           "solution": true
         },
         {
-          "id": 49,
-          "statement": "Der Experte rät von jeglichen Veränderungen ab.",
+          "id": 48,
+          "statement": "Frau Vogt empfiehlt zum Mittagessen vor allem süße Kuchen und Limonade.",
           "solution": false
         },
         {
+          "id": 49,
+          "statement": "Gemüse, Hülsenfrüchte und Vollkorn liefern länger anhaltende Energie.",
+          "solution": true
+        },
+        {
           "id": 50,
-          "statement": "Informationsmöglichkeiten sind heute leichter zugänglich als vor zehn Jahren.",
+          "statement": "Zu wenig Trinken kann im Büro Kopfschmerzen verursachen.",
+          "solution": true
+        },
+        {
+          "id": 51,
+          "statement": "Eine sichtbare Wasserkaraffe auf dem Schreibtisch erinnert ans regelmäßige Trinken.",
+          "solution": true
+        },
+        {
+          "id": 52,
+          "statement": "Flüssigkeitsmangel hat laut Expertin keinen Einfluss auf die Konzentration.",
+          "solution": false
+        },
+        {
+          "id": 53,
+          "statement": "Das Gespräch richtet sich besonders an Menschen im Arbeitsalltag.",
+          "solution": true
+        },
+        {
+          "id": 54,
+          "statement": "Frau Vogt rät dazu, das Mittagessen komplett ausfallen zu lassen.",
+          "solution": false
+        },
+        {
+          "id": 55,
+          "statement": "Auch in einer normalen Kantine lässt sich eine leichtere Mahlzeit zusammenstellen.",
           "solution": true
         }
       ]
@@ -656,31 +781,56 @@
       "maxPoints": 25,
       "freePreview": false,
       "instruction": "Sie hören ein Rundfunk-Interview. Entscheiden Sie beim Hören, ob die Aussagen 46–55 richtig (+) oder falsch (-) sind.",
-      "transcript": "Moderatorin: Heute sprechen wir über das Thema „Stadtleben vs. Landleben“. Was hat sich in den letzten Jahren am stärksten verändert? – Experte: Vor allem die Flexibilität und die digitalen Möglichkeiten haben enorm zugenommen. Viele Menschen schätzen es, dass sie heute mehr Auswahl und bessere Informationsmöglichkeiten haben als noch vor zehn Jahren. Gleichzeitig braucht man aber auch klare Strukturen, damit der Alltag nicht zu stressig wird.",
+      "transcript": "Moderator: Herr Matthias Krüger, Sie sind vor drei Jahren mit Ihrer Familie von München in ein kleines Dorf in Oberfranken gezogen. Bereuen Sie den Schritt manchmal? – Matthias Krüger: Kein einziges Mal! Für den Preis unserer alten Dreizimmerwohnung haben wir hier ein geräumiges Haus mit Garten und Blick auf Wiesen. Unsere Kinder gehen allein zu Fuß zur kleinen Grundschule. – Moderator: Was vermissen Sie am Großstadtleben am ehesten? – Matthias Krüger: Manchmal die spontane Auswahl an internationalen Restaurants und Konzerten um die Ecke. Außerdem brauchen wir hier doch ein Auto, weil abends nach zwanzig Uhr nur noch selten ein Bus fährt. – Moderator: Wie war die Aufnahme im Dorf? – Matthias Krüger: Herzlich! Sobald wir im Sportverein und bei der freiwilligen Feuerwehr mitgemacht haben, kannten wir binnen Wochen das halbe Dorf.",
       "items": [
         {
           "id": 46,
-          "statement": "Beim Thema „Stadtleben vs. Landleben“ spielen digitale Möglichkeiten heute eine große Rolle.",
+          "statement": "Familie Krüger zog vor drei Jahren aus München aufs Land.",
           "solution": true
         },
         {
           "id": 47,
-          "statement": "Früher gab es deutlich mehr Auswahlmöglichkeiten als heute.",
+          "statement": "Die Wohnkosten der Familie sind durch den Umzug doppelt so hoch geworden.",
           "solution": false
         },
         {
           "id": 48,
-          "statement": "Klare Strukturen helfen dabei, Stress im Alltag zu vermeiden.",
+          "statement": "Die Kinder können die Grundschule im Dorf selbstständig zu Fuß erreichen.",
           "solution": true
         },
         {
           "id": 49,
-          "statement": "Der Experte rät von jeglichen Veränderungen ab.",
-          "solution": false
+          "statement": "Herr Krüger vermisst gelegentlich das vielfältige Kultur- und Restaurantangebot der Großstadt.",
+          "solution": true
         },
         {
           "id": 50,
-          "statement": "Informationsmöglichkeiten sind heute leichter zugänglich als vor zehn Jahren.",
+          "statement": "Im Dorf fahren auch nach Mitternacht alle fünf Minuten U-Bahnen.",
+          "solution": false
+        },
+        {
+          "id": 51,
+          "statement": "Die Familie ist am Abend wegen seltener Busse auf ein Auto angewiesen.",
+          "solution": true
+        },
+        {
+          "id": 52,
+          "statement": "Der Eintritt in lokale Vereine half der Familie, schnell Kontakte zu knüpfen.",
+          "solution": true
+        },
+        {
+          "id": 53,
+          "statement": "Die Dorfbewohner begegneten den Neuankömmlingen dauerhaft abweisend.",
+          "solution": false
+        },
+        {
+          "id": 54,
+          "statement": "Herr Krüger bereut den Wegzug aus der Großstadt inzwischen sehr.",
+          "solution": false
+        },
+        {
+          "id": 55,
+          "statement": "Im Interview nennt er sowohl Vorteile als auch Nachteile des Landlebens.",
           "solution": true
         }
       ]
@@ -693,31 +843,56 @@
       "maxPoints": 25,
       "freePreview": false,
       "instruction": "Sie hören ein Rundfunk-Interview. Entscheiden Sie beim Hören, ob die Aussagen 46–55 richtig (+) oder falsch (-) sind.",
-      "transcript": "Moderatorin: Heute sprechen wir über das Thema „Künstliche Intelligenz im Alltag“. Was hat sich in den letzten Jahren am stärksten verändert? – Experte: Vor allem die Flexibilität und die digitalen Möglichkeiten haben enorm zugenommen. Viele Menschen schätzen es, dass sie heute mehr Auswahl und bessere Informationsmöglichkeiten haben als noch vor zehn Jahren. Gleichzeitig braucht man aber auch klare Strukturen, damit der Alltag nicht zu stressig wird.",
+      "transcript": "Moderatorin: Professorin Dr. Hannah Seidel forscht zu Künstlicher Intelligenz in der Medizin und im Alltag. Frau Seidel, wo begegnet uns KI schon heute, ohne dass wir es merken? – Hannah Seidel: Bei fast jeder Navigations-App, in Übersetzungsprogrammen, bei Spam-Filtern im E-Mail-Postfach und zunehmend bei der Auswertung von Röntgenbildern im Krankenhaus. – Moderatorin: Ersetzt KI bald Ärztinnen und Ärzte? – Hannah Seidel: Nein, sie dient als zweites Paar Augen. Ein Algorithmus entdeckt winzige Muster in tausenden Bildern extrem schnell, aber die Diagnose, das einfühlsame Gespräch und die letzte Verantwortung bleiben immer beim Menschen. – Moderatorin: Worauf sollten Nutzer im Alltag besonders achten? – Hannah Seidel: Niemals vertrauliche Passwörter oder medizinische Privatdaten in offene Chatbots tippen und Fakten stets bei verlässlichen Quellen gegenchecken.",
       "items": [
         {
           "id": 46,
-          "statement": "Beim Thema „Künstliche Intelligenz im Alltag“ spielen digitale Möglichkeiten heute eine große Rolle.",
+          "statement": "KI steckt bereits in vielen alltäglichen Diensten wie Navigations-Apps und Spam-Filtern.",
           "solution": true
         },
         {
           "id": 47,
-          "statement": "Früher gab es deutlich mehr Auswahlmöglichkeiten als heute.",
-          "solution": false
-        },
-        {
-          "id": 48,
-          "statement": "Klare Strukturen helfen dabei, Stress im Alltag zu vermeiden.",
+          "statement": "In der Medizin hilft KI unter anderem beim Auswerten von Röntgenaufnahmen.",
           "solution": true
         },
         {
-          "id": 49,
-          "statement": "Der Experte rät von jeglichen Veränderungen ab.",
+          "id": 48,
+          "statement": "Frau Prof. Seidel erwartet, dass KI menschliche Ärzte vollständig ersetzt.",
           "solution": false
         },
         {
+          "id": 49,
+          "statement": "Die endgültige medizinische Verantwortung bleibt weiterhin bei den Ärztinnen und Ärzten.",
+          "solution": true
+        },
+        {
           "id": 50,
-          "statement": "Informationsmöglichkeiten sind heute leichter zugänglich als vor zehn Jahren.",
+          "statement": "Algorithmen sind besonders stark darin, Muster in großen Bildmengen rasch zu erkennen.",
+          "solution": true
+        },
+        {
+          "id": 51,
+          "statement": "Nutzer sollten persönliche Passwörter problemlos in öffentliche Chatbots eingeben.",
+          "solution": false
+        },
+        {
+          "id": 52,
+          "statement": "Aussagen von KI-Systemen sollten immer kritisch anhand seriöser Quellen geprüft werden.",
+          "solution": true
+        },
+        {
+          "id": 53,
+          "statement": "Das einfühlsame Gespräch mit Patienten bleibt eine menschliche Stärke.",
+          "solution": true
+        },
+        {
+          "id": 54,
+          "statement": "KI wird im Alltag derzeit noch überhaupt nicht eingesetzt.",
+          "solution": false
+        },
+        {
+          "id": 55,
+          "statement": "Datenschutz spielt laut Expertin eine zentrale Rolle bei der Nutzung von KI.",
           "solution": true
         }
       ]
@@ -730,31 +905,56 @@
       "maxPoints": 25,
       "freePreview": false,
       "instruction": "Sie hören ein Rundfunk-Interview. Entscheiden Sie beim Hören, ob die Aussagen 46–55 richtig (+) oder falsch (-) sind.",
-      "transcript": "Moderatorin: Heute sprechen wir über das Thema „Sprachenlernen im Erwachsenenalter“. Was hat sich in den letzten Jahren am stärksten verändert? – Experte: Vor allem die Flexibilität und die digitalen Möglichkeiten haben enorm zugenommen. Viele Menschen schätzen es, dass sie heute mehr Auswahl und bessere Informationsmöglichkeiten haben als noch vor zehn Jahren. Gleichzeitig braucht man aber auch klare Strukturen, damit der Alltag nicht zu stressig wird.",
+      "transcript": "Moderator: Unser Gast heute ist Sprachdidaktiker Karim Mansour. Herr Mansour, stimmt der Mythos, dass Erwachsene keine neue Sprache mehr akzentfrei und fließend lernen können? – Karim Mansour: Das ist eine halbe Wahrheit! Zwar imitieren Kinder Laute oft müheloser, doch Erwachsene verfügen über strategisches Denken, Grammatikverständnis und ein riesiges Weltwissen, wodurch sie oft viel schneller Fortschritte machen. – Moderator: Was ist die größte Bremse beim Deutschlernen? – Karim Mansour: Die Angst vor kleinen Fehlern! Wer wartet, bis jeder Artikel hundertprozentig stimmt, spricht gar nicht. Dabei wächst Sicherheit genau durch tägliches lautes Sprechen. – Moderator: Haben Sie einen einfachen Alltagstipp? – Karim Mansour: Fünfzehn Minuten täglich echte Podcasts hören und laut nachsprechen bringt mehr als vier Stunden Pauken einmal pro Woche.",
       "items": [
         {
           "id": 46,
-          "statement": "Beim Thema „Sprachenlernen im Erwachsenenalter“ spielen digitale Möglichkeiten heute eine große Rolle.",
-          "solution": true
-        },
-        {
-          "id": 47,
-          "statement": "Früher gab es deutlich mehr Auswahlmöglichkeiten als heute.",
+          "statement": "Herr Mansour hält das Sprachenlernen für Erwachsene für nahezu unmöglich.",
           "solution": false
         },
         {
+          "id": 47,
+          "statement": "Erwachsene profitieren beim Lernen von ihrer Erfahrung und strategischen Fähigkeiten.",
+          "solution": true
+        },
+        {
           "id": 48,
-          "statement": "Klare Strukturen helfen dabei, Stress im Alltag zu vermeiden.",
+          "statement": "Kinder tun sich meist bei der intuitiven Nachahmung von Aussprache leichter.",
           "solution": true
         },
         {
           "id": 49,
-          "statement": "Der Experte rät von jeglichen Veränderungen ab.",
-          "solution": false
+          "statement": "Die Angst vor Grammatikfehlern hemmt viele Lernende beim freien Sprechen.",
+          "solution": true
         },
         {
           "id": 50,
-          "statement": "Informationsmöglichkeiten sind heute leichter zugänglich als vor zehn Jahren.",
+          "statement": "Man sollte erst dann sprechen, wenn man keinerlei Artikel-Fehler mehr macht.",
+          "solution": false
+        },
+        {
+          "id": 51,
+          "statement": "Kurze tägliche Übungseinheiten sind wirksamer als seltenes stundenlanges Pauken.",
+          "solution": true
+        },
+        {
+          "id": 52,
+          "statement": "Das Hören und Nachsprechen von Podcasts wird als hilfreiche Methode empfohlen.",
+          "solution": true
+        },
+        {
+          "id": 53,
+          "statement": "Grammatikverständnis stellt für Erwachsene einen Nachteil dar.",
+          "solution": false
+        },
+        {
+          "id": 54,
+          "statement": "Regelmäßige Praxis im Alltag baut Sprechhemmungen ab.",
+          "solution": true
+        },
+        {
+          "id": 55,
+          "statement": "Im Interview werden konkrete Tipps für erwachsene Sprachlernende gegeben.",
           "solution": true
         }
       ]
@@ -767,31 +967,56 @@
       "maxPoints": 25,
       "freePreview": false,
       "instruction": "Sie hören ein Rundfunk-Interview. Entscheiden Sie beim Hören, ob die Aussagen 46–55 richtig (+) oder falsch (-) sind.",
-      "transcript": "Moderatorin: Heute sprechen wir über das Thema „Umweltschutz im Alltag“. Was hat sich in den letzten Jahren am stärksten verändert? – Experte: Vor allem die Flexibilität und die digitalen Möglichkeiten haben enorm zugenommen. Viele Menschen schätzen es, dass sie heute mehr Auswahl und bessere Informationsmöglichkeiten haben als noch vor zehn Jahren. Gleichzeitig braucht man aber auch klare Strukturen, damit der Alltag nicht zu stressig wird.",
+      "transcript": "Moderatorin: Willkommen, Frau Clara Lindner von der Umweltberatung! Manche Menschen denken, ihr eigener Beitrag zum Klimaschutz sei zu winzig, um etwas zu bewirken. Was antworten Sie? – Clara Lindner: Wenn Millionen Haushalte ein Grad kühler heizen, öfter das Rad nehmen und weniger Lebensmittel wegwerfen, summiert sich das zu gewaltigen Einsparungen. Außerdem senden Konsumenten klare Signale an Hersteller und Politik. – Moderatorin: Wo liegt im Privathaushalt das größte ungenutzte Sparpotenzial? – Clara Lindner: Ganz klar bei Heizung, Mobilität und weggeworfenem Essen. Ein durchschnittlicher Haushalt wirft jedes Jahr Lebensmittel im Wert von mehreren hundert Euro in den Müll – oft nur, weil das Mindesthaltbarkeitsdatum missverstanden wird. – Moderatorin: Was bedeutet dieses Datum denn genau? – Clara Lindner: Es ist kein Wegwerfdatum! Viele Joghurts, Nudeln oder Konserven sind Wochen darüber hinaus noch einwandfrei, wenn sie gut riechen und schmecken.",
       "items": [
         {
           "id": 46,
-          "statement": "Beim Thema „Umweltschutz im Alltag“ spielen digitale Möglichkeiten heute eine große Rolle.",
-          "solution": true
-        },
-        {
-          "id": 47,
-          "statement": "Früher gab es deutlich mehr Auswahlmöglichkeiten als heute.",
+          "statement": "Frau Lindner meint, private Haushalte könnten für das Klima überhaupt nichts ausrichten.",
           "solution": false
         },
         {
+          "id": 47,
+          "statement": "Schon kleine Verhaltensänderungen vieler Menschen haben zusammen eine große Wirkung.",
+          "solution": true
+        },
+        {
           "id": 48,
-          "statement": "Klare Strukturen helfen dabei, Stress im Alltag zu vermeiden.",
+          "statement": "Heizung, Verkehr und Lebensmittelabfälle bieten im Alltag besonders großes Sparpotenzial.",
           "solution": true
         },
         {
           "id": 49,
-          "statement": "Der Experte rät von jeglichen Veränderungen ab.",
+          "statement": "Das Mindesthaltbarkeitsdatum bedeutet, dass ein Produkt danach sofort giftig ist.",
           "solution": false
         },
         {
           "id": 50,
-          "statement": "Informationsmöglichkeiten sind heute leichter zugänglich als vor zehn Jahren.",
+          "statement": "Sehen, Riechen und Probieren helfen dabei, ältere Lebensmittel richtig einzuschätzen.",
+          "solution": true
+        },
+        {
+          "id": 51,
+          "statement": "Verbraucherentscheidungen beeinflussen laut Expertin auch Wirtschaft und Politik.",
+          "solution": true
+        },
+        {
+          "id": 52,
+          "statement": "In Privathaushalten landen jährlich kaum noch essbare Lebensmittel im Abfall.",
+          "solution": false
+        },
+        {
+          "id": 53,
+          "statement": "Ein Grad weniger Raumtemperatur hilft bereits beim Energiesparen.",
+          "solution": true
+        },
+        {
+          "id": 54,
+          "statement": "Nudeln und Konserven sind nach dem Mindesthaltbarkeitsdatum oft noch gut genießbar.",
+          "solution": true
+        },
+        {
+          "id": 55,
+          "statement": "Umweltschutz im Alltag schont laut Frau Lindner häufig gleichzeitig das eigene Budget.",
           "solution": true
         }
       ]
@@ -804,31 +1029,56 @@
       "maxPoints": 25,
       "freePreview": false,
       "instruction": "Sie hören ein Rundfunk-Interview. Entscheiden Sie beim Hören, ob die Aussagen 46–55 richtig (+) oder falsch (-) sind.",
-      "transcript": "Moderatorin: Heute sprechen wir über das Thema „Studieren in Deutschland“. Was hat sich in den letzten Jahren am stärksten verändert? – Experte: Vor allem die Flexibilität und die digitalen Möglichkeiten haben enorm zugenommen. Viele Menschen schätzen es, dass sie heute mehr Auswahl und bessere Informationsmöglichkeiten haben als noch vor zehn Jahren. Gleichzeitig braucht man aber auch klare Strukturen, damit der Alltag nicht zu stressig wird.",
+      "transcript": "Moderator: Bei uns im Studio ist Studienberaterin Dr. Miriam Schulz. Frau Schulz, was überrascht internationale Studierende im ersten Semester in Deutschland am meisten? – Miriam Schulz: Vor allem die große akademische Freiheit! Niemand kontrolliert täglich die Anwesenheit in großen Vorlesungen, und es gibt kaum wöchentliche Hausaufgaben – dafür zählt am Ende des Semesters oft eine einzige große Klausur oder Hausarbeit. – Moderator: Wie vermeiden Erstsemester böse Überraschungen vor den Prüfungen? – Miriam Schulz: Indem sie sich von Beginn an feste Lernzeiten einplanen, Tutorien höherer Semester besuchen und schon früh das Schreibzentrum der Uni nutzen. – Moderatorin: Dürfen internationale Studierende nebenbei jobben? – Miriam Schulz: Ja, bis zu einhundertvierzig volle oder zweihundertachtzig halbe Tage im Jahr sind mit dem regulären Studentenvisum erlaubt, und studentische Hilfskraftjobs an der Uni bringen zugleich wertvolle Fachkontakte.",
       "items": [
         {
           "id": 46,
-          "statement": "Beim Thema „Studieren in Deutschland“ spielen digitale Möglichkeiten heute eine große Rolle.",
-          "solution": true
-        },
-        {
-          "id": 47,
-          "statement": "Früher gab es deutlich mehr Auswahlmöglichkeiten als heute.",
+          "statement": "An deutschen Universitäten wird in großen Vorlesungen meistens streng die tägliche Anwesenheit geprüft.",
           "solution": false
         },
         {
+          "id": 47,
+          "statement": "Selbstständige Zeiteinteilung spielt im deutschen Studium eine zentrale Rolle.",
+          "solution": true
+        },
+        {
           "id": 48,
-          "statement": "Klare Strukturen helfen dabei, Stress im Alltag zu vermeiden.",
+          "statement": "Oft entscheidet eine große Abschlussklausur oder Hausarbeit über die Note eines Seminars.",
           "solution": true
         },
         {
           "id": 49,
-          "statement": "Der Experte rät von jeglichen Veränderungen ab.",
-          "solution": false
+          "statement": "Tutorien und Schreibzentren bieten hilfreiche Unterstützung für neue Studierende.",
+          "solution": true
         },
         {
           "id": 50,
-          "statement": "Informationsmöglichkeiten sind heute leichter zugänglich als vor zehn Jahren.",
+          "statement": "Internationale Studierende dürfen in Deutschland grundsätzlich gar nicht nebenbei arbeiten.",
+          "solution": false
+        },
+        {
+          "id": 51,
+          "statement": "Studentische Nebenjobs an der Hochschule fördern auch fachliche Kontakte.",
+          "solution": true
+        },
+        {
+          "id": 52,
+          "statement": "Frau Dr. Schulz empfiehlt, erst zwei Tage vor der Klausur mit dem Lernen zu starten.",
+          "solution": false
+        },
+        {
+          "id": 53,
+          "statement": "Das Studentenvisum erlaubt ein fest definiertes Kontingent an Arbeitstagen pro Jahr.",
+          "solution": true
+        },
+        {
+          "id": 54,
+          "statement": "Internationale Erstsemester empfinden die große Freiheit am Anfang manchmal als ungewohnt.",
+          "solution": true
+        },
+        {
+          "id": 55,
+          "statement": "Im Interview gibt Frau Dr. Schulz praxisnahe Ratschläge für den Studienstart.",
           "solution": true
         }
       ]
@@ -843,31 +1093,31 @@
       "maxPoints": 25,
       "freePreview": true,
       "instruction": "Sie hören fünf kurze Texte (Durchsagen/Ansagen). Entscheiden Sie, ob die Aussagen 56–60 richtig (+) oder falsch (-) sind.",
-      "transcript": "56: Hinweis zu „Kundenservice & Hotlines“: Unser Servicebüro ist heute ausnahmsweise nur bis 15 Uhr geöffnet. 57: Auf der Linie S3 kommt es wegen Bauarbeiten zu Verzögerungen von etwa 15 Minuten. 58: Die Anmeldung für den Wochenendkurs ist noch bis Donnerstagabend online möglich. 59: Im Hauptgebäude finden derzeit Renovierungsarbeiten statt; der Eingang befindet sich auf der Rückseite. 60: Alle Teilnehmenden erhalten am Ende der Veranstaltung eine kostenlose Teilnahmebescheinigung.",
+      "transcript": "56: Automatische Ansage Stadtwerke-Service: Unser Kundenzentrum am Rathaus bleibt heute wegen einer internen Schulung ab 14 Uhr geschlossen; telefonisch erreichen Sie uns aber regulär bis 18 Uhr. 57: Paketdienst Schnellpost: Ihr Paket konnte nicht zugestellt werden und liegt ab morgen 10 Uhr sieben Werktage lang in der Filiale Bahnhofstraße 12 zur Abholung bereit. 58: Ansage Zahnarztpraxis am Park: Für akute Schmerzfälle vergeben wir täglich zwischen 8 und 9 Uhr kurzfristige Termine – bitte rufen Sie vorher an. 59: Durchsage Elektronikmarkt Technikwelt: An der Serviceschalter-Theke im Erdgeschoss können Sie ab sofort defekte Kopfhörer direkt umtauschen oder zur Reparatur abgeben. 60: Warteschleife Internetanbieter KlarNetz: Wenn Sie Ihren Vertrag kündigen möchten, drücken Sie bitte die Taste Vier; für Störungen wählen Sie die Eins.",
       "items": [
         {
           "id": 56,
-          "statement": "Das Servicebüro hat heute bis in den späten Abend geöffnet.",
+          "statement": "Die Stadtwerke sind heute Nachmittag ab 14 Uhr auch telefonisch nicht mehr erreichbar.",
           "solution": false
         },
         {
           "id": 57,
-          "statement": "Wegen Bauarbeiten verspätet sich die S-Bahn um rund eine Viertelstunde.",
+          "statement": "Das Paket kann eine Woche lang in der Filiale abgeholt werden.",
           "solution": true
         },
         {
           "id": 58,
-          "statement": "Man kann sich über das Internet für den Kurs anmelden.",
+          "statement": "Bei plötzlichen Zahnschmerzen sollte man vor dem Besuch in der Praxis anrufen.",
           "solution": true
         },
         {
           "id": 59,
-          "statement": "Der Haupteingang ist wegen Renovierung geschlossen.",
+          "statement": "Der Reparatur- und Umtauschservice befindet sich im Erdgeschoss.",
           "solution": true
         },
         {
           "id": 60,
-          "statement": "Für die Teilnahmebescheinigung muss eine Gebühr bezahlt werden.",
+          "statement": "Für eine technische Störung muss man die Taste Vier drücken.",
           "solution": false
         }
       ]
@@ -880,31 +1130,31 @@
       "maxPoints": 25,
       "freePreview": true,
       "instruction": "Sie hören fünf kurze Texte (Durchsagen/Ansagen). Entscheiden Sie, ob die Aussagen 56–60 richtig (+) oder falsch (-) sind.",
-      "transcript": "56: Hinweis zu „Bahnhofsdurchsagen & Verspätungen“: Unser Servicebüro ist heute ausnahmsweise nur bis 15 Uhr geöffnet. 57: Auf der Linie S3 kommt es wegen Bauarbeiten zu Verzögerungen von etwa 15 Minuten. 58: Die Anmeldung für den Wochenendkurs ist noch bis Donnerstagabend online möglich. 59: Im Hauptgebäude finden derzeit Renovierungsarbeiten statt; der Eingang befindet sich auf der Rückseite. 60: Alle Teilnehmenden erhalten am Ende der Veranstaltung eine kostenlose Teilnahmebescheinigung.",
+      "transcript": "56: Bahnsteig 5: Achtung, der Regionalexpress RE 7 nach Münster hat wegen einer Weichenstörung voraussichtlich zwanzig Minuten Verspätung. 57: Gleiswechsel: Der ICE 592 nach München fährt heute nicht von Gleis 3, sondern gegenüber von Gleis 4 ab. 58: Hinweis im Zug: Wegen eines Defekts bleibt das Bordbistro heute geschlossen; kleine Snacks und Wasser erhalten Sie am mobilen Wagen in Wagen 6. 59: Durchsage Hauptbahnhof: Fahrgäste Richtung Flughafen nutzen bitte wegen Gleisarbeiten ab sofort den ausgeschilderten Schienenersatzbus vor dem Nordausgang. 60: Fundbüro-Hinweis: Ein blauer Kinderrucksack wurde im IC aus Hamburg gefunden und kann an der Bahnhofsinformation abgeholt werden.",
       "items": [
         {
           "id": 56,
-          "statement": "Das Servicebüro hat heute bis in den späten Abend geöffnet.",
-          "solution": false
-        },
-        {
-          "id": 57,
-          "statement": "Wegen Bauarbeiten verspätet sich die S-Bahn um rund eine Viertelstunde.",
+          "statement": "Der RE 7 nach Münster fährt heute etwa zwanzig Minuten später ab.",
           "solution": true
         },
         {
+          "id": 57,
+          "statement": "Der ICE 592 fährt wie gewohnt von Gleis 3.",
+          "solution": false
+        },
+        {
           "id": 58,
-          "statement": "Man kann sich über das Internet für den Kurs anmelden.",
+          "statement": "Trotz geschlossenem Bordbistro können Reisende im Zug noch Wasser und Snacks kaufen.",
           "solution": true
         },
         {
           "id": 59,
-          "statement": "Der Haupteingang ist wegen Renovierung geschlossen.",
+          "statement": "Die Ersatzbusse zum Flughafen starten vor dem Nordausgang.",
           "solution": true
         },
         {
           "id": 60,
-          "statement": "Für die Teilnahmebescheinigung muss eine Gebühr bezahlt werden.",
+          "statement": "Im Fundbüro wurde ein schwarzer Laptop abgegeben.",
           "solution": false
         }
       ]
@@ -917,31 +1167,31 @@
       "maxPoints": 25,
       "freePreview": false,
       "instruction": "Sie hören fünf kurze Texte (Durchsagen/Ansagen). Entscheiden Sie, ob die Aussagen 56–60 richtig (+) oder falsch (-) sind.",
-      "transcript": "56: Hinweis zu „Museumsführungen & Kultur“: Unser Servicebüro ist heute ausnahmsweise nur bis 15 Uhr geöffnet. 57: Auf der Linie S3 kommt es wegen Bauarbeiten zu Verzögerungen von etwa 15 Minuten. 58: Die Anmeldung für den Wochenendkurs ist noch bis Donnerstagabend online möglich. 59: Im Hauptgebäude finden derzeit Renovierungsarbeiten statt; der Eingang befindet sich auf der Rückseite. 60: Alle Teilnehmenden erhalten am Ende der Veranstaltung eine kostenlose Teilnahmebescheinigung.",
+      "transcript": "56: Willkommen im Historischen Museum! Die kostenlose Führung durch die neue Römer-Ausstellung beginnt in zehn Minuten im Lichthof neben der Garderobe. 57: Hinweis für Besucher: In den Räumen mit alten Gemälden ist das Fotografieren nur ohne Blitzlicht erlaubt; Stative müssen an der Garderobe abgegeben werden. 58: Durchsage Opernhaus: Liebe Gäste, nach der zwanzigminütigen Pause setzen wir die Aufführung pünktlich um 21:15 Uhr fort. 59: Kunsthalle-Ansage: Das Museumscafé auf der Dachterrasse bleibt heute wegen starken Windes geschlossen; Getränke erhalten Sie im Foyer. 60: Stadtarchiv-Info: Unser Lesesaal ist jeden Donnerstagabend extra für Berufstätige bis 20 Uhr geöffnet.",
       "items": [
         {
           "id": 56,
-          "statement": "Das Servicebüro hat heute bis in den späten Abend geöffnet.",
+          "statement": "Für die Führung durch die Römer-Ausstellung muss man ein Zusatzticket kaufen.",
           "solution": false
         },
         {
           "id": 57,
-          "statement": "Wegen Bauarbeiten verspätet sich die S-Bahn um rund eine Viertelstunde.",
+          "statement": "Fotos ohne Blitz sind in den Gemäldesälen gestattet.",
           "solution": true
         },
         {
           "id": 58,
-          "statement": "Man kann sich über das Internet für den Kurs anmelden.",
+          "statement": "Die Pause im Opernhaus dauert zwanzig Minuten.",
           "solution": true
         },
         {
           "id": 59,
-          "statement": "Der Haupteingang ist wegen Renovierung geschlossen.",
+          "statement": "Wegen des Wetters können Gäste heute nicht auf der Dachterrasse sitzen.",
           "solution": true
         },
         {
           "id": 60,
-          "statement": "Für die Teilnahmebescheinigung muss eine Gebühr bezahlt werden.",
+          "statement": "Das Stadtarchiv schließt donnerstags bereits um 16 Uhr.",
           "solution": false
         }
       ]
@@ -954,31 +1204,31 @@
       "maxPoints": 25,
       "freePreview": false,
       "instruction": "Sie hören fünf kurze Texte (Durchsagen/Ansagen). Entscheiden Sie, ob die Aussagen 56–60 richtig (+) oder falsch (-) sind.",
-      "transcript": "56: Hinweis zu „Öffentlicher Nahverkehr“: Unser Servicebüro ist heute ausnahmsweise nur bis 15 Uhr geöffnet. 57: Auf der Linie S3 kommt es wegen Bauarbeiten zu Verzögerungen von etwa 15 Minuten. 58: Die Anmeldung für den Wochenendkurs ist noch bis Donnerstagabend online möglich. 59: Im Hauptgebäude finden derzeit Renovierungsarbeiten statt; der Eingang befindet sich auf der Rückseite. 60: Alle Teilnehmenden erhalten am Ende der Veranstaltung eine kostenlose Teilnahmebescheinigung.",
+      "transcript": "56: Ansage in der U-Bahn Linie U2: Nächster Halt Hauptwache – bitte in Fahrtrichtung links aussteigen; hier besteht Anschluss zu allen S-Bahn-Linien. 57: Buslinie 45: Wegen des Wochenmarkts entfällt heute bis 14 Uhr die Haltestelle Marktplatz; bitte nutzen Sie die Ersatzhaltestelle Schillerstraße. 58: Ticketautomat-Info: Mit einer Tageskarte fahren bis zu fünf Personen ab neun Uhr morgens gemeinsam im gesamten Stadtgebiet. 59: Durchsage Straßenbahn 11: Bitte halten Sie den Bereich rund um die Türen frei für Kinderwagen und Rollstühle. 60: Verkehrsbetriebe-Ansage: In der Silvesternacht fahren alle U-Bahnen durchgehend im Fünfzehn-Minuten-Takt.",
       "items": [
         {
           "id": 56,
-          "statement": "Das Servicebüro hat heute bis in den späten Abend geöffnet.",
-          "solution": false
-        },
-        {
-          "id": 57,
-          "statement": "Wegen Bauarbeiten verspätet sich die S-Bahn um rund eine Viertelstunde.",
+          "statement": "An der nächsten Haltestelle befindet sich der Ausstieg auf der linken Seite.",
           "solution": true
         },
         {
+          "id": 57,
+          "statement": "Die Haltestelle Marktplatz wird heute den ganzen Tag regulär angefahren.",
+          "solution": false
+        },
+        {
           "id": 58,
-          "statement": "Man kann sich über das Internet für den Kurs anmelden.",
+          "statement": "Die Gruppen-Tageskarte gilt erst ab neun Uhr morgens.",
           "solution": true
         },
         {
           "id": 59,
-          "statement": "Der Haupteingang ist wegen Renovierung geschlossen.",
+          "statement": "Der Türbereich soll für Rollstühle und Kinderwagen freigehalten werden.",
           "solution": true
         },
         {
           "id": 60,
-          "statement": "Für die Teilnahmebescheinigung muss eine Gebühr bezahlt werden.",
+          "statement": "In der Silvesternacht fahren nachts überhaupt keine U-Bahnen.",
           "solution": false
         }
       ]
@@ -991,31 +1241,31 @@
       "maxPoints": 25,
       "freePreview": false,
       "instruction": "Sie hören fünf kurze Texte (Durchsagen/Ansagen). Entscheiden Sie, ob die Aussagen 56–60 richtig (+) oder falsch (-) sind.",
-      "transcript": "56: Hinweis zu „Bürgerbüro & Öffnungszeiten“: Unser Servicebüro ist heute ausnahmsweise nur bis 15 Uhr geöffnet. 57: Auf der Linie S3 kommt es wegen Bauarbeiten zu Verzögerungen von etwa 15 Minuten. 58: Die Anmeldung für den Wochenendkurs ist noch bis Donnerstagabend online möglich. 59: Im Hauptgebäude finden derzeit Renovierungsarbeiten statt; der Eingang befindet sich auf der Rückseite. 60: Alle Teilnehmenden erhalten am Ende der Veranstaltung eine kostenlose Teilnahmebescheinigung.",
+      "transcript": "56: Telefonansage Bürgeramt Mitte: Persönliche Vorsprachen für Reisepässe sind ausschließlich nach vorheriger Online-Terminbuchung möglich. 57: Hinweis im Wartebereich: Bitte halten Sie für die Anmeldung Ihres Wohnsitzes sowohl Ihren Ausweis als auch die unterschriebene Wohnungsgeberbestätigung bereit. 58: Durchsage Standesamt: Geburts- und Heiratsurkunden können ab sofort bequem digital beantragt und per Post nach Hause geschickt werden. 59: Information Zulassungsstelle: Am kommenden Mittwoch öffnet unser Schalter erst um 10 Uhr statt um 8 Uhr. 60: Ansage Stadtinformation: Kostenlose Stadtpläne und Broschüren in sieben Sprachen liegen rund um die Uhr im Eingangsbereich aus.",
       "items": [
         {
           "id": 56,
-          "statement": "Das Servicebüro hat heute bis in den späten Abend geöffnet.",
-          "solution": false
-        },
-        {
-          "id": 57,
-          "statement": "Wegen Bauarbeiten verspätet sich die S-Bahn um rund eine Viertelstunde.",
+          "statement": "Für einen neuen Reisepass braucht man vorab einen Online-Termin.",
           "solution": true
         },
         {
+          "id": 57,
+          "statement": "Für die Wohnungsanmeldung genügt der Reisepass ohne weitere Bescheinigung.",
+          "solution": false
+        },
+        {
           "id": 58,
-          "statement": "Man kann sich über das Internet für den Kurs anmelden.",
+          "statement": "Urkunden lassen sich inzwischen online bestellen und per Post liefern.",
           "solution": true
         },
         {
           "id": 59,
-          "statement": "Der Haupteingang ist wegen Renovierung geschlossen.",
+          "statement": "Am Mittwoch öffnet die Zulassungsstelle zwei Stunden später als üblich.",
           "solution": true
         },
         {
           "id": 60,
-          "statement": "Für die Teilnahmebescheinigung muss eine Gebühr bezahlt werden.",
+          "statement": "Die Broschüren der Stadtinformation sind nur auf Deutsch verfügbar.",
           "solution": false
         }
       ]
@@ -1028,31 +1278,31 @@
       "maxPoints": 25,
       "freePreview": false,
       "instruction": "Sie hören fünf kurze Texte (Durchsagen/Ansagen). Entscheiden Sie, ob die Aussagen 56–60 richtig (+) oder falsch (-) sind.",
-      "transcript": "56: Hinweis zu „Flughafen & Reisen“: Unser Servicebüro ist heute ausnahmsweise nur bis 15 Uhr geöffnet. 57: Auf der Linie S3 kommt es wegen Bauarbeiten zu Verzögerungen von etwa 15 Minuten. 58: Die Anmeldung für den Wochenendkurs ist noch bis Donnerstagabend online möglich. 59: Im Hauptgebäude finden derzeit Renovierungsarbeiten statt; der Eingang befindet sich auf der Rückseite. 60: Alle Teilnehmenden erhalten am Ende der Veranstaltung eine kostenlose Teilnahmebescheinigung.",
+      "transcript": "56: Flughafen-Durchsage: Passagiere des Fluges LH 412 nach Wien werden gebeten, sich sofort zu Gate B18 zu begeben – das Boarding schließt in fünf Minuten. 57: Sicherheitskontrolle: Bitte nehmen Sie Laptops, Tablets und verschließbare Flüssigkeitsbeutel vor der Kontrolle aus dem Handgepäck. 58: Gepäckausgabe: Die Koffer aus dem Flug aus Casablanca treffen abweichend auf Band 7 statt Band 4 ein. 59: Durchsage Terminal 2: Der kostenlose Skytrain zum Fernbahnhof verkehrt heute alle vier Minuten rund um die Uhr. 60: Zoll-Hinweis: Reisende mit anmeldepflichtigen Waren nutzen bitte den roten Ausgang.",
       "items": [
         {
           "id": 56,
-          "statement": "Das Servicebüro hat heute bis in den späten Abend geöffnet.",
+          "statement": "Für den Flug nach Wien beginnt der Einstieg erst in einer Stunde.",
           "solution": false
         },
         {
           "id": 57,
-          "statement": "Wegen Bauarbeiten verspätet sich die S-Bahn um rund eine Viertelstunde.",
+          "statement": "Elektronische Geräte wie Laptops müssen aus dem Handgepäck genommen werden.",
           "solution": true
         },
         {
           "id": 58,
-          "statement": "Man kann sich über das Internet für den Kurs anmelden.",
+          "statement": "Das Gepäck aus Casablanca kommt auf einem anderen Band an als geplant.",
           "solution": true
         },
         {
           "id": 59,
-          "statement": "Der Haupteingang ist wegen Renovierung geschlossen.",
+          "statement": "Die Fahrt mit dem Skytrain zum Fernbahnhof ist gebührenfrei.",
           "solution": true
         },
         {
           "id": 60,
-          "statement": "Für die Teilnahmebescheinigung muss eine Gebühr bezahlt werden.",
+          "statement": "Wer Waren beim Zoll anmelden muss, geht durch den grünen Ausgang.",
           "solution": false
         }
       ]
@@ -1065,31 +1315,31 @@
       "maxPoints": 25,
       "freePreview": false,
       "instruction": "Sie hören fünf kurze Texte (Durchsagen/Ansagen). Entscheiden Sie, ob die Aussagen 56–60 richtig (+) oder falsch (-) sind.",
-      "transcript": "56: Hinweis zu „Veranstaltungstipps am Wochenende“: Unser Servicebüro ist heute ausnahmsweise nur bis 15 Uhr geöffnet. 57: Auf der Linie S3 kommt es wegen Bauarbeiten zu Verzögerungen von etwa 15 Minuten. 58: Die Anmeldung für den Wochenendkurs ist noch bis Donnerstagabend online möglich. 59: Im Hauptgebäude finden derzeit Renovierungsarbeiten statt; der Eingang befindet sich auf der Rückseite. 60: Alle Teilnehmenden erhalten am Ende der Veranstaltung eine kostenlose Teilnahmebescheinigung.",
+      "transcript": "56: Radiotipp Stadtfest: Am Samstag und Sonntag verwandelt sich das Flussufer in eine autofreie Festmeile mit Bühnen, Kinderprogramm und internationalem Streetfood. 57: Open-Air-Kino im Park: Bei starkem Regen wird die Filmvorführung kurzfristig in das große Zelt am Südeingang verlegt – Tickets behalten ihre Gültigkeit. 58: Flohmarkt am Hafen: Aufbau für private Verkäufer beginnt am Sonntag ab 7 Uhr; gewerbliche Händler sind diesmal nicht zugelassen. 59: Botanischer Garten: Der Eintritt zur abendlichen Lichternacht ist für Kinder unter zwölf Jahren frei. 60: Konzert-Info: Für das Klassikkonzert im Schloss sind an der Abendkasse leider keine Restkarten mehr verfügbar.",
       "items": [
         {
           "id": 56,
-          "statement": "Das Servicebüro hat heute bis in den späten Abend geöffnet.",
-          "solution": false
-        },
-        {
-          "id": 57,
-          "statement": "Wegen Bauarbeiten verspätet sich die S-Bahn um rund eine Viertelstunde.",
+          "statement": "Am Wochenende bleibt das Flussufer während des Stadtfests für Autos gesperrt.",
           "solution": true
         },
         {
+          "id": 57,
+          "statement": "Bei Regen fällt das Open-Air-Kino ersatzlos aus.",
+          "solution": false
+        },
+        {
           "id": 58,
-          "statement": "Man kann sich über das Internet für den Kurs anmelden.",
+          "statement": "Auf dem Flohmarkt am Hafen dürfen diesmal nur Privatpersonen verkaufen.",
           "solution": true
         },
         {
           "id": 59,
-          "statement": "Der Haupteingang ist wegen Renovierung geschlossen.",
+          "statement": "Kinder unter zwölf Jahren zahlen keinen Eintritt für die Lichternacht.",
           "solution": true
         },
         {
           "id": 60,
-          "statement": "Für die Teilnahmebescheinigung muss eine Gebühr bezahlt werden.",
+          "statement": "An der Abendkasse gibt es noch zahlreiche Tickets für das Schlosskonzert.",
           "solution": false
         }
       ]
@@ -1102,31 +1352,31 @@
       "maxPoints": 25,
       "freePreview": false,
       "instruction": "Sie hören fünf kurze Texte (Durchsagen/Ansagen). Entscheiden Sie, ob die Aussagen 56–60 richtig (+) oder falsch (-) sind.",
-      "transcript": "56: Hinweis zu „Sportkurse & Freizeit“: Unser Servicebüro ist heute ausnahmsweise nur bis 15 Uhr geöffnet. 57: Auf der Linie S3 kommt es wegen Bauarbeiten zu Verzögerungen von etwa 15 Minuten. 58: Die Anmeldung für den Wochenendkurs ist noch bis Donnerstagabend online möglich. 59: Im Hauptgebäude finden derzeit Renovierungsarbeiten statt; der Eingang befindet sich auf der Rückseite. 60: Alle Teilnehmenden erhalten am Ende der Veranstaltung eine kostenlose Teilnahmebescheinigung.",
+      "transcript": "56: Hallenbad Nord: Wegen eines Schwimmwettkampfs der Schulen steht das 50-Meter-Becken am Samstagvormittag bis 13 Uhr nicht für den öffentlichen Badebetrieb zur Verfügung. 57: Sportverein Eintracht: Unser neuer Anfängerkurs im Tischtennis startet nächsten Dienstag um 18:30 Uhr; Schläger können kostenlos ausgeliehen werden. 58: Kletterhalle Felswand: Alle Neulinge müssen vor dem ersten freien Klettern eine kurze Sicherheitseinweisung absolvieren. 59: Volkshochschule Sport: Der Yoga-Kurs am Donnerstag fällt diese Woche wegen Krankheit der Kursleiterin aus und wird am Kursende nachgeholt. 60: Stadtlauf-Orga: Die Startnummern werden bereits am Freitag von 12 bis 19 Uhr im Rathausfoyer ausgegeben.",
       "items": [
         {
           "id": 56,
-          "statement": "Das Servicebüro hat heute bis in den späten Abend geöffnet.",
-          "solution": false
-        },
-        {
-          "id": 57,
-          "statement": "Wegen Bauarbeiten verspätet sich die S-Bahn um rund eine Viertelstunde.",
+          "statement": "Am Samstag ab 13 Uhr ist das große Becken wieder regulär für alle geöffnet.",
           "solution": true
         },
         {
+          "id": 57,
+          "statement": "Teilnehmende im Tischtenniskurs müssen unbedingt eigene Schläger kaufen.",
+          "solution": false
+        },
+        {
           "id": 58,
-          "statement": "Man kann sich über das Internet für den Kurs anmelden.",
+          "statement": "Neue Gäste in der Kletterhalle erhalten vorab eine Pflicht-Einweisung.",
           "solution": true
         },
         {
           "id": 59,
-          "statement": "Der Haupteingang ist wegen Renovierung geschlossen.",
+          "statement": "Die ausfallende Yoga-Stunde geht den Teilnehmenden nicht verloren.",
           "solution": true
         },
         {
           "id": 60,
-          "statement": "Für die Teilnahmebescheinigung muss eine Gebühr bezahlt werden.",
+          "statement": "Die Startnummern gibt es ausschließlich zehn Minuten vor dem Lauf.",
           "solution": false
         }
       ]
@@ -1139,31 +1389,31 @@
       "maxPoints": 25,
       "freePreview": false,
       "instruction": "Sie hören fünf kurze Texte (Durchsagen/Ansagen). Entscheiden Sie, ob die Aussagen 56–60 richtig (+) oder falsch (-) sind.",
-      "transcript": "56: Hinweis zu „Wetterwarnungen & Verkehr“: Unser Servicebüro ist heute ausnahmsweise nur bis 15 Uhr geöffnet. 57: Auf der Linie S3 kommt es wegen Bauarbeiten zu Verzögerungen von etwa 15 Minuten. 58: Die Anmeldung für den Wochenendkurs ist noch bis Donnerstagabend online möglich. 59: Im Hauptgebäude finden derzeit Renovierungsarbeiten statt; der Eingang befindet sich auf der Rückseite. 60: Alle Teilnehmenden erhalten am Ende der Veranstaltung eine kostenlose Teilnahmebescheinigung.",
+      "transcript": "56: Verkehrsfunk: Auf der A3 Richtung Würzburg liegen hinter der Ausfahrt Aschaffenburg verlorene Holzlatten auf der rechten Spur – bitte fahren Sie äußerst vorsichtig! 57: Wetterdienst-Meldung: In der kommenden Nacht sinken die Temperaturen im Bergland unter null Grad; auf Brücken besteht akute Glättegefahr. 58: Regionalradio: Wegen eines umgestürzten Baums ist die Bundesstraße 19 zwischen Waldbrunn und Hofheim voraussichtlich noch zwei Stunden gesperrt. 59: Winterdienst-Info: An den Hauptverkehrsstraßen sind seit fünf Uhr früh dreißig Streufahrzeuge im Einsatz. 60: Schifffahrt Rhein: Aufgrund des hohen Wasserstands wird der Fährbetrieb zwischen Bingen und Rüdesheim heute Nachmittag vorübergehend unterbrochen.",
       "items": [
         {
           "id": 56,
-          "statement": "Das Servicebüro hat heute bis in den späten Abend geöffnet.",
-          "solution": false
-        },
-        {
-          "id": 57,
-          "statement": "Wegen Bauarbeiten verspätet sich die S-Bahn um rund eine Viertelstunde.",
+          "statement": "Auf der A3 Richtung Würzburg befinden sich Hindernisse auf der Fahrbahn.",
           "solution": true
         },
         {
+          "id": 57,
+          "statement": "Nachts bleibt es im Bergland mild und völlig frostfrei.",
+          "solution": false
+        },
+        {
           "id": 58,
-          "statement": "Man kann sich über das Internet für den Kurs anmelden.",
+          "statement": "Die Bundesstraße 19 ist derzeit wegen eines umgestürzten Baums blockiert.",
           "solution": true
         },
         {
           "id": 59,
-          "statement": "Der Haupteingang ist wegen Renovierung geschlossen.",
+          "statement": "Der Winterdienst ist bereits seit dem frühen Morgen aktiv.",
           "solution": true
         },
         {
           "id": 60,
-          "statement": "Für die Teilnahmebescheinigung muss eine Gebühr bezahlt werden.",
+          "statement": "Die Rheinfähre verkehrt heute wegen zu niedrigen Wasserstands häufiger als sonst.",
           "solution": false
         }
       ]
@@ -1176,31 +1426,31 @@
       "maxPoints": 25,
       "freePreview": false,
       "instruction": "Sie hören fünf kurze Texte (Durchsagen/Ansagen). Entscheiden Sie, ob die Aussagen 56–60 richtig (+) oder falsch (-) sind.",
-      "transcript": "56: Hinweis zu „Bibliothek & Bildungsangebote“: Unser Servicebüro ist heute ausnahmsweise nur bis 15 Uhr geöffnet. 57: Auf der Linie S3 kommt es wegen Bauarbeiten zu Verzögerungen von etwa 15 Minuten. 58: Die Anmeldung für den Wochenendkurs ist noch bis Donnerstagabend online möglich. 59: Im Hauptgebäude finden derzeit Renovierungsarbeiten statt; der Eingang befindet sich auf der Rückseite. 60: Alle Teilnehmenden erhalten am Ende der Veranstaltung eine kostenlose Teilnahmebescheinigung.",
+      "transcript": "56: Durchsage Stadtbücherei: In fünfzehn Minuten schließen unsere Publikumsräume; bitte nutzen Sie für letzte Ausleihen die Selbstverbucher im Erdgeschoss. 57: Hinweis Lernzentrum: Mit Ihrem regulären Bibliotheksausweis können Sie auch über zwanzigtausend E-Books, Hörbücher und Tageszeitungen kostenlos online ausleihen. 58: Sprachabteilung: Unsere Prüfungsvorbereitungsbücher für telc und Goethe dürfen für jeweils vier Wochen ausgeliehen und einmal verlängert werden. 59: Veranstaltungshinweis: Jeden Mittwochnachmittag um 16 Uhr findet im Kinderbereich eine kostenlose zweisprachige Vorlesestunde statt. 60: Lesesaal-Info: Gruppenarbeiten sind im stillen Obergeschoss nicht erlaubt – bitte reservieren Sie dafür die Gruppenräume im ersten Stock.",
       "items": [
         {
           "id": 56,
-          "statement": "Das Servicebüro hat heute bis in den späten Abend geöffnet.",
-          "solution": false
-        },
-        {
-          "id": 57,
-          "statement": "Wegen Bauarbeiten verspätet sich die S-Bahn um rund eine Viertelstunde.",
+          "statement": "Die Bibliothek schließt in einer Viertelstunde.",
           "solution": true
         },
         {
+          "id": 57,
+          "statement": "Für E-Books und Online-Zeitungen muss ein teures Zusatzabo abgeschlossen werden.",
+          "solution": false
+        },
+        {
           "id": 58,
-          "statement": "Man kann sich über das Internet für den Kurs anmelden.",
+          "statement": "Prüfungsbücher kann man vier Wochen behalten und einmal verlängern.",
           "solution": true
         },
         {
           "id": 59,
-          "statement": "Der Haupteingang ist wegen Renovierung geschlossen.",
+          "statement": "Die zweisprachige Vorlesestunde für Kinder kostet keinen Eintritt.",
           "solution": true
         },
         {
           "id": 60,
-          "statement": "Für die Teilnahmebescheinigung muss eine Gebühr bezahlt werden.",
+          "statement": "Im stillen Obergeschoss sollen Gruppen möglichst laut diskutieren.",
           "solution": false
         }
       ]

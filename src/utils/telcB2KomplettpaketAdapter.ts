@@ -149,7 +149,7 @@ export function parseNumberedTranscript(
   raw: string,
   defaultSpeaker: string
 ): TelcB2ListeningTranscriptLine[] {
-  const numberedMatches = [...raw.matchAll(/(?:^|\s)(\d{2}):\s*/g)];
+  const numberedMatches = [...raw.matchAll(/(?:^|\s)(\d{2}):\s+/g)];
   if (numberedMatches.length > 0) {
     const lines: TelcB2ListeningTranscriptLine[] = [];
     for (let i = 0; i < numberedMatches.length; i++) {
@@ -412,6 +412,166 @@ export function adaptKomplettpaketExam(
         .filter(Boolean)
     : ['Termin & Ort', 'Ablauf & Programm', 'Verpflegung & Budget', 'Aufgabenverteilung'];
 
+  const EXAM_DYNAMIC_COPY: Record<
+    string,
+    {
+      sb1Title: string;
+      sb2Title: string;
+      hv2Title: string;
+      pro: string[];
+      contra: string[];
+      redemittel: { de: string; ar: string }[];
+      teil3Title: string;
+      teil3Dialogue: { speaker: string; text: string }[];
+    }
+  > = {
+    'telc-b2-modelltest-1': {
+      sb1Title: 'Bewerbungs- und Informationsanfrage (Lücken 21–30)',
+      sb2Title: 'Nachhaltige Mobilität in deutschen Städten (Lücken 31–40)',
+      hv2Title: 'Rundfunk-Interview: Ausbildungschancen in Deutschland (Aufgaben 46–55)',
+      pro: [
+        'Bessere Vereinbarkeit von Familie, Freizeit und Beruf durch flexible Zeiteinteilung.',
+        'Weniger täglicher Pendelverkehr spart Zeit, Geld und schont das Klima.',
+        'Ruhigeres, konzentriertes Arbeiten ohne Störungen im Großraumbüro.',
+      ],
+      contra: [
+        'Gefahr sozialer Isolation und schwächerer Teamzusammenhalt ohne persönlichen Kontakt.',
+        'Verschwimmende Grenzen zwischen Arbeitszeit und Privatleben.',
+        'Nicht alle Berufe und Haushalte bieten geeignete technische und räumliche Bedingungen.',
+      ],
+      redemittel: [
+        {
+          de: 'Einerseits bietet das Homeoffice große Flexibilität, andererseits fehlt oft der direkte Austausch im Team.',
+          ar: 'من ناحية يوفر العمل من المنزل مرونة كبيرة، ومن ناحية أخرى يغيب أحياناً التواصل المباشر مع الفريق.',
+        },
+        {
+          de: 'Meiner Ansicht nach wäre ein hybrides Modell mit zwei bis drei Tagen Homeoffice der beste Kompromiss.',
+          ar: 'في رأيي سيكون النموذج الهجين بيومين إلى ثلاثة أيام من المنزل أفضل حل وسط.',
+        },
+      ],
+      teil3Title: 'Willkommenstag für neue Auszubildende organisieren',
+      teil3Dialogue: [
+        {
+          speaker: 'Kandidat A',
+          text: 'Ich schlage vor, wir starten den Willkommenstag am Samstag um 10 Uhr mit einer herzlichen Begrüßung und einem kleinen Frühstück im Ausbildungszentrum.',
+        },
+        {
+          speaker: 'Kandidat B',
+          text: 'Sehr gute Idee! Danach könnten wir eine anderthalbstündige Stadtführung organisieren und wichtige Orte wie Rathaus, Ausländerbehörde und Hauptbahnhof zeigen.',
+        },
+      ],
+    },
+    'telc-b2-modelltest-2': {
+      sb1Title: 'Mitteilung an die Hausverwaltung (Lücken 21–30)',
+      sb2Title: 'Digitalisierung & Datenschutz im Alltag (Lücken 31–40)',
+      hv2Title: 'Rundfunk-Interview: Nachhaltiges Bauen mit Holz (Aufgaben 46–55)',
+      pro: [
+        'Deutlich weniger Lärm, bessere Luftqualität und mehr Sicherheit für Kinder und Radfahrende.',
+        'Straßencafés, Grünflächen und Begegnungsräume beleben historische Innenstädte.',
+        'Klimaschutzziele im Verkehr lassen sich schneller erreichen.',
+      ],
+      contra: [
+        'Ältere Menschen, Lieferdienste und Handwerker brauchen weiterhin zuverlässige Zufahrten.',
+        'Ohne dichteren ÖPNV drohen Umsatzeinbußen für kleine Geschäfte.',
+        'Parkdruck kann sich in angrenzende Wohnviertel verlagern.',
+      ],
+      redemittel: [
+        {
+          de: 'Einerseits steigern autofreie Zonen die Lebensqualität enorm, andererseits braucht es Ausnahmen für Handwerker und Menschen mit Behinderung.',
+          ar: 'من ناحية ترفع المناطق الخالية من السيارات جودة الحياة كثيراً، ومن ناحية أخرى نحتاج استثناءات للحرفيين وذوي الاحتياجات الخاصة.',
+        },
+        {
+          de: 'Entscheidend ist aus meiner Sicht, dass Busse und Bahnen vorab deutlich ausgebaut werden.',
+          ar: 'الأهم في نظري هو توسيع شبكة الحافلات والقطارات مسبقاً بشكل واضح.',
+        },
+      ],
+      teil3Title: 'Nachhaltigen Nachbarschafts-Flohmarkt & Reparatur-Ecke planen',
+      teil3Dialogue: [
+        {
+          speaker: 'Kandidat A',
+          text: 'Wollen wir den Flohmarkt am Sonntag von 10 bis 16 Uhr im großen Innenhof anmelden und dafür drei Tische für die Reparatur-Ecke reservieren?',
+        },
+        {
+          speaker: 'Kandidat B',
+          text: 'Einverstanden! Ich kümmere mich um die Genehmigung und die Flyer im Viertel, während du Werkzeug und Kaffee organisierst.',
+        },
+      ],
+    },
+    'telc-b2-modelltest-3': {
+      sb1Title: 'Rückmeldung nach Hospitation in der Klinik (Lücken 21–30)',
+      sb2Title: 'Fachkräftegewinnung & Anerkennung in der Pflege (Lücken 31–40)',
+      hv2Title: 'Rundfunk-Interview: Einarbeitung internationaler Pflegekräfte (Aufgaben 46–55)',
+      pro: [
+        'Zusätzliche Mittel könnten Tutorien, Labore und die Betreuung an Hochschulen verbessern.',
+        'Gebühren könnten dazu beitragen, das Studium zielstrebiger abzuschließen.',
+        'Einige Länder finanzieren damit gezielte Stipendienprogramme.',
+      ],
+      contra: [
+        'Hohe Gebühren benachteiligen talentierte Bewerberinnen und Bewerber aus einkommensschwächeren Familien.',
+        'Deutschland benötigt internationale Absolventen dringend gegen den Fachkräftemangel.',
+        'Bildung sollte als öffentliches Gut für alle zugänglich bleiben.',
+      ],
+      redemittel: [
+        {
+          de: 'Meiner Überzeugung nach zahlt sich kostenfreie Bildung langfristig aus, weil viele internationale Absolventen anschließend in Deutschland arbeiten.',
+          ar: 'وفق قناعتي فإن التعليم المجاني يعود بالفائدة على المدى الطويل لأن كثيراً من الخريجين يعملون لاحقاً في ألمانيا.',
+        },
+        {
+          de: 'Statt allgemeiner Studiengebühren halte ich gezielte Beratungs- und Sprachangebote für deutlich sinnvoller.',
+          ar: 'بدلاً من الرسوم الجامعية العامة أرى أن دعم الإرشاد واللغة أكثر جدوى بكثير.',
+        },
+      ],
+      teil3Title: 'Info-Abend für internationale Studienanfänger & Pflege-Azubis',
+      teil3Dialogue: [
+        {
+          speaker: 'Kandidat A',
+          text: 'Lass uns den Info-Abend am Donnerstag um 18 Uhr in der Aula starten und drei Thementische zu Wohnung, Krankenkasse und Anerkennung einrichten.',
+        },
+        {
+          speaker: 'Kandidat B',
+          text: 'Super Idee! Ich lade zwei erfahrene Pflege-Azubis als Gäste ein und bringe eine digitale Checkliste zum Mitnehmen mit.',
+        },
+      ],
+    },
+    'telc-b2-modelltest-4': {
+      sb1Title: 'Reklamation einer gebuchten Städtereise (Lücken 21–30)',
+      sb2Title: 'Sicher einkaufen im Internet (Lücken 31–40)',
+      hv2Title: 'Rundfunk-Interview: Verbraucherrechte beim Online-Reisebuchen (Aufgaben 46–55)',
+      pro: [
+        'Online-Shops bieten rund um die Uhr riesige Auswahl und direkte Preisvergleiche.',
+        'Besonders in ländlichen Regionen spart die Lieferung nach Hause weite Anfahrten.',
+        'Kundenbewertungen erleichtern den Vergleich von Produkten.',
+      ],
+      contra: [
+        'Der lokale Einzelhandel stirbt aus und Innenstädte verlieren an Attraktivität.',
+        'Persönliche Fachberatung und das sofortige Anprobieren fehlen im Netz.',
+        'Hohe Retourenquoten und Verpackungsmüll belasten die Umwelt erheblich.',
+      ],
+      redemittel: [
+        {
+          de: 'Zwar ist das Online-Shopping äußerst bequem, dennoch möchte ich auf persönliche Beratung im Fachgeschäft nicht verzichten.',
+          ar: 'صحيح أن التسوق عبر الإنترنت مريح جداً، لكنني لا أرغب في الاستغناء عن الاستشارة الشخصية في المتجر.',
+        },
+        {
+          de: 'Eine faire Lösung wäre, lokale Läden stärker digital sichtbar zu machen, zum Beispiel über Abholservices.',
+          ar: 'سيكون الحل العادل هو تعزيز حضور المتاجر المحلية رقمياً مثل خدمة الاستلام من المتجر.',
+        },
+      ],
+      teil3Title: 'Gemeinsamen Wochenend-Tagesausflug mit dem Zug planen',
+      teil3Dialogue: [
+        {
+          speaker: 'Kandidat A',
+          text: 'Wie wäre es, wenn wir am Samstag um 8:30 Uhr mit dem Regionalexpress nach Heidelberg fahren und das Gruppenticket teilen?',
+        },
+        {
+          speaker: 'Kandidat B',
+          text: 'Das passt perfekt ins Budget! Vormittags besichtigen wir das Schloss und die Altstadt, und mittags reserviere ich einen Tisch für unsere Gruppe.',
+        },
+      ],
+    },
+  };
+  const dynCopy = EXAM_DYNAMIC_COPY[raw.id] ?? EXAM_DYNAMIC_COPY['telc-b2-modelltest-1'];
+
   return {
     id: raw.id,
     examNumber,
@@ -461,7 +621,7 @@ export function adaptKomplettpaketExam(
     sprachbausteine: {
       teil1: {
         instructionsDe: raw.sprachbausteine.teil1.instruction,
-        title: 'Bewerbungs- und Informationsanfrage (Lücken 21–30)',
+        title: dynCopy.sb1Title,
         salutation: '',
         bodyWithGaps: normalizeGapText(raw.sprachbausteine.teil1.text),
         closing: '',
@@ -469,7 +629,7 @@ export function adaptKomplettpaketExam(
       },
       teil2: {
         instructionsDe: raw.sprachbausteine.teil2.instruction,
-        title: 'Nachhaltige Mobilität in deutschen Städten (Lücken 31–40)',
+        title: dynCopy.sb2Title,
         bodyWithGaps: normalizeGapText(raw.sprachbausteine.teil2.text),
         wordBox: sb2WordBox,
         items: sb2Items,
@@ -486,7 +646,7 @@ export function adaptKomplettpaketExam(
         statements: hv1Statements,
       },
       teil2: {
-        title: 'Rundfunk-Interview: Ausbildungschancen in Deutschland (Aufgaben 46–55)',
+        title: dynCopy.hv2Title,
         instructionsDe: raw.hoerverstehen.teil2.instruction,
         transcript: parseNumberedTranscript(
           raw.hoerverstehen.teil2.transcript,
@@ -537,55 +697,17 @@ export function adaptKomplettpaketExam(
           'Diskussion (ca. 6 Min.): Fassen Sie das Thema kurz zusammen, nennen Sie Ihre eigene Meinung und gehen Sie auf die Argumente Ihres Gesprächspartners ein.',
         articleTitle: raw.muendlicherAusdruck.teil2.topic,
         articleBody: raw.muendlicherAusdruck.teil2.summary,
-        proArguments: [
-          'Bessere Vereinbarkeit von Familie, Freizeit und Beruf durch flexible Zeiteinteilung.',
-          'Weniger täglicher Pendelverkehr spart Zeit, Geld und schont das Klima.',
-          'Ruhigeres, konzentriertes Arbeiten ohne Störungen im Großraumbüro.',
-        ],
-        contraArguments: [
-          'Gefahr sozialer Isolation und schwächerer Teamzusammenhalt ohne persönlichen Kontakt.',
-          'Verschwimmende Grenzen zwischen Arbeitszeit und Privatleben.',
-          'Nicht alle Berufe und Haushalte bieten geeignete technische und räumliche Bedingungen.',
-        ],
-        redemittel: [
-          {
-            de: 'Einerseits bietet das Homeoffice große Flexibilität, andererseits fehlt oft der direkte Austausch im Team.',
-            ar: 'من ناحية يوفر العمل من المنزل مرونة كبيرة، ومن ناحية أخرى يغيب أحياناً التواصل المباشر مع الفريق.',
-          },
-          {
-            de: 'Meiner Ansicht nach wäre ein hybrides Modell mit zwei bis drei Tagen Homeoffice der beste Kompromiss.',
-            ar: 'في رأيي سيكون النموذج الهجين بيومين إلى ثلاثة أيام من المنزل أفضل حل وسط.',
-          },
-          {
-            de: 'Da stimme ich dir grundsätzlich zu, allerdings sollten klare Regeln zur Erreichbarkeit gelten.',
-            ar: 'أوافقك مبدئياً على ذلك، ولكن يجب وضع قواعد واضحة بشأن أوقات التواصل.',
-          },
-          {
-            de: 'Wie siehst du das – arbeitest du lieber zu Hause oder im Büro mit Kollegen?',
-            ar: 'ما رأيك – هل تفضل العمل من المنزل أم في المكتب مع الزملاء؟',
-          },
-        ],
+        proArguments: dynCopy.pro,
+        contraArguments: dynCopy.contra,
+        redemittel: dynCopy.redemittel,
       },
       teil3: {
         instructionsDe:
           'Gemeinsam etwas planen (ca. 5 Min.): Entwickeln Sie einen konkreten Plan und verteilen Sie alle Aufgaben verbindlich.',
-        taskTitle: 'Willkommenstag für neue Auszubildende organisieren',
+        taskTitle: dynCopy.teil3Title,
         taskScenario: raw.muendlicherAusdruck.teil3.task,
         planningPoints,
-        sampleDialogue: [
-          {
-            speaker: 'Kandidat A',
-            text: 'Ich schlage vor, wir starten den Willkommenstag am Samstag um 10 Uhr mit einer herzlichen Begrüßung und einem kleinen Frühstück im Ausbildungszentrum.',
-          },
-          {
-            speaker: 'Kandidat B',
-            text: 'Sehr gute Idee! Danach könnten wir eine anderthalbstündige Stadtführung organisieren und wichtige Orte wie Rathaus, Ausländerbehörde und Hauptbahnhof zeigen.',
-          },
-          {
-            speaker: 'Kandidat A',
-            text: 'Perfekt! Mittags essen wir gemeinsam in einem internationalen Restaurant, und ich erstelle eine praktische Checkliste mit Tipps für den Alltag in Deutschland.',
-          },
-        ],
+        sampleDialogue: dynCopy.teil3Dialogue,
       },
     },
   };

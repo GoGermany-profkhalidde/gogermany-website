@@ -45,8 +45,16 @@ import {
   pickMixedTelcB2LesenTeil1Topic,
   TELC_B2_LESEN_TEIL1_TOPICS,
 } from '../../utils/telcB2LesenTeil1Logic';
+import { getTelcJuniorExamsByLevel } from '../../data/telcLevels/telcLevelsCatalog';
+import type {
+  TelcJuniorExam,
+  TelcJuniorLevel,
+  TelcLevelProgressMap,
+  TelcLevelTabId,
+} from '../../types/telcLevels';
 import { TelcB2UnifiedWorkspace } from '../telcB2Official/TelcB2UnifiedWorkspace';
 import { TelcThemenTrainerPanel } from '../telcB2Official/TelcThemenTrainerPanel';
+import { TelcLevelUnifiedWorkspace } from '../telcLevels/TelcLevelUnifiedWorkspace';
 import { SkillLibraryView } from './SkillLibraryView';
 
 interface ExamWorkspaceHubProps {
@@ -60,6 +68,7 @@ interface ExamWorkspaceHubProps {
   onChangeTelcB2Tab?: (tab: TelcB2ModuleTabId) => void;
   telcB2LesenT1Progress?: TelcB2LesenTeil1ProgressMap;
   telcB2AlleTeileProgress?: TelcB2AlleTeileProgressMap;
+  telcJuniorProgress?: TelcLevelProgressMap;
   onSelectSkill: (skill: SkillSubpageId | null) => void;
   onOpenUnifiedTrainer: (tab: UnifiedExamTabId) => void;
   onOpenLiveAiExam?: (skill: LiveExamSkill) => void;
@@ -67,6 +76,7 @@ interface ExamWorkspaceHubProps {
     examIdOrNumber: string | (1 | 2 | 3 | 4 | 5 | 6),
     initialTab?: TelcB2SubtestTabId
   ) => void;
+  onOpenTelcJuniorExam?: (exam: TelcJuniorExam, initialTab: TelcLevelTabId) => void;
   onOpenTelcB2LesenT1Topic?: (
     topic: TelcB2LesenTeil1Topic,
     isMixed?: boolean
@@ -186,10 +196,12 @@ export function ExamWorkspaceHub({
   onChangeTelcB2Tab,
   telcB2LesenT1Progress = {},
   telcB2AlleTeileProgress = {},
+  telcJuniorProgress = {},
   onSelectSkill,
   onOpenUnifiedTrainer,
   onOpenLiveAiExam,
   onOpenTelcB2Official,
+  onOpenTelcJuniorExam,
   onOpenTelcB2LesenT1Topic,
   onUnlockTelcB2LesenT1Topic,
   onOpenTelcB2AlleTeileTopic,
@@ -212,6 +224,14 @@ export function ExamWorkspaceHub({
   const legacyLevel: EntryHubLevel = isEntryHubLevel(level) ? level : 'B2';
   const isOfficialTelcB2 =
     provider === 'telc' && level === 'B2' && Boolean(onOpenTelcB2Official);
+  const isOfficialTelcJunior =
+    provider === 'telc' &&
+    (level === 'A1' || level === 'A2' || level === 'B1') &&
+    Boolean(onOpenTelcJuniorExam);
+  const telcJuniorLevel: TelcJuniorLevel | null =
+    isOfficialTelcJunior && (level === 'A1' || level === 'A2' || level === 'B1')
+      ? level
+      : null;
   const handleStartMixedLesenT1 = () => {
     if (!onOpenTelcB2LesenT1Topic) return;
     const picked = pickMixedTelcB2LesenTeil1Topic(
@@ -324,7 +344,9 @@ export function ExamWorkspaceHub({
               <p className="text-xs sm:text-sm font-medium text-slate-500">
                 {isOfficialTelcB2
                   ? 'Alle TELC B2 Prüfungsteile komplett + unbegrenzte Live KI-Generierung für neue Prüfungsaufgaben (Lesen, Sprachbausteine, Hören, Schreiben & Sprechen).'
-                  : `100 % dynamische Live KI-Prüfungsaufgaben für ${providerLabel} ${level} (Lesen, Sprachbausteine, Hören, Schreiben & Sprechen) · Offizielle Prüfungszeit: ${officialMinutes}:00 Min.`}
+                  : isOfficialTelcJunior
+                    ? `6 komplette offizielle TELC ${level} Modellprüfungen + Einzelteile (${level === 'B1' ? 'Lesen, Sprachbausteine, Hören, Schreiben & Sprechen · 300 Punkte' : 'Hören, Lesen, Schreiben mit Formular & Sprechen · 60 Punkte'}).`
+                    : `100 % dynamische Live KI-Prüfungsaufgaben für ${providerLabel} ${level} (Lesen, Sprachbausteine, Hören, Schreiben & Sprechen) · Offizielle Prüfungszeit: ${officialMinutes}:00 Min.`}
               </p>
             </div>
 
@@ -346,6 +368,16 @@ export function ExamWorkspaceHub({
                   type="button"
                   data-testid="exam-start-unified-btn"
                   onClick={() => {
+                    if (isOfficialTelcJunior && telcJuniorLevel && onOpenTelcJuniorExam) {
+                      const firstExam = getTelcJuniorExamsByLevel(telcJuniorLevel)[0];
+                      if (firstExam) {
+                        onOpenTelcJuniorExam(
+                          firstExam,
+                          telcJuniorLevel === 'B1' ? 'lesen' : 'hoeren'
+                        );
+                        return;
+                      }
+                    }
                     if (!hasFullAccess && !isOfficialTelcB2) {
                       onUnlockArea?.(`${providerLabel} ${level} Split-Screen`);
                       return;
@@ -361,15 +393,15 @@ export function ExamWorkspaceHub({
                   }}
                   className="inline-flex h-10 items-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-4 text-xs font-extrabold text-white shadow-xs transition-colors cursor-pointer whitespace-nowrap"
                 >
-                  {!hasFullAccess && !isOfficialTelcB2 ? (
+                  {!hasFullAccess && !isOfficialTelcB2 && !isOfficialTelcJunior ? (
                     <Lock className="h-4 w-4" aria-hidden="true" />
                   ) : (
                     <BookOpen className="h-4 w-4" aria-hidden="true" />
                   )}
                   <span>
-                    {isOfficialTelcB2
+                    {isOfficialTelcB2 || isOfficialTelcJunior
                       ? hasFullAccess
-                        ? 'Komplettpaket · Prüfung 1'
+                        ? `Offizielle ${level} Prüfung 1`
                         : 'Prüfung 1 · Gratis testen'
                       : 'Archiv Split-Screen'}
                   </span>
@@ -434,6 +466,26 @@ export function ExamWorkspaceHub({
           onOpenFullExamCenter={onOpenFullExamCenter}
           onOpenUnifiedExtraSets={() => onOpenUnifiedTrainer('lesen')}
         />
+      ) : isOfficialTelcJunior && telcJuniorLevel && onOpenTelcJuniorExam ? (
+        <div className="space-y-6">
+          <TelcLevelUnifiedWorkspace
+            level={telcJuniorLevel}
+            hasFullAccess={hasFullAccess}
+            isAdmin={isAdmin}
+            progressMap={telcJuniorProgress}
+            onOpenExam={onOpenTelcJuniorExam}
+            onRequestUnlock={(label) => onUnlockArea?.(label)}
+            onOpenFullExamCenter={onOpenFullExamCenter}
+          />
+          {telcJuniorLevel === 'B1' && (
+            <TelcThemenTrainerPanel
+              defaultLevel="B1"
+              compactHeader
+              hasFullAccess={hasFullAccess}
+              onRequestUnlock={onUnlockArea}
+            />
+          )}
+        </div>
       ) : activeSkill !== null ? (
         <SkillLibraryView
           level={legacyLevel}

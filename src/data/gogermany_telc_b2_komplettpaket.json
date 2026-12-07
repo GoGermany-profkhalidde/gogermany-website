@@ -489,42 +489,42 @@
         "teil1": {
           "instruction": "Lesen Sie zuerst die zehn Überschriften (a–j). Lesen Sie dann die fünf Texte (1–5) und entscheiden Sie, welche Überschrift am besten zu welchem Text passt.",
           "headings": {
-            "a": "Berufseinstieg durch duales Studium immer beliebter",
-            "b": "Ehrenamtliche Helfer unterstützen Senioren im Alltag",
-            "c": "Ernährungsumstellung senkt Risiko für Herzkrankheiten deutlich",
-            "d": "Flexibles Arbeiten im Homeoffice verändert Großstädte",
-            "e": "Jugendliche protestieren gegen längere Schulzeiten",
-            "f": "Mehr Sicherheit für Radfahrer durch neue Schnellwege",
-            "g": "Nachhaltiger Tourismus schützt empfindliche Alpenregionen",
-            "h": "Pflegekräfte aus dem Ausland erhalten schnellere Anerkennung",
-            "i": "Schlafmangel am Arbeitsplatz kostet Unternehmen Milliarden",
-            "j": "Strengere Regeln für E-Scooter in deutschen Innenstädten"
+            "a": "Alte Industriegebäude werden zu modernen Wohnhäusern",
+            "b": "Balkonkraftwerke senken Stromkosten in Mietwohnungen",
+            "c": "Bundesweite Pflicht zur Mülltrennung wird abgeschafft",
+            "d": "Digitale Bürgerämter verkürzen Wartezeiten spürbar",
+            "e": "Extremhitze stellt historische Altstädte vor neue Aufgaben",
+            "f": "Künstliche Intelligenz ersetzt sämtliche Architekten",
+            "g": "Leihbibliotheken für Werkzeuge erobern deutsche Viertel",
+            "h": "Mietpreise auf dem Land fallen unter das Niveau von 1990",
+            "i": "Regenwasser-Speicher helfen Gärten durch trockene Sommer",
+            "j": "Smart-Home-Geräte erhöhen den Stromverbrauch im Winter"
           },
           "texts": [
             {
               "id": 1,
-              "text": "Immer mehr junge Menschen entscheiden sich nach dem Abitur gegen ein rein theoretisches Universitätsstudium und wählen stattdessen eine Kombination aus Hochschule und praktischer Arbeit im Betrieb. Laut aktuellen Zahlen des Bundesinstituts für Berufsbildung hat sich die Zahl der Studierenden in solchen Programmen innerhalb von zehn Jahren mehr als verdoppelt. Unternehmen schätzen vor allem, dass die Absolventen bereits mit den betrieblichen Abläufen vertraut sind und ohne lange Einarbeitungszeit Projekte übernehmen können. Für die Studierenden selbst bietet dieses Modell neben einem monatlichen Gehalt auch sehr gute Übernahmechancen nach dem Abschluss.",
-              "solution": "a"
-            },
-            {
-              "id": 2,
-              "text": "In vielen deutschen Kommunen wächst der Bedarf an Unterstützung für ältere Menschen, die zwar noch in ihrer eigenen Wohnung leben, aber bei Einkäufen oder Arztbesuchen Hilfe benötigen. Hier springen zunehmend freiwillige Nachbarschaftsinitiativen ein. Über eine zentrale Telefonnummer können Seniorinnen und Senioren unkompliziert Begleitung anfordern. Die Freiwilligen übernehmen nicht nur praktische Aufgaben, sondern nehmen sich auch Zeit für Gespräche, was der wachsenden Einsamkeit im Alter wirksam entgegenwirkt.",
+              "text": "Auf immer mehr Balkonen in Berlin, Köln und Leipzig glänzen schmale Solarmodule in der Sonne. Seit vereinfachte Anmeldeverfahren gelten und Vermieter die Montage kaum noch ohne triftigen Grund untersagen dürfen, installieren selbst Mieterinnen und Mieter kleine Stecker-Solargeräte. Ein einziges Modul deckt tagsüber häufig die Grundlast von Kühlschrank, Router und Laptop und amortisiert sich bei den aktuellen Stromtarifen oft schon nach wenigen Jahren.",
               "solution": "b"
             },
             {
-              "id": 3,
-              "text": "Wer morgens auf dem Weg ins Büro im Stau steht, verliert wertvolle Lebenszeit und belastet die Umwelt. Um den Umstieg vom Auto auf das Zweirad attraktiver zu machen, bauen mehrere Bundesländer derzeit breite, kreuzungsfreie Trassen zwischen Vororten und Stadtzentren aus. Auf diesen Strecken haben Radfahrende Vorrang vor dem Autoverkehr und können ohne ständiges Abbremsen an Ampeln zügig vorankommen. Erste Messungen zeigen, dass die Unfallzahlen entlang der fertigen Abschnitte spürbar gesunken sind.",
-              "solution": "f"
+              "id": 2,
+              "text": "Wo früher Textilmaschinen ratterten oder Getreide gelagert wurde, entstehen heute helle Familienwohnungen und Gemeinschaftsateliers. Statt denkmalgeschützte Fabrikhallen abzureißen, setzen Stadtentwickler verstärkt auf behutsame Umnutzung. Das spart nicht nur enorme Mengen an CO2, die bei der Herstellung von neuem Beton anfallen würden, sondern bewahrt zugleich die gewachsene Identität ehemaliger Arbeiterviertel.",
+              "solution": "a"
             },
             {
-              "id": 4,
-              "text": "Seitdem viele Büroangestellte einen Großteil der Woche von zu Hause aus arbeiten, stehen in den Innenstädten zahlreiche Büroflächen leer, während in den umliegenden Gemeinden die Nachfrage nach Wohnraum steigt. Stadtplaner reagieren auf diesen Wandel, indem sie ungenutzte Geschäftshäuser in bezahlbare Wohnungen, Kindertagesstätten oder kulturelle Treffpunkte umbauen. Gleichzeitig gewinnen lokale Bäckereien und Cafés in Wohnvierteln neue Stammkunden, weil die Menschen ihre Mittagspause nun im eigenen Viertel verbringen.",
+              "id": 3,
+              "text": "Wer früher seinen Personalausweis verlängern oder einen Wohnsitz ummelden wollte, musste oft wochenlang auf einen freien Termin warten und dicke Papiermappen mitbringen. Pilotprojekte in mehreren Kommunen zeigen nun, wie Online-Anträge mit elektronischer Ausweisfunktion den Behördengang beschleunigen. Sachbearbeiterinnen und Sachbearbeiter berichten, dass Routinevorgänge deutlich schneller erledigt werden und mehr Zeit für komplexe Beratungsgespräche bleibt.",
               "solution": "d"
             },
             {
+              "id": 4,
+              "text": "Warum eine teure Bohrmaschine kaufen, wenn man sie im Jahr höchstens zwanzig Minuten braucht? Nach diesem Prinzip funktionieren sogenannte Bibliotheken der Dinge, die sich in zahlreichen Nachbarschaften etablieren. Gegen einen geringen Jahresbeitrag leihen Mitglieder dort Hochdruckreiniger, Nähmaschinen oder Campingzelte aus. Neben der finanziellen Entlastung verringert das gemeinschaftliche Teilen vor allem den Ressourcenverbrauch.",
+              "solution": "g"
+            },
+            {
               "id": 5,
-              "text": "Übermüdete Mitarbeiterinnen und Mitarbeiter machen häufiger Fehler, sind unkonzentrierter und fallen öfter krankheitsbedingt aus. Eine aktuelle Gesundheitsstudie belegt, dass chronischer Schlafmangel nicht nur die Lebensqualität der Betroffenen einschränkt, sondern auch erhebliche wirtschaftliche Schäden verursacht. Experten raten Betrieben deshalb, Schichtpläne gesundheitsfreundlicher zu gestalten und klare Regeln gegen ständige Erreichbarkeit nach Feierabend einzuführen.",
-              "solution": "i"
+              "text": "Dicht bebaute Innenstädte heizen sich in Hitzewellen deutlich stärker auf als grüne Randbezirke, weil Asphalt und dunkle Fassaden die Wärme bis tief in die Nacht speichern. Deshalb pflanzen viele Gemeinden jetzt klimaresistente Straßenbäume, entsiegeln versiegelte Plätze und installieren Trinkbrunnen sowie Nebelduschen. Ziel dieser Maßnahmen ist es, insbesondere ältere Menschen und Kleinkinder in den Sommermonaten besser zu schützen.",
+              "solution": "e"
             }
           ]
         },
@@ -532,62 +532,62 @@
           "instruction": "Lesen Sie zuerst die beiden Artikel und lösen Sie dann die Aufgaben 6–10 (a, b oder c).",
           "articles": [
             {
-              "title": "Wasser – unterschätztes Lebenselixier im Alltag",
-              "content": "Obwohl der menschliche Körper zu rund sechzig Prozent aus Wasser besteht, trinken viele Berufstätige im stressigen Alltag deutlich zu wenig. Bereits ein Flüssigkeitsverlust von zwei Prozent des Körpergewichts führt zu spürbaren Konzentrationsstörungen, Kopfschmerzen und schneller Ermüdung. Ernährungsmediziner empfehlen daher, über den Tag verteilt mindestens eineinhalb bis zwei Liter Wasser oder ungesüßte Kräutertees zu sich zu nehmen – und zwar bevor ein starkes Durstgefühl entsteht. Denn Durst ist bereits ein Warnsignal des Körpers. Besonders an warmen Tagen oder bei körperlicher Anstrengung steigt der Bedarf erheblich. Hingegen tragen stark gezuckerte Limonaden oder energiereiche Getränke zwar kurzfristig zur Kalorienzufuhr bei, löschen den Durst jedoch langfristig schlechter als einfaches Leitungswasser, das in Deutschland zudem streng kontrolliert wird."
+              "title": "Schwarmstadt oder Dorf-Comeback? Wie sich das Wohnen wandelt",
+              "content": "Jahrzehntelang schien der Trend unumkehrbar: Junge Erwachsene zogen aus ländlichen Regionen in die Metropolen, während kleinere Gemeinden über leere Ortskerne klagten. Seit hybride Arbeitsmodelle jedoch vielerorts zur Normalität geworden sind, verschiebt sich diese Bewegung spürbar. Immer mehr Familien und Berufstätige nehmen eine etwas längere Anfahrt ins Büro in Kauf, wenn sie dafür nur an zwei Tagen pro Woche pendeln müssen und im Gegenzug bezahlbaren Wohnraum mit Garten finden.\n\nDoch das neue Interesse am Landleben bringt auch Herausforderungen mit sich. In manchen Dörfern steigen die Grundstückspreise plötzlich an, sodass Einheimische kaum noch fündig werden. Zugleich erwarten Zugezogene schnelles Glasfaserinternet, verlässliche Busverbindungen und ausreichende Betreuungsplätze in Kitas. Bürgermeisterinnen und Bürgermeister betonen daher, dass ein dauerhafter Aufschwung nur gelingt, wenn Bund und Länder gezielt in die ländliche Infrastruktur investieren."
             },
             {
-              "title": "Digitales Lernen in der beruflichen Weiterbildung",
-              "content": "Lange Zeit galt die klassische Präsenzschulung im Seminarraum als einzige seriöse Form der beruflichen Weiterbildung. Inzwischen hat sich das Bild grundlegend gewandelt: Online-Kurse, interaktive Lernplattformen und virtuelle Live-Workshops gehören in fast allen Branchen zum Standard. Der größte Vorteil liegt in der zeitlichen und örtlichen Unabhängigkeit, die es auch Schichtarbeitenden und Eltern ermöglicht, neue Qualifikationen zu erwerben. Dennoch zeigen Befragungen unter Teilnehmenden, dass reine Selbstlernkurse ohne persönliche Betreuung oft abgebrochen werden. Erfolgreich sind vor allem kombinierte Modelle, bei denen digitale Übungsphasen regelmäßig durch den direkten Austausch mit einer Lehrkraft und anderen Lernenden ergänzt werden."
+              "title": "Reparieren statt Wegwerfen: Das neue Recht auf Reparatur",
+              "content": "Kaum ist die zweijährige Garantie abgelaufen, streikt die Waschmaschine oder der Akku des Tablets verliert rapide an Leistung. Bisher lohnte sich eine Instandsetzung häufig nicht, weil Ersatzteile fehlten oder verklebte Gehäuse eine Öffnung verhinderten. Mit neuen europäischen Verbraucherschutzregeln soll sich diese Praxis grundlegend ändern: Hersteller bestimmter Haushaltsgeräte müssen künftig bis zu zehn Jahre lang Ersatzteile vorrätig halten und Reparaturanleitungen zugänglich machen.\n\nVerbraucherzentralen begrüßen den Schritt, weisen jedoch darauf hin, dass auch die Reparaturpreise bezahlbar bleiben müssen. In einigen Bundesländern testen Regierungen deshalb bereits staatliche Reparaturboni, bei denen bis zur Hälfte der Werkstattkosten erstattet wird. Erste Auswertungen aus Thüringen und Sachsen belegen, dass Zehntausende defekte Geräte durch solche Zuschüsse vor dem Elektroschrott bewahrt werden konnten."
             }
           ],
           "questions": [
             {
               "id": 6,
-              "question": "Ein deutliches Durstgefühl zeigt laut Artikel, dass",
+              "question": "Warum ziehen laut dem ersten Artikel wieder mehr Berufstätige in ländliche Regionen?",
               "options": {
-                "a": "der Körper bereits unter einem Flüssigkeitsmangel leidet.",
-                "b": "man sofort eine zuckerhaltige Limonade trinken sollte.",
-                "c": "die Konzentration erst nach mehreren Stunden nachlässt."
+                "a": "Weil mobiles Arbeiten selteneres Pendeln ermöglicht und Wohnraum günstiger ist.",
+                "b": "Weil Unternehmen ihre Hauptsitze vollständig aus den Großstädten verlegt haben.",
+                "c": "Weil der öffentliche Nahverkehr auf dem Land kostenlos genutzt werden kann."
               },
               "solution": "a"
             },
             {
               "id": 7,
-              "question": "Im Vergleich zu Limonaden ist Leitungswasser in Deutschland",
+              "question": "Welches Problem entsteht durch den Zuzug in manchen Dörfern?",
               "options": {
-                "a": "nur bei körperlicher Arbeit ausreichend.",
-                "b": "besser geeignet, um den Durst nachhaltig zu stillen.",
-                "c": "weniger streng auf seine Qualität geprüft."
+                "a": "Fast alle Kitas müssen wegen sinkender Kinderzahlen schließen.",
+                "b": "Steigende Bodenpreise erschweren es Einheimischen, ein Grundstück zu kaufen.",
+                "c": "Glasfaserleitungen dürfen aus Denkmalschutzgründen nicht verlegt werden."
               },
               "solution": "b"
             },
             {
               "id": 8,
-              "question": "Digitale Weiterbildungsangebote sind besonders attraktiv, weil sie",
+              "question": "Wozu werden Hersteller durch die neuen Verbraucherschutzregeln verpflichtet?",
               "options": {
-                "a": "keinerlei eigene Zeiteinteilung erfordern.",
-                "b": "ausschließlich am Wochenende stattfinden.",
-                "c": "flexibel an den Alltag der Lernenden angepasst werden können."
+                "a": "Sie müssen jedes defekte Gerät lebenslang kostenlos umtauschen.",
+                "b": "Sie dürfen Elektrogeräte nur noch mit fünf Jahren Garantie verkaufen.",
+                "c": "Sie müssen Ersatzteile über viele Jahre verfügbar halten und Anleitungen bereitstellen."
               },
               "solution": "c"
             },
             {
               "id": 9,
-              "question": "Reine Selbstlernkurse ohne Begleitung führen häufig dazu, dass",
+              "question": "Was kritisieren bzw. mahnen Verbraucherzentralen im zweiten Artikel an?",
               "options": {
-                "a": "Teilnehmende den Kurs vorzeitig beenden.",
-                "b": "die Kosten für die Unternehmen stark steigen.",
-                "c": "Lehrkräfte überflüssig werden."
+                "a": "Die Werkstätten müssten bezahlbare Preise für Reparaturen garantieren.",
+                "b": "Private Haushalte sollten Geräte ausschließlich selbst zu Hause öffnen.",
+                "c": "Reparaturboni sollten nur für Smartphones gewährt werden."
               },
               "solution": "a"
             },
             {
               "id": 10,
-              "question": "Die besten Lernerfolge erzielt man laut Befragungen durch",
+              "question": "Was zeigen die ersten Erfahrungen mit staatlichen Reparaturboni?",
               "options": {
-                "a": "reine Präsenzveranstaltungen ohne Computer.",
-                "b": "die Verbindung von digitalem Lernen und persönlicher Betreuung.",
-                "c": "kurze Videos ohne praktische Übungen."
+                "a": "Nur sehr wenige Menschen nahmen das Angebot bisher in Anspruch.",
+                "b": "Viele kaputte Geräte konnten erfolgreich instand gesetzt statt entsorgt werden.",
+                "c": "Die Programme wurden nach zwei Monaten wegen fehlender Werkstätten beendet."
               },
               "solution": "b"
             }
@@ -598,308 +598,308 @@
           "situations": [
             {
               "id": 11,
-              "text": "Eine Pflegefachkraft aus Marokko sucht Informationen zur offiziellen Anerkennung ihres Berufsabschlusses in Deutschland.",
+              "text": "Eine Familie sucht eine kostenlose Beratung, wie sie ihre Heizkosten durch bessere Fensterdämmung senken kann.",
               "solution": "a"
             },
             {
               "id": 12,
-              "text": "Ein Student möchte am Wochenende in einer Gruppe die Umgebung von Frankfurt zu Fuß erkunden.",
+              "text": "Ein Student möchte sein kaputtes Fahrrad am Samstagnachmittag unter Anleitung selbst reparieren.",
               "solution": "b"
             },
             {
               "id": 13,
-              "text": "Eine Kollegin sucht einen Abendkurs, um ihre Präsentationstechnik für berufliche Vorträge zu verbessern.",
+              "text": "Eine Rentnerin sucht einen Kurs, in dem sie Schritt für Schritt lernt, Online-Banking sicher auf dem Tablet zu nutzen.",
               "solution": "c"
             },
             {
               "id": 14,
-              "text": "Ein Bekannter möchte sein gebrauchtes Fahrrad kostenlos reparieren lassen und dabei selbst mithelfen.",
+              "text": "Ein junges Paar sucht eine kleine Zwei-Zimmer-Wohnung mit Balkon in ruhiger Stadtrandlage.",
               "solution": "d"
             },
             {
               "id": 15,
-              "text": "Eine Familie sucht eine Ferienwohnung an der Nordsee, in die auch ihr Hund mitgenommen werden darf.",
+              "text": "Ein Handwerker sucht eine sofort bezugsfertige Lagerhalle mit LKW-Rampe mitten in der Fußgängerzone.",
               "solution": "x"
             },
             {
               "id": 16,
-              "text": "Ein Auszubildender sucht eine günstige Unterkunft für drei Monate in München.",
+              "text": "Ein Büroangestellter möchte ein Elektroauto flexibel nur für gelegentliche Wochenendausflüge mieten.",
               "solution": "e"
             },
             {
               "id": 17,
-              "text": "Eine Nachbarin möchte ehrenamtlich Geflüchteten beim Ausfüllen von Behördenformularen helfen.",
+              "text": "Eine Nachbarschaftsgruppe sucht Fördergeld für die Begrünung ihres gemeinsamen Hinterhofs.",
               "solution": "f"
             },
             {
               "id": 18,
-              "text": "Ein Freund interessiert sich für einen Kochkurs mit Schwerpunkt auf vegetarischer Küche.",
+              "text": "Ein Berufseinsteiger möchte seinen Mietvertrag vor der Unterschrift juristisch auf unzulässige Klauseln prüfen lassen.",
               "solution": "g"
             },
             {
               "id": 19,
-              "text": "Eine Bekannte sucht eine professionelle Kinderbetreuung für die Sommerferien.",
+              "text": "Eine Familie möchte gut erhaltene Kindermöbel spenden und direkt zu Hause abholen lassen.",
               "solution": "h"
             },
             {
               "id": 20,
-              "text": "Ein Kollege möchte einen Wochenendkurs in Erster Hilfe für den Führerschein besuchen.",
+              "text": "Ein Programmierer sucht einen ruhigen Arbeitsplatz auf Zeit mit schnellem Glasfasernetz und Drucker.",
               "solution": "i"
             }
           ],
           "infoTexts": {
-            "a": "Beratungsstelle Berufsanerkennung: Sie haben im Ausland eine Ausbildung in der Pflege, Medizin oder Technik abgeschlossen? Wir prüfen Ihre Zeugnisse kostenlos und begleiten Sie Schritt für Schritt durch das Anerkennungsverfahren.",
-            "b": "Wanderfreunde Rhein-Main: Jeden Samstag starten wir um 9:00 Uhr zu geführten Tagestouren durch den Taunus und den Odenwald (15–20 km). Neue Mitwanderer sind herzlich willkommen!",
-            "c": "Sicher auftreten im Beruf: In unserem 4-wöchigen Abendseminar (dienstags 18:30–21:00 Uhr) trainieren Sie freie Rede, Körpersprache und den überzeugenden Aufbau von Präsentationen.",
-            "d": "Offene Fahrradwerkstatt Stadtmitte: Jeden Donnerstag von 16 bis 20 Uhr stellen wir Werkzeug, Ersatzteile zum Selbstkostenpreis und fachkundige Anleitung bereit – Sie schrauben selbst, die Nutzung ist gratis.",
-            "e": "Wohnen auf Zeit für Azubis & Praktikanten: Möblierte Einzelzimmer in München-Sendling ab 420 € warm pro Monat, Mietdauer flexibel von 1 bis 6 Monaten, inklusive WLAN und Gemeinschaftsküche.",
-            "f": "Brückenbauer e.V. sucht Freiwillige: Wir unterstützen neu angekommene Familien bei Briefen von Ämtern, Krankenkassen und Schulen. Wenn Sie geduldig sind und gut Deutsch sprechen, freuen wir uns auf Ihre Mithilfe!",
-            "g": "Genuss ohne Fleisch: Lernen Sie an zwei Abenden abwechslungsreiche vegetarische Rezepte mit saisonalem Gemüse, Hülsenfrüchten und frischen Kräutern zuzubereiten.",
-            "h": "Ferienabenteuer für Schulkinder (6–12 Jahre): In den ersten drei Wochen der Sommerferien bieten wir von Montag bis Freitag (8–16 Uhr) Spiel, Sport und Ausflüge unter pädagogischer Leitung an.",
-            "i": "Kompaktkurs Lebensrettung: Anerkannter Erste-Hilfe-Lehrgang für Führerscheinbewerber und betriebliche Ersthelfer – immer samstags von 9:00 bis 16:30 Uhr, inklusive Sehtest.",
-            "j": "Nordsee-Hotel Strandblick: Komfortable Doppelzimmer direkt hinter dem Deich, reichhaltiges Frühstücksbuffet. Bitte beachten Sie, dass Haustiere in unserem Haus leider nicht gestattet sind.",
-            "k": "Sprachcafé International: Jeden Mittwochabend treffen wir uns zum lockeren Gespräch auf Deutsch, Französisch und Arabisch in der Stadtbibliothek.",
-            "l": "Gebrauchtrad-Basar am Marktplatz: Jeden ersten Samstag im Monat verkaufen Privatpersonen gut erhaltene City- und Trekkingräder zu fairen Preisen."
+            "a": "Energieberatung der Verbraucherzentrale: Unabhängige, kostenfreie Erstberatung zu Wärmedämmung, Fenstertausch und Heizungsoptimierung. Termine telefonisch oder online buchbar.",
+            "b": "Selbsthilfewerkstatt Speiche e.V.: Jeden Samstag von 13 bis 18 Uhr stehen Werkzeug, Montageständer und erfahrene Schrauber bereit, damit du dein Rad selbst wieder flottmachen kannst.",
+            "c": "Digital-Café 60+ in der Stadtbibliothek: Praxisnaher Einsteigerkurs für Smartphone und Tablet. Schwerpunkte: sicheres Online-Banking, Passwortschutz und Arzttermine online buchen.",
+            "d": "Genossenschaftswohnung im Grünen: Helle 2-Zimmer-Wohnung (56 qm) mit Südbalkon im ruhigen Stadtteil Waldhausen, gute S-Bahn-Anbindung, ab sofort zu vermieten.",
+            "e": "E-Carsharing MobilCity: Über 120 Elektrofahrzeuge an festen Stationen. Keine monatliche Grundgebühr, Abrechnung pro Stunde oder Wochenende – ideal für gelegentliche Fahrten.",
+            "f": "Förderprogramm Grüner Kiez: Die Stadt bezuschusst Nachbarschaftsinitiativen mit bis zu 5.000 Euro für Hochbeete, Fassadenbegrünung und naturnahe Hinterhofgestaltung.",
+            "g": "Mieterschutzbund vor Ort: Unsere Fachanwälte kontrollieren Mietverträge, Nebenkostenabrechnungen und Mieterhöhungen schnell und zuverlässig für Mitglieder und Erstberatungen.",
+            "h": "Sozialkaufhaus Fairness: Wir nehmen gut erhaltene Möbel, Kinderbetten und Haushaltswaren an. Kostenlose Abholung im gesamten Stadtgebiet nach telefonischer Terminvereinbarung.",
+            "i": "Co-Working Hub Nord: Flexible Tages- und Monatstickets für Freelancer und Remote-Teams. Gigabit-Glasfaser, Telefonkabinen, Farbdrucker und Kaffee-Flatrate inklusive.",
+            "j": "Gewerbepark Ost (Autobahnanschluss A9): Moderne Büro- und Seminarflächen für Schulungsanbieter, keine Lager- oder Schwerlastnutzung gestattet.",
+            "k": "Schrebergarten-Verein Sonnenschein: Warteliste für Kleingärten ab nächstem Frühjahr wieder geöffnet. Vereinsmitgliedschaft und 12 Gemeinschaftsstunden jährlich erforderlich.",
+            "l": "Smart-Home-Messe Frankfurt: Drei Tage lang präsentieren Aussteller neueste Hausautomation, vernetzte Alarmanlagen und moderne Wärmepumpen für Neubauten."
           }
         }
       },
       "sprachbausteine": {
         "teil1": {
           "instruction": "Lesen Sie den folgenden Text und entscheiden Sie, welches Wort (a, b oder c) in die jeweilige Lücke (21–30) passt.",
-          "text": "Sehr geehrte Damen und Herren,\n\nmit großem Interesse habe ich Ihre Stellenanzeige für eine Ausbildung zur Pflegefachfrau gelesen, [21] ___ gestern in der Tageszeitung veröffentlicht wurde. Da ich mich schon seit längerer Zeit intensiv mit dem Gesundheitswesen beschäftige, möchte ich mich gerne näher [22] ___ die genauen Voraussetzungen bewerben bzw. erkundigen.\n\nIn meinem Heimatland habe ich bereits ein halbjähriges Praktikum in einer Klinik absolviert, [23] ___ ich wertvolle Einblicke in die tägliche Patientenbetreuung gewinnen konnte. Besonders viel Freude hat es mir bereitet, älteren Menschen im Alltag zu helfen und im Team [24] ___ arbeiten.\n\nZurzeit besuche ich einen Deutschkurs auf dem Niveau B2, [25] ___ ich im kommenden Monat mit der telc-Prüfung abschließen werde. Könnten Sie mir bitte mitteilen, [26] ___ meine bisherigen Zeugnisse bereits vorab anerkannt werden müssen? Außerdem wüsste ich gerne, ob die Möglichkeit besteht, vor Ausbildungsbeginn ein kurzes Probearbeiten zu [27] ___.\n\nÜber eine baldige Rückmeldung würde ich mich sehr freuen, [28] ___ ich meine Bewerbungsunterlagen fristgerecht einreichen kann. Für Rückfragen stehe ich Ihnen selbstverständlich jederzeit gerne zur [29] ___.\n\nMit freundlichen [30] ___\nSalma El Idrissi",
+          "text": "Sehr geehrte Frau Lindner,\n\nseit Anfang des Jahres wohne ich [21] ___ Ihrer Wohnanlage in der Kastanienallee 14 und fühle mich hier grundsätzlich sehr wohl. Leider muss ich Sie heute [22] ___ ein Problem informieren, das seit zwei Wochen den Alltag im Haus beeinträchtigt.\n\nIm gesamten Treppenhaus funktioniert die Beleuchtung im dritten Stock nicht mehr, [23] ___ es abends auf den Stufen sehr dunkel und gefährlich ist. Außerdem schließt die Haustür nicht mehr richtig, [24] ___ sie bereits zweimal vom Hausmeister überprüft wurde. Mehrere Nachbarn haben mich gebeten, Ihnen [25] ___ Schreiben zu senden, damit schnell eine Lösung gefunden wird.\n\nKönnten Sie bitte veranlassen, [26] ___ ein Elektriker noch in dieser Woche vorbeikommt? Ich wäre Ihnen [27] ___ dankbar, wenn Sie mir kurz mitteilen könnten, wann der Termin stattfindet. Tagsüber bin ich telefonisch [28] ___ meiner Handynummer erreichbar. Falls erforderlich, kann ich dem Techniker gern die Tür öffnen, [29] ___ ich mittwochs von zu Hause aus arbeite.\n\nIch bedanke mich im Voraus [30] ___ Ihre rasche Unterstützung.\n\nMit freundlichen Grüßen\nYoussef Benali",
           "items": {
             "21": {
               "options": {
-                "a": "der",
-                "b": "die",
-                "c": "das"
+                "a": "in",
+                "b": "auf",
+                "c": "zu"
               },
-              "solution": "b"
+              "solution": "a"
             },
             "22": {
               "options": {
-                "a": "über",
-                "b": "auf",
-                "c": "an"
-              },
-              "solution": "a"
-            },
-            "23": {
-              "options": {
-                "a": "wobei",
-                "b": "wofür",
-                "c": "worauf"
-              },
-              "solution": "a"
-            },
-            "24": {
-              "options": {
-                "a": "um",
-                "b": "zu",
-                "c": "für"
+                "a": "für",
+                "b": "über",
+                "c": "mit"
               },
               "solution": "b"
             },
-            "25": {
+            "23": {
               "options": {
-                "a": "dessen",
-                "b": "dem",
-                "c": "den"
+                "a": "trotzdem",
+                "b": "obwohl",
+                "c": "sodass"
               },
               "solution": "c"
             },
-            "26": {
+            "24": {
               "options": {
-                "a": "ob",
-                "b": "dass",
+                "a": "obwohl",
+                "b": "damit",
                 "c": "weil"
               },
               "solution": "a"
             },
+            "25": {
+              "options": {
+                "a": "dieser",
+                "b": "dieses",
+                "c": "diesen"
+              },
+              "solution": "b"
+            },
+            "26": {
+              "options": {
+                "a": "ob",
+                "b": "wenn",
+                "c": "dass"
+              },
+              "solution": "c"
+            },
             "27": {
               "options": {
-                "a": "vereinbaren",
-                "b": "verabreden",
-                "c": "versprechen"
+                "a": "sehr",
+                "b": "mehr",
+                "c": "viel"
               },
               "solution": "a"
             },
             "28": {
               "options": {
-                "a": "damit",
-                "b": "obwohl",
-                "c": "falls"
-              },
-              "solution": "a"
-            },
-            "29": {
-              "options": {
-                "a": "Hilfe",
-                "b": "Verfügung",
-                "c": "Antwort"
+                "a": "bei",
+                "b": "unter",
+                "c": "durch"
               },
               "solution": "b"
             },
-            "30": {
+            "29": {
               "options": {
-                "a": "Grüßen",
-                "b": "Wünschen",
-                "c": "Dank"
+                "a": "da",
+                "b": "als",
+                "c": "bevor"
               },
               "solution": "a"
+            },
+            "30": {
+              "options": {
+                "a": "um",
+                "b": "an",
+                "c": "für"
+              },
+              "solution": "c"
             }
           }
         },
         "teil2": {
           "instruction": "Entscheiden Sie, welches Wort aus dem Kasten (a–o) in die Lücken (31–40) passt. Jedes Wort kann nur einmal verwendet werden.",
           "wordBank": {
-            "a": "ANGESICHTS",
-            "b": "AUFGRUND",
-            "c": "BEITRAGEN",
-            "d": "BESONDERS",
-            "e": "DENNOCH",
-            "f": "ENTWICKLUNG",
-            "g": "ERHEBLICH",
-            "h": "FÜHREN",
-            "i": "GEGENÜBER",
-            "j": "LAUT",
-            "k": "RECHNEN",
-            "l": "STATT",
-            "m": "STEIGEN",
-            "n": "VERMEIDEN",
-            "o": "ZUNEHMEND"
+            "a": "AUFGRUND",
+            "b": "BEITRAGEN",
+            "c": "DATENSCHUTZ",
+            "d": "DENNOCH",
+            "e": "ENTSCHEIDEND",
+            "f": "ERLEICHTERN",
+            "g": "GEWÄHRLEISTEN",
+            "h": "INSBESONDERE",
+            "i": "MITTLERWEILE",
+            "j": "OBWOHL",
+            "k": "SCHÜTZEN",
+            "l": "STEIGEN",
+            "m": "VERMEIDEN",
+            "n": "WÄHREND",
+            "o": "ZUGANG"
           },
-          "text": "[31] ___ einer aktuellen Untersuchung des Umweltbundesamtes wächst in deutschen Städten das Interesse an nachhaltiger Mobilität. Immer mehr Pendler lassen ihr eigenes Auto stehen und nutzen [32] ___ dessen öffentliche Verkehrsmittel oder Leihfahrräder. Diese positive [33] ___ ist vor allem darauf zurückzuführen, dass viele Arbeitgeber inzwischen vergünstigte Jobtickets anbieten.\n\n[34] ___ der steigenden Energie- und Kraftstoffpreise suchen viele Haushalte nach Möglichkeiten, ihre monatlichen Ausgaben [35] ___ zu senken. Experten [36] ___ damit, dass der Anteil des öffentlichen Nahverkehrs in den kommenden fünf Jahren weiter [37] ___ wird. [38] ___ weisen Verkehrsverbände darauf hin, dass dafür das Streckennetz auf dem Land dringend ausgebaut werden muss. Nur wenn Busse und Bahnen auch außerhalb der Großstädte zuverlässig fahren, können sie langfristig zum Klimaschutz [39] ___ und Staus auf den Autobahnen wirksam [40] ___.",
+          "text": "Schnelles Internet gilt [31] ___ als unverzichtbare Grundlage für Bildung, Wirtschaft und gesellschaftliche Teilhabe. [32] ___ früher vor allem Großstädte vom Glasfaserausbau profitierten, holen kleinere Gemeinden heute Schritt für Schritt auf. [33] ___ für Familien im Homeoffice und mittelständische Betriebe ist eine stabile Verbindung [34] ___.\n\nGleichzeitig wachsen die Anforderungen an den [35] ___. Wer sensible Dokumente in der Cloud speichert, muss sich darauf verlassen können, dass Anbieter höchste Sicherheitsstandards [36] ___. [37] ___ starker Verschlüsselung empfehlen Fachleute, regelmäßig eigene Sicherheitskopien anzulegen, um Datenverluste zuverlässig zu [38] ___.\n\nSchulen stehen zudem vor der Aufgabe, allen Jugendlichen einen fairen [39] ___ zu digitalen Lernmitteln zu eröffnen. Wenn Technik sinnvoll eingesetzt wird, kann sie das selbstständige Lernen spürbar [40] ___.",
           "solutions": {
-            "31": "j",
-            "32": "l",
-            "33": "f",
-            "34": "a",
-            "35": "g",
-            "36": "k",
-            "37": "m",
-            "38": "e",
-            "39": "c",
-            "40": "n"
+            "31": "i",
+            "32": "n",
+            "33": "h",
+            "34": "e",
+            "35": "c",
+            "36": "g",
+            "37": "d",
+            "38": "m",
+            "39": "o",
+            "40": "f"
           }
         }
       },
       "hoerverstehen": {
         "teil1": {
           "instruction": "Sie hören eine Nachrichtensendung. Entscheiden Sie, ob die Aussagen 41–45 richtig (+) oder falsch (-) sind.",
-          "transcript": "41: Die Deutsche Bahn will im kommenden Jahr deutlich mehr Züge im Fernverkehr einsetzen und zusätzliche Nachtzugverbindungen zwischen Deutschland und mehreren Nachbarländern einführen. 42: In mehreren Bundesländern haben heute die Sommerferien begonnen, weshalb die Polizei auf den Autobahnen in Richtung Süden vor langen Staus warnt. 43: Laut einer neuen Studie kaufen Verbraucher in Deutschland wieder häufiger Bio-Lebensmittel direkt auf Wochenmärkten statt im Supermarkt. 44: Ein schweres Gewitter hat am Abend in Süddeutschland zu zahlreichen Verspätungen im Flugverkehr geführt; verletzt wurde nach Angaben der Feuerwehr jedoch niemand. 45: Das Gesundheitsministerium plant, die kostenlosen Vorsorgeuntersuchungen für Erwachsene ab nächstem Jahr abzuschaffen.",
+          "transcript": "41: Die Stadt München hat heute den Ausbau von 40 neuen öffentlichen Trinkbrunnen beschlossen, die bereits ab Mai kostenlos genutzt werden können. 42: Wegen hoher Baukosten wird der geplante Neubau der Stadtbibliothek um mindestens zwei Jahre verschoben; die alte Filiale bleibt vorerst geöffnet. 43: Laut einer Umfrage des Digitalverbands nutzen bereits drei Viertel aller Haushalte mindestens ein digitales Behördenangebot. 44: Ein schweres Gewitter über Norddeutschland hat am Morgen zu umgestürzten Bäumen auf mehreren Landstraßen geführt; der Fernverkehr der Bahn blieb jedoch unbeeinträchtigt. 45: Der Deutsche Mieterbund fordert eine Verlängerung der Mietpreisbremse, um starke Sprünge bei Neuvermietungen in Ballungsräumen zu begrenzen.",
           "items": [
             {
               "id": 41,
-              "statement": "Im nächsten Jahr soll es mehr Nachtzugverbindungen ins Ausland geben.",
-              "solution": true
-            },
-            {
-              "id": 42,
-              "statement": "Auf den Autobahnen Richtung Süden wird mit ruhigem Verkehr gerechnet.",
+              "statement": "Für die Nutzung der neuen Trinkbrunnen in München muss eine kleine Gebühr bezahlt werden.",
               "solution": false
             },
             {
+              "id": 42,
+              "statement": "Die bestehende Stadtbibliothek bleibt während der Verzögerung des Neubaus weiterhin geöffnet.",
+              "solution": true
+            },
+            {
               "id": 43,
-              "statement": "Immer mehr Menschen kaufen Bio-Produkte direkt auf dem Wochenmarkt.",
+              "statement": "Die Mehrheit der befragten Haushalte nutzt bereits digitale Angebote von Behörden.",
               "solution": true
             },
             {
               "id": 44,
-              "statement": "Bei dem Unwetter in Süddeutschland wurden mehrere Reisende schwer verletzt.",
+              "statement": "Durch das Gewitter in Norddeutschland fielen sämtliche Fernzüge aus.",
               "solution": false
             },
             {
               "id": 45,
-              "statement": "Ab kommendem Jahr sollen kostenlose Vorsorgeuntersuchungen wegfallen.",
-              "solution": false
+              "statement": "Der Mieterbund setzt sich dafür ein, Mietsteigerungen bei Neuverträgen zu bremsen.",
+              "solution": true
             }
           ]
         },
         "teil2": {
           "instruction": "Sie hören ein Rundfunk-Interview mit einer Berufsberaterin über Ausbildungschancen in Deutschland (46–55). Richtig (+) oder falsch (-)?",
-          "transcript": "Moderator: Frau Dr. Weber, viele junge Menschen aus dem Ausland interessieren sich für eine duale Ausbildung in Deutschland. Welche Branchen suchen derzeit besonders dringend Nachwuchs? – Dr. Weber: Vor allem im Gesundheitswesen, im Handwerk, in der Gastronomie und im IT-Bereich gibt es Zehntausende unbesetzte Stellen. Betriebe schätzen motivierte Bewerber sehr, wenn sie gute Deutschkenntnisse auf B1- oder B2-Niveau mitbringen. – Moderator: Reicht ein B2-Zertifikat für den Start aus? – Dr. Weber: Für die meisten Berufe ja, besonders in der Pflege ist B2 sogar die ideale Voraussetzung, weil man in der Berufsschule Fachtexte verstehen muss. Außerdem zahlen Ausbildungsbetriebe vom ersten Tag an eine Ausbildungsvergütung, sodass man seinen Lebensunterhalt in der Regel selbst finanzieren kann.",
+          "transcript": "Moderator: Willkommen im Studio, Frau Dipl.-Ing. Karima Mansouri! Sie planen nachhaltige Holzwohnhäuser in Süddeutschland. Warum erlebt Holz als Baustoff gerade ein Comeback? – Karima Mansouri: Holz speichert über Jahrzehnte hinweg Kohlenstoff und ermöglicht extrem kurze Bauzeiten, weil ganze Wandelemente im Werk vorgefertigt werden. – Moderator: Viele Menschen fürchten aber, Holzhäuser seien weniger langlebig oder anfälliger für Brände. – Karima Mansouri: Das ist ein hartnäckiges Vorurteil. Moderne mehrgeschossige Holzbauten erfüllen exakt dieselben strengen Brandschutzvorschriften wie Stahlbetongebäude und halten bei guter Pflege weit über hundert Jahre. – Moderator: Sind solche Wohnungen für normale Familien überhaupt bezahlbar? – Karima Mansouri: Anfangs liegen die Materialkosten zwar etwas höher, doch durch die schnelle Montage auf der Baustelle und extrem niedrige Heizkosten im Betrieb gleichen sich die Gesamtkosten oft schon innerhalb weniger Jahre aus. Außerdem vergeben mehrere Bundesländer spezielle Förderkredite für klimafreundliches Bauen.",
           "items": [
             {
               "id": 46,
-              "statement": "Im Handwerk und in der Pflege fehlen derzeit viele Auszubildende.",
+              "statement": "Frau Mansouri arbeitet als Bauingenieurin für nachhaltige Holzgebäude.",
               "solution": true
             },
             {
               "id": 47,
-              "statement": "Für eine Ausbildung in Deutschland benötigt man mindestens das Niveau C2.",
+              "statement": "Holz verlängert die Bauzeit deutlich, weil jeder Balken auf der Baustelle gesägt wird.",
               "solution": false
             },
             {
               "id": 48,
-              "statement": "In der Berufsschule müssen Auszubildende auch Fachtexte lesen.",
+              "statement": "Vorgefertigte Wandelemente beschleunigen den Aufbau der Häuser.",
               "solution": true
             },
             {
               "id": 49,
-              "statement": "Während einer dualen Ausbildung erhalten Auszubildende kein Gehalt.",
+              "statement": "Für Holzhäuser gelten niedrigere Brandschutzregeln als für Betonbauten.",
               "solution": false
             },
             {
               "id": 50,
-              "statement": "Gute Deutschkenntnisse erleichtern den Einstieg in den Betrieb erheblich.",
+              "statement": "Gut gepflegte moderne Holzhäuser können mehr als ein Jahrhundert halten.",
               "solution": true
             },
             {
               "id": 51,
-              "statement": "Die IT-Branche hat aktuell keinen Bedarf an neuen Auszubildenden.",
-              "solution": false
+              "statement": "Die reinen Materialkosten sind bei Holz zunächst häufig etwas höher.",
+              "solution": true
             },
             {
               "id": 52,
-              "statement": "Das Niveau B2 wird für Pflegeberufe besonders empfohlen.",
-              "solution": true
+              "statement": "Bewohner von Holzhäusern müssen mit besonders hohen Heizkosten rechnen.",
+              "solution": false
             },
             {
               "id": 53,
-              "statement": "Praktische Erfahrungen vor der Ausbildung sind für Betriebe völlig unwichtig.",
-              "solution": false
-            },
-            {
-              "id": 54,
-              "statement": "Die duale Ausbildung verbindet Arbeit im Betrieb und Unterricht in der Schule.",
+              "statement": "Einige Bundesländer unterstützen klimafreundlichen Holzbau mit Förderkrediten.",
               "solution": true
             },
             {
-              "id": 55,
-              "statement": "Frau Dr. Weber rät Bewerbern, sich erst nach der Einreise über Berufe zu informieren.",
+              "id": 54,
+              "statement": "Frau Mansouri rät Familien grundsätzlich vom Bau eines Holzhauses ab.",
               "solution": false
+            },
+            {
+              "id": 55,
+              "statement": "Im Gespräch werden sowohl ökologische als auch finanzielle Aspekte beleuchtet.",
+              "solution": true
             }
           ]
         },
         "teil3": {
           "instruction": "Sie hören fünf kurze Durchsagen/Ansagen (56–60). Richtig (+) oder falsch (-)?",
-          "transcript": "56: Willkommen bei der Kundenhotline der Stadtwerke. Unsere Telefonzentrale ist montags bis freitags von 8 bis 17 Uhr besetzt. 57: Achtung auf Gleis 4: Der ICE nach Berlin hat heute wegen einer Baustelle voraussichtlich 20 Minuten Verspätung. 58: Im Stadtmuseum findet am Sonntag um 15 Uhr eine kostenlose Führung durch die neue Fotoausstellung statt. 59: Liebe Fahrgäste, bitte denken Sie daran, vor Fahrtantritt Ihr Ticket am Automaten zu entwerten. 60: Das Bürgerbüro bleibt am kommenden Freitag wegen einer internen Schulung geschlossen.",
+          "transcript": "56: Kundenservice Stadtwerke Energie: Wegen einer Software-Umstellung ist unser Online-Portal am Samstag zwischen 8 und 12 Uhr nicht erreichbar. Zählerstände können Sie ab 12:30 Uhr wieder eintragen. 57: Durchsage am Recyclinghof West: Bitte sortieren Sie alte Batterien und Elektrokleingeräte vor der Einfahrt getrennt, damit es an den Containern zu keinen langen Wartezeiten kommt. 58: Ansage Wohnungsbaugenossenschaft: Die nächste Sprechstunde für Mietinteressenten findet nicht am Dienstag, sondern ausnahmsweise am Donnerstag von 14 bis 17 Uhr statt. 59: Durchsage in der S-Bahn S4: Dieser Zug endet heute wegen Signalstörungen bereits am Südbahnhof. Bitte steigen Sie dort in den ausgeschilderten Ersatzbus Richtung Flughafen um. 60: Automatische Ansage Glasfaser-Hotline: Für Störungsmeldungen drücken Sie bitte die Eins, für Fragen zu Ihrer monatlichen Rechnung die Zwei.",
           "items": [
             {
               "id": 56,
-              "statement": "Man kann die Kundenhotline auch am Sonntag telefonisch erreichen.",
-              "solution": false
-            },
-            {
-              "id": 57,
-              "statement": "Der Zug nach Berlin fährt zwanzig Minuten später ab.",
+              "statement": "Am Samstagmorgen können Kunden ihren Zählerstand nicht über das Online-Portal melden.",
               "solution": true
             },
             {
+              "id": 57,
+              "statement": "Batterien und Elektrokleingeräte dürfen gemeinsam in den Restmüll geworfen werden.",
+              "solution": false
+            },
+            {
               "id": 58,
-              "statement": "Für die Führung am Sonntag im Stadtmuseum muss man nichts bezahlen.",
+              "statement": "Die Sprechstunde für Mietinteressenten wurde auf Donnerstag verlegt.",
               "solution": true
             },
             {
               "id": 59,
-              "statement": "Fahrkarten dürfen erst nach dem Aussteigen entwertet werden.",
+              "statement": "Die S-Bahn S4 fährt heute ohne Umstieg direkt bis zum Flughafen.",
               "solution": false
             },
             {
               "id": 60,
-              "statement": "Am Freitag hat das Bürgerbüro für Besucher geöffnet.",
-              "solution": false
+              "statement": "Wer eine Frage zur Rechnung hat, soll die Taste Zwei wählen.",
+              "solution": true
             }
           ]
         }
@@ -909,37 +909,36 @@
         "timeMinutes": 30,
         "taskA": {
           "type": "Bitte um Informationen",
-          "adTitle": "Sprachinstitut Rhein-Main – Intensivkurse Deutsch & Prüfungsvorbereitung B2/C1",
-          "adText": "Bereiten Sie sich gezielt auf Ihr Studium oder Ihren Beruf in Deutschland vor! Kleine Gruppen (max. 10 Teilnehmende), erfahrene Lehrkräfte, tägliches Prüfungstraining und Hilfe bei der Zimmersuche.",
-          "prompt": "Sie möchten im kommenden Sommer einen B2-Intensivkurs besuchen und danach in Deutschland eine Ausbildung beginnen. Schreiben Sie eine E-Mail an das Sprachinstitut und bitten Sie um weitere Informationen. Behandeln Sie drei der folgenden Punkte: 1) Ihre bisherigen Deutschkenntnisse und Lernziele, 2) Fragen zu Kurszeiten, Prüfungsgebühren und Unterkunft, 3) Welche Unterstützung Sie bei der Wohnungssuche benötigen, 4) Wann Sie genau anreisen möchten.",
-          "sampleSolution": "Betreff: Anfrage bezüglich B2-Intensivkurs und Unterkunft im Sommer\n\nSehr geehrte Damen und Herren,\n\nmit großem Interesse habe ich Ihre Anzeige über die B2-Intensivkurse gelesen. Da ich im Herbst eine Ausbildung in Deutschland beginnen möchte, suche ich für die Sommermonate einen intensiven Vorbereitungskurs.\n\nIn meinem Heimatland habe ich bereits das Niveau B1 erfolgreich abgeschlossen und lerne derzeit intensiv weiter, um meine mündliche und schriftliche Ausdrucksfähigkeit zu verbessern. Mein Ziel ist es, die telc-B2-Prüfung direkt im Anschluss an den Kurs abzulegen.\n\nKönnten Sie mir bitte mitteilen, an welchen Tagen und zu welchen Uhrzeiten der Unterricht genau stattfindet und ob die Prüfungsgebühr bereits im Kurspreis enthalten ist? Darüber hinaus wäre ich Ihnen sehr dankbar für Informationen zu Ihrer Unterstützung bei der Zimmersuche, da ich für drei Monate ein möbliertes Einzelzimmer in der Nähe der Schule benötige.\n\nIch plane, Ende Juni anzureisen. Über eine baldige Rückmeldung mit dem aktuellen Kursprogramm würde ich mich sehr freuen.\n\nMit freundlichen Grüßen\nYoussef Benali"
+          "adTitle": "Ökologisches Wohnen auf Zeit – ÖkoWohnen Köln",
+          "adText": "Möblierte 1- und 2-Zimmer-Apartments mit Ökostrom, Fahrradkeller und schnellem Glasfaser-WLAN für Berufseinsteiger und Studierende. Mietdauer flexibel ab 3 Monaten.",
+          "prompt": "Sie beginnen bald ein sechsmonatiges Praktikum in Köln und interessieren sich für ein Apartment. Schreiben Sie eine formelle E-Mail mit mindestens 150 Wörtern und gehen Sie auf drei der vier Punkte ein: 1) Gründe für Ihr Interesse am Angebot, 2) Fragen zu Nebenkosten und Kaution, 3) Informationen zur Verkehrsanbindung, 4) Wunsch nach einem Besichtigungstermin (auch per Video).",
+          "sampleSolution": "Betreff: Anfrage zu einem möblierten Apartment ab dem 1. Oktober\n\nSehr geehrte Damen und Herren,\n\nmit großem Interesse habe ich Ihre Anzeige für die ökologischen Apartments in Köln gelesen. Ab dem 1. Oktober beginne ich ein sechsmonatiges Praktikum bei einem IT-Unternehmen im Zentrum und bin deshalb auf der Suche nach einer ruhigen, nachhaltigen Wohnmöglichkeit mit verlässlichem Glasfaser-WLAN.\n\nDa mir umweltfreundliches Wohnen sehr wichtig ist, spricht mich Ihr Konzept mit Ökostrom und Fahrradkeller besonders an. Bevor ich eine verbindliche Bewerbung einreiche, hätte ich noch einige konkrete Fragen. Sind in der monatlichen Warmmiete bereits sämtliche Nebenkosten wie Strom, Heizung und Internet enthalten, oder fallen zusätzliche Pauschalen an? Außerdem wüsste ich gern, wie hoch die Kaution ist und wann diese zurückerstattet wird.\n\nKönnten Sie mir darüber hinaus mitteilen, wie gut die Anbindung an die S-Bahn oder Straßenbahn Richtung Innenstadt ist? Da ich aktuell noch nicht in Köln wohne, wäre ich Ihnen sehr dankbar, wenn wir in der kommenden Woche einen kurzen Video-Besichtigungstermin vereinbaren könnten.\n\nIch freue mich auf Ihre Rückmeldung und bedanke mich im Voraus.\n\nMit freundlichen Grüßen\nNadia El Idrissi"
         },
         "taskB": {
           "type": "Beschwerde",
-          "adTitle": "Fitness & Wellness Club AktivPlus – Ihr modernes Sportstudio",
-          "adText": "Trainieren Sie auf über 2.000 m² an modernsten Geräten! Inklusive persönlicher Trainingsberatung, Saunalandschaft und kostenlosen Getränken für nur 59 € im Monat.",
-          "prompt": "Sie haben vor zwei Monaten einen Vertrag bei AktivPlus abgeschlossen, sind aber mit den Leistungen überhaupt nicht zufrieden. Schreiben Sie eine Beschwerde an die Studioleitung. Behandeln Sie drei der folgenden Punkte: 1) Was Sie aufgrund der Werbung erwartet haben, 2) Welche Mängel Sie im Studio erlebt haben, 3) Welche Folgen das für Ihr Training hatte, 4) Was Sie nun vom Studio erwarten.",
-          "sampleSolution": "Betreff: Beschwerde über mangelhafte Leistungen – Mitgliedsnummer 48291\n\nSehr geehrte Damen und Herren,\n\nvor zwei Monaten habe ich aufgrund Ihrer vielversprechenden Werbeanzeige eine Mitgliedschaft in Ihrem Studio abgeschlossen. Leider muss ich Ihnen heute mitteilen, dass die Realität vor Ort keineswegs Ihren Versprechungen entspricht.\n\nAufgrund Ihrer Anzeige hatte ich moderne Trainingsgeräte, eine persönliche Betreuung sowie eine geöffnete Saunalandschaft erwartet. Tatsächlich sind jedoch seit Wochen mehrere Laufbänder defekt, die Sauna ist wegen Renovierungsarbeiten geschlossen und an der Getränkebar fehlen regelmäßig Becher und Wasser.\n\nDarüber hinaus stand mir trotz mehrfacher Nachfrage bisher kein Trainer für die vereinbarte Einweisung zur Verfügung, sodass ich mein Trainingsprogramm kaum sinnvoll durchführen konnte.\n\nAus diesem Grund erwarte ich eine deutliche Reduzierung meines Monatsbeitrags für die vergangenen zwei Monate sowie die sofortige Behebung der genannten Mängel. Sollte bis zum Ende des Monats keine Besserung eintreten, behalte ich mir eine außerordentliche Kündigung vor.\n\nMit freundlichen Grüßen\nAmina Tazi"
+          "adTitle": "Highspeed-Internet & WLAN-Service NetFix24",
+          "adText": "Garantiert stabiles 250-Mbit-Internet ab dem ersten Tag, kostenlose Router-Installation durch unseren Techniker und 24-Stunden-Kundendienst ohne Warteschleife.",
+          "prompt": "Sie haben vor einem Monat einen Vertrag abgeschlossen, aber die versprochenen Leistungen stimmen nicht. Schreiben Sie eine formelle Beschwerde (mindestens 150 Wörter) zu mindestens drei Punkten: 1) Warum Sie diesen Anbieter gewählt haben, 2) Welche konkreten Mängel aufgetreten sind, 3) Welche Folgen die Störungen für Ihre Arbeit/Ihr Studium hatten, 4) Welche Lösung oder Entschädigung Sie erwarten.",
+          "sampleSolution": "Betreff: Formelle Beschwerde wegen anhaltender Internetstörungen – Kundennummer 482910\n\nSehr geehrte Damen und Herren,\n\nhiermit beschwere ich mich ausdrücklich über die mangelhafte Leistung Ihres Internetanschlusses, den ich vor vier Wochen bei Ihnen bestellt habe. Ich hatte mich bewusst für Ihren Tarif entschieden, weil Sie eine stabile Geschwindigkeit von 250 Mbit/s ab dem ersten Tag sowie eine kostenlose Installation durch einen Techniker zugesichert hatten.\n\nDie Realität sieht leider völlig anders aus: Zunächst erschien der Techniker erst sechs Tage nach dem vereinbarten Termin, und für die Einrichtung wurden mir trotzdem 59 Euro in Rechnung gestellt. Darüber hinaus liegt die tatsächliche Geschwindigkeit seit drei Wochen durchschnittlich unter 15 Mbit/s, und die Verbindung bricht täglich mehrfach ab. Auf meine telefonischen Anfragen beim sogenannten 24-Stunden-Service musste ich über 40 Minuten warten, ohne dass das Problem behoben wurde.\n\nDa ich dreimal pro Woche im Homeoffice arbeite und an Online-Seminaren teilnehme, sind mir dadurch erhebliche berufliche Nachteile entstanden. Ich fordere Sie daher auf, die Störung bis zum 15. dieses Monats dauerhaft zu beheben und mir sowohl die fälschlich berechnete Installationsgebühr als auch 50 Prozent der ersten Monatsrechnung zu erstatten.\n\nSollte bis dahin keine Lösung erfolgen, mache ich von meinem Sonderkündigungsrecht Gebrauch.\n\nMit freundlichen Grüßen\nTariq Amrani"
         }
       },
       "muendlicherAusdruck": {
         "teil1": {
-          "title": "Über Erfahrungen sprechen (ca. 1,5 Minuten)",
+          "title": "Präsentation (ca. 3 Min.): Wählen Sie ein Thema und berichten Sie strukturiert.",
           "topics": [
-            "Eine wichtige Prüfung, die Sie abgelegt haben (Vorbereitung, Gefühle, Ergebnis)",
-            "Eine Reise, die Sie besonders beeindruckt hat (Ziel, Land und Leute, Erlebnisse)",
-            "Ein Beruf oder Praktikum, das Sie kennengelernt haben (Aufgaben, Erfahrungen)",
-            "Ein Buch oder ein Film, der Sie zum Nachdenken gebracht hat (Handlung, Meinung)"
+            "Eine Wohnung oder ein Haus, in dem Sie besonders gern gelebt haben",
+            "Ein digitales Werkzeug oder eine App, die Ihren Alltag deutlich erleichtert",
+            "Eine umweltfreundliche Gewohnheit, die Sie persönlich in Ihrem Alltag eingeführt haben"
           ]
         },
         "teil2": {
-          "title": "Diskussion",
-          "topic": "Sollte die Arbeit im Homeoffice für alle Büroberufe gesetzlich garantiert werden?",
-          "summary": "Immer mehr Unternehmen ermöglichen ihren Beschäftigten, ganz oder teilweise von zu Hause aus zu arbeiten. Befürworter betonen die bessere Vereinbarkeit von Familie und Beruf sowie weniger Pendelverkehr. Kritiker hingegen warnen vor sozialer Isolation, schlechterer Teamkommunikation und der Vermischung von Arbeitszeit und Freizeit."
+          "title": "Diskussion (ca. 6 Min.): Fassen Sie die Positionen zusammen und diskutieren Sie.",
+          "topic": "Autofreie Innenstädte – mehr Lebensqualität oder Problem für Handel und Pendler?",
+          "summary": "Immer mehr europäische Städte verbannen private Pkw aus ihren historischen Zentren, um Lärm, Abgase und Unfallgefahren zu reduzieren. Befürworter freuen sich über ruhige Cafés, sichere Spielstraßen und bessere Luft. Kritiker und einige Geschäftsleute warnen hingegen davor, dass ältere Menschen, Handwerker und Pendler aus dem Umland schwerer in die Innenstadt gelangen, solange Busse und Bahnen nicht deutlich ausgebaut werden."
         },
         "teil3": {
-          "title": "Gemeinsam etwas planen",
-          "task": "Für eine Gruppe neuer Auszubildender aus dem Ausland soll ein Willkommenstag in Ihrer Stadt organisiert werden. Planen Sie gemeinsam das Programm (Begrüßung, Stadtführung, gemeinsames Essen, wichtige Infos zum Alltag)."
+          "title": "Gemeinsam etwas planen (ca. 5 Min.)",
+          "task": "In Ihrem Wohnviertel soll am kommenden Wochenende ein nachhaltiger Nachbarschafts-Flohmarkt mit Reparatur-Ecke stattfinden. Planen Sie gemeinsam den Ablauf (Ort & Genehmigung, Stände & Werkzeuge, Verpflegung, Werbung im Viertel)."
         }
       }
     },
@@ -953,42 +952,42 @@
         "teil1": {
           "instruction": "Lesen Sie zuerst die zehn Überschriften (a–j). Lesen Sie dann die fünf Texte (1–5) und entscheiden Sie, welche Überschrift am besten zu welchem Text passt.",
           "headings": {
-            "a": "Berufseinstieg durch duales Studium immer beliebter",
-            "b": "Ehrenamtliche Helfer unterstützen Senioren im Alltag",
-            "c": "Ernährungsumstellung senkt Risiko für Herzkrankheiten deutlich",
-            "d": "Flexibles Arbeiten im Homeoffice verändert Großstädte",
-            "e": "Jugendliche protestieren gegen längere Schulzeiten",
-            "f": "Mehr Sicherheit für Radfahrer durch neue Schnellwege",
-            "g": "Nachhaltiger Tourismus schützt empfindliche Alpenregionen",
-            "h": "Pflegekräfte aus dem Ausland erhalten schnellere Anerkennung",
-            "i": "Schlafmangel am Arbeitsplatz kostet Unternehmen Milliarden",
-            "j": "Strengere Regeln für E-Scooter in deutschen Innenstädten"
+            "a": "Ausländische Pflegekräfte profitieren von Mentorenprogrammen",
+            "b": "Bewegungspausen im Hörsaal verbessern die Konzentration",
+            "c": "Digitale Patientenakte erleichtert die Zusammenarbeit von Ärzten",
+            "d": "Krankenhäuser schaffen Nachtschichten vollständig ab",
+            "e": "Landärzte-Stipendien sichern Versorgung in kleinen Gemeinden",
+            "f": "Medizinstudium dauert künftig nur noch zwei Jahre",
+            "g": "Praxisnahe Simulationslabore bereiten Studierende auf Notfälle vor",
+            "h": "Psychologische Beratungsstellen an Universitäten stark gefragt",
+            "i": "Schlaflabore warnen vor zu frühem Unterrichtsbeginn",
+            "j": "Zahnärzte empfehlen Verzicht auf tägliches Zähneputzen"
           },
           "texts": [
             {
               "id": 1,
-              "text": "Immer mehr junge Menschen entscheiden sich nach dem Abitur gegen ein rein theoretisches Universitätsstudium und wählen stattdessen eine Kombination aus Hochschule und praktischer Arbeit im Betrieb. Laut aktuellen Zahlen des Bundesinstituts für Berufsbildung hat sich die Zahl der Studierenden in solchen Programmen innerhalb von zehn Jahren mehr als verdoppelt. Unternehmen schätzen vor allem, dass die Absolventen bereits mit den betrieblichen Abläufen vertraut sind und ohne lange Einarbeitungszeit Projekte übernehmen können. Für die Studierenden selbst bietet dieses Modell neben einem monatlichen Gehalt auch sehr gute Übernahmechancen nach dem Abschluss.",
+              "text": "Wenn Fachkräfte aus Marokko, Tunesien oder den Philippinen neu auf einer deutschen Klinikstation anfangen, sind nicht nur medizinische Fachbegriffe, sondern auch der Stationsalltag und das deutsche Dokumentationssystem ungewohnt. Viele Krankenhäuser stellen neuen Kolleginnen und Kollegen deshalb erfahrene Patinnen und Paten zur Seite. Diese begleiten die Einarbeitung über mehrere Monate, helfen bei Behördengängen und stärken so langfristig die Bindung an das Team.",
               "solution": "a"
             },
             {
               "id": 2,
-              "text": "In vielen deutschen Kommunen wächst der Bedarf an Unterstützung für ältere Menschen, die zwar noch in ihrer eigenen Wohnung leben, aber bei Einkäufen oder Arztbesuchen Hilfe benötigen. Hier springen zunehmend freiwillige Nachbarschaftsinitiativen ein. Über eine zentrale Telefonnummer können Seniorinnen und Senioren unkompliziert Begleitung anfordern. Die Freiwilligen übernehmen nicht nur praktische Aufgaben, sondern nehmen sich auch Zeit für Gespräche, was der wachsenden Einsamkeit im Alter wirksam entgegenwirkt.",
-              "solution": "b"
+              "text": "In vielen ländlichen Landkreisen gehen Hausärztinnen und Hausärzte in den kommenden zehn Jahren in den Ruhestand, ohne dass sofort Nachfolger bereitstehen. Mehrere Bundesländer vergeben deshalb monatliche Stipendien an Medizinstudierende, die sich im Gegenzug verpflichten, nach ihrem Facharztabschluss mehrere Jahre in einer unterversorgten Gemeinde zu praktizieren. Erste Jahrgänge haben ihre Praxen bereits erfolgreich eröffnet.",
+              "solution": "e"
             },
             {
               "id": 3,
-              "text": "Wer morgens auf dem Weg ins Büro im Stau steht, verliert wertvolle Lebenszeit und belastet die Umwelt. Um den Umstieg vom Auto auf das Zweirad attraktiver zu machen, bauen mehrere Bundesländer derzeit breite, kreuzungsfreie Trassen zwischen Vororten und Stadtzentren aus. Auf diesen Strecken haben Radfahrende Vorrang vor dem Autoverkehr und können ohne ständiges Abbremsen an Ampeln zügig vorankommen. Erste Messungen zeigen, dass die Unfallzahlen entlang der fertigen Abschnitte spürbar gesunken sind.",
-              "solution": "f"
+              "text": "Bevor angehende Ärztinnen, Ärzte und Pflegekräfte zum ersten Mal eine komplizierte Notfallsituation am echten Patienten erleben, trainieren sie an hochmodernen lebensechten Puppen. In sogenannten Skills-Labs können Blutdruckabfall, Atemnot oder Herzrhythmusstörungen realistisch nachgestellt werden. Dozierende filmen die Übungen und besprechen anschließend gemeinsam, wie Teamkommunikation und Handgriffe noch sicherer werden.",
+              "solution": "g"
             },
             {
               "id": 4,
-              "text": "Seitdem viele Büroangestellte einen Großteil der Woche von zu Hause aus arbeiten, stehen in den Innenstädten zahlreiche Büroflächen leer, während in den umliegenden Gemeinden die Nachfrage nach Wohnraum steigt. Stadtplaner reagieren auf diesen Wandel, indem sie ungenutzte Geschäftshäuser in bezahlbare Wohnungen, Kindertagesstätten oder kulturelle Treffpunkte umbauen. Gleichzeitig gewinnen lokale Bäckereien und Cafés in Wohnvierteln neue Stammkunden, weil die Menschen ihre Mittagspause nun im eigenen Viertel verbringen.",
-              "solution": "d"
+              "text": "Wer nach einem Umzug oder nach einem Klinikaufenthalt verschiedene Fachärzte aufsucht, musste Befunde, Röntgenbilder und Medikamentenpläne bisher oft auf Papier zusammentragen. Mit der elektronischen Patientenakte lassen sich wichtige Diagnosen und Allergien verschlüsselt abrufen, sofern die Patientin oder der Patient zustimmt. Dadurch werden unnötige Doppeluntersuchungen und gefährliche Wechselwirkungen zwischen Arzneien vermieden.",
+              "solution": "c"
             },
             {
               "id": 5,
-              "text": "Übermüdete Mitarbeiterinnen und Mitarbeiter machen häufiger Fehler, sind unkonzentrierter und fallen öfter krankheitsbedingt aus. Eine aktuelle Gesundheitsstudie belegt, dass chronischer Schlafmangel nicht nur die Lebensqualität der Betroffenen einschränkt, sondern auch erhebliche wirtschaftliche Schäden verursacht. Experten raten Betrieben deshalb, Schichtpläne gesundheitsfreundlicher zu gestalten und klare Regeln gegen ständige Erreichbarkeit nach Feierabend einzuführen.",
-              "solution": "i"
+              "text": "Prüfungsdruck, finanzielle Sorgen und die Umstellung auf das selbstständige Leben in einer fremden Stadt belasten zahlreiche Studierende stärker als früher. Die psychologischen Beratungsstellen der Studierendenwerke verzeichnen daher deutlich längere Wartelisten. Um schneller Hilfe anzubieten, erweitern viele Hochschulen ihre offenen Sprechstunden und richten zusätzliche Kurse zum Stressabbau ein.",
+              "solution": "h"
             }
           ]
         },
@@ -996,62 +995,62 @@
           "instruction": "Lesen Sie zuerst die beiden Artikel und lösen Sie dann die Aufgaben 6–10 (a, b oder c).",
           "articles": [
             {
-              "title": "Wasser – unterschätztes Lebenselixier im Alltag",
-              "content": "Obwohl der menschliche Körper zu rund sechzig Prozent aus Wasser besteht, trinken viele Berufstätige im stressigen Alltag deutlich zu wenig. Bereits ein Flüssigkeitsverlust von zwei Prozent des Körpergewichts führt zu spürbaren Konzentrationsstörungen, Kopfschmerzen und schneller Ermüdung. Ernährungsmediziner empfehlen daher, über den Tag verteilt mindestens eineinhalb bis zwei Liter Wasser oder ungesüßte Kräutertees zu sich zu nehmen – und zwar bevor ein starkes Durstgefühl entsteht. Denn Durst ist bereits ein Warnsignal des Körpers. Besonders an warmen Tagen oder bei körperlicher Anstrengung steigt der Bedarf erheblich. Hingegen tragen stark gezuckerte Limonaden oder energiereiche Getränke zwar kurzfristig zur Kalorienzufuhr bei, löschen den Durst jedoch langfristig schlechter als einfaches Leitungswasser, das in Deutschland zudem streng kontrolliert wird."
+              "title": "Pflege im Wandel: Wie Technik Zeit für Menschen schaffen soll",
+              "content": "Der Personalmangel in Krankenhäusern und Seniorenheimen gehört zu den dringlichsten Themen im deutschen Gesundheitswesen. Während Roboter menschliche Zuwendung selbstverständlich niemals ersetzen können, testen zahlreiche Kliniken derzeit digitale Helfer für zeitraubende Routinearbeiten. Sprachgesteuerte Dokumentationssysteme ermöglichen es Pflegekräften beispielsweise, Vitalwerte und Maßnahmen direkt am Patientenbett einzusprechen, statt nach Schichtende eine Stunde am Computer zu tippen.\n\nZudem entlasten intelligente Transportwagen das Personal, indem sie Medikamente, Wäsche und Laborproben selbstständig durch die Flure befördern. Pflegewissenschaftler betonen allerdings, dass jede technische Neuerung gemeinsam mit den Teams auf den Stationen ausgewählt werden muss. Nur wenn die Bedienung intuitiv ist und echte Entlastung bringt, entsteht am Ende mehr Zeit für persönliche Gespräche mit Patientinnen und Patienten."
             },
             {
-              "title": "Digitales Lernen in der beruflichen Weiterbildung",
-              "content": "Lange Zeit galt die klassische Präsenzschulung im Seminarraum als einzige seriöse Form der beruflichen Weiterbildung. Inzwischen hat sich das Bild grundlegend gewandelt: Online-Kurse, interaktive Lernplattformen und virtuelle Live-Workshops gehören in fast allen Branchen zum Standard. Der größte Vorteil liegt in der zeitlichen und örtlichen Unabhängigkeit, die es auch Schichtarbeitenden und Eltern ermöglicht, neue Qualifikationen zu erwerben. Dennoch zeigen Befragungen unter Teilnehmenden, dass reine Selbstlernkurse ohne persönliche Betreuung oft abgebrochen werden. Erfolgreich sind vor allem kombinierte Modelle, bei denen digitale Übungsphasen regelmäßig durch den direkten Austausch mit einer Lehrkraft und anderen Lernenden ergänzt werden."
+              "title": "Erfolgreich studieren in Deutschland: Was internationale Erstsemester wissen sollten",
+              "content": "Deutschland zählt weltweit zu den beliebtesten Zielländern für internationale Studierende – nicht zuletzt, weil an staatlichen Hochschulen in den meisten Bundesländern keine regulären Studiengebühren anfallen. Gleichwohl unterschätzen viele Neuankömmlinge zu Beginn, wie stark der deutsche Universitätsalltag auf Eigenverantwortung basiert. Anders als in streng verschulten Systemen stellen sich Studierende ihren Stundenplan häufig selbst zusammen und melden sich eigenständig zu Prüfungen an.\n\nHochschulen empfehlen daher, bereits vor Semesterbeginn an den Orientierungswochen teilzunehmen und Schreibzentren sowie Fachschaften aktiv zu nutzen. Wer früh Lerngruppen bildet und wissenschaftliche Zitierregeln trainiert, meistert die ersten Hausarbeiten deutlich entspannter und schließt schneller Freundschaften auf dem Campus."
             }
           ],
           "questions": [
             {
               "id": 6,
-              "question": "Ein deutliches Durstgefühl zeigt laut Artikel, dass",
+              "question": "Wie sollen sprachgesteuerte Systeme Pflegekräfte laut dem ersten Artikel entlasten?",
               "options": {
-                "a": "der Körper bereits unter einem Flüssigkeitsmangel leidet.",
-                "b": "man sofort eine zuckerhaltige Limonade trinken sollte.",
-                "c": "die Konzentration erst nach mehreren Stunden nachlässt."
-              },
-              "solution": "a"
-            },
-            {
-              "id": 7,
-              "question": "Im Vergleich zu Limonaden ist Leitungswasser in Deutschland",
-              "options": {
-                "a": "nur bei körperlicher Arbeit ausreichend.",
-                "b": "besser geeignet, um den Durst nachhaltig zu stillen.",
-                "c": "weniger streng auf seine Qualität geprüft."
+                "a": "Sie führen selbstständig medizinische Operationen ohne ärztliche Aufsicht durch.",
+                "b": "Sie sparen Zeit bei der schriftlichen Dokumentation am Computer nach Schichtende.",
+                "c": "Sie ersetzen sämtliche persönlichen Gespräche mit den Patientinnen und Patienten."
               },
               "solution": "b"
             },
             {
-              "id": 8,
-              "question": "Digitale Weiterbildungsangebote sind besonders attraktiv, weil sie",
+              "id": 7,
+              "question": "Welche Bedingung nennen Pflegewissenschaftler für den erfolgreichen Einsatz neuer Technik?",
               "options": {
-                "a": "keinerlei eigene Zeiteinteilung erfordern.",
-                "b": "ausschließlich am Wochenende stattfinden.",
-                "c": "flexibel an den Alltag der Lernenden angepasst werden können."
+                "a": "Die Teams auf den Stationen sollten bei der Auswahl einbezogen werden und die Systeme einfach bedienbar sein.",
+                "b": "Kliniken sollten zuerst alle Pflegekräfte entlassen und durch Transportwagen ersetzen.",
+                "c": "Digitale Systeme dürfen ausschließlich in privaten Zahnarztpraxen getestet werden."
+              },
+              "solution": "a"
+            },
+            {
+              "id": 8,
+              "question": "Warum wählen viele internationale Studierende laut Artikel 2 ein Studium in Deutschland?",
+              "options": {
+                "a": "Weil jeder Studierende automatisch eine kostenlose Einzelwohnung auf dem Campus erhält.",
+                "b": "Weil es an staatlichen Universitäten fast keine schriftlichen Prüfungen gibt.",
+                "c": "Unter anderem weil an staatlichen Hochschulen meist keine regulären Studiengebühren erhoben werden."
               },
               "solution": "c"
             },
             {
               "id": 9,
-              "question": "Reine Selbstlernkurse ohne Begleitung führen häufig dazu, dass",
+              "question": "Welche Umstellung fällt vielen internationalen Erstsemestern anfangs schwer?",
               "options": {
-                "a": "Teilnehmende den Kurs vorzeitig beenden.",
-                "b": "die Kosten für die Unternehmen stark steigen.",
-                "c": "Lehrkräfte überflüssig werden."
+                "a": "Das hohe Maß an Eigenverantwortung bei Stundenplan und Prüfungsanmeldung.",
+                "b": "Das Verbot, während des ersten Studienjahres die Universitätsbibliothek zu betreten.",
+                "c": "Die Pflicht, alle Vorlesungen auf Französisch zu besuchen."
               },
               "solution": "a"
             },
             {
               "id": 10,
-              "question": "Die besten Lernerfolge erzielt man laut Befragungen durch",
+              "question": "Was raten Hochschulen neuen Studierenden für einen gelungenen Start?",
               "options": {
-                "a": "reine Präsenzveranstaltungen ohne Computer.",
-                "b": "die Verbindung von digitalem Lernen und persönlicher Betreuung.",
-                "c": "kurze Videos ohne praktische Übungen."
+                "a": "Im ersten Semester möglichst alleine zu lernen und keine Gruppen zu besuchen.",
+                "b": "Orientierungswochen, Schreibzentren und Lerngruppen frühzeitig zu nutzen.",
+                "c": "Alle Prüfungen erst im letzten Studienjahr anzumelden."
               },
               "solution": "b"
             }
@@ -1062,307 +1061,307 @@
           "situations": [
             {
               "id": 11,
-              "text": "Eine Pflegefachkraft aus Marokko sucht Informationen zur offiziellen Anerkennung ihres Berufsabschlusses in Deutschland.",
+              "text": "Eine Pflegefachkraft aus dem Ausland sucht einen Kurs, der speziell auf die Fachsprachprüfung Pflege vorbereitet.",
               "solution": "a"
             },
             {
               "id": 12,
-              "text": "Ein Student möchte am Wochenende in einer Gruppe die Umgebung von Frankfurt zu Fuß erkunden.",
+              "text": "Ein Medizinstudent sucht ein günstiges Zimmer in einem Wohnheim nahe der Universitätsklinik.",
               "solution": "b"
             },
             {
               "id": 13,
-              "text": "Eine Kollegin sucht einen Abendkurs, um ihre Präsentationstechnik für berufliche Vorträge zu verbessern.",
+              "text": "Eine Studienbewerberin möchte prüfen lassen, ob ihr ausländisches Abitur für ein Studium in Deutschland anerkannt wird.",
               "solution": "c"
             },
             {
               "id": 14,
-              "text": "Ein Bekannter möchte sein gebrauchtes Fahrrad kostenlos reparieren lassen und dabei selbst mithelfen.",
+              "text": "Ein frisch zugezogener Student sucht eine gesetzliche Krankenversicherung mit englischer und arabischer Beratung.",
               "solution": "d"
             },
             {
               "id": 15,
-              "text": "Eine Familie sucht eine Ferienwohnung an der Nordsee, in die auch ihr Hund mitgenommen werden darf.",
+              "text": "Ein Chirurg sucht einen zweitägigen Wochenendkurs, mit dem er sofort ohne Studium approbierter Arzt in Deutschland wird.",
               "solution": "x"
             },
             {
               "id": 16,
-              "text": "Ein Auszubildender sucht eine günstige Unterkunft für drei Monate in München.",
+              "text": "Eine Auszubildende im Krankenhaus sucht Tipps für rückenschonendes Arbeiten im Schichtdienst.",
               "solution": "e"
             },
             {
               "id": 17,
-              "text": "Eine Nachbarin möchte ehrenamtlich Geflüchteten beim Ausfüllen von Behördenformularen helfen.",
+              "text": "Ein Masterstudent benötigt Unterstützung bei der sprachlichen Korrektur und Gliederung seiner Abschlussarbeit.",
               "solution": "f"
             },
             {
               "id": 18,
-              "text": "Ein Freund interessiert sich für einen Kochkurs mit Schwerpunkt auf vegetarischer Küche.",
+              "text": "Eine Ärztin möchte sich am Wochenende kostenlos über neue Impfempfehlungen informieren.",
               "solution": "g"
             },
             {
               "id": 19,
-              "text": "Eine Bekannte sucht eine professionelle Kinderbetreuung für die Sommerferien.",
+              "text": "Ein Bachelorstudent sucht einen Nebenjob als studentische Hilfskraft in einem Forschungslabor.",
               "solution": "h"
             },
             {
               "id": 20,
-              "text": "Ein Kollege möchte einen Wochenendkurs in Erster Hilfe für den Führerschein besuchen.",
+              "text": "Eine junge Mutter im Studium sucht eine flexible Kinderbetreuung direkt auf dem Universitätsgelände.",
               "solution": "i"
             }
           ],
           "infoTexts": {
-            "a": "Beratungsstelle Berufsanerkennung: Sie haben im Ausland eine Ausbildung in der Pflege, Medizin oder Technik abgeschlossen? Wir prüfen Ihre Zeugnisse kostenlos und begleiten Sie Schritt für Schritt durch das Anerkennungsverfahren.",
-            "b": "Wanderfreunde Rhein-Main: Jeden Samstag starten wir um 9:00 Uhr zu geführten Tagestouren durch den Taunus und den Odenwald (15–20 km). Neue Mitwanderer sind herzlich willkommen!",
-            "c": "Sicher auftreten im Beruf: In unserem 4-wöchigen Abendseminar (dienstags 18:30–21:00 Uhr) trainieren Sie freie Rede, Körpersprache und den überzeugenden Aufbau von Präsentationen.",
-            "d": "Offene Fahrradwerkstatt Stadtmitte: Jeden Donnerstag von 16 bis 20 Uhr stellen wir Werkzeug, Ersatzteile zum Selbstkostenpreis und fachkundige Anleitung bereit – Sie schrauben selbst, die Nutzung ist gratis.",
-            "e": "Wohnen auf Zeit für Azubis & Praktikanten: Möblierte Einzelzimmer in München-Sendling ab 420 € warm pro Monat, Mietdauer flexibel von 1 bis 6 Monaten, inklusive WLAN und Gemeinschaftsküche.",
-            "f": "Brückenbauer e.V. sucht Freiwillige: Wir unterstützen neu angekommene Familien bei Briefen von Ämtern, Krankenkassen und Schulen. Wenn Sie geduldig sind und gut Deutsch sprechen, freuen wir uns auf Ihre Mithilfe!",
-            "g": "Genuss ohne Fleisch: Lernen Sie an zwei Abenden abwechslungsreiche vegetarische Rezepte mit saisonalem Gemüse, Hülsenfrüchten und frischen Kräutern zuzubereiten.",
-            "h": "Ferienabenteuer für Schulkinder (6–12 Jahre): In den ersten drei Wochen der Sommerferien bieten wir von Montag bis Freitag (8–16 Uhr) Spiel, Sport und Ausflüge unter pädagogischer Leitung an.",
-            "i": "Kompaktkurs Lebensrettung: Anerkannter Erste-Hilfe-Lehrgang für Führerscheinbewerber und betriebliche Ersthelfer – immer samstags von 9:00 bis 16:30 Uhr, inklusive Sehtest.",
-            "j": "Nordsee-Hotel Strandblick: Komfortable Doppelzimmer direkt hinter dem Deich, reichhaltiges Frühstücksbuffet. Bitte beachten Sie, dass Haustiere in unserem Haus leider nicht gestattet sind.",
-            "k": "Sprachcafé International: Jeden Mittwochabend treffen wir uns zum lockeren Gespräch auf Deutsch, Französisch und Arabisch in der Stadtbibliothek.",
-            "l": "Gebrauchtrad-Basar am Marktplatz: Jeden ersten Samstag im Monat verkaufen Privatpersonen gut erhaltene City- und Trekkingräder zu fairen Preisen."
+            "a": "Akademie MedLingua: Berufsbegleitender Kurs Fachsprache Pflege B2. Training von Übergabegesprächen, Pflegeberichten und empathischer Patientenkommunikation.",
+            "b": "Studierendenwerk Campus-Wohnen: Möblierte Einzelzimmer in direkter Nähe zum Klinikum-Nord ab 320 Euro warm. Online-Bewerbung für das kommende Semester ab sofort möglich.",
+            "c": "Beratungsstelle Anerkennung & Studium: Wir prüfen Ihre ausländischen Schul- und Hochschulzeugnisse kostenlos und beraten zu Studienkolleg, Uni-Assist und Direktzugang.",
+            "d": "Krankenkasse VitaPlus – International Desk: Gesetzliche Pflichtversicherung zum günstigen Studierendentarif. Persönliche Beratung auf Deutsch, Englisch, Französisch und Arabisch.",
+            "e": "Gesund im Schichtdienst – Workshop der Unfallkasse: Praktische Übungen zu rückenschonender Mobilisation, ergonomischem Heben und gesunder Ernährung bei Nachtarbeit.",
+            "f": "Wissenschaftliches Schreibzentrum der Universität: Kostenlose Einzelcoachings zu Gliederung, Zitierweise und akademischem Stil für Haus-, Bachelor- und Masterarbeiten.",
+            "g": "Fortbildungsforum Gesundheitsamt: Kostenfreie Wochenend-Symposien für Ärztinnen, Ärzte und medizinisches Personal rund um aktuelle Impfkalender und Infektionsschutz.",
+            "h": "Jobbörse Campus-Forschung: Fakultät für Biochemie sucht ab sofort studentische Hilfskräfte (10 Std./Woche) zur Mitarbeit im Labor. Faire Vergütung nach Tarif.",
+            "i": "Uni-Kita Pusteblume: Flexible Betreuungszeiten speziell für studierende Eltern mit Vorlesungen am späten Nachmittag – direkt neben dem Hauptgebäude.",
+            "j": "Apotheken-Notdienstverzeichnis: Rund um die Uhr erreichbare Apotheken im Stadtgebiet an Sonn- und Feiertagen sowie in den Nachtstunden.",
+            "k": "Sportverein Hochschulklinik: Laufgruppe und Volleyball-Training jeden Dienstagabend für alle Klinikbeschäftigten ohne Leistungsdruck.",
+            "l": "Blutspendedienst der Uniklinik: Spenden Sie Leben! Montag bis Freitag von 9 bis 18 Uhr mit kostenlosem Gesundheitscheck und kleinem Imbiss."
           }
         }
       },
       "sprachbausteine": {
         "teil1": {
           "instruction": "Lesen Sie den folgenden Text und entscheiden Sie, welches Wort (a, b oder c) in die jeweilige Lücke (21–30) passt.",
-          "text": "Sehr geehrte Damen und Herren,\n\nmit großem Interesse habe ich Ihre Stellenanzeige für eine Ausbildung zur Pflegefachfrau gelesen, [21] ___ gestern in der Tageszeitung veröffentlicht wurde. Da ich mich schon seit längerer Zeit intensiv mit dem Gesundheitswesen beschäftige, möchte ich mich gerne näher [22] ___ die genauen Voraussetzungen bewerben bzw. erkundigen.\n\nIn meinem Heimatland habe ich bereits ein halbjähriges Praktikum in einer Klinik absolviert, [23] ___ ich wertvolle Einblicke in die tägliche Patientenbetreuung gewinnen konnte. Besonders viel Freude hat es mir bereitet, älteren Menschen im Alltag zu helfen und im Team [24] ___ arbeiten.\n\nZurzeit besuche ich einen Deutschkurs auf dem Niveau B2, [25] ___ ich im kommenden Monat mit der telc-Prüfung abschließen werde. Könnten Sie mir bitte mitteilen, [26] ___ meine bisherigen Zeugnisse bereits vorab anerkannt werden müssen? Außerdem wüsste ich gerne, ob die Möglichkeit besteht, vor Ausbildungsbeginn ein kurzes Probearbeiten zu [27] ___.\n\nÜber eine baldige Rückmeldung würde ich mich sehr freuen, [28] ___ ich meine Bewerbungsunterlagen fristgerecht einreichen kann. Für Rückfragen stehe ich Ihnen selbstverständlich jederzeit gerne zur [29] ___.\n\nMit freundlichen [30] ___\nSalma El Idrissi",
+          "text": "Sehr geehrte Frau Dr. Hartmann,\n\nvielen Dank für das freundliche Gespräch [21] ___ vergangenen Montag sowie für die Einladung zur Hospitation auf Ihrer Station. Der Einblick in die Abläufe der inneren Medizin hat mir außerordentlich gut gefallen, [22] ___ die herzliche Atmosphäre im gesamten Pflegeteam mich sofort überzeugt hat.\n\nWie besprochen sende ich Ihnen im Anhang meine beglaubigten Zeugnisse [23] ___ die aktuelle Bestätigung über mein B2-Zertifikat. Sollte noch ein weiteres Dokument fehlen, [24] ___ ich dieses selbstverständlich umgehend nachreichen.\n\nDa mein Anerkennungsverfahren voraussichtlich Ende kommenden Monats abgeschlossen [25] ___, könnte ich meinen Dienst ab dem 1. November antreten. Ich freue mich besonders [26] ___, mein fachliches Wissen in Ihrem Haus einzubringen und mich im Bereich der Intensivpflege weiterzubilden. [27] ___ ich bereits drei Jahre Berufserfahrung in einer Klinik gesammelt habe, bin ich mit dem Schichtdienst bestens vertraut.\n\nÜber eine positive Rückmeldung [28] ___ ich mich sehr freuen. Für Rückfragen stehe ich Ihnen jederzeit gern [29] ___ Verfügung.\n\nMit freundlichen Grüßen\nSalma Haddad\n\nP.S.: Vielen Dank auch [30] ___ die hilfreichen Tipps zur Wohnungssuche.",
           "items": {
             "21": {
               "options": {
-                "a": "der",
-                "b": "die",
-                "c": "das"
+                "a": "am",
+                "b": "im",
+                "c": "um"
               },
-              "solution": "b"
+              "solution": "a"
             },
             "22": {
               "options": {
-                "a": "über",
-                "b": "auf",
-                "c": "an"
-              },
-              "solution": "a"
-            },
-            "23": {
-              "options": {
-                "a": "wobei",
-                "b": "wofür",
-                "c": "worauf"
-              },
-              "solution": "a"
-            },
-            "24": {
-              "options": {
-                "a": "um",
-                "b": "zu",
-                "c": "für"
+                "a": "trotzdem",
+                "b": "weil",
+                "c": "falls"
               },
               "solution": "b"
             },
-            "25": {
+            "23": {
               "options": {
-                "a": "dessen",
-                "b": "dem",
-                "c": "den"
+                "a": "aber",
+                "b": "oder",
+                "c": "sowie"
               },
               "solution": "c"
             },
+            "24": {
+              "options": {
+                "a": "werde",
+                "b": "wurde",
+                "c": "wäre"
+              },
+              "solution": "a"
+            },
+            "25": {
+              "options": {
+                "a": "hat",
+                "b": "wird",
+                "c": "bin"
+              },
+              "solution": "b"
+            },
             "26": {
               "options": {
-                "a": "ob",
-                "b": "dass",
-                "c": "weil"
+                "a": "darauf",
+                "b": "darüber",
+                "c": "daran"
               },
               "solution": "a"
             },
             "27": {
               "options": {
-                "a": "vereinbaren",
-                "b": "verabreden",
-                "c": "versprechen"
+                "a": "Obwohl",
+                "b": "Da",
+                "c": "Damit"
               },
-              "solution": "a"
+              "solution": "b"
             },
             "28": {
               "options": {
-                "a": "damit",
-                "b": "obwohl",
-                "c": "falls"
+                "a": "würde",
+                "b": "hatte",
+                "c": "konnte"
               },
               "solution": "a"
             },
             "29": {
               "options": {
-                "a": "Hilfe",
-                "b": "Verfügung",
-                "c": "Antwort"
+                "a": "in",
+                "b": "bei",
+                "c": "zur"
               },
-              "solution": "b"
+              "solution": "c"
             },
             "30": {
               "options": {
-                "a": "Grüßen",
-                "b": "Wünschen",
-                "c": "Dank"
+                "a": "über",
+                "b": "für",
+                "c": "mit"
               },
-              "solution": "a"
+              "solution": "b"
             }
           }
         },
         "teil2": {
           "instruction": "Entscheiden Sie, welches Wort aus dem Kasten (a–o) in die Lücken (31–40) passt. Jedes Wort kann nur einmal verwendet werden.",
           "wordBank": {
-            "a": "ANGESICHTS",
-            "b": "AUFGRUND",
-            "c": "BEITRAGEN",
-            "d": "BESONDERS",
-            "e": "DENNOCH",
-            "f": "ENTWICKLUNG",
-            "g": "ERHEBLICH",
-            "h": "FÜHREN",
-            "i": "GEGENÜBER",
-            "j": "LAUT",
-            "k": "RECHNEN",
-            "l": "STATT",
-            "m": "STEIGEN",
-            "n": "VERMEIDEN",
-            "o": "ZUNEHMEND"
+            "a": "ANERKENNUNG",
+            "b": "BEDARF",
+            "c": "BEGLEITEN",
+            "d": "BETREUUNG",
+            "e": "DURCHFÜHREN",
+            "f": "ENTLASTEN",
+            "g": "ERFORDERLICH",
+            "h": "FACHKRÄFTE",
+            "i": "GESUNDHEIT",
+            "j": "JEDOCH",
+            "k": "QUALIFIKATION",
+            "l": "STEIGEN",
+            "m": "ÜBERNEHMEN",
+            "n": "VORBEREITEN",
+            "o": "ZUDEM"
           },
-          "text": "[31] ___ einer aktuellen Untersuchung des Umweltbundesamtes wächst in deutschen Städten das Interesse an nachhaltiger Mobilität. Immer mehr Pendler lassen ihr eigenes Auto stehen und nutzen [32] ___ dessen öffentliche Verkehrsmittel oder Leihfahrräder. Diese positive [33] ___ ist vor allem darauf zurückzuführen, dass viele Arbeitgeber inzwischen vergünstigte Jobtickets anbieten.\n\n[34] ___ der steigenden Energie- und Kraftstoffpreise suchen viele Haushalte nach Möglichkeiten, ihre monatlichen Ausgaben [35] ___ zu senken. Experten [36] ___ damit, dass der Anteil des öffentlichen Nahverkehrs in den kommenden fünf Jahren weiter [37] ___ wird. [38] ___ weisen Verkehrsverbände darauf hin, dass dafür das Streckennetz auf dem Land dringend ausgebaut werden muss. Nur wenn Busse und Bahnen auch außerhalb der Großstädte zuverlässig fahren, können sie langfristig zum Klimaschutz [39] ___ und Staus auf den Autobahnen wirksam [40] ___.",
+          "text": "Angesichts einer älter werdenden Bevölkerung wächst der [31] ___ an gut ausgebildeten Pflegekräften in Deutschland seit Jahren kontinuierlich. Kliniken und Pflegeeinrichtungen suchen dringend motivierte [32] ___ aus dem In- und Ausland, um eine hochwertige [33] ___ der Patientinnen und Patienten dauerhaft zu sichern.\n\nWer seine berufliche [34] ___ außerhalb der Europäischen Union erworben hat, durchläuft in Deutschland ein offizielles Verfahren zur [35] ___ des Abschlusses. Dafür sind neben fachlichen Nachweisen [36] ___ solide Deutschkenntnisse auf dem Niveau B2 [37] ___.\n\nModerne Arbeitgeber lassen neue Mitarbeitende dabei nicht allein: Spezielle Integrationsbeauftragte [38] ___ den Start im Team und [39] ___ die Kolleginnen und Kollegen auf den Klinikalltag vor. Gute Sprachkenntnisse tragen maßgeblich dazu bei, Missverständnisse zu vermeiden und das gesamte Stationsteam zu [40] ___.",
           "solutions": {
-            "31": "j",
-            "32": "l",
-            "33": "f",
-            "34": "a",
-            "35": "g",
-            "36": "k",
-            "37": "m",
-            "38": "e",
-            "39": "c",
-            "40": "n"
+            "31": "b",
+            "32": "h",
+            "33": "d",
+            "34": "k",
+            "35": "a",
+            "36": "o",
+            "37": "g",
+            "38": "c",
+            "39": "n",
+            "40": "f"
           }
         }
       },
       "hoerverstehen": {
         "teil1": {
           "instruction": "Sie hören eine Nachrichtensendung. Entscheiden Sie, ob die Aussagen 41–45 richtig (+) oder falsch (-) sind.",
-          "transcript": "41: Die Deutsche Bahn will im kommenden Jahr deutlich mehr Züge im Fernverkehr einsetzen und zusätzliche Nachtzugverbindungen zwischen Deutschland und mehreren Nachbarländern einführen. 42: In mehreren Bundesländern haben heute die Sommerferien begonnen, weshalb die Polizei auf den Autobahnen in Richtung Süden vor langen Staus warnt. 43: Laut einer neuen Studie kaufen Verbraucher in Deutschland wieder häufiger Bio-Lebensmittel direkt auf Wochenmärkten statt im Supermarkt. 44: Ein schweres Gewitter hat am Abend in Süddeutschland zu zahlreichen Verspätungen im Flugverkehr geführt; verletzt wurde nach Angaben der Feuerwehr jedoch niemand. 45: Das Gesundheitsministerium plant, die kostenlosen Vorsorgeuntersuchungen für Erwachsene ab nächstem Jahr abzuschaffen.",
+          "transcript": "41: Die Zahl der ausländischen Studierenden an deutschen Hochschulen hat im vergangenen Wintersemester mit über 460.000 Eingeschriebenen einen neuen Höchststand erreicht. 42: Das Gesundheitsministerium plant eine Ausweitung kostenloser Vorsorgeuntersuchungen für Erwachsene ab 35 Jahren. 43: In mehreren Universitätskliniken startet ab Herbst ein Pilotprojekt zur Vier-Tage-Woche im Pflegebereich bei vollem Lohnausgleich. 44: Eine Studie der Hochschule Hannover zeigt, dass Studierende durchschnittlich weniger schlafen als Berufstätige, vor allem während der Prüfungsphasen. 45: Das Bundesamt für Migration teilte mit, dass beschleunigte Fachkräfteverfahren künftig vollständig digital bearbeitet werden sollen.",
           "items": [
             {
               "id": 41,
-              "statement": "Im nächsten Jahr soll es mehr Nachtzugverbindungen ins Ausland geben.",
+              "statement": "In Deutschland studieren so viele internationale Studierende wie nie zuvor.",
               "solution": true
             },
             {
               "id": 42,
-              "statement": "Auf den Autobahnen Richtung Süden wird mit ruhigem Verkehr gerechnet.",
+              "statement": "Vorsorgeuntersuchungen für Erwachsene ab 35 sollen künftig kostenpflichtig werden.",
               "solution": false
             },
             {
               "id": 43,
-              "statement": "Immer mehr Menschen kaufen Bio-Produkte direkt auf dem Wochenmarkt.",
+              "statement": "Einige Universitätskliniken testen eine Vier-Tage-Woche für Pflegekräfte ohne Gehaltskürzung.",
               "solution": true
             },
             {
               "id": 44,
-              "statement": "Bei dem Unwetter in Süddeutschland wurden mehrere Reisende schwer verletzt.",
+              "statement": "Studierende schlafen während der Prüfungszeit deutlich mehr als Berufstätige.",
               "solution": false
             },
             {
               "id": 45,
-              "statement": "Ab kommendem Jahr sollen kostenlose Vorsorgeuntersuchungen wegfallen.",
-              "solution": false
+              "statement": "Beschleunigte Fachkräfteverfahren sollen künftig komplett digital ablaufen.",
+              "solution": true
             }
           ]
         },
         "teil2": {
           "instruction": "Sie hören ein Rundfunk-Interview mit einer Berufsberaterin über Ausbildungschancen in Deutschland (46–55). Richtig (+) oder falsch (-)?",
-          "transcript": "Moderator: Frau Dr. Weber, viele junge Menschen aus dem Ausland interessieren sich für eine duale Ausbildung in Deutschland. Welche Branchen suchen derzeit besonders dringend Nachwuchs? – Dr. Weber: Vor allem im Gesundheitswesen, im Handwerk, in der Gastronomie und im IT-Bereich gibt es Zehntausende unbesetzte Stellen. Betriebe schätzen motivierte Bewerber sehr, wenn sie gute Deutschkenntnisse auf B1- oder B2-Niveau mitbringen. – Moderator: Reicht ein B2-Zertifikat für den Start aus? – Dr. Weber: Für die meisten Berufe ja, besonders in der Pflege ist B2 sogar die ideale Voraussetzung, weil man in der Berufsschule Fachtexte verstehen muss. Außerdem zahlen Ausbildungsbetriebe vom ersten Tag an eine Ausbildungsvergütung, sodass man seinen Lebensunterhalt in der Regel selbst finanzieren kann.",
+          "transcript": "Moderatorin: Bei uns im Studio ist heute Pflegedienstleiter Thomas Bergmann aus Heidelberg. Herr Bergmann, Ihr Krankenhaus arbeitet seit fünf Jahren sehr erfolgreich mit Pflegekräften aus Nordafrika zusammen. Was ist Ihr Erfolgsrezept? – Thomas Bergmann: Ganz klar eine gründliche Vorbereitung schon vor der Einreise und ein menschlicher Empfang vor Ort. Wir finanzieren nicht nur den B2-Sprachkurs, sondern stellen für das erste Jahr auch bezahlbare Personalwohnungen bereit. – Moderatorin: Wo liegen im Klinikalltag anfangs die größten Hürden? – Thomas Bergmann: Meistens gar nicht in der fachlichen Kompetenz – die neuen Kolleginnen und Kollegen sind hervorragend ausgebildet. Herausfordernd sind eher regionale Dialekte älterer Patienten und die sehr detaillierte schriftliche Dokumentation in Deutschland. – Moderatorin: Wie helfen Sie dabei? – Thomas Bergmann: In den ersten sechs Monaten arbeitet jede neue Fachkraft im Tandem mit einer erfahrenen Pflegekraft zusammen. Außerdem bieten wir einmal pro Woche eine bezahlte Stunde Fachsprachtraining während der Arbeitszeit an. Die Ergebnisse sprechen für sich: Über 90 Prozent bleiben dauerhaft in unserem Haus.",
           "items": [
             {
               "id": 46,
-              "statement": "Im Handwerk und in der Pflege fehlen derzeit viele Auszubildende.",
-              "solution": true
+              "statement": "Das Krankenhaus von Herrn Bergmann hat erst in diesem Monat begonnen, internationale Pflegekräfte einzustellen.",
+              "solution": false
             },
             {
               "id": 47,
-              "statement": "Für eine Ausbildung in Deutschland benötigt man mindestens das Niveau C2.",
-              "solution": false
-            },
-            {
-              "id": 48,
-              "statement": "In der Berufsschule müssen Auszubildende auch Fachtexte lesen.",
+              "statement": "Die Klinik unterstützt neue Pflegekräfte sowohl beim B2-Kurs als auch bei der ersten Unterkunft.",
               "solution": true
             },
             {
-              "id": 49,
-              "statement": "Während einer dualen Ausbildung erhalten Auszubildende kein Gehalt.",
+              "id": 48,
+              "statement": "Laut Herrn Bergmann fehlt es den neuen Fachkräften meistens an medizinischem Grundwissen.",
               "solution": false
             },
             {
+              "id": 49,
+              "statement": "Regionale Dialekte der Patienten stellen anfangs häufig eine Herausforderung dar.",
+              "solution": true
+            },
+            {
               "id": 50,
-              "statement": "Gute Deutschkenntnisse erleichtern den Einstieg in den Betrieb erheblich.",
+              "statement": "Die schriftliche Dokumentation in deutschen Kliniken ist für Neulinge zunächst ungewohnt.",
               "solution": true
             },
             {
               "id": 51,
-              "statement": "Die IT-Branche hat aktuell keinen Bedarf an neuen Auszubildenden.",
-              "solution": false
-            },
-            {
-              "id": 52,
-              "statement": "Das Niveau B2 wird für Pflegeberufe besonders empfohlen.",
+              "statement": "Neue Mitarbeitende arbeiten im ersten halben Jahr gemeinsam mit einer erfahrenen Bezugsperson.",
               "solution": true
             },
             {
+              "id": 52,
+              "statement": "Das wöchentliche Fachsprachtraining müssen die Pflegekräfte in ihrer Freizeit selbst bezahlen.",
+              "solution": false
+            },
+            {
               "id": 53,
-              "statement": "Praktische Erfahrungen vor der Ausbildung sind für Betriebe völlig unwichtig.",
+              "statement": "Fast alle internationalen Pflegekräfte verlassen die Klinik nach einem Jahr wieder.",
               "solution": false
             },
             {
               "id": 54,
-              "statement": "Die duale Ausbildung verbindet Arbeit im Betrieb und Unterricht in der Schule.",
+              "statement": "Mehr als neun von zehn eingestellten Fachkräften bleiben langfristig im Krankenhaus.",
               "solution": true
             },
             {
               "id": 55,
-              "statement": "Frau Dr. Weber rät Bewerbern, sich erst nach der Einreise über Berufe zu informieren.",
-              "solution": false
+              "statement": "Herr Bergmann betont, dass eine gute Einarbeitung sich langfristig für das ganze Team lohnt.",
+              "solution": true
             }
           ]
         },
         "teil3": {
           "instruction": "Sie hören fünf kurze Durchsagen/Ansagen (56–60). Richtig (+) oder falsch (-)?",
-          "transcript": "56: Willkommen bei der Kundenhotline der Stadtwerke. Unsere Telefonzentrale ist montags bis freitags von 8 bis 17 Uhr besetzt. 57: Achtung auf Gleis 4: Der ICE nach Berlin hat heute wegen einer Baustelle voraussichtlich 20 Minuten Verspätung. 58: Im Stadtmuseum findet am Sonntag um 15 Uhr eine kostenlose Führung durch die neue Fotoausstellung statt. 59: Liebe Fahrgäste, bitte denken Sie daran, vor Fahrtantritt Ihr Ticket am Automaten zu entwerten. 60: Das Bürgerbüro bleibt am kommenden Freitag wegen einer internen Schulung geschlossen.",
+          "transcript": "56: Ansage Hausarztpraxis am Markt: Bitte denken Sie daran, zu Ihrem Impftermin sowohl Ihre Versichertenkarte als auch Ihren gelben Impfpass mitzubringen. 57: Durchsage Universitätsbibliothek: Die Lesesäle im zweiten Obergeschoss bleiben heute wegen Wartungsarbeiten an der Klimaanlage bis 14 Uhr geschlossen. 58: Sprachnachricht vom International Office: Hallo Omar, dein Bescheid für das Wohnheimzimmer ist da! Bitte unterschreibe den Mietvertrag spätestens bis Freitagmittag im Raum 204. 59: Durchsage im Klinikum Süd: Die Besucherparkplätze vor dem Haupteingang sind derzeit voll belegt. Bitte nutzen Sie das Parkhaus West; von dort fährt alle zehn Minuten ein kostenloser Shuttlebus. 60: Anrufbeantworter Sprachinstitut: Unsere telc-B2-Prüfungsvorbereitung beginnt am 12. Mai. Es sind noch drei freie Plätze verfügbar.",
           "items": [
             {
               "id": 56,
-              "statement": "Man kann die Kundenhotline auch am Sonntag telefonisch erreichen.",
+              "statement": "Für den Impftermin braucht man nur den Personalausweis.",
               "solution": false
             },
             {
               "id": 57,
-              "statement": "Der Zug nach Berlin fährt zwanzig Minuten später ab.",
+              "statement": "Ab 14 Uhr sind die Lesesäle im zweiten Stock voraussichtlich wieder nutzbar.",
               "solution": true
             },
             {
               "id": 58,
-              "statement": "Für die Führung am Sonntag im Stadtmuseum muss man nichts bezahlen.",
+              "statement": "Omar muss seinen Mietvertrag bis spätestens Freitagmittag unterschreiben.",
               "solution": true
             },
             {
               "id": 59,
-              "statement": "Fahrkarten dürfen erst nach dem Aussteigen entwertet werden.",
-              "solution": false
+              "statement": "Der Shuttlebus vom Parkhaus West zum Klinikum ist kostenfrei.",
+              "solution": true
             },
             {
               "id": 60,
-              "statement": "Am Freitag hat das Bürgerbüro für Besucher geöffnet.",
+              "statement": "Der nächste telc-B2-Vorbereitungskurs ist bereits vollständig ausgebucht.",
               "solution": false
             }
           ]
@@ -1373,37 +1372,36 @@
         "timeMinutes": 30,
         "taskA": {
           "type": "Bitte um Informationen",
-          "adTitle": "Sprachinstitut Rhein-Main – Intensivkurse Deutsch & Prüfungsvorbereitung B2/C1",
-          "adText": "Bereiten Sie sich gezielt auf Ihr Studium oder Ihren Beruf in Deutschland vor! Kleine Gruppen (max. 10 Teilnehmende), erfahrene Lehrkräfte, tägliches Prüfungstraining und Hilfe bei der Zimmersuche.",
-          "prompt": "Sie möchten im kommenden Sommer einen B2-Intensivkurs besuchen und danach in Deutschland eine Ausbildung beginnen. Schreiben Sie eine E-Mail an das Sprachinstitut und bitten Sie um weitere Informationen. Behandeln Sie drei der folgenden Punkte: 1) Ihre bisherigen Deutschkenntnisse und Lernziele, 2) Fragen zu Kurszeiten, Prüfungsgebühren und Unterkunft, 3) Welche Unterstützung Sie bei der Wohnungssuche benötigen, 4) Wann Sie genau anreisen möchten.",
-          "sampleSolution": "Betreff: Anfrage bezüglich B2-Intensivkurs und Unterkunft im Sommer\n\nSehr geehrte Damen und Herren,\n\nmit großem Interesse habe ich Ihre Anzeige über die B2-Intensivkurse gelesen. Da ich im Herbst eine Ausbildung in Deutschland beginnen möchte, suche ich für die Sommermonate einen intensiven Vorbereitungskurs.\n\nIn meinem Heimatland habe ich bereits das Niveau B1 erfolgreich abgeschlossen und lerne derzeit intensiv weiter, um meine mündliche und schriftliche Ausdrucksfähigkeit zu verbessern. Mein Ziel ist es, die telc-B2-Prüfung direkt im Anschluss an den Kurs abzulegen.\n\nKönnten Sie mir bitte mitteilen, an welchen Tagen und zu welchen Uhrzeiten der Unterricht genau stattfindet und ob die Prüfungsgebühr bereits im Kurspreis enthalten ist? Darüber hinaus wäre ich Ihnen sehr dankbar für Informationen zu Ihrer Unterstützung bei der Zimmersuche, da ich für drei Monate ein möbliertes Einzelzimmer in der Nähe der Schule benötige.\n\nIch plane, Ende Juni anzureisen. Über eine baldige Rückmeldung mit dem aktuellen Kursprogramm würde ich mich sehr freuen.\n\nMit freundlichen Grüßen\nYoussef Benali"
+          "adTitle": "Stipendium & Studienkolleg – Akademie BildungPlus",
+          "adText": "Intensivkurs zur Vorbereitung auf die Feststellungsprüfung (T-Kurs & M-Kurs) für internationale Studienbewerber. Kleine Gruppen, Wohnheimvermittlung und Beratung zu Stipendien.",
+          "prompt": "Sie möchten im kommenden Jahr in Deutschland Medizin oder Ingenieurwesen studieren und interessieren sich für den Kurs. Schreiben Sie eine formelle E-Mail (mind. 150 Wörter) zu mindestens drei Punkten: 1) Ihr bisheriger Bildungsweg und Ihr Studienziel, 2) Fragen zu Kursdauer, Kosten und Prüfungsgebühren, 3) Informationen zur Wohnheimvermittlung, 4) Frage nach Voraussetzungen für ein Teilstipendium.",
+          "sampleSolution": "Betreff: Anfrage zum M-Kurs am Studienkolleg und zu Stipendienmöglichkeiten\n\nSehr geehrte Damen und Herren,\n\nmit großem Interesse habe ich auf Ihrer Internetseite über Ihren Intensivkurs zur Vorbereitung auf die Feststellungsprüfung gelesen. Ich habe im vergangenen Jahr mein naturwissenschaftliches Abitur mit sehr guten Noten abgeschlossen und lerne derzeit intensiv Deutsch auf dem Niveau B2, da ich ab dem nächsten Wintersemester in Deutschland Medizin studieren möchte.\n\nDa der M-Kurs genau meinem Studienziel entspricht, hätte ich vor meiner Anmeldung noch einige wichtige Fragen. Wie lange dauert der Kurs insgesamt, und welche genauen Gesamtkosten inklusive Lehrmaterialien und Prüfungsgebühren fallen an? Außerdem würde mich sehr interessieren, wie Ihre Wohnheimvermittlung funktioniert und wie früh ich ein Zimmer reservieren sollte.\n\nIn Ihrer Anzeige erwähnen Sie zudem die Beratung zu Stipendien. Welche schulischen oder sprachlichen Voraussetzungen muss man erfüllen, um ein Teilstipendium zu beantragen? Über eine kurze Übersicht der notwendigen Bewerbungsunterlagen wäre ich Ihnen sehr dankbar.\n\nIch freue mich sehr auf Ihre Antwort und danke Ihnen herzlich für Ihre Mühe.\n\nMit freundlichen Grüßen\nMehdi Chraibi"
         },
         "taskB": {
           "type": "Beschwerde",
-          "adTitle": "Fitness & Wellness Club AktivPlus – Ihr modernes Sportstudio",
-          "adText": "Trainieren Sie auf über 2.000 m² an modernsten Geräten! Inklusive persönlicher Trainingsberatung, Saunalandschaft und kostenlosen Getränken für nur 59 € im Monat.",
-          "prompt": "Sie haben vor zwei Monaten einen Vertrag bei AktivPlus abgeschlossen, sind aber mit den Leistungen überhaupt nicht zufrieden. Schreiben Sie eine Beschwerde an die Studioleitung. Behandeln Sie drei der folgenden Punkte: 1) Was Sie aufgrund der Werbung erwartet haben, 2) Welche Mängel Sie im Studio erlebt haben, 3) Welche Folgen das für Ihr Training hatte, 4) Was Sie nun vom Studio erwarten.",
-          "sampleSolution": "Betreff: Beschwerde über mangelhafte Leistungen – Mitgliedsnummer 48291\n\nSehr geehrte Damen und Herren,\n\nvor zwei Monaten habe ich aufgrund Ihrer vielversprechenden Werbeanzeige eine Mitgliedschaft in Ihrem Studio abgeschlossen. Leider muss ich Ihnen heute mitteilen, dass die Realität vor Ort keineswegs Ihren Versprechungen entspricht.\n\nAufgrund Ihrer Anzeige hatte ich moderne Trainingsgeräte, eine persönliche Betreuung sowie eine geöffnete Saunalandschaft erwartet. Tatsächlich sind jedoch seit Wochen mehrere Laufbänder defekt, die Sauna ist wegen Renovierungsarbeiten geschlossen und an der Getränkebar fehlen regelmäßig Becher und Wasser.\n\nDarüber hinaus stand mir trotz mehrfacher Nachfrage bisher kein Trainer für die vereinbarte Einweisung zur Verfügung, sodass ich mein Trainingsprogramm kaum sinnvoll durchführen konnte.\n\nAus diesem Grund erwarte ich eine deutliche Reduzierung meines Monatsbeitrags für die vergangenen zwei Monate sowie die sofortige Behebung der genannten Mängel. Sollte bis zum Ende des Monats keine Besserung eintreten, behalte ich mir eine außerordentliche Kündigung vor.\n\nMit freundlichen Grüßen\nAmina Tazi"
+          "adTitle": "Fachsprache Pflege B2 – Schnellkurs Online-Institut CareLang",
+          "adText": "100 % Live-Unterricht mit erfahrenen Medizin-Dozenten, maximal 8 Teilnehmende pro Gruppe, individuelle Korrektur aller Pflegeberichte und gratis Prüfungsbuch.",
+          "prompt": "Sie haben den Online-Kurs gebucht, aber mehrere Versprechen wurden nicht eingehalten. Schreiben Sie eine formelle Beschwerde (mind. 150 Wörter) zu mindestens drei Punkten: 1) Warum Sie sich für diesen Kurs angemeldet haben, 2) Welche Mängel im Unterricht aufgetreten sind, 3) Welche Folgen das für Ihre Prüfungsvorbereitung hat, 4) Welche konkrete Lösung oder Rückerstattung Sie fordern.",
+          "sampleSolution": "Betreff: Beschwerde über den Online-Kurs „Fachsprache Pflege B2“ – Buchungsnummer 77412\n\nSehr geehrte Damen und Herren,\n\nhiermit möchte ich mich ausdrücklich über den Verlauf des oben genannten Fachsprachkurses beschweren, für den ich 480 Euro bezahlt habe. Ich hatte mich gezielt für Ihr Institut entschieden, weil Sie kleine Lerngruppen mit maximal acht Teilnehmenden, Live-Unterricht durch erfahrene Fachdozenten sowie die individuelle Korrektur meiner Pflegeberichte garantiert haben.\n\nLeider entsprach der Kurs in keiner Weise Ihrer Beschreibung. In unserer Videokonferenz saßen regelmäßig über zwanzig Personen, weshalb kaum jemand aktiv sprechen konnte. Darüber hinaus fielen drei Live-Sitzungen ersatzlos aus und wurden lediglich durch alte Aufzeichnungen ersetzt. Die drei Pflegeberichte, die ich vor zwei Wochen eingereicht habe, wurden bis heute weder korrigiert noch kommentiert, und auch das versprochene Prüfungsbuch ist nie bei mir eingetroffen.\n\nDa mein offizieller Prüfungstermin bereits in vier Wochen stattfindet, gefährden diese Mängel meine erfolgreiche Anerkennung erheblich. Ich erwarte daher innerhalb von sieben Tagen eine Rückerstattung von mindestens 50 Prozent der Kursgebühr sowie die sofortige Zusendung des Lehrbuchs.\n\nMit freundlichen Grüßen\nKhadija Benjelloun"
         }
       },
       "muendlicherAusdruck": {
         "teil1": {
-          "title": "Über Erfahrungen sprechen (ca. 1,5 Minuten)",
+          "title": "Präsentation (ca. 3 Min.): Stellen Sie ein persönliches Erlebnis oder Projekt vor.",
           "topics": [
-            "Eine wichtige Prüfung, die Sie abgelegt haben (Vorbereitung, Gefühle, Ergebnis)",
-            "Eine Reise, die Sie besonders beeindruckt hat (Ziel, Land und Leute, Erlebnisse)",
-            "Ein Beruf oder Praktikum, das Sie kennengelernt haben (Aufgaben, Erfahrungen)",
-            "Ein Buch oder ein Film, der Sie zum Nachdenken gebracht hat (Handlung, Meinung)"
+            "Ein Beruf im Gesundheits- oder Bildungsbereich, den Sie besonders bewundern",
+            "Eine Prüfung oder Herausforderung, auf die Sie sich besonders intensiv vorbereitet haben",
+            "Eine Methode, mit der Sie persönlich am besten neue Fachbegriffe und Sprachen lernen"
           ]
         },
         "teil2": {
-          "title": "Diskussion",
-          "topic": "Sollte die Arbeit im Homeoffice für alle Büroberufe gesetzlich garantiert werden?",
-          "summary": "Immer mehr Unternehmen ermöglichen ihren Beschäftigten, ganz oder teilweise von zu Hause aus zu arbeiten. Befürworter betonen die bessere Vereinbarkeit von Familie und Beruf sowie weniger Pendelverkehr. Kritiker hingegen warnen vor sozialer Isolation, schlechterer Teamkommunikation und der Vermischung von Arbeitszeit und Freizeit."
+          "title": "Diskussion (ca. 6 Min.): Diskutieren Sie Pro- und Contra-Argumente.",
+          "topic": "Sollten Studiengebühren für internationale Studierende eingeführt werden oder sollte Bildung kostenlos bleiben?",
+          "summary": "Während die meisten deutschen Bundesländer auf Studiengebühren verzichten, diskutieren Politiker immer wieder über Beiträge für Nicht-EU-Studierende, um Hochschulen besser zu finanzieren. Gegner warnen jedoch, dass Gebühren talentierte junge Menschen abschrecken würden, die Deutschland angesichts des Fachkräftemangels dringend braucht."
         },
         "teil3": {
-          "title": "Gemeinsam etwas planen",
-          "task": "Für eine Gruppe neuer Auszubildender aus dem Ausland soll ein Willkommenstag in Ihrer Stadt organisiert werden. Planen Sie gemeinsam das Programm (Begrüßung, Stadtführung, gemeinsames Essen, wichtige Infos zum Alltag)."
+          "title": "Gemeinsam etwas planen (ca. 5 Min.)",
+          "task": "Ihre Hochschule organisiert einen Info-Abend für internationale Studienanfänger und Pflege-Azubis. Planen Sie gemeinsam das Programm (Begrüßung & Gäste, Themen-Stationen wie Wohnung/Krankenkasse/Sprache, Snacks & Getränke, Einladung)."
         }
       }
     },
@@ -1417,42 +1415,42 @@
         "teil1": {
           "instruction": "Lesen Sie zuerst die zehn Überschriften (a–j). Lesen Sie dann die fünf Texte (1–5) und entscheiden Sie, welche Überschrift am besten zu welchem Text passt.",
           "headings": {
-            "a": "Berufseinstieg durch duales Studium immer beliebter",
-            "b": "Ehrenamtliche Helfer unterstützen Senioren im Alltag",
-            "c": "Ernährungsumstellung senkt Risiko für Herzkrankheiten deutlich",
-            "d": "Flexibles Arbeiten im Homeoffice verändert Großstädte",
-            "e": "Jugendliche protestieren gegen längere Schulzeiten",
-            "f": "Mehr Sicherheit für Radfahrer durch neue Schnellwege",
-            "g": "Nachhaltiger Tourismus schützt empfindliche Alpenregionen",
-            "h": "Pflegekräfte aus dem Ausland erhalten schnellere Anerkennung",
-            "i": "Schlafmangel am Arbeitsplatz kostet Unternehmen Milliarden",
-            "j": "Strengere Regeln für E-Scooter in deutschen Innenstädten"
+            "a": "Bargeld bleibt trotz Kartenzahlung für viele unverzichtbar",
+            "b": "Billigflüge werden innerhalb Europas künftig kostenlos angeboten",
+            "c": "Deutschlandticket verändert das Reiseverhalten am Wochenende",
+            "d": "Familienbetriebe kämpfen mit fehlenden Nachfolgern",
+            "e": "Gefälschte Online-Bewertungen täuschen Verbraucher beim Einkauf",
+            "f": "Handwerksbetriebe stellen alle Ausbildungen komplett ein",
+            "g": "Nachtzüge verbinden wieder mehr europäische Metropolen",
+            "h": "Supermärkte testen unverpackte Lebensmittel gegen Plastikmüll",
+            "i": "Versteckte Preiserhöhungen durch kleinere Packungsgrößen in der Kritik",
+            "j": "Zollämter schließen sämtliche Grenzen innerhalb der EU"
           },
           "texts": [
             {
               "id": 1,
-              "text": "Immer mehr junge Menschen entscheiden sich nach dem Abitur gegen ein rein theoretisches Universitätsstudium und wählen stattdessen eine Kombination aus Hochschule und praktischer Arbeit im Betrieb. Laut aktuellen Zahlen des Bundesinstituts für Berufsbildung hat sich die Zahl der Studierenden in solchen Programmen innerhalb von zehn Jahren mehr als verdoppelt. Unternehmen schätzen vor allem, dass die Absolventen bereits mit den betrieblichen Abläufen vertraut sind und ohne lange Einarbeitungszeit Projekte übernehmen können. Für die Studierenden selbst bietet dieses Modell neben einem monatlichen Gehalt auch sehr gute Übernahmechancen nach dem Abschluss.",
-              "solution": "a"
+              "text": "Die Schachtel Müsli sieht im Supermarktregal genauso aus wie vor einem Jahr, und auch der Preis ist gleich geblieben – doch beim genauen Blick auf das Etikett zeigt sich, dass statt 500 nur noch 400 Gramm enthalten sind. Verbraucherschützer sprechen bei diesem Phänomen von sogenannter Mogelpackung oder Shrinkflation. Sie fordern gut sichtbare Hinweise direkt am Regal, wenn Hersteller die Füllmenge reduzieren.",
+              "solution": "i"
             },
             {
               "id": 2,
-              "text": "In vielen deutschen Kommunen wächst der Bedarf an Unterstützung für ältere Menschen, die zwar noch in ihrer eigenen Wohnung leben, aber bei Einkäufen oder Arztbesuchen Hilfe benötigen. Hier springen zunehmend freiwillige Nachbarschaftsinitiativen ein. Über eine zentrale Telefonnummer können Seniorinnen und Senioren unkompliziert Begleitung anfordern. Die Freiwilligen übernehmen nicht nur praktische Aufgaben, sondern nehmen sich auch Zeit für Gespräche, was der wachsenden Einsamkeit im Alter wirksam entgegenwirkt.",
-              "solution": "b"
-            },
-            {
-              "id": 3,
-              "text": "Wer morgens auf dem Weg ins Büro im Stau steht, verliert wertvolle Lebenszeit und belastet die Umwelt. Um den Umstieg vom Auto auf das Zweirad attraktiver zu machen, bauen mehrere Bundesländer derzeit breite, kreuzungsfreie Trassen zwischen Vororten und Stadtzentren aus. Auf diesen Strecken haben Radfahrende Vorrang vor dem Autoverkehr und können ohne ständiges Abbremsen an Ampeln zügig vorankommen. Erste Messungen zeigen, dass die Unfallzahlen entlang der fertigen Abschnitte spürbar gesunken sind.",
-              "solution": "f"
-            },
-            {
-              "id": 4,
-              "text": "Seitdem viele Büroangestellte einen Großteil der Woche von zu Hause aus arbeiten, stehen in den Innenstädten zahlreiche Büroflächen leer, während in den umliegenden Gemeinden die Nachfrage nach Wohnraum steigt. Stadtplaner reagieren auf diesen Wandel, indem sie ungenutzte Geschäftshäuser in bezahlbare Wohnungen, Kindertagesstätten oder kulturelle Treffpunkte umbauen. Gleichzeitig gewinnen lokale Bäckereien und Cafés in Wohnvierteln neue Stammkunden, weil die Menschen ihre Mittagspause nun im eigenen Viertel verbringen.",
+              "text": "Zehntausende kleine Bäckereien, Tischlereien und mittelständische Maschinenbauer in Deutschland stehen vor einer ungewissen Zukunft. Zwar sind die Auftragsbücher oft gut gefüllt, doch viele ältere Inhaberinnen und Inhaber finden niemanden, der den Betrieb nach ihrem Renteneintritt weiterführt. Wirtschaftsverbände richten deshalb spezielle Nachfolgebörsen ein, um Gründerinnen und Gründer mit erfahrenen Unternehmern zusammenzubringen.",
               "solution": "d"
             },
             {
+              "id": 3,
+              "text": "Fünf Sterne und begeisterte Kommentare entscheiden heute oft darüber, ob ein Hotel gebucht oder ein Kopfhörer gekauft wird. Untersuchungen zeigen jedoch, dass ein erheblicher Teil solcher Rezensionen im Internet gekauft oder automatisiert erstellt wurde. Neue Transparenzregeln verpflichten Online-Plattformen nun dazu, offen zu legen, ob wirklich überprüft wurde, dass die bewertende Person das Produkt tatsächlich erworben hat.",
+              "solution": "e"
+            },
+            {
+              "id": 4,
+              "text": "Seit Einführung des bundesweiten Nahverkehrsabos unternehmen deutlich mehr Menschen spontane Tagesausflüge in Nachbarregionen, ohne erst komplizierte Tarifzonen studieren zu müssen. Touristische Orte in Mittelgebirgen und an der Küste melden spürbar höhere Besucherzahlen an Wochenenden. Verkehrsbetriebe arbeiten nun daran, an sonnigen Feiertagen zusätzliche Waggons einzusetzen, um überfüllte Regionalzüge zu entlasten.",
+              "solution": "c"
+            },
+            {
               "id": 5,
-              "text": "Übermüdete Mitarbeiterinnen und Mitarbeiter machen häufiger Fehler, sind unkonzentrierter und fallen öfter krankheitsbedingt aus. Eine aktuelle Gesundheitsstudie belegt, dass chronischer Schlafmangel nicht nur die Lebensqualität der Betroffenen einschränkt, sondern auch erhebliche wirtschaftliche Schäden verursacht. Experten raten Betrieben deshalb, Schichtpläne gesundheitsfreundlicher zu gestalten und klare Regeln gegen ständige Erreichbarkeit nach Feierabend einzuführen.",
-              "solution": "i"
+              "text": "Obwohl kontaktloses Bezahlen per Smartphone oder Karte in Bäckereien und Cafés stark zugelegt hat, legen viele Bürgerinnen und Bürger in Deutschland weiterhin Wert auf Scheine und Münzen. Besonders beim Überblick über die eigenen Haushaltsausgaben sowie als ausfallsichere Reserve bei technischen Störungen schätzen Verbraucher das klassische Zahlungsmittel. Banken betonen daher, dass ein Ende des Bargelds nicht absehbar ist.",
+              "solution": "a"
             }
           ]
         },
@@ -1460,64 +1458,64 @@
           "instruction": "Lesen Sie zuerst die beiden Artikel und lösen Sie dann die Aufgaben 6–10 (a, b oder c).",
           "articles": [
             {
-              "title": "Wasser – unterschätztes Lebenselixier im Alltag",
-              "content": "Obwohl der menschliche Körper zu rund sechzig Prozent aus Wasser besteht, trinken viele Berufstätige im stressigen Alltag deutlich zu wenig. Bereits ein Flüssigkeitsverlust von zwei Prozent des Körpergewichts führt zu spürbaren Konzentrationsstörungen, Kopfschmerzen und schneller Ermüdung. Ernährungsmediziner empfehlen daher, über den Tag verteilt mindestens eineinhalb bis zwei Liter Wasser oder ungesüßte Kräutertees zu sich zu nehmen – und zwar bevor ein starkes Durstgefühl entsteht. Denn Durst ist bereits ein Warnsignal des Körpers. Besonders an warmen Tagen oder bei körperlicher Anstrengung steigt der Bedarf erheblich. Hingegen tragen stark gezuckerte Limonaden oder energiereiche Getränke zwar kurzfristig zur Kalorienzufuhr bei, löschen den Durst jedoch langfristig schlechter als einfaches Leitungswasser, das in Deutschland zudem streng kontrolliert wird."
+              "title": "Nachhaltig unterwegs: Warum der Urlaub im Zug wieder im Trend liegt",
+              "content": "Lange Zeit galt das Flugzeug als schnellste und günstigste Lösung für Städtereisen quer durch Europa. Doch angesichts langer Sicherheitskontrollen, häufiger Flugverspätungen und wachsenden Umweltbewusstseins entdecken immer mehr Reisende die Eisenbahn neu. Besonders direkte Fernverbindungen zwischen Städten wie München, Wien, Zürich, Amsterdam oder Paris verzeichnen zweistellige Zuwachsraten.\n\nReiseexperten verweisen darauf, dass Bahnreisende direkt im Stadtzentrum ankommen und die Fahrzeit produktiv zum Lesen, Arbeiten oder Entspannen nutzen können. Als größtes Hindernis nennen Kunden allerdings noch immer komplizierte grenzüberschreitende Buchungssysteme und stark schwankende Ticketpreise. Europäische Bahngesellschaften planen deshalb eine gemeinsame Plattform, über die internationale Fahrkarten künftig mit einem einzigen Klick gebucht werden können."
             },
             {
-              "title": "Digitales Lernen in der beruflichen Weiterbildung",
-              "content": "Lange Zeit galt die klassische Präsenzschulung im Seminarraum als einzige seriöse Form der beruflichen Weiterbildung. Inzwischen hat sich das Bild grundlegend gewandelt: Online-Kurse, interaktive Lernplattformen und virtuelle Live-Workshops gehören in fast allen Branchen zum Standard. Der größte Vorteil liegt in der zeitlichen und örtlichen Unabhängigkeit, die es auch Schichtarbeitenden und Eltern ermöglicht, neue Qualifikationen zu erwerben. Dennoch zeigen Befragungen unter Teilnehmenden, dass reine Selbstlernkurse ohne persönliche Betreuung oft abgebrochen werden. Erfolgreich sind vor allem kombinierte Modelle, bei denen digitale Übungsphasen regelmäßig durch den direkten Austausch mit einer Lehrkraft und anderen Lernenden ergänzt werden."
+              "title": "Kleine Preise, große Folgen? Die Debatte um Retouren im Online-Handel",
+              "content": "Kurz drei Größen bestellen, zu Hause in Ruhe anprobieren und zwei Pakete kostenlos zurücksenden: Für Millionen Kundinnen und Kunden gehört dieser Komfort beim Online-Shopping längst zum Alltag. In Deutschland werden jedes Jahr mehrere hundert Millionen Artikel retourniert – ein europaweiter Spitzenwert. Was für Käufer bequem ist, verursacht für Händler enorme Logistikkosten und belastet das Klima durch zusätzliche Lieferfahrten.\n\nImmer mehr Modehändler gehen deshalb dazu über, eine kleine Rücksendegebühr zu erheben oder durch genauere Größenberater und Kundenfotos Fehlkäufe von vornherein zu verringern. Studien zeigen tatsächlich, dass schon eine Gebühr von wenigen Euro die Retourenquote spürbar senkt, während ausführliche Produktbeschreibungen gleichzeitig die Kundenzufriedenheit erhöhen."
             }
           ],
           "questions": [
             {
               "id": 6,
-              "question": "Ein deutliches Durstgefühl zeigt laut Artikel, dass",
+              "question": "Warum entscheiden sich laut Artikel 1 wieder mehr Menschen für Zugreisen in Europa?",
               "options": {
-                "a": "der Körper bereits unter einem Flüssigkeitsmangel leidet.",
-                "b": "man sofort eine zuckerhaltige Limonade trinken sollte.",
-                "c": "die Konzentration erst nach mehreren Stunden nachlässt."
+                "a": "Wegen steigenden Umweltbewusstseins sowie Verspätungen und Wartezeiten im Flugverkehr.",
+                "b": "Weil Zugtickets in ganz Europa gesetzlich auf zehn Euro begrenzt wurden.",
+                "c": "Weil sämtliche Flughäfen nachts geschlossen bleiben."
               },
               "solution": "a"
             },
             {
               "id": 7,
-              "question": "Im Vergleich zu Limonaden ist Leitungswasser in Deutschland",
+              "question": "Was bemängeln viele Bahnreisende bei internationalen Fahrten derzeit noch?",
               "options": {
-                "a": "nur bei körperlicher Arbeit ausreichend.",
-                "b": "besser geeignet, um den Durst nachhaltig zu stillen.",
-                "c": "weniger streng auf seine Qualität geprüft."
+                "a": "Die Züge halten fast nie in der Nähe von Stadtzentren.",
+                "b": "Unübersichtliche Buchungen über Landesgrenzen hinweg und stark schwankende Preise.",
+                "c": "Es gibt in europäischen Fernzügen grundsätzlich keine Sitzplätze."
               },
               "solution": "b"
             },
             {
               "id": 8,
-              "question": "Digitale Weiterbildungsangebote sind besonders attraktiv, weil sie",
+              "question": "Was hebt Artikel 2 über das Rücksendeverhalten in Deutschland hervor?",
               "options": {
-                "a": "keinerlei eigene Zeiteinteilung erfordern.",
-                "b": "ausschließlich am Wochenende stattfinden.",
-                "c": "flexibel an den Alltag der Lernenden angepasst werden können."
-              },
-              "solution": "c"
-            },
-            {
-              "id": 9,
-              "question": "Reine Selbstlernkurse ohne Begleitung führen häufig dazu, dass",
-              "options": {
-                "a": "Teilnehmende den Kurs vorzeitig beenden.",
-                "b": "die Kosten für die Unternehmen stark steigen.",
-                "c": "Lehrkräfte überflüssig werden."
+                "a": "In Deutschland werden im europäischen Vergleich außergewöhnlich viele Online-Bestellungen zurückgeschickt.",
+                "b": "Kostenlose Rücksendungen sind seit Jahren gesetzlich verboten.",
+                "c": "Nur Elektronikartikel werden regelmäßig retourniert."
               },
               "solution": "a"
             },
             {
-              "id": 10,
-              "question": "Die besten Lernerfolge erzielt man laut Befragungen durch",
+              "id": 9,
+              "question": "Wie versuchen Online-Händler die Zahl der Retouren zu reduzieren?",
               "options": {
-                "a": "reine Präsenzveranstaltungen ohne Computer.",
-                "b": "die Verbindung von digitalem Lernen und persönlicher Betreuung.",
-                "c": "kurze Videos ohne praktische Übungen."
+                "a": "Sie liefern Bestellungen nur noch an Abholstationen auf dem Land.",
+                "b": "Sie schaffen alle Produktfotos auf ihren Webseiten ab.",
+                "c": "Sie setzen genauere Größenhilfen ein und verlangen teilweise eine kleine Rücksendegebühr."
               },
-              "solution": "b"
+              "solution": "c"
+            },
+            {
+              "id": 10,
+              "question": "Welche Wirkung haben bessere Produktbeschreibungen laut dem zweiten Artikel?",
+              "options": {
+                "a": "Sie erhöhen die Kundenzufriedenheit und verringern Fehlkäufe.",
+                "b": "Sie führen dazu, dass kaum noch jemand online bestellt.",
+                "c": "Sie verdoppeln die Versanddauer bei Paketdiensten."
+              },
+              "solution": "a"
             }
           ]
         },
@@ -1526,75 +1524,75 @@
           "situations": [
             {
               "id": 11,
-              "text": "Eine Pflegefachkraft aus Marokko sucht Informationen zur offiziellen Anerkennung ihres Berufsabschlusses in Deutschland.",
+              "text": "Eine Reisende möchte nach einer vierstündigen Flugverspätung prüfen, ob ihr eine finanzielle Entschädigung zusteht.",
               "solution": "a"
             },
             {
               "id": 12,
-              "text": "Ein Student möchte am Wochenende in einer Gruppe die Umgebung von Frankfurt zu Fuß erkunden.",
+              "text": "Ein Gründer sucht ein kostenloses Seminar zur Erstellung eines Businessplans für sein kleines Café.",
               "solution": "b"
             },
             {
               "id": 13,
-              "text": "Eine Kollegin sucht einen Abendkurs, um ihre Präsentationstechnik für berufliche Vorträge zu verbessern.",
+              "text": "Eine Familie sucht eine Unterkunft auf einem Bauernhof im Allgäu, bei der Kinder bei der Tierfütterung helfen dürfen.",
               "solution": "c"
             },
             {
               "id": 14,
-              "text": "Ein Bekannter möchte sein gebrauchtes Fahrrad kostenlos reparieren lassen und dabei selbst mithelfen.",
+              "text": "Ein Verbraucher hat eine verdächtige Rechnung von einem unbekannten Online-Shop erhalten und sucht schnellen Rat.",
               "solution": "d"
             },
             {
               "id": 15,
-              "text": "Eine Familie sucht eine Ferienwohnung an der Nordsee, in die auch ihr Hund mitgenommen werden darf.",
+              "text": "Ein Tourist möchte seinen abgelaufenen Reisepass innerhalb von fünf Minuten kostenlos am Bahnhofskiosk verlängern lassen.",
               "solution": "x"
             },
             {
               "id": 16,
-              "text": "Ein Auszubildender sucht eine günstige Unterkunft für drei Monate in München.",
+              "text": "Zwei Freunde planen eine geführte Fahrradtour entlang der Mosel inklusive Gepäcktransport von Hotel zu Hotel.",
               "solution": "e"
             },
             {
               "id": 17,
-              "text": "Eine Nachbarin möchte ehrenamtlich Geflüchteten beim Ausfüllen von Behördenformularen helfen.",
+              "text": "Ein Angestellter möchte seine private Steuererklärung mithilfe einer verständlichen Software selbst erledigen.",
               "solution": "f"
             },
             {
               "id": 18,
-              "text": "Ein Freund interessiert sich für einen Kochkurs mit Schwerpunkt auf vegetarischer Küche.",
+              "text": "Eine Kundin sucht regionale Bio-Lebensmittel direkt vom Erzeuger, die wöchentlich als Kiste nach Hause geliefert werden.",
               "solution": "g"
             },
             {
               "id": 19,
-              "text": "Eine Bekannte sucht eine professionelle Kinderbetreuung für die Sommerferien.",
+              "text": "Ein Kleinunternehmer sucht eine Weiterbildung zum Thema rechtssichere Rechnungsstellung und Buchhaltung.",
               "solution": "h"
             },
             {
               "id": 20,
-              "text": "Ein Kollege möchte einen Wochenendkurs in Erster Hilfe für den Führerschein besuchen.",
+              "text": "Eine Seniorin sucht eine organisierte Busreise nach Österreich mit deutschsprachiger Reiseleitung und Halbpension.",
               "solution": "i"
             }
           ],
           "infoTexts": {
-            "a": "Beratungsstelle Berufsanerkennung: Sie haben im Ausland eine Ausbildung in der Pflege, Medizin oder Technik abgeschlossen? Wir prüfen Ihre Zeugnisse kostenlos und begleiten Sie Schritt für Schritt durch das Anerkennungsverfahren.",
-            "b": "Wanderfreunde Rhein-Main: Jeden Samstag starten wir um 9:00 Uhr zu geführten Tagestouren durch den Taunus und den Odenwald (15–20 km). Neue Mitwanderer sind herzlich willkommen!",
-            "c": "Sicher auftreten im Beruf: In unserem 4-wöchigen Abendseminar (dienstags 18:30–21:00 Uhr) trainieren Sie freie Rede, Körpersprache und den überzeugenden Aufbau von Präsentationen.",
-            "d": "Offene Fahrradwerkstatt Stadtmitte: Jeden Donnerstag von 16 bis 20 Uhr stellen wir Werkzeug, Ersatzteile zum Selbstkostenpreis und fachkundige Anleitung bereit – Sie schrauben selbst, die Nutzung ist gratis.",
-            "e": "Wohnen auf Zeit für Azubis & Praktikanten: Möblierte Einzelzimmer in München-Sendling ab 420 € warm pro Monat, Mietdauer flexibel von 1 bis 6 Monaten, inklusive WLAN und Gemeinschaftsküche.",
-            "f": "Brückenbauer e.V. sucht Freiwillige: Wir unterstützen neu angekommene Familien bei Briefen von Ämtern, Krankenkassen und Schulen. Wenn Sie geduldig sind und gut Deutsch sprechen, freuen wir uns auf Ihre Mithilfe!",
-            "g": "Genuss ohne Fleisch: Lernen Sie an zwei Abenden abwechslungsreiche vegetarische Rezepte mit saisonalem Gemüse, Hülsenfrüchten und frischen Kräutern zuzubereiten.",
-            "h": "Ferienabenteuer für Schulkinder (6–12 Jahre): In den ersten drei Wochen der Sommerferien bieten wir von Montag bis Freitag (8–16 Uhr) Spiel, Sport und Ausflüge unter pädagogischer Leitung an.",
-            "i": "Kompaktkurs Lebensrettung: Anerkannter Erste-Hilfe-Lehrgang für Führerscheinbewerber und betriebliche Ersthelfer – immer samstags von 9:00 bis 16:30 Uhr, inklusive Sehtest.",
-            "j": "Nordsee-Hotel Strandblick: Komfortable Doppelzimmer direkt hinter dem Deich, reichhaltiges Frühstücksbuffet. Bitte beachten Sie, dass Haustiere in unserem Haus leider nicht gestattet sind.",
-            "k": "Sprachcafé International: Jeden Mittwochabend treffen wir uns zum lockeren Gespräch auf Deutsch, Französisch und Arabisch in der Stadtbibliothek.",
-            "l": "Gebrauchtrad-Basar am Marktplatz: Jeden ersten Samstag im Monat verkaufen Privatpersonen gut erhaltene City- und Trekkingräder zu fairen Preisen."
+            "a": "Fluggastrechte-Portal Schlichtung-Luft: Kostenlose Online-Prüfung Ihrer Ansprüche bei Verspätung, Annullierung oder Gepäckverlust gemäß EU-Verordnung.",
+            "b": "IHK-Gründerwerkstatt: Kostenfreie Basis-Seminare für Existenzgründer. Themen: Businessplan, Finanzierung, Gewerbeanmeldung und Standortanalyse.",
+            "c": "Ferienhof Wiesenglück im Allgäu: Gemütliche Ferienwohnungen für Familien. Jeden Morgen dürfen Kinder gemeinsam mit der Bäuerin Kälber, Hühner und Ziegen füttern.",
+            "d": "Verbraucherzentrale – Fakeshop-Finder & Rechtsberatung: Soforthilfe bei unberechtigten Mahnungen, unseriösen Online-Shops und Abo-Fallen.",
+            "e": "Mosel-Radreisen Aktiv: 6-tägige Radtouren von Trier bis Koblenz. Übernachtung in familiären Hotels, täglicher Gepäcktransfer und geprüfte Routenkarten inklusive.",
+            "f": "SteuerKlar Online: Verständliche Steuersoftware für Arbeitnehmer und Studierende. Schritt-für-Schritt-Interview, automatische Plausibilitätsprüfung und direkter ELSTER-Versand.",
+            "g": "Hofladen-Express Ökokiste: Jede Woche frisches Obst, Gemüse und Käse aus kontrolliert biologischem Anbau der Region – direkt bis vor Ihre Haustür geliefert.",
+            "h": "VHS Wirtschaft & Praxis: Kompaktkurs Buchführung für Selbstständige. Pflichtangaben auf Rechnungen, Umsatzsteuer-Voranmeldung und digitale Belegablage.",
+            "i": "Alpenland Busreisen: Komfortable 5-Tage-Reise ins Salzkammergut im modernen Reisebus inklusive Halbpension, Ausflugsprogramm und erfahrener Reiseleitung.",
+            "j": "Reisebüro Fernweh – Last-Minute-Flüge: Günstige Nur-Flug-Angebote ans Mittelmeer ohne Hotel und ohne Reiseleitung.",
+            "k": "Export-Netzwerk Mittelstand: Fachkonferenz für international tätige Industrieunternehmen zu Zollabkommen in Asien.",
+            "l": "Koffer-Outlet Zentrum: Große Auswahl an Hartschalenkoffern, Reiserucksäcken und Kulturbeuteln mit bis zu 30 Prozent Rabatt."
           }
         }
       },
       "sprachbausteine": {
         "teil1": {
           "instruction": "Lesen Sie den folgenden Text und entscheiden Sie, welches Wort (a, b oder c) in die jeweilige Lücke (21–30) passt.",
-          "text": "Sehr geehrte Damen und Herren,\n\nmit großem Interesse habe ich Ihre Stellenanzeige für eine Ausbildung zur Pflegefachfrau gelesen, [21] ___ gestern in der Tageszeitung veröffentlicht wurde. Da ich mich schon seit längerer Zeit intensiv mit dem Gesundheitswesen beschäftige, möchte ich mich gerne näher [22] ___ die genauen Voraussetzungen bewerben bzw. erkundigen.\n\nIn meinem Heimatland habe ich bereits ein halbjähriges Praktikum in einer Klinik absolviert, [23] ___ ich wertvolle Einblicke in die tägliche Patientenbetreuung gewinnen konnte. Besonders viel Freude hat es mir bereitet, älteren Menschen im Alltag zu helfen und im Team [24] ___ arbeiten.\n\nZurzeit besuche ich einen Deutschkurs auf dem Niveau B2, [25] ___ ich im kommenden Monat mit der telc-Prüfung abschließen werde. Könnten Sie mir bitte mitteilen, [26] ___ meine bisherigen Zeugnisse bereits vorab anerkannt werden müssen? Außerdem wüsste ich gerne, ob die Möglichkeit besteht, vor Ausbildungsbeginn ein kurzes Probearbeiten zu [27] ___.\n\nÜber eine baldige Rückmeldung würde ich mich sehr freuen, [28] ___ ich meine Bewerbungsunterlagen fristgerecht einreichen kann. Für Rückfragen stehe ich Ihnen selbstverständlich jederzeit gerne zur [29] ___.\n\nMit freundlichen [30] ___\nSalma El Idrissi",
+          "text": "Sehr geehrte Damen und Herren,\n\nam 12. März habe ich über Ihr Reiseportal eine fünftägige Städtereise nach Wien gebucht, [21] ___ am vergangenen Sonntag zu Ende ging. Leider bin ich mit dem gebuchten Hotel überhaupt nicht zufrieden, [22] ___ mehrere vertraglich zugesicherte Leistungen nicht erbracht wurden.\n\nIn Ihrer Reisebestätigung wurde ein ruhiges Doppelzimmer [23] ___ Frühstücksbuffet sowie kostenloses WLAN zugesagt. Vor Ort erhielten wir jedoch ein Zimmer direkt [24] ___ einer lauten Baustelle, sodass wir kaum schlafen konnten. [25] ___ wir sofort an der Rezeption nach einem anderen Zimmer gefragt haben, teilte man uns mit, dass das Haus komplett ausgebucht sei.\n\nZudem fiel das Internet bereits am ersten Abend aus und wurde [26] ___ unseres gesamten Aufenthalts nicht repariert. Da ich den Aufenthalt teilweise beruflich nutzen wollte, musste ich [27] ___ eigene Kosten einen mobilen Datentarif buchen.\n\nAus diesen Gründen fordere ich Sie höflich auf, [28] ___ eine angemessene Reisepreisminderung in Höhe von 25 Prozent zu erstatten. Alle Belege sowie Fotos der Baustelle füge ich diesem Schreiben [29] ___. Bitte überweisen Sie den Betrag innerhalb [30] ___ vierzehn Tagen auf mein bekanntes Konto.\n\nMit freundlichen Grüßen\nKarim El Alaoui",
           "items": {
             "21": {
               "options": {
@@ -1606,73 +1604,73 @@
             },
             "22": {
               "options": {
-                "a": "über",
-                "b": "auf",
-                "c": "an"
+                "a": "da",
+                "b": "damit",
+                "c": "obwohl"
               },
               "solution": "a"
             },
             "23": {
               "options": {
-                "a": "wobei",
-                "b": "wofür",
-                "c": "worauf"
+                "a": "ohne",
+                "b": "inklusive",
+                "c": "gegen"
               },
-              "solution": "a"
+              "solution": "b"
             },
             "24": {
               "options": {
-                "a": "um",
-                "b": "zu",
-                "c": "für"
+                "a": "zwischen",
+                "b": "neben",
+                "c": "durch"
               },
               "solution": "b"
             },
             "25": {
               "options": {
-                "a": "dessen",
-                "b": "dem",
-                "c": "den"
-              },
-              "solution": "c"
-            },
-            "26": {
-              "options": {
-                "a": "ob",
-                "b": "dass",
-                "c": "weil"
+                "a": "Nachdem",
+                "b": "Bevor",
+                "c": "Während"
               },
               "solution": "a"
             },
+            "26": {
+              "options": {
+                "a": "trotz",
+                "b": "wegen",
+                "c": "während"
+              },
+              "solution": "c"
+            },
             "27": {
               "options": {
-                "a": "vereinbaren",
-                "b": "verabreden",
-                "c": "versprechen"
+                "a": "auf",
+                "b": "für",
+                "c": "in"
               },
               "solution": "a"
             },
             "28": {
               "options": {
-                "a": "damit",
-                "b": "obwohl",
-                "c": "falls"
-              },
-              "solution": "a"
-            },
-            "29": {
-              "options": {
-                "a": "Hilfe",
-                "b": "Verfügung",
-                "c": "Antwort"
+                "a": "mich",
+                "b": "mir",
+                "c": "mein"
               },
               "solution": "b"
             },
+            "29": {
+              "options": {
+                "a": "zu",
+                "b": "an",
+                "c": "bei"
+              },
+              "solution": "c"
+            },
             "30": {
               "options": {
-                "a": "Grüßen",
-                "b": "Wünschen",
-                "c": "Dank"
+                "a": "von",
+                "b": "seit",
+                "c": "bis"
               },
               "solution": "a"
             }
@@ -1681,152 +1679,152 @@
         "teil2": {
           "instruction": "Entscheiden Sie, welches Wort aus dem Kasten (a–o) in die Lücken (31–40) passt. Jedes Wort kann nur einmal verwendet werden.",
           "wordBank": {
-            "a": "ANGESICHTS",
-            "b": "AUFGRUND",
-            "c": "BEITRAGEN",
-            "d": "BESONDERS",
-            "e": "DENNOCH",
-            "f": "ENTWICKLUNG",
-            "g": "ERHEBLICH",
-            "h": "FÜHREN",
-            "i": "GEGENÜBER",
-            "j": "LAUT",
-            "k": "RECHNEN",
-            "l": "STATT",
-            "m": "STEIGEN",
+            "a": "ACHTEN",
+            "b": "ANGEBOTE",
+            "c": "BEWERTUNGEN",
+            "d": "DATEN",
+            "e": "ENTSCHEIDUNG",
+            "f": "GEBÜHREN",
+            "g": "GEFAHR",
+            "h": "KAUF",
+            "i": "KUNDEN",
+            "j": "PRÜFEN",
+            "k": "SCHÜTZEN",
+            "l": "SERIÖS",
+            "m": "VERGLEICHEN",
             "n": "VERMEIDEN",
-            "o": "ZUNEHMEND"
+            "o": "ZAHLUNG"
           },
-          "text": "[31] ___ einer aktuellen Untersuchung des Umweltbundesamtes wächst in deutschen Städten das Interesse an nachhaltiger Mobilität. Immer mehr Pendler lassen ihr eigenes Auto stehen und nutzen [32] ___ dessen öffentliche Verkehrsmittel oder Leihfahrräder. Diese positive [33] ___ ist vor allem darauf zurückzuführen, dass viele Arbeitgeber inzwischen vergünstigte Jobtickets anbieten.\n\n[34] ___ der steigenden Energie- und Kraftstoffpreise suchen viele Haushalte nach Möglichkeiten, ihre monatlichen Ausgaben [35] ___ zu senken. Experten [36] ___ damit, dass der Anteil des öffentlichen Nahverkehrs in den kommenden fünf Jahren weiter [37] ___ wird. [38] ___ weisen Verkehrsverbände darauf hin, dass dafür das Streckennetz auf dem Land dringend ausgebaut werden muss. Nur wenn Busse und Bahnen auch außerhalb der Großstädte zuverlässig fahren, können sie langfristig zum Klimaschutz [39] ___ und Staus auf den Autobahnen wirksam [40] ___.",
+          "text": "Beim Einkaufen im Internet lassen sich heute innerhalb weniger Sekunden unzählige [31] ___ miteinander [32] ___. Doch neben vielen zuverlässigen Händlern lauert im Netz auch die [33] ___, auf gefälschte Webseiten hereinzufallen. Verbraucherschützer raten deshalb dazu, vor jedem [34] ___ sorgfältig das Impressum zu [35] ___.\n\nFehlen eine vollständige Geschäftsadresse oder klare Angaben zum Widerrufsrecht, sollten [36] ___ besonders vorsichtig sein. Auch auffällig niedrige Preise bei Markenprodukten sind ein Warnsignal. Wer auf sichere Zahlungsarten wie Rechnung oder Käuferschutz [37] ___, kann finanzielle Verluste wirksam [38] ___.\n\nDarüber hinaus lohnt es sich, unabhängige [39] ___ auf mehreren Portalen zu lesen, bevor man eine endgültige [40] ___ trifft.",
           "solutions": {
-            "31": "j",
-            "32": "l",
-            "33": "f",
-            "34": "a",
-            "35": "g",
-            "36": "k",
-            "37": "m",
-            "38": "e",
+            "31": "b",
+            "32": "m",
+            "33": "g",
+            "34": "h",
+            "35": "j",
+            "36": "i",
+            "37": "a",
+            "38": "n",
             "39": "c",
-            "40": "n"
+            "40": "e"
           }
         }
       },
       "hoerverstehen": {
         "teil1": {
           "instruction": "Sie hören eine Nachrichtensendung. Entscheiden Sie, ob die Aussagen 41–45 richtig (+) oder falsch (-) sind.",
-          "transcript": "41: Die Deutsche Bahn will im kommenden Jahr deutlich mehr Züge im Fernverkehr einsetzen und zusätzliche Nachtzugverbindungen zwischen Deutschland und mehreren Nachbarländern einführen. 42: In mehreren Bundesländern haben heute die Sommerferien begonnen, weshalb die Polizei auf den Autobahnen in Richtung Süden vor langen Staus warnt. 43: Laut einer neuen Studie kaufen Verbraucher in Deutschland wieder häufiger Bio-Lebensmittel direkt auf Wochenmärkten statt im Supermarkt. 44: Ein schweres Gewitter hat am Abend in Süddeutschland zu zahlreichen Verspätungen im Flugverkehr geführt; verletzt wurde nach Angaben der Feuerwehr jedoch niemand. 45: Das Gesundheitsministerium plant, die kostenlosen Vorsorgeuntersuchungen für Erwachsene ab nächstem Jahr abzuschaffen.",
+          "transcript": "41: Der deutsche Einzelhandel verzeichnet im Bereich gebrauchter Elektronikgeräte ein deutliches Wachstum; besonders generalüberholte Smartphones und Laptops sind gefragt. 42: Wegen starker Nachfrage im Sommerstockwerk erhöhen mehrere Fluggesellschaften ihre Gepäckgebühren für Handgepäckkoffer. 43: Die Verbraucherzentrale warnt aktuell vor gefälschten SMS-Nachrichten, die angeblich von Paketdiensten stammen und persönliche Bankdaten abfragen. 44: Im vergangenen Jahr machten erstmals mehr Deutsche Urlaub an der Nord- und Ostsee als in den Jahren vor der Pandemie. 45: Das Wirtschaftsministerium hat ein neues Förderprogramm für kleine Handwerksbetriebe gestartet, die auf klimafreundliche Lieferfahrzeuge umsteigen.",
           "items": [
             {
               "id": 41,
-              "statement": "Im nächsten Jahr soll es mehr Nachtzugverbindungen ins Ausland geben.",
+              "statement": "Immer mehr Käufer entscheiden sich für geprüfte gebrauchte Smartphones und Laptops.",
               "solution": true
             },
             {
               "id": 42,
-              "statement": "Auf den Autobahnen Richtung Süden wird mit ruhigem Verkehr gerechnet.",
+              "statement": "Die Fluggesellschaften senken im Sommer die Preise für zusätzliches Handgepäck.",
               "solution": false
             },
             {
               "id": 43,
-              "statement": "Immer mehr Menschen kaufen Bio-Produkte direkt auf dem Wochenmarkt.",
+              "statement": "Verbraucherschützer warnen vor betrügerischen Paket-SMS zur Datenabfrage.",
               "solution": true
             },
             {
               "id": 44,
-              "statement": "Bei dem Unwetter in Süddeutschland wurden mehrere Reisende schwer verletzt.",
+              "statement": "Urlaub an der deutschen Küste verliert bei Reisenden immer weiter an Beliebtheit.",
               "solution": false
             },
             {
               "id": 45,
-              "statement": "Ab kommendem Jahr sollen kostenlose Vorsorgeuntersuchungen wegfallen.",
-              "solution": false
+              "statement": "Kleine Handwerksbetriebe können Zuschüsse für umweltfreundliche Lieferfahrzeuge erhalten.",
+              "solution": true
             }
           ]
         },
         "teil2": {
           "instruction": "Sie hören ein Rundfunk-Interview mit einer Berufsberaterin über Ausbildungschancen in Deutschland (46–55). Richtig (+) oder falsch (-)?",
-          "transcript": "Moderator: Frau Dr. Weber, viele junge Menschen aus dem Ausland interessieren sich für eine duale Ausbildung in Deutschland. Welche Branchen suchen derzeit besonders dringend Nachwuchs? – Dr. Weber: Vor allem im Gesundheitswesen, im Handwerk, in der Gastronomie und im IT-Bereich gibt es Zehntausende unbesetzte Stellen. Betriebe schätzen motivierte Bewerber sehr, wenn sie gute Deutschkenntnisse auf B1- oder B2-Niveau mitbringen. – Moderator: Reicht ein B2-Zertifikat für den Start aus? – Dr. Weber: Für die meisten Berufe ja, besonders in der Pflege ist B2 sogar die ideale Voraussetzung, weil man in der Berufsschule Fachtexte verstehen muss. Außerdem zahlen Ausbildungsbetriebe vom ersten Tag an eine Ausbildungsvergütung, sodass man seinen Lebensunterhalt in der Regel selbst finanzieren kann.",
+          "transcript": "Moderator: Herzlich willkommen, Frau Sabine Krüger von der Verbraucherzentrale! Immer mehr Menschen kaufen ihre Reisen komplett online. Worauf sollte man vor dem Klick auf „Jetzt buchen“ unbedingt achten? – Sabine Krüger: Zuerst sollte man genau unterscheiden, ob man eine Pauschalreise bucht oder Flug und Hotel getrennt bestellt. Bei einer Pauschalreise ist man gesetzlich deutlich besser abgesichert, falls die Fluggesellschaft ausfällt oder das Hotel Mängel hat. – Moderator: Viele Kunden lassen sich von Countdown-Uhren wie „Nur noch ein Zimmer frei!“ unter Druck setzen. – Sabine Krüger: Genau diese künstliche Eile ist eine klassische Verkaufsstrategie. Ich empfehle, sich niemals drängen zu lassen, die Gesamtpreise inklusive Steuern und Gepäck zu vergleichen und Stornierungsbedingungen schwarz auf weiß abzuspeichern. – Moderator: Was tun, wenn im Urlaub tatsächlich etwas schiefläuft? – Sabine Krüger: Mängel müssen noch vor Ort sofort beim Reiseveranstalter gemeldet und am besten mit Fotos dokumentiert werden. Wer erst nach der Rückkehr reklamiert, verliert häufig seinen Anspruch auf Erstattung.",
           "items": [
             {
               "id": 46,
-              "statement": "Im Handwerk und in der Pflege fehlen derzeit viele Auszubildende.",
+              "statement": "Frau Krüger berät Verbraucherinnen und Verbraucher bei der Verbraucherzentrale.",
               "solution": true
             },
             {
               "id": 47,
-              "statement": "Für eine Ausbildung in Deutschland benötigt man mindestens das Niveau C2.",
+              "statement": "Getrennt gebuchte Flüge und Hotels bieten besseren rechtlichen Schutz als eine Pauschalreise.",
               "solution": false
             },
             {
               "id": 48,
-              "statement": "In der Berufsschule müssen Auszubildende auch Fachtexte lesen.",
+              "statement": "Eine Pauschalreise schützt Reisende bei Flugausfällen oder Hotelmängeln besser.",
               "solution": true
             },
             {
               "id": 49,
-              "statement": "Während einer dualen Ausbildung erhalten Auszubildende kein Gehalt.",
-              "solution": false
+              "statement": "Countdown-Anzeigen auf Reiseportalen sollen Käufer oft zu schnellen Entscheidungen drängen.",
+              "solution": true
             },
             {
               "id": 50,
-              "statement": "Gute Deutschkenntnisse erleichtern den Einstieg in den Betrieb erheblich.",
-              "solution": true
+              "statement": "Frau Krüger rät, sofort zu buchen, sobald nur noch ein Zimmer angezeigt wird.",
+              "solution": false
             },
             {
               "id": 51,
-              "statement": "Die IT-Branche hat aktuell keinen Bedarf an neuen Auszubildenden.",
-              "solution": false
+              "statement": "Vor der Buchung sollte man den Endpreis einschließlich Gepäck und Steuern prüfen.",
+              "solution": true
             },
             {
               "id": 52,
-              "statement": "Das Niveau B2 wird für Pflegeberufe besonders empfohlen.",
-              "solution": true
+              "statement": "Stornierungsbedingungen müssen nicht aufbewahrt werden, weil sie überall identisch sind.",
+              "solution": false
             },
             {
               "id": 53,
-              "statement": "Praktische Erfahrungen vor der Ausbildung sind für Betriebe völlig unwichtig.",
-              "solution": false
-            },
-            {
-              "id": 54,
-              "statement": "Die duale Ausbildung verbindet Arbeit im Betrieb und Unterricht in der Schule.",
+              "statement": "Urlaubsmängel sollten bereits am Urlaubsort gemeldet und fotografiert werden.",
               "solution": true
             },
             {
-              "id": 55,
-              "statement": "Frau Dr. Weber rät Bewerbern, sich erst nach der Einreise über Berufe zu informieren.",
+              "id": 54,
+              "statement": "Wer erst Wochen nach dem Urlaub reklamiert, hat bessere Chancen auf Entschädigung.",
               "solution": false
+            },
+            {
+              "id": 55,
+              "statement": "Dokumentation vor Ort stärkt die Rechte der Reisenden erheblich.",
+              "solution": true
             }
           ]
         },
         "teil3": {
           "instruction": "Sie hören fünf kurze Durchsagen/Ansagen (56–60). Richtig (+) oder falsch (-)?",
-          "transcript": "56: Willkommen bei der Kundenhotline der Stadtwerke. Unsere Telefonzentrale ist montags bis freitags von 8 bis 17 Uhr besetzt. 57: Achtung auf Gleis 4: Der ICE nach Berlin hat heute wegen einer Baustelle voraussichtlich 20 Minuten Verspätung. 58: Im Stadtmuseum findet am Sonntag um 15 Uhr eine kostenlose Führung durch die neue Fotoausstellung statt. 59: Liebe Fahrgäste, bitte denken Sie daran, vor Fahrtantritt Ihr Ticket am Automaten zu entwerten. 60: Das Bürgerbüro bleibt am kommenden Freitag wegen einer internen Schulung geschlossen.",
+          "transcript": "56: Durchsage im Kaufhaus Zentrum: Liebe Kundinnen und Kunden, unsere Schreibwarenabteilung im dritten Stock schließt heute wegen Inventur bereits um 18 Uhr. Alle anderen Etagen bleiben regulär bis 20 Uhr geöffnet. 57: Bahn-Information Hauptbahnhof: Der ICE 612 nach Hamburg fährt heute abweichend von Gleis 9 statt Gleis 4 und in umgekehrter Wagenreihung. 58: Sprachnachricht Reisebüro Panorama: Guten Tag Herr Mansouri, Ihre Zugtickets nach Zürich liegen ab sofort zur Abholung bereit; alternativ schicken wir sie Ihnen gern als PDF per E-Mail. 59: Durchsage im Supermarkt Frischemarkt: An Kasse 3 können Sie ab sofort auch ohne Einkauf gebührenfrei Bargeld abheben – ab einem Mindesteinkaufswert von 10 Euro. 60: Hinweis Verbraucher-Hotline: Unsere kostenfreie Telefonberatung zu Energieverträgen erreichen Sie montags bis donnerstags von 9 bis 16 Uhr.",
           "items": [
             {
               "id": 56,
-              "statement": "Man kann die Kundenhotline auch am Sonntag telefonisch erreichen.",
+              "statement": "Das gesamte Kaufhaus schließt heute schon um 18 Uhr.",
               "solution": false
             },
             {
               "id": 57,
-              "statement": "Der Zug nach Berlin fährt zwanzig Minuten später ab.",
+              "statement": "Der ICE 612 fährt heute von einem anderen Gleis als gewöhnlich.",
               "solution": true
             },
             {
               "id": 58,
-              "statement": "Für die Führung am Sonntag im Stadtmuseum muss man nichts bezahlen.",
+              "statement": "Die Tickets können auf Wunsch auch digital per E-Mail zugesendet werden.",
               "solution": true
             },
             {
               "id": 59,
-              "statement": "Fahrkarten dürfen erst nach dem Aussteigen entwertet werden.",
-              "solution": false
+              "statement": "Für die Bargeldauszahlung an Kasse 3 muss man für mindestens zehn Euro einkaufen.",
+              "solution": true
             },
             {
               "id": 60,
-              "statement": "Am Freitag hat das Bürgerbüro für Besucher geöffnet.",
+              "statement": "Die Energieberatung ist auch am Sonntag telefonisch erreichbar.",
               "solution": false
             }
           ]
@@ -1837,37 +1835,36 @@
         "timeMinutes": 30,
         "taskA": {
           "type": "Bitte um Informationen",
-          "adTitle": "Sprachinstitut Rhein-Main – Intensivkurse Deutsch & Prüfungsvorbereitung B2/C1",
-          "adText": "Bereiten Sie sich gezielt auf Ihr Studium oder Ihren Beruf in Deutschland vor! Kleine Gruppen (max. 10 Teilnehmende), erfahrene Lehrkräfte, tägliches Prüfungstraining und Hilfe bei der Zimmersuche.",
-          "prompt": "Sie möchten im kommenden Sommer einen B2-Intensivkurs besuchen und danach in Deutschland eine Ausbildung beginnen. Schreiben Sie eine E-Mail an das Sprachinstitut und bitten Sie um weitere Informationen. Behandeln Sie drei der folgenden Punkte: 1) Ihre bisherigen Deutschkenntnisse und Lernziele, 2) Fragen zu Kurszeiten, Prüfungsgebühren und Unterkunft, 3) Welche Unterstützung Sie bei der Wohnungssuche benötigen, 4) Wann Sie genau anreisen möchten.",
-          "sampleSolution": "Betreff: Anfrage bezüglich B2-Intensivkurs und Unterkunft im Sommer\n\nSehr geehrte Damen und Herren,\n\nmit großem Interesse habe ich Ihre Anzeige über die B2-Intensivkurse gelesen. Da ich im Herbst eine Ausbildung in Deutschland beginnen möchte, suche ich für die Sommermonate einen intensiven Vorbereitungskurs.\n\nIn meinem Heimatland habe ich bereits das Niveau B1 erfolgreich abgeschlossen und lerne derzeit intensiv weiter, um meine mündliche und schriftliche Ausdrucksfähigkeit zu verbessern. Mein Ziel ist es, die telc-B2-Prüfung direkt im Anschluss an den Kurs abzulegen.\n\nKönnten Sie mir bitte mitteilen, an welchen Tagen und zu welchen Uhrzeiten der Unterricht genau stattfindet und ob die Prüfungsgebühr bereits im Kurspreis enthalten ist? Darüber hinaus wäre ich Ihnen sehr dankbar für Informationen zu Ihrer Unterstützung bei der Zimmersuche, da ich für drei Monate ein möbliertes Einzelzimmer in der Nähe der Schule benötige.\n\nIch plane, Ende Juni anzureisen. Über eine baldige Rückmeldung mit dem aktuellen Kursprogramm würde ich mich sehr freuen.\n\nMit freundlichen Grüßen\nYoussef Benali"
+          "adTitle": "Nachhaltige Gruppenreise durch den Schwarzwald – NaturTour GmbH",
+          "adText": "Geführte 7-tägige Wander- und Kulturreise im Juli und August mit Anreise per Bahn, Bio-Halbpension und Ausflügen nach Freiburg und Straßburg.",
+          "prompt": "Sie planen mit zwei Freunden eine Sommerreise und interessieren sich für dieses Angebot. Schreiben Sie eine formelle E-Mail (mind. 150 Wörter) zu mindestens drei Punkten: 1) Warum Sie sich für diese Reise interessieren, 2) Fragen zu Schwierigkeitsgrad der Wanderungen und Gruppengröße, 3) Informationen zu vegetarischer/halal Verpflegung, 4) Frage nach Gruppenrabatt und Stornierungsbedingungen.",
+          "sampleSolution": "Betreff: Anfrage zur Gruppenreise durch den Schwarzwald im August\n\nSehr geehrte Damen und Herren,\n\nmit großem Interesse habe ich Ihre Anzeige für die nachhaltige siebentägige Schwarzwaldreise gelesen. Zwei Freunde und ich möchten im kommenden August eine Woche in Süddeutschland verbringen, um sowohl die Natur als auch historische Städte wie Freiburg und Straßburg kennenzulernen. Besonders die umweltfreundliche Anreise mit der Bahn spricht uns sehr an.\n\nBevor wir die Reise verbindlich für drei Personen buchen, hätte ich noch einige Fragen zum Ablauf. Wie anspruchsvoll sind die täglichen Wanderungen in Bezug auf Dauer und Höhenmeter, und wie viele Teilnehmende gehören maximal zu einer Reisegruppe? Da wir eine gemischte Kondition haben, wäre uns ein moderates Tempo wichtig.\n\nZudem möchte ich mich erkundigen, ob bei der Bio-Halbpension täglich vegetarische Gerichte oder eine Zubereitung ohne Schweinefleisch zuverlässig angeboten werden können. Abschließend wüsste ich gern, ob Sie ab drei Personen einen kleinen Gruppenrabatt gewähren und bis zu welchem Zeitpunkt eine kostenlose Stornierung möglich wäre.\n\nÜber eine baldige Rückmeldung mit dem detaillierten Reiseprogramm würde ich mich sehr freuen.\n\nMit freundlichen Grüßen\nSamira Tazi"
         },
         "taskB": {
           "type": "Beschwerde",
-          "adTitle": "Fitness & Wellness Club AktivPlus – Ihr modernes Sportstudio",
-          "adText": "Trainieren Sie auf über 2.000 m² an modernsten Geräten! Inklusive persönlicher Trainingsberatung, Saunalandschaft und kostenlosen Getränken für nur 59 € im Monat.",
-          "prompt": "Sie haben vor zwei Monaten einen Vertrag bei AktivPlus abgeschlossen, sind aber mit den Leistungen überhaupt nicht zufrieden. Schreiben Sie eine Beschwerde an die Studioleitung. Behandeln Sie drei der folgenden Punkte: 1) Was Sie aufgrund der Werbung erwartet haben, 2) Welche Mängel Sie im Studio erlebt haben, 3) Welche Folgen das für Ihr Training hatte, 4) Was Sie nun vom Studio erwarten.",
-          "sampleSolution": "Betreff: Beschwerde über mangelhafte Leistungen – Mitgliedsnummer 48291\n\nSehr geehrte Damen und Herren,\n\nvor zwei Monaten habe ich aufgrund Ihrer vielversprechenden Werbeanzeige eine Mitgliedschaft in Ihrem Studio abgeschlossen. Leider muss ich Ihnen heute mitteilen, dass die Realität vor Ort keineswegs Ihren Versprechungen entspricht.\n\nAufgrund Ihrer Anzeige hatte ich moderne Trainingsgeräte, eine persönliche Betreuung sowie eine geöffnete Saunalandschaft erwartet. Tatsächlich sind jedoch seit Wochen mehrere Laufbänder defekt, die Sauna ist wegen Renovierungsarbeiten geschlossen und an der Getränkebar fehlen regelmäßig Becher und Wasser.\n\nDarüber hinaus stand mir trotz mehrfacher Nachfrage bisher kein Trainer für die vereinbarte Einweisung zur Verfügung, sodass ich mein Trainingsprogramm kaum sinnvoll durchführen konnte.\n\nAus diesem Grund erwarte ich eine deutliche Reduzierung meines Monatsbeitrags für die vergangenen zwei Monate sowie die sofortige Behebung der genannten Mängel. Sollte bis zum Ende des Monats keine Besserung eintreten, behalte ich mir eine außerordentliche Kündigung vor.\n\nMit freundlichen Grüßen\nAmina Tazi"
+          "adTitle": "Elektronik-Onlineshop TechDirekt24",
+          "adText": "Blitzlieferung innerhalb von 48 Stunden, 24 Monate volle Garantie, sofortiger Umtausch bei Defekten und deutschsprachiger Kundenservice.",
+          "prompt": "Sie haben einen Laptop für Ihr Studium bestellt, aber es gab massive Probleme mit Lieferung und Produkt. Schreiben Sie eine formelle Beschwerde (mind. 150 Wörter) zu mindestens drei Punkten: 1) Was Sie bestellt haben und warum Sie TechDirekt24 gewählt haben, 2) Welche Mängel bei Lieferung und Gerät auftraten, 3) Wie der Kundenservice reagiert hat, 4) Welche Lösung Sie bis zu einer konkreten Frist erwarten.",
+          "sampleSolution": "Betreff: Beschwerde über mangelhafte Lieferung – Bestellnummer TD-90451\n\nSehr geehrte Damen und Herren,\n\nam 3. Mai habe ich in Ihrem Online-Shop einen Laptop für mein Studium zum Preis von 749 Euro bestellt. Ich hatte mich ausdrücklich für TechDirekt24 entschieden, weil Sie eine Blitzlieferung innerhalb von 48 Stunden sowie einen schnellen, unkomplizierten Kundenservice versprochen haben.\n\nLeider bin ich von Ihrem Service zutiefst enttäuscht. Das Paket traf erst elf Tage nach meiner Bestellung bei mir ein, wodurch ich eine wichtige Online-Präsentation verpasst habe. Als ich das Gerät schließlich auspackte, stellte sich zudem heraus, dass der Karton bereits geöffnet war, mehrere Tasten klemmten und der Akku sich überhaupt nicht vollständig aufladen lässt. Auf zwei E-Mails an Ihren Kundendienst erhielt ich bisher lediglich automatisierte Standardantworten ohne konkrete Hilfe.\n\nDa der Laptop für mich im aktuellen Zustand unbrauchbar ist, mache ich von meinem gesetzlichen Gewährleistungsrecht Gebrauch. Ich fordere Sie auf, mir bis spätestens zum 25. Mai ein originalverpacktes, fehlerfreies Neugerät zuzusenden oder den vollständigen Kaufpreis inklusive Versandkosten zurückzuerstatten. Ein kostenloses Rücksendeetikett erwarte ich umgehend per E-Mail.\n\nMit freundlichen Grüßen\nHamza El Fassi"
         }
       },
       "muendlicherAusdruck": {
         "teil1": {
-          "title": "Über Erfahrungen sprechen (ca. 1,5 Minuten)",
+          "title": "Präsentation (ca. 3 Min.): Berichten Sie klar und strukturiert über ein Erlebnis.",
           "topics": [
-            "Eine wichtige Prüfung, die Sie abgelegt haben (Vorbereitung, Gefühle, Ergebnis)",
-            "Eine Reise, die Sie besonders beeindruckt hat (Ziel, Land und Leute, Erlebnisse)",
-            "Ein Beruf oder Praktikum, das Sie kennengelernt haben (Aufgaben, Erfahrungen)",
-            "Ein Buch oder ein Film, der Sie zum Nachdenken gebracht hat (Handlung, Meinung)"
+            "Eine Reise oder ein Ausflug, der ganz anders verlaufen ist als ursprünglich geplant",
+            "Ein Einkauf oder eine Dienstleistung, mit der Sie besonders zufrieden oder unzufrieden waren",
+            "Wie Sie im Alltag bewusst Geld sparen oder nachhaltig konsumieren"
           ]
         },
         "teil2": {
-          "title": "Diskussion",
-          "topic": "Sollte die Arbeit im Homeoffice für alle Büroberufe gesetzlich garantiert werden?",
-          "summary": "Immer mehr Unternehmen ermöglichen ihren Beschäftigten, ganz oder teilweise von zu Hause aus zu arbeiten. Befürworter betonen die bessere Vereinbarkeit von Familie und Beruf sowie weniger Pendelverkehr. Kritiker hingegen warnen vor sozialer Isolation, schlechterer Teamkommunikation und der Vermischung von Arbeitszeit und Freizeit."
+          "title": "Diskussion (ca. 6 Min.): Wägen Sie verschiedene Sichtweisen ab.",
+          "topic": "Online-Shopping vs. Geschäfte in der Innenstadt – wie kaufen wir in Zukunft ein?",
+          "summary": "Der Online-Handel wächst stetig und bietet rund um die Uhr eine riesige Auswahl mit Preisvergleichen. Gleichzeitig schließen in vielen Innenstädten traditionelle Buchhandlungen, Modegeschäfte und Fachläden, weil Kunden sich zwar vor Ort beraten lassen, das Produkt danach aber günstiger im Internet bestellen."
         },
         "teil3": {
-          "title": "Gemeinsam etwas planen",
-          "task": "Für eine Gruppe neuer Auszubildender aus dem Ausland soll ein Willkommenstag in Ihrer Stadt organisiert werden. Planen Sie gemeinsam das Programm (Begrüßung, Stadtführung, gemeinsames Essen, wichtige Infos zum Alltag)."
+          "title": "Gemeinsam etwas planen (ca. 5 Min.)",
+          "task": "Sie und Ihre Sprachkursgruppe möchten am Wochenende einen gemeinsamen Tagesausflug mit dem Zug in eine andere Stadt machen. Planen Sie gemeinsam alle Details (Reiseziel & Ticket, Zeitplan, Besichtigungen & Essen, Budget)."
         }
       }
     }
