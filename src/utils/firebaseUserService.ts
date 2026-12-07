@@ -11,14 +11,28 @@ import {
   doc,
   getDoc,
   getDocs,
-  onSnapshot,
   query,
   serverTimestamp,
   setDoc,
   updateDoc,
   where,
 } from 'firebase/firestore';
-import { db, googleProvider, handleFirestoreError, OperationType } from '../firebase';
+import {
+  db,
+  googleProvider,
+  handleFirestoreError,
+  isFirestoreQuotaCircuitOpen,
+  isFirestoreQuotaError,
+  markFirestoreQuotaExhausted,
+  OperationType,
+} from '../firebase';
+import {
+  buildLocalFallbackSession,
+  hasFetchedUserProfileThisSession,
+  loadCachedUserSession,
+  markUserProfileFetchedThisSession,
+  saveCachedUserSession,
+} from './firestoreQuotaGuard';
 import {
   detectAccountReauthKind,
   isRecentSignInForDeletion,
@@ -128,10 +142,47 @@ export async function authenticateFirestoreUserWithApproval(
   const isDozent = isDozentEmail(email);
   const computedRole = resolveFirebaseUserRole(email);
 
+  // Guard: load users/{uid} at most ONCE per session and serve from localStorage cache thereafter
+  // (or immediately fall back to cached/local session if Firestore daily quota is exhausted).
+  const cachedSession = loadCachedUserSession(uid);
+  if (mode === 'session-restore') {
+    if (isFirestoreQuotaCircuitOpen()) {
+      return {
+        outcome: 'approved',
+        session:
+          cachedSession ??
+          buildLocalFallbackSession(firebaseUser, { localProgressMap }),
+      };
+    }
+    if (cachedSession && hasFetchedUserProfileThisSession(uid)) {
+      return {
+        outcome: 'approved',
+        session: cachedSession,
+      };
+    }
+  } else if (isFirestoreQuotaCircuitOpen()) {
+    return {
+      outcome: 'approved',
+      session:
+        cachedSession ??
+        buildLocalFallbackSession(firebaseUser, { localProgressMap }),
+    };
+  }
+
   let snap;
   try {
     snap = await getDoc(userRef);
+    markUserProfileFetchedThisSession(uid);
   } catch (error) {
+    if (isFirestoreQuotaError(error)) {
+      markFirestoreQuotaExhausted();
+      return {
+        outcome: 'approved',
+        session:
+          cachedSession ??
+          buildLocalFallbackSession(firebaseUser, { localProgressMap }),
+      };
+    }
     handleFirestoreError(error, OperationType.GET, userPath);
   }
 
@@ -219,6 +270,13 @@ export async function authenticateFirestoreUserWithApproval(
     try {
       await setDoc(userRef, pendingDoc);
     } catch (error) {
+      if (isFirestoreQuotaError(error)) {
+        markFirestoreQuotaExhausted();
+        return {
+          outcome: 'approved',
+          session: buildLocalFallbackSession(firebaseUser, { localProgressMap }),
+        };
+      }
       handleFirestoreError(error, OperationType.CREATE, userPath);
     }
 
@@ -230,19 +288,22 @@ export async function authenticateFirestoreUserWithApproval(
       lastLoginAt: nowIso,
     };
 
+    const createdSession: HydratedFirebaseSession = {
+      user: toUserProfile(hydratedData),
+      isNewAccount: true,
+      progressMap: initialProgress,
+      writingDrafts: {},
+      vocabMastery: {},
+      writingEvaluations: [],
+      speakingEvaluations: [],
+      simulationHistory: [],
+      assignments: [],
+    };
+    saveCachedUserSession(createdSession);
+
     return {
       outcome: 'approved',
-      session: {
-        user: toUserProfile(hydratedData),
-        isNewAccount: true,
-        progressMap: initialProgress,
-        writingDrafts: {},
-        vocabMastery: {},
-        writingEvaluations: [],
-        speakingEvaluations: [],
-        simulationHistory: [],
-        assignments: [],
-      },
+      session: createdSession,
     };
   }
 
@@ -280,6 +341,13 @@ export async function authenticateFirestoreUserWithApproval(
     try {
       await setDoc(userRef, newDozentDoc);
     } catch (error) {
+      if (isFirestoreQuotaError(error)) {
+        markFirestoreQuotaExhausted();
+        return {
+          outcome: 'approved',
+          session: buildLocalFallbackSession(firebaseUser, { localProgressMap }),
+        };
+      }
       handleFirestoreError(error, OperationType.CREATE, userPath);
     }
 
@@ -291,19 +359,22 @@ export async function authenticateFirestoreUserWithApproval(
       lastLoginAt: nowIso,
     };
 
+    const dozentSession: HydratedFirebaseSession = {
+      user: toUserProfile(hydratedData),
+      isNewAccount: true,
+      progressMap: initialProgress,
+      writingDrafts: {},
+      vocabMastery: {},
+      writingEvaluations: [],
+      speakingEvaluations: [],
+      simulationHistory: [],
+      assignments: [],
+    };
+    saveCachedUserSession(dozentSession);
+
     return {
       outcome: 'approved',
-      session: {
-        user: toUserProfile(hydratedData),
-        isNewAccount: true,
-        progressMap: initialProgress,
-        writingDrafts: {},
-        vocabMastery: {},
-        writingEvaluations: [],
-        speakingEvaluations: [],
-        simulationHistory: [],
-        assignments: [],
-      },
+      session: dozentSession,
     };
   }
 
@@ -349,10 +420,17 @@ export async function authenticateFirestoreUserWithApproval(
           : {}),
       };
 
-  try {
-    await updateDoc(userRef, updatePayload);
-  } catch (error) {
-    handleFirestoreError(error, OperationType.UPDATE, userPath);
+  // Only write login metadata on explicit login or role promotion — avoid redundant writes on session-restore
+  if (mode !== 'session-restore' || shouldPromoteToDozent) {
+    try {
+      await updateDoc(userRef, updatePayload);
+    } catch (error) {
+      if (isFirestoreQuotaError(error)) {
+        markFirestoreQuotaExhausted();
+      } else {
+        handleFirestoreError(error, OperationType.UPDATE, userPath);
+      }
+    }
   }
 
   const hydrated: FirestoreUserDocumentData = {
@@ -363,29 +441,32 @@ export async function authenticateFirestoreUserWithApproval(
     photoURL,
     role: shouldPromoteToDozent ? 'dozent' : existingData.role,
     status: shouldPromoteToDozent ? 'active' : existingData.status,
-    loginCount: nextLoginCount,
+    loginCount: mode !== 'session-restore' ? nextLoginCount : existingData.loginCount ?? 1,
     progressMap: mergedProgress,
   };
 
+  const approvedSession: HydratedFirebaseSession = {
+    user: toUserProfile(hydrated),
+    isNewAccount: false,
+    progressMap: hydrated.progressMap ?? {},
+    writingDrafts: hydrated.writingDrafts ?? {},
+    vocabMastery: hydrated.vocabMastery ?? {},
+    writingEvaluations: Array.isArray(hydrated.writingEvaluations)
+      ? hydrated.writingEvaluations
+      : [],
+    speakingEvaluations: Array.isArray(hydrated.speakingEvaluations)
+      ? hydrated.speakingEvaluations
+      : [],
+    simulationHistory: Array.isArray(hydrated.simulationHistory)
+      ? hydrated.simulationHistory
+      : [],
+    assignments: Array.isArray(hydrated.assignments) ? hydrated.assignments : [],
+  };
+  saveCachedUserSession(approvedSession);
+
   return {
     outcome: 'approved',
-    session: {
-      user: toUserProfile(hydrated),
-      isNewAccount: false,
-      progressMap: hydrated.progressMap ?? {},
-      writingDrafts: hydrated.writingDrafts ?? {},
-      vocabMastery: hydrated.vocabMastery ?? {},
-      writingEvaluations: Array.isArray(hydrated.writingEvaluations)
-        ? hydrated.writingEvaluations
-        : [],
-      speakingEvaluations: Array.isArray(hydrated.speakingEvaluations)
-        ? hydrated.speakingEvaluations
-        : [],
-      simulationHistory: Array.isArray(hydrated.simulationHistory)
-        ? hydrated.simulationHistory
-        : [],
-      assignments: Array.isArray(hydrated.assignments) ? hydrated.assignments : [],
-    },
+    session: approvedSession,
   };
 }
 
@@ -429,6 +510,7 @@ export async function updateFirestoreOwnProfile(
  * when the student clicks "Verstanden / تم الفهم".
  */
 export async function acknowledgeFirestoreApprovalNotification(uid: string): Promise<void> {
+  if (isFirestoreQuotaCircuitOpen()) return;
   const userPath = `users/${uid}`;
   const userRef = doc(db, 'users', uid);
 
@@ -438,30 +520,27 @@ export async function acknowledgeFirestoreApprovalNotification(uid: string): Pro
       updatedAt: serverTimestamp(),
     });
   } catch (error) {
+    if (isFirestoreQuotaError(error)) {
+      markFirestoreQuotaExhausted();
+      return;
+    }
     handleFirestoreError(error, OperationType.UPDATE, userPath);
   }
 }
 
 /**
- * Subscribes to live updates on the signed-in user's own profile document so approval flags,
- * unlocked levels, and notification status stay synced immediately across tabs/refreshes.
+ * Quota-safe profile reader: serves the cached localStorage profile without opening a
+ * continuous Firestore `onSnapshot` listener on `users/{uid}` (prevents read loops).
  */
 export function subscribeOwnFirestoreUserProfile(
   uid: string,
   onProfile: (profile: UserProfile) => void
 ): () => void {
-  const userRef = doc(db, 'users', uid);
-  return onSnapshot(
-    userRef,
-    (snap) => {
-      if (!snap.exists()) return;
-      const data = snap.data() as FirestoreUserDocumentData;
-      onProfile(toUserProfile({ ...data, uid: data.uid || snap.id }));
-    },
-    () => {
-      // Non-fatal: initial session hydration already populated currentUser
-    }
-  );
+  const cached = loadCachedUserSession(uid);
+  if (cached?.user) {
+    onProfile(cached.user);
+  }
+  return () => {};
 }
 
 export async function syncFirestoreUserProgress(
@@ -513,9 +592,17 @@ export async function syncFirestoreUserProgress(
     payload.assignments = patch.assignments.slice(0, 50);
   }
 
+  if (isFirestoreQuotaCircuitOpen()) {
+    return;
+  }
+
   try {
     await updateDoc(userRef, payload);
   } catch (error) {
+    if (isFirestoreQuotaError(error)) {
+      markFirestoreQuotaExhausted();
+      return;
+    }
     handleFirestoreError(error, OperationType.UPDATE, userPath);
   }
 }

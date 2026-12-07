@@ -127,17 +127,8 @@ function mergeDictationLists(
 }
 
 export async function listPublishedCustomDictations(): Promise<DictationExercise[]> {
-  const localPublished = loadLocalCustomDictations().filter((d) => d.published);
-  try {
-    const q = query(collection(db, DICTATION_COLLECTION), where('published', '==', true));
-    const snap = await getDocs(q);
-    const remote = snap.docs
-      .map((d) => parseDocToDictation(d.data() as FirestoreDictationDoc))
-      .filter((item): item is DictationExercise => item !== null);
-    return mergeDictationLists(remote, localPublished);
-  } catch {
-    return localPublished;
-  }
+  // 100% local loading: opening dictation exercises triggers zero Firestore reads
+  return loadLocalCustomDictations().filter((d) => d.published);
 }
 
 export async function listAllCustomDictationsAdmin(): Promise<DictationExercise[]> {

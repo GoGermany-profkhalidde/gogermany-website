@@ -27,6 +27,13 @@ import {
   saveLocalContactSettings,
   validateContactSettings,
 } from '../utils/contactConfig';
+import {
+  isFirestoreQuotaCircuitOpen,
+  isFirestoreQuotaError,
+  markFirestoreQuotaExhausted,
+} from '../utils/firestoreQuotaGuard';
+
+const CONTACT_FETCHED_SESSION_KEY = 'gogermany_contact_fetched_v1';
 
 interface ContactContextValue {
   contact: ContactSettings;
@@ -85,12 +92,25 @@ export function ContactProvider({ children }: { children: ReactNode }) {
     return () => unsub();
   }, []);
 
-  // Load globally published contact settings from Firestore (site_settings/contact)
+  // Load globally published contact settings from Firestore at most once per session
   useEffect(() => {
+    if (isFirestoreQuotaCircuitOpen()) return;
+    try {
+      if (window.sessionStorage.getItem(CONTACT_FETCHED_SESSION_KEY) === '1') {
+        return;
+      }
+    } catch {
+      // ignore
+    }
     let active = true;
     const loadFromCloud = async () => {
       try {
         const snap = await getDoc(CONTACT_DOC_REF());
+        try {
+          window.sessionStorage.setItem(CONTACT_FETCHED_SESSION_KEY, '1');
+        } catch {
+          // ignore
+        }
         if (!active || !snap.exists()) return;
         const data = snap.data() as Partial<ContactSettings>;
         const sanitized = sanitizeContactSettings(data);
@@ -100,7 +120,10 @@ export function ContactProvider({ children }: { children: ReactNode }) {
           setSyncSource('cloud');
           saveLocalContactSettings(sanitized);
         }
-      } catch {
+      } catch (err) {
+        if (isFirestoreQuotaError(err)) {
+          markFirestoreQuotaExhausted();
+        }
         // Offline or Firestore unavailable: keep localStorage / default settings silently
       }
     };

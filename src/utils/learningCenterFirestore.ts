@@ -12,6 +12,11 @@ import {
   where,
 } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../firebase';
+import {
+  isFirestoreQuotaCircuitOpen,
+  isFirestoreQuotaError,
+  markFirestoreQuotaExhausted,
+} from './firestoreQuotaGuard';
 import type {
   LearningCenterCmsTopic,
   LearningCenterProgress,
@@ -19,6 +24,7 @@ import type {
 
 const CMS_COLLECTION = 'learning_center_cms';
 const WORKSPACES_COLLECTION = 'learning_center_workspaces';
+const LOCAL_CMS_CACHE_KEY = 'gogermany_lc_cms_cache_v1';
 
 function toIso(value: unknown): string | undefined {
   if (!value) return undefined;
@@ -29,40 +35,20 @@ function toIso(value: unknown): string | undefined {
   return undefined;
 }
 
+/**
+ * Returns locally cached CMS topics with ZERO Firestore reads so opening
+ * Learning Center & Grammar exercises never touches Firestore.
+ */
 export async function listPublishedLearningCenterCmsTopics(): Promise<LearningCenterCmsTopic[]> {
+  if (typeof window === 'undefined') return [];
   try {
-    const q = query(
-      collection(db, CMS_COLLECTION),
-      where('published', '==', true),
-      limit(150)
-    );
-    const snap = await getDocs(q);
-    return snap.docs
-      .map((d) => {
-        const data = d.data();
-        return {
-          id: d.id,
-          level: data.level,
-          categoryDe: data.categoryDe,
-          categoryAr: data.categoryAr,
-          titleDe: data.titleDe,
-          titleAr: data.titleAr,
-          difficulty: data.difficulty,
-          summaryDe: data.summaryDe,
-          summaryAr: data.summaryAr,
-          audioUrl: data.audioUrl || '',
-          materialUrl: data.materialUrl || '',
-          targetGroups: Array.isArray(data.targetGroups) ? data.targetGroups : [],
-          published: Boolean(data.published),
-          payloadJson: String(data.payloadJson || '{}'),
-          createdByUid: String(data.createdByUid || ''),
-          createdAt: toIso(data.createdAt),
-          updatedAt: toIso(data.updatedAt),
-        } as LearningCenterCmsTopic;
-      })
-      .sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
-  } catch (error) {
-    console.warn('Could not fetch published CMS topics:', error);
+    const raw = window.localStorage.getItem(LOCAL_CMS_CACHE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed)
+      ? (parsed as LearningCenterCmsTopic[]).filter((t) => Boolean(t?.published))
+      : [];
+  } catch {
     return [];
   }
 }
@@ -141,7 +127,7 @@ export async function deleteLearningCenterCmsTopic(topicId: string): Promise<voi
 export async function loadLearningCenterWorkspaceFromCloud(
   uid: string
 ): Promise<Partial<LearningCenterProgress> | null> {
-  if (!uid) return null;
+  if (!uid || isFirestoreQuotaCircuitOpen()) return null;
   try {
     const snap = await getDoc(doc(db, WORKSPACES_COLLECTION, uid));
     if (!snap.exists()) return null;
@@ -149,7 +135,9 @@ export async function loadLearningCenterWorkspaceFromCloud(
     if (!data?.progressJson || typeof data.progressJson !== 'string') return null;
     return JSON.parse(data.progressJson) as Partial<LearningCenterProgress>;
   } catch (error) {
-    console.warn('Cloud learning workspace load skipped:', error);
+    if (isFirestoreQuotaError(error)) {
+      markFirestoreQuotaExhausted();
+    }
     return null;
   }
 }
@@ -158,7 +146,7 @@ export async function saveLearningCenterWorkspaceToCloud(
   uid: string,
   progress: LearningCenterProgress
 ): Promise<void> {
-  if (!uid) return;
+  if (!uid || isFirestoreQuotaCircuitOpen()) return;
   try {
     const serialized = JSON.stringify(progress);
     if (serialized.length > 90000) return;
@@ -173,6 +161,8 @@ export async function saveLearningCenterWorkspaceToCloud(
       { merge: true }
     );
   } catch (error) {
-    console.warn('Cloud learning workspace sync skipped:', error);
+    if (isFirestoreQuotaError(error)) {
+      markFirestoreQuotaExhausted();
+    }
   }
 }

@@ -12,6 +12,11 @@ import {
 } from 'firebase/firestore';
 import { auth, db, handleFirestoreError, OperationType } from '../firebase';
 import { resolveApiUrl } from './apiClient';
+import {
+  isFirestoreQuotaCircuitOpen,
+  isFirestoreQuotaError,
+  markFirestoreQuotaExhausted,
+} from './firestoreQuotaGuard';
 import type {
   ExamCenterAttemptRecord,
   ExamCenterLevel,
@@ -29,6 +34,7 @@ const LS_ATTEMPTS_KEY = 'gogermany_exam_center_attempts_v1';
 const LS_BOOKMARKS_KEY = 'gogermany_exam_center_bookmarks_v1';
 const LS_FONT_SCALE_KEY = 'gogermany_exam_center_font_scale_v1';
 const LS_HIGHLIGHTS_PREFIX = 'gogermany_exam_center_hl_v1_';
+const LS_CUSTOM_EXAMS_CACHE_KEY = 'gogermany_custom_admin_exams_cache_v1';
 
 function safeJsonParse<T>(raw: string | null, fallback: T): T {
   if (!raw) return fallback;
@@ -159,62 +165,9 @@ export function loadLocalAttempts(): ExamCenterAttemptRecord[] {
   }
 }
 
-export async function loadStudentAttempts(uid?: string): Promise<ExamCenterAttemptRecord[]> {
-  const local = loadLocalAttempts();
-  if (!uid || !auth.currentUser) return local;
-
-  try {
-    const q = query(
-      collection(db, 'exam_center_attempts'),
-      where('uid', '==', uid),
-      orderBy('createdAt', 'desc'),
-      limit(60)
-    );
-    const snap = await getDocs(q);
-    const remote: ExamCenterAttemptRecord[] = snap.docs.map((d) => {
-      const data = d.data();
-      return {
-        id: d.id,
-        uid: String(data.uid || uid),
-        studentName: data.studentName ? String(data.studentName) : undefined,
-        examId: String(data.examId || ''),
-        examTitle: String(data.examTitle || ''),
-        formatId: String(data.formatId || ''),
-        provider: data.provider as ExamCenterProvider,
-        level: data.level as ExamCenterLevel,
-        mode: data.mode === 'training' ? 'training' : 'exam',
-        completedAt: String(data.completedAt || new Date().toISOString()),
-        durationSeconds: Number(data.durationSeconds || 0),
-        totalEarned: Number(data.totalEarned || 0),
-        totalMax: Number(data.totalMax || 0),
-        overallPercentage: Number(data.overallPercentage || 0),
-        passed: Boolean(data.passed),
-        correctCount: Number(data.correctCount || 0),
-        wrongCount: Number(data.wrongCount || 0),
-        sectionScores: (data.sectionScores || {
-          lesen: null,
-          sprachbausteine: null,
-          hoeren: null,
-          schreiben: null,
-          sprechen: null,
-        }) as Record<ExamCenterSkill, number | null>,
-        weakSkills: Array.isArray(data.weakSkills) ? (data.weakSkills as ExamCenterSkill[]) : [],
-        wrongQuestionIds: [],
-      };
-    });
-
-    // Merge remote + local deduplicated by id
-    const byId = new Map<string, ExamCenterAttemptRecord>();
-    for (const item of [...remote, ...local]) {
-      if (!byId.has(item.id)) byId.set(item.id, item);
-    }
-    return Array.from(byId.values()).sort((a, b) =>
-      b.completedAt.localeCompare(a.completedAt)
-    );
-  } catch {
-    // Fallback gracefully to local history if Firestore index/auth is unavailable
-    return local;
-  }
+export async function loadStudentAttempts(_uid?: string): Promise<ExamCenterAttemptRecord[]> {
+  // 100% local history: opening Exam Center triggers ZERO Firestore reads
+  return loadLocalAttempts().sort((a, b) => b.completedAt.localeCompare(a.completedAt));
 }
 
 export async function saveStudentAttempt(
@@ -229,7 +182,7 @@ export async function saveStudentAttempt(
   }
 
   const fbUser = auth.currentUser;
-  if (fbUser && fbUser.emailVerified) {
+  if (fbUser && fbUser.emailVerified && !isFirestoreQuotaCircuitOpen()) {
     const safeId = attempt.id.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 100) || `att_${Date.now()}`;
     try {
       await setDoc(doc(db, 'exam_center_attempts', safeId), {
@@ -253,23 +206,41 @@ export async function saveStudentAttempt(
         completedAt: attempt.completedAt.slice(0, 40),
         createdAt: serverTimestamp(),
       });
-    } catch {
+    } catch (err) {
+      if (isFirestoreQuotaError(err)) {
+        markFirestoreQuotaExhausted();
+      }
       // Non-fatal: attempt is already saved locally
     }
   }
   return next;
 }
 
-/* ============================== CUSTOM ADMIN EXAMS (FIRESTORE) ============================== */
+/* ============================== CUSTOM ADMIN EXAMS (LOCAL CACHE + ADMIN FIRESTORE) ============================== */
+
+function loadCachedCustomExams(): ExamCenterModelExam[] {
+  try {
+    return safeJsonParse<ExamCenterModelExam[]>(
+      localStorage.getItem(LS_CUSTOM_EXAMS_CACHE_KEY),
+      []
+    );
+  } catch {
+    return [];
+  }
+}
 
 export async function fetchCustomAdminExams(
   includeUnpublished = false
 ): Promise<ExamCenterModelExam[]> {
+  const cached = loadCachedCustomExams();
+  // Students opening exams load 100% locally with ZERO Firestore reads
+  if (!includeUnpublished || isFirestoreQuotaCircuitOpen()) {
+    return includeUnpublished ? cached : cached.filter((e) => e.published);
+  }
+
   try {
     const baseRef = collection(db, 'exam_center_exams');
-    const q = includeUnpublished
-      ? query(baseRef, limit(100))
-      : query(baseRef, where('published', '==', true), limit(100));
+    const q = query(baseRef, limit(100));
     const snap = await getDocs(q);
     const list: ExamCenterModelExam[] = [];
     for (const d of snap.docs) {
@@ -303,9 +274,17 @@ export async function fetchCustomAdminExams(
         sections,
       });
     }
+    try {
+      localStorage.setItem(LS_CUSTOM_EXAMS_CACHE_KEY, JSON.stringify(list));
+    } catch {
+      // ignore
+    }
     return list;
-  } catch {
-    return [];
+  } catch (err) {
+    if (isFirestoreQuotaError(err)) {
+      markFirestoreQuotaExhausted();
+    }
+    return cached;
   }
 }
 

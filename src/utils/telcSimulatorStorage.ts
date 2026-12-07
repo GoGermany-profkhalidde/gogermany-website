@@ -1,12 +1,8 @@
 import {
-  collection,
   deleteDoc,
   doc,
-  getDocs,
-  query,
   serverTimestamp,
   setDoc,
-  where,
 } from 'firebase/firestore';
 import { auth, db } from '../firebase';
 import { TelcSavedAttempt, TelcSimExamSet } from '../types/telcSimulator';
@@ -65,39 +61,11 @@ export function saveTelcSimAttempt(attempt: TelcSavedAttempt): TelcSavedAttempt[
 }
 
 /**
- * Fetches published custom telc simulator sets from Firestore `exam_center_exams`
- * (using formatId 'telc-sim-b1' | 'telc-sim-b2') and merges with browser-local sets.
+ * Returns browser-local custom telc simulator sets with zero Firestore reads
+ * so opening telc exam simulations stays 100% local and quota-safe.
  */
 export async function fetchAllCustomTelcExams(): Promise<TelcSimExamSet[]> {
-  const localExams = loadLocalCustomTelcExams();
-  const merged = new Map<string, TelcSimExamSet>();
-  for (const exam of localExams) {
-    merged.set(exam.id, exam);
-  }
-
-  try {
-    const colRef = collection(db, 'exam_center_exams');
-    const q = query(colRef, where('published', '==', true));
-    const snap = await getDocs(q);
-    snap.forEach((docSnap) => {
-      const data = docSnap.data();
-      if (data.formatId === 'telc-sim-b1' || data.formatId === 'telc-sim-b2') {
-        try {
-          const parsed = JSON.parse(String(data.sectionsJson ?? '{}'));
-          const check = validateTelcSimExamJson({ ...parsed, id: docSnap.id });
-          if (check.valid && check.exam) {
-            merged.set(check.exam.id, check.exam);
-          }
-        } catch {
-          // Skip malformed remote doc
-        }
-      }
-    });
-  } catch {
-    // Offline or unauthenticated fallback: local exams remain available
-  }
-
-  return Array.from(merged.values());
+  return loadLocalCustomTelcExams();
 }
 
 /**

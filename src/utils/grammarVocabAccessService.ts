@@ -1,5 +1,10 @@
-import { doc, getDoc, onSnapshot, serverTimestamp, setDoc } from 'firebase/firestore';
+import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../firebase';
+import {
+  isFirestoreQuotaCircuitOpen,
+  isFirestoreQuotaError,
+  markFirestoreQuotaExhausted,
+} from './firestoreQuotaGuard';
 import {
   DEFAULT_GRAMMAR_VOCAB_ACCESS_SETTINGS,
   hashUnlockCode,
@@ -10,9 +15,31 @@ import {
 
 const PUBLIC_ACCESS_DOC_PATH = 'site_settings/grammar_vocab_access';
 const ADMIN_SECRET_DOC_PATH = 'site_settings/grammar_vocab_admin';
+const GV_ACCESS_CACHE_KEY = 'gogermany_gv_access_cache_v1';
+const GV_ACCESS_FETCHED_SESSION_KEY = 'gogermany_gv_access_fetched_v1';
 
 const publicAccessDocRef = () => doc(db, 'site_settings', 'grammar_vocab_access');
 const adminSecretDocRef = () => doc(db, 'site_settings', 'grammar_vocab_admin');
+
+function loadCachedGrammarVocabSettings(): GrammarVocabAccessSettings | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(GV_ACCESS_CACHE_KEY);
+    if (!raw) return null;
+    return sanitizeGrammarVocabAccessSettings(JSON.parse(raw) as Partial<GrammarVocabAccessSettings>);
+  } catch {
+    return null;
+  }
+}
+
+function saveCachedGrammarVocabSettings(settings: GrammarVocabAccessSettings): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(GV_ACCESS_CACHE_KEY, JSON.stringify(settings));
+  } catch {
+    // ignore
+  }
+}
 
 function toIsoTimestamp(value: unknown): string | undefined {
   if (typeof value === 'string') return value;
@@ -32,36 +59,72 @@ function toIsoTimestamp(value: unknown): string | undefined {
 }
 
 /**
- * Subscribes in real time to `/site_settings/grammar_vocab_access`.
- * Fails closed (`DEFAULT_GRAMMAR_VOCAB_ACCESS_SETTINGS`, i.e. locked) when the document
- * does not exist yet or Firestore is unreachable.
+ * Loads `/site_settings/grammar_vocab_access` at most once per browser session and caches
+ * the result in localStorage (no continuous onSnapshot listener to protect Firestore quota).
  */
 export function subscribeGrammarVocabAccessSettings(
   onUpdate: (settings: GrammarVocabAccessSettings) => void
 ): () => void {
-  return onSnapshot(
-    publicAccessDocRef(),
-    (snap) => {
+  let active = true;
+  const cached = loadCachedGrammarVocabSettings();
+  if (cached) {
+    onUpdate(cached);
+  }
+
+  const alreadyFetchedThisSession = (() => {
+    if (typeof window === 'undefined') return false;
+    try {
+      return window.sessionStorage.getItem(GV_ACCESS_FETCHED_SESSION_KEY) === '1';
+    } catch {
+      return false;
+    }
+  })();
+
+  if (isFirestoreQuotaCircuitOpen() || alreadyFetchedThisSession) {
+    if (!cached) {
+      onUpdate({ ...DEFAULT_GRAMMAR_VOCAB_ACCESS_SETTINGS });
+    }
+    return () => {
+      active = false;
+    };
+  }
+
+  void getDoc(publicAccessDocRef())
+    .then((snap) => {
+      if (!active) return;
+      try {
+        window.sessionStorage.setItem(GV_ACCESS_FETCHED_SESSION_KEY, '1');
+      } catch {
+        // ignore
+      }
       if (!snap.exists()) {
-        onUpdate({ ...DEFAULT_GRAMMAR_VOCAB_ACCESS_SETTINGS });
+        const fallback = { ...DEFAULT_GRAMMAR_VOCAB_ACCESS_SETTINGS };
+        saveCachedGrammarVocabSettings(fallback);
+        onUpdate(fallback);
         return;
       }
       const data = snap.data() as Record<string, unknown>;
-      onUpdate(
-        sanitizeGrammarVocabAccessSettings({
-          publicEnabled: data.publicEnabled === true,
-          hasUnlockCode: data.hasUnlockCode === true,
-          unlockCodeHash: typeof data.unlockCodeHash === 'string' ? data.unlockCodeHash : '',
-          codeVersion: typeof data.codeVersion === 'number' ? data.codeVersion : 0,
-          updatedAt: toIsoTimestamp(data.updatedAt),
-        })
-      );
-    },
-    () => {
-      // Fail-closed: never unlock if settings cannot be read
-      onUpdate({ ...DEFAULT_GRAMMAR_VOCAB_ACCESS_SETTINGS });
-    }
-  );
+      const next = sanitizeGrammarVocabAccessSettings({
+        publicEnabled: data.publicEnabled === true,
+        hasUnlockCode: data.hasUnlockCode === true,
+        unlockCodeHash: typeof data.unlockCodeHash === 'string' ? data.unlockCodeHash : '',
+        codeVersion: typeof data.codeVersion === 'number' ? data.codeVersion : 0,
+        updatedAt: toIsoTimestamp(data.updatedAt),
+      });
+      saveCachedGrammarVocabSettings(next);
+      onUpdate(next);
+    })
+    .catch((err) => {
+      if (isFirestoreQuotaError(err)) {
+        markFirestoreQuotaExhausted();
+      }
+      if (!active) return;
+      onUpdate(cached ?? { ...DEFAULT_GRAMMAR_VOCAB_ACCESS_SETTINGS });
+    });
+
+  return () => {
+    active = false;
+  };
 }
 
 /**

@@ -8,6 +8,12 @@ import {
 } from 'firebase/auth';
 import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
+import {
+  FirestoreQuotaFallbackError,
+  isFirestoreQuotaCircuitOpen,
+  isFirestoreQuotaError,
+  markFirestoreQuotaExhausted,
+} from './utils/firestoreQuotaGuard';
 
 const app = initializeApp(firebaseConfig);
 
@@ -49,11 +55,23 @@ export interface FirestoreErrorInfo {
   };
 }
 
+export {
+  FirestoreQuotaFallbackError,
+  isFirestoreQuotaCircuitOpen,
+  isFirestoreQuotaError,
+  markFirestoreQuotaExhausted,
+};
+
 export function handleFirestoreError(
   error: unknown,
   operationType: OperationType,
   path: string | null
 ): never {
+  if (isFirestoreQuotaError(error)) {
+    markFirestoreQuotaExhausted();
+    throw new FirestoreQuotaFallbackError();
+  }
+
   const errInfo: FirestoreErrorInfo = {
     error: error instanceof Error ? error.message : String(error),
     authInfo: {
@@ -76,9 +94,14 @@ export function handleFirestoreError(
 }
 
 async function testConnection(): Promise<void> {
+  if (isFirestoreQuotaCircuitOpen()) return;
   try {
     await getDocFromServer(doc(db, 'test', 'connection'));
   } catch (error) {
+    if (isFirestoreQuotaError(error)) {
+      markFirestoreQuotaExhausted();
+      return;
+    }
     if (error instanceof Error && error.message.includes('the client is offline')) {
       console.error('Please check your Firebase configuration.');
     }

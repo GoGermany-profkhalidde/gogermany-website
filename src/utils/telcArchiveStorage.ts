@@ -1,12 +1,8 @@
 import {
-  collection,
   deleteDoc,
   doc,
-  getDocs,
-  query,
   serverTimestamp,
   setDoc,
-  where,
 } from 'firebase/firestore';
 import { auth, db, handleFirestoreError, OperationType } from '../firebase';
 import type { TelcArchiveTopicCard } from '../types/telcArchive';
@@ -46,39 +42,8 @@ function isVerifiedLecturerSession(): boolean {
 }
 
 export async function fetchCustomArchiveTopics(): Promise<TelcArchiveTopicCard[]> {
-  const localTopics = loadLocalArchiveTopics();
-  const byId = new Map<string, TelcArchiveTopicCard>();
-
-  for (const topic of localTopics) {
-    byId.set(topic.id, topic);
-  }
-
-  try {
-    const q = query(
-      collection(db, COLLECTION_NAME),
-      where('published', '==', true)
-    );
-    const snap = await getDocs(q);
-    snap.forEach((docSnap) => {
-      const data = docSnap.data();
-      if (data?.formatId !== 'telc-archive-b1' && data?.formatId !== 'telc-archive-b2') {
-        return;
-      }
-      if (typeof data.sectionsJson !== 'string') return;
-      try {
-        const parsed = JSON.parse(data.sectionsJson) as TelcArchiveTopicCard;
-        if (parsed && typeof parsed.id === 'string' && Array.isArray(parsed.versions)) {
-          byId.set(parsed.id, { ...parsed, isCustom: true });
-        }
-      } catch {
-        // Ignore malformed JSON payloads
-      }
-    });
-  } catch {
-    // Graceful fallback to local storage when offline or unauthenticated
-  }
-
-  return Array.from(byId.values());
+  // 100% local loading: opening TELC archive exercises triggers zero Firestore reads
+  return loadLocalArchiveTopics();
 }
 
 export async function publishArchiveTopics(

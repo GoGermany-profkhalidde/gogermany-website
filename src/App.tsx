@@ -133,7 +133,6 @@ import {
   fetchPublishedLessons,
 } from './utils/apiClient';
 import {
-  sendLiveHeartbeat,
   sendLiveLeaveBeacon,
   subscribePublicVisitorSummary,
   trackLiveMonitoringEvent,
@@ -189,11 +188,16 @@ import {
   acknowledgeFirestoreApprovalNotification,
   authenticateFirestoreUserWithApproval,
   deleteOwnStudentAccountPermanently,
-  subscribeOwnFirestoreUserProfile,
   syncFirestoreUserProgress,
   updateFirestoreOwnProfile,
   type HydratedFirebaseSession,
 } from './utils/firebaseUserService';
+import {
+  buildLocalFallbackSession,
+  clearCachedUserSession,
+  isFirestoreQuotaCircuitOpen,
+  isFirestoreQuotaError,
+} from './utils/firestoreQuotaGuard';
 
 const PROGRESS_STORAGE_KEY = 'telc-pruefungen-progress-v1';
 const NOTIF_STORAGE_KEY = 'telc-pruefungen-notifications-v1';
@@ -499,7 +503,7 @@ export default function App() {
     saveLearningCenterProgress(learningCenterProgress);
   }, [learningCenterProgress]);
 
-  // Hydrate learning center workspace from Firestore when user signs in
+  // Hydrate learning center workspace from Firestore at most once per session when quota permits
   useEffect(() => {
     const uid = currentUser?.id;
     if (!uid) {
@@ -507,6 +511,10 @@ export default function App() {
       return;
     }
     if (lcCloudHydratedUidRef.current === uid) return;
+    if (isFirestoreQuotaCircuitOpen()) {
+      lcCloudHydratedUidRef.current = uid;
+      return;
+    }
     let active = true;
     void loadLearningCenterWorkspaceFromCloud(uid)
       .then((cloud) => {
@@ -546,11 +554,12 @@ export default function App() {
     };
   }, [currentUser?.id]);
 
-  // Debounced sync of learning center workspace back to Firestore
+  // Debounced sync of learning center workspace back to Firestore (skipped in local/quota-protected mode)
   useEffect(() => {
     const uid = currentUser?.id;
-    if (!uid || lcCloudHydratedUidRef.current !== uid) return;
+    if (!uid || lcCloudHydratedUidRef.current !== uid || isFirestoreQuotaCircuitOpen()) return;
     const timer = window.setTimeout(() => {
+      if (isFirestoreQuotaCircuitOpen()) return;
       void saveLearningCenterWorkspaceToCloud(uid, learningCenterProgress);
     }, 1200);
     return () => window.clearTimeout(timer);
@@ -615,12 +624,12 @@ export default function App() {
     }
   }, [seenByBucket]);
 
-  // Load published custom lessons created by Prof. Khalid
+  // Load published custom lessons created by Prof. Khalid once on mount (never on every route transition)
   useEffect(() => {
     void fetchPublishedLessons()
       .then((res) => setCustomLessons(res.lessons))
       .catch(() => {});
-  }, [route.view]);
+  }, []);
 
   const unreadCount = notifications.filter((n) => !n.read).length;
 
@@ -705,6 +714,21 @@ export default function App() {
     activeMonitoringContextRef.current = { page, area, activity, level, provider };
     initialVisitRecordedRef.current = true;
 
+    // Keep all exam, grammar, and exercise routes 100% local (zero Firestore reads/writes)
+    const isLocalExerciseOrExamRoute =
+      route.view === 'exam-center' ||
+      route.view === 'learning-center' ||
+      route.view === 'catalog' ||
+      route.view === 'exercise' ||
+      route.view === 'prep' ||
+      route.view === 'provider-select' ||
+      route.view === 'provider-workspace' ||
+      route.view === 'pronunciation-trainer';
+
+    if (isLocalExerciseOrExamRoute || isFirestoreQuotaCircuitOpen()) {
+      return;
+    }
+
     void trackLiveMonitoringEvent({
       kind: 'pageview',
       page,
@@ -717,7 +741,7 @@ export default function App() {
     }).then((summary) => {
       if (summary) {
         setVisitorSummary(summary);
-      } else {
+      } else if (!isFirestoreQuotaCircuitOpen()) {
         void fetchPublicVisitorSummary()
           .then((fallbackSummary) => setVisitorSummary(fallbackSummary))
           .catch(() => {});
@@ -737,6 +761,14 @@ export default function App() {
         level: detail.level,
         provider: detail.provider,
       };
+      // Zero Firestore activity writes/reads during exams or grammar exercises
+      if (
+        detail.area === 'Prüfungszentrum' ||
+        detail.area === 'Deutsch-Lernzentrum' ||
+        isFirestoreQuotaCircuitOpen()
+      ) {
+        return;
+      }
       void trackLiveMonitoringEvent({
         kind: detail.kind ?? 'activity',
         page: detail.page,
@@ -762,19 +794,14 @@ export default function App() {
     window.addEventListener('gogermany:open-privacy-notice', handleOpenPrivacy);
     window.addEventListener('gogermany:open-legal-modal', handleOpenLegalModal);
 
-    // Visibility-aware heartbeat every 30s so active sessions remain accurately online
-    const heartbeatTimer = window.setInterval(() => {
-      if (document.visibilityState === 'visible') {
-        void sendLiveHeartbeat(activeMonitoringContextRef.current);
-      }
-    }, 30_000);
-
     const handlePageHide = () => {
-      sendLiveLeaveBeacon(activeMonitoringContextRef.current.page);
+      if (!isFirestoreQuotaCircuitOpen()) {
+        sendLiveLeaveBeacon(activeMonitoringContextRef.current.page);
+      }
     };
     window.addEventListener('pagehide', handlePageHide);
 
-    // Real-time Firestore listener for public footer visitor summary (zero HTTP 404s)
+    // Cached once-per-session visitor summary (no continuous Firestore onSnapshot listener)
     const unsubPublicStats = subscribePublicVisitorSummary((summary) => {
       setVisitorSummary(summary);
     });
@@ -784,7 +811,6 @@ export default function App() {
       window.removeEventListener('gogermany:open-privacy-notice', handleOpenPrivacy);
       window.removeEventListener('gogermany:open-legal-modal', handleOpenLegalModal);
       window.removeEventListener('pagehide', handlePageHide);
-      window.clearInterval(heartbeatTimer);
       unsubPublicStats();
     };
   }, []);
@@ -884,6 +910,8 @@ export default function App() {
       })
       .catch((err) => {
         if (!active) return;
+        // Never surface Firestore quota errors as a modal alert; local fallback handles access silently
+        if (isFirestoreQuotaError(err)) return;
         const mapped = mapFirebaseAuthError(err);
         setAuthInitialError(mapped.message);
         setAuthModalOpen(true);
@@ -918,13 +946,19 @@ export default function App() {
           ) {
             // Only explicitly suspended, rejected, or deleted accounts are signed out
             clearQuickStudentSession();
+            clearCachedUserSession();
             hydratedUidRef.current = null;
             setCurrentUser(null);
             await signOut(auth).catch(() => {});
           }
         })
         .catch(() => {
-          // Transient Firestore error already logged by handleFirestoreError; do NOT force sign-out
+          if (!active) return;
+          // Graceful local fallback (never show technical JSON error boxes or sign out the user)
+          const fallbackSession = buildLocalFallbackSession(firebaseUser, {
+            localProgressMap: progressMapRef.current,
+          });
+          applyAuthenticatedSession(fallbackSession);
         });
     });
 
@@ -933,21 +967,6 @@ export default function App() {
       unsubscribe();
     };
   }, []);
-
-  // Keep signed-in user profile live-synced so approval notification flags & unlocked centers appear immediately
-  useEffect(() => {
-    const uid = currentUser?.id;
-    if (!uid) return;
-    return subscribeOwnFirestoreUserProfile(uid, (liveProfile) => {
-      setCurrentUser((prev) => {
-        if (!prev || prev.id !== liveProfile.id) return prev;
-        return {
-          ...prev,
-          ...liveProfile,
-        };
-      });
-    });
-  }, [currentUser?.id]);
 
   // One-time subtle approval toast top-right on the very first login after approval (auto-hides after 4s)
   useEffect(() => {
@@ -994,6 +1013,7 @@ export default function App() {
 
   const handleLogout = () => {
     clearQuickStudentSession();
+    clearCachedUserSession();
     hydratedUidRef.current = null;
     setCurrentUser(null);
     setProfileModalOpen(false);
@@ -1035,6 +1055,7 @@ export default function App() {
       }
 
       clearQuickStudentSession();
+      clearCachedUserSession();
       clearStoredGrammarVocabUnlock();
       clearStoredCareerStudioUnlock();
       setStoredGrammarUnlock(null);

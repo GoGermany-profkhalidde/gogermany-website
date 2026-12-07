@@ -369,7 +369,9 @@ function extractAuthOrFirestoreErrorInfo(error: unknown): {
   }
 
   if (!code) {
-    if (/permission|insufficient/i.test(rawMessage)) {
+    if (/quota|resource-exhausted|resource_exhausted|free daily/i.test(rawMessage)) {
+      code = 'firestore/resource-exhausted';
+    } else if (/permission|insufficient/i.test(rawMessage)) {
       code = 'firestore/permission-denied';
     } else if (/offline|network/i.test(rawMessage)) {
       code = 'auth/network-request-failed';
@@ -476,6 +478,16 @@ export function mapSimpleAuthError(
           de: 'Netzwerkfehler – bitte prüfe deine Internetverbindung und versuche es erneut.',
           ar: 'خطأ في الاتصال بالإنترنت — يرجى التحقق من الشبكة والمحاولة مرة أخرى.',
           fr: 'Erreur réseau — veuillez vérifier votre connexion Internet et réessayer.',
+        },
+      };
+    case 'resource-exhausted':
+    case 'firestore/resource-exhausted':
+      return {
+        code: 'firestore/resource-exhausted',
+        error: {
+          de: 'Der Cloud-Speicher pausiert kurzfristig. Du kannst direkt im lokalen Modus alle Übungen und Prüfungen weiter nutzen.',
+          ar: 'المزامنة السحابية متوقفة مؤقتاً. يمكنك مواصلة استخدام جميع التمارين والامتحانات مباشرة في الوضع المحلي.',
+          fr: 'La synchronisation cloud est temporairement en pause. Vous pouvez continuer tous les exercices et examens en mode local.',
         },
       };
     case 'permission-denied':

@@ -26,6 +26,11 @@ import type {
 import { getOrCreateVisitorId } from './apiClient';
 import { isDozentEmail } from './firebaseAuthHelpers';
 import {
+  isFirestoreQuotaCircuitOpen,
+  isFirestoreQuotaError,
+  markFirestoreQuotaExhausted,
+} from './firestoreQuotaGuard';
+import {
   buildLiveMonitoringSnapshotFromVisits,
   buildSanitizedSiteVisitDoc,
   clampMonitoringSettings,
@@ -38,6 +43,8 @@ import {
 const SESSION_ID_KEY = 'gogermany-live-session-id-v1';
 const SESSION_COUNTED_KEY = 'gogermany-fs-session-counted-v1';
 const UNIQUE_VISITOR_COUNTED_KEY = 'gogermany-fs-unique-counted-v1';
+const VISITOR_SUMMARY_CACHE_KEY = 'gogermany_visitor_summary_cache_v1';
+const VISITOR_SUMMARY_FETCHED_SESSION_KEY = 'gogermany_visitor_summary_fetched_v1';
 export const ANALYTICS_CONSENT_STORAGE_KEY = 'gogermany-analytics-consent-v1';
 
 const SITE_VISITS_COLLECTION = 'site_visits';
@@ -236,13 +243,40 @@ function parseMonitoringSettingsDoc(data: DocumentData | undefined): MonitoringS
   );
 }
 
+function loadCachedVisitorSummary(): PublicVisitorSummary | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(VISITOR_SUMMARY_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<PublicVisitorSummary>;
+    return {
+      totalVisits: Math.max(0, Math.trunc(Number(parsed.totalVisits) || 0)),
+      uniqueVisitors: Math.max(0, Math.trunc(Number(parsed.uniqueVisitors) || 0)),
+      todayVisits: Math.max(0, Math.trunc(Number(parsed.todayVisits) || 0)),
+    };
+  } catch {
+    return null;
+  }
+}
+
+function saveCachedVisitorSummary(summary: PublicVisitorSummary): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(VISITOR_SUMMARY_CACHE_KEY, JSON.stringify(summary));
+  } catch {
+    // ignore
+  }
+}
+
 /**
  * Atomically increments `/site_settings/visitor_stats` once per browser session
- * (and `uniqueVisitors` once per browser) so public and admin visit counters
- * update in real time directly in Cloud Firestore with zero HTTP 404 errors.
+ * (and `uniqueVisitors` once per browser) when Firestore quota is available.
  */
 async function ensureSessionCountedInVisitorStats(): Promise<PublicVisitorSummary | null> {
   if (typeof window === 'undefined') return null;
+  if (isFirestoreQuotaCircuitOpen()) {
+    return loadCachedVisitorSummary();
+  }
 
   const alreadyCountedThisSession = (() => {
     try {
@@ -253,7 +287,7 @@ async function ensureSessionCountedInVisitorStats(): Promise<PublicVisitorSummar
   })();
 
   if (alreadyCountedThisSession) {
-    return fetchPublicVisitorSummaryFromFirestore().catch(() => null);
+    return loadCachedVisitorSummary();
   }
 
   if (sessionCountPromise) {
@@ -316,17 +350,21 @@ async function ensureSessionCountedInVisitorStats(): Promise<PublicVisitorSummar
     .then((summary) => {
       try {
         sessionStorage.setItem(SESSION_COUNTED_KEY, '1');
+        sessionStorage.setItem(VISITOR_SUMMARY_FETCHED_SESSION_KEY, '1');
         if (isNewUniqueVisitor) {
           localStorage.setItem(UNIQUE_VISITOR_COUNTED_KEY, '1');
         }
       } catch {
         // Ignore storage write errors
       }
+      saveCachedVisitorSummary(summary);
       return summary;
     })
     .catch((err) => {
-      console.warn('[LiveMonitoring] Visitor stats transaction skipped:', err);
-      return fetchPublicVisitorSummaryFromFirestore().catch(() => null);
+      if (isFirestoreQuotaError(err)) {
+        markFirestoreQuotaExhausted();
+      }
+      return loadCachedVisitorSummary();
     })
     .finally(() => {
       sessionCountPromise = null;
@@ -336,41 +374,77 @@ async function ensureSessionCountedInVisitorStats(): Promise<PublicVisitorSummar
 }
 
 export async function fetchPublicVisitorSummaryFromFirestore(): Promise<PublicVisitorSummary> {
-  const statsRef = doc(db, SITE_SETTINGS_COLLECTION, VISITOR_STATS_DOC_ID);
-  const snap = await getDoc(statsRef);
-  if (!snap.exists()) {
-    return { totalVisits: 0, uniqueVisitors: 0, todayVisits: 0 };
+  const cached = loadCachedVisitorSummary() ?? { totalVisits: 0, uniqueVisitors: 0, todayVisits: 0 };
+  if (isFirestoreQuotaCircuitOpen()) {
+    return cached;
   }
-  return toPublicVisitorSummary(parsePersistentVisitorStatsDoc(snap.data()));
+  try {
+    const statsRef = doc(db, SITE_SETTINGS_COLLECTION, VISITOR_STATS_DOC_ID);
+    const snap = await getDoc(statsRef);
+    try {
+      sessionStorage.setItem(VISITOR_SUMMARY_FETCHED_SESSION_KEY, '1');
+    } catch {
+      // ignore
+    }
+    if (!snap.exists()) {
+      return cached;
+    }
+    const summary = toPublicVisitorSummary(parsePersistentVisitorStatsDoc(snap.data()));
+    saveCachedVisitorSummary(summary);
+    return summary;
+  } catch (err) {
+    if (isFirestoreQuotaError(err)) {
+      markFirestoreQuotaExhausted();
+    }
+    return cached;
+  }
 }
 
 /**
- * Real-time Firestore listener on `/site_settings/visitor_stats` for the public
- * footer bar and top admin banner ("Besuche gesamt" / "Heute").
+ * Loads `/site_settings/visitor_stats` at most once per session and serves cached values
+ * immediately (no continuous Firestore onSnapshot listener to avoid quota burn).
  */
 export function subscribePublicVisitorSummary(
   onUpdate: (summary: PublicVisitorSummary) => void
 ): () => void {
-  const statsRef = doc(db, SITE_SETTINGS_COLLECTION, VISITOR_STATS_DOC_ID);
-  return onSnapshot(
-    statsRef,
-    (snap) => {
-      if (!snap.exists()) {
-        onUpdate({ totalVisits: 0, uniqueVisitors: 0, todayVisits: 0 });
-        return;
-      }
-      onUpdate(toPublicVisitorSummary(parsePersistentVisitorStatsDoc(snap.data())));
-    },
-    (err) => {
-      console.warn('[LiveMonitoring] Public visitor stats snapshot error:', err);
+  let active = true;
+  const cached = loadCachedVisitorSummary();
+  if (cached) {
+    onUpdate(cached);
+  }
+
+  const alreadyFetched = (() => {
+    if (typeof window === 'undefined') return false;
+    try {
+      return window.sessionStorage.getItem(VISITOR_SUMMARY_FETCHED_SESSION_KEY) === '1';
+    } catch {
+      return false;
     }
-  );
+  })();
+
+  if (isFirestoreQuotaCircuitOpen() || alreadyFetched) {
+    return () => {
+      active = false;
+    };
+  }
+
+  void fetchPublicVisitorSummaryFromFirestore().then((summary) => {
+    if (active) {
+      onUpdate(summary);
+    }
+  });
+
+  return () => {
+    active = false;
+  };
 }
 
 export async function trackLiveMonitoringEvent(
   payload: Omit<TrackMonitoringPayload, 'visitorId' | 'sessionId' | 'timezone' | 'language'>
 ): Promise<PublicVisitorSummary | null> {
-  if (isAnalyticsOptedOut()) return null;
+  if (isAnalyticsOptedOut() || isFirestoreQuotaCircuitOpen()) {
+    return loadCachedVisitorSummary();
+  }
 
   const visitorId = getOrCreateVisitorId();
   const sessionId = getOrCreateLiveSessionId();
@@ -408,8 +482,10 @@ export async function trackLiveMonitoringEvent(
         createdAt: serverTimestamp(),
       });
     } catch (err) {
-      // Non-fatal for visitor navigation; log cleanly for diagnostics
-      console.warn('[LiveMonitoring] Failed to write site_visits event:', err);
+      if (isFirestoreQuotaError(err)) {
+        markFirestoreQuotaExhausted();
+        return loadCachedVisitorSummary();
+      }
     }
   }
 
@@ -419,7 +495,7 @@ export async function trackLiveMonitoringEvent(
 export async function sendLiveHeartbeat(
   current: Pick<TrackMonitoringPayload, 'page' | 'area' | 'activity' | 'level' | 'provider'>
 ): Promise<void> {
-  if (isAnalyticsOptedOut()) return;
+  if (isAnalyticsOptedOut() || isFirestoreQuotaCircuitOpen()) return;
 
   const nowMs = Date.now();
   if (nowMs - lastHeartbeatAtMs < 45_000) {
@@ -453,13 +529,15 @@ export async function sendLiveHeartbeat(
       ...docData,
       createdAt: serverTimestamp(),
     });
-  } catch {
-    // Heartbeat failures are non-fatal
+  } catch (err) {
+    if (isFirestoreQuotaError(err)) {
+      markFirestoreQuotaExhausted();
+    }
   }
 }
 
 export function sendLiveLeaveBeacon(page: string): void {
-  if (isAnalyticsOptedOut() || typeof window === 'undefined') return;
+  if (isAnalyticsOptedOut() || isFirestoreQuotaCircuitOpen() || typeof window === 'undefined') return;
   const visitorId = getOrCreateVisitorId();
   const sessionId = getOrCreateLiveSessionId();
   const { timezone, language, userAgent } = getClientLocaleMeta();
@@ -477,12 +555,15 @@ export function sendLiveLeaveBeacon(page: string): void {
     authUser,
   });
 
-  // Fire-and-forget Firestore write on pagehide (never triggers static-host HTTP 404)
   const eventRef = doc(db, SITE_VISITS_COLLECTION, docData.id);
   void setDoc(eventRef, {
     ...docData,
     createdAt: serverTimestamp(),
-  }).catch(() => {});
+  }).catch((err) => {
+    if (isFirestoreQuotaError(err)) {
+      markFirestoreQuotaExhausted();
+    }
+  });
 }
 
 /* ============================================================================

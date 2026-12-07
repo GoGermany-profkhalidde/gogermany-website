@@ -148,21 +148,8 @@ function mergeVideoLessonLists(
 }
 
 export async function listPublishedVideoStudioLessons(): Promise<VideoStudioLesson[]> {
-  const localPublished = loadLocalCustomVideoLessons().filter((l) => l.published);
-  try {
-    const q = query(
-      collection(db, VIDEO_STUDIO_COLLECTION),
-      where('published', '==', true)
-    );
-    const snap = await getDocs(q);
-    const remote = snap.docs
-      .map((d) => parseDocToLesson(d.data() as FirestoreVideoStudioDoc))
-      .filter((item): item is VideoStudioLesson => item !== null);
-    return mergeVideoLessonLists(remote, localPublished);
-  } catch {
-    // Gracefully fall back to locally saved custom lessons + starter videos when offline
-    return localPublished;
-  }
+  // 100% local loading: opening video exercises triggers zero Firestore reads
+  return loadLocalCustomVideoLessons().filter((l) => l.published);
 }
 
 export async function listAllVideoStudioLessonsAdmin(): Promise<VideoStudioLesson[]> {

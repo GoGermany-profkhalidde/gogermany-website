@@ -1,5 +1,10 @@
-import { doc, getDoc, onSnapshot, serverTimestamp, setDoc } from 'firebase/firestore';
+import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../firebase';
+import {
+  isFirestoreQuotaCircuitOpen,
+  isFirestoreQuotaError,
+  markFirestoreQuotaExhausted,
+} from './firestoreQuotaGuard';
 import {
   DEFAULT_CAREER_STUDIO_ACCESS_SETTINGS,
   hashCareerStudioUnlockCode,
@@ -10,35 +15,96 @@ import {
 
 const PUBLIC_ACCESS_DOC_PATH = 'site_settings/career_studio_access';
 const ADMIN_SECRET_DOC_PATH = 'site_settings/career_studio_admin';
+const CS_ACCESS_CACHE_KEY = 'gogermany_cs_access_cache_v1';
+const CS_ACCESS_FETCHED_SESSION_KEY = 'gogermany_cs_access_fetched_v1';
 
 export interface CareerStudioAdminSecret {
   unlockCodePlain: string;
   updatedAt?: string;
 }
 
+function loadCachedCareerStudioSettings(): CareerStudioAccessSettings | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(CS_ACCESS_CACHE_KEY);
+    if (!raw) return null;
+    return sanitizeCareerStudioAccessSettings(JSON.parse(raw) as Record<string, unknown>);
+  } catch {
+    return null;
+  }
+}
+
+function saveCachedCareerStudioSettings(settings: CareerStudioAccessSettings): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(CS_ACCESS_CACHE_KEY, JSON.stringify(settings));
+  } catch {
+    // ignore
+  }
+}
+
 /**
- * Live listener on the public access settings document `/site_settings/career_studio_access`.
- * Fails closed (`publicEnabled: false`) if the document does not exist or cannot be read.
+ * Loads `/site_settings/career_studio_access` at most once per browser session and caches
+ * it in localStorage (no continuous onSnapshot listener to protect Firestore quota).
  */
 export function subscribeCareerStudioAccessSettings(
   onUpdate: (settings: CareerStudioAccessSettings) => void
 ): () => void {
+  let active = true;
+  const cached = loadCachedCareerStudioSettings();
+  if (cached) {
+    onUpdate(cached);
+  }
+
+  const alreadyFetchedThisSession = (() => {
+    if (typeof window === 'undefined') return false;
+    try {
+      return window.sessionStorage.getItem(CS_ACCESS_FETCHED_SESSION_KEY) === '1';
+    } catch {
+      return false;
+    }
+  })();
+
+  if (isFirestoreQuotaCircuitOpen() || alreadyFetchedThisSession) {
+    if (!cached) {
+      onUpdate({ ...DEFAULT_CAREER_STUDIO_ACCESS_SETTINGS });
+    }
+    return () => {
+      active = false;
+    };
+  }
+
   const ref = doc(db, 'site_settings', 'career_studio_access');
-  return onSnapshot(
-    ref,
-    (snap) => {
+  void getDoc(ref)
+    .then((snap) => {
+      if (!active) return;
+      try {
+        window.sessionStorage.setItem(CS_ACCESS_FETCHED_SESSION_KEY, '1');
+      } catch {
+        // ignore
+      }
       if (!snap.exists()) {
-        onUpdate({ ...DEFAULT_CAREER_STUDIO_ACCESS_SETTINGS });
+        const fallback = { ...DEFAULT_CAREER_STUDIO_ACCESS_SETTINGS };
+        saveCachedCareerStudioSettings(fallback);
+        onUpdate(fallback);
         return;
       }
       const raw = snap.data() as Record<string, unknown>;
-      onUpdate(sanitizeCareerStudioAccessSettings(raw));
-    },
-    () => {
-      // Fail closed on read error
-      onUpdate({ ...DEFAULT_CAREER_STUDIO_ACCESS_SETTINGS });
-    }
-  );
+      const next = sanitizeCareerStudioAccessSettings(raw);
+      saveCachedCareerStudioSettings(next);
+      onUpdate(next);
+    })
+    .catch((err) => {
+      if (isFirestoreQuotaError(err)) {
+        markFirestoreQuotaExhausted();
+      }
+      if (!active) return;
+      onUpdate(cached ?? { ...DEFAULT_CAREER_STUDIO_ACCESS_SETTINGS });
+    });
+
+  return () => {
+    active = false;
+  };
 }
 
 /**

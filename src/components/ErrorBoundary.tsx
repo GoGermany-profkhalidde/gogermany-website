@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
+import { isFirestoreQuotaError } from '../utils/firestoreQuotaGuard';
 
 interface ErrorBoundaryProps {
   children: ReactNode;
@@ -6,6 +7,7 @@ interface ErrorBoundaryProps {
 
 interface ErrorBoundaryState {
   hasError: boolean;
+  isQuotaFallback: boolean;
   message: string;
 }
 
@@ -15,10 +17,20 @@ export class ErrorBoundary extends Component<
 > {
   state: ErrorBoundaryState = {
     hasError: false,
+    isQuotaFallback: false,
     message: '',
   };
 
   static getDerivedStateFromError(error: Error): ErrorBoundaryState {
+    if (isFirestoreQuotaError(error)) {
+      return {
+        hasError: true,
+        isQuotaFallback: true,
+        message:
+          'Cloud-Synchronisierung pausiert vorübergehend. Du kannst Grammatik-Trainer und Prüfungszentrum sofort im lokalen Modus weiter nutzen.',
+      };
+    }
+
     let friendlyMessage =
       'Ein unerwarteter Fehler ist aufgetreten. Bitte lade die Seite neu.';
     try {
@@ -35,17 +47,21 @@ export class ErrorBoundary extends Component<
         }
       }
     } catch {
-      if (error.message) {
+      if (error.message && !error.message.trim().startsWith('{')) {
         friendlyMessage = error.message;
       }
     }
     return {
       hasError: true,
+      isQuotaFallback: false,
       message: friendlyMessage,
     };
   }
 
   componentDidCatch(error: Error, info: ErrorInfo): void {
+    if (isFirestoreQuotaError(error)) {
+      return;
+    }
     console.error('GoGermany ErrorBoundary caught:', error, info);
   }
 
@@ -55,17 +71,27 @@ export class ErrorBoundary extends Component<
         <div className="flex min-h-screen items-center justify-center bg-[#0E1B33] p-6 text-white">
           <div className="w-full max-w-md rounded-2xl border border-white/15 bg-[#162647] p-6 text-center shadow-xl">
             <h1 className="font-display text-xl font-bold text-white">
-              Etwas ist schiefgelaufen
+              {this.state.isQuotaFallback
+                ? 'Lokaler Modus aktiviert'
+                : 'Etwas ist schiefgelaufen'}
             </h1>
             <p className="mt-3 text-sm leading-relaxed text-slate-300">
               {this.state.message}
             </p>
             <button
               type="button"
-              onClick={() => window.location.reload()}
-              className="mt-5 inline-flex items-center justify-center rounded-lg bg-[#C81E1E] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#A81818]"
+              onClick={() => {
+                if (this.state.isQuotaFallback) {
+                  this.setState({ hasError: false, isQuotaFallback: false, message: '' });
+                } else {
+                  window.location.reload();
+                }
+              }}
+              className="mt-5 inline-flex items-center justify-center rounded-lg bg-[#C81E1E] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#A81818] cursor-pointer"
             >
-              Seite neu laden
+              {this.state.isQuotaFallback
+                ? 'Im lokalen Modus fortfahren'
+                : 'Seite neu laden'}
             </button>
           </div>
         </div>

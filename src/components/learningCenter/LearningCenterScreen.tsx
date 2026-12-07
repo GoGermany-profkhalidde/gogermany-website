@@ -60,7 +60,6 @@ import {
 } from '../../utils/learningCenterQuiz';
 import { listPublishedLearningCenterCmsTopics } from '../../utils/learningCenterFirestore';
 import { searchLearningCenterGlobally } from '../../utils/learningCenterSearch';
-import { emitLiveActivity } from '../../utils/liveMonitoringClient';
 import { FREE_PREVIEW_BADGE } from '../../utils/quickNameAuthLogic';
 import { FooterVisitorBar } from '../FooterVisitorBar';
 import { UserProfileBar } from '../UserProfileBar';
@@ -282,28 +281,6 @@ export function LearningCenterScreen({
       active = false;
     };
   }, []);
-
-  useEffect(() => {
-    const catMeta = LEARNING_CENTER_CATEGORIES.find((c) => c.id === activePanel);
-    const topicLabel =
-      activePanel === 'progress'
-        ? 'Lernfortschritt'
-        : activePanel === 'academy-tools'
-          ? 'Akademie-Werkzeuge'
-          : activePanel === 'video-studio'
-            ? 'Interaktive Video-Lektionen'
-            : activePanel === 'dictation'
-              ? 'Interaktives Diktat-Training'
-              : catMeta?.labelDe ?? String(activePanel);
-    emitLiveActivity({
-      kind: 'activity',
-      page: `Deutsch-Lernzentrum · ${level} · ${topicLabel}`,
-      area: 'Deutsch-Lernzentrum',
-      activity: `Lernt gerade Deutsch ${level} (${topicLabel})`,
-      level,
-      courseTopic: `${topicLabel} (${level})`,
-    });
-  }, [level, activePanel]);
 
   const analytics = computeLearningCenterAnalytics(progress);
   const activeLevelSummary =
