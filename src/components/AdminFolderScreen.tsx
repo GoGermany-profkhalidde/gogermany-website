@@ -89,6 +89,7 @@ import { AdminExamCenterPanel } from './admin/AdminExamCenterPanel';
 import { AdminLearningCenterPanel } from './admin/AdminLearningCenterPanel';
 import { AdminVideoStudioPanel } from './admin/AdminVideoStudioPanel';
 import { AdminDictationPanel } from './admin/AdminDictationPanel';
+import { AdminExerciseStudioPanel } from './admin/AdminExerciseStudioPanel';
 import { AdminVipPanel } from './admin/AdminVipPanel';
 import { AdminGrammarVocabAccessCard } from './admin/AdminGrammarVocabAccessCard';
 import { AdminCareerStudioAccessCard } from './admin/AdminCareerStudioAccessCard';
@@ -96,6 +97,7 @@ import { LiveMonitoringDashboard } from './admin/LiveMonitoringDashboard';
 
 export type AdminFolderTab =
   | 'students'
+  | 'exercise-studio'
   | 'vip'
   | 'learning-center-cms'
   | 'video-studio'
@@ -836,6 +838,18 @@ export function AdminFolderScreen({
             )}
             <button
               type="button"
+              data-testid="admin-header-exercise-studio-btn"
+              onClick={() => setActiveTab('exercise-studio')}
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-2 text-xs font-extrabold transition-colors whitespace-nowrap sm:px-3 cursor-pointer ${
+                activeTab === 'exercise-studio'
+                  ? 'border-[#FBBF24] bg-[#FBBF24] text-[#0B1426]'
+                  : 'border-amber-400/60 bg-[#C81E1E] text-white hover:bg-[#AE1919] shadow-sm'
+              }`}
+            >
+              <span>🖨️ Übungs-Studio</span>
+            </button>
+            <button
+              type="button"
               data-testid="admin-header-video-studio-btn"
               onClick={() => setActiveTab('video-studio')}
               className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-2 text-xs font-extrabold transition-colors whitespace-nowrap sm:px-3 cursor-pointer ${
@@ -948,6 +962,20 @@ export function AdminFolderScreen({
               >
                 <Users className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Teilnehmer ({students.length})</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                data-testid="admin-tab-exercise-studio"
+                aria-selected={activeTab === 'exercise-studio'}
+                onClick={() => setActiveTab('exercise-studio')}
+                className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-extrabold transition-colors whitespace-nowrap ${
+                  activeTab === 'exercise-studio'
+                    ? 'bg-[#C81E1E] text-white shadow-sm'
+                    : 'text-[#C81E1E] hover:bg-rose-50 hover:text-[#991B1B]'
+                }`}
+              >
+                <span>🖨️ Übungs-Studio (Arbeitsblatt / PDF)</span>
               </button>
               <button
                 type="button"
@@ -1392,7 +1420,11 @@ export function AdminFolderScreen({
           </div>
         )}
 
-        {activeTab === 'vip' ? (
+        {activeTab === 'exercise-studio' ? (
+          <div className="mt-6">
+            <AdminExerciseStudioPanel />
+          </div>
+        ) : activeTab === 'vip' ? (
           <div className="mt-6">
             <AdminVipPanel
               students={students}

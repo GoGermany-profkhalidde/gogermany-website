@@ -159,7 +159,19 @@ body.gg-admin-unprotected [role="tab"] {
     margin: 14mm 15mm;
   }
 
-  body:not(.gg-admin-unprotected):not(.gg-printing-worksheet) {
+  body:not(.gg-admin-unprotected):not(.gg-printing-worksheet):not(.gg-printing-personal-worksheet) {
+    display: none !important;
+  }
+
+  body.gg-printing-personal-worksheet {
+    display: block !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  body.gg-printing-personal-worksheet > *:not(#gg-personal-worksheet-print-root) {
     display: none !important;
   }
 

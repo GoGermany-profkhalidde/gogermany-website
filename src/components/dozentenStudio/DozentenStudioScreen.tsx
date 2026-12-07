@@ -67,6 +67,12 @@ import { DozentenPresentationModal } from './DozentenPresentationModal';
 import { DozentenTopicPicker } from './DozentenTopicPicker';
 import { DozentenVerbListsPanel } from './DozentenVerbListsPanel';
 import { DozentenWelcomePopupEditor } from './DozentenWelcomePopupEditor';
+import { WorksheetPrintPreviewModal } from '../admin/WorksheetPrintPreviewModal';
+import type { StudioWorksheetExercise } from '../../types/worksheetPrint';
+import {
+  A1_INTENSIVE_WORKSHEET_TEMPLATE,
+  convertDozentenLessonToWorksheet,
+} from '../../utils/worksheetPrintEngine';
 
 interface DozentenStudioScreenProps {
   currentUser: UserProfile | null;
@@ -116,6 +122,8 @@ export function DozentenStudioScreen({
   const [saveStatusMessage, setSaveStatusMessage] = useState<string | null>(null);
   const [backupStatusMessage, setBackupStatusMessage] = useState<string | null>(null);
   const [showPresentation, setShowPresentation] = useState(false);
+  const [personalPrintExercise, setPersonalPrintExercise] =
+    useState<StudioWorksheetExercise | null>(null);
   const savedTabImportRef = useRef<HTMLInputElement | null>(null);
 
   // Prüfungs-Generator (telc · Goethe · ÖSD) state
@@ -480,6 +488,20 @@ export function DozentenStudioScreen({
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              data-testid="dozenten-personal-a4-template-btn"
+              onClick={() =>
+                setPersonalPrintExercise(
+                  activeLesson
+                    ? convertDozentenLessonToWorksheet(activeLesson)
+                    : A1_INTENSIVE_WORKSHEET_TEMPLATE
+                )
+              }
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#C81E1E] hover:bg-[#AE1919] px-3 py-1.5 text-xs font-extrabold text-white transition-colors whitespace-nowrap cursor-pointer shadow-xs"
+            >
+              <span>🖨️ Arbeitsblatt drucken / PDF (25 Übungen)</span>
+            </button>
             <button
               type="button"
               onClick={onBackAdmin}
@@ -1018,6 +1040,13 @@ export function DozentenStudioScreen({
                       </button>
                       <button
                         type="button"
+                        onClick={() => setPersonalPrintExercise(convertDozentenLessonToWorksheet(item))}
+                        className="inline-flex items-center gap-1 rounded-lg bg-[#C81E1E] px-2.5 py-1.5 text-xs font-extrabold text-white hover:bg-[#AE1919] cursor-pointer"
+                      >
+                        <span>🖨️ Arbeitsblatt / PDF</span>
+                      </button>
+                      <button
+                        type="button"
                         onClick={() => printDozentenLessonA4(item, 'complete')}
                         className="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
                       >
@@ -1136,6 +1165,13 @@ export function DozentenStudioScreen({
         <DozentenPresentationModal
           lesson={activeLesson}
           onClose={() => setShowPresentation(false)}
+        />
+      )}
+
+      {personalPrintExercise && (
+        <WorksheetPrintPreviewModal
+          exercise={personalPrintExercise}
+          onClose={() => setPersonalPrintExercise(null)}
         />
       )}
     </div>

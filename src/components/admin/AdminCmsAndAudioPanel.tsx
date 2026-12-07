@@ -5,10 +5,14 @@ import {
   ClipboardList,
   Headphones,
   Plus,
+  Printer,
   Save,
   Trash2,
   Upload,
 } from 'lucide-react';
+import type { StudioWorksheetExercise } from '../../types/worksheetPrint';
+import { convertCustomLessonToWorksheet } from '../../utils/worksheetPrintEngine';
+import { WorksheetPrintPreviewModal } from './WorksheetPrintPreviewModal';
 import {
   deleteAdminAudio,
   deleteAdminLesson,
@@ -69,6 +73,7 @@ export const AdminLessonsTab: React.FC<{ token: string }> = ({ token }) => {
   const [qCorrect, setQCorrect] = useState<'a' | 'b' | 'c'>('a');
   const [qExplanation, setQExplanation] = useState('');
   const [questions, setQuestions] = useState<CustomLessonRecord['questions']>([]);
+  const [printExercise, setPrintExercise] = useState<StudioWorksheetExercise | null>(null);
 
   const loadAll = async () => {
     setLoading(true);
@@ -251,6 +256,15 @@ export const AdminLessonsTab: React.FC<{ token: string }> = ({ token }) => {
                     <div className="text-xs text-slate-500 mt-0.5">
                       {l.questions.length} Fragen · {l.durationMinutes} min
                     </div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPrintExercise(convertCustomLessonToWorksheet(l))}
+                    title="Als persönliches Arbeitsblatt drucken / PDF"
+                    className="inline-flex items-center gap-1 rounded-lg bg-[#C81E1E] px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-[#AE1919] shrink-0 cursor-pointer"
+                  >
+                    <Printer className="w-3.5 h-3.5" />
+                    <span>PDF</span>
                   </button>
                   <button
                     type="button"
@@ -508,16 +522,53 @@ export const AdminLessonsTab: React.FC<{ token: string }> = ({ token }) => {
           </div>
         </div>
 
-        <button
-          type="button"
-          disabled={saving}
-          onClick={handleSave}
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#C81E1E] text-white text-sm font-semibold hover:bg-[#A81818] disabled:opacity-60 whitespace-nowrap"
-        >
-          <Save className="w-4 h-4" />
-          {saving ? 'Speichert...' : editId ? 'Lektion aktualisieren' : 'Lektion speichern'}
-        </button>
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            disabled={saving}
+            onClick={handleSave}
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#C81E1E] text-white text-sm font-semibold hover:bg-[#A81818] disabled:opacity-60 whitespace-nowrap"
+          >
+            <Save className="w-4 h-4" />
+            {saving ? 'Speichert...' : editId ? 'Lektion aktualisieren' : 'Lektion speichern'}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              const nowIso = new Date().toISOString();
+              setPrintExercise(
+                convertCustomLessonToWorksheet({
+                  id: editId || `draft-${Date.now()}`,
+                  level,
+                  providers,
+                  module,
+                  title: title.trim() || 'GoGermany Arbeitsblatt',
+                  subtitle: subtitle.trim(),
+                  bodyText: bodyText.trim(),
+                  arabicSupport: arabicSupport.trim() || undefined,
+                  audioId: audioId || undefined,
+                  durationMinutes,
+                  published,
+                  questions,
+                  createdAt: nowIso,
+                  updatedAt: nowIso,
+                })
+              );
+            }}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#0f172a] text-white text-xs sm:text-sm font-bold hover:bg-[#1e293b] whitespace-nowrap cursor-pointer"
+          >
+            <span>🖨️ Arbeitsblatt drucken / PDF (25 Übungen)</span>
+          </button>
+        </div>
       </section>
+
+      {printExercise && (
+        <WorksheetPrintPreviewModal
+          exercise={printExercise}
+          onClose={() => setPrintExercise(null)}
+        />
+      )}
     </div>
   );
 };
