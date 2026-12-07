@@ -26,6 +26,7 @@ import {
   saveStudioWorksheet,
   WORKSHEET_TASKS_PER_PAGE,
 } from '../../utils/worksheetPrintEngine';
+import { WorksheetInstantGeneratorBox } from './WorksheetInstantGeneratorBox';
 import { WorksheetPrintPreviewModal } from './WorksheetPrintPreviewModal';
 
 const LEVELS: WorksheetLevel[] = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
@@ -172,6 +173,15 @@ export function AdminExerciseStudioPanel() {
     setFeedback('Übung wurde aus dem Übungs-Studio entfernt.');
   };
 
+  const handleGeneratedWorksheet = (exercise: StudioWorksheetExercise) => {
+    const updated = saveStudioWorksheet(exercise);
+    setWorksheets(updated);
+    setError(null);
+    setFeedback(
+      `Neues Arbeitsblatt „${exercise.title}“ erstellt und automatisch im Übungs-Studio gespeichert.`
+    );
+  };
+
   const handleUpdateRow = (
     idx: number,
     field: 'prompt' | 'solution',
@@ -207,7 +217,14 @@ export function AdminExerciseStudioPanel() {
 
   return (
     <div data-testid="admin-exercise-studio-panel" className="space-y-6">
-      {/* Studio Top Banner */}
+      {/* Directly Visible Top Generator Box (All Topics & Levels A1–C2) */}
+      <WorksheetInstantGeneratorBox
+        onWorksheetGenerated={handleGeneratedWorksheet}
+        onPrintWorksheet={(ws) => setPrintExercise(ws)}
+        onEditWorksheet={(ws) => loadTemplateIntoEditor(ws, false)}
+      />
+
+      {/* Studio Library & Manual Quick-Entry Bar */}
       <section className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xs">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="space-y-1">
