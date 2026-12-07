@@ -1,6 +1,7 @@
 import {
   ArrowRight,
   Award,
+  Bell,
   Briefcase,
   Compass,
   Crown,
@@ -118,11 +119,14 @@ export interface StudentDashboardShellProps {
   exercises: Exercise[];
   progressMap: Record<string, ExerciseProgress>;
   vocabMasteryCount?: number;
+  unreadNotifications?: number;
   visitorSummary: PublicVisitorSummary;
   currentUser: UserProfile | null;
   lang: UiLanguage;
   selectedHubLevel: EntryHubLevel | null;
   onSelectHubLevel: (level: EntryHubLevel | null) => void;
+  onChangeLang?: (lang: UiLanguage) => void;
+  onToggleNotifications?: () => void;
   onOpenVisitorDetails: () => void;
   onOpenLevelProviders: (level: ExamLevel) => void;
   onOpenC2Level?: () => void;
@@ -169,10 +173,13 @@ function toEntryHubLevel(level: LiveCefrLevel): EntryHubLevel {
 
 export function StudentDashboardShell({
   exercises,
+  unreadNotifications = 0,
   visitorSummary,
   currentUser,
   lang,
   onSelectHubLevel,
+  onChangeLang,
+  onToggleNotifications,
   onOpenVisitorDetails,
   onOpenC2Level,
   onOpenExamCenter,
@@ -1068,6 +1075,10 @@ export function StudentDashboardShell({
         <TwoPathHomeView
           currentUser={currentUser}
           visitorSummary={visitorSummary}
+          lang={lang}
+          unreadNotifications={unreadNotifications}
+          onChangeLang={onChangeLang}
+          onToggleNotifications={onToggleNotifications}
           onChooseLearnPath={() => {
             setNavState({ step: 'learn-level' });
             scrollTop();
@@ -1101,8 +1112,8 @@ export function StudentDashboardShell({
       className="min-h-screen flex flex-col justify-between bg-[#F4F6FA] text-[#162647]"
     >
       <div>
-        {/* SLIM, CONSISTENT TOP HEADER ON ALL SUB-STEPS */}
-        <header className="sticky top-0 z-30 border-b border-slate-200/90 bg-white/95 backdrop-blur-md">
+        {/* DUNKLE GOGERMANY MARKEN-NAVIGATIONSLEISTE AUF ALLEN UNTERSEITEN */}
+        <header className="sticky top-0 z-30 border-b border-white/10 bg-[#0B1120]/95 backdrop-blur-md">
           <div className="mx-auto max-w-[1160px] px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
               <button
@@ -1110,32 +1121,59 @@ export function StudentDashboardShell({
                 data-testid="shell-logo-home-btn"
                 onClick={goHome}
                 aria-label="GoGermany – Zur Startseite"
-                className="rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#162647] cursor-pointer shrink-0"
+                className="rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24] cursor-pointer shrink-0"
               >
-                <BrandLogo variant="light" size="md" showSubtitle={false} />
+                <BrandLogo variant="dark" size="md" showSubtitle={false} />
               </button>
 
               <button
                 type="button"
                 data-testid="shell-home-link"
                 onClick={goHome}
-                className="hidden sm:inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-[#F8FAFC] hover:bg-slate-100 px-3 text-xs font-extrabold text-[#162647] transition-colors cursor-pointer"
+                className="hidden sm:inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/12 bg-white/[0.06] hover:bg-white/12 px-3 text-xs font-extrabold text-slate-100 transition-colors cursor-pointer whitespace-nowrap"
               >
-                <Home className="h-3.5 w-3.5 text-[#C81E1E]" aria-hidden="true" />
+                <Home className="h-3.5 w-3.5 text-[#FBBF24]" aria-hidden="true" />
                 <span>Startseite</span>
               </button>
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
+              {onChangeLang && (
+                <button
+                  type="button"
+                  data-testid="shell-lang-toggle-btn"
+                  onClick={() => onChangeLang(lang === 'de' ? 'ar' : 'de')}
+                  aria-label={lang === 'de' ? 'Auf Arabisch wechseln' : 'Auf Deutsch wechseln'}
+                  className="inline-flex h-9 items-center justify-center rounded-xl border border-white/15 bg-white/[0.06] hover:bg-white/12 px-3 text-xs font-extrabold tracking-wider text-slate-100 transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  {lang === 'de' ? 'AR' : 'DE'}
+                </button>
+              )}
+
+              {isAdmin && onToggleNotifications && unreadNotifications > 0 && (
+                <button
+                  type="button"
+                  data-testid="shell-notif-btn"
+                  onClick={onToggleNotifications}
+                  aria-label={`${unreadNotifications} Benachrichtigungen`}
+                  className="relative inline-flex h-9 items-center gap-1 rounded-xl border border-white/15 bg-white/[0.06] hover:bg-white/12 px-2.5 text-xs font-extrabold text-slate-100 transition-colors cursor-pointer"
+                >
+                  <Bell className="h-4 w-4 text-[#FBBF24]" aria-hidden="true" />
+                  <span className="tabular-nums text-[11px] font-black text-[#FBBF24]">
+                    {unreadNotifications}
+                  </span>
+                </button>
+              )}
+
               {isAdmin && onOpenDozentenStudio && (
                 <button
                   type="button"
                   data-testid="shell-dozenten-studio-btn"
                   onClick={onOpenDozentenStudio}
-                  className="hidden md:inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#FEF3C7] border border-[#F59E0B]/40 px-3 text-xs font-extrabold text-[#162647] hover:bg-[#FDE68A] transition-colors cursor-pointer"
+                  className="hidden md:inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#FBBF24]/40 bg-[#FBBF24]/15 px-3 text-xs font-extrabold text-[#FDE68A] hover:bg-[#FBBF24]/25 transition-colors cursor-pointer whitespace-nowrap"
                 >
-                  <Settings2 className="h-3.5 w-3.5 text-[#B45309]" aria-hidden="true" />
-                  <span>Dozent-Studio</span>
+                  <Settings2 className="h-3.5 w-3.5 text-[#FBBF24]" aria-hidden="true" />
+                  <span>Studio</span>
                 </button>
               )}
 
@@ -1144,10 +1182,10 @@ export function StudentDashboardShell({
                   type="button"
                   data-testid="shell-admin-folder-btn"
                   onClick={onOpenAdminFolder}
-                  className="hidden md:inline-flex h-9 items-center gap-1.5 rounded-xl bg-slate-100 border border-slate-200 px-3 text-xs font-bold text-[#162647] hover:bg-slate-200/80 transition-colors cursor-pointer"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#DC2626] hover:bg-[#B91C1C] px-3 text-xs font-extrabold text-white shadow-xs transition-colors cursor-pointer whitespace-nowrap"
                 >
-                  <FolderLock className="h-3.5 w-3.5 text-[#C81E1E]" aria-hidden="true" />
-                  <span>Admin-Ordner</span>
+                  <FolderLock className="h-3.5 w-3.5 text-white" aria-hidden="true" />
+                  <span>Dozent</span>
                 </button>
               )}
 
@@ -1157,9 +1195,10 @@ export function StudentDashboardShell({
                     type="button"
                     data-testid="shell-profile-btn"
                     onClick={onOpenProfile}
-                    className="inline-flex h-9 sm:h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-[#F4F6FA] hover:bg-slate-200/70 px-3 sm:px-3.5 text-xs sm:text-sm font-bold text-[#162647] transition-colors cursor-pointer"
+                    title={currentUser.fullName}
+                    className="inline-flex h-9 sm:h-10 items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.08] hover:bg-white/15 px-3 text-xs sm:text-sm font-bold text-white transition-colors cursor-pointer"
                   >
-                    <User className="h-4 w-4 text-[#C81E1E]" aria-hidden="true" />
+                    <User className="h-4 w-4 text-[#FBBF24]" aria-hidden="true" />
                     <span className="max-w-[110px] truncate">
                       {firstName ?? 'Mein Konto'}
                     </span>
@@ -1170,7 +1209,7 @@ export function StudentDashboardShell({
                     onClick={onLogout}
                     aria-label="Abmelden"
                     title="Abmelden"
-                    className="inline-flex h-9 sm:h-10 w-9 sm:w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 hover:bg-rose-50 hover:text-[#C81E1E] hover:border-rose-200 transition-colors cursor-pointer"
+                    className="inline-flex h-9 sm:h-10 w-9 sm:w-10 items-center justify-center rounded-full border border-white/15 bg-white/[0.06] text-slate-300 hover:bg-rose-500/20 hover:text-rose-200 hover:border-rose-400/40 transition-colors cursor-pointer"
                   >
                     <LogOut className="h-4 w-4" aria-hidden="true" />
                   </button>
@@ -1180,11 +1219,11 @@ export function StudentDashboardShell({
                   type="button"
                   data-testid="shell-login-btn"
                   onClick={() => onOpenLogin()}
-                  className="inline-flex h-9 sm:h-10 items-center gap-1.5 rounded-xl bg-[#162647] hover:bg-[#1F3560] px-3.5 sm:px-4 text-xs sm:text-sm font-bold text-white shadow-xs transition-colors cursor-pointer whitespace-nowrap"
+                  className="inline-flex h-9 sm:h-10 items-center gap-1.5 rounded-xl bg-[#FBBF24] hover:bg-[#F59E0B] px-3.5 sm:px-4 text-xs sm:text-sm font-extrabold text-[#0B1120] shadow-xs transition-colors cursor-pointer whitespace-nowrap"
                 >
-                  <LogIn className="h-4 w-4 text-[#FBBF24]" aria-hidden="true" />
+                  <LogIn className="h-4 w-4" aria-hidden="true" />
                   <span className="sm:hidden">Anmelden</span>
-                  <span className="hidden sm:inline">Anmelden / Mein Konto</span>
+                  <span className="hidden sm:inline">Anmelden / Registrieren</span>
                 </button>
               )}
             </div>

@@ -220,6 +220,25 @@
       },
       "required": ["name", "phone", "email", "whatsapp", "telegram", "instagram", "updatedAt"]
     },
+    "WelcomeVideoSettings": {
+      "title": "WelcomeVideoSettings",
+      "description": "Optional public welcome video link (YouTube or MP4) shown on the GoGermany start page, editable exclusively by Prof. Khalid (Admin).",
+      "type": "object",
+      "properties": {
+        "videoUrl": {
+          "type": "string",
+          "maxLength": 600,
+          "pattern": "^(|https://.+)",
+          "description": "HTTPS video URL (YouTube, Vimeo, or MP4) or empty string when disabled."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest admin welcome video update."
+        }
+      },
+      "required": ["videoUrl", "updatedAt"]
+    },
     "GrammarVocabAccessSettings": {
       "title": "GrammarVocabAccessSettings",
       "description": "Public access configuration for Grammatik & Wortschatz (A1–C2): global switch and SHA-256 unlock code hash (never plaintext), writable exclusively by Prof. Khalid.",
@@ -761,7 +780,7 @@
     },
     "/site_settings/{docId}": {
       "schema": { "$ref": "#/entities/ContactSettings" },
-      "description": "GoGermany site settings documents: 'contact' (public official contact info, admin write), 'visitor_stats' (public aggregated visit counters with strict +1 transaction guard), 'live_monitoring' (admin-only threshold settings), 'grammar_vocab_access' & 'career_studio_access' (public global switch + SHA-256 unlock code hash, admin write), and 'grammar_vocab_admin' & 'career_studio_admin' (admin-only plaintext unlock codes)."
+      "description": "GoGermany site settings documents: 'contact' (public official contact info, admin write), 'welcome_video' (public optional YouTube/MP4 welcome video link, admin write), 'visitor_stats' (public aggregated visit counters with strict +1 transaction guard), 'live_monitoring' (admin-only threshold settings), 'grammar_vocab_access' & 'career_studio_access' (public global switch + SHA-256 unlock code hash, admin write), and 'grammar_vocab_admin' & 'career_studio_admin' (admin-only plaintext unlock codes)."
     },
     "/site_visits/{visitId}": {
       "schema": { "$ref": "#/entities/SiteVisitEvent" },

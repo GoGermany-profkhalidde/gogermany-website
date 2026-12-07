@@ -1,17 +1,20 @@
 import {
   ArrowLeft,
   BookOpen,
+  CheckCircle2,
   ClipboardCheck,
   Download,
   FileCheck2,
   FolderOpen,
   GraduationCap,
   Printer,
+  Save,
   Search,
   Sparkles,
   Table2,
   Trash2,
   Upload,
+  Video,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { DOZENTEN_LEVELS } from '../../data/dozentenStudioCatalog';
@@ -51,6 +54,12 @@ import {
   saveDozentenLesson,
   upsertLocalDozentenLesson,
 } from '../../utils/dozentenStudioStorage';
+import {
+  fetchWelcomeVideoUrl,
+  loadCachedWelcomeVideoUrl,
+  parseWelcomeVideoUrl,
+  saveWelcomeVideoUrl,
+} from '../../utils/welcomeVideoService';
 import { DozentenExamSidebar } from './DozentenExamSidebar';
 import { DozentenExamViewer } from './DozentenExamViewer';
 import { DozentenLessonViewer } from './DozentenLessonViewer';
@@ -120,6 +129,16 @@ export function DozentenStudioScreen({
   const [examSaveStatus, setExamSaveStatus] = useState<string | null>(null);
   const [examBackupStatus, setExamBackupStatus] = useState<string | null>(null);
 
+  // Startseite · Willkommens-Video-Link (YouTube / MP4)
+  const [welcomeVideoInput, setWelcomeVideoInput] = useState<string>(() =>
+    loadCachedWelcomeVideoUrl()
+  );
+  const [savingWelcomeVideo, setSavingWelcomeVideo] = useState(false);
+  const [welcomeVideoNotice, setWelcomeVideoNotice] = useState<{
+    type: 'ok' | 'err';
+    text: string;
+  } | null>(null);
+
   const authorized = canAccessDozentenStudio(currentUser);
 
   useEffect(() => {
@@ -129,6 +148,9 @@ export function DozentenStudioScreen({
       if (active) setSavedLessons(items);
     });
     setSavedExams(loadLocalDozentenExams());
+    void fetchWelcomeVideoUrl(true).then((url) => {
+      if (active) setWelcomeVideoInput(url);
+    });
     return () => {
       active = false;
     };
@@ -397,6 +419,38 @@ export function DozentenStudioScreen({
     }
   };
 
+  const parsedWelcomeVideoPreview = parseWelcomeVideoUrl(welcomeVideoInput);
+
+  const handleSaveWelcomeVideo = async (nextUrlOverride?: string) => {
+    const targetValue = nextUrlOverride !== undefined ? nextUrlOverride : welcomeVideoInput;
+    setSavingWelcomeVideo(true);
+    setWelcomeVideoNotice(null);
+    try {
+      const { videoUrl, savedToCloud } = await saveWelcomeVideoUrl(targetValue);
+      setWelcomeVideoInput(videoUrl);
+      setWelcomeVideoNotice({
+        type: 'ok',
+        text: videoUrl
+          ? savedToCloud
+            ? 'Begrüßungsvideo gespeichert und auf der Startseite aktiv.'
+            : 'Begrüßungsvideo lokal gespeichert (Cloud pausiert).'
+          : savedToCloud
+            ? 'Video-Link entfernt – der Video-Button auf der Startseite ist ausgeblendet.'
+            : 'Video-Link lokal entfernt.',
+      });
+    } catch (err) {
+      setWelcomeVideoNotice({
+        type: 'err',
+        text:
+          err instanceof Error
+            ? err.message
+            : 'Der Video-Link konnte nicht gespeichert werden.',
+      });
+    } finally {
+      setSavingWelcomeVideo(false);
+    }
+  };
+
   return (
     <div
       data-testid="dozenten-studio-screen"
@@ -494,6 +548,99 @@ export function DozentenStudioScreen({
       </header>
 
       <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
+        {/* Startseite: Willkommens-Video-Link (YouTube / MP4) */}
+        <section
+          data-testid="dozenten-welcome-video-card"
+          aria-label="Willkommens-Video-Link für die Startseite"
+          className="print:hidden mb-5 rounded-xl border border-amber-200 bg-white px-4 py-3.5 shadow-xs"
+        >
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex items-start gap-2.5 min-w-0">
+              <span className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#0F1B33] text-[#FBBF24]">
+                <Video className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <label
+                  htmlFor="dozenten-welcome-video-url"
+                  className="block text-xs sm:text-sm font-extrabold text-[#0F1B33]"
+                >
+                  Willkommens-Video-Link (YouTube / MP4)
+                </label>
+                <p className="text-[11px] sm:text-xs text-slate-600">
+                  Wird auf der Startseite automatisch als Button „Begrüßungsvideo von Prof. Khalid
+                  ansehen“ angezeigt. Leer lassen zum Ausblenden.
+                  {parsedWelcomeVideoPreview && (
+                    <span className="ml-1.5 font-bold text-emerald-700">
+                      · {parsedWelcomeVideoPreview.labelDe} erkannt
+                    </span>
+                  )}
+                </p>
+              </div>
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void handleSaveWelcomeVideo();
+              }}
+              className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 lg:w-[540px] shrink-0"
+            >
+              <input
+                id="dozenten-welcome-video-url"
+                data-testid="dozenten-welcome-video-input"
+                type="url"
+                value={welcomeVideoInput}
+                onChange={(e) => {
+                  setWelcomeVideoInput(e.target.value);
+                  if (welcomeVideoNotice) setWelcomeVideoNotice(null);
+                }}
+                maxLength={600}
+                placeholder="https://www.youtube.com/watch?v=... oder https://.../video.mp4"
+                className="flex-1 min-w-0 rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0F1B33] focus:bg-white focus:outline-none"
+              />
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="submit"
+                  data-testid="dozenten-welcome-video-save-btn"
+                  disabled={savingWelcomeVideo}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#0F1B33] hover:bg-[#192B4D] disabled:opacity-50 px-3.5 py-2 text-xs font-extrabold text-white transition-colors whitespace-nowrap cursor-pointer"
+                >
+                  <Save className="h-3.5 w-3.5 text-[#FBBF24]" aria-hidden="true" />
+                  <span>{savingWelcomeVideo ? 'Speichert…' : 'Speichern'}</span>
+                </button>
+                {welcomeVideoInput.trim().length > 0 && (
+                  <button
+                    type="button"
+                    data-testid="dozenten-welcome-video-clear-btn"
+                    disabled={savingWelcomeVideo}
+                    onClick={() => void handleSaveWelcomeVideo('')}
+                    className="inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white hover:bg-rose-50 hover:border-rose-300 hover:text-rose-700 disabled:opacity-50 px-3 py-2 text-xs font-bold text-slate-700 transition-colors whitespace-nowrap cursor-pointer"
+                  >
+                    Entfernen
+                  </button>
+                )}
+              </div>
+            </form>
+          </div>
+
+          {welcomeVideoNotice && (
+            <div
+              role="status"
+              data-testid="dozenten-welcome-video-notice"
+              className={`mt-2.5 flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold ${
+                welcomeVideoNotice.type === 'ok'
+                  ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                  : 'bg-rose-50 text-rose-800 border border-rose-200'
+              }`}
+            >
+              {welcomeVideoNotice.type === 'ok' && (
+                <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              )}
+              <span>{welcomeVideoNotice.text}</span>
+            </div>
+          )}
+        </section>
+
         {errorMessage && (
           <div
             role="alert"

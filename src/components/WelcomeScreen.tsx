@@ -65,11 +65,14 @@ export function WelcomeScreen({
   exercises,
   progressMap,
   vocabMasteryCount = 0,
+  unreadNotifications,
   visitorSummary,
   currentUser,
   lang,
   selectedHubLevel,
   onSelectHubLevel,
+  onChangeLang,
+  onToggleNotifications,
   onOpenVisitorDetails,
   onOpenLevelProviders,
   onOpenC2Level,
@@ -100,11 +103,14 @@ export function WelcomeScreen({
       exercises={exercises}
       progressMap={progressMap}
       vocabMasteryCount={vocabMasteryCount}
+      unreadNotifications={unreadNotifications}
       visitorSummary={visitorSummary}
       currentUser={currentUser}
       lang={lang}
       selectedHubLevel={selectedHubLevel}
       onSelectHubLevel={onSelectHubLevel}
+      onChangeLang={onChangeLang}
+      onToggleNotifications={onToggleNotifications}
       onOpenVisitorDetails={onOpenVisitorDetails}
       onOpenLevelProviders={onOpenLevelProviders}
       onOpenC2Level={onOpenC2Level}

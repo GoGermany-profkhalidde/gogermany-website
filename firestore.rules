@@ -560,8 +560,28 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    // Standalone Validation Blueprint for /site_settings/welcome_video (public single-doc read, admin write)
+    function isValidWelcomeVideoSettings(data) {
+      return data.keys().hasAll([
+          'videoUrl',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'videoUrl',
+          'updatedAt'
+        ])
+        && data.videoUrl is string
+        && data.videoUrl.size() <= 600
+        && (
+          data.videoUrl == ''
+          || data.videoUrl.matches('^https://.+')
+        )
+        && data.updatedAt is timestamp;
+    }
+
     function isValidSiteSettingsDoc(data, docId) {
       return (docId == 'contact' && isValidContactSettings(data))
+        || (docId == 'welcome_video' && isValidWelcomeVideoSettings(data))
         || (docId == 'live_monitoring' && isValidLiveMonitoringSettings(data))
         || (docId == 'visitor_stats' && isValidPublicVisitorStats(data))
         || (docId == 'grammar_vocab_access' && isValidGrammarVocabAccessSettings(data))
@@ -571,9 +591,10 @@ service cloud.firestore {
     }
 
     match /site_settings/{docId} {
-      // Public single-document reads for 'contact', 'visitor_stats', 'grammar_vocab_access', and 'career_studio_access' (SHA-256 hash only);
+      // Public single-document reads for 'contact', 'welcome_video', 'visitor_stats', 'grammar_vocab_access', and 'career_studio_access' (SHA-256 hash only);
       // 'live_monitoring', 'grammar_vocab_admin', and 'career_studio_admin' (plaintext codes) are strictly admin-only; listing is forbidden.
       allow get: if docId == 'contact'
+        || docId == 'welcome_video'
         || docId == 'visitor_stats'
         || docId == 'grammar_vocab_access'
         || docId == 'career_studio_access'
@@ -587,6 +608,7 @@ service cloud.firestore {
             isDozent()
             && (
               docId == 'contact'
+              || docId == 'welcome_video'
               || docId == 'live_monitoring'
               || docId == 'visitor_stats'
               || docId == 'grammar_vocab_access'
@@ -682,6 +704,15 @@ service cloud.firestore {
             && docId == 'career_studio_admin'
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'unlockCodePlain',
+              'updatedAt'
+            ])
+          )
+          // Action 3f: Admin updates optional homepage welcome video URL (YouTube / MP4)
+          || (
+            isDozent()
+            && docId == 'welcome_video'
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'videoUrl',
               'updatedAt'
             ])
           )
