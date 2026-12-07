@@ -29,7 +29,7 @@ export const SITE_VISIT_LIMITS = {
 export const DEFAULT_MONITORING_SETTINGS: MonitoringSettings = {
   onlineThresholdSeconds: 120,
   inactiveThresholdSeconds: 300,
-  sessionExpireSeconds: 600,
+  sessionExpireSeconds: 900,
 };
 
 const VALID_ID_REGEX = /^[a-zA-Z0-9_-]{1,128}$/;

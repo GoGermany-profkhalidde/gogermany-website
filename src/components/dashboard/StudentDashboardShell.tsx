@@ -50,8 +50,14 @@ import {
 import { BrandLogo } from '../BrandLogo';
 import { FooterVisitorBar } from '../FooterVisitorBar';
 import { OnboardingVideoModal } from '../OnboardingVideoModal';
+import { ApprovalPendingModal } from '../ApprovalPendingModal';
 import { QuickStartTestView } from '../levelHub/QuickStartTestView';
 import { StudyPlanHangmanModal } from '../levelHub/StudyPlanHangmanModal';
+import { emitLiveActivity } from '../../utils/liveMonitoringClient';
+import {
+  buildLockedAreaPrompt,
+  hasFullApprovedPlatformAccess,
+} from '../../utils/platformAuthGuard';
 import { getTelcB2OfficialExamByNumber } from '../../data/telcB2OfficialCatalog';
 import type {
   ActiveTelcB2AlleTeileExercise,
@@ -233,6 +239,7 @@ export function StudentDashboardShell({
   }>({ open: false, level: 'B1', titleDe: 'Kurztest' });
   const [careerModalOpen, setCareerModalOpen] = useState(false);
   const [onboardingOpen, setOnboardingOpen] = useState(false);
+  const [approvalModalArea, setApprovalModalArea] = useState<string | null>(null);
 
   // Keep user activity store and TELC B2 progress in sync on login/logout
   useEffect(() => {
@@ -248,8 +255,148 @@ export function StudentDashboardShell({
       ? toEntryHubLevel(navState.level)
       : 'B1';
 
-  const hasFullSkillAccess = Boolean(currentUser);
+  const hasFullSkillAccess = hasFullApprovedPlatformAccess(currentUser);
   const firstName = currentUser?.fullName?.trim().split(/\s+/)[0] ?? null;
+
+  const requestProtectedAccess = (areaLabel?: string) => {
+    if (!currentUser) {
+      onOpenLogin(buildLockedAreaPrompt(areaLabel));
+      return;
+    }
+    setApprovalModalArea(areaLabel || 'GoGermany Vollzugang');
+  };
+
+  // Report sub-navigation & exercise starts live into Firestore visitor monitoring
+  useEffect(() => {
+    if (activeLiveAiExam) {
+      const prov =
+        activeLiveAiExam.provider === 'goethe'
+          ? 'Goethe'
+          : activeLiveAiExam.provider === 'oesd'
+            ? 'ÖSD'
+            : 'TELC';
+      emitLiveActivity({
+        kind: 'activity',
+        page: `Prüfungstraining · ${prov} ${activeLiveAiExam.level} (${activeLiveAiExam.skill})`,
+        area: 'Prüfungszentrum',
+        activity: `Startet ${prov} ${activeLiveAiExam.level} · ${activeLiveAiExam.skill}`,
+        level: activeLiveAiExam.level,
+        provider: activeLiveAiExam.provider,
+      });
+      return;
+    }
+    if (activePractice) {
+      emitLiveActivity({
+        kind: 'activity',
+        page: `Übung · ${activePractice.level} (${activePractice.title})`,
+        area: 'Deutsch-Lernzentrum',
+        activity: `Startet Übung: ${activePractice.title}`,
+        level: activePractice.level,
+        provider: activePractice.provider,
+      });
+      return;
+    }
+    if (activeUnifiedExam) {
+      emitLiveActivity({
+        kind: 'activity',
+        page: `Prüfungstraining · ${activeUnifiedExam.provider.toUpperCase()} ${activeUnifiedExam.level}`,
+        area: 'Prüfungszentrum',
+        activity: `Trainiert ${activeUnifiedExam.provider.toUpperCase()} ${activeUnifiedExam.level} (${activeUnifiedExam.initialTab})`,
+        level: activeUnifiedExam.level,
+        provider: activeUnifiedExam.provider,
+      });
+      return;
+    }
+    if (activeTelcB2Official) {
+      emitLiveActivity({
+        kind: 'activity',
+        page: `TELC B2 Modellprüfung (${activeTelcB2Official.initialTab})`,
+        area: 'Prüfungszentrum',
+        activity: `Startet TELC B2 Modellprüfung`,
+        level: 'B2',
+        provider: 'telc',
+      });
+      return;
+    }
+    if (activeTelcB2LesenT1) {
+      emitLiveActivity({
+        kind: 'activity',
+        page: `TELC B2 Lesen Teil 1 · ${activeTelcB2LesenT1.topic.topic}`,
+        area: 'Prüfungszentrum',
+        activity: `Übt TELC B2 Lesen T1: ${activeTelcB2LesenT1.topic.topic}`,
+        level: 'B2',
+        provider: 'telc',
+      });
+      return;
+    }
+    if (activeTelcB2AlleTeile) {
+      emitLiveActivity({
+        kind: 'activity',
+        page: `TELC B2 · ${activeTelcB2AlleTeile.section}`,
+        area: 'Prüfungszentrum',
+        activity: `Übt TELC B2 (${activeTelcB2AlleTeile.section})`,
+        level: 'B2',
+        provider: 'telc',
+      });
+      return;
+    }
+
+    if (navState.step === 'learn-level') {
+      emitLiveActivity({
+        kind: 'pageview',
+        page: 'Deutsch lernen · Niveauwahl',
+        area: 'Deutsch-Lernzentrum',
+        activity: 'Wählt Sprachniveau (A1–C2)',
+      });
+    } else if (navState.step === 'learn-workspace') {
+      emitLiveActivity({
+        kind: 'pageview',
+        page: `Deutsch lernen · ${navState.level}`,
+        area: 'Deutsch-Lernzentrum',
+        activity: `Lernt Deutsch ${navState.level}`,
+        level: navState.level,
+      });
+    } else if (navState.step === 'exam-level') {
+      emitLiveActivity({
+        kind: 'pageview',
+        page: 'Prüfungsvorbereitung · Niveauwahl',
+        area: 'Prüfungszentrum',
+        activity: 'Wählt Prüfungsniveau (A1–C2)',
+      });
+    } else if (navState.step === 'exam-provider') {
+      emitLiveActivity({
+        kind: 'pageview',
+        page: `Prüfungsvorbereitung · ${navState.level} Anbieter`,
+        area: 'Prüfungszentrum',
+        activity: `Wählt Anbieter für ${navState.level}`,
+        level: navState.level,
+      });
+    } else if (navState.step === 'exam-workspace') {
+      emitLiveActivity({
+        kind: 'pageview',
+        page: `Prüfungsvorbereitung · ${navState.provider.toUpperCase()} ${navState.level}`,
+        area: 'Prüfungszentrum',
+        activity: `Öffnet ${navState.provider.toUpperCase()} ${navState.level}`,
+        level: navState.level,
+        provider: navState.provider,
+      });
+    } else if (navState.step === 'career-hub') {
+      emitLiveActivity({
+        kind: 'pageview',
+        page: 'Ausbildung & Bewerbungs-Studio',
+        area: 'Deutschland-Zentrum',
+        activity: 'Öffnet Ausbildung & Bewerbungs-Studio',
+      });
+    }
+  }, [
+    navState,
+    activePractice,
+    activeLiveAiExam,
+    activeUnifiedExam,
+    activeTelcB2Official,
+    activeTelcB2LesenT1,
+    activeTelcB2AlleTeile,
+  ]);
 
   const scrollTop = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -378,6 +525,10 @@ export function StudentDashboardShell({
     level: LiveCefrLevel,
     provider: ExamCenterProvider = 'telc'
   ) => {
+    if (!hasFullSkillAccess) {
+      requestProtectedAccess(`Komplette Modellprüfungen (${provider.toUpperCase()} ${level})`);
+      return;
+    }
     markActivity(level);
     if (provider === 'telc' && (level === 'B1' || level === 'B2')) {
       onOpenExamCenter({
@@ -410,16 +561,12 @@ export function StudentDashboardShell({
   };
 
   const handleUnlockSkillCard = (card: SkillExerciseCard) => {
-    onOpenLogin(
-      `Melde dich an oder schalte dein GoGermany-Konto frei, um „${card.title}“ (Deutsch ${card.level}) und alle weiteren Übungen zu öffnen.`
-    );
+    requestProtectedAccess(`${card.title} (Deutsch ${card.level})`);
   };
 
   const handleOpenFullGrammar = (level: LiveCefrLevel) => {
-    if (grammarVocabLocked) {
-      onOpenLogin(
-        'Melde dich an, um alle Grammatik-Übungen und Arbeitsblätter zu öffnen.'
-      );
+    if (!hasFullSkillAccess || grammarVocabLocked) {
+      requestProtectedAccess(`Grammatik-Arbeitsblätter (${level})`);
       return;
     }
     markActivity(level, 'grammar');
@@ -427,10 +574,8 @@ export function StudentDashboardShell({
   };
 
   const handleOpenFullVocab = (level: LiveCefrLevel) => {
-    if (grammarVocabLocked) {
-      onOpenLogin(
-        'Melde dich an, um das komplette Wortschatz-Training zu öffnen — oder übe direkt kostenlos im Hangman-Spiel.'
-      );
+    if (!hasFullSkillAccess || grammarVocabLocked) {
+      requestProtectedAccess(`Wortschatz-Training (${level})`);
       return;
     }
     markActivity(level, 'words');
@@ -672,6 +817,13 @@ export function StudentDashboardShell({
         isOpen={onboardingOpen}
         onClose={() => setOnboardingOpen(false)}
       />
+
+      <ApprovalPendingModal
+        open={Boolean(approvalModalArea)}
+        user={currentUser}
+        areaLabel={approvalModalArea}
+        onClose={() => setApprovalModalArea(null)}
+      />
     </>
   );
 
@@ -732,9 +884,7 @@ export function StudentDashboardShell({
             }
           }}
           onRequestUnlock={(sectionTitle, itemTitle) => {
-            onOpenLogin(
-              `Melde dich an oder schalte dein GoGermany-Konto frei, um „${itemTitle}“ (TELC B2 · ${sectionTitle}) und alle weiteren Übungen freizuschalten.`
-            );
+            requestProtectedAccess(`TELC B2 · ${sectionTitle} (${itemTitle})`);
           }}
           onEvaluated={(evaluatedItemId, result) => {
             const updated = mergeTelcB2AlleTeileProgress(
@@ -800,9 +950,7 @@ export function StudentDashboardShell({
             }
           }}
           onRequestUnlock={(topic) => {
-            onOpenLogin(
-              `Melde dich an oder schalte dein GoGermany-Konto frei, um das Thema „${topic.topic}“ (TELC B2 · Lesen — Teil 1) und alle 46 Themen freizuschalten.`
-            );
+            requestProtectedAccess(`TELC B2 · Lesen Teil 1 (${topic.topic})`);
           }}
           onEvaluated={(topic, result) => {
             const updated = mergeTelcB2LesenTeil1Progress(
@@ -859,6 +1007,8 @@ export function StudentDashboardShell({
           provider={activeLiveAiExam.provider}
           level={activeLiveAiExam.level}
           initialSkill={activeLiveAiExam.skill}
+          hasFullAccess={hasFullSkillAccess}
+          onRequestUnlock={requestProtectedAccess}
           onChangeProvider={(nextProv) =>
             setActiveLiveAiExam((prev) =>
               prev ? { ...prev, provider: nextProv } : prev
@@ -927,6 +1077,10 @@ export function StudentDashboardShell({
             scrollTop();
           }}
           onOpenCareerModal={() => {
+            if (!hasFullSkillAccess) {
+              requestProtectedAccess('Ausbildung & Bewerbungs-Studio');
+              return;
+            }
             setNavState({ step: 'career-hub' });
             scrollTop();
           }}
@@ -1107,17 +1261,22 @@ export function StudentDashboardShell({
               onBackHome={goHome}
               onStartCard={handleStartSkillCard}
               onUnlockRequest={handleUnlockSkillCard}
+              onUnlockArea={requestProtectedAccess}
               onOpenHangman={() => setHangmanModalLevel(toEntryHubLevel(navState.level))}
               onOpenFullGrammar={() => handleOpenFullGrammar(navState.level)}
               onOpenFullVocab={() => handleOpenFullVocab(navState.level)}
-              onOpenQuickTest={() =>
+              onOpenQuickTest={() => {
+                if (!hasFullSkillAccess) {
+                  requestProtectedAccess(`Kurztest · Deutsch ${navState.level}`);
+                  return;
+                }
                 setQuickTestModal({
                   open: true,
                   level: toEntryHubLevel(navState.level),
                   stationToComplete: 'grammar',
                   titleDe: `Kurztest · Deutsch ${navState.level}`,
-                })
-              }
+                });
+              }}
             />
           ) : navState.step === 'exam-level' ? (
             <TwoPathLevelSelector
@@ -1195,21 +1354,21 @@ export function StudentDashboardShell({
                 scrollTop();
               }}
               onUnlockTelcB2LesenT1Topic={(topic) => {
-                onOpenLogin(
-                  `Melde dich an oder schalte dein GoGermany-Konto frei, um das Thema „${topic.topic}“ (TELC B2 · Lesen — Teil 1) und alle 46 Themen freizuschalten.`
-                );
+                requestProtectedAccess(`TELC B2 · Lesen Teil 1 (${topic.topic})`);
               }}
               onOpenTelcB2AlleTeileTopic={(section, topicId) => {
                 openTelcB2AlleTeileById(section, topicId, false);
               }}
               onStartMixedTelcB2AlleTeile={(section) => {
+                if (!hasFullSkillAccess) {
+                  requestProtectedAccess(`TELC B2 · ${TELC_B2_GRID_SECTION_CONFIG[section].titleDe}`);
+                  return;
+                }
                 startMixedTelcB2AlleTeile(section);
               }}
               onUnlockTelcB2AlleTeileTopic={(section, topic) => {
                 const sectionTitle = TELC_B2_GRID_SECTION_CONFIG[section].titleDe;
-                onOpenLogin(
-                  `Melde dich an oder schalte dein GoGermany-Konto frei, um das Thema „${topic.topic}“ (TELC B2 · ${sectionTitle}) und alle weiteren Themen freizuschalten.`
-                );
+                requestProtectedAccess(`TELC B2 · ${sectionTitle} (${topic.topic})`);
               }}
               onOpenTelcB2SchreibenTask={(task) => {
                 setActiveTelcB2AlleTeile({
@@ -1220,12 +1379,14 @@ export function StudentDashboardShell({
                 scrollTop();
               }}
               onStartMixedTelcB2Schreiben={() => {
+                if (!hasFullSkillAccess) {
+                  requestProtectedAccess('TELC B2 · Schreiben');
+                  return;
+                }
                 startMixedTelcB2Schreiben();
               }}
               onUnlockTelcB2SchreibenTask={(task) => {
-                onOpenLogin(
-                  `Melde dich an oder schalte dein GoGermany-Konto frei, um die Schreibaufgabe „${task.title}“ (TELC B2 · Schreiben) und alle weiteren Aufgaben freizuschalten.`
-                );
+                requestProtectedAccess(`TELC B2 · Schreiben (${task.title})`);
               }}
               onChangeLevel={(nextLevel) => {
                 persistLevelSelection(nextLevel, navState.provider);
@@ -1254,6 +1415,7 @@ export function StudentDashboardShell({
               onBackHome={goHome}
               onStartCard={handleStartSkillCard}
               onUnlockRequest={handleUnlockSkillCard}
+              onUnlockArea={requestProtectedAccess}
               onOpenFullExamCenter={() =>
                 launchCompleteExams(navState.level, navState.provider)
               }

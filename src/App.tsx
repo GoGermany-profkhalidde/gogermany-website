@@ -24,6 +24,7 @@ import { NotificationPopover } from './components/NotificationPopover';
 import { ProviderSelectionScreen } from './components/ProviderSelectionScreen';
 import { ProviderWorkspaceScreen } from './components/ProviderWorkspaceScreen';
 import { UserProfileModal } from './components/UserProfileModal';
+import { ApprovalPendingModal } from './components/ApprovalPendingModal';
 import { WelcomeScreen } from './components/WelcomeScreen';
 import { ContactAdminModal } from './components/contact/ContactAdminModal';
 import { FloatingWhatsAppButton } from './components/contact/FloatingWhatsAppButton';
@@ -133,11 +134,17 @@ import {
   fetchPublishedLessons,
 } from './utils/apiClient';
 import {
+  sendLiveHeartbeat,
   sendLiveLeaveBeacon,
+  setLiveMonitoringUserLabel,
   subscribePublicVisitorSummary,
   trackLiveMonitoringEvent,
   type ActivityBroadcastDetail,
 } from './utils/liveMonitoringClient';
+import {
+  buildLockedAreaPrompt,
+  hasFullApprovedPlatformAccess,
+} from './utils/platformAuthGuard';
 import type { MonitoringArea } from './types/liveMonitoring';
 import {
   canAccessExamCenter,
@@ -422,6 +429,7 @@ export default function App() {
 
   const [selectedHubLevel, setSelectedHubLevel] = useState<EntryHubLevel | null>(null);
   const [vipPortalOpen, setVipPortalOpen] = useState(false);
+  const [approvalModalArea, setApprovalModalArea] = useState<string | null>(null);
   const [grammarVocabSettings, setGrammarVocabSettings] = useState<GrammarVocabAccessSettings>(
     DEFAULT_GRAMMAR_VOCAB_ACCESS_SETTINGS
   );
@@ -714,18 +722,7 @@ export default function App() {
     activeMonitoringContextRef.current = { page, area, activity, level, provider };
     initialVisitRecordedRef.current = true;
 
-    // Keep all exam, grammar, and exercise routes 100% local (zero Firestore reads/writes)
-    const isLocalExerciseOrExamRoute =
-      route.view === 'exam-center' ||
-      route.view === 'learning-center' ||
-      route.view === 'catalog' ||
-      route.view === 'exercise' ||
-      route.view === 'prep' ||
-      route.view === 'provider-select' ||
-      route.view === 'provider-workspace' ||
-      route.view === 'pronunciation-trainer';
-
-    if (isLocalExerciseOrExamRoute || isFirestoreQuotaCircuitOpen()) {
+    if (isFirestoreQuotaCircuitOpen()) {
       return;
     }
 
@@ -749,7 +746,12 @@ export default function App() {
     });
   }, [route, currentUser?.id]);
 
-  // Listen for fine-grained sub-navigation activity events & privacy modal open
+  // Keep live monitoring visitor label synced with signed-in student name
+  useEffect(() => {
+    setLiveMonitoringUserLabel(currentUser?.fullName ?? null);
+  }, [currentUser?.fullName]);
+
+  // Listen for fine-grained sub-navigation activity events, 30s live heartbeats & privacy modal
   useEffect(() => {
     const handleCustomActivity = (ev: Event) => {
       const detail = (ev as CustomEvent<ActivityBroadcastDetail>).detail;
@@ -761,12 +763,7 @@ export default function App() {
         level: detail.level,
         provider: detail.provider,
       };
-      // Zero Firestore activity writes/reads during exams or grammar exercises
-      if (
-        detail.area === 'Prüfungszentrum' ||
-        detail.area === 'Deutsch-Lernzentrum' ||
-        isFirestoreQuotaCircuitOpen()
-      ) {
+      if (isFirestoreQuotaCircuitOpen()) {
         return;
       }
       void trackLiveMonitoringEvent({
@@ -794,6 +791,13 @@ export default function App() {
     window.addEventListener('gogermany:open-privacy-notice', handleOpenPrivacy);
     window.addEventListener('gogermany:open-legal-modal', handleOpenLegalModal);
 
+    // Automatic 30-second live heartbeat while tab is visible so active session duration & online presence stay real-time
+    const heartbeatTimer = window.setInterval(() => {
+      if (document.visibilityState === 'visible' && !isFirestoreQuotaCircuitOpen()) {
+        void sendLiveHeartbeat(activeMonitoringContextRef.current);
+      }
+    }, 30_000);
+
     const handlePageHide = () => {
       if (!isFirestoreQuotaCircuitOpen()) {
         sendLiveLeaveBeacon(activeMonitoringContextRef.current.page);
@@ -801,12 +805,12 @@ export default function App() {
     };
     window.addEventListener('pagehide', handlePageHide);
 
-    // Cached once-per-session visitor summary (no continuous Firestore onSnapshot listener)
     const unsubPublicStats = subscribePublicVisitorSummary((summary) => {
       setVisitorSummary(summary);
     });
 
     return () => {
+      window.clearInterval(heartbeatTimer);
       window.removeEventListener('gogermany:activity', handleCustomActivity);
       window.removeEventListener('gogermany:open-privacy-notice', handleOpenPrivacy);
       window.removeEventListener('gogermany:open-legal-modal', handleOpenLegalModal);
@@ -836,6 +840,19 @@ export default function App() {
     }
     if (session.user.uiLanguage) {
       setUiLang(session.user.uiLanguage);
+    }
+    setLiveMonitoringUserLabel(session.user.fullName);
+    if (!isFirestoreQuotaCircuitOpen()) {
+      void trackLiveMonitoringEvent({
+        kind: session.isNewAccount ? 'register' : 'login',
+        page: session.isNewAccount ? 'Registrierung' : 'Anmeldung',
+        area: 'Konto & Anmeldung',
+        activity: session.isNewAccount
+          ? `Neu registriert: ${session.user.fullName}`
+          : `Angemeldet: ${session.user.fullName}`,
+      }).then((summary) => {
+        if (summary) setVisitorSummary(summary);
+      });
     }
     if (session.isNewAccount) {
       const isPendingStudent =
@@ -1121,6 +1138,15 @@ export default function App() {
   const isDozentUser = Boolean(
     currentUser && (currentUser.firebaseRole === 'dozent' || currentUser.role === 'admin')
   );
+  const hasApprovedAccess = hasFullApprovedPlatformAccess(currentUser);
+
+  const handleRequestProtectedAccess = (areaLabel?: string) => {
+    if (!currentUser) {
+      openAuthModal('login', buildLockedAreaPrompt(areaLabel));
+      return;
+    }
+    setApprovalModalArea(areaLabel || 'GoGermany Vollzugang');
+  };
 
   const handleOpenAdminFolder = () => {
     if (!isDozentUser) return;
@@ -1599,11 +1625,8 @@ export default function App() {
   };
 
   const handleOpenDeutschlandCenter = (initialSection?: DeutschlandSectionId) => {
-    if (!currentUser) {
-      openAuthModal(
-        'login',
-        'مركز ألمانيا (التكوين المهني، الدراسة والعمل) — أدخل اسمك والرمز السري (6 أرقام) · Deutschland-Zentrum: Gib deinen Namen und 6-stelligen Code ein.'
-      );
+    if (!hasApprovedAccess) {
+      handleRequestProtectedAccess('Deutschland-Zentrum');
       return;
     }
     setLockedLevelNotice(null);
@@ -1611,6 +1634,24 @@ export default function App() {
       view: 'deutschland-center',
       initialSection: initialSection || 'karriere-hub',
     });
+  };
+
+  const handleOpenAusbildungMarokko = () => {
+    if (!hasApprovedAccess) {
+      handleRequestProtectedAccess('Ausbildung & Bewerbungs-Studio');
+      return;
+    }
+    setLockedLevelNotice(null);
+    setRoute({ view: 'ausbildung-marokko' });
+  };
+
+  const handleOpenCareerStudio = (tool?: 'home' | 'cv' | 'cover-letter') => {
+    if (!hasApprovedAccess) {
+      handleRequestProtectedAccess('Ausbildung & Bewerbungs-Studio');
+      return;
+    }
+    setLockedLevelNotice(null);
+    setRoute({ view: 'career-studio', initialView: tool ?? 'home' });
   };
 
   const handleOpenVideoStudio = () => {
@@ -1626,11 +1667,8 @@ export default function App() {
   const handleOpenPronunciationTrainer = (
     initialCategory?: PronunciationCategoryId | 'all'
   ) => {
-    if (!currentUser) {
-      openAuthModal(
-        'login',
-        'مدرب النطق — أدخل اسمك والرمز السري (6 أرقام) · Aussprache-Trainer: Gib deinen Namen und 6-stelligen Code ein.'
-      );
+    if (!hasApprovedAccess) {
+      handleRequestProtectedAccess('Aussprache- & Sprechtrainer');
       return;
     }
     setLockedLevelNotice(null);
@@ -1930,13 +1968,15 @@ export default function App() {
           studentUid={currentUser?.id}
           studentName={currentUser?.fullName}
           isAdmin={isDozentUser}
+          hasFullAccess={hasApprovedAccess}
+          onRequestUnlock={handleRequestProtectedAccess}
           onOpenAdminPanel={handleOpenAdminFolder}
           onOpenLearningCenter={(lvl) => handleOpenLearningCenter(lvl)}
         />
       )}
 
-      {/* Eigenständige Highlight-Rubrik: Ausbildungsplätze für Marokkaner (Direkt & Aktuell) */}
-      {route.view === 'ausbildung-marokko' && (
+      {/* Eigenständige Highlight-Rubrik: Ausbildungsplätze für Marokkaner (Direkt & Aktuell — nur nach Freigabe) */}
+      {route.view === 'ausbildung-marokko' && hasApprovedAccess && (
         <AusbildungMarokkoScreen
           isAdmin={isDozentUser}
           onBackHome={() => setRoute({ view: 'welcome' })}
@@ -1979,7 +2019,7 @@ export default function App() {
         ))}
 
       {/* GoGermany Deutschland-Zentrum (Ausbildung · Arbeit · Studium · Visum · Bewerbungen · Nachrichten) */}
-      {route.view === 'deutschland-center' && Boolean(currentUser) && (
+      {route.view === 'deutschland-center' && hasApprovedAccess && (
         <DeutschlandCenterScreen
           initialSection={route.initialSection}
           initialLang={uiLang}
@@ -1988,14 +2028,12 @@ export default function App() {
           isAdmin={isDozentUser}
           onBackHome={() => setRoute({ view: 'welcome' })}
           onOpenAdminPanel={handleOpenAdminFolder}
-          onOpenCareerStudio={(tool) =>
-            setRoute({ view: 'career-studio', initialView: tool ?? 'home' })
-          }
+          onOpenCareerStudio={(tool) => handleOpenCareerStudio(tool)}
         />
       )}
 
       {/* GoGermany Interaktiver Aussprache- & Sprechtrainer (A1–B2 · Pflege · Phonetik) */}
-      {route.view === 'pronunciation-trainer' && Boolean(currentUser) && (
+      {route.view === 'pronunciation-trainer' && hasApprovedAccess && (
         <PronunciationTrainerScreen
           initialCategory={route.initialCategory}
           currentUser={currentUser}
@@ -2226,8 +2264,9 @@ export default function App() {
         (route.view === 'admin' && !isDozentUser) ||
         (route.view === 'dozenten-studio' && !isDozentUser) ||
         (route.view === 'learning-center' && !hasLearningCenterAccess() && Boolean(currentUser)) ||
-        (route.view === 'deutschland-center' && !currentUser) ||
-        (route.view === 'pronunciation-trainer' && !currentUser) ||
+        (route.view === 'ausbildung-marokko' && !hasApprovedAccess) ||
+        (route.view === 'deutschland-center' && !hasApprovedAccess) ||
+        (route.view === 'pronunciation-trainer' && !hasApprovedAccess) ||
         ((route.view === 'prep' ||
           route.view === 'catalog' ||
           route.view === 'exercise' ||
@@ -2263,18 +2302,16 @@ export default function App() {
             )
           }
           onOpenDeutschlandCenter={(sec) => handleOpenDeutschlandCenter(sec)}
-          onOpenCareerStudio={(tool) =>
-            setRoute({ view: 'career-studio', initialView: tool ?? 'home' })
-          }
+          onOpenCareerStudio={(tool) => handleOpenCareerStudio(tool)}
           onOpenVideoStudio={handleOpenVideoStudio}
           onOpenDictationTrainer={handleOpenDictationTrainer}
           onOpenPronunciationTrainer={() => handleOpenPronunciationTrainer()}
           onOpenGrammarVocab={(tab) =>
             setRoute({ view: 'grammar-worksheets', initialTab: tab })
           }
-          onOpenAusbildungMarokko={() => setRoute({ view: 'ausbildung-marokko' })}
-          grammarVocabLocked={!grammarVocabAccess.allowed}
-          careerStudioLocked={!careerStudioAccess.allowed}
+          onOpenAusbildungMarokko={handleOpenAusbildungMarokko}
+          grammarVocabLocked={!hasApprovedAccess || !grammarVocabAccess.allowed}
+          careerStudioLocked={!hasApprovedAccess || !careerStudioAccess.allowed}
           onOpenVipPortal={handleOpenVipPortal}
           onOpenRegister={() => openAuthModal('register')}
           onOpenLogin={(prompt) => openAuthModal('login', prompt)}
@@ -2499,6 +2536,13 @@ export default function App() {
         onLogout={handleLogout}
         onDeleteAccount={handleDeleteOwnAccount}
         onOpenLegalDocument={openLegalDocument}
+      />
+
+      <ApprovalPendingModal
+        open={Boolean(approvalModalArea)}
+        user={currentUser}
+        areaLabel={approvalModalArea}
+        onClose={() => setApprovalModalArea(null)}
       />
 
       <LegalDocumentModal

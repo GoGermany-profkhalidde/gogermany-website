@@ -9,6 +9,7 @@ import {
   Clock,
   Headphones,
   Loader2,
+  Lock,
   MessageCircle,
   Pause,
   PenLine,
@@ -57,6 +58,8 @@ interface LiveAiExamTrainerProps {
   onChangeLevel?: (level: LiveCefrLevel) => void;
   onBack?: () => void;
   embedded?: boolean;
+  hasFullAccess?: boolean;
+  onRequestUnlock?: (areaLabel?: string) => void;
 }
 
 const SKILLS: { id: LiveExamSkill; labelDe: string; Icon: typeof BookOpen }[] = [
@@ -94,8 +97,10 @@ export function LiveAiExamTrainer({
   onChangeLevel,
   onBack,
   embedded = false,
+  hasFullAccess = true,
+  onRequestUnlock,
 }: LiveAiExamTrainerProps) {
-  const [skill, setSkill] = useState<LiveExamSkill>(initialSkill);
+  const [skill, setSkill] = useState<LiveExamSkill>(hasFullAccess ? initialSkill : 'lesen');
   const [lesenPart, setLesenPart] = useState<LiveLesenPart>('teil1');
   const [sbPart, setSbPart] = useState<LiveSprachbausteinePart>('teil1');
   const [hoerenPart, setHoerenPart] = useState<LiveHoerenPart>('teil1');
@@ -498,15 +503,27 @@ export function LiveAiExamTrainer({
               type="button"
               data-testid="live-exam-regenerate-btn"
               disabled={isLoading}
-              onClick={() => void generateExam(provider, level, skill, currentPart)}
+              onClick={() => {
+                if (!hasFullAccess) {
+                  onRequestUnlock?.(`${getProviderFullName(provider)} ${level} (weitere Tests)`);
+                  return;
+                }
+                void generateExam(provider, level, skill, currentPart);
+              }}
               className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-xl bg-[#C81E1E] hover:bg-[#AE1919] disabled:opacity-60 disabled:cursor-not-allowed px-4 py-2 text-xs sm:text-sm font-extrabold text-white shadow-xs transition-colors cursor-pointer"
             >
               {isLoading ? (
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : !hasFullAccess ? (
+                <Lock className="h-4 w-4" aria-hidden="true" />
               ) : (
                 <RefreshCw className="h-4 w-4" aria-hidden="true" />
               )}
-              <span>Neue Übung / Neuen Test generieren</span>
+              <span>
+                {hasFullAccess
+                  ? 'Neue Übung / Neuen Test generieren'
+                  : 'Weitere Tests freischalten'}
+              </span>
             </button>
           </div>
         </div>
@@ -562,21 +579,31 @@ export function LiveAiExamTrainer({
         <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
           {SKILLS.map(({ id, labelDe, Icon }) => {
             const active = skill === id;
+            const locked = !hasFullAccess && id !== 'lesen';
             return (
               <button
                 key={id}
                 type="button"
                 disabled={isLoading}
                 data-testid={`live-exam-skill-${id}`}
-                onClick={() => setSkill(id)}
+                onClick={() => {
+                  if (locked) {
+                    onRequestUnlock?.(`${getProviderFullName(provider)} ${level} · ${labelDe}`);
+                    return;
+                  }
+                  setSkill(id);
+                }}
                 className={`inline-flex h-10 items-center gap-2 rounded-xl px-3.5 text-xs font-extrabold transition-colors cursor-pointer disabled:opacity-60 ${
                   active
                     ? 'bg-[#162647] text-white shadow-xs'
-                    : 'bg-[#F4F6FA] text-[#162647] hover:bg-slate-200/70'
+                    : locked
+                      ? 'bg-slate-100 text-slate-500 border border-slate-200 hover:bg-slate-200/70'
+                      : 'bg-[#F4F6FA] text-[#162647] hover:bg-slate-200/70'
                 }`}
               >
                 <Icon className="h-4 w-4" aria-hidden="true" />
                 <span>{labelDe}</span>
+                {locked && <Lock className="h-3.5 w-3.5 text-[#D97706]" aria-hidden="true" />}
               </button>
             );
           })}
@@ -591,22 +618,34 @@ export function LiveAiExamTrainer({
                 ['teil2', 'Teil 2 · Detailverstehen (Artikel)'],
                 ['teil3', 'Teil 3 · Selektives Verstehen (Anzeigen)'],
               ] as const
-            ).map(([partId, label]) => (
-              <button
-                key={partId}
-                type="button"
-                disabled={isLoading}
-                data-testid={`live-exam-lesen-${partId}`}
-                onClick={() => setLesenPart(partId)}
-                className={`h-8 rounded-lg border px-3 font-bold transition-colors cursor-pointer disabled:opacity-60 ${
-                  lesenPart === partId
-                    ? 'border-[#C81E1E] bg-[#FEF2F2] text-[#C81E1E]'
-                    : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
-                }`}
-              >
-                {label}
-              </button>
-            ))}
+            ).map(([partId, label]) => {
+              const partLocked = !hasFullAccess && partId !== 'teil1';
+              return (
+                <button
+                  key={partId}
+                  type="button"
+                  disabled={isLoading}
+                  data-testid={`live-exam-lesen-${partId}`}
+                  onClick={() => {
+                    if (partLocked) {
+                      onRequestUnlock?.(`${getProviderFullName(provider)} ${level} · Lesen ${partId}`);
+                      return;
+                    }
+                    setLesenPart(partId);
+                  }}
+                  className={`inline-flex h-8 items-center gap-1.5 rounded-lg border px-3 font-bold transition-colors cursor-pointer disabled:opacity-60 ${
+                    lesenPart === partId
+                      ? 'border-[#C81E1E] bg-[#FEF2F2] text-[#C81E1E]'
+                      : partLocked
+                        ? 'border-slate-200 bg-slate-50 text-slate-500 hover:bg-slate-100'
+                        : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                  }`}
+                >
+                  {partLocked && <Lock className="h-3 w-3 text-[#D97706]" aria-hidden="true" />}
+                  <span>{label}</span>
+                </button>
+              );
+            })}
           </div>
         )}
 

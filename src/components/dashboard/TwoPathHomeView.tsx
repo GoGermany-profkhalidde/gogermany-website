@@ -2,13 +2,24 @@ import {
   ArrowRight,
   BookOpen,
   Briefcase,
+  Clock,
   FolderLock,
   GraduationCap,
+  Lock,
   LogIn,
+  MessageCircle,
   Settings2,
   User,
 } from 'lucide-react';
 import type { PublicVisitorSummary, UserProfile } from '../../types/account';
+import {
+  buildWhatsAppHref,
+  DEFAULT_CONTACT_SETTINGS,
+} from '../../utils/contactConfig';
+import {
+  hasFullApprovedPlatformAccess,
+  resolvePlatformAccessState,
+} from '../../utils/platformAuthGuard';
 import { BrandLogo } from '../BrandLogo';
 import { FooterVisitorBar } from '../FooterVisitorBar';
 
@@ -38,7 +49,12 @@ export function TwoPathHomeView({
   onOpenVisitorDetails,
 }: TwoPathHomeViewProps) {
   const isAdmin = currentUser?.role === 'admin';
+  const accessState = resolvePlatformAccessState(currentUser);
+  const hasApprovedAccess = hasFullApprovedPlatformAccess(currentUser);
   const firstName = currentUser?.fullName?.trim().split(/\s+/)[0] ?? null;
+  const whatsappHref =
+    buildWhatsAppHref(DEFAULT_CONTACT_SETTINGS.whatsapp) ??
+    'https://wa.me/212607949632';
 
   return (
     <div
@@ -79,6 +95,59 @@ export function TwoPathHomeView({
 
         {/* CENTERED 3-CARD MAIN START PAGE (MAX 680PX WIDE, ZERO CLUTTER, ZERO CARTOONS) */}
         <main className="mx-auto max-w-[680px] px-4 sm:px-6 pt-6 sm:pt-9 pb-8 space-y-5">
+          {(accessState === 'pending' || accessState === 'blocked') && currentUser && (
+            <div
+              role="status"
+              data-testid="home-approval-pending-banner"
+              className="rounded-2xl border border-amber-300 bg-[#FFFBEB] p-4 sm:p-5 text-left shadow-xs space-y-3"
+            >
+              <div className="flex items-start gap-3">
+                <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-[#B45309] border border-amber-200">
+                  <Clock className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <div className="space-y-1 min-w-0">
+                  <p className="font-display text-sm sm:text-base font-extrabold text-[#162647]">
+                    {accessState === 'blocked'
+                      ? 'Dein Zugang ist aktuell pausiert / gesperrt'
+                      : 'Dein Konto wartet noch auf Freischaltung durch Prof. Khalid'}
+                  </p>
+                  <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
+                    {accessState === 'blocked'
+                      ? 'Bitte kontaktiere Prof. Khalid direkt per WhatsApp oder E-Mail, um dein Konto wieder freizuschalten.'
+                      : 'Du kannst pro Bereich bereits Übung Nr. 1 testen. Alle weiteren Übungen, Prüfungen ab Nr. 2 und das Bewerbungs-Studio werden sofort nach Freischaltung durch Prof. Khalid geöffnet.'}
+                  </p>
+                  <p dir="rtl" className="text-xs font-semibold text-[#92400E] text-left">
+                    {accessState === 'blocked'
+                      ? 'حسابك موقوف حالياً. تواصل مع الأستاذ خالد لإعادة التفعيل.'
+                      : 'حسابك مسجل وبانتظار التفعيل من طرف الأستاذ خالد لفتح جميع التمارين والامتحانات.'}
+                  </p>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                <a
+                  href={`${whatsappHref}?text=${encodeURIComponent(
+                    `Hallo Prof. Khalid, ich bitte um Freischaltung meines GoGermany-Kontos (${currentUser.fullName}).`
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-testid="home-pending-whatsapp-btn"
+                  className="inline-flex min-h-[40px] items-center gap-2 rounded-xl bg-[#16A34A] hover:bg-[#15803D] px-4 py-2 text-xs font-extrabold text-white shadow-xs transition-colors"
+                >
+                  <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                  <span>WhatsApp an Prof. Khalid</span>
+                </a>
+                <a
+                  href={`mailto:${DEFAULT_CONTACT_SETTINGS.email}?subject=${encodeURIComponent(
+                    `GoGermany Freischaltung: ${currentUser.fullName}`
+                  )}`}
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-amber-300 bg-white hover:bg-amber-50 px-3.5 py-2 text-xs font-extrabold text-[#162647] transition-colors"
+                >
+                  <span>Kontakt ({DEFAULT_CONTACT_SETTINGS.email})</span>
+                </a>
+              </div>
+            </div>
+          )}
+
           <div className="text-center space-y-1">
             <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-[#162647] text-balance">
               Was möchtest du heute trainieren?
@@ -217,9 +286,20 @@ export function TwoPathHomeView({
                   </span>
 
                   <div className="space-y-1 min-w-0">
-                    <h2 className="font-display text-lg sm:text-2xl font-extrabold tracking-tight text-[#162647] leading-snug">
-                      Ausbildung &amp; Bewerbungs-Studio
-                    </h2>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h2 className="font-display text-lg sm:text-2xl font-extrabold tracking-tight text-[#162647] leading-snug">
+                        Ausbildung &amp; Bewerbungs-Studio
+                      </h2>
+                      {!hasApprovedAccess && (
+                        <span
+                          data-testid="home-career-lock-badge"
+                          className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-[#FFFBEB] px-2 py-0.5 text-[11px] font-extrabold text-[#92400E]"
+                        >
+                          <Lock className="h-3 w-3" aria-hidden="true" />
+                          <span>Anmeldung erforderlich</span>
+                        </span>
+                      )}
+                    </div>
                     <p
                       dir="rtl"
                       className="text-sm sm:text-base font-bold text-[#B45309] leading-snug text-left"
@@ -233,7 +313,11 @@ export function TwoPathHomeView({
                   aria-hidden="true"
                   className="hidden sm:inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FFFBEB] text-[#B45309] group-hover:bg-[#D97706] group-hover:text-white transition-colors"
                 >
-                  <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-0.5" />
+                  {hasApprovedAccess ? (
+                    <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-0.5" />
+                  ) : (
+                    <Lock className="h-4 w-4" />
+                  )}
                 </span>
               </div>
 
@@ -242,8 +326,17 @@ export function TwoPathHomeView({
                   Ausbildungsplätze finden, Lebenslauf &amp; Anschreiben erstellen, Vorstellungsgespräch trainieren
                 </p>
                 <span className="inline-flex shrink-0 items-center gap-1.5 text-xs sm:text-sm font-extrabold text-[#B45309] group-hover:text-[#162647] transition-colors whitespace-nowrap">
-                  <span>Studio öffnen</span>
-                  <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                  {hasApprovedAccess ? (
+                    <>
+                      <span>Studio öffnen</span>
+                      <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                    </>
+                  ) : (
+                    <>
+                      <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Freischalten</span>
+                    </>
+                  )}
                 </span>
               </div>
             </button>

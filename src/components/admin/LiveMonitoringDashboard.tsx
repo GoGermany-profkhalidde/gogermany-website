@@ -30,7 +30,7 @@ import {
   clearLiveMonitoringLogs,
   fetchLiveMonitoringSnapshot,
   loadCachedLiveMonitoringSnapshot,
-  MANUAL_MONITORING_VISITS_LIMIT,
+  subscribeLiveMonitoringStream,
   updateLiveMonitoringSettings,
   type StreamConnectionState,
 } from '../../utils/liveMonitoringClient';
@@ -318,7 +318,7 @@ export function LiveMonitoringDashboard({
   // Threshold settings panel
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [onlineSec, setOnlineSec] = useState(() => snapshot?.settings.onlineThresholdSeconds ?? 120);
-  const [expireSec, setExpireSec] = useState(() => snapshot?.settings.sessionExpireSeconds ?? 600);
+  const [expireSec, setExpireSec] = useState(() => snapshot?.settings.sessionExpireSeconds ?? 900);
   const [savingSettings, setSavingSettings] = useState(false);
   const [settingsNotice, setSettingsNotice] = useState<string | null>(null);
 
@@ -326,21 +326,42 @@ export function LiveMonitoringDashboard({
   const [confirmClear, setConfirmClear] = useState(false);
   const [clearingLog, setClearingLog] = useState(false);
 
-  // Sync cached snapshot to parent header counters without triggering any Firestore read
+  // Automatic real-time Cloud Firestore onSnapshot stream on mount
   useEffect(() => {
-    if (!snapshot) return;
-    onOnlineCountChange?.(snapshot.summary.currentlyOnline);
-    onSnapshotChange?.(snapshot);
-  }, [snapshot, onOnlineCountChange, onSnapshotChange]);
+    const unsubscribe = subscribeLiveMonitoringStream({
+      legacyToken,
+      onSnapshot: (nextSnap) => {
+        setSnapshot(nextSnap);
+        setOnlineSec(nextSnap.settings.onlineThresholdSeconds);
+        setExpireSec(nextSnap.settings.sessionExpireSeconds);
+        setQuotaPaused(false);
+        setError(null);
+        onOnlineCountChange?.(nextSnap.summary.currentlyOnline);
+        onSnapshotChange?.(nextSnap);
+      },
+      onStatusChange: (status) => {
+        setStreamState(status);
+        if (status === 'paused') {
+          setQuotaPaused(true);
+          setError(null);
+        } else if (status === 'connected') {
+          setQuotaPaused(false);
+        }
+      },
+      onError: (msg) => {
+        setError(msg);
+      },
+    });
+    return () => unsubscribe();
+  }, [legacyToken, onOnlineCountChange, onSnapshotChange]);
 
-  // Local clock for session duration labels (only ticks when snapshot data is loaded)
+  // 1-second live clock for running session duration labels
   useEffect(() => {
-    if (!snapshot) return;
     const interval = window.setInterval(() => {
       setNowMs(Date.now());
-    }, 5000);
+    }, 1000);
     return () => window.clearInterval(interval);
-  }, [snapshot]);
+  }, []);
 
   const handleManualRefresh = async () => {
     setRefreshing(true);
@@ -495,11 +516,13 @@ export function LiveMonitoringDashboard({
                   className={`h-2 w-2 rounded-full ${
                     quotaPaused || streamState === 'paused'
                       ? 'bg-slate-400'
-                      : streamState === 'connected' && snapshot && !error
-                        ? 'bg-[#16A34A]'
-                        : streamState === 'error'
-                          ? 'bg-[#C81E1E]'
-                          : 'bg-slate-400'
+                      : streamState === 'connected' && !error
+                        ? 'animate-pulse bg-[#16A34A]'
+                        : streamState === 'connecting' || streamState === 'reconnecting'
+                          ? 'animate-pulse bg-amber-400'
+                          : streamState === 'error'
+                            ? 'bg-[#C81E1E]'
+                            : 'bg-slate-400'
                   }`}
                   aria-hidden="true"
                 />
@@ -507,20 +530,22 @@ export function LiveMonitoringDashboard({
                   {quotaPaused || streamState === 'paused'
                     ? 'Pausiert'
                     : refreshing
-                      ? 'Lädt...'
-                      : streamState === 'connected' && snapshot && !error
-                        ? 'Stand geladen'
-                        : streamState === 'error'
-                          ? 'Fehler'
-                          : 'Manueller Abruf'}
+                      ? 'Aktualisiert...'
+                      : streamState === 'connected' && !error
+                        ? 'Live verbunden'
+                        : streamState === 'connecting' || streamState === 'reconnecting'
+                          ? 'Verbindet live...'
+                          : streamState === 'error'
+                            ? 'Verbindungsfehler'
+                            : 'Bereit'}
                 </span>
               </span>
             </div>
             <p className="text-xs text-slate-500">
-              Sparsame Einzelabfrage (max. {MANUAL_MONITORING_VISITS_LIMIT} Einträge) · Wird nur beim Klick auf „Aktualisieren“ geladen
+              Cloud Firestore Echtzeit-Stream (<code className="font-mono text-[11px]">site_visits</code>) · Automatische Live-Aktualisierung ohne Neuladen
               {snapshot?.generatedAt && (
                 <span className="ml-2 font-mono text-[11px] text-slate-400 tabular-nums">
-                  · Stand: {formatTimeOnly(snapshot.generatedAt)}
+                  · Aktualisiert: {formatTimeOnly(snapshot.generatedAt)}
                 </span>
               )}
             </p>
@@ -626,8 +651,8 @@ export function LiveMonitoringDashboard({
                     className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-900 focus:border-[#162647] focus:outline-none"
                   >
                     <option value={300}>5 Minuten</option>
-                    <option value={600}>10 Minuten (Standard)</option>
-                    <option value={900}>15 Minuten</option>
+                    <option value={600}>10 Minuten</option>
+                    <option value={900}>15 Minuten (Standard)</option>
                     <option value={1800}>30 Minuten</option>
                   </select>
                 </div>
@@ -670,7 +695,7 @@ export function LiveMonitoringDashboard({
         {!snapshot && !quotaPaused && !error && (
           <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50 px-4 py-4 text-center">
             <p className="text-xs font-medium text-slate-600">
-              Kein automatischer Echtzeit-Stream aktiv. Klicke oben auf <strong>„Aktualisieren“</strong>, um die letzten {MANUAL_MONITORING_VISITS_LIMIT} Besucheraktivitäten abzurufen.
+              Verbinde automatisch mit dem Cloud Firestore Live-Stream… Aktive Besucher erscheinen sofort in Echtzeit.
             </p>
           </div>
         )}
@@ -841,7 +866,7 @@ export function LiveMonitoringDashboard({
               Wer ist gerade online? ({filteredSessions.length})
             </h3>
             <p className="text-xs text-slate-500">
-              Live-Sitzungen mit ungefährem Standort, Gerät, aktueller Seite und laufender Sitzungsdauer.
+              Alle aktiven Besucher der letzten {Math.round((snapshot?.settings.sessionExpireSeconds ?? 900) / 60)} Minuten in Echtzeit (Standort, Gerät, aktuelle Seite &amp; laufende Sitzungsdauer).
             </p>
           </div>
 

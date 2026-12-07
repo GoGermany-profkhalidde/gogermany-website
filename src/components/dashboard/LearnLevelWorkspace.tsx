@@ -41,6 +41,7 @@ interface LearnLevelWorkspaceProps {
   onBackHome: () => void;
   onStartCard: (card: SkillExerciseCard) => void;
   onUnlockRequest: (card: SkillExerciseCard) => void;
+  onUnlockArea?: (areaLabel?: string) => void;
   onOpenHangman: () => void;
   onOpenFullGrammar: () => void;
   onOpenFullVocab: () => void;
@@ -68,6 +69,7 @@ export function LearnLevelWorkspace({
   onBackHome,
   onStartCard,
   onUnlockRequest,
+  onUnlockArea,
   onOpenHangman,
   onOpenFullGrammar,
   onOpenFullVocab,
@@ -97,7 +99,8 @@ export function LearnLevelWorkspace({
       className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"
     >
       {cards.map((card, index) => {
-        const isUnlocked = card.isFreePreview || hasFullAccess;
+        const isPreviewItem = index === 0;
+        const isUnlocked = isPreviewItem || hasFullAccess;
         return (
           <article
             key={card.id}
@@ -109,13 +112,16 @@ export function LearnLevelWorkspace({
                 <span>
                   Niveau {level} · {card.partLabelDe}
                 </span>
-                {card.isFreePreview ? (
-                  <span className="inline-flex items-center gap-1 font-extrabold text-[#B45309]">
+                {!hasFullAccess && isPreviewItem ? (
+                  <span className="inline-flex items-center gap-1 font-extrabold text-emerald-700">
                     <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Frei testbar</span>
+                    <span>Gratis testen</span>
                   </span>
                 ) : !isUnlocked ? (
-                  <Lock className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+                  <span className="inline-flex items-center gap-1 font-extrabold text-[#B45309]">
+                    <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Gesperrt</span>
+                  </span>
                 ) : null}
               </div>
 
@@ -277,7 +283,7 @@ export function LearnLevelWorkspace({
               </span>
               <span className="inline-flex items-center gap-1 text-xs font-extrabold text-[#C81E1E]">
                 <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Live KI-Generator</span>
+                <span>{hasFullAccess ? 'Live KI-Generator' : 'Nr. 1 Gratis testen'}</span>
               </span>
             </div>
             <div className="mt-4 space-y-1.5">
@@ -342,8 +348,9 @@ export function LearnLevelWorkspace({
               <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[#ECFDF5] text-emerald-700 border border-emerald-200/80">
                 <MessageSquareQuote className="h-6 w-6" aria-hidden="true" />
               </span>
-              <span className="text-xs font-extrabold text-emerald-700 tabular-nums">
-                {idiomCards.length} Ausdrücke
+              <span className="inline-flex items-center gap-1 text-xs font-extrabold text-emerald-700 tabular-nums">
+                {!hasFullAccess && <Lock className="h-3.5 w-3.5 text-[#D97706]" aria-hidden="true" />}
+                <span>{hasFullAccess ? `${idiomCards.length} Ausdrücke` : 'Nr. 1 Gratis · Rest 🔒'}</span>
               </span>
             </div>
             <div className="mt-4 space-y-1.5">
@@ -401,7 +408,11 @@ export function LearnLevelWorkspace({
       {/* SUBVIEW 1: GRAMMATIK (100% LIVE KI-GENERATOR + OPTIONAL ARCHIVE) */}
       {activeCategory === 'grammatik' && (
         <div className="space-y-6">
-          <LiveAiGrammarTrainer level={level} />
+          <LiveAiGrammarTrainer
+            level={level}
+            hasFullAccess={hasFullAccess}
+            onRequestUnlock={onUnlockArea}
+          />
 
           <details className="rounded-2xl border border-slate-200/85 bg-white px-5 py-4">
             <summary className="cursor-pointer list-none flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm font-extrabold text-[#162647]">
@@ -473,32 +484,54 @@ export function LearnLevelWorkspace({
 
           {/* LEVEL-FILTERED VOCABULARY CARDS */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-            {vocabCards.map((item) => (
-              <article
-                key={item.id}
-                className="rounded-2xl border border-slate-200/85 bg-white p-4 shadow-[0_2px_10px_rgba(15,27,51,0.03)] space-y-2"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <h3 className="font-display text-base font-extrabold text-[#162647]">
-                      {item.wordDe}
-                    </h3>
-                    <p dir="rtl" className="text-xs font-bold text-[#B45309]">
-                      {item.meaningAr}
-                    </p>
-                  </div>
+            {vocabCards.map((item, idx) => {
+              const unlocked = hasFullAccess || idx === 0;
+              if (!unlocked) {
+                return (
                   <button
+                    key={item.id}
                     type="button"
-                    onClick={() => speakGerman(item.wordDe)}
-                    aria-label={`${item.wordDe} anhören`}
-                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-[#F8FAFC] text-[#162647] hover:bg-[#162647] hover:text-white transition-colors cursor-pointer"
+                    data-testid={`learn-vocab-locked-${idx}`}
+                    onClick={() => onUnlockArea?.(`Wortschatz ${level}`)}
+                    className="rounded-2xl border border-slate-200/85 bg-slate-50/80 p-4 text-left hover:border-amber-300 transition-colors cursor-pointer space-y-2"
                   >
-                    <Volume2 className="h-4 w-4" aria-hidden="true" />
+                    <div className="flex items-center justify-between gap-2 text-xs font-extrabold text-[#B45309]">
+                      <span>Wortschatz-Einheit #{idx + 1}</span>
+                      <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                    </div>
+                    <p className="text-xs font-semibold text-slate-600">
+                      Anmelden oder freischalten, um alle {vocabCards.length} Vokabeln ({level}) zu öffnen.
+                    </p>
                   </button>
-                </div>
-                <p className="text-xs text-slate-600 leading-relaxed">{item.meaningDe}</p>
-              </article>
-            ))}
+                );
+              }
+              return (
+                <article
+                  key={item.id}
+                  className="rounded-2xl border border-slate-200/85 bg-white p-4 shadow-[0_2px_10px_rgba(15,27,51,0.03)] space-y-2"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <h3 className="font-display text-base font-extrabold text-[#162647]">
+                        {item.wordDe}
+                      </h3>
+                      <p dir="rtl" className="text-xs font-bold text-[#B45309]">
+                        {item.meaningAr}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => speakGerman(item.wordDe)}
+                      aria-label={`${item.wordDe} anhören`}
+                      className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-[#F8FAFC] text-[#162647] hover:bg-[#162647] hover:text-white transition-colors cursor-pointer"
+                    >
+                      <Volume2 className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  </div>
+                  <p className="text-xs text-slate-600 leading-relaxed">{item.meaningDe}</p>
+                </article>
+              );
+            })}
           </div>
         </div>
       )}
@@ -509,52 +542,78 @@ export function LearnLevelWorkspace({
           data-testid="learn-redewendungen-list"
           className="grid grid-cols-1 md:grid-cols-2 gap-4"
         >
-          {idiomCards.map((item) => (
-            <article
-              key={item.id}
-              className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-[0_2px_12px_rgba(15,27,51,0.04)] space-y-3"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div className="space-y-1">
-                  <span className="text-[11px] font-extrabold text-emerald-700">
-                    {item.kind === 'redewendung' ? 'Redewendung' : 'Redemittel'} · Niveau {level}
-                  </span>
-                  <h3 className="font-display text-base sm:text-lg font-extrabold text-[#162647] leading-snug">
-                    {item.expressionDe}
-                  </h3>
-                </div>
+          {idiomCards.map((item, idx) => {
+            const unlocked = hasFullAccess || idx === 0;
+            if (!unlocked) {
+              return (
                 <button
+                  key={item.id}
                   type="button"
-                  onClick={() => speakGerman(`${item.expressionDe}. ${item.exampleDe}`)}
-                  aria-label={`${item.expressionDe} anhören`}
-                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-[#F8FAFC] text-[#162647] hover:bg-[#162647] hover:text-white transition-colors cursor-pointer"
+                  data-testid={`learn-idiom-locked-${idx}`}
+                  onClick={() => onUnlockArea?.(`Redewendungen ${level}`)}
+                  className="rounded-2xl border border-slate-200/90 bg-slate-50/80 p-5 text-left hover:border-amber-300 transition-colors cursor-pointer space-y-2"
                 >
-                  <Volume2 className="h-4 w-4" aria-hidden="true" />
-                </button>
-              </div>
-
-              <div className="space-y-1">
-                <p className="text-xs sm:text-sm font-semibold text-slate-700">{item.meaningDe}</p>
-                <p dir="rtl" className="text-xs sm:text-sm font-bold text-[#B45309]">
-                  {item.meaningAr}
-                </p>
-                {item.darijaMeaning && (
-                  <p dir="rtl" className="text-xs font-semibold text-slate-500">
-                    الدارجة: {item.darijaMeaning}
+                  <div className="flex items-center justify-between gap-2 text-xs font-extrabold text-[#B45309]">
+                    <span>Ausdruck #{idx + 1} · Niveau {level}</span>
+                    <Lock className="h-4 w-4" aria-hidden="true" />
+                  </div>
+                  <p className="text-sm font-bold text-[#162647]">
+                    Vollzugang freischalten
                   </p>
-                )}
-              </div>
+                  <p className="text-xs text-slate-600">
+                    Melde dich an oder registriere dich, um alle {idiomCards.length} Redewendungen &amp; Beispiele für {level} zu öffnen.
+                  </p>
+                </button>
+              );
+            }
+            return (
+              <article
+                key={item.id}
+                className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-[0_2px_12px_rgba(15,27,51,0.04)] space-y-3"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="space-y-1">
+                    <span className="text-[11px] font-extrabold text-emerald-700">
+                      {item.kind === 'redewendung' ? 'Redewendung' : 'Redemittel'} · Niveau {level}
+                      {!hasFullAccess && ' · Gratis testen'}
+                    </span>
+                    <h3 className="font-display text-base sm:text-lg font-extrabold text-[#162647] leading-snug">
+                      {item.expressionDe}
+                    </h3>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => speakGerman(`${item.expressionDe}. ${item.exampleDe}`)}
+                    aria-label={`${item.expressionDe} anhören`}
+                    className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-[#F8FAFC] text-[#162647] hover:bg-[#162647] hover:text-white transition-colors cursor-pointer"
+                  >
+                    <Volume2 className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </div>
 
-              <div className="rounded-xl bg-[#F8FAFC] border border-slate-200/75 p-3 space-y-1">
-                <p className="text-xs font-semibold text-[#162647] leading-relaxed">
-                  „{item.exampleDe}“
-                </p>
-                <p dir="rtl" className="text-xs text-slate-600 leading-relaxed">
-                  {item.exampleAr}
-                </p>
-              </div>
-            </article>
-          ))}
+                <div className="space-y-1">
+                  <p className="text-xs sm:text-sm font-semibold text-slate-700">{item.meaningDe}</p>
+                  <p dir="rtl" className="text-xs sm:text-sm font-bold text-[#B45309]">
+                    {item.meaningAr}
+                  </p>
+                  {item.darijaMeaning && (
+                    <p dir="rtl" className="text-xs font-semibold text-slate-500">
+                      الدارجة: {item.darijaMeaning}
+                    </p>
+                  )}
+                </div>
+
+                <div className="rounded-xl bg-[#F8FAFC] border border-slate-200/75 p-3 space-y-1">
+                  <p className="text-xs font-semibold text-[#162647] leading-relaxed">
+                    „{item.exampleDe}“
+                  </p>
+                  <p dir="rtl" className="text-xs text-slate-600 leading-relaxed">
+                    {item.exampleAr}
+                  </p>
+                </div>
+              </article>
+            );
+          })}
         </div>
       )}
 
@@ -568,10 +627,20 @@ export function LearnLevelWorkspace({
             <button
               type="button"
               data-testid="learn-open-quicktest-btn"
-              onClick={onOpenQuickTest}
+              onClick={() => {
+                if (!hasFullAccess) {
+                  onUnlockArea?.(`Kurztest ${level}`);
+                  return;
+                }
+                onOpenQuickTest();
+              }}
               className="inline-flex h-9 items-center gap-2 rounded-xl bg-[#162647] hover:bg-[#1E335C] px-4 text-xs font-extrabold text-white transition-colors cursor-pointer"
             >
-              <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+              {hasFullAccess ? (
+                <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+              ) : (
+                <Lock className="h-3.5 w-3.5 text-[#FBBF24]" aria-hidden="true" />
+              )}
               <span>5-Fragen Kurztest ({level})</span>
             </button>
           </div>

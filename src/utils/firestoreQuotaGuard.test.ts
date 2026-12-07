@@ -125,6 +125,8 @@ describe('firestoreQuotaGuard', () => {
     });
     assert.equal(studentFallback.user.role, 'student');
     assert.equal(studentFallback.user.fullName, 'Amina');
+    assert.equal(studentFallback.user.status, 'pending');
+    assert.equal(studentFallback.user.isApproved, false);
 
     clearCachedUserSession();
     assert.equal(loadCachedUserSession('aepjF4XoVid1iNQf5YyzRAXQm0O2'), null);

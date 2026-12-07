@@ -4,6 +4,7 @@ import {
   getDoc,
   getDocs,
   limit,
+  onSnapshot,
   orderBy,
   query,
   runTransaction,
@@ -53,8 +54,8 @@ const SITE_VISITS_COLLECTION = 'site_visits';
 const SITE_SETTINGS_COLLECTION = 'site_settings';
 const VISITOR_STATS_DOC_ID = 'visitor_stats';
 const LIVE_SETTINGS_DOC_ID = 'live_monitoring';
-export const MANUAL_MONITORING_VISITS_LIMIT = 20;
-const MAX_REALTIME_VISITS_QUERY = MANUAL_MONITORING_VISITS_LIMIT;
+export const MANUAL_MONITORING_VISITS_LIMIT = 300;
+const MAX_REALTIME_VISITS_QUERY = 300;
 
 export type AnalyticsConsentState = 'accepted' | 'declined' | 'unset';
 
@@ -63,6 +64,11 @@ let lastTrackedEventKey = '';
 let lastTrackedEventAtMs = 0;
 let lastHeartbeatAtMs = 0;
 let sessionCountPromise: Promise<PublicVisitorSummary | null> | null = null;
+let cachedAuthenticatedLabel: string | null = null;
+
+export function setLiveMonitoringUserLabel(label: string | null): void {
+  cachedAuthenticatedLabel = label && label.trim() ? label.trim() : null;
+}
 
 export function getAnalyticsConsent(): AnalyticsConsentState {
   if (typeof window === 'undefined') return 'unset';
@@ -146,9 +152,15 @@ function getCurrentAuthMeta(): { uid: string; displayName?: string | null; isAdm
   const user = auth.currentUser;
   if (!user || !user.uid) return null;
   const isAdmin = Boolean(user.emailVerified && isDozentEmail(user.email));
+  const emailHandle = user.email ? user.email.split('@')[0] : null;
+  const displayName =
+    cachedAuthenticatedLabel ||
+    user.displayName ||
+    (isAdmin ? 'Prof. Khalid' : emailHandle) ||
+    'Schüler';
   return {
     uid: user.uid,
-    displayName: user.displayName,
+    displayName,
     isAdmin,
   };
 }
@@ -404,41 +416,39 @@ export async function fetchPublicVisitorSummaryFromFirestore(): Promise<PublicVi
 }
 
 /**
- * Loads `/site_settings/visitor_stats` at most once per session and serves cached values
- * immediately (no continuous Firestore onSnapshot listener to avoid quota burn).
+ * Subscribes to `/site_settings/visitor_stats` in real time via Firestore `onSnapshot`,
+ * serving cached values immediately and falling back gracefully if quota is hit.
  */
 export function subscribePublicVisitorSummary(
   onUpdate: (summary: PublicVisitorSummary) => void
 ): () => void {
-  let active = true;
   const cached = loadCachedVisitorSummary();
   if (cached) {
     onUpdate(cached);
   }
 
-  const alreadyFetched = (() => {
-    if (typeof window === 'undefined') return false;
-    try {
-      return window.sessionStorage.getItem(VISITOR_SUMMARY_FETCHED_SESSION_KEY) === '1';
-    } catch {
-      return false;
-    }
-  })();
-
-  if (isFirestoreQuotaCircuitOpen() || alreadyFetched) {
-    return () => {
-      active = false;
-    };
+  if (isFirestoreQuotaCircuitOpen()) {
+    return () => {};
   }
 
-  void fetchPublicVisitorSummaryFromFirestore().then((summary) => {
-    if (active) {
+  const statsRef = doc(db, SITE_SETTINGS_COLLECTION, VISITOR_STATS_DOC_ID);
+  const unsub = onSnapshot(
+    statsRef,
+    (snap) => {
+      if (!snap.exists()) return;
+      const summary = toPublicVisitorSummary(parsePersistentVisitorStatsDoc(snap.data()));
+      saveCachedVisitorSummary(summary);
       onUpdate(summary);
+    },
+    (err) => {
+      if (isFirestoreQuotaError(err)) {
+        markFirestoreQuotaExhausted();
+      }
     }
-  });
+  );
 
   return () => {
-    active = false;
+    unsub();
   };
 }
 
@@ -501,7 +511,7 @@ export async function sendLiveHeartbeat(
   if (isAnalyticsOptedOut() || isFirestoreQuotaCircuitOpen()) return;
 
   const nowMs = Date.now();
-  if (nowMs - lastHeartbeatAtMs < 45_000) {
+  if (nowMs - lastHeartbeatAtMs < 25_000) {
     return;
   }
   lastHeartbeatAtMs = nowMs;
@@ -751,9 +761,9 @@ export async function clearLiveMonitoringLogs(
 export type StreamConnectionState = 'idle' | 'connecting' | 'connected' | 'reconnecting' | 'paused' | 'error';
 
 /**
- * Legacy-compatible helper: real-time `onSnapshot` listeners on `site_visits` are disabled
- * to protect Firestore daily read quota. Emits cached data (if any) without reading Firestore;
- * fresh data is loaded solely via `fetchLiveMonitoringSnapshot` when clicking "Aktualisieren".
+ * Real-time Cloud Firestore `onSnapshot` stream for Prof. Khalid's Admin Live-Besucher dashboard.
+ * Automatically listens to `site_visits`, `site_settings/live_monitoring`, and `site_settings/visitor_stats`,
+ * recalculates live online/15-minute status every 15 seconds, and gracefully pauses on quota errors.
  */
 export function subscribeLiveMonitoringStream(options: {
   legacyToken?: string | null;
@@ -765,10 +775,118 @@ export function subscribeLiveMonitoringStream(options: {
   if (cached) {
     options.onSnapshot(cached);
   }
+
+  try {
+    assertAdminAuthenticated();
+  } catch (err) {
+    options.onStatusChange?.('error');
+    options.onError?.(err instanceof Error ? err.message : 'Admin-Anmeldung erforderlich.');
+    return () => {};
+  }
+
   if (isFirestoreQuotaCircuitOpen()) {
     options.onStatusChange?.('paused');
-  } else {
-    options.onStatusChange?.(cached ? 'connected' : 'idle');
+    return () => {};
   }
-  return () => {};
+
+  let closed = false;
+  let latestVisits: SiteVisitRecord[] = [];
+  let latestSettings: MonitoringSettings = { ...DEFAULT_MONITORING_SETTINGS };
+  let latestPersistentStats: PersistentVisitorStats | null = null;
+  let hasInitialVisits = false;
+
+  options.onStatusChange?.('connecting');
+
+  const emitAggregated = () => {
+    if (closed || !hasInitialVisits) return;
+    const snap = buildLiveMonitoringSnapshotFromVisits(
+      latestVisits,
+      latestSettings,
+      Date.now(),
+      latestPersistentStats
+    );
+    saveCachedLiveMonitoringSnapshot(snap);
+    options.onSnapshot(snap);
+  };
+
+  const handleStreamError = (err: unknown, path: string, op: OperationType) => {
+    if (closed) return;
+    if (isFirestoreQuotaError(err)) {
+      markFirestoreQuotaExhausted();
+      options.onStatusChange?.('paused');
+      return;
+    }
+    const mapped = mapMonitoringFirestoreError(err, op, path);
+    options.onStatusChange?.('error');
+    options.onError?.(mapped.message);
+  };
+
+  const visitsQuery = query(
+    collection(db, SITE_VISITS_COLLECTION),
+    orderBy('createdAt', 'desc'),
+    limit(MAX_REALTIME_VISITS_QUERY)
+  );
+
+  const unsubVisits = onSnapshot(
+    visitsQuery,
+    (snap) => {
+      if (closed) return;
+      const parsedVisits: SiteVisitRecord[] = [];
+      snap.forEach((docSnap) => {
+        const parsed = parseSiteVisitDoc(docSnap.id, docSnap.data());
+        if (parsed) parsedVisits.push(parsed);
+      });
+      latestVisits = parsedVisits;
+      hasInitialVisits = true;
+      options.onStatusChange?.('connected');
+      emitAggregated();
+    },
+    (err) => handleStreamError(err, SITE_VISITS_COLLECTION, OperationType.LIST)
+  );
+
+  const unsubSettings = onSnapshot(
+    doc(db, SITE_SETTINGS_COLLECTION, LIVE_SETTINGS_DOC_ID),
+    (snap) => {
+      if (closed) return;
+      latestSettings = snap.exists()
+        ? parseMonitoringSettingsDoc(snap.data())
+        : { ...DEFAULT_MONITORING_SETTINGS };
+      emitAggregated();
+    },
+    (err) => {
+      if (isFirestoreQuotaError(err)) {
+        markFirestoreQuotaExhausted();
+        options.onStatusChange?.('paused');
+      }
+    }
+  );
+
+  const unsubStats = onSnapshot(
+    doc(db, SITE_SETTINGS_COLLECTION, VISITOR_STATS_DOC_ID),
+    (snap) => {
+      if (closed) return;
+      latestPersistentStats = snap.exists()
+        ? parsePersistentVisitorStatsDoc(snap.data())
+        : null;
+      emitAggregated();
+    },
+    (err) => {
+      if (isFirestoreQuotaError(err)) {
+        markFirestoreQuotaExhausted();
+        options.onStatusChange?.('paused');
+      }
+    }
+  );
+
+  const tickTimer = window.setInterval(() => {
+    emitAggregated();
+  }, 15_000);
+
+  return () => {
+    closed = true;
+    window.clearInterval(tickTimer);
+    unsubVisits();
+    unsubSettings();
+    unsubStats();
+  };
 }

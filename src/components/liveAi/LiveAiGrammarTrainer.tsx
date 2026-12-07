@@ -2,6 +2,7 @@ import {
   AlertCircle,
   CheckCircle2,
   Loader2,
+  Lock,
   RefreshCw,
   RotateCcw,
   Sparkles,
@@ -25,6 +26,8 @@ interface LiveAiGrammarTrainerProps {
   level: LiveCefrLevel;
   onChangeLevel?: (level: LiveCefrLevel) => void;
   initialTopicId?: string;
+  hasFullAccess?: boolean;
+  onRequestUnlock?: (areaLabel?: string) => void;
 }
 
 function speakGermanSentence(sentence: string, answer: string) {
@@ -41,6 +44,8 @@ export function LiveAiGrammarTrainer({
   level,
   onChangeLevel,
   initialTopicId = 'gemischt',
+  hasFullAccess = true,
+  onRequestUnlock,
 }: LiveAiGrammarTrainerProps) {
   const topics = useMemo(() => getGrammarTopicsForLevel(level), [level]);
   const [selectedTopicId, setSelectedTopicId] = useState<string>(initialTopicId);
@@ -144,15 +149,27 @@ export function LiveAiGrammarTrainer({
             type="button"
             data-testid="live-grammar-regenerate-btn"
             disabled={isLoading}
-            onClick={() => void generateSession(level, effectiveTopicId)}
+            onClick={() => {
+              if (!hasFullAccess) {
+                onRequestUnlock?.(`Grammatik-Trainer ${level} (weitere Übungen)`);
+                return;
+              }
+              void generateSession(level, effectiveTopicId);
+            }}
             className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#C81E1E] hover:bg-[#AE1919] disabled:opacity-60 disabled:cursor-not-allowed px-4 py-2.5 text-xs sm:text-sm font-extrabold text-white shadow-xs transition-colors cursor-pointer"
           >
             {isLoading ? (
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+            ) : !hasFullAccess ? (
+              <Lock className="h-4 w-4" aria-hidden="true" />
             ) : (
               <RefreshCw className="h-4 w-4" aria-hidden="true" />
             )}
-            <span>Neue Übung / Neuen Test generieren</span>
+            <span>
+              {hasFullAccess
+                ? 'Neue Übung / Neuen Test generieren'
+                : 'Weitere Übungen freischalten'}
+            </span>
           </button>
         </div>
 
@@ -196,12 +213,19 @@ export function LiveAiGrammarTrainer({
               data-testid="live-grammar-topic-select"
               disabled={isLoading}
               value={effectiveTopicId}
-              onChange={(e) => setSelectedTopicId(e.target.value)}
+              onChange={(e) => {
+                const nextId = e.target.value;
+                if (!hasFullAccess && nextId !== (topics[0]?.id ?? 'gemischt')) {
+                  onRequestUnlock?.(`Grammatik-Themenbereich (${level})`);
+                  return;
+                }
+                setSelectedTopicId(nextId);
+              }}
               className="w-full h-10 rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 text-xs sm:text-sm font-bold text-[#162647] focus:outline-none focus:ring-2 focus:ring-[#162647] disabled:opacity-60"
             >
-              {topics.map((topic) => (
+              {topics.map((topic, idx) => (
                 <option key={topic.id} value={topic.id}>
-                  {topic.labelDe}
+                  {!hasFullAccess && idx > 0 ? `🔒 ${topic.labelDe}` : topic.labelDe}
                 </option>
               ))}
             </select>

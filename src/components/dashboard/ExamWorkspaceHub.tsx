@@ -5,6 +5,7 @@ import {
   FileCheck2,
   GraduationCap,
   Headphones,
+  Lock,
   MessageCircle,
   PenLine,
   Puzzle,
@@ -89,6 +90,7 @@ interface ExamWorkspaceHubProps {
   onBackHome: () => void;
   onStartCard: (card: SkillExerciseCard) => void;
   onUnlockRequest: (card: SkillExerciseCard) => void;
+  onUnlockArea?: (areaLabel?: string) => void;
   onOpenFullExamCenter: () => void;
 }
 
@@ -202,6 +204,7 @@ export function ExamWorkspaceHub({
   onBackHome,
   onStartCard,
   onUnlockRequest,
+  onUnlockArea,
   onOpenFullExamCenter,
 }: ExamWorkspaceHubProps) {
   const providerLabel = getProviderShortName(provider);
@@ -342,20 +345,32 @@ export function ExamWorkspaceHub({
                 <button
                   type="button"
                   data-testid="exam-start-unified-btn"
-                  onClick={() =>
-                    isOfficialTelcB2 && onOpenTelcB2Official
-                      ? onOpenTelcB2Official(
-                          GOGERMANY_TELC_B2_KOMPLETTPAKET_EXAMS[0]?.id ?? 1,
-                          'leseverstehen'
-                        )
-                      : onOpenUnifiedTrainer('lesen')
-                  }
+                  onClick={() => {
+                    if (!hasFullAccess && !isOfficialTelcB2) {
+                      onUnlockArea?.(`${providerLabel} ${level} Split-Screen`);
+                      return;
+                    }
+                    if (isOfficialTelcB2 && onOpenTelcB2Official) {
+                      onOpenTelcB2Official(
+                        GOGERMANY_TELC_B2_KOMPLETTPAKET_EXAMS[0]?.id ?? 1,
+                        'leseverstehen'
+                      );
+                    } else {
+                      onOpenUnifiedTrainer('lesen');
+                    }
+                  }}
                   className="inline-flex h-10 items-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-4 text-xs font-extrabold text-white shadow-xs transition-colors cursor-pointer whitespace-nowrap"
                 >
-                  <BookOpen className="h-4 w-4" aria-hidden="true" />
+                  {!hasFullAccess && !isOfficialTelcB2 ? (
+                    <Lock className="h-4 w-4" aria-hidden="true" />
+                  ) : (
+                    <BookOpen className="h-4 w-4" aria-hidden="true" />
+                  )}
                   <span>
                     {isOfficialTelcB2
-                      ? 'Komplettpaket · Prüfung 1'
+                      ? hasFullAccess
+                        ? 'Komplettpaket · Prüfung 1'
+                        : 'Prüfung 1 · Gratis testen'
                       : 'Archiv Split-Screen'}
                   </span>
                 </button>
@@ -364,10 +379,20 @@ export function ExamWorkspaceHub({
               <button
                 type="button"
                 data-testid="exam-open-full-simulator-btn"
-                onClick={onOpenFullExamCenter}
+                onClick={() => {
+                  if (!hasFullAccess) {
+                    onUnlockArea?.(`${providerLabel} ${level} Komplett-Archiv`);
+                    return;
+                  }
+                  onOpenFullExamCenter();
+                }}
                 className="inline-flex h-10 items-center gap-2 rounded-xl border border-slate-200 bg-[#F8FAFC] hover:border-[#162647]/40 hover:bg-slate-100 px-4 text-xs font-extrabold text-[#162647] transition-colors cursor-pointer whitespace-nowrap"
               >
-                <GraduationCap className="h-4 w-4 text-[#C81E1E]" aria-hidden="true" />
+                {hasFullAccess ? (
+                  <GraduationCap className="h-4 w-4 text-[#C81E1E]" aria-hidden="true" />
+                ) : (
+                  <Lock className="h-4 w-4 text-[#D97706]" aria-hidden="true" />
+                )}
                 <span>Klassisches {providerLabel} {level} Archiv</span>
               </button>
             </div>
@@ -428,19 +453,31 @@ export function ExamWorkspaceHub({
             data-testid="exam-6-tiles-grid"
             className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
           >
-            {visibleSections.map((sec) => {
+            {visibleSections.map((sec, idx) => {
               const Icon = sec.Icon;
+              const isPreviewTile = idx === 0 && sec.id === 'lesen';
+              const isLocked = !hasFullAccess && !isPreviewTile;
               return (
                 <button
                   key={sec.id}
                   type="button"
                   data-testid={`exam-tile-${sec.id}`}
-                  onClick={() =>
-                    onOpenLiveAiExam
-                      ? onOpenLiveAiExam(sec.unifiedTab)
-                      : onOpenUnifiedTrainer(sec.unifiedTab)
-                  }
-                  className="group relative overflow-hidden flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-5 sm:p-6 text-left shadow-[0_3px_14px_rgba(15,27,51,0.04)] hover:shadow-[0_10px_28px_rgba(15,27,51,0.09)] hover:-translate-y-0.5 hover:border-[#162647]/40 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C81E1E]"
+                  onClick={() => {
+                    if (isLocked) {
+                      onUnlockArea?.(`${providerLabel} ${level} · ${sec.titleDe}`);
+                      return;
+                    }
+                    if (onOpenLiveAiExam) {
+                      onOpenLiveAiExam(sec.unifiedTab);
+                    } else {
+                      onOpenUnifiedTrainer(sec.unifiedTab);
+                    }
+                  }}
+                  className={`group relative overflow-hidden flex flex-col justify-between rounded-2xl border p-5 sm:p-6 text-left transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C81E1E] ${
+                    isLocked
+                      ? 'border-slate-200/85 bg-slate-50/75 hover:border-amber-300 shadow-2xs'
+                      : 'border-slate-200/90 bg-white shadow-[0_3px_14px_rgba(15,27,51,0.04)] hover:shadow-[0_10px_28px_rgba(15,27,51,0.09)] hover:-translate-y-0.5 hover:border-[#162647]/40'
+                  }`}
                 >
                   <span
                     aria-hidden="true"
@@ -454,10 +491,22 @@ export function ExamWorkspaceHub({
                       >
                         <Icon className="h-5 w-5" aria-hidden="true" />
                       </span>
-                      <span className="inline-flex items-center gap-1 text-xs font-extrabold text-[#C81E1E]">
-                        <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Live KI</span>
-                      </span>
+                      {isLocked ? (
+                        <span className="inline-flex items-center gap-1 text-xs font-extrabold text-[#B45309]">
+                          <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Gesperrt</span>
+                        </span>
+                      ) : !hasFullAccess && isPreviewTile ? (
+                        <span className="inline-flex items-center gap-1 text-xs font-extrabold text-emerald-700">
+                          <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Gratis testen</span>
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 text-xs font-extrabold text-[#C81E1E]">
+                          <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Live KI</span>
+                        </span>
+                      )}
                     </div>
 
                     <div className="space-y-1">
@@ -473,12 +522,20 @@ export function ExamWorkspaceHub({
 
                   <div className="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-extrabold text-[#162647] group-hover:text-[#C81E1E]">
                     <span>
-                      {providerLabel} {level} live starten
+                      {isLocked
+                        ? 'Anmelden & freischalten'
+                        : !hasFullAccess && isPreviewTile
+                          ? 'Übung Nr. 1 gratis testen'
+                          : `${providerLabel} ${level} live starten`}
                     </span>
-                    <ArrowRight
-                      className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
-                      aria-hidden="true"
-                    />
+                    {isLocked ? (
+                      <Lock className="h-4 w-4 text-[#D97706]" aria-hidden="true" />
+                    ) : (
+                      <ArrowRight
+                        className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
+                        aria-hidden="true"
+                      />
+                    )}
                   </div>
                 </button>
               );
@@ -489,6 +546,8 @@ export function ExamWorkspaceHub({
             <TelcThemenTrainerPanel
               defaultLevel={level === 'C1' ? 'C1_Hochschule' : 'B1'}
               compactHeader
+              hasFullAccess={hasFullAccess}
+              onRequestUnlock={onUnlockArea}
             />
           )}
         </div>
