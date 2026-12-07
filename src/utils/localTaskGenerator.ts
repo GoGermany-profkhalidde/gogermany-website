@@ -9,7 +9,9 @@ import type {
   LiveExamSchreibenPayload,
   LiveExamSkill,
   LiveExamSprachbausteinePayload,
+  LiveExamSprechenPart,
   LiveExamSprechenPayload,
+  LiveExamTextCard,
   LiveGrammarItem,
   LiveGrammarPayload,
   LiveHoerenPart,
@@ -932,8 +934,388 @@ export function generateLocalGrammarExercise(params: {
 }
 
 /* ============================================================================
- * 2. OFFICIAL MODEL TEST POOLS (TELC + GOETHE + ÖSD · A1–C2)
+ * 2. OFFICIAL EXAM SPECS, LOCALSTORAGE TRACKING & MODULAR MIXING ENGINE (A1–C2)
  * ============================================================================ */
+
+export const EXAM_MIXER_STORAGE_KEY = 'gogermany_exam_mixer_seen_v1';
+
+export interface ExamMixerStorage {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+  removeItem(key: string): void;
+}
+
+export interface OfficialExamSpec {
+  durationMinutes: number;
+  maxPoints: number;
+  sectionLabelDe: string;
+  passThresholdPercent: number;
+}
+
+export function getOfficialExamSpec(
+  provider: LiveExamProvider,
+  level: LiveCefrLevel,
+  skill: LiveExamSkill,
+  part?: LiveLesenPart | LiveSprachbausteinePart | LiveHoerenPart
+): OfficialExamSpec {
+  const passThresholdPercent = 60;
+
+  if (provider === 'telc') {
+    if (level === 'A1') {
+      if (skill === 'lesen') {
+        return { durationMinutes: 25, maxPoints: 5, sectionLabelDe: 'Lesen · 25 Min. (Teil 1–3 gesamt 15 Pkt.)', passThresholdPercent };
+      }
+      if (skill === 'sprachbausteine') {
+        return { durationMinutes: 25, maxPoints: 10, sectionLabelDe: 'Wortschatz & Struktur · 25 Min.', passThresholdPercent };
+      }
+      if (skill === 'hoeren') {
+        return { durationMinutes: 20, maxPoints: 15, sectionLabelDe: 'Hören · 20 Min.', passThresholdPercent };
+      }
+      if (skill === 'schreiben') {
+        return { durationMinutes: 20, maxPoints: 15, sectionLabelDe: 'Schreiben · 20 Min.', passThresholdPercent };
+      }
+      return { durationMinutes: 15, maxPoints: 15, sectionLabelDe: 'Sprechen · 15 Min.', passThresholdPercent };
+    }
+    if (level === 'A2') {
+      if (skill === 'lesen') {
+        return { durationMinutes: 30, maxPoints: 5, sectionLabelDe: 'Lesen · 30 Min. (Teil 1–3 gesamt 15 Pkt.)', passThresholdPercent };
+      }
+      if (skill === 'sprachbausteine') {
+        return { durationMinutes: 30, maxPoints: 10, sectionLabelDe: 'Wortschatz & Struktur · 30 Min.', passThresholdPercent };
+      }
+      if (skill === 'hoeren') {
+        return { durationMinutes: 20, maxPoints: 15, sectionLabelDe: 'Hören · 20 Min.', passThresholdPercent };
+      }
+      if (skill === 'schreiben') {
+        return { durationMinutes: 30, maxPoints: 15, sectionLabelDe: 'Schreiben · 30 Min.', passThresholdPercent };
+      }
+      return { durationMinutes: 15, maxPoints: 15, sectionLabelDe: 'Sprechen · 15 Min.', passThresholdPercent };
+    }
+    if (level === 'B1') {
+      if (skill === 'lesen') {
+        return { durationMinutes: 90, maxPoints: 25, sectionLabelDe: 'Lesen & Sprachbausteine · 90 Min.', passThresholdPercent };
+      }
+      if (skill === 'sprachbausteine') {
+        return { durationMinutes: 90, maxPoints: 15, sectionLabelDe: 'Lesen & Sprachbausteine · 90 Min.', passThresholdPercent };
+      }
+      if (skill === 'hoeren') {
+        return { durationMinutes: 30, maxPoints: 25, sectionLabelDe: 'Hören · 30 Min.', passThresholdPercent };
+      }
+      if (skill === 'schreiben') {
+        return { durationMinutes: 30, maxPoints: 45, sectionLabelDe: 'Schreiben · 30 Min.', passThresholdPercent };
+      }
+      return { durationMinutes: 15, maxPoints: 75, sectionLabelDe: 'Sprechen · 15 Min.', passThresholdPercent };
+    }
+    if (level === 'B2') {
+      if (skill === 'lesen') {
+        return { durationMinutes: 90, maxPoints: 25, sectionLabelDe: 'Lesen & Sprachbausteine · 90 Min.', passThresholdPercent };
+      }
+      if (skill === 'sprachbausteine') {
+        return { durationMinutes: 90, maxPoints: 15, sectionLabelDe: 'Lesen & Sprachbausteine · 90 Min.', passThresholdPercent };
+      }
+      if (skill === 'hoeren') {
+        return { durationMinutes: 20, maxPoints: 25, sectionLabelDe: 'Hören · 20 Min.', passThresholdPercent };
+      }
+      if (skill === 'schreiben') {
+        return { durationMinutes: 30, maxPoints: 45, sectionLabelDe: 'Schreiben · 30 Min.', passThresholdPercent };
+      }
+      return { durationMinutes: 15, maxPoints: 75, sectionLabelDe: 'Sprechen · 15 Min.', passThresholdPercent };
+    }
+    if (level === 'C1') {
+      if (skill === 'lesen') {
+        return { durationMinutes: 90, maxPoints: 24, sectionLabelDe: 'Lesen & Sprachbausteine · 90 Min.', passThresholdPercent };
+      }
+      if (skill === 'sprachbausteine') {
+        return { durationMinutes: 90, maxPoints: 22, sectionLabelDe: 'Lesen & Sprachbausteine · 90 Min.', passThresholdPercent };
+      }
+      if (skill === 'hoeren') {
+        return { durationMinutes: 40, maxPoints: 48, sectionLabelDe: 'Hören · 40 Min.', passThresholdPercent };
+      }
+      if (skill === 'schreiben') {
+        return { durationMinutes: 70, maxPoints: 48, sectionLabelDe: 'Schreiben · 70 Min.', passThresholdPercent };
+      }
+      return { durationMinutes: 16, maxPoints: 48, sectionLabelDe: 'Sprechen · 16 Min.', passThresholdPercent };
+    }
+    // telc C2
+    if (skill === 'lesen') {
+      return { durationMinutes: 90, maxPoints: 25, sectionLabelDe: 'Lesen & Sprachbausteine · 90 Min.', passThresholdPercent };
+    }
+    if (skill === 'sprachbausteine') {
+      return { durationMinutes: 90, maxPoints: 20, sectionLabelDe: 'Lesen & Sprachbausteine · 90 Min.', passThresholdPercent };
+    }
+    if (skill === 'hoeren') {
+      return { durationMinutes: 40, maxPoints: 30, sectionLabelDe: 'Hören · 40 Min.', passThresholdPercent };
+    }
+    if (skill === 'schreiben') {
+      return { durationMinutes: 80, maxPoints: 45, sectionLabelDe: 'Schreiben · 80 Min.', passThresholdPercent };
+    }
+    return { durationMinutes: 20, maxPoints: 60, sectionLabelDe: 'Sprechen · 20 Min.', passThresholdPercent };
+  }
+
+  if (provider === 'goethe') {
+    if (level === 'A1') {
+      const map: Record<LiveExamSkill, OfficialExamSpec> = {
+        lesen: { durationMinutes: 25, maxPoints: 15, sectionLabelDe: 'Goethe A1 Lesen · 25 Min.', passThresholdPercent },
+        sprachbausteine: { durationMinutes: 25, maxPoints: 15, sectionLabelDe: 'Goethe A1 Strukturen · 25 Min.', passThresholdPercent },
+        hoeren: { durationMinutes: 20, maxPoints: 15, sectionLabelDe: 'Goethe A1 Hören · 20 Min.', passThresholdPercent },
+        schreiben: { durationMinutes: 20, maxPoints: 15, sectionLabelDe: 'Goethe A1 Schreiben · 20 Min.', passThresholdPercent },
+        sprechen: { durationMinutes: 15, maxPoints: 15, sectionLabelDe: 'Goethe A1 Sprechen · 15 Min.', passThresholdPercent },
+      };
+      return map[skill];
+    }
+    if (level === 'A2') {
+      const map: Record<LiveExamSkill, OfficialExamSpec> = {
+        lesen: { durationMinutes: 30, maxPoints: 20, sectionLabelDe: 'Goethe A2 Lesen · 30 Min.', passThresholdPercent },
+        sprachbausteine: { durationMinutes: 30, maxPoints: 20, sectionLabelDe: 'Goethe A2 Strukturen · 30 Min.', passThresholdPercent },
+        hoeren: { durationMinutes: 30, maxPoints: 20, sectionLabelDe: 'Goethe A2 Hören · 30 Min.', passThresholdPercent },
+        schreiben: { durationMinutes: 30, maxPoints: 20, sectionLabelDe: 'Goethe A2 Schreiben · 30 Min.', passThresholdPercent },
+        sprechen: { durationMinutes: 15, maxPoints: 25, sectionLabelDe: 'Goethe A2 Sprechen · 15 Min.', passThresholdPercent },
+      };
+      return map[skill];
+    }
+    if (level === 'B1') {
+      const map: Record<LiveExamSkill, OfficialExamSpec> = {
+        lesen: { durationMinutes: 65, maxPoints: 30, sectionLabelDe: 'Goethe B1 Modul Lesen · 65 Min.', passThresholdPercent },
+        sprachbausteine: { durationMinutes: 30, maxPoints: 20, sectionLabelDe: 'Goethe B1 Wortschatz & Struktur · 30 Min.', passThresholdPercent },
+        hoeren: { durationMinutes: 40, maxPoints: 30, sectionLabelDe: 'Goethe B1 Modul Hören · 40 Min.', passThresholdPercent },
+        schreiben: { durationMinutes: 60, maxPoints: 100, sectionLabelDe: 'Goethe B1 Modul Schreiben · 60 Min.', passThresholdPercent },
+        sprechen: { durationMinutes: 15, maxPoints: 100, sectionLabelDe: 'Goethe B1 Modul Sprechen · 15 Min.', passThresholdPercent },
+      };
+      return map[skill];
+    }
+    if (level === 'B2') {
+      const map: Record<LiveExamSkill, OfficialExamSpec> = {
+        lesen: { durationMinutes: 65, maxPoints: 30, sectionLabelDe: 'Goethe B2 Modul Lesen · 65 Min.', passThresholdPercent },
+        sprachbausteine: { durationMinutes: 30, maxPoints: 20, sectionLabelDe: 'Goethe B2 Wortschatz & Struktur · 30 Min.', passThresholdPercent },
+        hoeren: { durationMinutes: 40, maxPoints: 30, sectionLabelDe: 'Goethe B2 Modul Hören · 40 Min.', passThresholdPercent },
+        schreiben: { durationMinutes: 75, maxPoints: 100, sectionLabelDe: 'Goethe B2 Modul Schreiben · 75 Min.', passThresholdPercent },
+        sprechen: { durationMinutes: 15, maxPoints: 100, sectionLabelDe: 'Goethe B2 Modul Sprechen · 15 Min.', passThresholdPercent },
+      };
+      return map[skill];
+    }
+    if (level === 'C1') {
+      const map: Record<LiveExamSkill, OfficialExamSpec> = {
+        lesen: { durationMinutes: 65, maxPoints: 30, sectionLabelDe: 'Goethe C1 Modul Lesen · 65 Min.', passThresholdPercent },
+        sprachbausteine: { durationMinutes: 30, maxPoints: 20, sectionLabelDe: 'Goethe C1 Strukturen · 30 Min.', passThresholdPercent },
+        hoeren: { durationMinutes: 40, maxPoints: 30, sectionLabelDe: 'Goethe C1 Modul Hören · 40 Min.', passThresholdPercent },
+        schreiben: { durationMinutes: 75, maxPoints: 100, sectionLabelDe: 'Goethe C1 Modul Schreiben · 75 Min.', passThresholdPercent },
+        sprechen: { durationMinutes: 20, maxPoints: 100, sectionLabelDe: 'Goethe C1 Modul Sprechen · 20 Min.', passThresholdPercent },
+      };
+      return map[skill];
+    }
+    const mapC2: Record<LiveExamSkill, OfficialExamSpec> = {
+      lesen: { durationMinutes: 80, maxPoints: 30, sectionLabelDe: 'Goethe C2 Modul Lesen · 80 Min.', passThresholdPercent },
+      sprachbausteine: { durationMinutes: 30, maxPoints: 20, sectionLabelDe: 'Goethe C2 Strukturen · 30 Min.', passThresholdPercent },
+      hoeren: { durationMinutes: 35, maxPoints: 30, sectionLabelDe: 'Goethe C2 Modul Hören · 35 Min.', passThresholdPercent },
+      schreiben: { durationMinutes: 80, maxPoints: 100, sectionLabelDe: 'Goethe C2 Modul Schreiben · 80 Min.', passThresholdPercent },
+      sprechen: { durationMinutes: 15, maxPoints: 100, sectionLabelDe: 'Goethe C2 Modul Sprechen · 15 Min.', passThresholdPercent },
+    };
+    return mapC2[skill];
+  }
+
+  // ÖSD (Österreichisches Sprachdiplom Deutsch)
+  const oesdPartSuffix = part ? ` (${part.replace('teil', 'Teil ')})` : '';
+  if (level === 'A1') {
+    const map: Record<LiveExamSkill, OfficialExamSpec> = {
+      lesen: { durationMinutes: 25, maxPoints: 20, sectionLabelDe: `ÖSD A1 Lesen${oesdPartSuffix} · 25 Min.`, passThresholdPercent },
+      sprachbausteine: { durationMinutes: 20, maxPoints: 15, sectionLabelDe: 'ÖSD A1 Strukturen · 20 Min.', passThresholdPercent },
+      hoeren: { durationMinutes: 15, maxPoints: 20, sectionLabelDe: 'ÖSD A1 Hören · 15 Min.', passThresholdPercent },
+      schreiben: { durationMinutes: 20, maxPoints: 20, sectionLabelDe: 'ÖSD A1 Schreiben · 20 Min.', passThresholdPercent },
+      sprechen: { durationMinutes: 10, maxPoints: 30, sectionLabelDe: 'ÖSD A1 Sprechen · 10 Min.', passThresholdPercent },
+    };
+    return map[skill];
+  }
+  if (level === 'A2') {
+    const map: Record<LiveExamSkill, OfficialExamSpec> = {
+      lesen: { durationMinutes: 30, maxPoints: 20, sectionLabelDe: `ÖSD A2 Lesen${oesdPartSuffix} · 30 Min.`, passThresholdPercent },
+      sprachbausteine: { durationMinutes: 25, maxPoints: 15, sectionLabelDe: 'ÖSD A2 Strukturen · 25 Min.', passThresholdPercent },
+      hoeren: { durationMinutes: 20, maxPoints: 20, sectionLabelDe: 'ÖSD A2 Hören · 20 Min.', passThresholdPercent },
+      schreiben: { durationMinutes: 30, maxPoints: 20, sectionLabelDe: 'ÖSD A2 Schreiben · 30 Min.', passThresholdPercent },
+      sprechen: { durationMinutes: 10, maxPoints: 30, sectionLabelDe: 'ÖSD A2 Sprechen · 10 Min.', passThresholdPercent },
+    };
+    return map[skill];
+  }
+  if (level === 'B1') {
+    const map: Record<LiveExamSkill, OfficialExamSpec> = {
+      lesen: { durationMinutes: 65, maxPoints: 25, sectionLabelDe: `ÖSD B1 Lesen${oesdPartSuffix} · 65 Min.`, passThresholdPercent },
+      sprachbausteine: { durationMinutes: 30, maxPoints: 20, sectionLabelDe: 'ÖSD B1 Wortschatz & Struktur · 30 Min.', passThresholdPercent },
+      hoeren: { durationMinutes: 40, maxPoints: 25, sectionLabelDe: 'ÖSD B1 Hören · 40 Min.', passThresholdPercent },
+      schreiben: { durationMinutes: 60, maxPoints: 30, sectionLabelDe: 'ÖSD B1 Schreiben · 60 Min.', passThresholdPercent },
+      sprechen: { durationMinutes: 15, maxPoints: 30, sectionLabelDe: 'ÖSD B1 Sprechen · 15 Min.', passThresholdPercent },
+    };
+    return map[skill];
+  }
+  if (level === 'B2') {
+    const map: Record<LiveExamSkill, OfficialExamSpec> = {
+      lesen: { durationMinutes: 90, maxPoints: 20, sectionLabelDe: `ÖSD B2 Lesen${oesdPartSuffix} · 90 Min.`, passThresholdPercent },
+      sprachbausteine: { durationMinutes: 30, maxPoints: 20, sectionLabelDe: 'ÖSD B2 Wortschatz & Struktur · 30 Min.', passThresholdPercent },
+      hoeren: { durationMinutes: 30, maxPoints: 20, sectionLabelDe: 'ÖSD B2 Hören · 30 Min.', passThresholdPercent },
+      schreiben: { durationMinutes: 90, maxPoints: 30, sectionLabelDe: 'ÖSD B2 Schreiben · 90 Min.', passThresholdPercent },
+      sprechen: { durationMinutes: 15, maxPoints: 30, sectionLabelDe: 'ÖSD B2 Sprechen · 15 Min.', passThresholdPercent },
+    };
+    return map[skill];
+  }
+  const advDurationHoeren = 40;
+  const advMaxLesen = level === 'C2' ? 25 : 20;
+  const mapAdv: Record<LiveExamSkill, OfficialExamSpec> = {
+    lesen: { durationMinutes: 90, maxPoints: advMaxLesen, sectionLabelDe: `ÖSD ${level} Lesen${oesdPartSuffix} · 90 Min.`, passThresholdPercent },
+    sprachbausteine: { durationMinutes: 30, maxPoints: 20, sectionLabelDe: `ÖSD ${level} Strukturen · 30 Min.`, passThresholdPercent },
+    hoeren: { durationMinutes: advDurationHoeren, maxPoints: advMaxLesen, sectionLabelDe: `ÖSD ${level} Hören · ${advDurationHoeren} Min.`, passThresholdPercent },
+    schreiben: { durationMinutes: 90, maxPoints: 30, sectionLabelDe: `ÖSD ${level} Schreiben · 90 Min.`, passThresholdPercent },
+    sprechen: { durationMinutes: 20, maxPoints: 30, sectionLabelDe: `ÖSD ${level} Sprechen · 20 Min.`, passThresholdPercent },
+  };
+  return mapAdv[skill];
+}
+
+function resolveMixerStorage(custom?: ExamMixerStorage): ExamMixerStorage | null {
+  if (custom) return custom;
+  try {
+    if (typeof globalThis !== 'undefined' && 'localStorage' in globalThis && globalThis.localStorage) {
+      return globalThis.localStorage;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+function readSeenState(storage: ExamMixerStorage | null): Record<string, string[]> {
+  if (!storage) return {};
+  try {
+    const raw = storage.getItem(EXAM_MIXER_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    const clean: Record<string, string[]> = {};
+    for (const [key, val] of Object.entries(parsed as Record<string, unknown>)) {
+      if (Array.isArray(val)) {
+        clean[key] = val.filter((entry): entry is string => typeof entry === 'string');
+      }
+    }
+    return clean;
+  } catch {
+    return {};
+  }
+}
+
+function writeSeenState(storage: ExamMixerStorage | null, state: Record<string, string[]>): void {
+  if (!storage) return;
+  try {
+    storage.setItem(EXAM_MIXER_STORAGE_KEY, JSON.stringify(state));
+  } catch {
+    // Ignore storage quota or private browsing errors gracefully
+  }
+}
+
+function makeBucketKey(
+  provider: LiveExamProvider,
+  level: LiveCefrLevel,
+  skill: LiveExamSkill,
+  sub?: string
+): string {
+  return sub ? `${provider}:${level}:${skill}:${sub}` : `${provider}:${level}:${skill}`;
+}
+
+interface PoolUnit {
+  unitId: string;
+  sourceTheme: string;
+  dedupeKey?: string;
+}
+
+function pickFromModularPool<T extends PoolUnit>(params: {
+  pool: readonly T[];
+  count: number;
+  bucketKey: string;
+  storage: ExamMixerStorage | null;
+  excludeIds?: ReadonlySet<string>;
+  excludeTheme?: string;
+  preferDistinctThemes?: boolean;
+}): T[] {
+  const {
+    pool,
+    count,
+    bucketKey,
+    storage,
+    excludeIds,
+    excludeTheme,
+    preferDistinctThemes = true,
+  } = params;
+  if (pool.length === 0 || count <= 0) return [];
+
+  const state = readSeenState(storage);
+  const seenList = state[bucketKey] ?? [];
+  const seenSet = new Set<string>(seenList);
+
+  const pickDistinctBatch = (
+    candidates: readonly T[],
+    needed: number,
+    alreadyPicked: readonly T[]
+  ): T[] => {
+    if (needed <= 0 || candidates.length === 0) return [];
+    const usedIds = new Set(alreadyPicked.map((item) => item.unitId));
+    const usedDedupe = new Set(
+      alreadyPicked.map((item) => item.dedupeKey).filter((k): k is string => Boolean(k))
+    );
+    const usedThemes = new Set(alreadyPicked.map((item) => item.sourceTheme));
+
+    const shuffled = shuffleArray(candidates);
+    const chosen: T[] = [];
+
+    const trySelect = (enforceThemeDiversity: boolean, enforceExcludeTheme: boolean) => {
+      for (const item of shuffled) {
+        if (chosen.length >= needed) break;
+        if (usedIds.has(item.unitId)) continue;
+        if (item.dedupeKey && usedDedupe.has(item.dedupeKey)) continue;
+        if (enforceExcludeTheme && excludeTheme && item.sourceTheme === excludeTheme) continue;
+        if (enforceThemeDiversity && preferDistinctThemes && usedThemes.has(item.sourceTheme)) continue;
+        chosen.push(item);
+        usedIds.add(item.unitId);
+        if (item.dedupeKey) usedDedupe.add(item.dedupeKey);
+        usedThemes.add(item.sourceTheme);
+      }
+    };
+
+    trySelect(true, true);
+    if (chosen.length < needed) trySelect(false, true);
+    if (chosen.length < needed) trySelect(false, false);
+    return chosen;
+  };
+
+  const notExcluded = excludeIds && excludeIds.size > 0
+    ? pool.filter((item) => !excludeIds.has(item.unitId))
+    : [...pool];
+  const baseEligible = notExcluded.length >= count ? notExcluded : [...pool];
+
+  const unseenCandidates = baseEligible.filter((item) => !seenSet.has(item.unitId));
+  let selected = pickDistinctBatch(unseenCandidates, count, []);
+  let wrappedAround = false;
+
+  if (selected.length < count) {
+    wrappedAround = true;
+    // Pool exhausted: cycle cleanly while avoiding items already selected or explicitly excluded
+    const remainingNeeded = count - selected.length;
+    const refillCandidates = baseEligible.filter(
+      (item) => !selected.some((s) => s.unitId === item.unitId)
+    );
+    const extra = pickDistinctBatch(refillCandidates, remainingNeeded, selected);
+    selected = [...selected, ...extra];
+    if (selected.length < count) {
+      const lastResort = pool.filter((item) => !selected.some((s) => s.unitId === item.unitId));
+      selected = [...selected, ...pickDistinctBatch(lastResort, count - selected.length, selected)];
+    }
+  }
+
+  if (storage && selected.length > 0) {
+    const newIds = selected.map((item) => item.unitId);
+    const nextSeen = wrappedAround
+      ? Array.from(new Set(newIds))
+      : Array.from(new Set([...seenList, ...newIds]));
+    state[bucketKey] = nextSeen;
+    writeSeenState(storage, state);
+  }
+
+  return selected;
+}
 
 function getLesenPool(
   provider: LiveExamProvider,
@@ -1041,6 +1423,560 @@ function getSprechenPool(
       : ADV_SPRECHEN_SETS;
 }
 
+/* ---------- Modular Pool Extractors & Recombinators ---------- */
+
+interface ModularLesen1Unit extends PoolUnit {
+  text: LiveExamTextCard;
+  headingText: string;
+  explanationDe: string;
+  explanationAr: string;
+}
+
+function isModularLesen1Bank(bank: readonly TelcLesenSet[]): boolean {
+  if (bank.length < 2) return false;
+  const sample = bank[0];
+  return (
+    sample.texts.length === 5 &&
+    sample.questions.length === 5 &&
+    Boolean(sample.referenceList && sample.referenceList.length >= 7) &&
+    sample.questions.every((q, idx) => q.targetTextLabel === `Text ${idx + 1}`)
+  );
+}
+
+function extractLesen1Units(
+  provider: LiveExamProvider,
+  level: LiveCefrLevel,
+  bank: readonly TelcLesenSet[]
+): { units: ModularLesen1Unit[]; distractors: string[]; targetHeadingCount: number } {
+  const units: ModularLesen1Unit[] = [];
+  const seenHeadings = new Set<string>();
+  const distractorSet = new Set<string>();
+  const targetHeadingCount = bank[0]?.referenceList?.length ?? 10;
+
+  bank.forEach((set, setIdx) => {
+    const refMap = new Map<string, string>(
+      (set.referenceList ?? []).map((r) => [r.key, r.text])
+    );
+    const usedKeys = new Set<string>();
+
+    set.questions.forEach((q, qIdx) => {
+      const textCard = set.texts[qIdx];
+      const headingText = refMap.get(q.correctKey);
+      usedKeys.add(q.correctKey);
+      if (!textCard || !headingText) return;
+      const normHeading = headingText.trim().toLowerCase();
+      if (seenHeadings.has(normHeading)) return;
+      seenHeadings.add(normHeading);
+
+      units.push({
+        unitId: `${provider}:${level}:lesen:teil1:u:${setIdx}-${qIdx}`,
+        sourceTheme: set.theme,
+        dedupeKey: normHeading,
+        text: textCard,
+        headingText,
+        explanationDe: q.explanationDe,
+        explanationAr: q.explanationAr,
+      });
+    });
+
+    (set.referenceList ?? []).forEach((r) => {
+      if (!usedKeys.has(r.key)) {
+        distractorSet.add(r.text);
+      }
+    });
+  });
+
+  return {
+    units,
+    distractors: Array.from(distractorSet),
+    targetHeadingCount,
+  };
+}
+
+function buildModularLesenTeil1Mix(params: {
+  provider: LiveExamProvider;
+  level: LiveCefrLevel;
+  examLabel: string;
+  bank: readonly TelcLesenSet[];
+  storage: ExamMixerStorage | null;
+  excludeTheme?: string;
+  excludeModuleIds?: ReadonlySet<string>;
+  spec: OfficialExamSpec;
+  metaBase: { seed: string; generatedAt: string; model: string };
+}): LiveExamLesenPayload {
+  const { provider, level, examLabel, bank, storage, excludeTheme, excludeModuleIds, spec, metaBase } = params;
+  const template = bank[0];
+  const { units, distractors, targetHeadingCount } = extractLesen1Units(provider, level, bank);
+  const bucketKey = makeBucketKey(provider, level, 'lesen', 'teil1');
+
+  const chosen = pickFromModularPool({
+    pool: units,
+    count: 5,
+    bucketKey,
+    storage,
+    excludeIds: excludeModuleIds,
+    excludeTheme,
+    preferDistinctThemes: true,
+  });
+
+  const chosenHeadingSet = new Set(chosen.map((u) => u.headingText.trim().toLowerCase()));
+  const distractorNeeded = Math.max(2, targetHeadingCount - chosen.length);
+
+  const cleanPureDistractors = shuffleArray(
+    distractors.filter((d) => !chosenHeadingSet.has(d.trim().toLowerCase()))
+  );
+  const extraFallbackDistractors = shuffleArray(
+    units
+      .map((u) => u.headingText)
+      .filter((h) => !chosenHeadingSet.has(h.trim().toLowerCase()))
+  );
+
+  const chosenDistractors: string[] = [];
+  for (const cand of [...cleanPureDistractors, ...extraFallbackDistractors]) {
+    if (chosenDistractors.length >= distractorNeeded) break;
+    const norm = cand.trim().toLowerCase();
+    if (!chosenHeadingSet.has(norm) && !chosenDistractors.some((d) => d.trim().toLowerCase() === norm)) {
+      chosenDistractors.push(cand);
+    }
+  }
+
+  const allKeys = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l'];
+  const rawHeadings = [...chosen.map((u) => u.headingText), ...chosenDistractors];
+  const rawRefList = rawHeadings.map((text, idx) => ({
+    key: allKeys[idx] ?? `h${idx + 1}`,
+    text,
+  }));
+
+  const rawTexts: LiveExamTextCard[] = chosen.map((u, idx) => ({
+    id: `t-${idx + 1}`,
+    label: `Text ${idx + 1}`,
+    title: u.text.title,
+    body: u.text.body,
+  }));
+
+  const rawQuestions: LiveExamQuestion[] = chosen.map((u, idx) => {
+    const correctKey = rawRefList[idx].key;
+    const otherRefs = shuffleArray(rawRefList.filter((r) => r.key !== correctKey)).slice(0, 3);
+    const options = [rawRefList[idx], ...otherRefs].map((r) => ({
+      key: r.key,
+      label: r.text,
+    }));
+    const newNum = idx + 1;
+    const rewrittenDe = u.explanationDe.replace(/\bText\s+[1-5]\b/g, `Text ${newNum}`);
+    const rewrittenAr = u.explanationAr.replace(/النص\s+[1-5]/g, `النص ${newNum}`);
+    const lastKey = rawRefList[rawRefList.length - 1]?.key ?? 'j';
+
+    return {
+      id: `q-${newNum}`,
+      number: newNum,
+      targetTextLabel: `Text ${newNum}`,
+      prompt: `Welche Überschrift (a–${lastKey}) passt am besten zu Text ${newNum}?`,
+      options,
+      correctKey,
+      explanationDe: rewrittenDe,
+      explanationAr: rewrittenAr,
+    };
+  });
+
+  const permuted = permuteKeyedList(rawRefList, rawQuestions);
+  const shuffledQuestions = shuffleQuestionOptions(permuted.questions, 'preserve-keys');
+
+  const shortTitles = chosen.slice(0, 2).map((u) => u.text.title);
+  let mixTheme = `Modular-Mix: ${shortTitles.join(' · ')} (+3 Texte)`;
+  if (excludeTheme && mixTheme === excludeTheme && chosen[2]) {
+    mixTheme = `Modular-Mix: ${chosen[1].text.title} · ${chosen[2].text.title} (+3 Texte)`;
+  }
+
+  return {
+    skill: 'lesen',
+    provider,
+    level,
+    part: 'teil1',
+    partTitleDe: `${examLabel} · ${template.partTitleDe}`,
+    title: `${examLabel} – ${mixTheme}`,
+    instructionsDe: template.instructionsDe,
+    instructionsAr: template.instructionsAr,
+    referenceList: permuted.list,
+    texts: rawTexts,
+    questions: shuffledQuestions,
+    meta: {
+      ...metaBase,
+      theme: mixTheme,
+      officialDurationMinutes: spec.durationMinutes,
+      officialMaxPoints: spec.maxPoints,
+      officialSectionLabelDe: spec.sectionLabelDe,
+      passThresholdPercent: spec.passThresholdPercent,
+      moduleIds: chosen.map((u) => u.unitId),
+      isModularMix: true,
+      poolSize: units.length,
+    },
+  };
+}
+
+interface ModularLesen3Pair extends PoolUnit {
+  adTitle: string;
+  adBody: string;
+  prompt: string;
+  explanationDe: string;
+  explanationAr: string;
+}
+
+interface ModularLesen3Filler extends PoolUnit {
+  adTitle: string;
+  adBody: string;
+}
+
+interface ModularLesen3X extends PoolUnit {
+  prompt: string;
+  explanationDe: string;
+  explanationAr: string;
+}
+
+const AD_LETTERS_12 = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L'] as const;
+
+function isModularLesen3Bank(bank: readonly TelcLesenSet[]): boolean {
+  if (bank.length < 2) return false;
+  const sample = bank[0];
+  return (
+    sample.texts.length === 12 &&
+    sample.questions.length === 10 &&
+    sample.texts.every((t) => t.label.startsWith('Anzeige ')) &&
+    sample.questions.some((q) => q.correctKey.toLowerCase() === 'x')
+  );
+}
+
+function extractLesen3Pools(
+  provider: LiveExamProvider,
+  level: LiveCefrLevel,
+  bank: readonly TelcLesenSet[]
+): {
+  pairs: ModularLesen3Pair[];
+  fillers: ModularLesen3Filler[];
+  xSituations: ModularLesen3X[];
+} {
+  const pairs: ModularLesen3Pair[] = [];
+  const fillers: ModularLesen3Filler[] = [];
+  const xSituations: ModularLesen3X[] = [];
+
+  bank.forEach((set, setIdx) => {
+    const adByLetter = new Map<string, LiveExamTextCard>();
+    set.texts.forEach((t) => {
+      const letter = t.label.replace(/^Anzeige\s+/i, '').trim().toUpperCase();
+      adByLetter.set(letter, t);
+    });
+
+    const referencedLetters = new Set<string>();
+
+    set.questions.forEach((q, qIdx) => {
+      const key = q.correctKey.trim();
+      if (key.toLowerCase() === 'x') {
+        xSituations.push({
+          unitId: `${provider}:${level}:lesen:teil3:x:${setIdx}-${qIdx}`,
+          sourceTheme: set.theme,
+          dedupeKey: q.prompt.trim().toLowerCase(),
+          prompt: q.prompt,
+          explanationDe: q.explanationDe,
+          explanationAr: q.explanationAr,
+        });
+        return;
+      }
+      const upperKey = key.toUpperCase();
+      const matchedAd = adByLetter.get(upperKey);
+      if (!matchedAd) return;
+      referencedLetters.add(upperKey);
+      pairs.push({
+        unitId: `${provider}:${level}:lesen:teil3:p:${setIdx}-${qIdx}`,
+        sourceTheme: set.theme,
+        dedupeKey: matchedAd.title.trim().toLowerCase(),
+        adTitle: matchedAd.title,
+        adBody: matchedAd.body,
+        prompt: q.prompt,
+        explanationDe: q.explanationDe,
+        explanationAr: q.explanationAr,
+      });
+    });
+
+    adByLetter.forEach((ad, letter) => {
+      if (!referencedLetters.has(letter)) {
+        fillers.push({
+          unitId: `${provider}:${level}:lesen:teil3:f:${setIdx}-${letter}`,
+          sourceTheme: set.theme,
+          dedupeKey: ad.title.trim().toLowerCase(),
+          adTitle: ad.title,
+          adBody: ad.body,
+        });
+      }
+    });
+  });
+
+  return { pairs, fillers, xSituations };
+}
+
+function buildModularLesenTeil3Mix(params: {
+  provider: LiveExamProvider;
+  level: LiveCefrLevel;
+  examLabel: string;
+  bank: readonly TelcLesenSet[];
+  storage: ExamMixerStorage | null;
+  excludeTheme?: string;
+  excludeModuleIds?: ReadonlySet<string>;
+  spec: OfficialExamSpec;
+  metaBase: { seed: string; generatedAt: string; model: string };
+}): LiveExamLesenPayload {
+  const { provider, level, examLabel, bank, storage, excludeTheme, excludeModuleIds, spec, metaBase } = params;
+  const template = bank[0];
+  const { pairs, fillers, xSituations } = extractLesen3Pools(provider, level, bank);
+
+  const chosenPairs = pickFromModularPool({
+    pool: pairs,
+    count: 9,
+    bucketKey: makeBucketKey(provider, level, 'lesen', 'teil3'),
+    storage,
+    excludeIds: excludeModuleIds,
+    excludeTheme,
+    preferDistinctThemes: true,
+  });
+
+  const chosenX = pickFromModularPool({
+    pool: xSituations,
+    count: 1,
+    bucketKey: makeBucketKey(provider, level, 'lesen', 'teil3_x'),
+    storage,
+    excludeIds: excludeModuleIds,
+    excludeTheme,
+    preferDistinctThemes: true,
+  })[0];
+
+  const usedAdTitles = new Set(chosenPairs.map((p) => p.adTitle.trim().toLowerCase()));
+  const eligibleFillers = fillers.filter((f) => !usedAdTitles.has(f.adTitle.trim().toLowerCase()));
+  const chosenFillers = pickFromModularPool({
+    pool: eligibleFillers.length >= 3 ? eligibleFillers : fillers,
+    count: 3,
+    bucketKey: makeBucketKey(provider, level, 'lesen', 'teil3_fill'),
+    storage,
+    preferDistinctThemes: true,
+  });
+
+  // Combine 9 matched ads + 3 filler ads = 12 Anzeigen A–L
+  interface SlotAd {
+    pair?: ModularLesen3Pair;
+    title: string;
+    body: string;
+  }
+  const combinedAds: SlotAd[] = shuffleArray<SlotAd>([
+    ...chosenPairs.map((pair) => ({ pair, title: pair.adTitle, body: pair.adBody })),
+    ...chosenFillers.map((f) => ({ title: f.adTitle, body: f.adBody })),
+  ]);
+
+  const adLabelMap = new Map<string, string>();
+  const pairLetterMap = new Map<string, string>();
+
+  const texts: LiveExamTextCard[] = combinedAds.slice(0, 12).map((slot, idx) => {
+    const letter = AD_LETTERS_12[idx];
+    adLabelMap.set(letter, `Anzeige ${letter}: ${slot.title}`);
+    if (slot.pair) {
+      pairLetterMap.set(slot.pair.unitId, letter);
+    }
+    return {
+      id: `ad-${letter}`,
+      label: `Anzeige ${letter}`,
+      title: slot.title,
+      body: slot.body,
+    };
+  });
+
+  const allLetters = texts.map((t) => t.label.replace(/^Anzeige\s+/i, '').trim());
+
+  const rawQuestions: LiveExamQuestion[] = shuffleArray([
+    ...chosenPairs.map((pair) => {
+      const letter = pairLetterMap.get(pair.unitId) ?? 'A';
+      const otherLetters = shuffleArray(allLetters.filter((l) => l !== letter)).slice(0, 2);
+      const options = [
+        { key: letter, label: adLabelMap.get(letter) ?? `Anzeige ${letter}` },
+        ...otherLetters.map((l) => ({ key: l, label: adLabelMap.get(l) ?? `Anzeige ${l}` })),
+        { key: 'x', label: 'Keine Anzeige passt (x)' },
+      ];
+      const rewrittenDe = pair.explanationDe
+        .replace(/\bAnzeige\s+[A-L]\b/g, `Anzeige ${letter}`)
+        .replace(/\bAusschreibung\s+[A-L]\b/g, `Ausschreibung ${letter}`);
+      const rewrittenAr = pair.explanationAr.replace(/الإعلان\s+[A-L]\b/g, `الإعلان ${letter}`);
+
+      return {
+        id: pair.unitId,
+        number: 0,
+        targetTextLabel: 'Situation',
+        prompt: pair.prompt,
+        options,
+        correctKey: letter,
+        explanationDe: rewrittenDe,
+        explanationAr: rewrittenAr,
+      };
+    }),
+    ...(chosenX
+      ? [
+          {
+            id: chosenX.unitId,
+            number: 0,
+            targetTextLabel: 'Situation',
+            prompt: chosenX.prompt,
+            options: [
+              ...shuffleArray(allLetters)
+                .slice(0, 3)
+                .map((l) => ({ key: l, label: adLabelMap.get(l) ?? `Anzeige ${l}` })),
+              { key: 'x', label: 'Keine Anzeige passt (x)' },
+            ],
+            correctKey: 'x',
+            explanationDe: chosenX.explanationDe,
+            explanationAr: chosenX.explanationAr,
+          },
+        ]
+      : []),
+  ]).map((q, idx) => ({
+    ...q,
+    id: `q-${idx + 1}`,
+    number: idx + 1,
+    targetTextLabel: `Situation ${idx + 1}`,
+  }));
+
+  const shuffledQuestions = shuffleQuestionOptions(rawQuestions, 'preserve-keys');
+  const firstTwoAds = chosenPairs.slice(0, 2).map((p) => p.adTitle);
+  let mixTheme = `Anzeigen-Mix: ${firstTwoAds.join(' · ')} (12 Anzeigen A–L)`;
+  if (excludeTheme && mixTheme === excludeTheme && chosenPairs[2]) {
+    mixTheme = `Anzeigen-Mix: ${chosenPairs[1].adTitle} · ${chosenPairs[2].adTitle} (12 Anzeigen A–L)`;
+  }
+
+  return {
+    skill: 'lesen',
+    provider,
+    level,
+    part: 'teil3',
+    partTitleDe: `${examLabel} · ${template.partTitleDe}`,
+    title: `${examLabel} – ${mixTheme}`,
+    instructionsDe: template.instructionsDe,
+    instructionsAr: template.instructionsAr,
+    texts,
+    questions: shuffledQuestions,
+    meta: {
+      ...metaBase,
+      theme: mixTheme,
+      officialDurationMinutes: spec.durationMinutes,
+      officialMaxPoints: spec.maxPoints,
+      officialSectionLabelDe: spec.sectionLabelDe,
+      passThresholdPercent: spec.passThresholdPercent,
+      moduleIds: [...chosenPairs.map((p) => p.unitId), ...(chosenX ? [chosenX.unitId] : [])],
+      isModularMix: true,
+      poolSize: pairs.length + xSituations.length,
+    },
+  };
+}
+
+interface ModularSprechenUnit extends PoolUnit {
+  part: LiveExamSprechenPart;
+}
+
+function buildModularSprechenMix(params: {
+  provider: LiveExamProvider;
+  level: LiveCefrLevel;
+  examLabel: string;
+  bank: readonly TelcSprechenSet[];
+  storage: ExamMixerStorage | null;
+  excludeTheme?: string;
+  excludeModuleIds?: ReadonlySet<string>;
+  spec: OfficialExamSpec;
+  metaBase: { seed: string; generatedAt: string; model: string };
+}): LiveExamSprechenPayload {
+  const { provider, level, examLabel, bank, storage, excludeTheme, excludeModuleIds, spec, metaBase } = params;
+
+  const p1Pool: ModularSprechenUnit[] = [];
+  const p2Pool: ModularSprechenUnit[] = [];
+  const p3Pool: ModularSprechenUnit[] = [];
+
+  bank.forEach((set, idx) => {
+    const [p1, p2, p3] = set.parts;
+    if (p1) {
+      p1Pool.push({
+        unitId: `${provider}:${level}:sprechen:p1:${idx}`,
+        sourceTheme: set.theme,
+        part: p1,
+      });
+    }
+    if (p2) {
+      p2Pool.push({
+        unitId: `${provider}:${level}:sprechen:p2:${idx}`,
+        sourceTheme: set.theme,
+        part: p2,
+      });
+    }
+    if (p3) {
+      p3Pool.push({
+        unitId: `${provider}:${level}:sprechen:p3:${idx}`,
+        sourceTheme: set.theme,
+        part: p3,
+      });
+    }
+  });
+
+  const picked1 = pickFromModularPool({
+    pool: p1Pool,
+    count: 1,
+    bucketKey: makeBucketKey(provider, level, 'sprechen', 'p1'),
+    storage,
+    excludeIds: excludeModuleIds,
+    excludeTheme,
+  })[0];
+
+  const picked2 = pickFromModularPool({
+    pool: p2Pool,
+    count: 1,
+    bucketKey: makeBucketKey(provider, level, 'sprechen', 'p2'),
+    storage,
+    excludeIds: excludeModuleIds,
+    excludeTheme: picked1?.sourceTheme,
+  })[0];
+
+  const picked3 = pickFromModularPool({
+    pool: p3Pool,
+    count: 1,
+    bucketKey: makeBucketKey(provider, level, 'sprechen', 'p3'),
+    storage,
+    excludeIds: excludeModuleIds,
+    excludeTheme: picked2?.sourceTheme,
+  })[0];
+
+  const parts: LiveExamSprechenPart[] = [
+    ...(picked1 ? [{ ...picked1.part, partNumber: 1 as const }] : []),
+    ...(picked2 ? [{ ...picked2.part, partNumber: 2 as const }] : []),
+    ...(picked3 ? [{ ...picked3.part, partNumber: 3 as const }] : []),
+  ];
+
+  let mixTheme = `${picked1?.sourceTheme ?? 'Sprechen'} · ${picked2?.part.title ?? 'Teil 2'}`;
+  if (excludeTheme && mixTheme === excludeTheme) {
+    mixTheme = `${picked2?.sourceTheme ?? 'Sprechen'} · ${picked3?.part.title ?? 'Teil 3'}`;
+  }
+
+  return {
+    skill: 'sprechen',
+    provider,
+    level,
+    title: `${examLabel} – Mündliche Prüfung (${picked1?.part.title ?? 'Teil 1–3'})`,
+    topicSummaryDe: `Frisch kombinierte Sprechkarten: ${parts.map((p) => `Teil ${p.partNumber} (${p.title})`).join(' · ')}`,
+    parts,
+    meta: {
+      ...metaBase,
+      theme: mixTheme,
+      officialDurationMinutes: spec.durationMinutes,
+      officialMaxPoints: spec.maxPoints,
+      officialSectionLabelDe: spec.sectionLabelDe,
+      passThresholdPercent: spec.passThresholdPercent,
+      moduleIds: [picked1?.unitId, picked2?.unitId, picked3?.unitId].filter(
+        (id): id is string => Boolean(id)
+      ),
+      isModularMix: true,
+      poolSize: p1Pool.length + p2Pool.length + p3Pool.length,
+    },
+  };
+}
+
 export function getLocalExamPoolCount(params: {
   provider: LiveExamProvider;
   level: LiveCefrLevel;
@@ -1067,15 +2003,144 @@ export function getLocalExamPoolCount(params: {
   return getSprechenPool(params.provider, params.level).length;
 }
 
+export interface ExamMixerSlotStats {
+  bucketKey: string;
+  totalUnits: number;
+  seenUnits: number;
+  remainingUnits: number;
+  isModularPool: boolean;
+}
+
+export function getExamMixerStats(params: {
+  provider: LiveExamProvider;
+  level: LiveCefrLevel;
+  skill: LiveExamSkill;
+  part?: LiveLesenPart | LiveSprachbausteinePart | LiveHoerenPart;
+  storage?: ExamMixerStorage;
+}): ExamMixerSlotStats {
+  const storage = resolveMixerStorage(params.storage);
+  const state = readSeenState(storage);
+
+  if (params.skill === 'lesen') {
+    const part: LiveLesenPart =
+      params.part === 'teil2' || params.part === 'teil3' ? params.part : 'teil1';
+    const bank = getLesenPool(params.provider, params.level, part);
+    const bucketKey = makeBucketKey(params.provider, params.level, 'lesen', part);
+
+    if (part === 'teil1' && isModularLesen1Bank(bank)) {
+      const totalUnits = extractLesen1Units(params.provider, params.level, bank).units.length;
+      const seenUnits = Math.min(totalUnits, (state[bucketKey] ?? []).length);
+      return {
+        bucketKey,
+        totalUnits,
+        seenUnits,
+        remainingUnits: Math.max(0, totalUnits - seenUnits),
+        isModularPool: true,
+      };
+    }
+    if (part === 'teil3' && isModularLesen3Bank(bank)) {
+      const totalUnits = extractLesen3Pools(params.provider, params.level, bank).pairs.length;
+      const seenUnits = Math.min(totalUnits, (state[bucketKey] ?? []).length);
+      return {
+        bucketKey,
+        totalUnits,
+        seenUnits,
+        remainingUnits: Math.max(0, totalUnits - seenUnits),
+        isModularPool: true,
+      };
+    }
+    const totalUnits = bank.length;
+    const seenUnits = Math.min(totalUnits, (state[bucketKey] ?? []).length);
+    return {
+      bucketKey,
+      totalUnits,
+      seenUnits,
+      remainingUnits: Math.max(0, totalUnits - seenUnits),
+      isModularPool: false,
+    };
+  }
+
+  if (params.skill === 'sprechen') {
+    const bank = getSprechenPool(params.provider, params.level);
+    const k1 = makeBucketKey(params.provider, params.level, 'sprechen', 'p1');
+    const k2 = makeBucketKey(params.provider, params.level, 'sprechen', 'p2');
+    const k3 = makeBucketKey(params.provider, params.level, 'sprechen', 'p3');
+    const totalUnits = bank.length * 3;
+    const seenUnits = Math.min(
+      totalUnits,
+      (state[k1]?.length ?? 0) + (state[k2]?.length ?? 0) + (state[k3]?.length ?? 0)
+    );
+    return {
+      bucketKey: makeBucketKey(params.provider, params.level, 'sprechen'),
+      totalUnits,
+      seenUnits,
+      remainingUnits: Math.max(0, totalUnits - seenUnits),
+      isModularPool: bank.length >= 2,
+    };
+  }
+
+  const sub =
+    params.skill === 'sprachbausteine'
+      ? params.part === 'teil2'
+        ? 'teil2'
+        : 'teil1'
+      : params.skill === 'hoeren'
+        ? params.part === 'teil2' || params.part === 'teil3'
+          ? params.part
+          : 'teil1'
+        : undefined;
+  const bucketKey = makeBucketKey(params.provider, params.level, params.skill, sub);
+  const totalUnits = getLocalExamPoolCount(params);
+  const seenUnits = Math.min(totalUnits, (state[bucketKey] ?? []).length);
+  return {
+    bucketKey,
+    totalUnits,
+    seenUnits,
+    remainingUnits: Math.max(0, totalUnits - seenUnits),
+    isModularPool: false,
+  };
+}
+
+export function resetExamMixerHistory(
+  scope?: {
+    provider: LiveExamProvider;
+    level: LiveCefrLevel;
+    skill?: LiveExamSkill;
+    part?: LiveLesenPart | LiveSprachbausteinePart | LiveHoerenPart;
+  },
+  customStorage?: ExamMixerStorage
+): void {
+  const storage = resolveMixerStorage(customStorage);
+  if (!storage) return;
+  if (!scope) {
+    storage.removeItem(EXAM_MIXER_STORAGE_KEY);
+    return;
+  }
+  const state = readSeenState(storage);
+  const prefix = scope.skill
+    ? makeBucketKey(scope.provider, scope.level, scope.skill, scope.part)
+    : `${scope.provider}:${scope.level}:`;
+  for (const key of Object.keys(state)) {
+    if (key === prefix || key.startsWith(`${prefix}:`) || key.startsWith(`${prefix}_`)) {
+      delete state[key];
+    }
+  }
+  writeSeenState(storage, state);
+}
+
 export function generateLocalExamExercise(params: {
   provider: LiveExamProvider;
   level: LiveCefrLevel;
   skill: LiveExamSkill;
   part?: LiveLesenPart | LiveSprachbausteinePart | LiveHoerenPart;
   excludeTheme?: string;
+  excludeModuleIds?: readonly string[];
+  storage?: ExamMixerStorage;
 }): LiveExamPayload {
   const band = getLevelBand(params.level);
   const examLabel = formatExamLabel(params.provider, params.level);
+  const storage = resolveMixerStorage(params.storage);
+  const excludeIdSet = params.excludeModuleIds ? new Set(params.excludeModuleIds) : undefined;
   const metaBase = {
     seed: createAntiRepeatSeed(),
     generatedAt: new Date().toISOString(),
@@ -1085,14 +2150,59 @@ export function generateLocalExamExercise(params: {
   if (params.skill === 'lesen') {
     const part: LiveLesenPart =
       params.part === 'teil2' || params.part === 'teil3' ? params.part : 'teil1';
+    const spec = getOfficialExamSpec(params.provider, params.level, 'lesen', part);
     const bank = getLesenPool(params.provider, params.level, part);
-    const variant = pickVariant(bank, params.excludeTheme);
+
+    // Modular dynamic recombination for Lesen Teil 1 (5 texts + headings)
+    if (part === 'teil1' && isModularLesen1Bank(bank)) {
+      return buildModularLesenTeil1Mix({
+        provider: params.provider,
+        level: params.level,
+        examLabel,
+        bank,
+        storage,
+        excludeTheme: params.excludeTheme,
+        excludeModuleIds: excludeIdSet,
+        spec,
+        metaBase,
+      });
+    }
+
+    // Modular dynamic recombination for Lesen Teil 3 (12 Anzeigen A–L + 10 Situationen incl. x)
+    if (part === 'teil3' && isModularLesen3Bank(bank)) {
+      return buildModularLesenTeil3Mix({
+        provider: params.provider,
+        level: params.level,
+        examLabel,
+        bank,
+        storage,
+        excludeTheme: params.excludeTheme,
+        excludeModuleIds: excludeIdSet,
+        spec,
+        metaBase,
+      });
+    }
+
+    // Standard unseen-tracked selection from pool (Lesen Teil 2, A1/A2, Goethe, ÖSD C1/C2)
+    const wrappedPool = bank.map((item, idx) => ({
+      unitId: `${params.provider}:${params.level}:lesen:${part}:${idx}`,
+      sourceTheme: item.theme,
+      item,
+    }));
+    const picked = pickFromModularPool({
+      pool: wrappedPool,
+      count: 1,
+      bucketKey: makeBucketKey(params.provider, params.level, 'lesen', part),
+      storage,
+      excludeIds: excludeIdSet,
+      excludeTheme: params.excludeTheme,
+    })[0];
+    const variant = picked.item;
 
     const hasReferenceList = Boolean(variant.referenceList && variant.referenceList.length > 0);
     const isMatchingPart =
       hasReferenceList || (params.provider === 'telc' && band === 'basic' && part === 'teil2');
 
-    // Shuffle situation order on B1–C2 Lesen Teil 3 matching sets while keeping Anzeigen neatly ordered
     let preparedQuestions =
       band !== 'basic' && part === 'teil3' && hasReferenceList && variant.questions[0]?.targetTextLabel?.startsWith('Situation')
         ? shuffleArray(variant.questions).map((q, idx) => ({
@@ -1123,14 +2233,38 @@ export function generateLocalExamExercise(params: {
         preparedQuestions,
         isMatchingPart ? 'preserve-keys' : 'mc-relabel'
       ),
-      meta: { ...metaBase, theme: variant.theme },
+      meta: {
+        ...metaBase,
+        theme: variant.theme,
+        officialDurationMinutes: spec.durationMinutes,
+        officialMaxPoints: spec.maxPoints,
+        officialSectionLabelDe: spec.sectionLabelDe,
+        passThresholdPercent: spec.passThresholdPercent,
+        moduleIds: [picked.unitId],
+        isModularMix: false,
+        poolSize: bank.length,
+      },
     } satisfies LiveExamLesenPayload;
   }
 
   if (params.skill === 'sprachbausteine') {
     const part: LiveSprachbausteinePart = params.part === 'teil2' ? 'teil2' : 'teil1';
+    const spec = getOfficialExamSpec(params.provider, params.level, 'sprachbausteine', part);
     const bank = getSprachbausteinePool(params.provider, params.level, part);
-    const variant = pickVariant(bank, params.excludeTheme);
+    const wrappedPool = bank.map((item, idx) => ({
+      unitId: `${params.provider}:${params.level}:sprachbausteine:${part}:${idx}`,
+      sourceTheme: item.theme,
+      item,
+    }));
+    const picked = pickFromModularPool({
+      pool: wrappedPool,
+      count: 1,
+      bucketKey: makeBucketKey(params.provider, params.level, 'sprachbausteine', part),
+      storage,
+      excludeIds: excludeIdSet,
+      excludeTheme: params.excludeTheme,
+    })[0];
+    const variant = picked.item;
     const gapRange = `[1]–[${variant.questions.length}]`;
 
     let preparedWordBank = variant.wordBank ? [...variant.wordBank] : undefined;
@@ -1163,15 +2297,39 @@ export function generateLocalExamExercise(params: {
         preparedSbQuestions,
         part === 'teil2' ? 'preserve-keys' : 'mc-relabel'
       ),
-      meta: { ...metaBase, theme: variant.theme },
+      meta: {
+        ...metaBase,
+        theme: variant.theme,
+        officialDurationMinutes: spec.durationMinutes,
+        officialMaxPoints: spec.maxPoints,
+        officialSectionLabelDe: spec.sectionLabelDe,
+        passThresholdPercent: spec.passThresholdPercent,
+        moduleIds: [picked.unitId],
+        isModularMix: false,
+        poolSize: bank.length,
+      },
     } satisfies LiveExamSprachbausteinePayload;
   }
 
   if (params.skill === 'hoeren') {
     const part: LiveHoerenPart =
       params.part === 'teil2' || params.part === 'teil3' ? params.part : 'teil1';
+    const spec = getOfficialExamSpec(params.provider, params.level, 'hoeren', part);
     const bank = getHoerenPool(params.provider, params.level, part);
-    const variant = pickVariant(bank, params.excludeTheme);
+    const wrappedPool = bank.map((item, idx) => ({
+      unitId: `${params.provider}:${params.level}:hoeren:${part}:${idx}`,
+      sourceTheme: item.theme,
+      item,
+    }));
+    const picked = pickFromModularPool({
+      pool: wrappedPool,
+      count: 1,
+      bucketKey: makeBucketKey(params.provider, params.level, 'hoeren', part),
+      storage,
+      excludeIds: excludeIdSet,
+      excludeTheme: params.excludeTheme,
+    })[0];
+    const variant = picked.item;
 
     return {
       skill: 'hoeren',
@@ -1187,13 +2345,37 @@ export function generateLocalExamExercise(params: {
         'شغّل التسجيل الصوتي، استمع بتركيز ثم أجب عن جميع الأسئلة. يمكنك إظهار النص للمراجعة بعد الحل.',
       transcript: [...variant.transcript],
       questions: shuffleQuestionOptions(variant.questions, 'mc-relabel'),
-      meta: { ...metaBase, theme: variant.theme },
+      meta: {
+        ...metaBase,
+        theme: variant.theme,
+        officialDurationMinutes: spec.durationMinutes,
+        officialMaxPoints: spec.maxPoints,
+        officialSectionLabelDe: spec.sectionLabelDe,
+        passThresholdPercent: spec.passThresholdPercent,
+        moduleIds: [picked.unitId],
+        isModularMix: false,
+        poolSize: bank.length,
+      },
     } satisfies LiveExamHoerenPayload;
   }
 
   if (params.skill === 'schreiben') {
+    const spec = getOfficialExamSpec(params.provider, params.level, 'schreiben');
     const bank = getSchreibenPool(params.provider, params.level);
-    const variant = pickVariant(bank, params.excludeTheme);
+    const wrappedPool = bank.map((item, idx) => ({
+      unitId: `${params.provider}:${params.level}:schreiben:${idx}`,
+      sourceTheme: item.theme,
+      item,
+    }));
+    const picked = pickFromModularPool({
+      pool: wrappedPool,
+      count: 1,
+      bucketKey: makeBucketKey(params.provider, params.level, 'schreiben'),
+      storage,
+      excludeIds: excludeIdSet,
+      excludeTheme: params.excludeTheme,
+    })[0];
+    const variant = picked.item;
 
     return {
       skill: 'schreiben',
@@ -1210,22 +2392,154 @@ export function generateLocalExamExercise(params: {
       redemittel: variant.redemittel.map((r) => ({ category: r.category, phrases: [...r.phrases] })),
       modelSolution: variant.modelSolution,
       modelSolutionNotesDe: variant.modelSolutionNotesDe,
-      meta: { ...metaBase, theme: variant.theme },
+      meta: {
+        ...metaBase,
+        theme: variant.theme,
+        officialDurationMinutes: spec.durationMinutes,
+        officialMaxPoints: spec.maxPoints,
+        officialSectionLabelDe: spec.sectionLabelDe,
+        passThresholdPercent: spec.passThresholdPercent,
+        moduleIds: [picked.unitId],
+        isModularMix: false,
+        poolSize: bank.length,
+      },
     } satisfies LiveExamSchreibenPayload;
   }
 
+  const sprechenSpec = getOfficialExamSpec(params.provider, params.level, 'sprechen');
   const sprechenBank = getSprechenPool(params.provider, params.level);
-  const variant = pickVariant(sprechenBank, params.excludeTheme);
 
+  if (sprechenBank.length >= 2 && sprechenBank[0]?.parts.length === 3) {
+    return buildModularSprechenMix({
+      provider: params.provider,
+      level: params.level,
+      examLabel,
+      bank: sprechenBank,
+      storage,
+      excludeTheme: params.excludeTheme,
+      excludeModuleIds: excludeIdSet,
+      spec: sprechenSpec,
+      metaBase,
+    });
+  }
+
+  const fallbackSprechen = pickVariant(sprechenBank, params.excludeTheme);
   return {
     skill: 'sprechen',
     provider: params.provider,
     level: params.level,
-    title: `${examLabel} – ${variant.title}`,
-    topicSummaryDe: variant.topicSummaryDe,
-    parts: variant.parts,
-    meta: { ...metaBase, theme: variant.theme },
+    title: `${examLabel} – ${fallbackSprechen.title}`,
+    topicSummaryDe: fallbackSprechen.topicSummaryDe,
+    parts: fallbackSprechen.parts,
+    meta: {
+      ...metaBase,
+      theme: fallbackSprechen.theme,
+      officialDurationMinutes: sprechenSpec.durationMinutes,
+      officialMaxPoints: sprechenSpec.maxPoints,
+      officialSectionLabelDe: sprechenSpec.sectionLabelDe,
+      passThresholdPercent: sprechenSpec.passThresholdPercent,
+      moduleIds: [`${params.provider}:${params.level}:sprechen:0`],
+      isModularMix: false,
+      poolSize: sprechenBank.length,
+    },
   } satisfies LiveExamSprechenPayload;
+}
+
+export interface LocalMixedExamSession {
+  provider: LiveExamProvider;
+  level: LiveCefrLevel;
+  lesenTeil1: LiveExamLesenPayload;
+  lesenTeil2: LiveExamLesenPayload;
+  lesenTeil3: LiveExamLesenPayload;
+  sprachbausteineTeil1: LiveExamSprachbausteinePayload;
+  sprachbausteineTeil2: LiveExamSprachbausteinePayload;
+  hoerenTeil1: LiveExamHoerenPayload;
+  schreiben: LiveExamSchreibenPayload;
+  sprechen: LiveExamSprechenPayload;
+}
+
+export function generateLocalMixedExamSession(params: {
+  provider: LiveExamProvider;
+  level: LiveCefrLevel;
+  storage?: ExamMixerStorage;
+}): LocalMixedExamSession {
+  const lesenTeil1 = generateLocalExamExercise({
+    provider: params.provider,
+    level: params.level,
+    skill: 'lesen',
+    part: 'teil1',
+    storage: params.storage,
+  }) as LiveExamLesenPayload;
+
+  const lesenTeil2 = generateLocalExamExercise({
+    provider: params.provider,
+    level: params.level,
+    skill: 'lesen',
+    part: 'teil2',
+    excludeTheme: lesenTeil1.meta.theme,
+    storage: params.storage,
+  }) as LiveExamLesenPayload;
+
+  const lesenTeil3 = generateLocalExamExercise({
+    provider: params.provider,
+    level: params.level,
+    skill: 'lesen',
+    part: 'teil3',
+    excludeTheme: lesenTeil2.meta.theme,
+    storage: params.storage,
+  }) as LiveExamLesenPayload;
+
+  const sprachbausteineTeil1 = generateLocalExamExercise({
+    provider: params.provider,
+    level: params.level,
+    skill: 'sprachbausteine',
+    part: 'teil1',
+    storage: params.storage,
+  }) as LiveExamSprachbausteinePayload;
+
+  const sprachbausteineTeil2 = generateLocalExamExercise({
+    provider: params.provider,
+    level: params.level,
+    skill: 'sprachbausteine',
+    part: 'teil2',
+    excludeTheme: sprachbausteineTeil1.meta.theme,
+    storage: params.storage,
+  }) as LiveExamSprachbausteinePayload;
+
+  const hoerenTeil1 = generateLocalExamExercise({
+    provider: params.provider,
+    level: params.level,
+    skill: 'hoeren',
+    part: 'teil1',
+    storage: params.storage,
+  }) as LiveExamHoerenPayload;
+
+  const schreiben = generateLocalExamExercise({
+    provider: params.provider,
+    level: params.level,
+    skill: 'schreiben',
+    storage: params.storage,
+  }) as LiveExamSchreibenPayload;
+
+  const sprechen = generateLocalExamExercise({
+    provider: params.provider,
+    level: params.level,
+    skill: 'sprechen',
+    storage: params.storage,
+  }) as LiveExamSprechenPayload;
+
+  return {
+    provider: params.provider,
+    level: params.level,
+    lesenTeil1,
+    lesenTeil2,
+    lesenTeil3,
+    sprachbausteineTeil1,
+    sprachbausteineTeil2,
+    hoerenTeil1,
+    schreiben,
+    sprechen,
+  };
 }
 
 /* ============================================================================

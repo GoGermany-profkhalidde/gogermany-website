@@ -18,6 +18,20 @@ export interface LiveGenerationMeta {
   theme: string;
   generatedAt: string;
   model: string;
+  /** Official exam duration for this skill/section in minutes (e.g. telc B2 Lesen/SB: 90, Schreiben: 30) */
+  officialDurationMinutes?: number;
+  /** Official maximum achievable points for this exam part */
+  officialMaxPoints?: number;
+  /** Official section timing/scoring label (e.g. "Lesen & Sprachbausteine · 90 Min.") */
+  officialSectionLabelDe?: string;
+  /** Official pass threshold percentage (typically 60%) */
+  passThresholdPercent?: number;
+  /** Deterministic modular block IDs combined into this generated exam */
+  moduleIds?: string[];
+  /** True when the exam was dynamically recombined from separate modular building blocks */
+  isModularMix?: boolean;
+  /** Pool breadth / estimated unique combinations available for this slot */
+  poolSize?: number;
 }
 
 /* ============================================================================

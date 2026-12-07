@@ -2,10 +2,16 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { LiveCefrLevel, LiveExamSkill } from '../types/liveAiGenerator';
 import {
+  EXAM_MIXER_STORAGE_KEY,
   generateLocalCareerStudioPack,
   generateLocalExamExercise,
   generateLocalGrammarExercise,
+  generateLocalMixedExamSession,
+  getExamMixerStats,
   getLocalExamPoolCount,
+  getOfficialExamSpec,
+  resetExamMixerHistory,
+  type ExamMixerStorage,
 } from './localTaskGenerator';
 import {
   BASIC_HOEREN_SETS,
@@ -279,7 +285,10 @@ test('Start Deutsch A1/A2 Schreiben & Sprechen include Formular/Mitteilung and W
   const a1Schreiben = generateLocalExamExercise({ provider: 'telc', level: 'A1', skill: 'schreiben' });
   assert.equal(a1Schreiben.skill, 'schreiben');
   assert.ok(a1Schreiben.title.includes('Start Deutsch 1'));
-  assert.ok(a1Schreiben.taskType.toLowerCase().includes('formular'));
+  assert.ok(
+    a1Schreiben.taskType.toLowerCase().includes('formular') ||
+      a1Schreiben.taskType.toLowerCase().includes('mitteilung')
+  );
 
   const a1Sprechen = generateLocalExamExercise({ provider: 'telc', level: 'A1', skill: 'sprechen' });
   assert.equal(a1Sprechen.skill, 'sprechen');
@@ -325,4 +334,212 @@ test('Grammar and Career Studio local generators remain valid across A1–C2', (
   const career = generateLocalCareerStudioPack({ profession: 'Pflegefachkraft', targetLevel: 'B2' });
   assert.ok(career.anschreibenBody.includes('Pflegefachkraft'));
   assert.equal(career.interviewQuestions.length, 5);
+});
+
+function createMemoryStorage(): ExamMixerStorage & { dump: () => Record<string, string> } {
+  const store = new Map<string, string>();
+  return {
+    getItem(key: string) {
+      return store.get(key) ?? null;
+    },
+    setItem(key: string, value: string) {
+      store.set(key, value);
+    },
+    removeItem(key: string) {
+      store.delete(key);
+    },
+    dump() {
+      return Object.fromEntries(store.entries());
+    },
+  };
+}
+
+test('Modular Lesen Teil 1 engine recombines 5 unseen units without repeats until pool exhausts and wraps cleanly', () => {
+  const storage = createMemoryStorage();
+  const seenUnits = new Set<string>();
+
+  // telc B2 has 10 sets x 5 texts = 50 atomic units -> 10 completely disjoint exams!
+  for (let round = 0; round < 10; round++) {
+    const exam = generateLocalExamExercise({
+      provider: 'telc',
+      level: 'B2',
+      skill: 'lesen',
+      part: 'teil1',
+      storage,
+    });
+    assert.equal(exam.skill, 'lesen');
+    assert.equal(exam.meta.isModularMix, true);
+    assert.equal(exam.texts.length, 5);
+    assert.equal(exam.referenceList?.length, 10);
+    assert.equal(exam.questions.length, 5);
+    assert.equal(exam.meta.moduleIds?.length, 5);
+
+    for (const id of exam.meta.moduleIds ?? []) {
+      assert.ok(!seenUnits.has(id), `Round ${round + 1} must not repeat unit ${id}`);
+      seenUnits.add(id);
+    }
+
+    for (const q of exam.questions) {
+      const opt = q.options.find((o) => o.key === q.correctKey);
+      const ref: { key: string; text: string } | undefined = exam.referenceList?.find(
+        (r) => r.key === q.correctKey
+      );
+      if (!opt || !ref) assert.fail('Modular Lesen Teil 1 key mismatch');
+      assert.equal(opt.label, ref.text);
+    }
+  }
+
+  assert.equal(seenUnits.size, 50, 'All 50 telc B2 Lesen Teil 1 text units covered with zero repeats');
+  assert.ok(storage.getItem(EXAM_MIXER_STORAGE_KEY), 'Seen IDs persisted to storage');
+
+  const statsBeforeWrap = getExamMixerStats({
+    provider: 'telc',
+    level: 'B2',
+    skill: 'lesen',
+    part: 'teil1',
+    storage,
+  });
+  assert.equal(statsBeforeWrap.totalUnits, 50);
+  assert.equal(statsBeforeWrap.seenUnits, 50);
+  assert.equal(statsBeforeWrap.remainingUnits, 0);
+
+  // 11th draw wraps around cleanly and restarts tracking with 5 fresh IDs
+  const wrapped = generateLocalExamExercise({
+    provider: 'telc',
+    level: 'B2',
+    skill: 'lesen',
+    part: 'teil1',
+    storage,
+  });
+  assert.equal(wrapped.meta.moduleIds?.length, 5);
+  const statsAfterWrap = getExamMixerStats({
+    provider: 'telc',
+    level: 'B2',
+    skill: 'lesen',
+    part: 'teil1',
+    storage,
+  });
+  assert.equal(statsAfterWrap.seenUnits, 5);
+
+  // ÖSD B2 Lesen Teil 1 also dynamically mixes 5 texts + 7 headings (a–g)
+  const oesdMix = generateLocalExamExercise({
+    provider: 'oesd',
+    level: 'B2',
+    skill: 'lesen',
+    part: 'teil1',
+    storage,
+  });
+  assert.equal(oesdMix.skill, 'lesen');
+  assert.equal(oesdMix.meta.isModularMix, true);
+  assert.equal(oesdMix.texts.length, 5);
+  assert.equal(oesdMix.referenceList?.length, 7);
+});
+
+test('Modular Lesen Teil 3 engine recombines 12 Anzeigen A–L & 10 situations with consistent rewritten letters', () => {
+  const storage = createMemoryStorage();
+  const seenPairs = new Set<string>();
+
+  for (let round = 0; round < 5; round++) {
+    const exam = generateLocalExamExercise({
+      provider: 'telc',
+      level: 'B2',
+      skill: 'lesen',
+      part: 'teil3',
+      storage,
+    });
+    assert.equal(exam.skill, 'lesen');
+    assert.equal(exam.meta.isModularMix, true);
+    assert.equal(exam.texts.length, 12);
+    assert.equal(exam.questions.length, 10);
+    assert.deepEqual(
+      exam.texts.map((t) => t.label),
+      ['Anzeige A', 'Anzeige B', 'Anzeige C', 'Anzeige D', 'Anzeige E', 'Anzeige F', 'Anzeige G', 'Anzeige H', 'Anzeige I', 'Anzeige J', 'Anzeige K', 'Anzeige L']
+    );
+
+    const xQuestions = exam.questions.filter((q) => q.correctKey === 'x');
+    assert.equal(xQuestions.length, 1, 'Exactly 1 unmatched x-situation');
+
+    for (const q of exam.questions) {
+      assert.ok(q.options.some((o) => o.key === q.correctKey), 'correctKey exists in options');
+      if (q.correctKey !== 'x') {
+        // Verify rewritten explanation letter matches correctKey whenever an Anzeige letter is cited
+        const citedLetters = q.explanationDe.match(/\bAnzeige\s+([A-L])\b/g) ?? [];
+        for (const match of citedLetters) {
+          assert.equal(match, `Anzeige ${q.correctKey}`, `Explanation letter must match ${q.correctKey}`);
+        }
+      }
+    }
+
+    const pairIds = (exam.meta.moduleIds ?? []).filter((id) => id.includes(':p:'));
+    assert.equal(pairIds.length, 9);
+    for (const id of pairIds) {
+      assert.ok(!seenPairs.has(id), `Round ${round + 1} must not repeat Lesen Teil 3 pair ${id}`);
+      seenPairs.add(id);
+    }
+  }
+  assert.equal(seenPairs.size, 45);
+});
+
+test('Modular Sprechen engine recombines Teil 1–3 cards across providers and supports history reset', () => {
+  const storage = createMemoryStorage();
+  for (const provider of ['telc', 'goethe', 'oesd'] as const) {
+    const first = generateLocalExamExercise({ provider, level: 'B2', skill: 'sprechen', storage });
+    const second = generateLocalExamExercise({ provider, level: 'B2', skill: 'sprechen', storage });
+    assert.equal(first.skill, 'sprechen');
+    assert.equal(second.skill, 'sprechen');
+    assert.equal(first.meta.isModularMix, true);
+    assert.equal(first.parts.length, 3);
+    assert.deepEqual(
+      first.parts.map((p) => p.partNumber),
+      [1, 2, 3]
+    );
+    assert.equal(first.meta.moduleIds?.length, 3);
+    assert.equal(second.meta.moduleIds?.length, 3);
+    for (const id of second.meta.moduleIds ?? []) {
+      assert.ok(!(first.meta.moduleIds ?? []).includes(id), `${provider} Sprechen must not repeat card ${id}`);
+    }
+  }
+
+  resetExamMixerHistory({ provider: 'telc', level: 'B2', skill: 'sprechen' }, storage);
+  const afterReset = getExamMixerStats({ provider: 'telc', level: 'B2', skill: 'sprechen', storage });
+  assert.equal(afterReset.seenUnits, 0);
+});
+
+test('Official exam timing & scoring specifications match TELC, Goethe and ÖSD standards', () => {
+  const telcB2Lesen = getOfficialExamSpec('telc', 'B2', 'lesen', 'teil1');
+  assert.equal(telcB2Lesen.durationMinutes, 90);
+  assert.equal(telcB2Lesen.maxPoints, 25);
+
+  const telcB2Sb = getOfficialExamSpec('telc', 'B2', 'sprachbausteine', 'teil1');
+  assert.equal(telcB2Sb.durationMinutes, 90);
+  assert.equal(telcB2Sb.maxPoints, 15);
+
+  const telcB2Schreiben = getOfficialExamSpec('telc', 'B2', 'schreiben');
+  assert.equal(telcB2Schreiben.durationMinutes, 30);
+  assert.equal(telcB2Schreiben.maxPoints, 45);
+
+  const goetheB2Lesen = getOfficialExamSpec('goethe', 'B2', 'lesen', 'teil1');
+  assert.equal(goetheB2Lesen.durationMinutes, 65);
+  const goetheB2Schreiben = getOfficialExamSpec('goethe', 'B2', 'schreiben');
+  assert.equal(goetheB2Schreiben.durationMinutes, 75);
+
+  const oesdB2Lesen = getOfficialExamSpec('oesd', 'B2', 'lesen', 'teil1');
+  assert.equal(oesdB2Lesen.durationMinutes, 90);
+  const oesdB2Schreiben = getOfficialExamSpec('oesd', 'B2', 'schreiben');
+  assert.equal(oesdB2Schreiben.durationMinutes, 90);
+});
+
+test('generateLocalMixedExamSession creates a complete coordinated session with official metadata & storage persistence', () => {
+  const storage = createMemoryStorage();
+  const session = generateLocalMixedExamSession({ provider: 'telc', level: 'B2', storage });
+  assert.equal(session.lesenTeil1.meta.officialDurationMinutes, 90);
+  assert.equal(session.lesenTeil1.meta.officialMaxPoints, 25);
+  assert.equal(session.lesenTeil2.meta.officialDurationMinutes, 90);
+  assert.equal(session.lesenTeil3.meta.officialDurationMinutes, 90);
+  assert.equal(session.sprachbausteineTeil1.meta.officialMaxPoints, 15);
+  assert.equal(session.schreiben.meta.officialDurationMinutes, 30);
+  assert.equal(session.schreiben.meta.officialMaxPoints, 45);
+  assert.notEqual(session.lesenTeil1.meta.theme, session.lesenTeil2.meta.theme);
+  assert.notEqual(session.lesenTeil2.meta.theme, session.lesenTeil3.meta.theme);
+  assert.ok(storage.getItem(EXAM_MIXER_STORAGE_KEY), 'Session recorded seen module IDs in storage');
 });

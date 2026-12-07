@@ -36,6 +36,7 @@ export async function fetchLiveExamExercise(params: {
   skill: LiveExamSkill;
   part?: LiveLesenPart | LiveSprachbausteinePart | LiveHoerenPart;
   excludeTheme?: string;
+  excludeModuleIds?: readonly string[];
   signal?: AbortSignal;
 }): Promise<LiveExamPayload> {
   return generateLocalExamExercise({
@@ -44,6 +45,7 @@ export async function fetchLiveExamExercise(params: {
     skill: params.skill,
     part: params.part,
     excludeTheme: params.excludeTheme,
+    excludeModuleIds: params.excludeModuleIds,
   });
 }
 

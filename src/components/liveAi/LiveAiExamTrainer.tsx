@@ -40,9 +40,14 @@ import {
 } from '../../utils/liveAiErrorDiagnosis';
 import {
   ALL_LIVE_CEFR_LEVELS,
-  getLiveExamDurationMinutes,
   getProviderFullName,
 } from '../../utils/liveAiPromptLogic';
+import {
+  getExamMixerStats,
+  getOfficialExamSpec,
+  resetExamMixerHistory,
+  type ExamMixerSlotStats,
+} from '../../utils/localTaskGenerator';
 
 interface LiveAiExamTrainerProps {
   provider: LiveExamProvider;
@@ -74,6 +79,11 @@ function formatTimer(seconds: number): string {
   const m = Math.floor(seconds / 60);
   const s = seconds % 60;
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
+function formatGermanPoints(value: number): string {
+  const rounded = Math.round(value * 10) / 10;
+  return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1).replace('.', ',');
 }
 
 export function LiveAiExamTrainer({
@@ -116,20 +126,30 @@ export function LiveAiExamTrainer({
   // Sprechen active part
   const [activeSpeakingPart, setActiveSpeakingPart] = useState<number>(0);
 
-  // Exam timer
-  const officialMinutes = getLiveExamDurationMinutes(provider, level);
-  const [remainingSeconds, setRemainingSeconds] = useState<number>(officialMinutes * 60);
-  const [timerRunning, setTimerRunning] = useState<boolean>(true);
-
-  const lastThemeRef = useRef<string | undefined>(undefined);
-  const abortRef = useRef<AbortController | null>(null);
-
   const currentPart = useMemo(() => {
     if (skill === 'lesen') return lesenPart;
     if (skill === 'sprachbausteine') return sbPart;
     if (skill === 'hoeren') return hoerenPart;
     return undefined;
   }, [skill, lesenPart, sbPart, hoerenPart]);
+
+  // Official exam timing & points specification for the active institute, level & skill
+  const officialSpec = useMemo(
+    () => getOfficialExamSpec(provider, level, skill, currentPart),
+    [provider, level, skill, currentPart]
+  );
+  const officialMinutes = payload?.meta.officialDurationMinutes ?? officialSpec.durationMinutes;
+  const officialMaxPoints = payload?.meta.officialMaxPoints ?? officialSpec.maxPoints;
+  const passThresholdPercent = payload?.meta.passThresholdPercent ?? officialSpec.passThresholdPercent;
+
+  // Exam timer
+  const [remainingSeconds, setRemainingSeconds] = useState<number>(officialSpec.durationMinutes * 60);
+  const [timerRunning, setTimerRunning] = useState<boolean>(true);
+  const [mixerStats, setMixerStats] = useState<ExamMixerSlotStats | null>(null);
+
+  const lastThemeRef = useRef<string | undefined>(undefined);
+  const lastModuleIdsRef = useRef<readonly string[] | undefined>(undefined);
+  const abortRef = useRef<AbortController | null>(null);
 
   const stopAudio = useCallback(() => {
     speechTokenRef.current += 1;
@@ -188,12 +208,24 @@ export function LiveAiExamTrainer({
           skill: targetSkill,
           part: targetPart,
           excludeTheme: lastThemeRef.current,
+          excludeModuleIds: lastModuleIdsRef.current,
           signal: controller.signal,
         });
         if (controller.signal.aborted) return;
         lastThemeRef.current = result.meta.theme;
+        lastModuleIdsRef.current = result.meta.moduleIds;
         setPayload(result);
-        setRemainingSeconds(getLiveExamDurationMinutes(targetProvider, targetLevel) * 60);
+        const nextSpec = getOfficialExamSpec(targetProvider, targetLevel, targetSkill, targetPart);
+        const nextDuration = result.meta.officialDurationMinutes ?? nextSpec.durationMinutes;
+        setRemainingSeconds(nextDuration * 60);
+        setMixerStats(
+          getExamMixerStats({
+            provider: targetProvider,
+            level: targetLevel,
+            skill: targetSkill,
+            part: targetPart,
+          })
+        );
       } catch (err) {
         if (controller.signal.aborted) return;
         if (err instanceof LiveAiDiagnosticError) {
@@ -261,17 +293,35 @@ export function LiveAiExamTrainer({
     const correctCount = questions.filter(
       (q) => answers[q.id]?.toLowerCase() === q.correctKey.toLowerCase()
     ).length;
+    const totalCount = Math.max(1, questions.length);
+    const percentScore = Math.round((correctCount / totalCount) * 100);
+    const earnedPoints = (correctCount / totalCount) * officialMaxPoints;
+    const passed = percentScore >= passThresholdPercent;
 
     return (
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-[#F8FAFC] px-4 py-3">
-          <span className="text-xs font-extrabold text-[#162647] tabular-nums">
-            {evaluated
-              ? `Ergebnis: ${correctCount} / ${questions.length} richtig (${Math.round(
-                  (correctCount / Math.max(1, questions.length)) * 100
-                )} %)`
-              : `${Object.keys(answers).length} / ${questions.length} Aufgaben beantwortet`}
-          </span>
+          <div className="space-y-0.5">
+            <span
+              data-testid="live-exam-score-summary"
+              className="block text-xs font-extrabold text-[#162647] tabular-nums"
+            >
+              {evaluated
+                ? `Ergebnis: ${formatGermanPoints(earnedPoints)} / ${officialMaxPoints} Punkte · ${correctCount}/${questions.length} richtig (${percentScore} %)`
+                : `${Object.keys(answers).length} / ${questions.length} Aufgaben beantwortet · Max. ${officialMaxPoints} Punkte`}
+            </span>
+            {evaluated && (
+              <span
+                className={`block text-[11px] font-bold ${
+                  passed ? 'text-emerald-700' : 'text-[#C81E1E]'
+                }`}
+              >
+                {passed
+                  ? `Bestanden (Grenze: ≥ ${passThresholdPercent} %)`
+                  : `Noch nicht bestanden — Ziel: ≥ ${passThresholdPercent} %`}
+              </span>
+            )}
+          </div>
           <button
             type="button"
             data-testid="live-exam-evaluate-btn"
@@ -416,16 +466,32 @@ export function LiveAiExamTrainer({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {/* Official Exam Countdown */}
-            <button
-              type="button"
-              onClick={() => setTimerRunning((r) => !r)}
-              title={timerRunning ? 'Timer pausieren' : 'Timer fortsetzen'}
-              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 text-xs font-extrabold text-[#162647] tabular-nums cursor-pointer"
-            >
-              <Clock className="h-4 w-4 text-[#C81E1E]" aria-hidden="true" />
-              <span>{formatTimer(remainingSeconds)}</span>
-            </button>
+            {/* Official Exam Countdown + Reset */}
+            <div className="inline-flex items-center rounded-xl border border-slate-200 bg-[#F8FAFC] overflow-hidden">
+              <button
+                type="button"
+                data-testid="live-exam-timer-btn"
+                onClick={() => setTimerRunning((r) => !r)}
+                title={timerRunning ? 'Timer pausieren' : 'Timer fortsetzen'}
+                className="inline-flex h-10 items-center gap-1.5 px-3 text-xs font-extrabold text-[#162647] tabular-nums cursor-pointer hover:bg-slate-100 transition-colors"
+              >
+                <Clock className="h-4 w-4 text-[#C81E1E]" aria-hidden="true" />
+                <span>{formatTimer(remainingSeconds)}</span>
+              </button>
+              <button
+                type="button"
+                data-testid="live-exam-timer-reset-btn"
+                onClick={() => {
+                  setRemainingSeconds(officialMinutes * 60);
+                  setTimerRunning(true);
+                }}
+                title={`Timer auf ${officialMinutes} Min. zurücksetzen`}
+                aria-label={`Timer auf ${officialMinutes} Minuten zurücksetzen`}
+                className="inline-flex h-10 w-8 items-center justify-center border-l border-slate-200 text-slate-500 hover:text-[#162647] hover:bg-slate-100 cursor-pointer transition-colors"
+              >
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </div>
 
             {/* Primary Regenerate Button */}
             <button
@@ -661,11 +727,53 @@ export function LiveAiExamTrainer({
       {!isLoading && !errorState && payload && (
         <div className="space-y-4">
           {/* META BANNER */}
-          <div className="rounded-2xl border border-slate-200/90 bg-white px-5 py-4 space-y-1">
-            <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-slate-500">
-              <span>{getProviderFullName(payload.provider)} {payload.level}</span>
-              <span aria-hidden="true">·</span>
-              <span>Themenfeld: {payload.meta.theme}</span>
+          <div className="rounded-2xl border border-slate-200/90 bg-white px-5 py-4 space-y-1.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-slate-500">
+              <div className="flex flex-wrap items-center gap-2">
+                <span>{getProviderFullName(payload.provider)} {payload.level}</span>
+                <span aria-hidden="true">·</span>
+                <span data-testid="live-exam-official-spec" className="text-[#162647]">
+                  {payload.meta.officialSectionLabelDe ?? officialSpec.sectionLabelDe} · Max. {officialMaxPoints} Punkte
+                </span>
+                {payload.meta.isModularMix && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span data-testid="live-exam-modular-label" className="text-emerald-700">
+                      Dynamisch neu kombiniert
+                    </span>
+                  </>
+                )}
+              </div>
+              {mixerStats && mixerStats.seenUnits > 0 && (
+                <div className="flex items-center gap-2 text-[11px] font-semibold text-slate-500 tabular-nums">
+                  <span>
+                    Bearbeitet: {mixerStats.seenUnits}/{mixerStats.totalUnits} Bausteine
+                  </span>
+                  <button
+                    type="button"
+                    data-testid="live-exam-reset-history-btn"
+                    onClick={() => {
+                      resetExamMixerHistory({
+                        provider,
+                        level,
+                        skill,
+                        part: currentPart,
+                      });
+                      setMixerStats(
+                        getExamMixerStats({
+                          provider,
+                          level,
+                          skill,
+                          part: currentPart,
+                        })
+                      );
+                    }}
+                    className="text-[#162647] underline decoration-slate-300 hover:decoration-[#162647] cursor-pointer"
+                  >
+                    Verlauf zurücksetzen
+                  </button>
+                </div>
+              )}
             </div>
             <h2 className="font-display text-lg sm:text-xl font-extrabold text-[#162647]">
               {payload.title}
