@@ -30,6 +30,10 @@ import {
 } from './dozentenStudioLogic';
 import { generateCustomWorksheet, getTopicsForLevel } from './exerciseGeneratorEngine';
 import { resolveSelectionTranslateApiUrl } from './selectionTranslateLogic';
+import {
+  decodeFirestoreSafeValue,
+  encodeFirestoreSafeValue,
+} from './dozentenFirestoreCodec';
 
 const COLLECTION_NAME = 'dozenten_studio_lessons';
 const LOCAL_STORAGE_KEY = 'gogermany_dozenten_studio_lessons_v1';
@@ -44,51 +48,34 @@ function toIsoTimestamp(val: unknown): string {
   return new Date().toISOString();
 }
 
-/**
- * Recursively strips `undefined` values because Firestore rejects `undefined` in document maps/arrays.
- */
-function stripUndefinedDeep<T>(value: T): T {
-  if (Array.isArray(value)) {
-    return value.map((item) => stripUndefinedDeep(item)) as unknown as T;
-  }
-  if (value && typeof value === 'object') {
-    const out: Record<string, unknown> = {};
-    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
-      if (v !== undefined) {
-        out[k] = stripUndefinedDeep(v);
-      }
-    }
-    return out as T;
-  }
-  return value;
-}
-
 function hydrateLessonFromRaw(raw: Record<string, unknown>): DozentenStudioLesson {
-  const topic = typeof raw.topic === 'string' && raw.topic.trim() ? raw.topic : 'Deutsch-Lektion';
+  const decoded = decodeFirestoreSafeValue(raw) as Record<string, unknown>;
+  const topic =
+    typeof decoded.topic === 'string' && decoded.topic.trim() ? decoded.topic : 'Deutsch-Lektion';
   const categoryLabel =
-    typeof raw.categoryLabel === 'string' && raw.categoryLabel.trim()
-      ? raw.categoryLabel
+    typeof decoded.categoryLabel === 'string' && decoded.categoryLabel.trim()
+      ? decoded.categoryLabel
       : 'Dozenten-Studio';
-  const level = normalizeDozentenLevel(raw.level);
-  const supportLang = normalizeDozentenSupportLang(raw.supportLang);
-  const exerciseTypes = normalizeDozentenExerciseTypes(raw.exerciseTypes);
+  const level = normalizeDozentenLevel(decoded.level);
+  const supportLang = normalizeDozentenSupportLang(decoded.supportLang);
+  const exerciseTypes = normalizeDozentenExerciseTypes(decoded.exerciseTypes);
 
   return sanitizeDozentenLesson(
     {
-      ...raw,
-      createdAt: toIsoTimestamp(raw.createdAt),
-      updatedAt: toIsoTimestamp(raw.updatedAt),
+      ...decoded,
+      createdAt: toIsoTimestamp(decoded.createdAt),
+      updatedAt: toIsoTimestamp(decoded.updatedAt),
     },
     {
-      id: typeof raw.id === 'string' ? raw.id : undefined,
+      id: typeof decoded.id === 'string' ? decoded.id : undefined,
       topic,
       categoryLabel,
       level,
       supportLang,
-      includeLesson: raw.includeLesson !== false,
-      includeExercises: raw.includeExercises !== false,
-      includeSolutions: raw.includeSolutions !== false,
-      exerciseCount: normalizeDozentenExerciseCount(raw.exerciseCount),
+      includeLesson: decoded.includeLesson !== false,
+      includeExercises: decoded.includeExercises !== false,
+      includeSolutions: decoded.includeSolutions !== false,
+      exerciseCount: normalizeDozentenExerciseCount(decoded.exerciseCount),
       exerciseTypes,
     }
   );
@@ -235,7 +222,7 @@ export async function saveDozentenLesson(
     return { lesson: enriched, savedToCloud: false };
   }
 
-  const baseFields: Record<string, unknown> = stripUndefinedDeep({
+  const baseFields: Record<string, unknown> = encodeFirestoreSafeValue({
     title: enriched.title,
     topic: enriched.topic,
     ...(enriched.subtopic ? { subtopic: enriched.subtopic } : {}),
