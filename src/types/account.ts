@@ -48,6 +48,7 @@ export interface UserProfile {
   isApproved?: boolean;
   approvalNotificationUnread?: boolean;
   approvedAt?: string;
+  welcomeSeen?: boolean;
   createdAt: string;
   updatedAt: string;
   lastLoginAt?: string;

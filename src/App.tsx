@@ -25,7 +25,17 @@ import { ProviderSelectionScreen } from './components/ProviderSelectionScreen';
 import { ProviderWorkspaceScreen } from './components/ProviderWorkspaceScreen';
 import { UserProfileModal } from './components/UserProfileModal';
 import { ApprovalPendingModal } from './components/ApprovalPendingModal';
+import { FirstLoginWelcomeModal } from './components/FirstLoginWelcomeModal';
 import { WelcomeScreen } from './components/WelcomeScreen';
+import {
+  fetchWelcomePopupConfig,
+  hasSeenWelcomeLocally,
+  loadCachedWelcomePopupConfig,
+  markWelcomeSeenForUser,
+  shouldShowFirstLoginWelcomeModal,
+  WELCOME_POPUP_EVENT,
+  type WelcomePopupConfig,
+} from './utils/welcomePopupService';
 import { ContactAdminModal } from './components/contact/ContactAdminModal';
 import { FloatingWhatsAppButton } from './components/contact/FloatingWhatsAppButton';
 import { LearningCenterScreen } from './components/learningCenter/LearningCenterScreen';
@@ -393,9 +403,24 @@ export default function App() {
   const [privacyNoticeOpen, setPrivacyNoticeOpen] = useState(false);
   const [legalModalOpen, setLegalModalOpen] = useState(false);
   const [legalModalTab, setLegalModalTab] = useState<LegalDocumentTab>('datenschutz');
+  const [firstLoginWelcomeOpen, setFirstLoginWelcomeOpen] = useState(false);
+  const [localWelcomePreviewStatus, setLocalWelcomePreviewStatus] = useState<
+    'active' | 'pending' | null
+  >(() => {
+    if (typeof window === 'undefined') return null;
+    const isLocalHost =
+      window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+    if (!isLocalHost) return null;
+    const param = new URLSearchParams(window.location.search).get('previewWelcomeModal');
+    return param === 'active' || param === 'pending' ? param : null;
+  });
+  const [welcomePopupConfig, setWelcomePopupConfig] = useState<WelcomePopupConfig>(() =>
+    loadCachedWelcomePopupConfig()
+  );
   const hydratedUidRef = useRef<string | null>(null);
   const authActionInFlightRef = useRef(false);
   const approvalToastHandledUidRef = useRef<string | null>(null);
+  const welcomePopupHandledUidRef = useRef<string | null>(null);
   const activeMonitoringContextRef = useRef<{
     page: string;
     area: MonitoringArea;
@@ -1013,6 +1038,52 @@ export default function App() {
     }, 4000);
     return () => window.clearTimeout(timer);
   }, [approvalToastVisible]);
+
+  // Keep welcome popup settings in sync with Dozenten-Studio edits
+  useEffect(() => {
+    const handleConfigUpdate = (event: Event) => {
+      const customEvent = event as CustomEvent<{ config?: WelcomePopupConfig }>;
+      if (customEvent.detail?.config) {
+        setWelcomePopupConfig(customEvent.detail.config);
+      } else {
+        setWelcomePopupConfig(loadCachedWelcomePopupConfig());
+      }
+    };
+    window.addEventListener(WELCOME_POPUP_EVENT, handleConfigUpdate);
+    return () => window.removeEventListener(WELCOME_POPUP_EVENT, handleConfigUpdate);
+  }, []);
+
+  // Automatic personalized bilingual welcome popup strictly on a student's first login (welcomeSeen flag)
+  useEffect(() => {
+    if (!currentUser) {
+      welcomePopupHandledUidRef.current = null;
+      setFirstLoginWelcomeOpen(false);
+      return;
+    }
+    const localSeen = hasSeenWelcomeLocally(currentUser.id);
+    if (!shouldShowFirstLoginWelcomeModal(currentUser, localSeen)) return;
+    if (welcomePopupHandledUidRef.current === currentUser.id) return;
+
+    welcomePopupHandledUidRef.current = currentUser.id;
+    let active = true;
+    void fetchWelcomePopupConfig().then((cfg) => {
+      if (active) setWelcomePopupConfig(cfg);
+    });
+    setFirstLoginWelcomeOpen(true);
+    return () => {
+      active = false;
+    };
+  }, [currentUser]);
+
+  const dismissFirstLoginWelcome = () => {
+    setFirstLoginWelcomeOpen(false);
+    if (currentUser?.id) {
+      void markWelcomeSeenForUser(currentUser.id);
+      setCurrentUser((prev) =>
+        prev && prev.id === currentUser.id ? { ...prev, welcomeSeen: true } : prev
+      );
+    }
+  };
 
   const openAuthModal = (mode: AuthModalMode, accessPrompt?: string | null) => {
     setAuthInitialError(null);
@@ -2543,6 +2614,46 @@ export default function App() {
         user={currentUser}
         areaLabel={approvalModalArea}
         onClose={() => setApprovalModalArea(null)}
+      />
+
+      <FirstLoginWelcomeModal
+        open={firstLoginWelcomeOpen || localWelcomePreviewStatus !== null}
+        isPreview={localWelcomePreviewStatus !== null}
+        user={
+          currentUser ??
+          (localWelcomePreviewStatus
+            ? {
+                fullName: 'Youssef Benali',
+                email: 'youssef.benali@example.com',
+                status: localWelcomePreviewStatus,
+              }
+            : null)
+        }
+        config={welcomePopupConfig}
+        onClose={() => {
+          if (localWelcomePreviewStatus !== null) {
+            setLocalWelcomePreviewStatus(null);
+            return;
+          }
+          dismissFirstLoginWelcome();
+        }}
+        onStartActive={() => {
+          if (localWelcomePreviewStatus !== null) {
+            setLocalWelcomePreviewStatus(null);
+            return;
+          }
+          dismissFirstLoginWelcome();
+          setRoute({ view: 'welcome' });
+        }}
+        onTryFreeExercises={() => {
+          if (localWelcomePreviewStatus !== null) {
+            setLocalWelcomePreviewStatus(null);
+            handleOpenLearningCenter();
+            return;
+          }
+          dismissFirstLoginWelcome();
+          handleOpenLearningCenter();
+        }}
       />
 
       <LegalDocumentModal

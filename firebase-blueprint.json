@@ -134,6 +134,10 @@
           "format": "date-time",
           "description": "Server timestamp recording when Prof. Khalid approved the account."
         },
+        "welcomeSeen": {
+          "type": "boolean",
+          "description": "True once the student has seen and dismissed the personal first-login welcome modal."
+        },
         "notes": {
           "type": "string",
           "maxLength": 4000,
@@ -238,6 +242,74 @@
         }
       },
       "required": ["videoUrl", "updatedAt"]
+    },
+    "WelcomePopupSettings": {
+      "title": "WelcomePopupSettings",
+      "description": "Editable bilingual first-login welcome modal texts and WhatsApp activation number configured by Prof. Khalid in the Dozenten-Studio.",
+      "type": "object",
+      "properties": {
+        "activeTitleDe": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 200,
+          "description": "German welcome modal headline for approved active students (supports [Name] placeholder)."
+        },
+        "activeTitleAr": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 200,
+          "description": "Arabic welcome modal headline for approved active students (supports [Name] placeholder)."
+        },
+        "activeStep1": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 260,
+          "description": "Quick-start step 1 text for active students."
+        },
+        "activeStep2": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 260,
+          "description": "Quick-start step 2 text for active students."
+        },
+        "activeStep3": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 260,
+          "description": "Quick-start step 3 text for active students."
+        },
+        "pendingTitleDe": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 200,
+          "description": "German welcome modal headline for pending students awaiting approval (supports [Name] placeholder)."
+        },
+        "pendingTitleAr": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 200,
+          "description": "Arabic welcome modal headline for pending students awaiting approval (supports [Name] placeholder)."
+        },
+        "pendingNoticeDe": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 500,
+          "description": "Explanatory notice shown to pending students about free trial exercises and WhatsApp activation."
+        },
+        "whatsappNumber": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 32,
+          "pattern": "^[+0-9 ()\\-]{6,32}$",
+          "description": "Official WhatsApp number used for student activation requests."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest admin welcome popup update."
+        }
+      },
+      "required": ["activeTitleDe", "activeTitleAr", "activeStep1", "activeStep2", "activeStep3", "pendingTitleDe", "pendingTitleAr", "pendingNoticeDe", "whatsappNumber", "updatedAt"]
     },
     "GrammarVocabAccessSettings": {
       "title": "GrammarVocabAccessSettings",
@@ -780,7 +852,7 @@
     },
     "/site_settings/{docId}": {
       "schema": { "$ref": "#/entities/ContactSettings" },
-      "description": "GoGermany site settings documents: 'contact' (public official contact info, admin write), 'welcome_video' (public optional YouTube/MP4 welcome video link, admin write), 'visitor_stats' (public aggregated visit counters with strict +1 transaction guard), 'live_monitoring' (admin-only threshold settings), 'grammar_vocab_access' & 'career_studio_access' (public global switch + SHA-256 unlock code hash, admin write), and 'grammar_vocab_admin' & 'career_studio_admin' (admin-only plaintext unlock codes)."
+      "description": "GoGermany site settings documents: 'contact' (public official contact info, admin write), 'welcome_video' (public optional YouTube/MP4 welcome video link, admin write), 'welcome_popup' (public bilingual first-login welcome modal texts & WhatsApp number, admin write), 'visitor_stats' (public aggregated visit counters with strict +1 transaction guard), 'live_monitoring' (admin-only threshold settings), 'grammar_vocab_access' & 'career_studio_access' (public global switch + SHA-256 unlock code hash, admin write), and 'grammar_vocab_admin' & 'career_studio_admin' (admin-only plaintext unlock codes)."
     },
     "/site_visits/{visitId}": {
       "schema": { "$ref": "#/entities/SiteVisitEvent" },

@@ -377,6 +377,7 @@ export interface FirestoreUserDocumentData {
   isApproved?: boolean;
   approvalNotificationUnread?: boolean;
   approvedAt?: { toDate?: () => Date } | string | null;
+  welcomeSeen?: boolean;
 }
 
 export function normalizeAccountStatus(
@@ -609,6 +610,7 @@ export function toUserProfile(docData: FirestoreUserDocumentData): UserProfile {
         ? docData.approvalNotificationUnread
         : undefined,
     approvedAt: docData.approvedAt ? timestampToIso(docData.approvedAt, nowIso) : undefined,
+    welcomeSeen: typeof docData.welcomeSeen === 'boolean' ? docData.welcomeSeen : undefined,
     createdAt: timestampToIso(docData.createdAt, nowIso),
     updatedAt: timestampToIso(docData.updatedAt, nowIso),
     lastLoginAt: docData.lastLoginAt

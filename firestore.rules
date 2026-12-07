@@ -147,6 +147,7 @@ service cloud.firestore {
           'isApproved',
           'approvalNotificationUnread',
           'approvedAt',
+          'welcomeSeen',
           'notes',
           'progressMap',
           'writingDrafts',
@@ -182,6 +183,7 @@ service cloud.firestore {
         && (!('isApproved' in data) || data.isApproved is bool)
         && (!('approvalNotificationUnread' in data) || data.approvalNotificationUnread is bool)
         && (!('approvedAt' in data) || data.approvedAt is timestamp)
+        && (!('welcomeSeen' in data) || data.welcomeSeen is bool)
         && data.createdAt is timestamp
         && data.updatedAt is timestamp
         && (!('lastLoginAt' in data) || data.lastLoginAt is timestamp)
@@ -283,7 +285,8 @@ service cloud.firestore {
               'writingEvaluations',
               'speakingEvaluations',
               'simulationHistory',
-              'assignments'
+              'assignments',
+              'welcomeSeen'
             ])
           )
           // Action 1b: Approved active owner submits a VIP request (can only transition vipStatus to 'pending', never self-approve)
@@ -579,9 +582,67 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    // Standalone Validation Blueprint for /site_settings/welcome_popup (public single-doc read, admin write)
+    function isValidWelcomePopupSettings(data) {
+      return data.keys().hasAll([
+          'activeTitleDe',
+          'activeTitleAr',
+          'activeStep1',
+          'activeStep2',
+          'activeStep3',
+          'pendingTitleDe',
+          'pendingTitleAr',
+          'pendingNoticeDe',
+          'whatsappNumber',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'activeTitleDe',
+          'activeTitleAr',
+          'activeStep1',
+          'activeStep2',
+          'activeStep3',
+          'pendingTitleDe',
+          'pendingTitleAr',
+          'pendingNoticeDe',
+          'whatsappNumber',
+          'updatedAt'
+        ])
+        && data.activeTitleDe is string
+        && data.activeTitleDe.size() >= 2
+        && data.activeTitleDe.size() <= 200
+        && data.activeTitleAr is string
+        && data.activeTitleAr.size() >= 2
+        && data.activeTitleAr.size() <= 200
+        && data.activeStep1 is string
+        && data.activeStep1.size() >= 2
+        && data.activeStep1.size() <= 260
+        && data.activeStep2 is string
+        && data.activeStep2.size() >= 2
+        && data.activeStep2.size() <= 260
+        && data.activeStep3 is string
+        && data.activeStep3.size() >= 2
+        && data.activeStep3.size() <= 260
+        && data.pendingTitleDe is string
+        && data.pendingTitleDe.size() >= 2
+        && data.pendingTitleDe.size() <= 200
+        && data.pendingTitleAr is string
+        && data.pendingTitleAr.size() >= 2
+        && data.pendingTitleAr.size() <= 200
+        && data.pendingNoticeDe is string
+        && data.pendingNoticeDe.size() >= 5
+        && data.pendingNoticeDe.size() <= 500
+        && data.whatsappNumber is string
+        && data.whatsappNumber.size() >= 6
+        && data.whatsappNumber.size() <= 32
+        && data.whatsappNumber.matches('^[+0-9 ()\\-]{6,32}$')
+        && data.updatedAt is timestamp;
+    }
+
     function isValidSiteSettingsDoc(data, docId) {
       return (docId == 'contact' && isValidContactSettings(data))
         || (docId == 'welcome_video' && isValidWelcomeVideoSettings(data))
+        || (docId == 'welcome_popup' && isValidWelcomePopupSettings(data))
         || (docId == 'live_monitoring' && isValidLiveMonitoringSettings(data))
         || (docId == 'visitor_stats' && isValidPublicVisitorStats(data))
         || (docId == 'grammar_vocab_access' && isValidGrammarVocabAccessSettings(data))
@@ -591,10 +652,11 @@ service cloud.firestore {
     }
 
     match /site_settings/{docId} {
-      // Public single-document reads for 'contact', 'welcome_video', 'visitor_stats', 'grammar_vocab_access', and 'career_studio_access' (SHA-256 hash only);
+      // Public single-document reads for 'contact', 'welcome_video', 'welcome_popup', 'visitor_stats', 'grammar_vocab_access', and 'career_studio_access' (SHA-256 hash only);
       // 'live_monitoring', 'grammar_vocab_admin', and 'career_studio_admin' (plaintext codes) are strictly admin-only; listing is forbidden.
       allow get: if docId == 'contact'
         || docId == 'welcome_video'
+        || docId == 'welcome_popup'
         || docId == 'visitor_stats'
         || docId == 'grammar_vocab_access'
         || docId == 'career_studio_access'
@@ -609,6 +671,7 @@ service cloud.firestore {
             && (
               docId == 'contact'
               || docId == 'welcome_video'
+              || docId == 'welcome_popup'
               || docId == 'live_monitoring'
               || docId == 'visitor_stats'
               || docId == 'grammar_vocab_access'
@@ -713,6 +776,23 @@ service cloud.firestore {
             && docId == 'welcome_video'
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'videoUrl',
+              'updatedAt'
+            ])
+          )
+          // Action 3g: Admin updates editable first-login student welcome popup texts & WhatsApp number
+          || (
+            isDozent()
+            && docId == 'welcome_popup'
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'activeTitleDe',
+              'activeTitleAr',
+              'activeStep1',
+              'activeStep2',
+              'activeStep3',
+              'pendingTitleDe',
+              'pendingTitleAr',
+              'pendingNoticeDe',
+              'whatsappNumber',
               'updatedAt'
             ])
           )

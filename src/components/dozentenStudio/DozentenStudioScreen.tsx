@@ -66,6 +66,7 @@ import { DozentenLessonViewer } from './DozentenLessonViewer';
 import { DozentenPresentationModal } from './DozentenPresentationModal';
 import { DozentenTopicPicker } from './DozentenTopicPicker';
 import { DozentenVerbListsPanel } from './DozentenVerbListsPanel';
+import { DozentenWelcomePopupEditor } from './DozentenWelcomePopupEditor';
 
 interface DozentenStudioScreenProps {
   currentUser: UserProfile | null;
@@ -640,6 +641,9 @@ export function DozentenStudioScreen({
             </div>
           )}
         </section>
+
+        {/* Startseite: Willkommens-Nachricht für neue Schüler bearbeiten */}
+        <DozentenWelcomePopupEditor authorized={authorized} />
 
         {errorMessage && (
           <div
