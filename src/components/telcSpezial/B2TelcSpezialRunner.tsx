@@ -14,7 +14,6 @@ import {
   RotateCcw,
   Square,
   Trash2,
-  Volume2,
   XCircle,
 } from 'lucide-react';
 import type {
@@ -299,6 +298,7 @@ export function B2TelcSpezialRunner({
     setIsSpeaking(false);
     setAnswers({});
     setEvalResult(null);
+    setShowTranscript(false);
     setSecondsLeft(examSet.durationMinutes * 60);
     setTimerRunning(true);
   };
@@ -618,7 +618,7 @@ export function B2TelcSpezialRunner({
 
                 {!speechSupported ? (
                   <p className="rounded-xl bg-white/10 p-3 text-xs text-amber-200">
-                    Dein Browser unterstützt keine Sprachausgabe. Nutze das Hörtext-Transkript unten.
+                    Dein Browser unterstützt keine Sprachausgabe. Das Transkript wird nach der Auswertung angezeigt.
                   </p>
                 ) : (
                   <div className="flex flex-wrap items-center gap-2.5">
@@ -629,8 +629,7 @@ export function B2TelcSpezialRunner({
                         onClick={() => handlePlayHoerenAudio()}
                         className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#FBBF24] hover:bg-amber-300 px-4 py-2.5 text-sm font-black text-[#0B1426] transition-colors cursor-pointer"
                       >
-                        <Volume2 className="h-4 w-4" aria-hidden="true" />
-                        <span>Hörtext anhören (de-DE)</span>
+                        <span>🔊 Hörtext abspielen</span>
                       </button>
                     ) : (
                       <button
@@ -670,46 +669,62 @@ export function B2TelcSpezialRunner({
                   <span className="text-slate-300">
                     Natürliche deutsche Sprachausgabe (de-DE) · Klar &amp; ohne Überlappung
                   </span>
-                  <button
-                    type="button"
-                    data-testid="b2-spezial-toggle-transcript-btn"
-                    onClick={() => setShowTranscript((v) => !v)}
-                    className="inline-flex items-center gap-1.5 font-extrabold text-[#FBBF24] hover:text-white cursor-pointer"
-                  >
-                    {showTranscript ? (
-                      <>
-                        <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Hörtext ausblenden</span>
-                      </>
-                    ) : (
-                      <>
-                        <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Hörtext zum Mitlesen zeigen</span>
-                      </>
-                    )}
-                  </button>
+                  {evalResult && (
+                    <button
+                      type="button"
+                      data-testid="b2-spezial-toggle-transcript-btn"
+                      onClick={() => setShowTranscript((v) => !v)}
+                      className="inline-flex items-center gap-1.5 font-extrabold text-[#FBBF24] hover:text-white cursor-pointer"
+                    >
+                      {showTranscript ? (
+                        <>
+                          <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Transkript ausblenden</span>
+                        </>
+                      ) : (
+                        <>
+                          <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Transkript anzeigen</span>
+                        </>
+                      )}
+                    </button>
+                  )}
                 </div>
               </article>
 
-              {showTranscript && (
-                <article
-                  data-testid="b2-spezial-hoeren-transcript"
-                  className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs space-y-3"
+              {!evalResult ? (
+                <div
+                  data-testid="b2-spezial-hoeren-transcript-locked"
+                  className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs space-y-1.5"
                 >
-                  <h3 className="text-sm font-extrabold text-[#0B1426]">
-                    Hörtext-Transkript (Absätze [1], [2], [3]…)
-                  </h3>
-                  <div className={`space-y-3 text-slate-800 ${textSizeClass}`}>
-                    {buildNumberedParagraphs(examSet.transcriptParagraphs).map((para) => (
-                      <p key={para.index}>
-                        <span className="mr-2 inline-block rounded bg-slate-100 px-1.5 py-0.5 text-xs font-black text-[#0B1426] tabular-nums select-none">
-                          {para.marker}
-                        </span>
-                        {renderHighlightableText(para.text, `hv-p${para.index}`)}
-                      </p>
-                    ))}
-                  </div>
-                </article>
+                  <p className="text-xs sm:text-sm font-extrabold text-[#0B1426]">
+                    Prüfungsmodus aktiv: Das Hörtext-Transkript wird erst nach Klick auf „Prüfung auswerten“ angezeigt.
+                  </p>
+                  <p dir="rtl" className="text-xs font-semibold text-amber-800 text-right">
+                    وضع الامتحان مفعّل: يظهر النص المكتوب للتسجيل الصوتي فقط بعد الضغط على «تصحيح الامتحان».
+                  </p>
+                </div>
+              ) : (
+                showTranscript && (
+                  <article
+                    data-testid="b2-spezial-hoeren-transcript"
+                    className="rounded-2xl border border-emerald-200 bg-white p-5 shadow-2xs space-y-3"
+                  >
+                    <h3 className="text-sm font-extrabold text-emerald-900">
+                      Hörtext-Transkript (Absätze [1], [2], [3]…)
+                    </h3>
+                    <div className={`space-y-3 text-slate-800 ${textSizeClass}`}>
+                      {buildNumberedParagraphs(examSet.transcriptParagraphs).map((para) => (
+                        <p key={para.index}>
+                          <span className="mr-2 inline-block rounded bg-slate-100 px-1.5 py-0.5 text-xs font-black text-[#0B1426] tabular-nums select-none">
+                            {para.marker}
+                          </span>
+                          {renderHighlightableText(para.text, `hv-p${para.index}`)}
+                        </p>
+                      ))}
+                    </div>
+                  </article>
+                )
               )}
             </div>
           )}
@@ -1266,7 +1281,7 @@ export function B2TelcSpezialRunner({
                 className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-5 py-2.5 text-sm font-black text-white shadow-xs transition-colors cursor-pointer"
               >
                 <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                <span>Auswerten · تصحيح</span>
+                <span>Prüfung auswerten · تصحيح الامتحان</span>
               </button>
             </div>
           )}

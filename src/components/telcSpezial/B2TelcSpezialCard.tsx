@@ -33,11 +33,11 @@ export function B2TelcSpezialCard({
                   ⭐ B2 telc Spezial
                 </h2>
                 <span className="text-xs font-extrabold text-[#FBBF24]">
-                  · Teil 1 &amp; 2 ({totalSets} Sets)
+                  · Teil 1–3 ({totalSets} Sets)
                 </span>
               </div>
               <p dir="rtl" className="text-sm font-bold text-[#FDE68A] text-left">
-                تحضير خاص لامتحان telc B2 · الجزء الأول والثاني
+                تحضير خاص لامتحان telc B2 · الأجزاء 1–3
               </p>
               <p className="text-xs text-slate-300 leading-relaxed">
                 Lesen 1–3 · Sprachbausteine 1–2 · Hören 1–3 im offiziellen Split-Screen · Set 1 kostenlos testen
@@ -82,14 +82,14 @@ export function B2TelcSpezialCard({
               </span>
               <span className="inline-flex items-center gap-1 text-xs font-extrabold text-[#FBBF24]">
                 <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Teil 1 &amp; 2 · {totalSets} Prüfungssets</span>
+                <span>Teil 1–3 · {totalSets} Prüfungssets</span>
               </span>
             </div>
             <p
               dir="rtl"
               className="text-sm sm:text-base font-bold text-[#FDE68A] leading-snug text-left"
             >
-              تحضير خاص لامتحان telc B2 · الجزء الأول والثاني مع التصحيح الفوري
+              تحضير خاص لامتحان telc B2 · الأجزاء 1 و 2 و 3 مع التصحيح الفوري
             </p>
             <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
               Offizielles telc-B2-Format im Split-Screen mit Absatznummern [1], [2], [3],

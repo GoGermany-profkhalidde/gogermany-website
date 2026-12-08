@@ -146,7 +146,7 @@ export function B2TelcSpezialWorkspace({
           </button>
 
           <div className="flex items-center gap-3 text-xs font-bold text-slate-300 tabular-nums">
-            <span>{B2_TELC_SPEZIAL_TEIL1_ALL_SETS.length} Sets · Teil 1 &amp; 2</span>
+            <span>{B2_TELC_SPEZIAL_TEIL1_ALL_SETS.length} Sets · Teil 1–3</span>
             <span aria-hidden="true" className="text-slate-500">
               ·
             </span>
@@ -163,14 +163,14 @@ export function B2TelcSpezialWorkspace({
                 <Star className="h-5 w-5 fill-[#FBBF24]" aria-hidden="true" />
               </span>
               <h1 className="font-display text-2xl sm:text-3xl font-black tracking-tight text-white">
-                B2 telc Spezial – Teil 1 &amp; 2
+                B2 telc Spezial – Teil 1–3
               </h1>
             </div>
             <p
               dir="rtl"
               className="text-sm sm:text-base font-bold text-[#FDE68A] text-left"
             >
-              تحضير خاص لامتحان telc B2 · الجزء الأول والثاني — قراءة، قواعد ومفردات، واستماع بالتنسيق الرسمي
+              تحضير خاص لامتحان telc B2 · الأجزاء 1 و 2 و 3 — قراءة، قواعد ومفردات، واستماع بالتنسيق الرسمي
             </p>
             <p className="text-xs sm:text-sm text-slate-300 max-w-3xl leading-relaxed">
               Trainiere alle offiziellen telc-B2-Prüfungsteile im übersichtlichen Split-Screen mit
@@ -345,8 +345,12 @@ export function B2TelcSpezialWorkspace({
                 <div className="flex items-center justify-between gap-2 text-xs">
                   <span className="font-black text-[#0B1426] tabular-nums truncate">
                     Set {setItem.setNumber} ·{' '}
-                    {setItem.collectionLabel.includes('Teil 2') ? 'Teil 2' : 'Teil 1'} ·{' '}
-                    {setItem.themeTag}
+                    {setItem.collectionLabel.includes('Teil 3')
+                      ? 'Teil 3'
+                      : setItem.collectionLabel.includes('Teil 2')
+                        ? 'Teil 2'
+                        : 'Teil 1'}{' '}
+                    · {setItem.themeTag}
                   </span>
                   {unlocked ? (
                     setItem.setNumber === 1 && !hasFullAccess && !isAdmin ? (

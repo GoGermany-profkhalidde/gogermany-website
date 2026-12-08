@@ -29,55 +29,60 @@ import {
   toggleHighlightedWord,
 } from './b2TelcSpezialLogic';
 
-test('strict access gating: guests only unlock Set 1, Set 2+ (including Teil 2) require approval or admin', () => {
+test('strict access gating: guests only unlock Set 1, Set 2+ (including Teil 2 & Teil 3) require approval or admin', () => {
   assert.equal(isB2TelcSpezialSetUnlocked(1, false, false), true);
   assert.equal(isB2TelcSpezialSetUnlocked(2, false, false), false);
-  assert.equal(isB2TelcSpezialSetUnlocked(3, false, false), false);
-  assert.equal(isB2TelcSpezialSetUnlocked(6, false, false), false);
   assert.equal(isB2TelcSpezialSetUnlocked(7, false, false), false);
-  assert.equal(isB2TelcSpezialSetUnlocked(12, false, false), false);
+  assert.equal(isB2TelcSpezialSetUnlocked(13, false, false), false);
+  assert.equal(isB2TelcSpezialSetUnlocked(18, false, false), false);
 
-  // Approved student unlocks every set (Teil 1 & Teil 2)
+  // Approved student unlocks every set (Teil 1, Teil 2 & Teil 3)
   assert.equal(isB2TelcSpezialSetUnlocked(1, true, false), true);
-  assert.equal(isB2TelcSpezialSetUnlocked(2, true, false), true);
   assert.equal(isB2TelcSpezialSetUnlocked(7, true, false), true);
-  assert.equal(isB2TelcSpezialSetUnlocked(12, true, false), true);
+  assert.equal(isB2TelcSpezialSetUnlocked(13, true, false), true);
+  assert.equal(isB2TelcSpezialSetUnlocked(18, true, false), true);
 
   // Admin unlocks every set
   assert.equal(isB2TelcSpezialSetUnlocked(4, false, true), true);
-  assert.equal(isB2TelcSpezialSetUnlocked(10, false, true), true);
+  assert.equal(isB2TelcSpezialSetUnlocked(15, false, true), true);
 });
 
-test('all 6 official telc B2 parts seamlessly append Teil 2 after Teil 1 with continuous Set 1..N numbering and unique IDs', () => {
+test('all 6 official telc B2 parts seamlessly append Teil 2 and Teil 3 after Teil 1 with continuous Set 1..N numbering and unique IDs', () => {
   assert.equal(B2_TELC_SPEZIAL_PARTS.length, 6);
   const ids = new Set<string>();
   let teil1Count = 0;
   let teil2Count = 0;
+  let teil3Count = 0;
 
   for (const part of B2_TELC_SPEZIAL_PARTS) {
     const sets = getB2TelcSpezialSetsByPart(part.id);
-    assert.ok(sets.length >= 8, `Expected at least 8 sets (Teil 1 + Teil 2) for ${part.id}`);
-    let seenTeil2 = false;
+    assert.ok(sets.length >= 12, `Expected at least 12 sets (Teil 1–3) for ${part.id}`);
+    let maxTeilSeen = 1;
     sets.forEach((s, idx) => {
       assert.equal(s.setNumber, idx + 1, `${s.id} should be numbered Set ${idx + 1}`);
       if (s.collectionLabel === 'B2 telc Spezial – Teil 1') {
-        assert.equal(seenTeil2, false, `Teil 1 set ${s.id} must precede Teil 2 sets`);
+        assert.ok(maxTeilSeen <= 1, `Teil 1 set ${s.id} must precede Teil 2 & 3`);
         teil1Count += 1;
       } else if (s.collectionLabel === 'B2 telc Spezial – Teil 2') {
-        seenTeil2 = true;
+        assert.ok(maxTeilSeen <= 2, `Teil 2 set ${s.id} must precede Teil 3`);
+        maxTeilSeen = 2;
         teil2Count += 1;
+      } else if (s.collectionLabel === 'B2 telc Spezial – Teil 3') {
+        maxTeilSeen = 3;
+        teil3Count += 1;
       } else {
         assert.fail(`Unexpected collectionLabel "${s.collectionLabel}" on ${s.id}`);
       }
       assert.ok(!ids.has(s.id), `Duplicate set id ${s.id}`);
       ids.add(s.id);
     });
-    assert.equal(seenTeil2, true, `Expected Teil 2 sets in ${part.id}`);
+    assert.equal(maxTeilSeen, 3, `Expected Teil 3 sets in ${part.id}`);
   }
 
   assert.equal(teil1Count, 30);
   assert.equal(teil2Count, 30);
-  assert.equal(ids.size, 60);
+  assert.equal(teil3Count, 30);
+  assert.equal(ids.size, 90);
   assert.equal(ids.size, B2_TELC_SPEZIAL_TEIL1_ALL_SETS.length);
 });
 
