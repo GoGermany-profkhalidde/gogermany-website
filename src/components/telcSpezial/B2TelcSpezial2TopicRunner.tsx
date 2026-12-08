@@ -169,7 +169,7 @@ export function B2TelcSpezial2TopicRunner({
                       isActive ? 'text-[#0B1426]/80' : 'text-slate-300'
                     }`}
                   >
-                    {subSet ? subSet.themeTag : 'Folgt in Teil 2'}
+                    {subSet ? subSet.themeTag : `Folgt in Teil ${topic.partBatch + 1}`}
                   </p>
                 </div>
               </button>

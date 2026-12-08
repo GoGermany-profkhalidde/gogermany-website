@@ -50,6 +50,14 @@ export function B2TelcSpezial2Workspace({
     () => getB2TelcSpezial2Summary(B2_TELC_SPEZIAL2_ALL_TOPICS),
     []
   );
+  const firstTopicTitle = B2_TELC_SPEZIAL2_ALL_TOPICS[0]?.title ?? '01 Batata';
+  const lastTopicTitle =
+    B2_TELC_SPEZIAL2_ALL_TOPICS[B2_TELC_SPEZIAL2_ALL_TOPICS.length - 1]?.title ??
+    firstTopicTitle;
+  const batchRange =
+    summary.importedBatches.length <= 1
+      ? `${summary.importedBatches[0] ?? 1}`
+      : `${summary.importedBatches[0]}–${summary.importedBatches[summary.importedBatches.length - 1]}`;
 
   const filteredTopics = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -146,7 +154,7 @@ export function B2TelcSpezial2Workspace({
             <span aria-hidden="true" className="text-slate-500">
               ·
             </span>
-            <span>Teil 1 von 6 importiert</span>
+            <span>Teil {batchRange} von 6 importiert</span>
             <span aria-hidden="true" className="text-slate-500">
               ·
             </span>
@@ -163,7 +171,7 @@ export function B2TelcSpezial2Workspace({
                 <Star className="h-5 w-5 fill-[#FBBF24]" aria-hidden="true" />
               </span>
               <h1 className="font-display text-2xl sm:text-3xl font-black tracking-tight text-white">
-                B2 telc Spezial 2 – Teil 1
+                B2 telc Spezial 2 – Teil {batchRange}
               </h1>
             </div>
             <p
@@ -171,7 +179,10 @@ export function B2TelcSpezial2Workspace({
               className="text-sm sm:text-base font-bold text-[#FDE68A] text-left"
             >
               تحضير خاص 2 لامتحان <bdi dir="ltr">telc B2</bdi> · المواضيع الأصلية (
-              <bdi dir="ltr">01 Batata – 08 Grundschule</bdi>) مع تحديد الدليل في النص والشرح بالعربية والألمانية
+              <bdi dir="ltr">
+                {firstTopicTitle} – {lastTopicTitle}
+              </bdi>
+              ) مع تحديد الدليل في النص والشرح بالعربية والألمانية
             </p>
             <p className="text-xs sm:text-sm text-slate-300 max-w-3xl leading-relaxed">
               Jedes Thema enthält oben die direkten Untertabs für Lesen Teil 1, Lesen Teil 2, Lesen Teil 3,
@@ -225,7 +236,7 @@ export function B2TelcSpezial2Workspace({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-1">
         <div className="space-y-0.5">
           <h2 className="font-display text-lg sm:text-xl font-extrabold text-[#0B1426]">
-            Themen-Ordner · Teil 1 (01 Batata – 08 Grundschule)
+            Themen-Ordner · Teil {batchRange} ({firstTopicTitle} – {lastTopicTitle})
           </h2>
           <p dir="rtl" className="text-xs sm:text-sm font-bold text-[#B45309] text-left">
             اختر موضوعًا لفتح أقسام القراءة (1–3) والقواعد والمفردات (1–2)
@@ -241,7 +252,7 @@ export function B2TelcSpezial2Workspace({
             type="search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Thema suchen (z. B. Batata, Geld)…"
+            placeholder="Thema suchen (z. B. Batata, Alpen, Kaffee)…"
             aria-label="Thema in B2 telc Spezial 2 suchen"
             className="w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 py-2 text-xs sm:text-sm font-medium text-[#0B1426] placeholder:text-slate-400 focus:border-[#0B1426] focus:outline-none"
           />

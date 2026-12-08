@@ -14,10 +14,15 @@ export function B2TelcSpezial2Card({
   testId = 'b2-telc-spezial2-card',
 }: B2TelcSpezial2CardProps) {
   const summary = getB2TelcSpezial2Summary(B2_TELC_SPEZIAL2_ALL_TOPICS);
-  const batchLabel =
-    summary.importedBatches.length === 1
-      ? `Teil ${summary.importedBatches[0]} von 6`
-      : `Teil ${summary.importedBatches[0]}–${summary.importedBatches[summary.importedBatches.length - 1]} von 6`;
+  const firstTopicTitle = B2_TELC_SPEZIAL2_ALL_TOPICS[0]?.title ?? '01 Batata';
+  const lastTopicTitle =
+    B2_TELC_SPEZIAL2_ALL_TOPICS[B2_TELC_SPEZIAL2_ALL_TOPICS.length - 1]?.title ??
+    firstTopicTitle;
+  const batchRange =
+    summary.importedBatches.length <= 1
+      ? `${summary.importedBatches[0] ?? 1}`
+      : `${summary.importedBatches[0]}–${summary.importedBatches[summary.importedBatches.length - 1]}`;
+  const batchLabel = `Teil ${batchRange} von 6`;
 
   if (variant === 'compact') {
     return (
@@ -42,10 +47,11 @@ export function B2TelcSpezial2Card({
                 </span>
               </div>
               <p dir="rtl" className="text-sm font-bold text-[#FDE68A] text-left">
-                تحضير خاص 2 لامتحان telc B2 · مجموعة المواضيع الأصلية (الجزء 1 · قراءة وقواعد مع الشرح المزدوج)
+                تحضير خاص 2 لامتحان <bdi dir="ltr">telc B2</bdi> · مجموعة المواضيع الأصلية (الجزء{' '}
+                <bdi dir="ltr">{batchRange}</bdi> · قراءة وقواعد مع الشرح المزدوج)
               </p>
               <p className="text-xs text-slate-300 leading-relaxed">
-                Original-Themen (01 Batata – 08 Grundschule) mit Lesen 1–3 &amp; Sprachbausteine 1–2 · Belegstellen-Markierung DE/AR · 01 Batata frei testbar
+                Original-Themen ({firstTopicTitle} – {lastTopicTitle}) mit Lesen 1–3 &amp; Sprachbausteine 1–2 · Belegstellen-Markierung DE/AR · {firstTopicTitle} frei testbar
               </p>
             </div>
           </div>
@@ -96,10 +102,10 @@ export function B2TelcSpezial2Card({
               dir="rtl"
               className="text-sm sm:text-base font-bold text-[#FDE68A] leading-snug text-left"
             >
-              تحضير خاص 2 لامتحان telc B2 · المواضيع الأصلية بالتنسيق الرسمي مع تحديد الدليل في النص والشرح بالعربية
+              تحضير خاص 2 لامتحان <bdi dir="ltr">telc B2</bdi> · المواضيع الأصلية بالتنسيق الرسمي مع تحديد الدليل في النص والشرح بالعربية
             </p>
             <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              Komplette Themen-Einheiten (01 Batata bis 08 Grundschule) mit oberen Untertabs für Lesen Teil 1–3
+              Komplette Themen-Einheiten ({firstTopicTitle} bis {lastTopicTitle}) mit oberen Untertabs für Lesen Teil 1–3
               und Sprachbausteine 1–2, Absatznummern [1], [2], [3], Belegstellen-Markierung &amp; DE/AR-Begründung.
             </p>
           </div>
