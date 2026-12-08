@@ -117,6 +117,7 @@ import {
 } from '../../utils/telcLevelEngine';
 import type { ExamCenterLaunchOptions } from '../WelcomeScreen';
 import { LiveAiExamTrainer } from '../liveAi/LiveAiExamTrainer';
+import { B2TelcSpezialWorkspace } from '../telcSpezial/B2TelcSpezialWorkspace';
 import { CareerAusbildungWorkspace } from './CareerAusbildungWorkspace';
 import { ExamWorkspaceHub } from './ExamWorkspaceHub';
 import { LearnLevelWorkspace } from './LearnLevelWorkspace';
@@ -253,6 +254,7 @@ export function StudentDashboardShell({
   } | null>(null);
   const [activeTelcB2AlleTeile, setActiveTelcB2AlleTeile] =
     useState<ActiveTelcB2AlleTeileExercise | null>(null);
+  const [activeB2TelcSpezial, setActiveB2TelcSpezial] = useState<boolean>(false);
 
   const [hangmanModalLevel, setHangmanModalLevel] = useState<EntryHubLevel | null>(
     null
@@ -366,6 +368,17 @@ export function StudentDashboardShell({
       });
       return;
     }
+    if (activeB2TelcSpezial) {
+      emitLiveActivity({
+        kind: 'activity',
+        page: 'B2 telc Spezial · Teil 1 & 2',
+        area: 'Prüfungszentrum',
+        activity: 'Trainiert B2 telc Spezial (Teil 1 & 2)',
+        level: 'B2',
+        provider: 'telc',
+      });
+      return;
+    }
 
     if (navState.step === 'learn-level') {
       emitLiveActivity({
@@ -422,6 +435,7 @@ export function StudentDashboardShell({
     activeTelcB2Official,
     activeTelcB2LesenT1,
     activeTelcB2AlleTeile,
+    activeB2TelcSpezial,
   ]);
 
   const scrollTop = () => {
@@ -457,6 +471,7 @@ export function StudentDashboardShell({
     setActiveTelcB2Official(null);
     setActiveTelcB2LesenT1(null);
     setActiveTelcB2AlleTeile(null);
+    setActiveB2TelcSpezial(false);
     setNavState({ step: 'home' });
     onSelectHubLevel(null);
     scrollTop();
@@ -1296,8 +1311,18 @@ export function StudentDashboardShell({
             </div>
           )}
 
-          {/* ACTIVE SPLIT-SCREEN PRACTICE OR CURRENT 2-WAY STEP */}
-          {activePractice ? (
+          {/* ACTIVE SPLIT-SCREEN PRACTICE, B2 TELC SPEZIAL, OR CURRENT 2-WAY STEP */}
+          {activeB2TelcSpezial ? (
+            <B2TelcSpezialWorkspace
+              hasFullAccess={hasFullSkillAccess}
+              isAdmin={isAdmin}
+              onBack={() => {
+                setActiveB2TelcSpezial(false);
+                scrollTop();
+              }}
+              onRequestUnlock={(areaLabel) => requestProtectedAccess(areaLabel)}
+            />
+          ) : activePractice ? (
             <SplitScreenPracticeView
               payload={activePractice}
               onBack={() => {
@@ -1370,6 +1395,10 @@ export function StudentDashboardShell({
                 setNavState({ step: 'exam-provider', level });
                 scrollTop();
               }}
+              onOpenB2TelcSpezial={() => {
+                setActiveB2TelcSpezial(true);
+                scrollTop();
+              }}
             />
           ) : navState.step === 'exam-provider' ? (
             <TwoPathExamProviderSelector
@@ -1387,6 +1416,10 @@ export function StudentDashboardShell({
                   provider,
                   skill: null,
                 });
+                scrollTop();
+              }}
+              onOpenB2TelcSpezial={() => {
+                setActiveB2TelcSpezial(true);
                 scrollTop();
               }}
             />
@@ -1511,6 +1544,10 @@ export function StudentDashboardShell({
               onOpenFullExamCenter={() =>
                 launchCompleteExams(navState.level, navState.provider)
               }
+              onOpenB2TelcSpezial={() => {
+                setActiveB2TelcSpezial(true);
+                scrollTop();
+              }}
             />
           ) : navState.step === 'career-hub' ? (
             <CareerAusbildungWorkspace

@@ -9,6 +9,7 @@ import {
   EyeOff,
   Headphones,
   Info,
+  MessageSquare,
   Mic,
   Pause,
   Play,
@@ -40,6 +41,7 @@ import {
 } from '../../utils/pronunciationEvaluator';
 import { emitLiveActivity } from '../../utils/liveMonitoringClient';
 import { speakGermanText, stopGermanSpeech } from '../learningCenter/LearningCenterSpeech';
+import { DialogSpeakingTrainer } from './DialogSpeakingTrainer';
 
 // Browser SpeechRecognition ambient definitions
 interface BrowserSpeechRecognitionAlternative {
@@ -126,6 +128,7 @@ export function PronunciationTrainerWorkspace({
   initialCategory = 'a1-grundlagen',
   compact = false,
 }: PronunciationTrainerWorkspaceProps) {
+  const [trainerMode, setTrainerMode] = useState<'dialog' | 'pronunciation'>('dialog');
   const [selectedCategory, setSelectedCategory] = useState<PronunciationCategoryId | 'all'>(
     initialCategory
   );
@@ -627,8 +630,64 @@ export function PronunciationTrainerWorkspace({
     return keys.map((k) => PHONETIC_SOUND_GUIDES[k]).filter(Boolean);
   }, [evaluation, currentExercise.focusSounds]);
 
+  const handleSwitchTrainerMode = (nextMode: 'dialog' | 'pronunciation') => {
+    if (nextMode === trainerMode) return;
+    stopGermanSpeech();
+    setModelSpeakingMode(null);
+    setTrainerMode(nextMode);
+  };
+
   return (
     <div className="space-y-6" data-testid="pronunciation-trainer-workspace">
+      {/* Top Mode Switcher: Dialog- & Prüfungs-Sprechtrainer (A1–B2) vs. Aussprache- & Phonetik-Labor */}
+      <div
+        role="tablist"
+        aria-label="Sprechtrainer-Modus"
+        className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-2 shadow-xs"
+      >
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={trainerMode === 'dialog'}
+            data-testid="sprechtrainer-mode-dialog"
+            onClick={() => handleSwitchTrainerMode('dialog')}
+            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs sm:text-sm font-extrabold transition-colors whitespace-nowrap cursor-pointer ${
+              trainerMode === 'dialog'
+                ? 'bg-[#0B1426] text-[#FBBF24] shadow-xs'
+                : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
+            }`}
+          >
+            <MessageSquare className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>Dialog- &amp; Prüfungs-Sprechtrainer (A1–B2)</span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={trainerMode === 'pronunciation'}
+            data-testid="sprechtrainer-mode-pronunciation"
+            onClick={() => handleSwitchTrainerMode('pronunciation')}
+            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs sm:text-sm font-extrabold transition-colors whitespace-nowrap cursor-pointer ${
+              trainerMode === 'pronunciation'
+                ? 'bg-[#0B1426] text-[#FBBF24] shadow-xs'
+                : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
+            }`}
+          >
+            <Mic className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>Aussprache- &amp; Phonetik-Labor ({PRONUNCIATION_EXERCISES.length} Sätze)</span>
+          </button>
+        </div>
+
+        <p className="hidden xl:block pr-2 text-xs font-medium text-slate-500 whitespace-nowrap">
+          13 Dialog-Szenarien (A1–B2) · {PRONUNCIATION_EXERCISES.length} Phonetik-Übungen
+        </p>
+      </div>
+
+      {trainerMode === 'dialog' ? (
+        <DialogSpeakingTrainer compact={compact} />
+      ) : (
+      <>
       {/* Compact Hero Summary Header */}
       <section className="rounded-2xl border border-slate-200 bg-[#0B1426] p-5 sm:p-6 text-white space-y-5">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
@@ -1407,6 +1466,8 @@ export function PronunciationTrainerWorkspace({
           </div>
         </aside>
       </div>
+      </>
+      )}
     </div>
   );
 }

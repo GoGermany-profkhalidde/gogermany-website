@@ -55,6 +55,7 @@ import type {
 import { TelcB2UnifiedWorkspace } from '../telcB2Official/TelcB2UnifiedWorkspace';
 import { TelcThemenTrainerPanel } from '../telcB2Official/TelcThemenTrainerPanel';
 import { TelcLevelUnifiedWorkspace } from '../telcLevels/TelcLevelUnifiedWorkspace';
+import { B2TelcSpezialCard } from '../telcSpezial/B2TelcSpezialCard';
 import { SkillLibraryView } from './SkillLibraryView';
 
 interface ExamWorkspaceHubProps {
@@ -102,6 +103,7 @@ interface ExamWorkspaceHubProps {
   onUnlockRequest: (card: SkillExerciseCard) => void;
   onUnlockArea?: (areaLabel?: string) => void;
   onOpenFullExamCenter: () => void;
+  onOpenB2TelcSpezial?: () => void;
 }
 
 const LEVELS: readonly LiveCefrLevel[] = ALL_LIVE_CEFR_LEVELS;
@@ -218,6 +220,7 @@ export function ExamWorkspaceHub({
   onUnlockRequest,
   onUnlockArea,
   onOpenFullExamCenter,
+  onOpenB2TelcSpezial,
 }: ExamWorkspaceHubProps) {
   const providerLabel = getProviderShortName(provider);
   const officialMinutes = getLiveExamDurationMinutes(provider, level);
@@ -443,29 +446,38 @@ export function ExamWorkspaceHub({
       onOpenTelcB2SchreibenTask &&
       onStartMixedTelcB2Schreiben &&
       onUnlockTelcB2SchreibenTask ? (
-        <TelcB2UnifiedWorkspace
-          activeTab={telcB2ActiveTab}
-          onChangeTab={(tab) => {
-            onSelectSkill(null);
-            onChangeTelcB2Tab?.(tab);
-          }}
-          hasFullAccess={hasFullAccess}
-          isAdmin={isAdmin}
-          lesenT1Progress={telcB2LesenT1Progress}
-          alleTeileProgress={telcB2AlleTeileProgress}
-          onSelectLesenT1Topic={(topic) => onOpenTelcB2LesenT1Topic(topic, false)}
-          onStartMixedLesenT1={handleStartMixedLesenT1}
-          onUnlockLesenT1Topic={onUnlockTelcB2LesenT1Topic}
-          onSelectAlleTeileTopic={onOpenTelcB2AlleTeileTopic}
-          onStartMixedAlleTeile={onStartMixedTelcB2AlleTeile}
-          onUnlockAlleTeileTopic={onUnlockTelcB2AlleTeileTopic}
-          onSelectSchreibenTask={onOpenTelcB2SchreibenTask}
-          onStartMixedSchreiben={onStartMixedTelcB2Schreiben}
-          onUnlockSchreibenTask={onUnlockTelcB2SchreibenTask}
-          onOpenTelcB2Official={onOpenTelcB2Official}
-          onOpenFullExamCenter={onOpenFullExamCenter}
-          onOpenUnifiedExtraSets={() => onOpenUnifiedTrainer('lesen')}
-        />
+        <div className="space-y-5">
+          {onOpenB2TelcSpezial && (
+            <B2TelcSpezialCard
+              variant="compact"
+              testId="telc-b2-workspace-spezial-card"
+              onOpen={onOpenB2TelcSpezial}
+            />
+          )}
+          <TelcB2UnifiedWorkspace
+            activeTab={telcB2ActiveTab}
+            onChangeTab={(tab) => {
+              onSelectSkill(null);
+              onChangeTelcB2Tab?.(tab);
+            }}
+            hasFullAccess={hasFullAccess}
+            isAdmin={isAdmin}
+            lesenT1Progress={telcB2LesenT1Progress}
+            alleTeileProgress={telcB2AlleTeileProgress}
+            onSelectLesenT1Topic={(topic) => onOpenTelcB2LesenT1Topic(topic, false)}
+            onStartMixedLesenT1={handleStartMixedLesenT1}
+            onUnlockLesenT1Topic={onUnlockTelcB2LesenT1Topic}
+            onSelectAlleTeileTopic={onOpenTelcB2AlleTeileTopic}
+            onStartMixedAlleTeile={onStartMixedTelcB2AlleTeile}
+            onUnlockAlleTeileTopic={onUnlockTelcB2AlleTeileTopic}
+            onSelectSchreibenTask={onOpenTelcB2SchreibenTask}
+            onStartMixedSchreiben={onStartMixedTelcB2Schreiben}
+            onUnlockSchreibenTask={onUnlockTelcB2SchreibenTask}
+            onOpenTelcB2Official={onOpenTelcB2Official}
+            onOpenFullExamCenter={onOpenFullExamCenter}
+            onOpenUnifiedExtraSets={() => onOpenUnifiedTrainer('lesen')}
+          />
+        </div>
       ) : isOfficialTelcJunior && telcJuniorLevel && onOpenTelcJuniorExam ? (
         <div className="space-y-6">
           <TelcLevelUnifiedWorkspace

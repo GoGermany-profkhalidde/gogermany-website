@@ -8,17 +8,20 @@ import {
 import type { ExamCenterProvider } from '../../types/examCenter';
 import type { LiveCefrLevel } from '../../types/liveAiGenerator';
 import { LIVE_LEVEL_METADATA } from '../../utils/liveAiPromptLogic';
+import { B2TelcSpezialCard } from '../telcSpezial/B2TelcSpezialCard';
 
 interface LevelStepProps {
   mode: 'learn' | 'exam';
   onBackHome: () => void;
   onSelectLevel: (level: LiveCefrLevel) => void;
+  onOpenB2TelcSpezial?: () => void;
 }
 
 export function TwoPathLevelSelector({
   mode,
   onBackHome,
   onSelectLevel,
+  onOpenB2TelcSpezial,
 }: LevelStepProps) {
   const isExam = mode === 'exam';
 
@@ -98,6 +101,16 @@ export function TwoPathLevelSelector({
           </button>
         ))}
       </div>
+
+      {isExam && onOpenB2TelcSpezial && (
+        <div className="pt-1">
+          <B2TelcSpezialCard
+            variant="prominent"
+            testId="exam-level-b2-spezial-card"
+            onOpen={onOpenB2TelcSpezial}
+          />
+        </div>
+      )}
     </section>
   );
 }
@@ -107,6 +120,7 @@ interface ProviderStepProps {
   onBackToLevels: () => void;
   onBackHome: () => void;
   onSelectProvider: (provider: ExamCenterProvider) => void;
+  onOpenB2TelcSpezial?: () => void;
 }
 
 const PROVIDER_CARDS: {
@@ -146,6 +160,7 @@ export function TwoPathExamProviderSelector({
   onBackToLevels,
   onBackHome,
   onSelectProvider,
+  onOpenB2TelcSpezial,
 }: ProviderStepProps) {
   return (
     <section
@@ -265,6 +280,16 @@ export function TwoPathExamProviderSelector({
           );
         })}
       </div>
+
+      {onOpenB2TelcSpezial && (
+        <div className="pt-1">
+          <B2TelcSpezialCard
+            variant="prominent"
+            testId="exam-provider-b2-spezial-card"
+            onOpen={onOpenB2TelcSpezial}
+          />
+        </div>
+      )}
     </section>
   );
 }
