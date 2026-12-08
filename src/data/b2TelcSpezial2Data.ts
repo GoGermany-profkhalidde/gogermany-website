@@ -5,10 +5,15 @@ import {
   B2_TELC_SPEZIAL2_TOPIC08_SB2,
 } from './b2TelcSpezial2Part2';
 
+import {
+  B2_TELC_SPEZIAL2_PART3_TOPICS,
+  B2_TELC_SPEZIAL2_TOPIC16_COMPLETION,
+} from './b2TelcSpezial2Part3';
+
 /**
  * Aggregierte Themen-Sammlung für „B2 telc Spezial 2“ (6-teilige Sammlung).
- * Aktuell importiert: Teil 1–2 (Themen 01 Batata – 16 Kindertelefon).
- * Weitere Teile (Teil 3–6) werden hier nahtlos fortlaufend angehängt.
+ * Aktuell importiert: Teil 1–3 (Themen 01 Batata – 25 Trampolin).
+ * Weitere Teile (Teil 4–6) werden hier nahtlos fortlaufend angehängt.
  */
 export const B2_TELC_SPEZIAL2_ALL_TOPICS: B2TelcSpezial2Topic[] = [
   ...B2_TELC_SPEZIAL2_PART1_TOPICS.map((topic) =>
@@ -16,7 +21,16 @@ export const B2_TELC_SPEZIAL2_ALL_TOPICS: B2TelcSpezial2Topic[] = [
       ? { ...topic, sprachbausteine2: B2_TELC_SPEZIAL2_TOPIC08_SB2 }
       : topic
   ),
-  ...B2_TELC_SPEZIAL2_PART2_TOPICS,
+  ...B2_TELC_SPEZIAL2_PART2_TOPICS.map((topic) =>
+    topic.code === '16'
+      ? {
+          ...topic,
+          ...B2_TELC_SPEZIAL2_TOPIC16_COMPLETION,
+          subtitleAr: 'هواتف الأطفال والميديا · مليونيرات الإنترنت · البرنامج التلفزيوني · الجري',
+        }
+      : topic
+  ),
+  ...B2_TELC_SPEZIAL2_PART3_TOPICS,
 ];
 
 export function findB2TelcSpezial2TopicById(
