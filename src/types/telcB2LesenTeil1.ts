@@ -24,6 +24,9 @@ export interface TelcB2LesenTeil1TextItem {
   id: number;
   text: string;
   solution: TelcB2LesenTeil1HeadingKey;
+  evidenceQuote?: string;
+  explanationDe?: string;
+  explanationAr?: string;
 }
 
 export interface TelcB2LesenTeil1Topic {

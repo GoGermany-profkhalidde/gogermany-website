@@ -70,6 +70,7 @@ export interface B2TelcSpezialLesen1TextItem {
   id: number; // 1..5
   paragraphs: string[];
   solution: B2TelcSpezialHeadingKey;
+  evidenceQuote?: string;
   explanationDe: string;
   explanationAr: string;
 }
@@ -88,6 +89,7 @@ export interface B2TelcSpezialLesen2Question {
   options: Record<B2TelcSpezialMcKey, string>;
   solution: B2TelcSpezialMcKey;
   evidenceParagraph: number; // 1-based paragraph index
+  evidenceQuote?: string;
   explanationDe: string;
   explanationAr: string;
 }
@@ -112,6 +114,7 @@ export interface B2TelcSpezialLesen3Situation {
   number: number; // 11..20
   situation: string;
   solution: B2TelcSpezialLesen3Key;
+  evidenceQuote?: string;
   explanationDe: string;
   explanationAr: string;
 }
@@ -128,6 +131,7 @@ export interface B2TelcSpezialSb1Gap {
   gapNumber: number; // 21..30
   options: Record<B2TelcSpezialMcKey, string>;
   solution: B2TelcSpezialMcKey;
+  evidenceQuote?: string;
   explanationDe: string;
   explanationAr: string;
 }
@@ -144,6 +148,7 @@ export interface B2TelcSpezialSb1Set extends B2TelcSpezialBaseSet {
 export interface B2TelcSpezialSb2Gap {
   gapNumber: number; // 31..40
   solution: B2TelcSpezialSb2WordKey;
+  evidenceQuote?: string;
   explanationDe: string;
   explanationAr: string;
 }
@@ -162,6 +167,7 @@ export interface B2TelcSpezialHoerenItem {
   number: number; // 41..45 / 46..55 / 56..60
   statement: string;
   solution: boolean; // true = Richtig (+), false = Falsch (-)
+  evidenceQuote?: string;
   explanationDe: string;
   explanationAr: string;
 }
@@ -194,6 +200,7 @@ export interface B2TelcSpezialEvalItem {
   isCorrect: boolean;
   pointsEarned: number;
   pointsMax: number;
+  evidenceQuote?: string;
   explanationDe: string;
   explanationAr: string;
 }

@@ -59,6 +59,9 @@ export interface TelcB2LesenTeil2Question {
   question: string;
   options: Record<TelcB2McOptionKey, string>;
   solution: TelcB2McOptionKey;
+  evidenceQuote?: string;
+  explanationDe?: string;
+  explanationAr?: string;
 }
 
 export interface TelcB2LesenTeil2Topic {
@@ -76,6 +79,9 @@ export interface TelcB2LesenTeil3Situation {
   id: number;
   text: string;
   solution: TelcB2LesenTeil3Key;
+  evidenceQuote?: string;
+  explanationDe?: string;
+  explanationAr?: string;
 }
 
 export interface TelcB2LesenTeil3Topic {
@@ -92,6 +98,9 @@ export interface TelcB2LesenTeil3Topic {
 export interface TelcB2Sb1GapItem {
   options: Record<TelcB2McOptionKey, string>;
   solution: TelcB2McOptionKey;
+  evidenceQuote?: string;
+  explanationDe?: string;
+  explanationAr?: string;
 }
 
 export interface TelcB2Sb1Topic {
@@ -115,6 +124,9 @@ export interface TelcB2Sb2Topic {
   wordBank: Record<TelcB2Sb2WordKey, string>;
   text: string;
   solutions: Record<string, TelcB2Sb2WordKey>;
+  explanationsDe?: Record<string, string>;
+  explanationsAr?: Record<string, string>;
+  evidenceQuotes?: Record<string, string>;
 }
 
 export type TelcB2SchreibenCategory = 'Beschwerde' | 'Informationsanfrage';
@@ -209,6 +221,9 @@ export interface TelcB2HoerenStatementItem {
   id: number;
   statement: string;
   solution: boolean;
+  evidenceQuote?: string;
+  explanationDe?: string;
+  explanationAr?: string;
 }
 
 export interface TelcB2HoerenTopic {

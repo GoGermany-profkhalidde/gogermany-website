@@ -44,6 +44,16 @@ import {
   lookupWordTranslation,
 } from '../../utils/unifiedExamTrainingLogic';
 import { BrandLogo } from '../BrandLogo';
+import {
+  resolveExamTaskFeedback,
+  type ExamEvidenceAnchor,
+  type ResolvedExamExplanation,
+} from '../../utils/examEvidenceEngine';
+import { EvidenceExplanationBox } from '../examEvidence/EvidenceExplanationBox';
+import {
+  EvidenceHighlightedText,
+  useEvidenceScrollFlash,
+} from '../examEvidence/EvidenceHighlightedText';
 
 export interface TelcB2LesenTeil1ExerciseViewProps {
   topic: TelcB2LesenTeil1Topic;
@@ -95,8 +105,11 @@ export function TelcB2LesenTeil1ExerciseView({
     explanationDe: string;
   } | null>(null);
 
+  const { activeAnchorId, jumpToEvidence, clearFlash } = useEvidenceScrollFlash();
+
   // Reset exercise state cleanly whenever topic changes
   useEffect(() => {
+    clearFlash();
     setAnswers({});
     setActiveTextId(1);
     setEvalResult(null);
@@ -104,7 +117,7 @@ export function TelcB2LesenTeil1ExerciseView({
     setSecondsLeft(TELC_B2_LESEN_TEIL1_TIMER_SECONDS);
     setTimerRunning(true);
     setSelectedWord(null);
-  }, [topic.id]);
+  }, [topic.id, clearFlash]);
 
   // Countdown tick
   useEffect(() => {
@@ -189,11 +202,51 @@ export function TelcB2LesenTeil1ExerciseView({
   };
 
   const handleReset = () => {
+    clearFlash();
     setAnswers({});
     setEvalResult(null);
     setActiveTextId(1);
     setSecondsLeft(TELC_B2_LESEN_TEIL1_TIMER_SECONDS);
     setTimerRunning(true);
+  };
+
+  const lesen1Evidence = useMemo(() => {
+    const feedbackById = new Map<number, ResolvedExamExplanation>();
+    const anchorsById = new Map<number, ExamEvidenceAnchor[]>();
+    if (!evalResult) return { feedbackById, anchorsById };
+
+    for (const item of topic.texts) {
+      const itemEval = evalResult.items.find((e) => e.textId === item.id);
+      const headingText = topic.headings[item.solution] ?? '';
+      const fb = resolveExamTaskFeedback({
+        kind: 'lesen-1',
+        taskNumber: item.id,
+        correctAnswerLabel: `${item.solution.toUpperCase()}) ${headingText}`,
+        correctAnswerText: headingText,
+        sourceText: item.text,
+        authoredEvidenceQuote: item.evidenceQuote,
+        authoredExplanationDe: item.explanationDe,
+        authoredExplanationAr: item.explanationAr,
+        anchorIdPrefix: 'b2-l1',
+      });
+      feedbackById.set(item.id, fb);
+      if (fb.evidenceQuote && fb.anchorId) {
+        anchorsById.set(item.id, [
+          {
+            taskNumber: item.id,
+            badgeLabel: fb.badgeLabel,
+            quote: fb.evidenceQuote,
+            anchorId: fb.anchorId,
+            isCorrect: itemEval?.isCorrect,
+          },
+        ]);
+      }
+    }
+    return { feedbackById, anchorsById };
+  }, [evalResult, topic]);
+
+  const handleShowInText = (anchorId: string) => {
+    jumpToEvidence(anchorId, () => setMobilePane('texts'));
   };
 
   const handleWordClick = (rawToken: string) => {
@@ -723,7 +776,14 @@ export function TelcB2LesenTeil1ExerciseView({
                     </div>
 
                     <p className={`text-slate-700 dark:text-slate-200 ${textSizeClass}`}>
-                      {renderClickableText(item.text)}
+                      <EvidenceHighlightedText
+                        text={item.text}
+                        anchors={lesen1Evidence.anchorsById.get(item.id) ?? []}
+                        activeAnchorId={activeAnchorId}
+                        isDark={isDark}
+                        renderInnerText={(slice) => renderClickableText(slice)}
+                        keyPrefix={`b2-l1-t${item.id}`}
+                      />
                     </p>
 
                     {/* Quick letter buttons a–j right under each text */}
@@ -786,11 +846,13 @@ export function TelcB2LesenTeil1ExerciseView({
                         </p>
                       )}
 
-                      {itemEval && (
-                        <p className="text-xs font-semibold text-emerald-800 dark:text-emerald-300 bg-emerald-50/70 dark:bg-emerald-950/40 rounded-lg px-3 py-2">
-                          <span className="font-black uppercase">{item.solution})</span>{' '}
-                          {topic.headings[item.solution]}
-                        </p>
+                      {itemEval && lesen1Evidence.feedbackById.get(item.id) && (
+                        <EvidenceExplanationBox
+                          feedback={lesen1Evidence.feedbackById.get(item.id)!}
+                          isCorrect={itemEval.isCorrect}
+                          isDark={isDark}
+                          onShowInText={handleShowInText}
+                        />
                       )}
                     </div>
                   </article>

@@ -37,6 +37,16 @@ import {
   scoreAnyTelcJuniorExam,
   TELC_LEVEL_FORMAT_META,
 } from '../../utils/telcLevelEngine';
+import {
+  resolveExamTaskFeedback,
+  type ExamEvidenceAnchor,
+  type ResolvedExamExplanation,
+} from '../../utils/examEvidenceEngine';
+import { EvidenceExplanationBox } from '../examEvidence/EvidenceExplanationBox';
+import {
+  EvidenceHighlightedText,
+  useEvidenceScrollFlash,
+} from '../examEvidence/EvidenceHighlightedText';
 
 export interface TelcLevelExamRunnerProps {
   exam: TelcJuniorExam;
@@ -66,15 +76,35 @@ function TelcTtsAudioBlock({
   blockId,
   title,
   transcript,
+  anchors = [],
+  activeAnchorId = null,
+  forceOpenSignal = 0,
+  autoResetSignal = 0,
 }: {
   blockId: string;
   title: string;
   transcript: TelcTranscriptLine[];
+  anchors?: ExamEvidenceAnchor[];
+  activeAnchorId?: string | null;
+  forceOpenSignal?: number;
+  autoResetSignal?: number;
 }) {
   const [isPlaying, setIsPlaying] = useState(false);
   const [activeLineIdx, setActiveLineIdx] = useState<number>(-1);
   const [rate, setRate] = useState<0.8 | 1.0>(1.0);
   const [showTranscript, setShowTranscript] = useState(false);
+
+  useEffect(() => {
+    if (forceOpenSignal > 0) {
+      setShowTranscript(true);
+    }
+  }, [forceOpenSignal]);
+
+  useEffect(() => {
+    if (autoResetSignal > 0) {
+      setShowTranscript(false);
+    }
+  }, [autoResetSignal]);
 
   const stopSpeech = () => {
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
@@ -209,7 +239,13 @@ function TelcTtsAudioBlock({
                   : 'text-slate-700'
               }`}
             >
-              <strong className="text-[#162647]">{line.speaker}:</strong> {line.text}
+              <strong className="text-[#162647]">{line.speaker}:</strong>{' '}
+              <EvidenceHighlightedText
+                text={line.text}
+                anchors={anchors}
+                activeAnchorId={activeAnchorId}
+                keyPrefix={`${blockId}-l${i}`}
+              />
             </p>
           ))}
         </div>
@@ -226,17 +262,36 @@ function McQuestionList({
   answers,
   onSelect,
   showSolutions,
+  feedbackByNumber,
+  onShowInText,
+  showInTextLabel = 'Stelle im Text zeigen',
 }: {
   items: TelcMcItem[];
   answers: Record<number, string>;
   onSelect: (num: number, key: string) => void;
   showSolutions: boolean;
+  feedbackByNumber?: Map<number, ResolvedExamExplanation>;
+  onShowInText?: (anchorId: string) => void;
+  showInTextLabel?: string;
 }) {
   return (
     <div className="space-y-3">
       {items.map((item) => {
         const chosen = answers[item.number];
         const isCorrect = chosen === item.correctKey;
+        const resolved = showSolutions
+          ? feedbackByNumber?.get(item.number) ??
+            resolveExamTaskFeedback({
+              kind: 'lesen-2',
+              taskNumber: item.number,
+              correctAnswerLabel: `${item.correctKey.toUpperCase()}) ${item.options[item.correctKey]}`,
+              correctAnswerText: item.options[item.correctKey],
+              promptText: item.prompt,
+              authoredEvidenceQuote: item.evidenceQuote,
+              authoredExplanationDe: item.explanationDe,
+              authoredExplanationAr: item.explanationAr,
+            })
+          : null;
         return (
           <div
             key={item.number}
@@ -286,10 +341,13 @@ function McQuestionList({
               })}
             </div>
 
-            {showSolutions && (
-              <p className="text-xs text-slate-600 bg-slate-50 rounded-lg px-3 py-2 border border-slate-100">
-                <strong className="text-[#162647]">Erklärung:</strong> {item.explanationDe}
-              </p>
+            {showSolutions && resolved && (
+              <EvidenceExplanationBox
+                feedback={resolved}
+                isCorrect={isCorrect}
+                onShowInText={onShowInText}
+                showInTextLabel={showInTextLabel}
+              />
             )}
           </div>
         );
@@ -304,18 +362,61 @@ function RfQuestionList({
   onSelect,
   showSolutions,
   plusMinusLabels = false,
+  feedbackByNumber,
+  onShowInText,
+  activeAnchorId = null,
+  showInTextLabel = 'Stelle im Text zeigen',
 }: {
   items: TelcRfItem[];
   answers: Record<number, string>;
   onSelect: (num: number, key: string) => void;
   showSolutions: boolean;
   plusMinusLabels?: boolean;
+  feedbackByNumber?: Map<number, ResolvedExamExplanation>;
+  onShowInText?: (anchorId: string) => void;
+  activeAnchorId?: string | null;
+  showInTextLabel?: string;
 }) {
   return (
     <div className="space-y-3">
       {items.map((item) => {
         const chosen = answers[item.number];
         const isCorrect = chosen === item.correctKey;
+        const resolved = showSolutions
+          ? feedbackByNumber?.get(item.number) ??
+            resolveExamTaskFeedback({
+              kind: 'hoeren',
+              taskNumber: item.number,
+              correctAnswerLabel:
+                item.correctKey === 'richtig'
+                  ? plusMinusLabels
+                    ? 'Richtig (+)'
+                    : 'Richtig'
+                  : plusMinusLabels
+                    ? 'Falsch (−)'
+                    : 'Falsch',
+              isTrueFalse: true,
+              expectedBoolean: item.correctKey === 'richtig',
+              promptText: item.statement,
+              sourceText: item.contextText,
+              authoredEvidenceQuote: item.evidenceQuote,
+              authoredExplanationDe: item.explanationDe,
+              authoredExplanationAr: item.explanationAr,
+              anchorIdPrefix: 'telc-rf',
+            })
+          : null;
+        const inlineContextAnchor: ExamEvidenceAnchor[] =
+          showSolutions && item.contextText && resolved?.evidenceQuote && resolved.anchorId
+            ? [
+                {
+                  taskNumber: item.number,
+                  badgeLabel: resolved.badgeLabel,
+                  quote: resolved.evidenceQuote,
+                  anchorId: resolved.anchorId,
+                  isCorrect,
+                },
+              ]
+            : [];
         return (
           <div
             key={item.number}
@@ -328,7 +429,14 @@ function RfQuestionList({
                     {item.contextTitle}
                   </p>
                 )}
-                <p className="text-sm font-bold text-[#162647] mt-0.5">{item.contextText}</p>
+                <p className="text-sm font-bold text-[#162647] mt-0.5">
+                  <EvidenceHighlightedText
+                    text={item.contextText}
+                    anchors={inlineContextAnchor}
+                    activeAnchorId={activeAnchorId}
+                    keyPrefix={`rf-ctx-${item.number}`}
+                  />
+                </p>
               </div>
             )}
 
@@ -371,23 +479,75 @@ function RfQuestionList({
               </div>
             </div>
 
-            {showSolutions && (
-              <p
-                className={`text-xs rounded-lg px-3 py-2 border ${
-                  isCorrect
-                    ? 'bg-emerald-50/70 border-emerald-200 text-emerald-900'
-                    : 'bg-slate-50 border-slate-200 text-slate-700'
-                }`}
-              >
-                <strong>Lösung ({item.correctKey === 'richtig' ? 'Richtig' : 'Falsch'}):</strong>{' '}
-                {item.explanationDe}
-              </p>
+            {showSolutions && resolved && (
+              <EvidenceExplanationBox
+                feedback={resolved}
+                isCorrect={isCorrect}
+                onShowInText={onShowInText}
+                showInTextLabel={showInTextLabel}
+              />
             )}
           </div>
         );
       })}
     </div>
   );
+}
+
+function renderClozeWithGapEvidence(
+  bodyWithGaps: string,
+  showSolutions: boolean,
+  activeAnchorId: string | null,
+  solutionsByNum: Map<number, { word: string; isCorrect: boolean }>,
+  anchorPrefix: string
+) {
+  const parts = bodyWithGaps.split(/(\[\d+\])/g);
+  return parts.map((part, idx) => {
+    const m = part.match(/^\[(\d+)\]$/);
+    if (!m) return <span key={idx}>{part}</span>;
+    const num = Number(m[1]);
+    if (!showSolutions) {
+      return (
+        <span
+          key={idx}
+          className="inline-block mx-0.5 rounded-md bg-indigo-100 px-1.5 py-0.5 text-xs font-black text-indigo-900"
+        >
+          [{num}]
+        </span>
+      );
+    }
+    const sol = solutionsByNum.get(num);
+    const anchorId = `${anchorPrefix}-task-${num}`;
+    const isFlashing = activeAnchorId === anchorId;
+    return (
+      <mark
+        key={idx}
+        id={anchorId}
+        data-testid={`evidence-mark-${num}`}
+        data-evidence-active={isFlashing ? 'true' : 'false'}
+        className={`inline-flex items-center gap-1 mx-1 rounded-md px-1.5 py-0.5 text-xs font-extrabold scroll-mt-24 transition-all ${
+          isFlashing
+            ? 'bg-amber-200 text-[#162647] ring-2 ring-amber-500 shadow-xs'
+            : sol?.isCorrect
+              ? 'bg-emerald-100 text-emerald-950 border border-emerald-400'
+              : 'bg-amber-100 text-[#162647] border border-amber-400'
+        }`}
+      >
+        <span
+          className={`rounded-full px-1.5 py-0.5 text-[10px] font-black ${
+            isFlashing
+              ? 'bg-[#C81E1E] text-white'
+              : sol?.isCorrect
+                ? 'bg-emerald-700 text-white'
+                : 'bg-[#162647] text-[#FBBF24]'
+          }`}
+        >
+          [Aufgabe {num}]
+        </span>
+        <span>{sol?.word ?? `[${num}]`}</span>
+      </mark>
+    );
+  });
 }
 
 /* ============================================================================
@@ -487,6 +647,9 @@ export function TelcLevelExamRunner({
   );
   const [showSolutions, setShowSolutions] = useState(false);
   const [result, setResult] = useState<TelcLevelScoreResult | null>(null);
+  const [transcriptOpenSignal, setTranscriptOpenSignal] = useState(0);
+  const [transcriptResetSignal, setTranscriptResetSignal] = useState(0);
+  const { activeAnchorId, jumpToEvidence, clearFlash } = useEvidenceScrollFlash();
 
   const [secondsLeft, setSecondsLeft] = useState(meta.writtenMinutes * 60);
   const [timerRunning, setTimerRunning] = useState(false);
@@ -539,8 +702,25 @@ export function TelcLevelExamRunner({
     );
     setResult(computed);
     setShowSolutions(true);
-    setSection('ergebnis');
+    setTranscriptOpenSignal((n) => n + 1);
     onSaveProgress?.(exam.id, exam.level, computed.percentage, computed.passed, 'full');
+  };
+
+  const handleReset = () => {
+    clearFlash();
+    setAnswers({});
+    setFormAnswers({});
+    setShowSolutions(false);
+    setResult(null);
+    setTranscriptResetSignal((n) => n + 1);
+    setTimerRunning(false);
+    setSecondsLeft(meta.writtenMinutes * 60);
+  };
+
+  const handleShowInText = (anchorId: string) => {
+    jumpToEvidence(anchorId, () => {
+      setTranscriptOpenSignal((n) => n + 1);
+    });
   };
 
   const runnerTabs: { id: RunnerSectionId; label: string; Icon: typeof BookOpen }[] =
@@ -617,7 +797,24 @@ export function TelcLevelExamRunner({
 
             <button
               type="button"
-              onClick={() => setShowSolutions((v) => !v)}
+              data-testid="telc-runner-reset-btn"
+              onClick={handleReset}
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 px-3 text-xs font-extrabold text-slate-700 cursor-pointer"
+            >
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Zurücksetzen</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setShowSolutions((v) => {
+                  const next = !v;
+                  if (next) setTranscriptOpenSignal((n) => n + 1);
+                  else clearFlash();
+                  return next;
+                });
+              }}
               className={`inline-flex h-9 items-center gap-1.5 rounded-xl border px-3 text-xs font-extrabold cursor-pointer ${
                 showSolutions
                   ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
@@ -635,7 +832,7 @@ export function TelcLevelExamRunner({
               className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-4 text-xs font-extrabold text-white cursor-pointer"
             >
               <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-              <span>Auswerten</span>
+              <span>Prüfung auswerten</span>
             </button>
           </div>
         </div>
@@ -667,6 +864,35 @@ export function TelcLevelExamRunner({
         </div>
       </div>
 
+      {/* INLINE EVALUATION SUMMARY BANNER WHEN EVALUATED */}
+      {result && section !== 'ergebnis' && (
+        <div
+          data-testid="telc-runner-inline-result-banner"
+          className={`rounded-2xl border p-4 flex flex-wrap items-center justify-between gap-3 ${
+            result.passed
+              ? 'border-emerald-300 bg-emerald-50 text-emerald-950'
+              : 'border-amber-300 bg-amber-50 text-[#162647]'
+          }`}
+        >
+          <div className="space-y-0.5">
+            <p className="text-sm font-black">
+              Auswertung abgeschlossen: {result.totalPoints} / {result.maxPoints} Punkte ({result.percentage} %)
+            </p>
+            <p className="text-xs opacity-85">
+              Alle Belegstellen im Text sind markiert und unter jeder Aufgabe stehen zweisprachige Begründungen (DE + AR).
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setSection('ergebnis')}
+            className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#162647] px-3.5 text-xs font-extrabold text-white cursor-pointer"
+          >
+            <Award className="h-4 w-4 text-[#FBBF24]" />
+            <span>Gesamtergebnis ansehen</span>
+          </button>
+        </div>
+      )}
+
       {/* ====================================================================
        * B1 SECTIONS
        * ================================================================== */}
@@ -677,6 +903,10 @@ export function TelcLevelExamRunner({
           answers={answers}
           onSelect={setAnswer}
           showSolutions={showSolutions}
+          activeAnchorId={activeAnchorId}
+          onShowInText={handleShowInText}
+          transcriptOpenSignal={transcriptOpenSignal}
+          transcriptResetSignal={transcriptResetSignal}
           writingDraft={writingDraft}
           onChangeWriting={setWritingDraft}
           writingEval={writingEval}
@@ -699,6 +929,10 @@ export function TelcLevelExamRunner({
           formAnswers={formAnswers}
           onChangeFormGap={(n, v) => setFormAnswers((p) => ({ ...p, [n]: v }))}
           showSolutions={showSolutions}
+          activeAnchorId={activeAnchorId}
+          onShowInText={handleShowInText}
+          transcriptOpenSignal={transcriptOpenSignal}
+          transcriptResetSignal={transcriptResetSignal}
           writingDraft={writingDraft}
           onChangeWriting={setWritingDraft}
           writingEval={writingEval}
@@ -721,6 +955,10 @@ export function TelcLevelExamRunner({
           formAnswers={formAnswers}
           onChangeFormGap={(n, v) => setFormAnswers((p) => ({ ...p, [n]: v }))}
           showSolutions={showSolutions}
+          activeAnchorId={activeAnchorId}
+          onShowInText={handleShowInText}
+          transcriptOpenSignal={transcriptOpenSignal}
+          transcriptResetSignal={transcriptResetSignal}
           writingDraft={writingDraft}
           onChangeWriting={setWritingDraft}
           writingEval={writingEval}
@@ -848,6 +1086,10 @@ function B1SectionRenderer({
   answers,
   onSelect,
   showSolutions,
+  activeAnchorId,
+  onShowInText,
+  transcriptOpenSignal,
+  transcriptResetSignal,
   writingDraft,
   onChangeWriting,
   writingEval,
@@ -861,6 +1103,10 @@ function B1SectionRenderer({
   answers: Record<number, string>;
   onSelect: (num: number, key: string) => void;
   showSolutions: boolean;
+  activeAnchorId: string | null;
+  onShowInText: (anchorId: string) => void;
+  transcriptOpenSignal: number;
+  transcriptResetSignal: number;
   writingDraft: string;
   onChangeWriting: (v: string) => void;
   writingEval: ReturnType<typeof evaluateTelcWritingDraft>;
@@ -870,6 +1116,74 @@ function B1SectionRenderer({
   onChangeSpeakingPoints: (v: number) => void;
 }) {
   if (section === 'lesen') {
+    // Lesen Teil 2 anchors & feedback
+    const t2ArticleFull = exam.leseverstehen.teil2.articleParagraphs.join('\n');
+    const t2FeedbackByNumber = new Map<number, ResolvedExamExplanation>();
+    const t2Anchors: ExamEvidenceAnchor[] = [];
+    if (showSolutions) {
+      exam.leseverstehen.teil2.questions.forEach((q) => {
+        const fb = resolveExamTaskFeedback({
+          kind: 'lesen-2',
+          taskNumber: q.number,
+          correctAnswerLabel: `${q.correctKey.toUpperCase()}) ${q.options[q.correctKey]}`,
+          correctAnswerText: q.options[q.correctKey],
+          promptText: q.prompt,
+          sourceText: t2ArticleFull,
+          authoredEvidenceQuote: q.evidenceQuote,
+          authoredExplanationDe: q.explanationDe,
+          authoredExplanationAr: q.explanationAr,
+          anchorIdPrefix: 'telc-b1-l2',
+        });
+        t2FeedbackByNumber.set(q.number, fb);
+        if (fb.evidenceQuote && fb.anchorId) {
+          t2Anchors.push({
+            taskNumber: q.number,
+            badgeLabel: fb.badgeLabel,
+            quote: fb.evidenceQuote,
+            anchorId: fb.anchorId,
+            isCorrect: answers[q.number] === q.correctKey,
+          });
+        }
+      });
+    }
+
+    // Lesen Teil 3 anchors & feedback
+    const t3FeedbackByNumber = new Map<number, ResolvedExamExplanation>();
+    const t3AnchorsByAdKey = new Map<string, ExamEvidenceAnchor[]>();
+    if (showSolutions) {
+      exam.leseverstehen.teil3.situations.forEach((sit) => {
+        const isNoMatchX = sit.correctKey.toLowerCase() === 'x';
+        const matchingAd = exam.leseverstehen.teil3.ads.find((a) => a.key === sit.correctKey);
+        const fb = resolveExamTaskFeedback({
+          kind: 'lesen-3',
+          taskNumber: sit.number,
+          correctAnswerLabel: isNoMatchX
+            ? 'X – Keine Anzeige passt'
+            : `${sit.correctKey.toUpperCase()} – ${matchingAd?.title ?? ''}`,
+          correctAnswerText: matchingAd ? `${matchingAd.title}. ${matchingAd.body}` : undefined,
+          promptText: sit.text,
+          sourceText: matchingAd?.body,
+          isNoMatchX,
+          authoredEvidenceQuote: sit.evidenceQuote,
+          authoredExplanationDe: sit.explanationDe,
+          authoredExplanationAr: sit.explanationAr,
+          anchorIdPrefix: 'telc-b1-l3',
+        });
+        t3FeedbackByNumber.set(sit.number, fb);
+        if (!isNoMatchX && fb.evidenceQuote && fb.anchorId) {
+          const list = t3AnchorsByAdKey.get(sit.correctKey) ?? [];
+          list.push({
+            taskNumber: sit.number,
+            badgeLabel: fb.badgeLabel,
+            quote: fb.evidenceQuote,
+            anchorId: fb.anchorId,
+            isCorrect: answers[sit.number] === sit.correctKey,
+          });
+          t3AnchorsByAdKey.set(sit.correctKey, list);
+        }
+      });
+    }
+
     return (
       <div className="space-y-6">
         {/* LESEN TEIL 1 */}
@@ -897,6 +1211,35 @@ function B1SectionRenderer({
             {exam.leseverstehen.teil1.texts.map((t) => {
               const chosen = answers[t.number] ?? '';
               const ok = chosen === t.correctKey;
+              const matchingHeading = exam.leseverstehen.teil1.headings.find(
+                (h) => h.key === t.correctKey
+              );
+              const resolved = showSolutions
+                ? resolveExamTaskFeedback({
+                    kind: 'lesen-1',
+                    taskNumber: t.number,
+                    correctAnswerLabel: `${t.correctKey.toUpperCase()}) ${matchingHeading?.text ?? ''}`,
+                    correctAnswerText: matchingHeading?.text,
+                    sourceText: t.text,
+                    authoredEvidenceQuote: t.evidenceQuote,
+                    authoredExplanationDe: t.explanationDe,
+                    authoredExplanationAr: t.explanationAr,
+                    anchorIdPrefix: 'telc-b1-l1',
+                  })
+                : null;
+              const textAnchors: ExamEvidenceAnchor[] =
+                showSolutions && resolved?.evidenceQuote && resolved.anchorId
+                  ? [
+                      {
+                        taskNumber: t.number,
+                        badgeLabel: resolved.badgeLabel,
+                        quote: resolved.evidenceQuote,
+                        anchorId: resolved.anchorId,
+                        isCorrect: ok,
+                      },
+                    ]
+                  : [];
+
               return (
                 <div key={t.number} className="rounded-xl border border-slate-200 p-4 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -922,11 +1265,20 @@ function B1SectionRenderer({
                       )}
                     </div>
                   </div>
-                  <p className="text-sm text-slate-700 leading-relaxed">{t.text}</p>
-                  {showSolutions && (
-                    <p className="text-xs text-slate-600 bg-slate-50 rounded-lg px-3 py-2">
-                      <strong>Erklärung:</strong> {t.explanationDe}
-                    </p>
+                  <p className="text-sm text-slate-700 leading-relaxed">
+                    <EvidenceHighlightedText
+                      text={t.text}
+                      anchors={textAnchors}
+                      activeAnchorId={activeAnchorId}
+                      keyPrefix={`b1-l1-${t.number}`}
+                    />
+                  </p>
+                  {showSolutions && resolved && (
+                    <EvidenceExplanationBox
+                      feedback={resolved}
+                      isCorrect={ok}
+                      onShowInText={onShowInText}
+                    />
                   )}
                 </div>
               );
@@ -949,7 +1301,14 @@ function B1SectionRenderer({
           </div>
           <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 space-y-3 text-sm text-slate-700 leading-relaxed">
             {exam.leseverstehen.teil2.articleParagraphs.map((p, idx) => (
-              <p key={idx}>{p}</p>
+              <p key={idx}>
+                <EvidenceHighlightedText
+                  text={p}
+                  anchors={t2Anchors}
+                  activeAnchorId={activeAnchorId}
+                  keyPrefix={`b1-l2-p${idx}`}
+                />
+              </p>
             ))}
           </div>
           <McQuestionList
@@ -957,6 +1316,8 @@ function B1SectionRenderer({
             answers={answers}
             onSelect={onSelect}
             showSolutions={showSolutions}
+            feedbackByNumber={t2FeedbackByNumber}
+            onShowInText={onShowInText}
           />
         </div>
 
@@ -975,7 +1336,14 @@ function B1SectionRenderer({
                 <p className="text-xs font-black text-[#C81E1E] uppercase">
                   Anzeige {ad.key} · {ad.title}
                 </p>
-                <p className="text-xs text-slate-700 leading-relaxed">{ad.body}</p>
+                <p className="text-xs text-slate-700 leading-relaxed">
+                  <EvidenceHighlightedText
+                    text={ad.body}
+                    anchors={t3AnchorsByAdKey.get(ad.key) ?? []}
+                    activeAnchorId={activeAnchorId}
+                    keyPrefix={`b1-l3-ad-${ad.key}`}
+                  />
+                </p>
               </div>
             ))}
           </div>
@@ -984,6 +1352,7 @@ function B1SectionRenderer({
             {exam.leseverstehen.teil3.situations.map((sit) => {
               const chosen = answers[sit.number] ?? '';
               const ok = chosen === sit.correctKey;
+              const resolved = t3FeedbackByNumber.get(sit.number);
               return (
                 <div key={sit.number} className="rounded-xl border border-slate-200 p-3.5 space-y-2">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -1015,10 +1384,12 @@ function B1SectionRenderer({
                       )}
                     </div>
                   </div>
-                  {showSolutions && (
-                    <p className="text-xs text-slate-600 bg-slate-50 rounded-lg px-3 py-1.5">
-                      {sit.explanationDe}
-                    </p>
+                  {showSolutions && resolved && (
+                    <EvidenceExplanationBox
+                      feedback={resolved}
+                      isCorrect={ok}
+                      onShowInText={onShowInText}
+                    />
                   )}
                 </div>
               );
@@ -1030,6 +1401,25 @@ function B1SectionRenderer({
   }
 
   if (section === 'sprachbausteine') {
+    const sb1Solutions = new Map<number, { word: string; isCorrect: boolean }>();
+    exam.sprachbausteine.teil1.items.forEach((item) => {
+      sb1Solutions.set(item.number, {
+        word: item.options[item.correctKey],
+        isCorrect: answers[item.number] === item.correctKey,
+      });
+    });
+
+    const sb2Solutions = new Map<number, { word: string; isCorrect: boolean }>();
+    exam.sprachbausteine.teil2.items.forEach((item) => {
+      const rightWord =
+        exam.sprachbausteine.teil2.wordBank.find((w) => w.key === item.correctKey)?.word ??
+        item.correctKey.toUpperCase();
+      sb2Solutions.set(item.number, {
+        word: rightWord,
+        isCorrect: answers[item.number] === item.correctKey,
+      });
+    });
+
     return (
       <div className="space-y-6">
         {/* SB TEIL 1 */}
@@ -1044,12 +1434,36 @@ function B1SectionRenderer({
           </div>
 
           <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 whitespace-pre-line text-sm text-slate-800 leading-relaxed">
-            {exam.sprachbausteine.teil1.bodyWithGaps}
+            {renderClozeWithGapEvidence(
+              exam.sprachbausteine.teil1.bodyWithGaps,
+              showSolutions,
+              activeAnchorId,
+              sb1Solutions,
+              'telc-b1-sb1'
+            )}
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {exam.sprachbausteine.teil1.items.map((item) => {
               const chosen = answers[item.number];
+              const ok = chosen === item.correctKey;
+              const resolved = showSolutions
+                ? {
+                    ...resolveExamTaskFeedback({
+                      kind: 'sprachbausteine-1',
+                      taskNumber: item.number,
+                      correctAnswerLabel: `${item.correctKey.toUpperCase()}) ${item.options[item.correctKey]}`,
+                      correctAnswerText: item.options[item.correctKey],
+                      gapNumber: item.number,
+                      sourceText: exam.sprachbausteine.teil1.bodyWithGaps,
+                      authoredEvidenceQuote: item.evidenceQuote,
+                      authoredExplanationDe: item.explanationDe,
+                      authoredExplanationAr: item.explanationAr,
+                      anchorIdPrefix: 'telc-b1-sb1',
+                    }),
+                    anchorId: `telc-b1-sb1-task-${item.number}`,
+                  }
+                : null;
               return (
                 <div key={item.number} className="rounded-xl border border-slate-200 p-3 space-y-2">
                   <div className="flex items-center justify-between">
@@ -1083,8 +1497,12 @@ function B1SectionRenderer({
                       );
                     })}
                   </div>
-                  {showSolutions && (
-                    <p className="text-[11px] text-slate-600">{item.explanationDe}</p>
+                  {showSolutions && resolved && (
+                    <EvidenceExplanationBox
+                      feedback={resolved}
+                      isCorrect={ok}
+                      onShowInText={onShowInText}
+                    />
                   )}
                 </div>
               );
@@ -1118,7 +1536,13 @@ function B1SectionRenderer({
           </div>
 
           <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 whitespace-pre-line text-sm text-slate-800 leading-relaxed">
-            {exam.sprachbausteine.teil2.bodyWithGaps}
+            {renderClozeWithGapEvidence(
+              exam.sprachbausteine.teil2.bodyWithGaps,
+              showSolutions,
+              activeAnchorId,
+              sb2Solutions,
+              'telc-b1-sb2'
+            )}
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
@@ -1160,6 +1584,44 @@ function B1SectionRenderer({
               );
             })}
           </div>
+
+          {showSolutions && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t border-slate-100">
+              {exam.sprachbausteine.teil2.items.map((item) => {
+                const ok = answers[item.number] === item.correctKey;
+                const rightWord =
+                  exam.sprachbausteine.teil2.wordBank.find((w) => w.key === item.correctKey)?.word ??
+                  item.correctKey.toUpperCase();
+                const resolved = {
+                  ...resolveExamTaskFeedback({
+                    kind: 'sprachbausteine-2',
+                    taskNumber: item.number,
+                    correctAnswerLabel: `${item.correctKey.toUpperCase()}) ${rightWord}`,
+                    correctAnswerText: rightWord,
+                    gapNumber: item.number,
+                    sourceText: exam.sprachbausteine.teil2.bodyWithGaps,
+                    authoredEvidenceQuote: item.evidenceQuote,
+                    authoredExplanationDe: item.explanationDe,
+                    authoredExplanationAr: item.explanationAr,
+                    anchorIdPrefix: 'telc-b1-sb2',
+                  }),
+                  anchorId: `telc-b1-sb2-task-${item.number}`,
+                };
+                return (
+                  <div key={`sb2-fb-${item.number}`} className="space-y-1">
+                    <p className="text-xs font-black text-[#162647]">
+                      Lücke [{item.number}] · {item.correctKey.toUpperCase()}) {rightWord}
+                    </p>
+                    <EvidenceExplanationBox
+                      feedback={resolved}
+                      isCorrect={ok}
+                      onShowInText={onShowInText}
+                    />
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       </div>
     );
@@ -1173,28 +1635,67 @@ function B1SectionRenderer({
     ];
     return (
       <div className="space-y-6">
-        {parts.map((part) => (
-          <div key={part.key} className="rounded-2xl border border-slate-200 bg-white p-5 space-y-4">
-            <div>
-              <span className="rounded-md bg-rose-100 px-2.5 py-0.5 text-[11px] font-black uppercase text-[#C81E1E]">
-                {part.badge}
-              </span>
-              <p className="text-xs text-slate-600 mt-1">{part.data.instructionDe}</p>
+        {parts.map((part) => {
+          const transcriptText = part.data.transcript.map((l) => l.text).join('\n');
+          const fbMap = new Map<number, ResolvedExamExplanation>();
+          const anchors: ExamEvidenceAnchor[] = [];
+          if (showSolutions) {
+            part.data.statements.forEach((st) => {
+              const fb = resolveExamTaskFeedback({
+                kind: 'hoeren',
+                taskNumber: st.number,
+                correctAnswerLabel: st.correctKey === 'richtig' ? 'Richtig (+)' : 'Falsch (−)',
+                isTrueFalse: true,
+                expectedBoolean: st.correctKey === 'richtig',
+                promptText: st.statement,
+                sourceText: transcriptText,
+                authoredEvidenceQuote: st.evidenceQuote,
+                authoredExplanationDe: st.explanationDe,
+                authoredExplanationAr: st.explanationAr,
+                anchorIdPrefix: `telc-b1-h-${part.key}`,
+              });
+              fbMap.set(st.number, fb);
+              if (fb.evidenceQuote && fb.anchorId) {
+                anchors.push({
+                  taskNumber: st.number,
+                  badgeLabel: fb.badgeLabel,
+                  quote: fb.evidenceQuote,
+                  anchorId: fb.anchorId,
+                  isCorrect: answers[st.number] === st.correctKey,
+                });
+              }
+            });
+          }
+          return (
+            <div key={part.key} className="rounded-2xl border border-slate-200 bg-white p-5 space-y-4">
+              <div>
+                <span className="rounded-md bg-rose-100 px-2.5 py-0.5 text-[11px] font-black uppercase text-[#C81E1E]">
+                  {part.badge}
+                </span>
+                <p className="text-xs text-slate-600 mt-1">{part.data.instructionDe}</p>
+              </div>
+              <TelcTtsAudioBlock
+                blockId={`${exam.id}-${part.key}`}
+                title={part.data.title}
+                transcript={part.data.transcript}
+                anchors={anchors}
+                activeAnchorId={activeAnchorId}
+                forceOpenSignal={transcriptOpenSignal}
+                autoResetSignal={transcriptResetSignal}
+              />
+              <RfQuestionList
+                items={part.data.statements}
+                answers={answers}
+                onSelect={onSelect}
+                showSolutions={showSolutions}
+                plusMinusLabels
+                feedbackByNumber={fbMap}
+                onShowInText={onShowInText}
+                showInTextLabel="Stelle im Hörtext zeigen"
+              />
             </div>
-            <TelcTtsAudioBlock
-              blockId={`${exam.id}-${part.key}`}
-              title={part.data.title}
-              transcript={part.data.transcript}
-            />
-            <RfQuestionList
-              items={part.data.statements}
-              answers={answers}
-              onSelect={onSelect}
-              showSolutions={showSolutions}
-              plusMinusLabels
-            />
-          </div>
-        ))}
+          );
+        })}
       </div>
     );
   }
@@ -1372,6 +1873,10 @@ function A2SectionRenderer({
   formAnswers,
   onChangeFormGap,
   showSolutions,
+  activeAnchorId,
+  onShowInText,
+  transcriptOpenSignal,
+  transcriptResetSignal,
   writingDraft,
   onChangeWriting,
   writingEval,
@@ -1387,6 +1892,10 @@ function A2SectionRenderer({
   formAnswers: Record<number, string>;
   onChangeFormGap: (num: number, val: string) => void;
   showSolutions: boolean;
+  activeAnchorId: string | null;
+  onShowInText: (anchorId: string) => void;
+  transcriptOpenSignal: number;
+  transcriptResetSignal: number;
   writingDraft: string;
   onChangeWriting: (v: string) => void;
   writingEval: ReturnType<typeof evaluateTelcWritingDraft>;
@@ -1396,6 +1905,94 @@ function A2SectionRenderer({
   onChangeSpeakingPoints: (v: number) => void;
 }) {
   if (section === 'hoeren') {
+    const h1Text = exam.hoeren.teil1.transcript.map((l) => l.text).join('\n');
+    const h1Fb = new Map<number, ResolvedExamExplanation>();
+    const h1Anchors: ExamEvidenceAnchor[] = [];
+    const h2Text = exam.hoeren.teil2.transcript.map((l) => l.text).join('\n');
+    const h2Fb = new Map<number, ResolvedExamExplanation>();
+    const h2Anchors: ExamEvidenceAnchor[] = [];
+    const h3Text = exam.hoeren.teil3.transcript.map((l) => l.text).join('\n');
+    const h3Fb = new Map<number, ResolvedExamExplanation>();
+    const h3Anchors: ExamEvidenceAnchor[] = [];
+
+    if (showSolutions) {
+      exam.hoeren.teil1.items.forEach((item) => {
+        const fb = resolveExamTaskFeedback({
+          kind: 'hoeren',
+          taskNumber: item.number,
+          correctAnswerLabel: `${item.correctKey.toUpperCase()}) ${item.options[item.correctKey]}`,
+          correctAnswerText: item.options[item.correctKey],
+          promptText: item.prompt,
+          sourceText: h1Text,
+          authoredEvidenceQuote: item.evidenceQuote,
+          authoredExplanationDe: item.explanationDe,
+          authoredExplanationAr: item.explanationAr,
+          anchorIdPrefix: 'telc-a2-h1',
+        });
+        h1Fb.set(item.number, fb);
+        if (fb.evidenceQuote && fb.anchorId) {
+          h1Anchors.push({
+            taskNumber: item.number,
+            badgeLabel: fb.badgeLabel,
+            quote: fb.evidenceQuote,
+            anchorId: fb.anchorId,
+            isCorrect: answers[item.number] === item.correctKey,
+          });
+        }
+      });
+
+      exam.hoeren.teil2.items.forEach((item) => {
+        const opt = exam.hoeren.teil2.options.find((o) => o.key === item.correctKey);
+        const fb = resolveExamTaskFeedback({
+          kind: 'hoeren',
+          taskNumber: item.number,
+          correctAnswerLabel: `${item.correctKey.toUpperCase()}) ${opt?.label ?? ''}`,
+          correctAnswerText: opt?.label,
+          promptText: item.prompt,
+          sourceText: h2Text,
+          authoredEvidenceQuote: item.evidenceQuote,
+          authoredExplanationDe: item.explanationDe,
+          authoredExplanationAr: item.explanationAr,
+          anchorIdPrefix: 'telc-a2-h2',
+        });
+        h2Fb.set(item.number, fb);
+        if (fb.evidenceQuote && fb.anchorId) {
+          h2Anchors.push({
+            taskNumber: item.number,
+            badgeLabel: fb.badgeLabel,
+            quote: fb.evidenceQuote,
+            anchorId: fb.anchorId,
+            isCorrect: answers[item.number] === item.correctKey,
+          });
+        }
+      });
+
+      exam.hoeren.teil3.items.forEach((item) => {
+        const fb = resolveExamTaskFeedback({
+          kind: 'hoeren',
+          taskNumber: item.number,
+          correctAnswerLabel: `${item.correctKey.toUpperCase()}) ${item.options[item.correctKey]}`,
+          correctAnswerText: item.options[item.correctKey],
+          promptText: item.prompt,
+          sourceText: h3Text,
+          authoredEvidenceQuote: item.evidenceQuote,
+          authoredExplanationDe: item.explanationDe,
+          authoredExplanationAr: item.explanationAr,
+          anchorIdPrefix: 'telc-a2-h3',
+        });
+        h3Fb.set(item.number, fb);
+        if (fb.evidenceQuote && fb.anchorId) {
+          h3Anchors.push({
+            taskNumber: item.number,
+            badgeLabel: fb.badgeLabel,
+            quote: fb.evidenceQuote,
+            anchorId: fb.anchorId,
+            isCorrect: answers[item.number] === item.correctKey,
+          });
+        }
+      });
+    }
+
     return (
       <div className="space-y-6">
         <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-4">
@@ -1407,12 +2004,19 @@ function A2SectionRenderer({
             blockId={`${exam.id}-h1`}
             title="Hören Teil 1 – Durchsagen & Nachrichten"
             transcript={exam.hoeren.teil1.transcript}
+            anchors={h1Anchors}
+            activeAnchorId={activeAnchorId}
+            forceOpenSignal={transcriptOpenSignal}
+            autoResetSignal={transcriptResetSignal}
           />
           <McQuestionList
             items={exam.hoeren.teil1.items}
             answers={answers}
             onSelect={onSelect}
             showSolutions={showSolutions}
+            feedbackByNumber={h1Fb}
+            onShowInText={onShowInText}
+            showInTextLabel="Stelle im Hörtext zeigen"
           />
         </div>
 
@@ -1425,6 +2029,10 @@ function A2SectionRenderer({
             blockId={`${exam.id}-h2`}
             title={exam.hoeren.teil2.conversationTitle}
             transcript={exam.hoeren.teil2.transcript}
+            anchors={h2Anchors}
+            activeAnchorId={activeAnchorId}
+            forceOpenSignal={transcriptOpenSignal}
+            autoResetSignal={transcriptResetSignal}
           />
           <div className="flex flex-wrap gap-2 rounded-xl border border-slate-200 bg-[#F8FAFC] p-3">
             {exam.hoeren.teil2.options.map((opt) => (
@@ -1437,33 +2045,44 @@ function A2SectionRenderer({
             {exam.hoeren.teil2.items.map((item) => {
               const chosen = answers[item.number] ?? '';
               const ok = chosen === item.correctKey;
+              const resolved = h2Fb.get(item.number);
               return (
-                <div key={item.number} className="rounded-xl border border-slate-200 p-3.5 flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-sm font-extrabold text-[#162647]">
-                    <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-[#162647] text-white text-xs font-black mr-2">
-                      {item.number}
-                    </span>
-                    {item.prompt}
-                  </span>
-                  <div className="flex items-center gap-2">
-                    <select
-                      value={chosen}
-                      onChange={(e) => onSelect(item.number, e.target.value)}
-                      className="h-9 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-bold text-[#162647]"
-                    >
-                      <option value="">Zuordnen…</option>
-                      {exam.hoeren.teil2.options.map((o) => (
-                        <option key={o.key} value={o.key}>
-                          {o.key.toUpperCase()}) {o.label}
-                        </option>
-                      ))}
-                    </select>
-                    {showSolutions && (
-                      <span className={`text-xs font-black ${ok ? 'text-emerald-700' : 'text-rose-700'}`}>
-                        Lösung: {item.correctKey.toUpperCase()}
+                <div key={item.number} className="rounded-xl border border-slate-200 p-3.5 space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-sm font-extrabold text-[#162647]">
+                      <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-[#162647] text-white text-xs font-black mr-2">
+                        {item.number}
                       </span>
-                    )}
+                      {item.prompt}
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <select
+                        value={chosen}
+                        onChange={(e) => onSelect(item.number, e.target.value)}
+                        className="h-9 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-bold text-[#162647]"
+                      >
+                        <option value="">Zuordnen…</option>
+                        {exam.hoeren.teil2.options.map((o) => (
+                          <option key={o.key} value={o.key}>
+                            {o.key.toUpperCase()}) {o.label}
+                          </option>
+                        ))}
+                      </select>
+                      {showSolutions && (
+                        <span className={`text-xs font-black ${ok ? 'text-emerald-700' : 'text-rose-700'}`}>
+                          Lösung: {item.correctKey.toUpperCase()}
+                        </span>
+                      )}
+                    </div>
                   </div>
+                  {showSolutions && resolved && (
+                    <EvidenceExplanationBox
+                      feedback={resolved}
+                      isCorrect={ok}
+                      onShowInText={onShowInText}
+                      showInTextLabel="Stelle im Hörtext zeigen"
+                    />
+                  )}
                 </div>
               );
             })}
@@ -1479,12 +2098,19 @@ function A2SectionRenderer({
             blockId={`${exam.id}-h3`}
             title="Hören Teil 3 – Kurze Alltagsgespräche"
             transcript={exam.hoeren.teil3.transcript}
+            anchors={h3Anchors}
+            activeAnchorId={activeAnchorId}
+            forceOpenSignal={transcriptOpenSignal}
+            autoResetSignal={transcriptResetSignal}
           />
           <McQuestionList
             items={exam.hoeren.teil3.items}
             answers={answers}
             onSelect={onSelect}
             showSolutions={showSolutions}
+            feedbackByNumber={h3Fb}
+            onShowInText={onShowInText}
+            showInTextLabel="Stelle im Hörtext zeigen"
           />
         </div>
       </div>
@@ -1492,6 +2118,96 @@ function A2SectionRenderer({
   }
 
   if (section === 'lesen') {
+    const l1BoardText = exam.lesen.teil1.boardFloors.map((f) => f.departments).join('\n');
+    const l1Fb = new Map<number, ResolvedExamExplanation>();
+    const l1Anchors: ExamEvidenceAnchor[] = [];
+    const l2ArticleText = exam.lesen.teil2.articleParagraphs.join('\n');
+    const l2Fb = new Map<number, ResolvedExamExplanation>();
+    const l2Anchors: ExamEvidenceAnchor[] = [];
+    const l3Fb = new Map<number, ResolvedExamExplanation>();
+    const l3AnchorsByAdKey = new Map<string, ExamEvidenceAnchor[]>();
+
+    if (showSolutions) {
+      exam.lesen.teil1.items.forEach((item) => {
+        const fb = resolveExamTaskFeedback({
+          kind: 'lesen-2',
+          taskNumber: item.number,
+          correctAnswerLabel: `${item.correctKey.toUpperCase()}) ${item.options[item.correctKey]}`,
+          correctAnswerText: item.options[item.correctKey],
+          promptText: item.prompt,
+          sourceText: l1BoardText,
+          authoredEvidenceQuote: item.evidenceQuote,
+          authoredExplanationDe: item.explanationDe,
+          authoredExplanationAr: item.explanationAr,
+          anchorIdPrefix: 'telc-a2-l1',
+        });
+        l1Fb.set(item.number, fb);
+        if (fb.evidenceQuote && fb.anchorId) {
+          l1Anchors.push({
+            taskNumber: item.number,
+            badgeLabel: fb.badgeLabel,
+            quote: fb.evidenceQuote,
+            anchorId: fb.anchorId,
+            isCorrect: answers[item.number] === item.correctKey,
+          });
+        }
+      });
+
+      exam.lesen.teil2.items.forEach((item) => {
+        const fb = resolveExamTaskFeedback({
+          kind: 'lesen-2',
+          taskNumber: item.number,
+          correctAnswerLabel: item.correctKey === 'richtig' ? 'Richtig' : 'Falsch',
+          isTrueFalse: true,
+          expectedBoolean: item.correctKey === 'richtig',
+          promptText: item.statement,
+          sourceText: l2ArticleText,
+          authoredEvidenceQuote: item.evidenceQuote,
+          authoredExplanationDe: item.explanationDe,
+          authoredExplanationAr: item.explanationAr,
+          anchorIdPrefix: 'telc-a2-l2',
+        });
+        l2Fb.set(item.number, fb);
+        if (fb.evidenceQuote && fb.anchorId) {
+          l2Anchors.push({
+            taskNumber: item.number,
+            badgeLabel: fb.badgeLabel,
+            quote: fb.evidenceQuote,
+            anchorId: fb.anchorId,
+            isCorrect: answers[item.number] === item.correctKey,
+          });
+        }
+      });
+
+      exam.lesen.teil3.situations.forEach((s) => {
+        const matchingAd = exam.lesen.teil3.ads.find((a) => a.key === s.correctKey);
+        const fb = resolveExamTaskFeedback({
+          kind: 'lesen-3',
+          taskNumber: s.number,
+          correctAnswerLabel: `${s.correctKey.toUpperCase()}) ${matchingAd?.title ?? ''}`,
+          correctAnswerText: matchingAd ? `${matchingAd.title}. ${matchingAd.body}` : undefined,
+          promptText: s.text,
+          sourceText: matchingAd?.body,
+          authoredEvidenceQuote: s.evidenceQuote,
+          authoredExplanationDe: s.explanationDe,
+          authoredExplanationAr: s.explanationAr,
+          anchorIdPrefix: 'telc-a2-l3',
+        });
+        l3Fb.set(s.number, fb);
+        if (fb.evidenceQuote && fb.anchorId) {
+          const list = l3AnchorsByAdKey.get(s.correctKey) ?? [];
+          list.push({
+            taskNumber: s.number,
+            badgeLabel: fb.badgeLabel,
+            quote: fb.evidenceQuote,
+            anchorId: fb.anchorId,
+            isCorrect: answers[s.number] === s.correctKey,
+          });
+          l3AnchorsByAdKey.set(s.correctKey, list);
+        }
+      });
+    }
+
     return (
       <div className="space-y-6">
         <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-4">
@@ -1507,7 +2223,14 @@ function A2SectionRenderer({
               {exam.lesen.teil1.boardFloors.map((f) => (
                 <div key={f.levelLabel} className="py-2 flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4 text-xs sm:text-sm">
                   <span className="font-black text-[#FBBF24] sm:w-44 shrink-0">{f.levelLabel}</span>
-                  <span className="text-slate-100">{f.departments}</span>
+                  <span className="text-slate-100">
+                    <EvidenceHighlightedText
+                      text={f.departments}
+                      anchors={l1Anchors}
+                      activeAnchorId={activeAnchorId}
+                      keyPrefix={`a2-l1-${f.levelLabel}`}
+                    />
+                  </span>
                 </div>
               ))}
             </div>
@@ -1517,6 +2240,8 @@ function A2SectionRenderer({
             answers={answers}
             onSelect={onSelect}
             showSolutions={showSolutions}
+            feedbackByNumber={l1Fb}
+            onShowInText={onShowInText}
           />
         </div>
 
@@ -1529,7 +2254,14 @@ function A2SectionRenderer({
           </h3>
           <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 space-y-2.5 text-sm text-slate-700 leading-relaxed">
             {exam.lesen.teil2.articleParagraphs.map((p, i) => (
-              <p key={i}>{p}</p>
+              <p key={i}>
+                <EvidenceHighlightedText
+                  text={p}
+                  anchors={l2Anchors}
+                  activeAnchorId={activeAnchorId}
+                  keyPrefix={`a2-l2-p${i}`}
+                />
+              </p>
             ))}
           </div>
           <RfQuestionList
@@ -1537,6 +2269,8 @@ function A2SectionRenderer({
             answers={answers}
             onSelect={onSelect}
             showSolutions={showSolutions}
+            feedbackByNumber={l2Fb}
+            onShowInText={onShowInText}
           />
         </div>
 
@@ -1550,7 +2284,14 @@ function A2SectionRenderer({
                 <p className="text-xs font-black uppercase text-[#C81E1E]">
                   {ad.key}) {ad.title}
                 </p>
-                <p className="text-xs text-slate-700">{ad.body}</p>
+                <p className="text-xs text-slate-700">
+                  <EvidenceHighlightedText
+                    text={ad.body}
+                    anchors={l3AnchorsByAdKey.get(ad.key) ?? []}
+                    activeAnchorId={activeAnchorId}
+                    keyPrefix={`a2-l3-ad-${ad.key}`}
+                  />
+                </p>
               </div>
             ))}
           </div>
@@ -1558,33 +2299,43 @@ function A2SectionRenderer({
             {exam.lesen.teil3.situations.map((s) => {
               const chosen = answers[s.number] ?? '';
               const ok = chosen === s.correctKey;
+              const resolved = l3Fb.get(s.number);
               return (
-                <div key={s.number} className="rounded-xl border border-slate-200 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <p className="text-sm font-semibold text-[#162647]">
-                    <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-[#162647] text-white text-xs font-black mr-2">
-                      {s.number}
-                    </span>
-                    {s.text}
-                  </p>
-                  <div className="flex items-center gap-2 shrink-0">
-                    <select
-                      value={chosen}
-                      onChange={(e) => onSelect(s.number, e.target.value)}
-                      className="h-9 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-bold text-[#162647]"
-                    >
-                      <option value="">Anzeige…</option>
-                      {exam.lesen.teil3.ads.map((ad) => (
-                        <option key={ad.key} value={ad.key}>
-                          {ad.key.toUpperCase()}) {ad.title}
-                        </option>
-                      ))}
-                    </select>
-                    {showSolutions && (
-                      <span className={`text-xs font-black ${ok ? 'text-emerald-700' : 'text-rose-700'}`}>
-                        {s.correctKey.toUpperCase()}
+                <div key={s.number} className="rounded-xl border border-slate-200 p-3.5 space-y-2">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <p className="text-sm font-semibold text-[#162647]">
+                      <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-[#162647] text-white text-xs font-black mr-2">
+                        {s.number}
                       </span>
-                    )}
+                      {s.text}
+                    </p>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <select
+                        value={chosen}
+                        onChange={(e) => onSelect(s.number, e.target.value)}
+                        className="h-9 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-bold text-[#162647]"
+                      >
+                        <option value="">Anzeige…</option>
+                        {exam.lesen.teil3.ads.map((ad) => (
+                          <option key={ad.key} value={ad.key}>
+                            {ad.key.toUpperCase()}) {ad.title}
+                          </option>
+                        ))}
+                      </select>
+                      {showSolutions && (
+                        <span className={`text-xs font-black ${ok ? 'text-emerald-700' : 'text-rose-700'}`}>
+                          {s.correctKey.toUpperCase()}
+                        </span>
+                      )}
+                    </div>
                   </div>
+                  {showSolutions && resolved && (
+                    <EvidenceExplanationBox
+                      feedback={resolved}
+                      isCorrect={ok}
+                      onShowInText={onShowInText}
+                    />
+                  )}
                 </div>
               );
             })}
@@ -1738,6 +2489,10 @@ function A1SectionRenderer({
   formAnswers,
   onChangeFormGap,
   showSolutions,
+  activeAnchorId,
+  onShowInText,
+  transcriptOpenSignal,
+  transcriptResetSignal,
   writingDraft,
   onChangeWriting,
   writingEval,
@@ -1753,6 +2508,10 @@ function A1SectionRenderer({
   formAnswers: Record<number, string>;
   onChangeFormGap: (num: number, val: string) => void;
   showSolutions: boolean;
+  activeAnchorId: string | null;
+  onShowInText: (anchorId: string) => void;
+  transcriptOpenSignal: number;
+  transcriptResetSignal: number;
   writingDraft: string;
   onChangeWriting: (v: string) => void;
   writingEval: ReturnType<typeof evaluateTelcWritingDraft>;
@@ -1762,6 +2521,94 @@ function A1SectionRenderer({
   onChangeSpeakingPoints: (v: number) => void;
 }) {
   if (section === 'hoeren') {
+    const h1Text = exam.hoeren.teil1.transcript.map((l) => l.text).join('\n');
+    const h1Fb = new Map<number, ResolvedExamExplanation>();
+    const h1Anchors: ExamEvidenceAnchor[] = [];
+    const h2Text = exam.hoeren.teil2.transcript.map((l) => l.text).join('\n');
+    const h2Fb = new Map<number, ResolvedExamExplanation>();
+    const h2Anchors: ExamEvidenceAnchor[] = [];
+    const h3Text = exam.hoeren.teil3.transcript.map((l) => l.text).join('\n');
+    const h3Fb = new Map<number, ResolvedExamExplanation>();
+    const h3Anchors: ExamEvidenceAnchor[] = [];
+
+    if (showSolutions) {
+      exam.hoeren.teil1.items.forEach((item) => {
+        const fb = resolveExamTaskFeedback({
+          kind: 'hoeren',
+          taskNumber: item.number,
+          correctAnswerLabel: `${item.correctKey.toUpperCase()}) ${item.options[item.correctKey]}`,
+          correctAnswerText: item.options[item.correctKey],
+          promptText: item.prompt,
+          sourceText: h1Text,
+          authoredEvidenceQuote: item.evidenceQuote,
+          authoredExplanationDe: item.explanationDe,
+          authoredExplanationAr: item.explanationAr,
+          anchorIdPrefix: 'telc-a1-h1',
+        });
+        h1Fb.set(item.number, fb);
+        if (fb.evidenceQuote && fb.anchorId) {
+          h1Anchors.push({
+            taskNumber: item.number,
+            badgeLabel: fb.badgeLabel,
+            quote: fb.evidenceQuote,
+            anchorId: fb.anchorId,
+            isCorrect: answers[item.number] === item.correctKey,
+          });
+        }
+      });
+
+      exam.hoeren.teil2.items.forEach((item) => {
+        const fb = resolveExamTaskFeedback({
+          kind: 'hoeren',
+          taskNumber: item.number,
+          correctAnswerLabel: item.correctKey === 'richtig' ? 'Richtig' : 'Falsch',
+          isTrueFalse: true,
+          expectedBoolean: item.correctKey === 'richtig',
+          promptText: item.statement,
+          sourceText: h2Text,
+          authoredEvidenceQuote: item.evidenceQuote,
+          authoredExplanationDe: item.explanationDe,
+          authoredExplanationAr: item.explanationAr,
+          anchorIdPrefix: 'telc-a1-h2',
+        });
+        h2Fb.set(item.number, fb);
+        if (fb.evidenceQuote && fb.anchorId) {
+          h2Anchors.push({
+            taskNumber: item.number,
+            badgeLabel: fb.badgeLabel,
+            quote: fb.evidenceQuote,
+            anchorId: fb.anchorId,
+            isCorrect: answers[item.number] === item.correctKey,
+          });
+        }
+      });
+
+      exam.hoeren.teil3.items.forEach((item) => {
+        const fb = resolveExamTaskFeedback({
+          kind: 'hoeren',
+          taskNumber: item.number,
+          correctAnswerLabel: `${item.correctKey.toUpperCase()}) ${item.options[item.correctKey]}`,
+          correctAnswerText: item.options[item.correctKey],
+          promptText: item.prompt,
+          sourceText: h3Text,
+          authoredEvidenceQuote: item.evidenceQuote,
+          authoredExplanationDe: item.explanationDe,
+          authoredExplanationAr: item.explanationAr,
+          anchorIdPrefix: 'telc-a1-h3',
+        });
+        h3Fb.set(item.number, fb);
+        if (fb.evidenceQuote && fb.anchorId) {
+          h3Anchors.push({
+            taskNumber: item.number,
+            badgeLabel: fb.badgeLabel,
+            quote: fb.evidenceQuote,
+            anchorId: fb.anchorId,
+            isCorrect: answers[item.number] === item.correctKey,
+          });
+        }
+      });
+    }
+
     return (
       <div className="space-y-6">
         <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-4">
@@ -1772,12 +2619,19 @@ function A1SectionRenderer({
             blockId={`${exam.id}-a1-h1`}
             title="Hören Teil 1 – Alltagsgespräche"
             transcript={exam.hoeren.teil1.transcript}
+            anchors={h1Anchors}
+            activeAnchorId={activeAnchorId}
+            forceOpenSignal={transcriptOpenSignal}
+            autoResetSignal={transcriptResetSignal}
           />
           <McQuestionList
             items={exam.hoeren.teil1.items}
             answers={answers}
             onSelect={onSelect}
             showSolutions={showSolutions}
+            feedbackByNumber={h1Fb}
+            onShowInText={onShowInText}
+            showInTextLabel="Stelle im Hörtext zeigen"
           />
         </div>
 
@@ -1789,12 +2643,19 @@ function A1SectionRenderer({
             blockId={`${exam.id}-a1-h2`}
             title="Hören Teil 2 – Bahnhof, Flughafen & Supermarkt"
             transcript={exam.hoeren.teil2.transcript}
+            anchors={h2Anchors}
+            activeAnchorId={activeAnchorId}
+            forceOpenSignal={transcriptOpenSignal}
+            autoResetSignal={transcriptResetSignal}
           />
           <RfQuestionList
             items={exam.hoeren.teil2.items}
             answers={answers}
             onSelect={onSelect}
             showSolutions={showSolutions}
+            feedbackByNumber={h2Fb}
+            onShowInText={onShowInText}
+            showInTextLabel="Stelle im Hörtext zeigen"
           />
         </div>
 
@@ -1806,12 +2667,19 @@ function A1SectionRenderer({
             blockId={`${exam.id}-a1-h3`}
             title="Hören Teil 3 – Anrufbeantworter"
             transcript={exam.hoeren.teil3.transcript}
+            anchors={h3Anchors}
+            activeAnchorId={activeAnchorId}
+            forceOpenSignal={transcriptOpenSignal}
+            autoResetSignal={transcriptResetSignal}
           />
           <McQuestionList
             items={exam.hoeren.teil3.items}
             answers={answers}
             onSelect={onSelect}
             showSolutions={showSolutions}
+            feedbackByNumber={h3Fb}
+            onShowInText={onShowInText}
+            showInTextLabel="Stelle im Hörtext zeigen"
           />
         </div>
       </div>
@@ -1819,6 +2687,38 @@ function A1SectionRenderer({
   }
 
   if (section === 'lesen') {
+    const l1TextsCombined = exam.lesen.teil1.texts.map((t) => t.body).join('\n');
+    const l1Fb = new Map<number, ResolvedExamExplanation>();
+    const l1Anchors: ExamEvidenceAnchor[] = [];
+
+    if (showSolutions) {
+      exam.lesen.teil1.items.forEach((item) => {
+        const fb = resolveExamTaskFeedback({
+          kind: 'lesen-2',
+          taskNumber: item.number,
+          correctAnswerLabel: item.correctKey === 'richtig' ? 'Richtig' : 'Falsch',
+          isTrueFalse: true,
+          expectedBoolean: item.correctKey === 'richtig',
+          promptText: item.statement,
+          sourceText: l1TextsCombined,
+          authoredEvidenceQuote: item.evidenceQuote,
+          authoredExplanationDe: item.explanationDe,
+          authoredExplanationAr: item.explanationAr,
+          anchorIdPrefix: 'telc-a1-l1',
+        });
+        l1Fb.set(item.number, fb);
+        if (fb.evidenceQuote && fb.anchorId) {
+          l1Anchors.push({
+            taskNumber: item.number,
+            badgeLabel: fb.badgeLabel,
+            quote: fb.evidenceQuote,
+            anchorId: fb.anchorId,
+            isCorrect: answers[item.number] === item.correctKey,
+          });
+        }
+      });
+    }
+
     return (
       <div className="space-y-6">
         <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-4">
@@ -1829,7 +2729,14 @@ function A1SectionRenderer({
             {exam.lesen.teil1.texts.map((t) => (
               <div key={t.id} className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 space-y-1.5">
                 <p className="text-xs font-black uppercase text-[#C81E1E]">{t.title}</p>
-                <p className="whitespace-pre-line text-sm text-[#162647] leading-relaxed">{t.body}</p>
+                <p className="whitespace-pre-line text-sm text-[#162647] leading-relaxed">
+                  <EvidenceHighlightedText
+                    text={t.body}
+                    anchors={l1Anchors}
+                    activeAnchorId={activeAnchorId}
+                    keyPrefix={`a1-l1-${t.id}`}
+                  />
+                </p>
               </div>
             ))}
           </div>
@@ -1838,6 +2745,8 @@ function A1SectionRenderer({
             answers={answers}
             onSelect={onSelect}
             showSolutions={showSolutions}
+            feedbackByNumber={l1Fb}
+            onShowInText={onShowInText}
           />
         </div>
 
@@ -1848,6 +2757,35 @@ function A1SectionRenderer({
           <div className="space-y-4">
             {exam.lesen.teil2.items.map((item) => {
               const chosen = answers[item.number];
+              const ok = chosen === item.correctKey;
+              const matchingAd = item.correctKey === 'a' ? item.adA : item.adB;
+              const resolved = showSolutions
+                ? resolveExamTaskFeedback({
+                    kind: 'lesen-3',
+                    taskNumber: item.number,
+                    correctAnswerLabel: `Anzeige ${item.correctKey.toUpperCase()} (${matchingAd.title})`,
+                    correctAnswerText: `${matchingAd.title}. ${matchingAd.body}`,
+                    promptText: item.situation,
+                    sourceText: matchingAd.body,
+                    authoredEvidenceQuote: item.evidenceQuote,
+                    authoredExplanationDe: item.explanationDe,
+                    authoredExplanationAr: item.explanationAr,
+                    anchorIdPrefix: 'telc-a1-l2',
+                  })
+                : null;
+              const matchingAnchor: ExamEvidenceAnchor[] =
+                showSolutions && resolved?.evidenceQuote && resolved.anchorId
+                  ? [
+                      {
+                        taskNumber: item.number,
+                        badgeLabel: resolved.badgeLabel,
+                        quote: resolved.evidenceQuote,
+                        anchorId: resolved.anchorId,
+                        isCorrect: ok,
+                      },
+                    ]
+                  : [];
+
               return (
                 <div key={item.number} className="rounded-xl border border-slate-200 p-4 space-y-3">
                   <p className="text-sm font-extrabold text-[#162647]">
@@ -1886,15 +2824,24 @@ function A1SectionRenderer({
                             <span className="text-[11px] font-mono text-slate-500">{ad.url}</span>
                           </div>
                           <p className="text-sm font-extrabold text-[#162647]">{ad.title}</p>
-                          <p className="text-xs text-slate-600">{ad.body}</p>
+                          <p className="text-xs text-slate-600">
+                            <EvidenceHighlightedText
+                              text={ad.body}
+                              anchors={key === item.correctKey ? matchingAnchor : []}
+                              activeAnchorId={activeAnchorId}
+                              keyPrefix={`a1-l2-${item.number}-${key}`}
+                            />
+                          </p>
                         </button>
                       );
                     })}
                   </div>
-                  {showSolutions && (
-                    <p className="text-xs text-slate-600 bg-slate-50 rounded-lg px-3 py-1.5">
-                      <strong>Lösung ({item.correctKey.toUpperCase()}):</strong> {item.explanationDe}
-                    </p>
+                  {showSolutions && resolved && (
+                    <EvidenceExplanationBox
+                      feedback={resolved}
+                      isCorrect={ok}
+                      onShowInText={onShowInText}
+                    />
                   )}
                 </div>
               );
@@ -1911,6 +2858,8 @@ function A1SectionRenderer({
             answers={answers}
             onSelect={onSelect}
             showSolutions={showSolutions}
+            activeAnchorId={activeAnchorId}
+            onShowInText={onShowInText}
           />
         </div>
       </div>

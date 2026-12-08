@@ -64,6 +64,16 @@ import {
 } from '../../utils/unifiedExamTrainingLogic';
 import { BrandLogo } from '../BrandLogo';
 import { AdminJsonThemeSetModal } from './AdminJsonThemeSetModal';
+import {
+  resolveExamTaskFeedback,
+  type ExamEvidenceAnchor,
+  type ResolvedExamExplanation,
+} from '../../utils/examEvidenceEngine';
+import { EvidenceExplanationBox } from '../examEvidence/EvidenceExplanationBox';
+import {
+  EvidenceHighlightedText,
+  useEvidenceScrollFlash,
+} from '../examEvidence/EvidenceHighlightedText';
 
 export interface UnifiedExamTrainingViewProps {
   provider: UnifiedExamProvider;
@@ -433,17 +443,36 @@ export function UnifiedExamTrainingView({
     }));
   };
 
+  const { activeAnchorId, jumpToEvidence, clearFlash } = useEvidenceScrollFlash();
+
+  useEffect(() => {
+    clearFlash();
+  }, [sectionKey, clearFlash]);
+
   const handleEvaluateObjective = () => {
     setEvaluatedSections((prev) => ({ ...prev, [sectionKey]: true }));
+    if (activeTab === 'hoeren') {
+      setTranscriptOpen(true);
+    }
     onCompleteSection?.(activeTab);
   };
 
   const handleResetObjective = () => {
+    clearFlash();
     setAnswersBySection((prev) => ({ ...prev, [sectionKey]: {} }));
     setEvaluatedSections((prev) => ({ ...prev, [sectionKey]: false }));
     if (activeTab === 'hoeren') {
       setTranscriptOpen(false);
     }
+  };
+
+  const handleShowEvidenceInText = (anchorId: string) => {
+    jumpToEvidence(anchorId, () => {
+      setMobilePane('left');
+      if (activeTab === 'hoeren') {
+        setTranscriptOpen(true);
+      }
+    });
   };
 
   // Schreiben helpers
@@ -559,6 +588,97 @@ export function UnifiedExamTrainingView({
       : activeTab === 'sprachbausteine'
       ? activeSet.sprachbausteine?.texts ?? []
       : [];
+
+  const unifiedEvidence = useMemo(() => {
+    const feedbackById = new Map<string, ResolvedExamExplanation>();
+    const anchorsByCardId = new Map<string, ExamEvidenceAnchor[]>();
+    const hoerenAnchors: ExamEvidenceAnchor[] = [];
+
+    if (
+      !isSectionEvaluated ||
+      (activeTab !== 'lesen' && activeTab !== 'sprachbausteine' && activeTab !== 'hoeren')
+    ) {
+      return { feedbackById, anchorsByCardId, hoerenAnchors };
+    }
+
+    const fullHoerenTranscript = activeSet.hoeren.transcript
+      .map((l) => l.text)
+      .join('\n');
+    const allTextsJoined = activeTexts.map((t) => t.body).join('\n');
+
+    for (const q of currentObjectiveQuestions) {
+      const res = objectiveEval.itemResults[q.id];
+      const rightOpt = q.options.find((o) => o.key === q.correctKey);
+      const isTf = q.correctKey === 'richtig' || q.correctKey === 'falsch';
+      const correctLabel = isTf
+        ? q.correctKey === 'richtig'
+          ? 'Richtig (+)'
+          : 'Falsch (−)'
+        : rightOpt
+          ? `${q.correctKey.toUpperCase()}) ${rightOpt.label}`
+          : q.correctKey.toUpperCase();
+
+      const targetCard = q.targetTextId
+        ? activeTexts.find((c) => c.id === q.targetTextId)
+        : undefined;
+      const sourceText =
+        activeTab === 'hoeren'
+          ? fullHoerenTranscript
+          : targetCard?.body ?? allTextsJoined;
+
+      const fb = resolveExamTaskFeedback({
+        kind:
+          activeTab === 'hoeren'
+            ? 'hoeren'
+            : activeTab === 'sprachbausteine'
+              ? 'sprachbausteine-1'
+              : 'lesen-2',
+        taskNumber: q.number,
+        gapNumber: activeTab === 'sprachbausteine' ? q.number : undefined,
+        correctAnswerLabel: correctLabel,
+        correctAnswerText: rightOpt?.label ?? q.correctKey,
+        otherOptions: q.options
+          .filter((o) => o.key !== q.correctKey)
+          .map((o) => o.label),
+        promptText: q.prompt,
+        sourceText,
+        isTrueFalse: isTf,
+        expectedBoolean: isTf ? q.correctKey === 'richtig' : undefined,
+        authoredEvidenceQuote: q.evidenceQuote,
+        authoredExplanationDe: q.explanationDe,
+        authoredExplanationAr: q.explanationAr,
+        anchorIdPrefix: `unified-${activeTab}`,
+      });
+
+      feedbackById.set(q.id, fb);
+      if (fb.evidenceQuote && fb.anchorId) {
+        const anchor: ExamEvidenceAnchor = {
+          taskNumber: q.number,
+          badgeLabel: fb.badgeLabel,
+          quote: fb.evidenceQuote,
+          anchorId: fb.anchorId,
+          isCorrect: res?.isCorrect,
+        };
+        if (activeTab === 'hoeren') {
+          hoerenAnchors.push(anchor);
+        } else {
+          const cardScope = targetCard?.id ?? '__all__';
+          const list = anchorsByCardId.get(cardScope) ?? [];
+          list.push(anchor);
+          anchorsByCardId.set(cardScope, list);
+        }
+      }
+    }
+
+    return { feedbackById, anchorsByCardId, hoerenAnchors };
+  }, [
+    isSectionEvaluated,
+    activeTab,
+    activeSet,
+    activeTexts,
+    currentObjectiveQuestions,
+    objectiveEval,
+  ]);
 
   const activeInstructionsDe =
     activeTab === 'lesen'
@@ -1104,7 +1224,21 @@ export function UnifiedExamTrainingView({
                           <p
                             className={`${fontClasses.body} text-slate-700 dark:text-slate-200`}
                           >
-                            {renderClickableGermanText(card.body)}
+                            <EvidenceHighlightedText
+                              text={card.body}
+                              anchors={
+                                isSectionEvaluated
+                                  ? [
+                                      ...(unifiedEvidence.anchorsByCardId.get(card.id) ?? []),
+                                      ...(unifiedEvidence.anchorsByCardId.get('__all__') ?? []),
+                                    ]
+                                  : []
+                              }
+                              activeAnchorId={activeAnchorId}
+                              isDark={isDark}
+                              renderInnerText={(slice) => renderClickableGermanText(slice)}
+                              keyPrefix={`unified-card-${card.id}`}
+                            />
                           </p>
                         </article>
                       );
@@ -1289,7 +1423,14 @@ export function UnifiedExamTrainingView({
                                 {line.speaker}
                               </div>
                               <p className={`${fontClasses.body} text-slate-700 dark:text-slate-200`}>
-                                {renderClickableGermanText(line.text)}
+                                <EvidenceHighlightedText
+                                  text={line.text}
+                                  anchors={isSectionEvaluated ? unifiedEvidence.hoerenAnchors : []}
+                                  activeAnchorId={activeAnchorId}
+                                  isDark={isDark}
+                                  renderInnerText={(slice) => renderClickableGermanText(slice)}
+                                  keyPrefix={`unified-hv-${line.id}`}
+                                />
                               </p>
                             </div>
                           ))}
@@ -1671,29 +1812,20 @@ export function UnifiedExamTrainingView({
                               })}
                             </div>
 
-                            {/* Lösungsbegründung after evaluation */}
-                            {isSectionEvaluated && res && (
-                              <div
-                                data-testid={`unified-explanation-${q.number}`}
-                                className="rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-900/70 p-3.5 text-xs space-y-1.5"
-                              >
-                                <div className="font-black uppercase tracking-wide text-[#162647] dark:text-sky-300">
-                                  Lösungsbegründung
-                                </div>
-                                <p className="text-slate-700 dark:text-slate-200 leading-relaxed">
-                                  {q.explanationDe}
-                                </p>
-                                <p
-                                  dir="rtl"
-                                  className="text-slate-600 dark:text-amber-300/90 font-semibold leading-relaxed"
-                                >
-                                  {q.explanationAr}
-                                </p>
-                                {q.evidenceQuote && (
-                                  <p className="text-[11px] italic text-slate-500 dark:text-slate-400">
-                                    Textbeleg: „{q.evidenceQuote}“
-                                  </p>
-                                )}
+                            {/* Bilingual Lösungsbegründung + Stelle im Text zeigen */}
+                            {isSectionEvaluated && res && unifiedEvidence.feedbackById.get(q.id) && (
+                              <div data-testid={`unified-explanation-${q.number}`}>
+                                <EvidenceExplanationBox
+                                  feedback={unifiedEvidence.feedbackById.get(q.id)!}
+                                  isCorrect={res.isCorrect}
+                                  isDark={isDark}
+                                  onShowInText={handleShowEvidenceInText}
+                                  showInTextLabel={
+                                    activeTab === 'hoeren'
+                                      ? 'Stelle im Hörtext zeigen'
+                                      : 'Stelle im Text zeigen'
+                                  }
+                                />
                               </div>
                             )}
                           </div>

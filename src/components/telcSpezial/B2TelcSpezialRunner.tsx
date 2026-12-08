@@ -42,6 +42,16 @@ import {
   speakGermanText,
   stopGermanSpeech,
 } from '../learningCenter/LearningCenterSpeech';
+import {
+  resolveExamTaskFeedback,
+  type ExamEvidenceAnchor,
+  type ResolvedExamExplanation,
+} from '../../utils/examEvidenceEngine';
+import { EvidenceExplanationBox } from '../examEvidence/EvidenceExplanationBox';
+import {
+  EvidenceHighlightedText,
+  useEvidenceScrollFlash,
+} from '../examEvidence/EvidenceHighlightedText';
 
 export interface B2TelcSpezialRunnerProps {
   examSet: B2TelcSpezialSet;
@@ -89,10 +99,12 @@ export function B2TelcSpezialRunner({
   const [audioRate, setAudioRate] = useState<0.85 | 1>(1);
   const [showTranscript, setShowTranscript] = useState<boolean>(false);
   const speechSupported = isGermanSpeechSupported();
+  const { activeAnchorId, jumpToEvidence, clearFlash } = useEvidenceScrollFlash();
 
   // Reset cleanly whenever set changes
   useEffect(() => {
     stopGermanSpeech();
+    clearFlash();
     setAnswers({});
     setEvalResult(null);
     setSecondsLeft(examSet.durationMinutes * 60);
@@ -109,7 +121,7 @@ export function B2TelcSpezialRunner({
           ? 31
           : 0
     );
-  }, [examSet.id, examSet.durationMinutes, examSet.part]);
+  }, [examSet.id, examSet.durationMinutes, examSet.part, clearFlash]);
 
   // Stop speech cleanly on unmount
   useEffect(() => {
@@ -209,9 +221,59 @@ export function B2TelcSpezialRunner({
 
         if (evalResult) {
           const ev = evalResult.items.find((i) => i.key === String(gapNum));
-          stateClass = ev?.isCorrect
-            ? 'border-emerald-500 bg-emerald-100 text-emerald-950'
-            : 'border-rose-400 bg-rose-100 text-rose-950';
+          const correctWord =
+            examSet.part === 'sprachbausteine-1'
+              ? (() => {
+                  const g = examSet.gaps.find((x) => x.gapNumber === gapNum);
+                  return g ? g.options[g.solution] : '';
+                })()
+              : examSet.part === 'sprachbausteine-2'
+                ? (() => {
+                    const g = examSet.gaps.find((x) => x.gapNumber === gapNum);
+                    return g ? examSet.wordBank[g.solution] : '';
+                  })()
+                : '';
+          if (correctWord) {
+            displayWord = ev?.isCorrect
+              ? correctWord
+              : `${chosen ? `${displayWord} → ` : ''}${correctWord}`;
+          }
+          const gapAnchorId =
+            examSet.part === 'sprachbausteine-1'
+              ? `spezial-sb1-task-${gapNum}`
+              : `spezial-sb2-task-${gapNum}`;
+          const isFlashing = activeAnchorId === gapAnchorId;
+
+          stateClass = isFlashing
+            ? 'border-amber-500 bg-amber-200 text-[#0B1426] ring-2 ring-amber-500 shadow-[0_0_0_3px_rgba(245,158,11,0.28)]'
+            : ev?.isCorrect
+              ? 'border-emerald-500 bg-emerald-100 text-emerald-950'
+              : 'border-amber-400 bg-amber-100 text-[#0B1426]';
+
+          return (
+            <button
+              key={segIdx}
+              id={gapAnchorId}
+              data-testid={`evidence-mark-${gapNum}`}
+              data-evidence-active={isFlashing ? 'true' : 'false'}
+              type="button"
+              onClick={() => setActiveGapNumber(gapNum)}
+              className={`mx-1 inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-xs sm:text-sm font-extrabold tabular-nums transition-all cursor-pointer align-baseline scroll-mt-24 ${stateClass}`}
+            >
+              <span
+                className={`inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-black ${
+                  isFlashing
+                    ? 'bg-[#C81E1E] text-white'
+                    : ev?.isCorrect
+                      ? 'bg-emerald-700 text-white'
+                      : 'bg-[#0B1426] text-[#FBBF24]'
+                }`}
+              >
+                [Aufgabe {gapNum}]
+              </span>
+              <span>{displayWord}</span>
+            </button>
+          );
         }
 
         return (
@@ -295,12 +357,22 @@ export function B2TelcSpezialRunner({
 
   const handleReset = () => {
     stopGermanSpeech();
+    clearFlash();
     setIsSpeaking(false);
     setAnswers({});
     setEvalResult(null);
     setShowTranscript(false);
     setSecondsLeft(examSet.durationMinutes * 60);
     setTimerRunning(true);
+  };
+
+  const handleShowInText = (anchorId: string) => {
+    jumpToEvidence(anchorId, () => {
+      setMobilePane('left');
+      if (examSet.part === 'hoeren') {
+        setShowTranscript(true);
+      }
+    });
   };
 
   const evalByKey = useMemo(() => {
@@ -312,6 +384,186 @@ export function B2TelcSpezialRunner({
     if (!evalResult || examSet.part !== 'lesen-2') return new Set<number>();
     return new Set(examSet.questions.map((q) => q.evidenceParagraph));
   }, [evalResult, examSet]);
+
+  const evidenceData = useMemo(() => {
+    const feedbackByKey = new Map<string, ResolvedExamExplanation>();
+    const anchorsByScope = new Map<string, ExamEvidenceAnchor[]>();
+
+    if (!evalResult) {
+      return { feedbackByKey, anchorsByScope };
+    }
+
+    const pushAnchor = (scope: string, anchor: ExamEvidenceAnchor) => {
+      const list = anchorsByScope.get(scope) ?? [];
+      list.push(anchor);
+      anchorsByScope.set(scope, list);
+    };
+
+    if (examSet.part === 'lesen-1') {
+      for (const textItem of examSet.texts) {
+        const ev = evalByKey.get(String(textItem.id));
+        const headingText = examSet.headings[textItem.solution] ?? '';
+        const fb = resolveExamTaskFeedback({
+          kind: 'lesen-1',
+          taskNumber: textItem.id,
+          correctAnswerLabel: `${textItem.solution.toUpperCase()}) ${headingText}`,
+          correctAnswerText: headingText,
+          sourceText: textItem.paragraphs.join('\n'),
+          authoredEvidenceQuote: textItem.evidenceQuote,
+          authoredExplanationDe: textItem.explanationDe,
+          authoredExplanationAr: textItem.explanationAr,
+          anchorIdPrefix: 'spezial-l1',
+        });
+        feedbackByKey.set(String(textItem.id), fb);
+        if (fb.evidenceQuote && fb.anchorId) {
+          pushAnchor(`l1-${textItem.id}`, {
+            taskNumber: textItem.id,
+            badgeLabel: fb.badgeLabel,
+            quote: fb.evidenceQuote,
+            anchorId: fb.anchorId,
+            isCorrect: ev?.isCorrect,
+          });
+        }
+      }
+    } else if (examSet.part === 'lesen-2') {
+      const fullArticle = examSet.paragraphs.join('\n');
+      for (const q of examSet.questions) {
+        const ev = evalByKey.get(String(q.number));
+        const targetPara = examSet.paragraphs[q.evidenceParagraph - 1] ?? fullArticle;
+        const fb = resolveExamTaskFeedback({
+          kind: 'lesen-2',
+          taskNumber: q.number,
+          correctAnswerLabel: `${q.solution.toUpperCase()}) ${q.options[q.solution]}`,
+          correctAnswerText: q.options[q.solution],
+          promptText: q.question,
+          sourceText: targetPara,
+          authoredEvidenceQuote: q.evidenceQuote,
+          authoredExplanationDe: q.explanationDe,
+          authoredExplanationAr: q.explanationAr,
+          anchorIdPrefix: 'spezial-l2',
+        });
+        feedbackByKey.set(String(q.number), fb);
+        if (fb.evidenceQuote && fb.anchorId) {
+          pushAnchor(`l2-p${q.evidenceParagraph}`, {
+            taskNumber: q.number,
+            badgeLabel: fb.badgeLabel,
+            quote: fb.evidenceQuote,
+            anchorId: fb.anchorId,
+            isCorrect: ev?.isCorrect,
+          });
+        }
+      }
+    } else if (examSet.part === 'lesen-3') {
+      for (const sit of examSet.situations) {
+        const ev = evalByKey.get(String(sit.number));
+        const isX = sit.solution === 'x';
+        const notice = !isX
+          ? examSet.notices.find((n) => n.key === sit.solution)
+          : undefined;
+        const fb = resolveExamTaskFeedback({
+          kind: 'lesen-3',
+          taskNumber: sit.number,
+          correctAnswerLabel: isX
+            ? 'X – Keine Anzeige passt'
+            : `${sit.solution.toUpperCase()}) ${notice?.title ?? ''}`,
+          correctAnswerText: notice?.title,
+          promptText: sit.situation,
+          sourceText: notice?.text ?? '',
+          isNoMatchX: isX,
+          authoredEvidenceQuote: sit.evidenceQuote,
+          authoredExplanationDe: sit.explanationDe,
+          authoredExplanationAr: sit.explanationAr,
+          anchorIdPrefix: 'spezial-l3',
+        });
+        feedbackByKey.set(String(sit.number), fb);
+        if (!isX && fb.evidenceQuote && fb.anchorId) {
+          pushAnchor(`l3-${sit.solution}`, {
+            taskNumber: sit.number,
+            badgeLabel: fb.badgeLabel,
+            quote: fb.evidenceQuote,
+            anchorId: fb.anchorId,
+            isCorrect: ev?.isCorrect,
+          });
+        }
+      }
+    } else if (examSet.part === 'sprachbausteine-1') {
+      const fullText = examSet.paragraphs.join('\n');
+      for (const gap of examSet.gaps) {
+        const rightWord = gap.options[gap.solution];
+        const otherOpts = B2_TELC_SPEZIAL_MC_KEYS.filter((k) => k !== gap.solution).map(
+          (k) => gap.options[k]
+        );
+        const fb = resolveExamTaskFeedback({
+          kind: 'sprachbausteine-1',
+          taskNumber: gap.gapNumber,
+          gapNumber: gap.gapNumber,
+          correctAnswerLabel: `${gap.solution.toUpperCase()}) ${rightWord}`,
+          correctAnswerText: rightWord,
+          otherOptions: otherOpts,
+          sourceText: fullText,
+          authoredEvidenceQuote: gap.evidenceQuote,
+          authoredExplanationDe: gap.explanationDe,
+          authoredExplanationAr: gap.explanationAr,
+          anchorIdPrefix: 'spezial-sb1',
+        });
+        feedbackByKey.set(String(gap.gapNumber), {
+          ...fb,
+          anchorId: `spezial-sb1-task-${gap.gapNumber}`,
+        });
+      }
+    } else if (examSet.part === 'sprachbausteine-2') {
+      const fullText = examSet.paragraphs.join('\n');
+      for (const gap of examSet.gaps) {
+        const rightWord = examSet.wordBank[gap.solution];
+        const fb = resolveExamTaskFeedback({
+          kind: 'sprachbausteine-2',
+          taskNumber: gap.gapNumber,
+          gapNumber: gap.gapNumber,
+          correctAnswerLabel: `${gap.solution.toUpperCase()}) ${rightWord}`,
+          correctAnswerText: rightWord,
+          sourceText: fullText,
+          authoredEvidenceQuote: gap.evidenceQuote,
+          authoredExplanationDe: gap.explanationDe,
+          authoredExplanationAr: gap.explanationAr,
+          anchorIdPrefix: 'spezial-sb2',
+        });
+        feedbackByKey.set(String(gap.gapNumber), {
+          ...fb,
+          anchorId: `spezial-sb2-task-${gap.gapNumber}`,
+        });
+      }
+    } else if (examSet.part === 'hoeren') {
+      const fullTranscript = examSet.transcriptParagraphs.join('\n');
+      for (const item of examSet.items) {
+        const ev = evalByKey.get(String(item.number));
+        const fb = resolveExamTaskFeedback({
+          kind: 'hoeren',
+          taskNumber: item.number,
+          correctAnswerLabel: item.solution ? 'Richtig (+)' : 'Falsch (−)',
+          isTrueFalse: true,
+          expectedBoolean: item.solution,
+          promptText: item.statement,
+          sourceText: fullTranscript,
+          authoredEvidenceQuote: item.evidenceQuote,
+          authoredExplanationDe: item.explanationDe,
+          authoredExplanationAr: item.explanationAr,
+          anchorIdPrefix: 'spezial-hv',
+        });
+        feedbackByKey.set(String(item.number), fb);
+        if (fb.evidenceQuote && fb.anchorId) {
+          pushAnchor('hv', {
+            taskNumber: item.number,
+            badgeLabel: fb.badgeLabel,
+            quote: fb.evidenceQuote,
+            anchorId: fb.anchorId,
+            isCorrect: ev?.isCorrect,
+          });
+        }
+      }
+    }
+
+    return { feedbackByKey, anchorsByScope };
+  }, [evalResult, examSet, evalByKey]);
 
   return (
     <div data-testid="b2-spezial-runner" className="space-y-4">
@@ -504,10 +756,15 @@ export function B2TelcSpezialRunner({
                           <span className="mr-2 inline-block rounded bg-slate-100 px-1.5 py-0.5 text-xs font-black text-[#0B1426] tabular-nums select-none">
                             {para.marker}
                           </span>
-                          {renderHighlightableText(
-                            para.text,
-                            `l1-t${textItem.id}-p${para.index}`
-                          )}
+                          <EvidenceHighlightedText
+                            text={para.text}
+                            anchors={evidenceData.anchorsByScope.get(`l1-${textItem.id}`) ?? []}
+                            activeAnchorId={activeAnchorId}
+                            renderInnerText={(slice, keyPfx) =>
+                              renderHighlightableText(slice, keyPfx)
+                            }
+                            keyPrefix={`l1-t${textItem.id}-p${para.index}`}
+                          />
                         </p>
                       ))}
                     </div>
@@ -535,13 +792,21 @@ export function B2TelcSpezialRunner({
                     <p
                       key={para.index}
                       className={`rounded-xl transition-colors ${
-                        isEvidence ? 'bg-emerald-50/75 p-3 ring-1 ring-emerald-200' : ''
+                        isEvidence ? 'bg-emerald-50/55 p-3 ring-1 ring-emerald-200/80' : ''
                       }`}
                     >
                       <span className="mr-2 inline-block rounded bg-[#0B1426] px-1.5 py-0.5 text-xs font-black text-[#FBBF24] tabular-nums select-none">
                         {para.marker}
                       </span>
-                      {renderHighlightableText(para.text, `l2-p${para.index}`)}
+                      <EvidenceHighlightedText
+                        text={para.text}
+                        anchors={evidenceData.anchorsByScope.get(`l2-p${para.index}`) ?? []}
+                        activeAnchorId={activeAnchorId}
+                        renderInnerText={(slice, keyPfx) =>
+                          renderHighlightableText(slice, keyPfx)
+                        }
+                        keyPrefix={`l2-p${para.index}`}
+                      />
                     </p>
                   );
                 })}
@@ -569,7 +834,15 @@ export function B2TelcSpezialRunner({
                     <span className="mr-1.5 inline-block rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-black text-slate-600 tabular-nums select-none">
                       [{idx + 1}]
                     </span>
-                    {renderHighlightableText(notice.text, `l3-${notice.key}`)}
+                    <EvidenceHighlightedText
+                      text={notice.text}
+                      anchors={evidenceData.anchorsByScope.get(`l3-${notice.key}`) ?? []}
+                      activeAnchorId={activeAnchorId}
+                      renderInnerText={(slice, keyPfx) =>
+                        renderHighlightableText(slice, keyPfx)
+                      }
+                      keyPrefix={`l3-${notice.key}`}
+                    />
                   </p>
                 </article>
               ))}
@@ -719,7 +992,15 @@ export function B2TelcSpezialRunner({
                           <span className="mr-2 inline-block rounded bg-slate-100 px-1.5 py-0.5 text-xs font-black text-[#0B1426] tabular-nums select-none">
                             {para.marker}
                           </span>
-                          {renderHighlightableText(para.text, `hv-p${para.index}`)}
+                          <EvidenceHighlightedText
+                            text={para.text}
+                            anchors={evidenceData.anchorsByScope.get('hv') ?? []}
+                            activeAnchorId={activeAnchorId}
+                            renderInnerText={(slice, keyPfx) =>
+                              renderHighlightableText(slice, keyPfx)
+                            }
+                            keyPrefix={`hv-p${para.index}`}
+                          />
                         </p>
                       ))}
                     </div>
@@ -882,13 +1163,12 @@ export function B2TelcSpezialRunner({
                         })}
                       </div>
 
-                      {ev && (
-                        <div className="rounded-xl bg-white/90 border border-slate-200/80 p-3 text-xs space-y-1">
-                          <p className="font-semibold text-slate-800">{ev.explanationDe}</p>
-                          <p dir="rtl" className="font-semibold text-emerald-800 text-right">
-                            {ev.explanationAr}
-                          </p>
-                        </div>
+                      {ev && evidenceData.feedbackByKey.get(String(textItem.id)) && (
+                        <EvidenceExplanationBox
+                          feedback={evidenceData.feedbackByKey.get(String(textItem.id))!}
+                          isCorrect={ev.isCorrect}
+                          onShowInText={handleShowInText}
+                        />
                       )}
                     </div>
                   );
@@ -947,15 +1227,12 @@ export function B2TelcSpezialRunner({
                         );
                       })}
                     </div>
-                    {ev && (
-                      <div className="rounded-xl bg-white/90 border border-slate-200/80 p-3 text-xs space-y-1">
-                        <p className="font-semibold text-slate-800">
-                          Beleg in Abschnitt [{q.evidenceParagraph}]: {ev.explanationDe}
-                        </p>
-                        <p dir="rtl" className="font-semibold text-emerald-800 text-right">
-                          {ev.explanationAr}
-                        </p>
-                      </div>
+                    {ev && evidenceData.feedbackByKey.get(String(q.number)) && (
+                      <EvidenceExplanationBox
+                        feedback={evidenceData.feedbackByKey.get(String(q.number))!}
+                        isCorrect={ev.isCorrect}
+                        onShowInText={handleShowInText}
+                      />
                     )}
                   </div>
                 );
@@ -1014,15 +1291,12 @@ export function B2TelcSpezialRunner({
                         );
                       })}
                     </div>
-                    {ev && (
-                      <div className="rounded-xl bg-white/90 border border-slate-200/80 p-2.5 text-xs space-y-1">
-                        <p className="font-semibold text-slate-800">
-                          Lösung {ev.correctAnswer}: {ev.explanationDe}
-                        </p>
-                        <p dir="rtl" className="font-semibold text-emerald-800 text-right">
-                          {ev.explanationAr}
-                        </p>
-                      </div>
+                    {ev && evidenceData.feedbackByKey.get(String(sit.number)) && (
+                      <EvidenceExplanationBox
+                        feedback={evidenceData.feedbackByKey.get(String(sit.number))!}
+                        isCorrect={ev.isCorrect}
+                        onShowInText={handleShowInText}
+                      />
                     )}
                   </div>
                 );
@@ -1081,13 +1355,12 @@ export function B2TelcSpezialRunner({
                         );
                       })}
                     </div>
-                    {ev && (
-                      <div className="rounded-xl bg-white/90 border border-slate-200/80 p-2.5 text-xs space-y-0.5">
-                        <p className="font-semibold text-slate-800">{ev.explanationDe}</p>
-                        <p dir="rtl" className="font-semibold text-emerald-800 text-right">
-                          {ev.explanationAr}
-                        </p>
-                      </div>
+                    {ev && evidenceData.feedbackByKey.get(String(gap.gapNumber)) && (
+                      <EvidenceExplanationBox
+                        feedback={evidenceData.feedbackByKey.get(String(gap.gapNumber))!}
+                        isCorrect={ev.isCorrect}
+                        onShowInText={handleShowInText}
+                      />
                     )}
                   </div>
                 );
@@ -1172,25 +1445,23 @@ export function B2TelcSpezialRunner({
               </div>
 
               {evalResult && (
-                <div className="space-y-2">
-                  {evalResult.items.map((ev) => (
-                    <div
-                      key={ev.key}
-                      className={`rounded-xl border p-3 text-xs space-y-0.5 ${
-                        ev.isCorrect
-                          ? 'border-emerald-300 bg-emerald-50/70'
-                          : 'border-rose-300 bg-rose-50/70'
-                      }`}
-                    >
-                      <p className="font-extrabold text-[#0B1426]">
-                        {ev.label}: Lösung {ev.correctAnswer}
-                      </p>
-                      <p className="text-slate-700">{ev.explanationDe}</p>
-                      <p dir="rtl" className="font-semibold text-emerald-800 text-right">
-                        {ev.explanationAr}
-                      </p>
-                    </div>
-                  ))}
+                <div className="space-y-2.5">
+                  {evalResult.items.map((ev) => {
+                    const fb = evidenceData.feedbackByKey.get(ev.key);
+                    if (!fb) return null;
+                    return (
+                      <div key={ev.key} className="space-y-1">
+                        <p className="text-xs font-black text-[#0B1426] px-1">
+                          {ev.label}
+                        </p>
+                        <EvidenceExplanationBox
+                          feedback={fb}
+                          isCorrect={ev.isCorrect}
+                          onShowInText={handleShowInText}
+                        />
+                      </div>
+                    );
+                  })}
                 </div>
               )}
             </div>
@@ -1254,13 +1525,13 @@ export function B2TelcSpezialRunner({
                       })}
                     </div>
 
-                    {ev && (
-                      <div className="rounded-xl bg-white/90 border border-slate-200/80 p-2.5 text-xs space-y-0.5">
-                        <p className="font-semibold text-slate-800">{ev.explanationDe}</p>
-                        <p dir="rtl" className="font-semibold text-emerald-800 text-right">
-                          {ev.explanationAr}
-                        </p>
-                      </div>
+                    {ev && evidenceData.feedbackByKey.get(String(item.number)) && (
+                      <EvidenceExplanationBox
+                        feedback={evidenceData.feedbackByKey.get(String(item.number))!}
+                        isCorrect={ev.isCorrect}
+                        onShowInText={handleShowInText}
+                        showInTextLabel="Stelle im Hörtext zeigen"
+                      />
                     )}
                   </div>
                 );

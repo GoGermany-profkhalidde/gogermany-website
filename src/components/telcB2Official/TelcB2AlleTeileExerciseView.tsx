@@ -72,6 +72,16 @@ import {
   lookupWordTranslation,
 } from '../../utils/unifiedExamTrainingLogic';
 import { BrandLogo } from '../BrandLogo';
+import {
+  resolveExamTaskFeedback,
+  type ExamEvidenceAnchor,
+  type ResolvedExamExplanation,
+} from '../../utils/examEvidenceEngine';
+import { EvidenceExplanationBox } from '../examEvidence/EvidenceExplanationBox';
+import {
+  EvidenceHighlightedText,
+  useEvidenceScrollFlash,
+} from '../examEvidence/EvidenceHighlightedText';
 
 export interface TelcB2AlleTeileExerciseViewProps {
   activeExercise: ActiveTelcB2AlleTeileExercise;
@@ -206,11 +216,14 @@ export function TelcB2AlleTeileExerciseView({
     };
   }, []);
 
+  const { activeAnchorId, jumpToEvidence, clearFlash } = useEvidenceScrollFlash();
+
   // Reset cleanly whenever exercise changes
   useEffect(() => {
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel();
     }
+    clearFlash();
     setLv2Answers({});
     setLv3Answers({});
     setSb1Answers({});
@@ -235,7 +248,7 @@ export function TelcB2AlleTeileExerciseView({
     } else {
       setActiveGapKey('');
     }
-  }, [activeExercise.section, itemId, initialTimerSeconds]);
+  }, [activeExercise.section, itemId, initialTimerSeconds, clearFlash]);
 
   // Countdown tick
   useEffect(() => {
@@ -423,12 +436,16 @@ export function TelcB2AlleTeileExerciseView({
 
     setEvalResult(result);
     setTimerRunning(false);
+    if (isActiveHoerenExercise(activeExercise)) {
+      setTranscriptOpen(true);
+    }
     onEvaluated(itemId, result);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleReset = () => {
     stopHoertext();
+    clearFlash();
     setLv2Answers({});
     setLv3Answers({});
     setSb1Answers({});
@@ -440,6 +457,178 @@ export function TelcB2AlleTeileExerciseView({
     setSecondsLeft(initialTimerSeconds);
     setTimerRunning(true);
   };
+
+  const handleShowInText = (anchorId: string) => {
+    jumpToEvidence(anchorId, () => {
+      if (activeExercise.section === 'lesenTeil3') {
+        // In Lesen Teil 3, infoTexts (a–f) are in the right pane
+        setMobilePane('right');
+      } else {
+        setMobilePane('left');
+      }
+      if (isActiveHoerenExercise(activeExercise)) {
+        setTranscriptOpen(true);
+      }
+    });
+  };
+
+  const alleTeileEvidence = useMemo(() => {
+    const feedbackByKey = new Map<string, ResolvedExamExplanation>();
+    const anchorsByScope = new Map<string, ExamEvidenceAnchor[]>();
+
+    if (!evalResult || activeExercise.section === 'schreiben') {
+      return { feedbackByKey, anchorsByScope };
+    }
+
+    const pushAnchor = (scope: string, anchor: ExamEvidenceAnchor) => {
+      const list = anchorsByScope.get(scope) ?? [];
+      list.push(anchor);
+      anchorsByScope.set(scope, list);
+    };
+
+    const evalMap = new Map(
+      (evalResult.items ?? []).map((it) => [it.itemKey, it])
+    );
+
+    if (activeExercise.section === 'lesenTeil2') {
+      const combinedArticles = activeExercise.topic.articles
+        .map((a) => a.content)
+        .join('\n');
+      for (const q of activeExercise.topic.questions) {
+        const ev = evalMap.get(String(q.id));
+        const rightOpt = q.options[q.solution];
+        const fb = resolveExamTaskFeedback({
+          kind: 'lesen-2',
+          taskNumber: q.id,
+          correctAnswerLabel: `${q.solution.toUpperCase()}) ${rightOpt}`,
+          correctAnswerText: rightOpt,
+          promptText: q.question,
+          sourceText: combinedArticles,
+          authoredEvidenceQuote: q.evidenceQuote,
+          authoredExplanationDe: q.explanationDe,
+          authoredExplanationAr: q.explanationAr,
+          anchorIdPrefix: 'b2-at-lv2',
+        });
+        feedbackByKey.set(String(q.id), fb);
+        if (fb.evidenceQuote && fb.anchorId) {
+          pushAnchor('lv2', {
+            taskNumber: q.id,
+            badgeLabel: fb.badgeLabel,
+            quote: fb.evidenceQuote,
+            anchorId: fb.anchorId,
+            isCorrect: ev?.isCorrect,
+          });
+        }
+      }
+    } else if (activeExercise.section === 'lesenTeil3') {
+      for (const sit of activeExercise.topic.situations) {
+        const ev = evalMap.get(String(sit.id));
+        const isX = sit.solution === 'x';
+        const targetInfo = sit.solution !== 'x' ? activeExercise.topic.infoTexts[sit.solution] : '';
+        const fb = resolveExamTaskFeedback({
+          kind: 'lesen-3',
+          taskNumber: sit.id,
+          correctAnswerLabel: isX
+            ? 'X – Keine Anzeige passt'
+            : `Anzeige ${sit.solution.toUpperCase()}`,
+          promptText: sit.text,
+          sourceText: targetInfo,
+          isNoMatchX: isX,
+          authoredEvidenceQuote: sit.evidenceQuote,
+          authoredExplanationDe: sit.explanationDe,
+          authoredExplanationAr: sit.explanationAr,
+          anchorIdPrefix: 'b2-at-lv3',
+        });
+        feedbackByKey.set(String(sit.id), fb);
+        if (!isX && fb.evidenceQuote && fb.anchorId) {
+          pushAnchor(`lv3-${sit.solution}`, {
+            taskNumber: sit.id,
+            badgeLabel: fb.badgeLabel,
+            quote: fb.evidenceQuote,
+            anchorId: fb.anchorId,
+            isCorrect: ev?.isCorrect,
+          });
+        }
+      }
+    } else if (activeExercise.section === 'sprachbausteineTeil1') {
+      const gapKeys = getSortedSb1Keys(activeExercise.topic);
+      for (const gapKey of gapKeys) {
+        const gap = activeExercise.topic.items[gapKey];
+        const rightWord = gap.options[gap.solution];
+        const otherOpts = TELC_B2_MC_KEYS.filter((k) => k !== gap.solution).map(
+          (k) => gap.options[k]
+        );
+        const fb = resolveExamTaskFeedback({
+          kind: 'sprachbausteine-1',
+          taskNumber: gapKey,
+          gapNumber: gapKey,
+          correctAnswerLabel: `${gap.solution.toUpperCase()}) ${rightWord}`,
+          correctAnswerText: rightWord,
+          otherOptions: otherOpts,
+          sourceText: activeExercise.topic.text,
+          authoredEvidenceQuote: gap.evidenceQuote,
+          authoredExplanationDe: gap.explanationDe,
+          authoredExplanationAr: gap.explanationAr,
+          anchorIdPrefix: 'b2-at-sb',
+        });
+        feedbackByKey.set(gapKey, {
+          ...fb,
+          anchorId: `b2-at-sb-task-${gapKey}`,
+        });
+      }
+    } else if (activeExercise.section === 'sprachbausteineTeil2') {
+      const gapKeys = getSortedSb2Keys(activeExercise.topic);
+      for (const gapKey of gapKeys) {
+        const solKey = activeExercise.topic.solutions[gapKey];
+        const rightWord = activeExercise.topic.wordBank[solKey];
+        const fb = resolveExamTaskFeedback({
+          kind: 'sprachbausteine-2',
+          taskNumber: gapKey,
+          gapNumber: gapKey,
+          correctAnswerLabel: `${solKey.toUpperCase()}) ${rightWord}`,
+          correctAnswerText: rightWord,
+          sourceText: activeExercise.topic.text,
+          authoredEvidenceQuote: activeExercise.topic.evidenceQuotes?.[gapKey],
+          authoredExplanationDe: activeExercise.topic.explanationsDe?.[gapKey],
+          authoredExplanationAr: activeExercise.topic.explanationsAr?.[gapKey],
+          anchorIdPrefix: 'b2-at-sb',
+        });
+        feedbackByKey.set(gapKey, {
+          ...fb,
+          anchorId: `b2-at-sb-task-${gapKey}`,
+        });
+      }
+    } else if (isActiveHoerenExercise(activeExercise)) {
+      for (const item of activeExercise.topic.items) {
+        const ev = evalMap.get(String(item.id));
+        const fb = resolveExamTaskFeedback({
+          kind: 'hoeren',
+          taskNumber: item.id,
+          correctAnswerLabel: item.solution ? 'Richtig (+)' : 'Falsch (−)',
+          isTrueFalse: true,
+          expectedBoolean: item.solution,
+          promptText: item.statement,
+          sourceText: activeExercise.topic.transcript,
+          authoredEvidenceQuote: item.evidenceQuote,
+          authoredExplanationDe: item.explanationDe,
+          authoredExplanationAr: item.explanationAr,
+          anchorIdPrefix: 'b2-at-hv',
+        });
+        feedbackByKey.set(String(item.id), fb);
+        if (fb.evidenceQuote && fb.anchorId) {
+          pushAnchor('hv', {
+            taskNumber: item.id,
+            badgeLabel: fb.badgeLabel,
+            quote: fb.evidenceQuote,
+            anchorId: fb.anchorId,
+            isCorrect: ev?.isCorrect,
+          });
+        }
+      }
+    }
+
+    return { feedbackByKey, anchorsByScope };
+  }, [evalResult, activeExercise]);
 
   const toggleDarkMode = () => {
     setIsDark((prev) => {
@@ -525,14 +714,20 @@ export function TelcB2AlleTeileExerciseView({
             }
             const gapKey = match[1];
             const info = getGapDisplay(gapKey);
+            const gapAnchorId = `b2-at-sb-task-${gapKey}`;
+            const isFlashing = activeAnchorId === gapAnchorId;
+
             let chipClass =
               'border-slate-300 dark:border-slate-600 bg-[#F4F6FA] dark:bg-slate-800 text-[#162647] dark:text-slate-100';
-            if (info.status === 'correct') {
+            if (isFlashing) {
               chipClass =
-                'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300';
+                'border-amber-500 bg-amber-200 dark:bg-amber-400/35 text-[#162647] dark:text-white ring-2 ring-amber-500 shadow-[0_0_0_3px_rgba(245,158,11,0.28)]';
+            } else if (info.status === 'correct') {
+              chipClass =
+                'border-emerald-500 bg-emerald-100 dark:bg-emerald-950/60 text-emerald-900 dark:text-emerald-200';
             } else if (info.status === 'wrong') {
               chipClass =
-                'border-[#C81E1E] bg-rose-50 dark:bg-rose-950/60 text-[#C81E1E] dark:text-rose-300';
+                'border-amber-400 bg-amber-100 dark:bg-amber-950/50 text-[#162647] dark:text-amber-100';
             } else if (info.status === 'active') {
               chipClass =
                 'border-[#C81E1E] bg-rose-50/80 dark:bg-rose-950/40 text-[#C81E1E] dark:text-rose-200 ring-2 ring-[#C81E1E]/20';
@@ -543,12 +738,28 @@ export function TelcB2AlleTeileExerciseView({
             return (
               <button
                 key={idx}
+                id={evalResult ? gapAnchorId : undefined}
+                data-testid={evalResult ? `evidence-mark-${gapKey}` : `cloze-gap-chip-${gapKey}`}
+                data-evidence-active={isFlashing ? 'true' : 'false'}
                 type="button"
-                data-testid={`cloze-gap-chip-${gapKey}`}
                 onClick={() => setActiveGapKey(gapKey)}
-                className={`inline-flex items-center gap-1 mx-1 my-0.5 rounded-lg border px-2 py-0.5 text-xs sm:text-sm font-extrabold align-baseline transition-all cursor-pointer ${chipClass}`}
+                className={`inline-flex items-center gap-1 mx-1 my-0.5 rounded-lg border px-2 py-0.5 text-xs sm:text-sm font-extrabold align-baseline transition-all cursor-pointer scroll-mt-24 ${chipClass}`}
               >
-                <span className="opacity-75 tabular-nums">[{gapKey}]</span>
+                {evalResult ? (
+                  <span
+                    className={`inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-black ${
+                      isFlashing
+                        ? 'bg-[#C81E1E] text-white'
+                        : info.status === 'correct'
+                          ? 'bg-emerald-700 text-white'
+                          : 'bg-[#162647] text-[#FBBF24]'
+                    }`}
+                  >
+                    [Aufgabe {gapKey}]
+                  </span>
+                ) : (
+                  <span className="opacity-75 tabular-nums">[{gapKey}]</span>
+                )}
                 <span>{info.label}</span>
               </button>
             );
@@ -983,7 +1194,14 @@ export function TelcB2AlleTeileExerciseView({
                       </h2>
                     </div>
                     <p className={`text-slate-700 dark:text-slate-200 ${textSizeClass}`}>
-                      {renderClickableText(article.content)}
+                      <EvidenceHighlightedText
+                        text={article.content}
+                        anchors={alleTeileEvidence.anchorsByScope.get('lv2') ?? []}
+                        activeAnchorId={activeAnchorId}
+                        isDark={isDark}
+                        renderInnerText={(slice) => renderClickableText(slice)}
+                        keyPrefix={`b2-lv2-art${idx}`}
+                      />
                     </p>
                   </article>
                 ))}
@@ -1067,10 +1285,13 @@ export function TelcB2AlleTeileExerciseView({
                               );
                             })}
                           </div>
-                          {itemEval && !itemEval.isCorrect && (
-                            <p className="text-[11px] font-bold text-emerald-700 dark:text-emerald-400">
-                              Richtige Lösung: {q.solution.toUpperCase()}
-                            </p>
+                          {itemEval && alleTeileEvidence.feedbackByKey.get(String(q.id)) && (
+                            <EvidenceExplanationBox
+                              feedback={alleTeileEvidence.feedbackByKey.get(String(q.id))!}
+                              isCorrect={itemEval.isCorrect}
+                              isDark={isDark}
+                              onShowInText={handleShowInText}
+                            />
                           )}
                         </div>
                       );
@@ -1179,6 +1400,14 @@ export function TelcB2AlleTeileExerciseView({
                           (X = keine passt)
                         </span>
                       </div>
+                      {itemEval && alleTeileEvidence.feedbackByKey.get(String(sit.id)) && (
+                        <EvidenceExplanationBox
+                          feedback={alleTeileEvidence.feedbackByKey.get(String(sit.id))!}
+                          isCorrect={itemEval.isCorrect}
+                          isDark={isDark}
+                          onShowInText={handleShowInText}
+                        />
+                      )}
                     </article>
                   );
                 })}
@@ -1222,7 +1451,14 @@ export function TelcB2AlleTeileExerciseView({
                             )}
                           </div>
                           <p className={`text-slate-700 dark:text-slate-200 ${textSizeClass}`}>
-                            {renderClickableText(activeExercise.topic.infoTexts[key])}
+                            <EvidenceHighlightedText
+                              text={activeExercise.topic.infoTexts[key]}
+                              anchors={alleTeileEvidence.anchorsByScope.get(`lv3-${key}`) ?? []}
+                              activeAnchorId={activeAnchorId}
+                              isDark={isDark}
+                              renderInnerText={(slice) => renderClickableText(slice)}
+                              keyPrefix={`b2-lv3-info-${key}`}
+                            />
                           </p>
                         </div>
                       );
@@ -1269,7 +1505,13 @@ export function TelcB2AlleTeileExerciseView({
                       const gap = topic.items[gapKey];
                       const chosen = sb1Answers[gapKey];
                       const label =
-                        chosen && gap ? gap.options[chosen] : '___';
+                        evalResult !== null && gap
+                          ? chosen === gap.solution
+                            ? gap.options[gap.solution]
+                            : `${chosen ? `${gap.options[chosen]} → ` : ''}${gap.options[gap.solution]}`
+                          : chosen && gap
+                            ? gap.options[chosen]
+                            : '___';
                       const isCorrect =
                         evalResult !== null && gap && chosen === gap.solution;
                       const isWrong =
@@ -1379,6 +1621,15 @@ export function TelcB2AlleTeileExerciseView({
                                 );
                               })}
                             </div>
+
+                            {evalResult && alleTeileEvidence.feedbackByKey.get(gapKey) && (
+                              <EvidenceExplanationBox
+                                feedback={alleTeileEvidence.feedbackByKey.get(gapKey)!}
+                                isCorrect={chosen === gap.solution}
+                                isDark={isDark}
+                                onShowInText={handleShowInText}
+                              />
+                            )}
                           </div>
                         );
                       })}
@@ -1428,9 +1679,14 @@ export function TelcB2AlleTeileExerciseView({
                     {renderClozeTextWithGaps(topic.text, (gapKey) => {
                       const chosenKey = sb2Answers[gapKey];
                       const expectedKey = topic.solutions[gapKey];
-                      const label = chosenKey
-                        ? `${chosenKey.toUpperCase()}: ${topic.wordBank[chosenKey]}`
-                        : '___';
+                      const label =
+                        evalResult !== null
+                          ? chosenKey === expectedKey
+                            ? topic.wordBank[expectedKey]
+                            : `${chosenKey ? `${topic.wordBank[chosenKey]} → ` : ''}${topic.wordBank[expectedKey]}`
+                          : chosenKey
+                            ? `${chosenKey.toUpperCase()}: ${topic.wordBank[chosenKey]}`
+                            : '___';
                       const isCorrect =
                         evalResult !== null && chosenKey === expectedKey;
                       const isWrong =
@@ -1449,24 +1705,27 @@ export function TelcB2AlleTeileExerciseView({
                     })}
 
                     {evalResult && (
-                      <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-1.5">
+                      <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2.5">
                         <p className="text-xs font-extrabold text-[#162647] dark:text-white">
-                          Musterlösungen:
+                          Lösungen &amp; zweisprachige Grammatik-Erklärungen:
                         </p>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs">
+                        <div className="space-y-2.5">
                           {gapKeys.map((gk) => {
                             const exp = topic.solutions[gk];
                             const ok = sb2Answers[gk] === exp;
+                            const fb = alleTeileEvidence.feedbackByKey.get(gk);
+                            if (!fb) return null;
                             return (
-                              <div
-                                key={gk}
-                                className={`rounded-lg px-2.5 py-1.5 font-bold ${
-                                  ok
-                                    ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300'
-                                    : 'bg-rose-50 text-[#C81E1E] dark:bg-rose-950/50 dark:text-rose-300'
-                                }`}
-                              >
-                                [{gk}] {exp.toUpperCase()}) {topic.wordBank[exp]}
+                              <div key={gk} className="space-y-1">
+                                <p className="text-xs font-black text-[#162647] dark:text-slate-200">
+                                  Lücke [{gk}]
+                                </p>
+                                <EvidenceExplanationBox
+                                  feedback={fb}
+                                  isCorrect={ok}
+                                  isDark={isDark}
+                                  onShowInText={handleShowInText}
+                                />
                               </div>
                             );
                           })}
@@ -1983,7 +2242,14 @@ export function TelcB2AlleTeileExerciseView({
                               key={idx}
                               className={`text-slate-700 dark:text-slate-200 ${textSizeClass}`}
                             >
-                              {renderClickableText(para)}
+                              <EvidenceHighlightedText
+                                text={para}
+                                anchors={alleTeileEvidence.anchorsByScope.get('hv') ?? []}
+                                activeAnchorId={activeAnchorId}
+                                isDark={isDark}
+                                renderInnerText={(slice) => renderClickableText(slice)}
+                                keyPrefix={`b2-hv-p${idx}`}
+                              />
                             </p>
                           ))}
                         </div>
@@ -2119,6 +2385,16 @@ export function TelcB2AlleTeileExerciseView({
                                 </span>
                               )}
                             </div>
+
+                            {evalItem && alleTeileEvidence.feedbackByKey.get(String(item.id)) && (
+                              <EvidenceExplanationBox
+                                feedback={alleTeileEvidence.feedbackByKey.get(String(item.id))!}
+                                isCorrect={evalItem.isCorrect}
+                                isDark={isDark}
+                                onShowInText={handleShowInText}
+                                showInTextLabel="Stelle im Hörtext zeigen"
+                              />
+                            )}
                           </div>
                         );
                       })}

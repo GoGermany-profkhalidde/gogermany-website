@@ -32,7 +32,9 @@ export interface TelcMcItem {
   context?: string;
   options: { a: string; b: string; c: string };
   correctKey: 'a' | 'b' | 'c';
+  evidenceQuote?: string;
   explanationDe: string;
+  explanationAr?: string;
 }
 
 export interface TelcRfItem {
@@ -41,7 +43,9 @@ export interface TelcRfItem {
   contextTitle?: string;
   contextText?: string;
   correctKey: 'richtig' | 'falsch';
+  evidenceQuote?: string;
   explanationDe: string;
+  explanationAr?: string;
 }
 
 export interface TelcFormGap {
@@ -69,7 +73,9 @@ export interface TelcB1ReadingPart1 {
     number: number; // 1..5
     text: string;
     correctKey: 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g' | 'h' | 'i' | 'j';
+    evidenceQuote?: string;
     explanationDe: string;
+    explanationAr?: string;
   }[];
 }
 
@@ -92,7 +98,9 @@ export interface TelcB1ReadingPart3 {
     number: number; // 11..20
     text: string;
     correctKey: TelcB1AdKey | 'x';
+    evidenceQuote?: string;
     explanationDe: string;
+    explanationAr?: string;
   }[];
 }
 
@@ -104,7 +112,9 @@ export interface TelcB1SprachbausteinePart1 {
     number: number; // 21..30
     options: { a: string; b: string; c: string };
     correctKey: 'a' | 'b' | 'c';
+    evidenceQuote?: string;
     explanationDe: string;
+    explanationAr?: string;
   }[];
 }
 
@@ -120,7 +130,9 @@ export interface TelcB1SprachbausteinePart2 {
   items: {
     number: number; // 31..40
     correctKey: TelcB1WordBankKey;
+    evidenceQuote?: string;
     explanationDe: string;
+    explanationAr?: string;
   }[];
 }
 
@@ -227,7 +239,9 @@ export interface TelcA2OfficialExam {
         number: number; // 6..10
         prompt: string;
         correctKey: TelcA2MatchKey;
+        evidenceQuote?: string;
         explanationDe: string;
+        explanationAr?: string;
       }[];
     };
     teil3: {
@@ -256,7 +270,9 @@ export interface TelcA2OfficialExam {
         number: number; // 26..30
         text: string;
         correctKey: TelcA2AdKey;
+        evidenceQuote?: string;
         explanationDe: string;
+        explanationAr?: string;
       }[];
     };
   };
@@ -345,7 +361,9 @@ export interface TelcA1OfficialExam {
         adA: { url: string; title: string; body: string };
         adB: { url: string; title: string; body: string };
         correctKey: 'a' | 'b';
+        evidenceQuote?: string;
         explanationDe: string;
+        explanationAr?: string;
       }[];
     };
     teil3: {
