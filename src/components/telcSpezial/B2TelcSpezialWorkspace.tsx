@@ -8,10 +8,11 @@ import {
   Headphones,
   Lock,
   Puzzle,
+  Shuffle,
   Star,
 } from 'lucide-react';
 import {
-  B2_TELC_SPEZIAL_TEIL1_ALL_SETS,
+  B2_TELC_SPEZIAL_ALL_SETS,
   getB2TelcSpezialSetsByPart,
 } from '../../data/b2TelcSpezialTeil1';
 import type {
@@ -24,9 +25,12 @@ import type {
 import {
   B2_TELC_SPEZIAL_PARTS,
   formatPointsGerman,
+  getB2TelcSpezialCollectionSummary,
+  getB2TelcSpezialCollectionTag,
   getB2TelcSpezialPartMeta,
   isB2TelcSpezialSetUnlocked,
   loadB2TelcSpezialProgress,
+  pickRandomB2TelcSpezialSet,
   saveB2TelcSpezialProgress,
 } from '../../utils/b2TelcSpezialLogic';
 import { B2TelcSpezialRunner } from './B2TelcSpezialRunner';
@@ -60,11 +64,17 @@ export function B2TelcSpezialWorkspace({
     'all' | B2TelcSpezialHoerenSubpart
   >('all');
   const [activeSet, setActiveSet] = useState<B2TelcSpezialSet | null>(null);
+  const [lastRandomSetId, setLastRandomSetId] = useState<string | null>(null);
   const [progressMap, setProgressMap] = useState<B2TelcSpezialProgressMap>(() =>
     loadB2TelcSpezialProgress()
   );
 
   const partMeta = getB2TelcSpezialPartMeta(selectedPart);
+
+  const collectionSummary = useMemo(
+    () => getB2TelcSpezialCollectionSummary(B2_TELC_SPEZIAL_ALL_SETS),
+    []
+  );
 
   const visibleSets = useMemo(() => {
     const sets = getB2TelcSpezialSetsByPart(selectedPart);
@@ -78,11 +88,12 @@ export function B2TelcSpezialWorkspace({
 
   const completedCount = useMemo(
     () =>
-      B2_TELC_SPEZIAL_TEIL1_ALL_SETS.filter((s) => progressMap[s.id]?.passed).length,
+      B2_TELC_SPEZIAL_ALL_SETS.filter((s) => progressMap[s.id]?.passed).length,
     [progressMap]
   );
 
   const handleOpenSet = (setItem: B2TelcSpezialSet) => {
+    const targetPartMeta = getB2TelcSpezialPartMeta(setItem.part);
     const unlocked = isB2TelcSpezialSetUnlocked(
       setItem.setNumber,
       hasFullAccess,
@@ -90,12 +101,27 @@ export function B2TelcSpezialWorkspace({
     );
     if (!unlocked) {
       onRequestUnlock(
-        `${setItem.collectionLabel} · ${partMeta.labelDe} · Set ${setItem.setNumber}`
+        `${setItem.collectionLabel} · ${targetPartMeta.labelDe} · Set ${setItem.setNumber}`
       );
       return;
     }
     setActiveSet(setItem);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handlePickRandomSet = () => {
+    const picked = pickRandomB2TelcSpezialSet(B2_TELC_SPEZIAL_ALL_SETS, {
+      excludeId: lastRandomSetId,
+      progressMap,
+    });
+    if (!picked) return;
+
+    setLastRandomSetId(picked.id);
+    setSelectedPart(picked.part);
+    if (picked.part !== 'hoeren') {
+      setHoerenSubpartFilter('all');
+    }
+    handleOpenSet(picked);
   };
 
   const handleEvaluated = (result: B2TelcSpezialEvalResult) => {
@@ -145,39 +171,68 @@ export function B2TelcSpezialWorkspace({
             <span>Zurück zur Prüfungsauswahl</span>
           </button>
 
-          <div className="flex items-center gap-3 text-xs font-bold text-slate-300 tabular-nums">
-            <span>{B2_TELC_SPEZIAL_TEIL1_ALL_SETS.length} Sets · Teil 1–3</span>
+          <div
+            data-testid="b2-spezial-total-counter"
+            className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-bold text-slate-300 tabular-nums"
+          >
+            <span className="text-white font-extrabold">
+              {collectionSummary.total} Sets · Teil 1–4 (Komplett)
+            </span>
+            <span aria-hidden="true" className="text-slate-500">
+              ·
+            </span>
+            <span>
+              T1: {collectionSummary.teil1} · T2: {collectionSummary.teil2} · T3:{' '}
+              {collectionSummary.teil3} · T4: {collectionSummary.teil4}
+            </span>
             <span aria-hidden="true" className="text-slate-500">
               ·
             </span>
             <span className="text-[#FBBF24]">
-              {completedCount}/{B2_TELC_SPEZIAL_TEIL1_ALL_SETS.length} bestanden
+              {completedCount}/{collectionSummary.total} bestanden
             </span>
           </div>
         </div>
 
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-          <div className="space-y-1.5">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+          <div className="space-y-1.5 min-w-0">
             <div className="flex items-center gap-2.5 flex-wrap">
               <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#FBBF24]/45 bg-[#FBBF24]/15 text-[#FBBF24]">
                 <Star className="h-5 w-5 fill-[#FBBF24]" aria-hidden="true" />
               </span>
               <h1 className="font-display text-2xl sm:text-3xl font-black tracking-tight text-white">
-                B2 telc Spezial – Teil 1–3
+                B2 telc Spezial – Teil 1–4
               </h1>
             </div>
             <p
               dir="rtl"
               className="text-sm sm:text-base font-bold text-[#FDE68A] text-left"
             >
-              تحضير خاص لامتحان telc B2 · الأجزاء 1 و 2 و 3 — قراءة، قواعد ومفردات، واستماع بالتنسيق الرسمي
+              تحضير خاص لامتحان telc B2 · الأجزاء 1–4 كاملة ({collectionSummary.total} مجموعة) — قراءة، قواعد ومفردات، واستماع بالتنسيق الرسمي
             </p>
             <p className="text-xs sm:text-sm text-slate-300 max-w-3xl leading-relaxed">
-              Trainiere alle offiziellen telc-B2-Prüfungsteile im übersichtlichen Split-Screen mit
-              nummerierten Absätzen [1], [2], [3], Wort-Markieren, Countdown-Timer, grüner
-              Sofort-Auswertung und deutschem Hörverstehen-Audio.
+              Trainiere alle offiziellen telc-B2-Prüfungsteile aus der kompletten 4-teiligen Sammlung
+              im übersichtlichen Split-Screen mit nummerierten Absätzen [1], [2], [3], Wort-Markieren,
+              Countdown-Timer, grüner Sofort-Auswertung und deutschem Hörverstehen-Audio.
             </p>
           </div>
+
+          <button
+            type="button"
+            data-testid="b2-spezial-random-set-btn"
+            onClick={handlePickRandomSet}
+            className="inline-flex shrink-0 items-center justify-center gap-2.5 rounded-xl bg-[#FBBF24] hover:bg-amber-300 px-4 py-3 text-left text-[#0B1426] shadow-sm transition-colors cursor-pointer self-start lg:self-end focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+          >
+            <Shuffle className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span className="flex flex-col leading-tight">
+              <span className="text-xs sm:text-sm font-black whitespace-nowrap">
+                🎲 Zufälliges Set / Gemischte Aufgabe
+              </span>
+              <span className="text-[11px] font-bold text-[#0B1426]/80 whitespace-nowrap">
+                Alle {collectionSummary.total} Sets (Teil 1–4) · تمرين عشوائي مختلط
+              </span>
+            </span>
+          </button>
         </div>
 
         {!hasFullAccess && !isAdmin && (
@@ -187,12 +242,12 @@ export function B2TelcSpezialWorkspace({
           >
             <span>
               <strong>Set 1</strong> ist in jedem Prüfungsteil kostenlos für Gäste testbar.{' '}
-              <strong>Ab Set 2</strong> wird der Vollzugang nach Anmeldung &amp; Bestätigung durch
-              Prof. Khalid freigeschaltet.
+              <strong>Ab Set 2</strong> wird der Vollzugang für alle {collectionSummary.total} Sets
+              (Teil 1–4) nach Anmeldung &amp; Bestätigung durch Prof. Khalid freigeschaltet.
             </span>
             <button
               type="button"
-              onClick={() => onRequestUnlock('B2 telc Spezial (Vollzugang ab Set 2)')}
+              onClick={() => onRequestUnlock('B2 telc Spezial – Teil 1–4 (Vollzugang ab Set 2)')}
               className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[#FBBF24] hover:bg-amber-300 px-3 py-1.5 text-xs font-black text-[#0B1426] transition-colors cursor-pointer self-start sm:self-auto"
             >
               <Lock className="h-3.5 w-3.5" aria-hidden="true" />
@@ -345,12 +400,8 @@ export function B2TelcSpezialWorkspace({
                 <div className="flex items-center justify-between gap-2 text-xs">
                   <span className="font-black text-[#0B1426] tabular-nums truncate">
                     Set {setItem.setNumber} ·{' '}
-                    {setItem.collectionLabel.includes('Teil 3')
-                      ? 'Teil 3'
-                      : setItem.collectionLabel.includes('Teil 2')
-                        ? 'Teil 2'
-                        : 'Teil 1'}{' '}
-                    · {setItem.themeTag}
+                    {getB2TelcSpezialCollectionTag(setItem.collectionLabel)} ·{' '}
+                    {setItem.themeTag}
                   </span>
                   {unlocked ? (
                     setItem.setNumber === 1 && !hasFullAccess && !isAdmin ? (

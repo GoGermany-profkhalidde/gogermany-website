@@ -146,6 +146,83 @@ export function isB2TelcSpezialSetUnlocked(
   return setNumber === 1;
 }
 
+export type B2TelcSpezialCollectionTag = 'Teil 1' | 'Teil 2' | 'Teil 3' | 'Teil 4';
+
+export function getB2TelcSpezialCollectionTag(
+  collectionLabel: string
+): B2TelcSpezialCollectionTag {
+  if (collectionLabel.includes('Teil 4')) return 'Teil 4';
+  if (collectionLabel.includes('Teil 3')) return 'Teil 3';
+  if (collectionLabel.includes('Teil 2')) return 'Teil 2';
+  return 'Teil 1';
+}
+
+export interface B2TelcSpezialCollectionSummary {
+  total: number;
+  teil1: number;
+  teil2: number;
+  teil3: number;
+  teil4: number;
+}
+
+export function getB2TelcSpezialCollectionSummary(
+  sets: readonly B2TelcSpezialSet[]
+): B2TelcSpezialCollectionSummary {
+  let teil1 = 0;
+  let teil2 = 0;
+  let teil3 = 0;
+  let teil4 = 0;
+
+  for (const s of sets) {
+    const tag = getB2TelcSpezialCollectionTag(s.collectionLabel);
+    if (tag === 'Teil 4') teil4 += 1;
+    else if (tag === 'Teil 3') teil3 += 1;
+    else if (tag === 'Teil 2') teil2 += 1;
+    else teil1 += 1;
+  }
+
+  return {
+    total: sets.length,
+    teil1,
+    teil2,
+    teil3,
+    teil4,
+  };
+}
+
+export interface PickRandomB2TelcSpezialOptions {
+  excludeId?: string | null;
+  progressMap?: B2TelcSpezialProgressMap;
+  rng?: () => number;
+}
+
+/**
+ * Picks a random set from the entire imported Teil 1–4 pool across all 6 parts.
+ * Avoids immediate repetition when possible and favors not-yet-passed sets.
+ */
+export function pickRandomB2TelcSpezialSet(
+  sets: readonly B2TelcSpezialSet[],
+  options: PickRandomB2TelcSpezialOptions = {}
+): B2TelcSpezialSet | null {
+  if (sets.length === 0) return null;
+
+  const { excludeId = null, progressMap, rng = Math.random } = options;
+
+  const withoutExcluded =
+    excludeId && sets.length > 1
+      ? sets.filter((s) => s.id !== excludeId)
+      : sets;
+
+  const unpassed = progressMap
+    ? withoutExcluded.filter((s) => !progressMap[s.id]?.passed)
+    : withoutExcluded;
+
+  const pool = unpassed.length > 0 ? unpassed : withoutExcluded;
+  const rawIndex = Math.floor(Math.max(0, rng()) * pool.length);
+  const safeIndex = rawIndex % pool.length;
+  return pool[safeIndex] ?? pool[0] ?? null;
+}
+
 export function formatSpezialCountdown(totalSeconds: number): string {
   const safe = Math.max(0, Math.floor(totalSeconds));
   const mins = Math.floor(safe / 60);

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  B2_TELC_SPEZIAL_ALL_SETS,
   B2_TELC_SPEZIAL_HOEREN_SETS,
   B2_TELC_SPEZIAL_LESEN1_SETS,
   B2_TELC_SPEZIAL_LESEN2_SETS,
@@ -25,65 +26,124 @@ import {
   evaluateSb2Set,
   formatPointsGerman,
   formatSpezialCountdown,
+  getB2TelcSpezialCollectionSummary,
+  getB2TelcSpezialCollectionTag,
   isB2TelcSpezialSetUnlocked,
+  pickRandomB2TelcSpezialSet,
   toggleHighlightedWord,
 } from './b2TelcSpezialLogic';
 
-test('strict access gating: guests only unlock Set 1, Set 2+ (including Teil 2 & Teil 3) require approval or admin', () => {
+test('strict access gating: guests only unlock Set 1, Set 2+ (including Teil 2, Teil 3 & Teil 4) require approval or admin', () => {
   assert.equal(isB2TelcSpezialSetUnlocked(1, false, false), true);
   assert.equal(isB2TelcSpezialSetUnlocked(2, false, false), false);
   assert.equal(isB2TelcSpezialSetUnlocked(7, false, false), false);
   assert.equal(isB2TelcSpezialSetUnlocked(13, false, false), false);
   assert.equal(isB2TelcSpezialSetUnlocked(18, false, false), false);
+  assert.equal(isB2TelcSpezialSetUnlocked(20, false, false), false);
+  assert.equal(isB2TelcSpezialSetUnlocked(30, false, false), false);
 
-  // Approved student unlocks every set (Teil 1, Teil 2 & Teil 3)
+  // Approved student unlocks every set (Teil 1, Teil 2, Teil 3 & Teil 4)
   assert.equal(isB2TelcSpezialSetUnlocked(1, true, false), true);
   assert.equal(isB2TelcSpezialSetUnlocked(7, true, false), true);
   assert.equal(isB2TelcSpezialSetUnlocked(13, true, false), true);
-  assert.equal(isB2TelcSpezialSetUnlocked(18, true, false), true);
+  assert.equal(isB2TelcSpezialSetUnlocked(21, true, false), true);
+  assert.equal(isB2TelcSpezialSetUnlocked(30, true, false), true);
 
   // Admin unlocks every set
   assert.equal(isB2TelcSpezialSetUnlocked(4, false, true), true);
-  assert.equal(isB2TelcSpezialSetUnlocked(15, false, true), true);
+  assert.equal(isB2TelcSpezialSetUnlocked(25, false, true), true);
+  assert.equal(isB2TelcSpezialSetUnlocked(30, false, true), true);
 });
 
-test('all 6 official telc B2 parts seamlessly append Teil 2 and Teil 3 after Teil 1 with continuous Set 1..N numbering and unique IDs', () => {
+test('all 6 official telc B2 parts seamlessly append Teil 2, Teil 3 & Teil 4 after Teil 1 with continuous Set 1..N numbering and unique IDs', () => {
   assert.equal(B2_TELC_SPEZIAL_PARTS.length, 6);
   const ids = new Set<string>();
   let teil1Count = 0;
   let teil2Count = 0;
   let teil3Count = 0;
+  let teil4Count = 0;
 
   for (const part of B2_TELC_SPEZIAL_PARTS) {
     const sets = getB2TelcSpezialSetsByPart(part.id);
-    assert.ok(sets.length >= 12, `Expected at least 12 sets (Teil 1–3) for ${part.id}`);
+    assert.ok(sets.length >= 14, `Expected at least 14 sets (Teil 1–4) for ${part.id}`);
     let maxTeilSeen = 1;
     sets.forEach((s, idx) => {
       assert.equal(s.setNumber, idx + 1, `${s.id} should be numbered Set ${idx + 1}`);
       if (s.collectionLabel === 'B2 telc Spezial – Teil 1') {
-        assert.ok(maxTeilSeen <= 1, `Teil 1 set ${s.id} must precede Teil 2 & 3`);
+        assert.ok(maxTeilSeen <= 1, `Teil 1 set ${s.id} must precede Teil 2–4`);
         teil1Count += 1;
       } else if (s.collectionLabel === 'B2 telc Spezial – Teil 2') {
-        assert.ok(maxTeilSeen <= 2, `Teil 2 set ${s.id} must precede Teil 3`);
+        assert.ok(maxTeilSeen <= 2, `Teil 2 set ${s.id} must precede Teil 3–4`);
         maxTeilSeen = 2;
         teil2Count += 1;
       } else if (s.collectionLabel === 'B2 telc Spezial – Teil 3') {
+        assert.ok(maxTeilSeen <= 3, `Teil 3 set ${s.id} must precede Teil 4`);
         maxTeilSeen = 3;
         teil3Count += 1;
+      } else if (s.collectionLabel === 'B2 telc Spezial – Teil 4') {
+        maxTeilSeen = 4;
+        teil4Count += 1;
       } else {
         assert.fail(`Unexpected collectionLabel "${s.collectionLabel}" on ${s.id}`);
       }
       assert.ok(!ids.has(s.id), `Duplicate set id ${s.id}`);
       ids.add(s.id);
     });
-    assert.equal(maxTeilSeen, 3, `Expected Teil 3 sets in ${part.id}`);
+    assert.equal(maxTeilSeen, 4, `Expected Teil 4 sets in ${part.id}`);
   }
 
   assert.equal(teil1Count, 30);
   assert.equal(teil2Count, 30);
   assert.equal(teil3Count, 30);
-  assert.equal(ids.size, 90);
+  assert.equal(teil4Count, 30);
+  assert.equal(ids.size, 120);
+  assert.equal(ids.size, B2_TELC_SPEZIAL_ALL_SETS.length);
   assert.equal(ids.size, B2_TELC_SPEZIAL_TEIL1_ALL_SETS.length);
+
+  // Per-part expected totals across Teil 1–4
+  assert.equal(B2_TELC_SPEZIAL_LESEN1_SETS.length, 21);
+  assert.equal(B2_TELC_SPEZIAL_LESEN2_SETS.length, 21);
+  assert.equal(B2_TELC_SPEZIAL_LESEN3_SETS.length, 14);
+  assert.equal(B2_TELC_SPEZIAL_SB1_SETS.length, 14);
+  assert.equal(B2_TELC_SPEZIAL_SB2_SETS.length, 20);
+  assert.equal(B2_TELC_SPEZIAL_HOEREN_SETS.length, 30);
+
+  // Collection summary helper matches exact counts
+  const summary = getB2TelcSpezialCollectionSummary(B2_TELC_SPEZIAL_ALL_SETS);
+  assert.deepEqual(summary, {
+    total: 120,
+    teil1: 30,
+    teil2: 30,
+    teil3: 30,
+    teil4: 30,
+  });
+});
+
+test('pickRandomB2TelcSpezialSet covers all imported sets from Teil 1 through Teil 4 and avoids immediate repeats', () => {
+  assert.equal(pickRandomB2TelcSpezialSet([]), null);
+
+  // Sweep evenly across all 120 indices to prove every Teil 1–4 collection and all 6 parts are reachable
+  const seenCollections = new Set<string>();
+  const seenParts = new Set<string>();
+  for (let i = 0; i < B2_TELC_SPEZIAL_ALL_SETS.length; i += 1) {
+    const picked = pickRandomB2TelcSpezialSet(B2_TELC_SPEZIAL_ALL_SETS, {
+      rng: () => i / B2_TELC_SPEZIAL_ALL_SETS.length,
+    });
+    assert.ok(picked);
+    seenCollections.add(getB2TelcSpezialCollectionTag(picked.collectionLabel));
+    seenParts.add(picked.part);
+  }
+  assert.deepEqual([...seenCollections].sort(), ['Teil 1', 'Teil 2', 'Teil 3', 'Teil 4']);
+  assert.equal(seenParts.size, 6);
+
+  // Avoids repeating excludeId
+  const first = B2_TELC_SPEZIAL_ALL_SETS[0];
+  const next = pickRandomB2TelcSpezialSet(B2_TELC_SPEZIAL_ALL_SETS, {
+    excludeId: first.id,
+    rng: () => 0,
+  });
+  assert.ok(next);
+  assert.notEqual(next.id, first.id);
 });
 
 test('Lesen Teil 1 sets have 10 headings, 5 unique-solution texts, and no repetitive template openings', () => {

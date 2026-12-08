@@ -32,41 +32,55 @@ import {
   B2_TELC_SPEZIAL_TEIL3_SB1_SETS,
   B2_TELC_SPEZIAL_TEIL3_SB2_SETS,
 } from './b2TelcSpezialTeil3SbHoeren';
+import {
+  B2_TELC_SPEZIAL_TEIL4_LESEN1_SETS,
+  B2_TELC_SPEZIAL_TEIL4_LESEN2_SETS,
+  B2_TELC_SPEZIAL_TEIL4_LESEN3_SETS,
+  B2_TELC_SPEZIAL_TEIL4_SB1_SETS,
+} from './b2TelcSpezialTeil4LesenSb1';
+import { B2_TELC_SPEZIAL_TEIL4_SB2_SETS } from './b2TelcSpezialTeil4Sb2';
+import { B2_TELC_SPEZIAL_TEIL4_HOEREN_SETS } from './b2TelcSpezialTeil4Hoeren';
 
 export const B2_TELC_SPEZIAL_LESEN1_SETS: B2TelcSpezialLesen1Set[] = [
   ...TEIL1_LESEN1,
   ...B2_TELC_SPEZIAL_TEIL2_LESEN1_SETS,
   ...B2_TELC_SPEZIAL_TEIL3_LESEN1_SETS,
+  ...B2_TELC_SPEZIAL_TEIL4_LESEN1_SETS,
 ];
 
 export const B2_TELC_SPEZIAL_LESEN2_SETS: B2TelcSpezialLesen2Set[] = [
   ...TEIL1_LESEN2,
   ...B2_TELC_SPEZIAL_TEIL2_LESEN2_SETS,
   ...B2_TELC_SPEZIAL_TEIL3_LESEN2_SETS,
+  ...B2_TELC_SPEZIAL_TEIL4_LESEN2_SETS,
 ];
 
 export const B2_TELC_SPEZIAL_LESEN3_SETS: B2TelcSpezialLesen3Set[] = [
   ...TEIL1_LESEN3,
   ...B2_TELC_SPEZIAL_TEIL2_LESEN3_SETS,
   ...B2_TELC_SPEZIAL_TEIL3_LESEN3_SETS,
+  ...B2_TELC_SPEZIAL_TEIL4_LESEN3_SETS,
 ];
 
 export const B2_TELC_SPEZIAL_SB1_SETS: B2TelcSpezialSb1Set[] = [
   ...TEIL1_SB1,
   ...B2_TELC_SPEZIAL_TEIL2_SB1_SETS,
   ...B2_TELC_SPEZIAL_TEIL3_SB1_SETS,
+  ...B2_TELC_SPEZIAL_TEIL4_SB1_SETS,
 ];
 
 export const B2_TELC_SPEZIAL_SB2_SETS: B2TelcSpezialSb2Set[] = [
   ...TEIL1_SB2,
   ...B2_TELC_SPEZIAL_TEIL2_SB2_SETS,
   ...B2_TELC_SPEZIAL_TEIL3_SB2_SETS,
+  ...B2_TELC_SPEZIAL_TEIL4_SB2_SETS,
 ];
 
 export const B2_TELC_SPEZIAL_HOEREN_SETS: B2TelcSpezialHoerenSet[] = [
   ...TEIL1_HOEREN,
   ...B2_TELC_SPEZIAL_TEIL2_HOEREN_SETS,
   ...B2_TELC_SPEZIAL_TEIL3_HOEREN_SETS,
+  ...B2_TELC_SPEZIAL_TEIL4_HOEREN_SETS,
 ];
 
 export const B2_TELC_SPEZIAL_ALL_SETS: B2TelcSpezialSet[] = [
@@ -78,7 +92,7 @@ export const B2_TELC_SPEZIAL_ALL_SETS: B2TelcSpezialSet[] = [
   ...B2_TELC_SPEZIAL_HOEREN_SETS,
 ];
 
-/** Backwards-compatible alias containing all seamless Teil 1 + Teil 2 sets */
+/** Backwards-compatible alias containing all seamless Teil 1–4 sets */
 export const B2_TELC_SPEZIAL_TEIL1_ALL_SETS: B2TelcSpezialSet[] =
   B2_TELC_SPEZIAL_ALL_SETS;
 
