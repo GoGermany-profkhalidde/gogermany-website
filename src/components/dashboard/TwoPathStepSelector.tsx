@@ -9,12 +9,14 @@ import type { ExamCenterProvider } from '../../types/examCenter';
 import type { LiveCefrLevel } from '../../types/liveAiGenerator';
 import { LIVE_LEVEL_METADATA } from '../../utils/liveAiPromptLogic';
 import { B2TelcSpezialCard } from '../telcSpezial/B2TelcSpezialCard';
+import { B2TelcSpezial2Card } from '../telcSpezial/B2TelcSpezial2Card';
 
 interface LevelStepProps {
   mode: 'learn' | 'exam';
   onBackHome: () => void;
   onSelectLevel: (level: LiveCefrLevel) => void;
   onOpenB2TelcSpezial?: () => void;
+  onOpenB2TelcSpezial2?: () => void;
 }
 
 export function TwoPathLevelSelector({
@@ -22,6 +24,7 @@ export function TwoPathLevelSelector({
   onBackHome,
   onSelectLevel,
   onOpenB2TelcSpezial,
+  onOpenB2TelcSpezial2,
 }: LevelStepProps) {
   const isExam = mode === 'exam';
 
@@ -102,13 +105,22 @@ export function TwoPathLevelSelector({
         ))}
       </div>
 
-      {isExam && onOpenB2TelcSpezial && (
-        <div className="pt-1">
-          <B2TelcSpezialCard
-            variant="prominent"
-            testId="exam-level-b2-spezial-card"
-            onOpen={onOpenB2TelcSpezial}
-          />
+      {isExam && (onOpenB2TelcSpezial || onOpenB2TelcSpezial2) && (
+        <div className="space-y-3 pt-1">
+          {onOpenB2TelcSpezial && (
+            <B2TelcSpezialCard
+              variant="prominent"
+              testId="exam-level-b2-spezial-card"
+              onOpen={onOpenB2TelcSpezial}
+            />
+          )}
+          {onOpenB2TelcSpezial2 && (
+            <B2TelcSpezial2Card
+              variant="prominent"
+              testId="exam-level-b2-spezial2-card"
+              onOpen={onOpenB2TelcSpezial2}
+            />
+          )}
         </div>
       )}
     </section>
@@ -121,6 +133,7 @@ interface ProviderStepProps {
   onBackHome: () => void;
   onSelectProvider: (provider: ExamCenterProvider) => void;
   onOpenB2TelcSpezial?: () => void;
+  onOpenB2TelcSpezial2?: () => void;
 }
 
 const PROVIDER_CARDS: {
@@ -161,6 +174,7 @@ export function TwoPathExamProviderSelector({
   onBackHome,
   onSelectProvider,
   onOpenB2TelcSpezial,
+  onOpenB2TelcSpezial2,
 }: ProviderStepProps) {
   return (
     <section
@@ -281,13 +295,22 @@ export function TwoPathExamProviderSelector({
         })}
       </div>
 
-      {onOpenB2TelcSpezial && (
-        <div className="pt-1">
-          <B2TelcSpezialCard
-            variant="prominent"
-            testId="exam-provider-b2-spezial-card"
-            onOpen={onOpenB2TelcSpezial}
-          />
+      {(onOpenB2TelcSpezial || onOpenB2TelcSpezial2) && (
+        <div className="space-y-3 pt-1">
+          {onOpenB2TelcSpezial && (
+            <B2TelcSpezialCard
+              variant="prominent"
+              testId="exam-provider-b2-spezial-card"
+              onOpen={onOpenB2TelcSpezial}
+            />
+          )}
+          {onOpenB2TelcSpezial2 && (
+            <B2TelcSpezial2Card
+              variant="prominent"
+              testId="exam-provider-b2-spezial2-card"
+              onOpen={onOpenB2TelcSpezial2}
+            />
+          )}
         </div>
       )}
     </section>

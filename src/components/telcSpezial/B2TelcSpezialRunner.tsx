@@ -61,6 +61,9 @@ export interface B2TelcSpezialRunnerProps {
   onBack: () => void;
   onOpenNextSet: (target: B2TelcSpezialSet) => void;
   onEvaluated: (result: B2TelcSpezialEvalResult) => void;
+  hideBackButton?: boolean;
+  nextButtonLabel?: string;
+  nextButtonUnlockedOverride?: boolean;
 }
 
 type FontScale = 'sm' | 'md' | 'lg';
@@ -74,6 +77,9 @@ export function B2TelcSpezialRunner({
   onBack,
   onOpenNextSet,
   onEvaluated,
+  hideBackButton = false,
+  nextButtonLabel,
+  nextButtonUnlockedOverride,
 }: B2TelcSpezialRunnerProps) {
   const partMeta = getB2TelcSpezialPartMeta(examSet.part);
   const [answers, setAnswers] = useState<Record<number, string | boolean | undefined>>({});
@@ -571,18 +577,20 @@ export function B2TelcSpezialRunner({
       <header className="sticky top-[62px] z-20 rounded-2xl border border-[#FBBF24]/45 bg-[#0B1426] px-4 py-3 text-white shadow-md">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <button
-              type="button"
-              data-testid="b2-spezial-runner-back-btn"
-              onClick={() => {
-                stopGermanSpeech();
-                onBack();
-              }}
-              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.08] hover:bg-white/15 px-3 text-xs font-extrabold text-white transition-colors cursor-pointer shrink-0"
-            >
-              <ArrowLeft className="h-4 w-4 text-[#FBBF24]" aria-hidden="true" />
-              <span>Alle Sets</span>
-            </button>
+            {!hideBackButton && (
+              <button
+                type="button"
+                data-testid="b2-spezial-runner-back-btn"
+                onClick={() => {
+                  stopGermanSpeech();
+                  onBack();
+                }}
+                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.08] hover:bg-white/15 px-3 text-xs font-extrabold text-white transition-colors cursor-pointer shrink-0"
+              >
+                <ArrowLeft className="h-4 w-4 text-[#FBBF24]" aria-hidden="true" />
+                <span>Alle Sets</span>
+              </button>
+            )}
             <div className="min-w-0">
               <p className="text-[11px] font-extrabold text-[#FBBF24] truncate">
                 {examSet.collectionLabel} · {partMeta.labelDe}
@@ -1067,12 +1075,15 @@ export function B2TelcSpezialRunner({
                     onClick={() => onOpenNextSet(nextSet)}
                     className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#0B1426] px-3.5 text-xs font-extrabold text-[#FBBF24] hover:bg-[#162647] transition-colors cursor-pointer"
                   >
-                    {!isB2TelcSpezialSetUnlocked(
-                      nextSet.setNumber,
-                      hasFullAccess,
-                      isAdmin
+                    {!(
+                      nextButtonUnlockedOverride ??
+                      isB2TelcSpezialSetUnlocked(
+                        nextSet.setNumber,
+                        hasFullAccess,
+                        isAdmin
+                      )
                     ) && <Lock className="h-3.5 w-3.5" aria-hidden="true" />}
-                    <span>Weiter zu Set {nextSet.setNumber}</span>
+                    <span>{nextButtonLabel ?? `Weiter zu Set ${nextSet.setNumber}`}</span>
                     <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
                 )}

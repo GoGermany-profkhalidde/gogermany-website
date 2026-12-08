@@ -118,6 +118,7 @@ import {
 import type { ExamCenterLaunchOptions } from '../WelcomeScreen';
 import { LiveAiExamTrainer } from '../liveAi/LiveAiExamTrainer';
 import { B2TelcSpezialWorkspace } from '../telcSpezial/B2TelcSpezialWorkspace';
+import { B2TelcSpezial2Workspace } from '../telcSpezial/B2TelcSpezial2Workspace';
 import { CareerAusbildungWorkspace } from './CareerAusbildungWorkspace';
 import { ExamWorkspaceHub } from './ExamWorkspaceHub';
 import { LearnLevelWorkspace } from './LearnLevelWorkspace';
@@ -255,6 +256,7 @@ export function StudentDashboardShell({
   const [activeTelcB2AlleTeile, setActiveTelcB2AlleTeile] =
     useState<ActiveTelcB2AlleTeileExercise | null>(null);
   const [activeB2TelcSpezial, setActiveB2TelcSpezial] = useState<boolean>(false);
+  const [activeB2TelcSpezial2, setActiveB2TelcSpezial2] = useState<boolean>(false);
 
   const [hangmanModalLevel, setHangmanModalLevel] = useState<EntryHubLevel | null>(
     null
@@ -379,6 +381,17 @@ export function StudentDashboardShell({
       });
       return;
     }
+    if (activeB2TelcSpezial2) {
+      emitLiveActivity({
+        kind: 'activity',
+        page: 'B2 telc Spezial 2 · Teil 1 (01–08)',
+        area: 'Prüfungszentrum',
+        activity: 'Trainiert B2 telc Spezial 2',
+        level: 'B2',
+        provider: 'telc',
+      });
+      return;
+    }
 
     if (navState.step === 'learn-level') {
       emitLiveActivity({
@@ -436,6 +449,7 @@ export function StudentDashboardShell({
     activeTelcB2LesenT1,
     activeTelcB2AlleTeile,
     activeB2TelcSpezial,
+    activeB2TelcSpezial2,
   ]);
 
   const scrollTop = () => {
@@ -472,6 +486,7 @@ export function StudentDashboardShell({
     setActiveTelcB2LesenT1(null);
     setActiveTelcB2AlleTeile(null);
     setActiveB2TelcSpezial(false);
+    setActiveB2TelcSpezial2(false);
     setNavState({ step: 'home' });
     onSelectHubLevel(null);
     scrollTop();
@@ -1322,6 +1337,16 @@ export function StudentDashboardShell({
               }}
               onRequestUnlock={(areaLabel) => requestProtectedAccess(areaLabel)}
             />
+          ) : activeB2TelcSpezial2 ? (
+            <B2TelcSpezial2Workspace
+              hasFullAccess={hasFullSkillAccess}
+              isAdmin={isAdmin}
+              onBack={() => {
+                setActiveB2TelcSpezial2(false);
+                scrollTop();
+              }}
+              onRequestUnlock={(areaLabel) => requestProtectedAccess(areaLabel)}
+            />
           ) : activePractice ? (
             <SplitScreenPracticeView
               payload={activePractice}
@@ -1396,7 +1421,13 @@ export function StudentDashboardShell({
                 scrollTop();
               }}
               onOpenB2TelcSpezial={() => {
+                setActiveB2TelcSpezial2(false);
                 setActiveB2TelcSpezial(true);
+                scrollTop();
+              }}
+              onOpenB2TelcSpezial2={() => {
+                setActiveB2TelcSpezial(false);
+                setActiveB2TelcSpezial2(true);
                 scrollTop();
               }}
             />
@@ -1419,7 +1450,13 @@ export function StudentDashboardShell({
                 scrollTop();
               }}
               onOpenB2TelcSpezial={() => {
+                setActiveB2TelcSpezial2(false);
                 setActiveB2TelcSpezial(true);
+                scrollTop();
+              }}
+              onOpenB2TelcSpezial2={() => {
+                setActiveB2TelcSpezial(false);
+                setActiveB2TelcSpezial2(true);
                 scrollTop();
               }}
             />
@@ -1545,7 +1582,13 @@ export function StudentDashboardShell({
                 launchCompleteExams(navState.level, navState.provider)
               }
               onOpenB2TelcSpezial={() => {
+                setActiveB2TelcSpezial2(false);
                 setActiveB2TelcSpezial(true);
+                scrollTop();
+              }}
+              onOpenB2TelcSpezial2={() => {
+                setActiveB2TelcSpezial(false);
+                setActiveB2TelcSpezial2(true);
                 scrollTop();
               }}
             />

@@ -56,6 +56,7 @@ import { TelcB2UnifiedWorkspace } from '../telcB2Official/TelcB2UnifiedWorkspace
 import { TelcThemenTrainerPanel } from '../telcB2Official/TelcThemenTrainerPanel';
 import { TelcLevelUnifiedWorkspace } from '../telcLevels/TelcLevelUnifiedWorkspace';
 import { B2TelcSpezialCard } from '../telcSpezial/B2TelcSpezialCard';
+import { B2TelcSpezial2Card } from '../telcSpezial/B2TelcSpezial2Card';
 import { SkillLibraryView } from './SkillLibraryView';
 
 interface ExamWorkspaceHubProps {
@@ -104,6 +105,7 @@ interface ExamWorkspaceHubProps {
   onUnlockArea?: (areaLabel?: string) => void;
   onOpenFullExamCenter: () => void;
   onOpenB2TelcSpezial?: () => void;
+  onOpenB2TelcSpezial2?: () => void;
 }
 
 const LEVELS: readonly LiveCefrLevel[] = ALL_LIVE_CEFR_LEVELS;
@@ -221,6 +223,7 @@ export function ExamWorkspaceHub({
   onUnlockArea,
   onOpenFullExamCenter,
   onOpenB2TelcSpezial,
+  onOpenB2TelcSpezial2,
 }: ExamWorkspaceHubProps) {
   const providerLabel = getProviderShortName(provider);
   const officialMinutes = getLiveExamDurationMinutes(provider, level);
@@ -447,12 +450,23 @@ export function ExamWorkspaceHub({
       onStartMixedTelcB2Schreiben &&
       onUnlockTelcB2SchreibenTask ? (
         <div className="space-y-5">
-          {onOpenB2TelcSpezial && (
-            <B2TelcSpezialCard
-              variant="compact"
-              testId="telc-b2-workspace-spezial-card"
-              onOpen={onOpenB2TelcSpezial}
-            />
+          {(onOpenB2TelcSpezial || onOpenB2TelcSpezial2) && (
+            <div className="space-y-3">
+              {onOpenB2TelcSpezial && (
+                <B2TelcSpezialCard
+                  variant="compact"
+                  testId="telc-b2-workspace-spezial-card"
+                  onOpen={onOpenB2TelcSpezial}
+                />
+              )}
+              {onOpenB2TelcSpezial2 && (
+                <B2TelcSpezial2Card
+                  variant="compact"
+                  testId="telc-b2-workspace-spezial2-card"
+                  onOpen={onOpenB2TelcSpezial2}
+                />
+              )}
+            </div>
           )}
           <TelcB2UnifiedWorkspace
             activeTab={telcB2ActiveTab}
