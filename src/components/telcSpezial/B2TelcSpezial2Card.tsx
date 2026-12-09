@@ -1,5 +1,6 @@
 import { ArrowRight, BookOpenCheck, Sparkles } from 'lucide-react';
 import { B2_TELC_SPEZIAL2_ALL_TOPICS } from '../../data/b2TelcSpezial2Data';
+import { B2_TELC_SPEZIAL2_HOEREN_ALL_TOPICS } from '../../data/b2TelcSpezial2HoerenData';
 import { getB2TelcSpezial2Summary } from '../../utils/b2TelcSpezial2Logic';
 
 export interface B2TelcSpezial2CardProps {
@@ -14,6 +15,7 @@ export function B2TelcSpezial2Card({
   testId = 'b2-telc-spezial2-card',
 }: B2TelcSpezial2CardProps) {
   const summary = getB2TelcSpezial2Summary(B2_TELC_SPEZIAL2_ALL_TOPICS);
+  const hoerenCount = B2_TELC_SPEZIAL2_HOEREN_ALL_TOPICS.length;
   const firstTopicTitle = B2_TELC_SPEZIAL2_ALL_TOPICS[0]?.title ?? '01 Batata';
   const lastTopicTitle =
     B2_TELC_SPEZIAL2_ALL_TOPICS[B2_TELC_SPEZIAL2_ALL_TOPICS.length - 1]?.title ??
@@ -44,24 +46,16 @@ export function B2TelcSpezial2Card({
                   ⭐ B2 telc Spezial 2
                 </h2>
                 <span className="text-xs font-extrabold text-[#FBBF24]">
-                  · {summary.totalTopics} Themen-Sets {isComplete ? '· Komplett' : `· ${batchLabel}`} ({summary.totalSubParts} Prüfungsteile)
+                  · {summary.totalTopics} Themen-Sets {isComplete ? '· Komplett' : `· ${batchLabel}`} + {hoerenCount} Hören Teil 1
                 </span>
               </div>
               <p dir="rtl" className="text-sm font-bold text-[#FDE68A] text-left">
-                تحضير خاص 2 لامتحان <bdi dir="ltr">telc B2</bdi> · مجموعة المواضيع الأصلية (
-                {isComplete ? (
-                  <>
-                    الأجزاء <bdi dir="ltr">1–6</bdi> كاملة · <bdi dir="ltr">{summary.totalTopics}</bdi> موضوعاً
-                  </>
-                ) : (
-                  <>
-                    الجزء <bdi dir="ltr">{batchRange}</bdi>
-                  </>
-                )}{' '}
-                · قراءة وقواعد مع الشرح المزدوج)
+                تحضير خاص 2 لامتحان <bdi dir="ltr">telc B2</bdi> ·{' '}
+                <bdi dir="ltr">{summary.totalTopics}</bdi> موضوع قراءة وقواعد +{' '}
+                <bdi dir="ltr">{hoerenCount}</bdi> موضوع استماع (الجزء 1) مع الشرح المزدوج
               </p>
               <p className="text-xs text-slate-300 leading-relaxed">
-                Original-Themen ({firstTopicTitle} – {lastTopicTitle}) mit Lesen 1–3 &amp; Sprachbausteine 1–2 · Belegstellen-Markierung DE/AR · {firstTopicTitle} frei testbar
+                Lesen 1–3 &amp; Sprachbausteine 1–2 ({firstTopicTitle} – {lastTopicTitle}) + Hören Teil 1 (01–62, inkl. 29 Original-MP3s)
               </p>
             </div>
           </div>
@@ -104,7 +98,7 @@ export function B2TelcSpezial2Card({
               <span className="inline-flex items-center gap-1 text-xs font-extrabold text-[#FBBF24]">
                 <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>
-                  {summary.totalTopics} Themen-Sets · {isComplete ? 'Komplett' : batchLabel} ({summary.totalSubParts} Prüfungsteile)
+                  {summary.totalTopics} Themen-Sets · {isComplete ? 'Komplett' : batchLabel} + {hoerenCount} Hören Teil 1
                 </span>
               </span>
             </div>
@@ -112,11 +106,11 @@ export function B2TelcSpezial2Card({
               dir="rtl"
               className="text-sm sm:text-base font-bold text-[#FDE68A] leading-snug text-left"
             >
-              تحضير خاص 2 لامتحان <bdi dir="ltr">telc B2</bdi> · المواضيع الأصلية بالتنسيق الرسمي مع تحديد الدليل في النص والشرح بالعربية
+              تحضير خاص 2 لامتحان <bdi dir="ltr">telc B2</bdi> · القراءة والقواعد ({summary.totalTopics} موضوعاً) + الاستماع الجزء 1 ({hoerenCount} موضوعاً) مع الشرح بالعربية
             </p>
             <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              Komplette Themen-Einheiten ({firstTopicTitle} bis {lastTopicTitle}) mit oberen Untertabs für Lesen Teil 1–3
-              und Sprachbausteine 1–2, Absatznummern [1], [2], [3], Belegstellen-Markierung &amp; DE/AR-Begründung.
+              Lesen Teil 1–3 &amp; Sprachbausteine 1–2 ({firstTopicTitle} bis {lastTopicTitle}) sowie Hören Teil 1
+              (Themen 01–62 mit 29 Original-MP3s &amp; de-DE Sprachausgabe), Belegstellen-Markierung &amp; DE/AR-Begründung.
             </p>
           </div>
         </div>
@@ -131,7 +125,7 @@ export function B2TelcSpezial2Card({
 
       <div className="mt-4 pt-3.5 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
         <span className="font-semibold text-slate-300">
-          Lesen Teil 1–3 · Sprachbausteine 1–2 · 01 Batata kostenlos testen
+          Lesen 1–3 · Sprachbausteine 1–2 · Hören Teil 1 (01–62) · Thema 01 kostenlos testen
         </span>
         <span className="inline-flex items-center gap-1.5 font-extrabold text-[#FBBF24] group-hover:text-white transition-colors whitespace-nowrap">
           <span>B2 telc Spezial 2 öffnen</span>
