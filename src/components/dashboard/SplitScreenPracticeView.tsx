@@ -20,6 +20,20 @@ import {
   getSkillHeadingDe,
   type SplitScreenPracticePayload,
 } from '../../utils/skillSubpageLogic';
+import {
+  resolveExamTaskFeedback,
+  type ExamEvidenceAnchor,
+  type ResolvedExamExplanation,
+} from '../../utils/examEvidenceEngine';
+import { EvidenceExplanationBox } from '../examEvidence/EvidenceExplanationBox';
+import {
+  EvidenceHighlightedText,
+  useEvidenceScrollFlash,
+} from '../examEvidence/EvidenceHighlightedText';
+import {
+  ExerciseBottomActions,
+  ExerciseHeaderBanner,
+} from '../shared/UnifiedExerciseFrame';
 
 interface SplitScreenPracticeViewProps {
   payload: SplitScreenPracticePayload;
@@ -63,6 +77,8 @@ export function SplitScreenPracticeView({
   const [checkedBullets, setCheckedBullets] = useState<number[]>([]);
   const [sampleOpen, setSampleOpen] = useState(false);
   const [manualCompleted, setManualCompleted] = useState(false);
+
+  const { activeAnchorId, jumpToEvidence, clearFlash } = useEvidenceScrollFlash();
 
   // Reset state if exercise payload changes
   useEffect(() => {
@@ -201,7 +217,59 @@ export function SplitScreenPracticeView({
     setSubmitted(false);
     setSecondsLeft(payload.durationMinutes * 60);
     setTimerRunning(true);
+    clearFlash();
   };
+
+  const fullSourceText = useMemo(
+    () => payload.sections.map((s) => s.sentences.join(' ')).join('\n'),
+    [payload.sections]
+  );
+
+  const { feedbackByQuestionId, evidenceAnchors } = useMemo(() => {
+    const map: Record<string, ResolvedExamExplanation> = {};
+    const anchors: ExamEvidenceAnchor[] = [];
+    if (!submitted || (payload.mode !== 'reading' && payload.mode !== 'listening')) {
+      return { feedbackByQuestionId: map, evidenceAnchors: anchors };
+    }
+    const kind =
+      payload.mode === 'listening'
+        ? 'hoeren'
+        : payload.skill === 'sprachbausteine'
+          ? 'sprachbausteine-1'
+          : 'lesen-2';
+
+    for (const q of payload.questions) {
+      const rightOpt = q.options.find(
+        (o) => o.key.trim().toLowerCase() === q.correctKey.trim().toLowerCase()
+      );
+      const chosen = (answers[q.id] ?? '').trim().toLowerCase();
+      const isCorrect = chosen === q.correctKey.trim().toLowerCase();
+      const fb = resolveExamTaskFeedback({
+        kind,
+        taskNumber: q.number,
+        correctAnswerLabel: rightOpt
+          ? `${rightOpt.key.toUpperCase()}) ${rightOpt.label}`
+          : q.correctKey.toUpperCase(),
+        correctAnswerText: rightOpt?.label ?? q.correctKey,
+        promptText: q.prompt,
+        sourceText: fullSourceText,
+        authoredExplanationDe: q.explanationDe,
+        authoredExplanationAr: q.explanationAr,
+        anchorIdPrefix: `split-${payload.id}`,
+      });
+      map[q.id] = fb;
+      if (fb.anchorId && fb.evidenceQuote) {
+        anchors.push({
+          taskNumber: q.number,
+          badgeLabel: fb.badgeLabel,
+          quote: fb.evidenceQuote,
+          anchorId: fb.anchorId,
+          isCorrect,
+        });
+      }
+    }
+    return { feedbackByQuestionId: map, evidenceAnchors: anchors };
+  }, [submitted, payload, answers, fullSourceText]);
 
   const wordCount = useMemo(() => {
     const trimmed = draftText.trim();
@@ -216,87 +284,82 @@ export function SplitScreenPracticeView({
       data-testid={`split-screen-practice-${payload.mode}`}
       className="space-y-4"
     >
-      {/* TOP WORKSPACE TOOLBAR: Back + Level/Provider Title + Markieren + Bedeutung + Timer */}
-      <div className="rounded-2xl border border-slate-200/90 bg-white p-4 sm:px-5 shadow-[0_2px_12px_rgba(15,27,51,0.04)] flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="space-y-1 min-w-0">
-          <button
-            type="button"
-            data-testid="split-back-btn"
-            onClick={() => {
-              stopAudio();
-              onBack();
-            }}
-            className="inline-flex items-center gap-1.5 text-xs font-extrabold text-slate-500 hover:text-[#162647] cursor-pointer"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Zurück zu {skillHeading}</span>
-          </button>
+      {/* FULL-WIDTH ROUNDED COLORED HEADER BANNER */}
+      <ExerciseHeaderBanner
+        eyebrow={`${payload.providerLabelDe} · Deutsch ${payload.level} · ${payload.partLabelDe}`}
+        title={payload.title}
+        subtitleDe={payload.instructionsDe}
+        tone="navy"
+        rightSlot={
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="font-display text-base sm:text-lg font-extrabold text-[#162647] truncate">
-              {payload.title}
-            </h2>
-            <span className="rounded-lg bg-[#EFF6FF] border border-[#162647]/20 px-2 py-0.5 text-[11px] font-extrabold text-[#162647] shrink-0">
-              {payload.providerLabelDe}
-            </span>
-            <span className="rounded-lg bg-[#FEF2F2] border border-[#C81E1E]/25 px-2 py-0.5 text-[11px] font-extrabold text-[#C81E1E] shrink-0">
-              Deutsch {payload.level} · {payload.partLabelDe}
-            </span>
-          </div>
-        </div>
-
-        {/* TOOLS: MARKIEREN | BEDEUTUNG | TIMER */}
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <button
-            type="button"
-            data-testid="split-tool-highlight"
-            aria-pressed={highlightMode}
-            onClick={() => setHighlightMode((v) => !v)}
-            className={`inline-flex h-9 items-center gap-1.5 rounded-xl border px-3 text-xs font-extrabold transition-colors cursor-pointer ${
-              highlightMode
-                ? 'border-amber-400 bg-amber-100 text-amber-950 shadow-2xs'
-                : 'border-slate-200 bg-[#F8FAFC] text-[#162647] hover:bg-slate-100'
-            }`}
-          >
-            <Highlighter className="h-3.5 w-3.5 text-[#D97706]" aria-hidden="true" />
-            <span>Markieren</span>
-          </button>
-
-          <button
-            type="button"
-            data-testid="split-tool-meaning"
-            aria-pressed={meaningOpen}
-            onClick={() => setMeaningOpen((v) => !v)}
-            className={`inline-flex h-9 items-center gap-1.5 rounded-xl border px-3 text-xs font-extrabold transition-colors cursor-pointer ${
-              meaningOpen
-                ? 'border-[#162647] bg-[#162647] text-white'
-                : 'border-slate-200 bg-[#F8FAFC] text-[#162647] hover:bg-slate-100'
-            }`}
-          >
-            <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Bedeutung</span>
-          </button>
-
-          <div
-            data-testid="split-tool-timer"
-            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 text-xs font-extrabold text-[#162647] tabular-nums"
-          >
-            <Clock className="h-3.5 w-3.5 text-[#C81E1E]" aria-hidden="true" />
-            <span>{formatTimer(secondsLeft)}</span>
             <button
               type="button"
-              onClick={() => setTimerRunning((r) => !r)}
-              aria-label={timerRunning ? 'Timer pausieren' : 'Timer starten'}
-              className="ml-1 rounded p-0.5 text-slate-500 hover:bg-slate-200/70 hover:text-[#162647] cursor-pointer"
+              data-testid="split-back-btn"
+              onClick={() => {
+                stopAudio();
+                onBack();
+              }}
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/25 bg-white/10 hover:bg-white/20 px-3 text-xs font-extrabold text-white transition-colors cursor-pointer"
             >
-              {timerRunning ? (
-                <Pause className="h-3 w-3" aria-hidden="true" />
-              ) : (
-                <Play className="h-3 w-3" aria-hidden="true" />
-              )}
+              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Zurück zu {skillHeading}</span>
             </button>
+
+            <button
+              type="button"
+              data-testid="split-tool-highlight"
+              aria-pressed={highlightMode}
+              onClick={() => setHighlightMode((v) => !v)}
+              className={`inline-flex h-9 items-center gap-1.5 rounded-xl border px-3 text-xs font-extrabold transition-colors cursor-pointer ${
+                highlightMode
+                  ? 'border-amber-300 bg-amber-300 text-[#162647] shadow-2xs'
+                  : 'border-white/25 bg-white/10 text-white hover:bg-white/20'
+              }`}
+            >
+              <Highlighter
+                className={`h-3.5 w-3.5 ${highlightMode ? 'text-[#162647]' : 'text-[#FBBF24]'}`}
+                aria-hidden="true"
+              />
+              <span>Markieren</span>
+            </button>
+
+            <button
+              type="button"
+              data-testid="split-tool-meaning"
+              aria-pressed={meaningOpen}
+              onClick={() => setMeaningOpen((v) => !v)}
+              className={`inline-flex h-9 items-center gap-1.5 rounded-xl border px-3 text-xs font-extrabold transition-colors cursor-pointer ${
+                meaningOpen
+                  ? 'border-[#FBBF24] bg-[#FBBF24] text-[#0B1426]'
+                  : 'border-white/25 bg-white/10 text-white hover:bg-white/20'
+              }`}
+            >
+              <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Bedeutung</span>
+            </button>
+
+            <div
+              data-testid="split-tool-timer"
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/25 bg-white/10 px-3 text-xs font-extrabold text-white tabular-nums"
+            >
+              <Clock className="h-3.5 w-3.5 text-[#FBBF24]" aria-hidden="true" />
+              <span>{formatTimer(secondsLeft)}</span>
+              <button
+                type="button"
+                onClick={() => setTimerRunning((r) => !r)}
+                aria-label={timerRunning ? 'Timer pausieren' : 'Timer starten'}
+                className="ml-1 rounded p-0.5 text-blue-100 hover:bg-white/20 hover:text-white cursor-pointer"
+              >
+                {timerRunning ? (
+                  <Pause className="h-3 w-3" aria-hidden="true" />
+                ) : (
+                  <Play className="h-3 w-3" aria-hidden="true" />
+                )}
+              </button>
+            </div>
           </div>
-        </div>
-      </div>
+        }
+      />
 
       {/* SPLIT-SCREEN MAIN GRID (LEFT: TEXT / AUDIO-PLAYER · RIGHT: INTERACTIVE TASKS) */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
@@ -483,12 +546,12 @@ export function SplitScreenPracticeView({
                 {payload.sections.map((section, sIdx) => (
                   <article
                     key={section.id}
-                    className={`rounded-xl border p-4 space-y-1.5 ${
+                    className={`rounded-xl border border-l-4 p-4 space-y-1.5 ${
                       payload.mode === 'listening' &&
                       isPlayingAudio &&
                       activeTranscriptIdx === sIdx
-                        ? 'border-[#C81E1E] bg-[#FFF8F8]'
-                        : 'border-slate-200/75 bg-[#FAFBFC]'
+                        ? 'border-[#C81E1E] border-l-[#C81E1E] bg-[#FFF8F8]'
+                        : 'border-slate-200/80 border-l-[#25509A] bg-white'
                     }`}
                   >
                     {section.heading && (
@@ -497,29 +560,38 @@ export function SplitScreenPracticeView({
                       </h3>
                     )}
                     <p className="text-sm sm:text-[15px] leading-relaxed text-[#162647]">
-                      {section.sentences.map((sentence, idx) => {
-                        const key = `${section.id}-${idx}`;
-                        const isMarked = highlightedIds.includes(key);
-                        return (
-                          <span
-                            key={key}
-                            data-testid={
-                              sIdx === 0 && idx === 0 ? 'split-first-sentence' : undefined
-                            }
-                            data-highlighted={isMarked ? 'true' : 'false'}
-                            onClick={() => toggleSentenceHighlight(key)}
-                            className={`transition-colors ${
-                              highlightMode ? 'cursor-pointer hover:bg-amber-100/80 rounded' : ''
-                            } ${
-                              isMarked
-                                ? 'bg-amber-200/90 text-[#162647] rounded px-0.5 font-medium'
-                                : ''
-                            }`}
-                          >
-                            {sentence}{' '}
-                          </span>
-                        );
-                      })}
+                      {submitted && evidenceAnchors.length > 0 && !highlightMode ? (
+                        <EvidenceHighlightedText
+                          text={section.sentences.join(' ')}
+                          anchors={evidenceAnchors}
+                          activeAnchorId={activeAnchorId}
+                          keyPrefix={`split-${section.id}`}
+                        />
+                      ) : (
+                        section.sentences.map((sentence, idx) => {
+                          const key = `${section.id}-${idx}`;
+                          const isMarked = highlightedIds.includes(key);
+                          return (
+                            <span
+                              key={key}
+                              data-testid={
+                                sIdx === 0 && idx === 0 ? 'split-first-sentence' : undefined
+                              }
+                              data-highlighted={isMarked ? 'true' : 'false'}
+                              onClick={() => toggleSentenceHighlight(key)}
+                              className={`transition-colors ${
+                                highlightMode ? 'cursor-pointer hover:bg-amber-100/80 rounded' : ''
+                              } ${
+                                isMarked
+                                  ? 'bg-amber-200/90 text-[#162647] rounded px-0.5 font-medium'
+                                  : ''
+                              }`}
+                            >
+                              {sentence}{' '}
+                            </span>
+                          );
+                        })
+                      )}
                     </p>
                   </article>
                 ))}
@@ -573,7 +645,13 @@ export function SplitScreenPracticeView({
                   return (
                     <div
                       key={q.id}
-                      className="rounded-2xl border border-slate-200/80 bg-[#F8FAFC] p-4 space-y-3"
+                      className={`rounded-2xl border border-slate-200/90 border-l-4 bg-white p-4 space-y-3 shadow-2xs transition-colors ${
+                        submitted
+                          ? isCorrect
+                            ? 'border-l-emerald-500'
+                            : 'border-l-rose-500'
+                          : 'border-l-[#25509A]'
+                      }`}
                     >
                       <p className="text-sm font-extrabold text-[#162647] leading-snug">
                         <span className="inline-flex h-6 w-6 mr-2 items-center justify-center rounded-lg bg-[#162647] text-xs font-extrabold text-white tabular-nums">
@@ -647,62 +725,43 @@ export function SplitScreenPracticeView({
                         })}
                       </div>
 
-                      {submitted && (
-                        <div
-                          className={`rounded-xl border px-3.5 py-2.5 text-xs leading-relaxed space-y-1 ${
-                            isCorrect
-                              ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
-                              : 'border-rose-200 bg-rose-50 text-rose-950'
-                          }`}
-                        >
-                          <strong className="block">
-                            {isCorrect ? 'Richtig gelöst!' : 'Erklärung zur Lösung:'}
-                          </strong>
-                          <span className="block">{q.explanationDe}</span>
-                          {q.explanationAr && (
-                            <span dir="rtl" className="block font-semibold opacity-90 pt-0.5">
-                              {q.explanationAr}
-                            </span>
-                          )}
-                        </div>
+                      {submitted && feedbackByQuestionId[q.id] && (
+                        <EvidenceExplanationBox
+                          feedback={feedbackByQuestionId[q.id]}
+                          isCorrect={isCorrect}
+                          onShowInText={(anchorId) =>
+                            jumpToEvidence(anchorId, () => {
+                              if (payload.mode === 'listening') {
+                                setTranscriptOpen(true);
+                              }
+                            })
+                          }
+                          showInTextLabel={
+                            payload.mode === 'listening'
+                              ? 'Stelle im Hörtext zeigen'
+                              : 'Stelle im Text zeigen'
+                          }
+                        />
                       )}
                     </div>
                   );
                 })}
               </div>
 
-              {/* BOTTOM CTA */}
-              <div className="pt-2 flex flex-wrap items-center gap-3">
-                {!submitted ? (
-                  <button
-                    type="button"
-                    data-testid="split-submit-btn"
-                    disabled={answeredCount === 0}
-                    onClick={handleCheckAnswers}
-                    className="w-full min-h-[50px] inline-flex items-center justify-center gap-2 rounded-xl bg-[#C81E1E] hover:bg-[#AE1919] disabled:opacity-45 px-5 py-3 text-sm font-extrabold text-white shadow-sm transition-colors cursor-pointer disabled:cursor-not-allowed"
-                  >
-                    <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                    <span>Antworten prüfen &amp; speichern</span>
-                  </button>
-                ) : (
-                  <>
-                    <button
-                      type="button"
-                      onClick={handleResetQuiz}
-                      className="flex-1 min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-[#F8FAFC] hover:bg-slate-100 px-4 py-2.5 text-sm font-extrabold text-[#162647] cursor-pointer"
-                    >
-                      <RotateCcw className="h-4 w-4" aria-hidden="true" />
-                      <span>Noch einmal üben</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={onBack}
-                      className="flex-1 min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl bg-[#162647] hover:bg-[#1E335C] px-4 py-2.5 text-sm font-extrabold text-white cursor-pointer"
-                    >
-                      <span>Zur Übersicht ({payload.level})</span>
-                    </button>
-                  </>
-                )}
+              {/* THREE CENTERED BOTTOM ACTION BUTTONS */}
+              <div className="pt-2">
+                <ExerciseBottomActions
+                  isEvaluated={submitted}
+                  answeredCount={answeredCount}
+                  totalCount={totalQuestions}
+                  submitTestId="split-submit-btn"
+                  onSubmit={handleCheckAnswers}
+                  onReset={handleResetQuiz}
+                  onBackToHome={() => {
+                    stopAudio();
+                    onBack();
+                  }}
+                />
               </div>
             </>
           )}

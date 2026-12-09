@@ -5,7 +5,6 @@ import {
   Lock,
   RefreshCw,
   RotateCcw,
-  Sparkles,
   Volume2,
   XCircle,
 } from 'lucide-react';
@@ -21,6 +20,10 @@ import {
   ALL_LIVE_CEFR_LEVELS,
   getGrammarTopicsForLevel,
 } from '../../utils/liveAiPromptLogic';
+import {
+  ExerciseBottomActions,
+  ExerciseHeaderBanner,
+} from '../shared/UnifiedExerciseFrame';
 
 interface LiveAiGrammarTrainerProps {
   level: LiveCefrLevel;
@@ -129,22 +132,17 @@ export function LiveAiGrammarTrainer({
       data-testid="live-ai-grammar-trainer"
       className="space-y-5"
     >
-      {/* CONTROL BAR: TOPIC + LEVEL + REGENERATE */}
-      <div className="rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-5 shadow-[0_2px_12px_rgba(15,27,51,0.04)] space-y-4">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="space-y-1">
-            <div className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#C81E1E]">
-              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Live KI-Grammatik-Trainer · Niveau {level}</span>
-            </div>
-            <h2 className="font-display text-lg sm:text-xl font-extrabold text-[#162647]">
-              Jede Sitzung generiert 13 brandneue Sätze mit Erklärung (DE + AR)
-            </h2>
-            <p dir="rtl" className="text-xs font-semibold text-slate-500 text-left">
-              تمارين قواعد حية متجددة باستمرار مع التصحيح الفوري والشرح بالعربية والألمانية
-            </p>
-          </div>
-
+      {/* FULL-WIDTH ROUNDED COLORED HEADER BANNER */}
+      <ExerciseHeaderBanner
+        eyebrow={`Live KI-Grammatik-Trainer · Niveau ${level}`}
+        title={payload?.title ?? `Grammatik-Trainer – Niveau ${level}`}
+        subtitleDe={
+          payload?.introDe ??
+          'Jede Sitzung generiert 13 brandneue Sätze mit Erklärung (DE + AR)'
+        }
+        subtitleAr="تمارين قواعد حية متجددة باستمرار مع التصحيح الفوري والشرح بالعربية والألمانية"
+        tone="navy"
+        rightSlot={
           <button
             type="button"
             data-testid="live-grammar-regenerate-btn"
@@ -156,7 +154,7 @@ export function LiveAiGrammarTrainer({
               }
               void generateSession(level, effectiveTopicId);
             }}
-            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#C81E1E] hover:bg-[#AE1919] disabled:opacity-60 disabled:cursor-not-allowed px-4 py-2.5 text-xs sm:text-sm font-extrabold text-white shadow-xs transition-colors cursor-pointer"
+            className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-xl bg-[#C81E1E] hover:bg-[#AE1919] disabled:opacity-60 disabled:cursor-not-allowed px-4 py-2 text-xs sm:text-sm font-extrabold text-white shadow-xs transition-colors cursor-pointer"
           >
             {isLoading ? (
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -167,14 +165,16 @@ export function LiveAiGrammarTrainer({
             )}
             <span>
               {hasFullAccess
-                ? 'Neue Übung / Neuen Test generieren'
+                ? 'Neue Übung generieren'
                 : 'Weitere Übungen freischalten'}
             </span>
           </button>
-        </div>
+        }
+      />
 
-        {/* LEVEL + TOPIC CONTROLS */}
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-3 pt-2 border-t border-slate-100">
+      {/* LEVEL + TOPIC CONTROLS */}
+      <div className="rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-5 shadow-[0_2px_12px_rgba(15,27,51,0.04)]">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
           {onChangeLevel && (
             <div className="md:col-span-5 space-y-1.5">
               <span className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
@@ -300,28 +300,20 @@ export function LiveAiGrammarTrainer({
       {/* GENERATED LIVE EXERCISES */}
       {!isLoading && !errorState && payload && (
         <div className="space-y-4">
-          {/* SESSION HEADER + PROGRESS */}
-          <div className="rounded-2xl border border-slate-200/90 bg-white px-5 py-4 flex flex-wrap items-center justify-between gap-3">
-            <div className="space-y-0.5">
-              <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-slate-500">
-                <span>Thema: {payload.meta.theme}</span>
-                <span aria-hidden="true">·</span>
-                <span className="tabular-nums">{totalItems} Aufgaben</span>
-              </div>
-              <h3 className="font-display text-base sm:text-lg font-extrabold text-[#162647]">
-                {payload.title}
-              </h3>
-              <p className="text-xs text-slate-600">{payload.introDe}</p>
+          {/* COMPACT SESSION META + PROGRESS */}
+          <div className="rounded-2xl border border-slate-200/90 bg-white px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm font-bold text-[#162647]">
+              <span>Thema: {payload.meta.theme}</span>
+              <span aria-hidden="true" className="text-slate-300">·</span>
+              <span className="tabular-nums text-slate-600">{totalItems} Aufgaben</span>
             </div>
 
-            <div className="flex items-center gap-3">
-              <div className="text-right tabular-nums">
-                <p className="text-xs font-bold text-slate-500">Fortschritt</p>
-                <p className="text-sm font-extrabold text-[#162647]">
-                  {answeredCount} / {totalItems} beantwortet
-                  {answeredCount > 0 ? ` · ${correctCount} richtig` : ''}
-                </p>
-              </div>
+            <div className="flex items-center gap-2 text-xs sm:text-sm font-extrabold text-[#162647] tabular-nums">
+              <span className="text-slate-500 font-bold">Fortschritt:</span>
+              <span>
+                {answeredCount} / {totalItems} beantwortet
+                {answeredCount > 0 ? ` · ${correctCount} richtig` : ''}
+              </span>
             </div>
           </div>
 
@@ -336,7 +328,13 @@ export function LiveAiGrammarTrainer({
                 <article
                   key={item.id}
                   data-testid={`live-grammar-item-${item.number}`}
-                  className="rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-5 shadow-[0_2px_10px_rgba(15,27,51,0.03)] space-y-3.5"
+                  className={`rounded-2xl border border-slate-200/90 border-l-4 bg-white p-4 sm:p-5 shadow-[0_2px_10px_rgba(15,27,51,0.03)] space-y-3.5 transition-colors ${
+                    isAnswered
+                      ? isCorrect
+                        ? 'border-l-emerald-500'
+                        : 'border-l-rose-500'
+                      : 'border-l-[#25509A]'
+                  }`}
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="space-y-1">
@@ -445,39 +443,47 @@ export function LiveAiGrammarTrainer({
             })}
           </div>
 
-          {/* BOTTOM SUMMARY & REGENERATE BAR */}
-          <div className="rounded-2xl border border-slate-200/90 bg-white p-5 flex flex-wrap items-center justify-between gap-4">
-            <div className="space-y-1">
-              <p className="text-sm font-extrabold text-[#162647] tabular-nums">
+          {/* RESULT SUMMARY + THREE CENTERED BOTTOM ACTION BUTTONS */}
+          {checkedAll && (
+            <div className="rounded-2xl border border-emerald-200 bg-emerald-50/80 px-5 py-4 flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm font-extrabold text-emerald-950 tabular-nums">
                 Ergebnis: {correctCount} von {totalItems} richtig (
                 {totalItems > 0 ? Math.round((correctCount / totalItems) * 100) : 0} %)
               </p>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs font-semibold text-emerald-900">
                 Bereit für die nächste Runde? Generiere sofort 13 völlig neue Sätze.
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-2.5">
-              {!checkedAll && (
-                <button
-                  type="button"
-                  onClick={() => setCheckedAll(true)}
-                  className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-xl border border-slate-200 bg-[#F8FAFC] hover:bg-slate-100 px-4 py-2 text-xs font-extrabold text-[#162647] cursor-pointer"
-                >
-                  <CheckCircle2 className="h-4 w-4 text-emerald-600" aria-hidden="true" />
-                  <span>Alle Lösungen anzeigen</span>
-                </button>
-              )}
+          )}
+
+          <ExerciseBottomActions
+            isEvaluated={checkedAll}
+            answeredCount={answeredCount}
+            totalCount={totalItems}
+            onSubmit={() => setCheckedAll(true)}
+            onReset={() => {
+              setSelectedAnswers({});
+              setCheckedAll(false);
+            }}
+            onBackToHome={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+            extraAction={
               <button
                 type="button"
                 disabled={isLoading}
-                onClick={() => void generateSession(level, effectiveTopicId)}
-                className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-xl bg-[#C81E1E] hover:bg-[#AE1919] px-4 py-2 text-xs sm:text-sm font-extrabold text-white shadow-xs cursor-pointer"
+                onClick={() => {
+                  if (!hasFullAccess) {
+                    onRequestUnlock?.(`Grammatik-Trainer ${level} (weitere Übungen)`);
+                    return;
+                  }
+                  void generateSession(level, effectiveTopicId);
+                }}
+                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#C81E1E] hover:bg-[#AE1919] px-5 py-2.5 text-sm font-extrabold text-white shadow-xs transition-colors cursor-pointer disabled:opacity-60"
               >
                 <RefreshCw className="h-4 w-4" aria-hidden="true" />
-                <span>Neue Übung / Neuen Test generieren</span>
+                <span>Neue Übung generieren</span>
               </button>
-            </div>
-          </div>
+            }
+          />
         </div>
       )}
     </div>

@@ -76,7 +76,7 @@ export function ExerciseHeaderBanner({
             <p
               dir="rtl"
               lang="ar"
-              className={`text-xs sm:text-sm font-semibold leading-relaxed ${
+              className={`text-left text-xs sm:text-sm font-semibold leading-relaxed ${
                 tone === 'spezial' ? 'text-[#FDE68A]' : 'text-sky-100/90'
               }`}
             >

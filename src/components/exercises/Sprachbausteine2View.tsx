@@ -1,8 +1,20 @@
-import { Check, Eraser, X } from 'lucide-react';
+import { Eraser } from 'lucide-react';
 import { Fragment, useMemo, useState } from 'react';
 import type { Sprachbausteine2Exercise } from '../../types/exam';
+import { resolveExamTaskFeedback } from '../../utils/examEvidenceEngine';
 import { gradeAnswerMap, type GradingResult } from '../../utils/examLogic';
 import { randomizeSprachbausteine2 } from '../../utils/exerciseVariants';
+import {
+  applyBankOptionClick,
+  applyOptionDrop,
+  applySlotClick,
+  clearSlotSelection,
+  createDropSelectionState,
+  getOptionUsageSlots,
+  type DropSelectionState,
+} from '../../utils/interactiveDropLogic';
+import { EvidenceExplanationBox } from '../examEvidence/EvidenceExplanationBox';
+import { DraggableBankOption } from '../shared/UnifiedExerciseFrame';
 import { ExerciseShell, GradingActions } from './ExerciseShell';
 
 interface Sprachbausteine2ViewProps {
@@ -28,56 +40,95 @@ export function Sprachbausteine2View({
     [rawExercise, shuffleVersion]
   );
 
-  const gapNumbers = Object.keys(exercise.solutions)
-    .map(Number)
-    .sort((a, b) => a - b);
+  const gapNumbers = useMemo(
+    () =>
+      Object.keys(exercise.solutions)
+        .map(Number)
+        .sort((a, b) => a - b),
+    [exercise.solutions]
+  );
 
-  const [answers, setAnswers] = useState<Record<number, string>>({});
-  const [activeGap, setActiveGap] = useState<number>(gapNumbers[0] ?? 1);
+  const [dropState, setDropState] = useState<DropSelectionState>(() => ({
+    ...createDropSelectionState(),
+    activeSlotKey: gapNumbers[0] !== undefined ? String(gapNumbers[0]) : null,
+  }));
   const [result, setResult] = useState<GradingResult | null>(null);
 
-  const usedWords = new Set(Object.values(answers).map((w) => w.toLowerCase()));
+  const isGraded = result !== null;
 
-  const assignWordToGap = (gapNum: number, word: string) => {
-    const nextAnswers = { ...answers };
-    // Remove word from another gap if already assigned so each word is used once cleanly
-    for (const key of Object.keys(nextAnswers).map(Number)) {
-      if (nextAnswers[key].toLowerCase() === word.toLowerCase()) {
-        delete nextAnswers[key];
-      }
+  const advanceToNextEmpty = (
+    nextState: DropSelectionState,
+    currentGapNum?: number
+  ): DropSelectionState => {
+    if (nextState.activeSlotKey !== null || nextState.pendingOptionKey !== null) {
+      return nextState;
     }
-    nextAnswers[gapNum] = word;
-    setAnswers(nextAnswers);
-    if (result) setResult(null);
-
-    // Advance activeGap to next empty gap
-    const nextEmpty = gapNumbers.find((n) => n > gapNum && !nextAnswers[n]) ??
-      gapNumbers.find((n) => !nextAnswers[n]);
-    if (nextEmpty !== undefined) {
-      setActiveGap(nextEmpty);
-    }
+    const nextEmpty =
+      (currentGapNum !== undefined
+        ? gapNumbers.find((n) => n > currentGapNum && !nextState.assignments[String(n)])
+        : undefined) ?? gapNumbers.find((n) => !nextState.assignments[String(n)]);
+    return {
+      ...nextState,
+      activeSlotKey: nextEmpty !== undefined ? String(nextEmpty) : null,
+    };
   };
 
-  const clearGap = (gapNum: number) => {
-    const nextAnswers = { ...answers };
-    delete nextAnswers[gapNum];
-    setAnswers(nextAnswers);
-    setActiveGap(gapNum);
+  const handleDropWord = (gapNum: number, word: string) => {
+    setDropState((prev) =>
+      advanceToNextEmpty(applyOptionDrop(prev, String(gapNum), word), gapNum)
+    );
+    if (result) setResult(null);
+  };
+
+  const handleGapClick = (gapNum: number) => {
+    if (isGraded) return;
+    setDropState((prev) =>
+      advanceToNextEmpty(applySlotClick(prev, String(gapNum)), gapNum)
+    );
+    if (result) setResult(null);
+  };
+
+  const handleClearGap = (gapNum: number) => {
+    if (isGraded) return;
+    setDropState((prev) => clearSlotSelection(prev, String(gapNum)));
+    if (result) setResult(null);
+  };
+
+  const handleWordBankClick = (word: string) => {
+    if (isGraded) return;
+    setDropState((prev) => {
+      const targetNum = prev.activeSlotKey ? Number(prev.activeSlotKey) : undefined;
+      const next = applyBankOptionClick(prev, word);
+      if (targetNum !== undefined && next.assignments[String(targetNum)] === word) {
+        return advanceToNextEmpty(next, targetNum);
+      }
+      return next;
+    });
     if (result) setResult(null);
   };
 
   const handleCheck = () => {
-    const graded = gradeAnswerMap(answers, exercise.solutions);
+    const numericAnswers: Record<number, string> = {};
+    for (const num of gapNumbers) {
+      const val = dropState.assignments[String(num)];
+      if (val) numericAnswers[num] = val;
+    }
+    const graded = gradeAnswerMap(numericAnswers, exercise.solutions);
     setResult(graded);
     onComplete(graded.score, graded.maxScore);
   };
 
   const handleReset = () => {
-    setAnswers({});
-    setActiveGap(gapNumbers[0] ?? 1);
+    setDropState({
+      ...createDropSelectionState(),
+      activeSlotKey: gapNumbers[0] !== undefined ? String(gapNumbers[0]) : null,
+    });
     setResult(null);
     setShuffleVersion((v) => v + 1);
   };
+
+  const activeGapNum = dropState.activeSlotKey ? Number(dropState.activeSlotKey) : null;
+  const fullClozeText = useMemo(() => exercise.paragraphs.join('\n'), [exercise.paragraphs]);
 
   const renderParagraph = (text: string) => {
     const parts = text.split(/(\{\{\d+\}\})/g);
@@ -86,49 +137,51 @@ export function Sprachbausteine2View({
       if (!match) return <Fragment key={idx}>{part}</Fragment>;
 
       const gapNum = Number(match[1]);
-      const assignedWord = answers[gapNum];
-      const isSelected = activeGap === gapNum;
-      const isGraded = result !== null;
+      const slotKey = String(gapNum);
+      const assignedWord = dropState.assignments[slotKey];
+      const isSelected = dropState.activeSlotKey === slotKey;
+      const hasPending = dropState.pendingOptionKey !== null;
       const isCorrect = result?.details[gapNum] === true;
 
       return (
         <button
           key={idx}
           type="button"
-          onClick={() => {
-            if (assignedWord && isSelected) {
-              clearGap(gapNum);
-            } else {
-              setActiveGap(gapNum);
-            }
+          disabled={isGraded}
+          data-testid={`sb2-gap-${gapNum}`}
+          onClick={() => handleGapClick(gapNum)}
+          onDragOver={(e) => {
+            if (!isGraded) e.preventDefault();
           }}
-          onDragOver={(e) => e.preventDefault()}
           onDrop={(e) => {
+            if (isGraded) return;
             e.preventDefault();
             const droppedWord = e.dataTransfer.getData('text/plain');
             if (droppedWord) {
-              assignWordToGap(gapNum, droppedWord);
+              handleDropWord(gapNum, droppedWord);
             }
           }}
           aria-label={
             assignedWord
               ? `Lücke ${gapNum}: ${assignedWord}`
-              : `Lücke ${gapNum}: leer`
+              : `Lücke ${gapNum}: Antwort hier ablegen`
           }
-          className={`mx-1 inline-flex min-w-[5.5rem] items-center justify-center gap-1.5 rounded-lg border px-2.5 py-0.5 align-baseline text-sm font-semibold transition-all ${
+          className={`mx-1 inline-flex min-w-[6rem] items-center justify-center gap-1.5 rounded-lg border-2 px-2.5 py-0.5 align-baseline text-sm font-bold transition-all cursor-pointer disabled:cursor-default ${
             isGraded
               ? isCorrect
-                ? 'border-emerald-400 bg-emerald-50 text-emerald-900'
-                : 'border-rose-400 bg-rose-50 text-rose-900'
+                ? 'border-emerald-500 bg-emerald-50 text-emerald-900'
+                : 'border-rose-500 bg-rose-50 text-rose-900'
               : isSelected
-              ? 'border-[#162647] bg-amber-50 text-[#162647] ring-2 ring-[#EAB308]/50'
-              : assignedWord
-              ? 'border-slate-300 bg-[#162647]/10 text-[#162647] hover:border-[#162647]'
-              : 'border-dashed border-slate-400 bg-slate-50 text-[#162647] hover:border-[#162647]'
+                ? 'border-dashed border-[#1E3A6D] bg-blue-50 text-[#162647] ring-2 ring-[#1E3A6D]/25'
+                : hasPending && !assignedWord
+                  ? 'border-dashed border-amber-500 bg-amber-50/70 text-amber-950'
+                  : assignedWord
+                    ? 'border-[#1E3A6D] bg-[#EFF6FF] text-[#162647] hover:bg-blue-100/70'
+                    : 'border-dashed border-slate-300 bg-[#F8FAFC] text-slate-500 hover:border-[#25509A]'
           }`}
         >
           <span className="font-mono text-xs opacity-70">{gapNum}</span>
-          {assignedWord && <span>{assignedWord}</span>}
+          <span>{assignedWord ?? 'ablegen'}</span>
         </button>
       );
     });
@@ -139,29 +192,40 @@ export function Sprachbausteine2View({
       level={exercise.level}
       categoryTitle="Sprachbausteine Teil 2"
       title={exercise.title}
-      subtitle="Klicken Sie auf eine Lücke im Text (oder ziehen Sie ein Wort) und wählen Sie den passenden Ausdruck aus der Wortliste."
+      subtitle="Ziehen Sie einen Baustein rechts in eine Lücke oder tippen Sie erst den Baustein (bzw. die Lücke) an."
       variantNotice={variantNotice}
       onNextVariant={onNextVariant}
       nextVariantLabel="Neue Sprachbausteine"
       onBackToCatalog={onBackToCatalog}
       onBackToHome={onBackToHome}
     >
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Left: Text with interactive gaps */}
-        <article className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 lg:col-span-8">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start">
+        {/* Left: Text with interactive gaps + left accent stripe */}
+        <article className="rounded-2xl border border-slate-200/90 border-l-4 border-l-[#25509A] bg-white p-6 sm:p-8 shadow-xs lg:col-span-8">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 text-xs text-slate-500">
             <span>
-              Aktive Lücke:{' '}
-              <strong className="font-mono text-[#C81E1E]">Nr. {activeGap}</strong>
+              {dropState.pendingOptionKey ? (
+                <>
+                  Ausgewähltes Wort:{' '}
+                  <strong className="text-[#1E3A6D]">„{dropState.pendingOptionKey}“</strong> — jetzt Lücke anklicken
+                </>
+              ) : activeGapNum !== null ? (
+                <>
+                  Aktive Lücke:{' '}
+                  <strong className="font-mono text-[#1E3A6D]">Nr. {activeGapNum}</strong>
+                </>
+              ) : (
+                'Wort rechts ziehen oder eine Lücke anklicken'
+              )}
             </span>
-            {answers[activeGap] && (
+            {activeGapNum !== null && dropState.assignments[String(activeGapNum)] && !isGraded && (
               <button
                 type="button"
-                onClick={() => clearGap(activeGap)}
-                className="inline-flex items-center gap-1 font-medium text-slate-600 hover:text-rose-700"
+                onClick={() => handleClearGap(activeGapNum)}
+                className="inline-flex items-center gap-1 font-bold text-slate-600 hover:text-rose-700 cursor-pointer"
               >
                 <Eraser className="h-3.5 w-3.5" aria-hidden="true" />
-                Lücke {activeGap} leeren
+                Lücke {activeGapNum} leeren
               </button>
             )}
           </div>
@@ -173,40 +237,38 @@ export function Sprachbausteine2View({
           </div>
 
           {result && (
-            <div className="mt-8 border-t border-slate-200 pt-6">
-              <h2 className="font-display text-base font-bold text-slate-900">
-                Auswertung &amp; Erklärungen
+            <div className="mt-8 border-t border-slate-200 pt-6 space-y-3">
+              <h2 className="font-display text-base font-extrabold text-[#162647]">
+                Auswertung &amp; zweisprachige Erklärungen (DE + AR)
               </h2>
-              <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3">
                 {gapNumbers.map((num) => {
                   const isCorrect = result.details[num] === true;
+                  const chosen = dropState.assignments[String(num)];
+                  const feedback = resolveExamTaskFeedback({
+                    kind: 'sprachbausteine-2',
+                    taskNumber: num,
+                    gapNumber: num,
+                    correctAnswerLabel: `Lücke ${num}: ${exercise.solutions[num]}${
+                      !isCorrect && chosen ? ` (Ihre Wahl: ${chosen})` : ''
+                    }`,
+                    correctAnswerText: exercise.solutions[num],
+                    sourceText: fullClozeText,
+                    authoredExplanationDe: exercise.explanations[num],
+                    otherOptions: exercise.wordBank,
+                  });
+
                   return (
                     <div
                       key={num}
-                      className={`flex items-start gap-2 rounded-xl border p-3 text-xs ${
-                        isCorrect
-                          ? 'border-emerald-200 bg-emerald-50 text-emerald-950'
-                          : 'border-rose-200 bg-rose-50 text-rose-950'
+                      className={`rounded-2xl border border-slate-200/90 border-l-4 bg-white p-3.5 ${
+                        isCorrect ? 'border-l-emerald-500' : 'border-l-rose-500'
                       }`}
                     >
-                      {isCorrect ? (
-                        <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
-                      ) : (
-                        <X className="mt-0.5 h-4 w-4 shrink-0 text-rose-700" aria-hidden="true" />
-                      )}
-                      <div>
-                        <p className="font-semibold">
-                          Lücke {num}: {exercise.solutions[num]}
-                          {!isCorrect && answers[num] && (
-                            <span className="ml-1.5 font-normal opacity-80">
-                              (Ihre Wahl: {answers[num]})
-                            </span>
-                          )}
-                        </p>
-                        <p className="mt-0.5 opacity-90">
-                          {exercise.explanations[num]}
-                        </p>
-                      </div>
+                      <EvidenceExplanationBox
+                        feedback={feedback}
+                        isCorrect={isCorrect}
+                      />
                     </div>
                   );
                 })}
@@ -215,43 +277,38 @@ export function Sprachbausteine2View({
           )}
         </article>
 
-        {/* Right: Word Bank matching deuropa.app */}
+        {/* Right sticky column: Unified DraggableBankOption Word Bank */}
         <aside
           aria-label="Wortliste"
-          className="rounded-2xl border border-slate-200 bg-white p-5 lg:col-span-4 lg:sticky lg:top-20 lg:self-start"
+          className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs lg:col-span-4 lg:sticky lg:top-20 lg:max-h-[calc(100vh-110px)] lg:overflow-y-auto"
         >
           <div className="flex items-baseline justify-between border-b border-slate-100 pb-3">
-            <h2 className="font-display text-base font-bold text-slate-900">
+            <h2 className="font-display text-base font-extrabold text-[#162647]">
               Wortliste
             </h2>
-            <span className="font-mono text-xs text-slate-500 tabular-nums">
-              {Object.keys(answers).length} / {gapNumbers.length} belegt
+            <span className="font-mono text-xs font-bold text-slate-500 tabular-nums">
+              {Object.keys(dropState.assignments).length} / {gapNumbers.length} belegt
             </span>
           </div>
 
-          <div className="mt-4 grid grid-cols-2 gap-2 lg:grid-cols-1">
-            {exercise.wordBank.map((word) => {
-              const isUsed = usedWords.has(word.toLowerCase());
+          <div className="mt-4 space-y-2">
+            {exercise.wordBank.map((word, idx) => {
+              const usedSlots = getOptionUsageSlots(dropState.assignments, word);
+              const usedLabel =
+                usedSlots.length > 0 ? `Lücke ${usedSlots.join(', ')}` : null;
+              const letter = String.fromCharCode(97 + idx);
+
               return (
-                <button
+                <DraggableBankOption
                   key={word}
-                  type="button"
-                  draggable
-                  onDragStart={(e) => e.dataTransfer.setData('text/plain', word)}
-                  onClick={() => assignWordToGap(activeGap, word)}
-                  className={`flex items-center justify-between rounded-xl border px-4 py-2.5 text-sm font-medium transition-colors ${
-                    isUsed
-                      ? 'border-amber-300 bg-amber-50/70 text-[#162647]'
-                      : 'border-slate-200 bg-slate-100/80 text-slate-800 hover:border-[#162647]/60 hover:bg-slate-100'
-                  }`}
-                >
-                  <span>{word}</span>
-                  {isUsed && (
-                    <span className="text-[11px] font-semibold text-[#C81E1E]">
-                      verwendet
-                    </span>
-                  )}
-                </button>
+                  optionKey={word}
+                  label={`${letter}) ${word}`}
+                  usedInLabel={usedLabel}
+                  isPending={dropState.pendingOptionKey === word}
+                  isEvaluated={isGraded}
+                  compact
+                  onClick={() => handleWordBankClick(word)}
+                />
               );
             })}
           </div>
