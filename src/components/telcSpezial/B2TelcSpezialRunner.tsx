@@ -205,10 +205,23 @@ export function B2TelcSpezialRunner({
 
   const renderGapParagraph = (paragraph: string, paraIdx: number) => {
     const segments = paragraph.split(/(\[\d+\])/g);
+    const seenGapOccurrences = new Map<number, number>();
+    const pickPairedPart = (raw: string, occurrenceIdx: number) => {
+      if (!raw.includes('...')) return raw;
+      const parts = raw
+        .split(/\s*\.\.\.\s*/)
+        .map((p) => p.trim())
+        .filter(Boolean);
+      return parts[occurrenceIdx] ?? raw;
+    };
+
     return segments.map((segment, segIdx) => {
       const gapMatch = segment.match(/^\[(\d+)\]$/);
       if (gapMatch) {
         const gapNum = Number(gapMatch[1]);
+        const occurrenceIdx = seenGapOccurrences.get(gapNum) ?? 0;
+        seenGapOccurrences.set(gapNum, occurrenceIdx + 1);
+        const isFirstOccurrence = occurrenceIdx === 0;
         const chosen = answers[gapNum] as string | undefined;
         let displayWord = `[${gapNum}]`;
         let stateClass =
@@ -220,7 +233,13 @@ export function B2TelcSpezialRunner({
 
         if (examSet.part === 'sprachbausteine-1' && chosen) {
           const gapObj = examSet.gaps.find((g) => g.gapNumber === gapNum);
-          if (gapObj) displayWord = `${gapNum}: ${gapObj.options[chosen as B2TelcSpezialMcKey]}`;
+          if (gapObj) {
+            const word = pickPairedPart(
+              gapObj.options[chosen as B2TelcSpezialMcKey],
+              occurrenceIdx
+            );
+            displayWord = `${gapNum}: ${word}`;
+          }
         } else if (examSet.part === 'sprachbausteine-2' && chosen) {
           displayWord = `${gapNum}: ${examSet.wordBank[chosen as B2TelcSpezialSb2WordKey]}`;
         }
@@ -231,7 +250,7 @@ export function B2TelcSpezialRunner({
             examSet.part === 'sprachbausteine-1'
               ? (() => {
                   const g = examSet.gaps.find((x) => x.gapNumber === gapNum);
-                  return g ? g.options[g.solution] : '';
+                  return g ? pickPairedPart(g.options[g.solution], occurrenceIdx) : '';
                 })()
               : examSet.part === 'sprachbausteine-2'
                 ? (() => {
@@ -259,8 +278,12 @@ export function B2TelcSpezialRunner({
           return (
             <button
               key={segIdx}
-              id={gapAnchorId}
-              data-testid={`evidence-mark-${gapNum}`}
+              id={isFirstOccurrence ? gapAnchorId : undefined}
+              data-testid={
+                isFirstOccurrence
+                  ? `evidence-mark-${gapNum}`
+                  : `evidence-mark-${gapNum}-part-${occurrenceIdx + 1}`
+              }
               data-evidence-active={isFlashing ? 'true' : 'false'}
               type="button"
               onClick={() => setActiveGapNumber(gapNum)}
@@ -1092,63 +1115,70 @@ export function B2TelcSpezialRunner({
           )}
 
           {/* TASK PANEL: LESEN TEIL 1 */}
-          {examSet.part === 'lesen-1' && (
-            <div className="space-y-4">
-              {/* Headings Reference Card */}
-              <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs space-y-2">
-                <h2 className="text-xs font-black uppercase tracking-wider text-slate-500">
-                  Überschriften (a–j)
-                </h2>
-                <ul className="space-y-1.5 text-xs sm:text-sm">
-                  {B2_TELC_SPEZIAL_HEADING_KEYS.map((key) => (
-                    <li key={key} className="flex items-start gap-2 text-slate-800">
-                      <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded bg-slate-100 text-[11px] font-black uppercase text-[#0B1426] mt-0.5">
-                        {key}
-                      </span>
-                      <span className="leading-snug">{examSet.headings[key]}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+          {examSet.part === 'lesen-1' && (() => {
+            const activeHeadingKeys = B2_TELC_SPEZIAL_HEADING_KEYS.filter(
+              (key) => Boolean(examSet.headings[key]?.trim())
+            );
+            const lastHeadingKey =
+              activeHeadingKeys[activeHeadingKeys.length - 1] ?? 'j';
 
-              {/* Text 1..5 Assignment Controls */}
-              <div className="space-y-3">
-                {examSet.texts.map((textItem) => {
-                  const chosen = answers[textItem.id] as B2TelcSpezialHeadingKey | undefined;
-                  const ev = evalByKey.get(String(textItem.id));
-                  return (
-                    <div
-                      key={textItem.id}
-                      className={`rounded-2xl border p-4 shadow-2xs space-y-2.5 ${
-                        ev
-                          ? ev.isCorrect
-                            ? 'border-emerald-400 bg-emerald-50/70'
-                            : 'border-rose-300 bg-rose-50/60'
-                          : 'border-slate-200 bg-white'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-sm font-extrabold text-[#0B1426]">
-                          Text {textItem.id} → Überschrift wählen
+            return (
+              <div className="space-y-4">
+                {/* Headings Reference Card */}
+                <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs space-y-2">
+                  <h2 className="text-xs font-black uppercase tracking-wider text-slate-500">
+                    Überschriften (a–{lastHeadingKey})
+                  </h2>
+                  <ul className="space-y-1.5 text-xs sm:text-sm">
+                    {activeHeadingKeys.map((key) => (
+                      <li key={key} className="flex items-start gap-2 text-slate-800">
+                        <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded bg-slate-100 text-[11px] font-black uppercase text-[#0B1426] mt-0.5">
+                          {key}
                         </span>
-                        {ev && (
-                          <span
-                            className={`inline-flex items-center gap-1 text-xs font-extrabold ${
-                              ev.isCorrect ? 'text-emerald-700' : 'text-rose-700'
-                            }`}
-                          >
-                            {ev.isCorrect ? (
-                              <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                            ) : (
-                              <XCircle className="h-4 w-4" aria-hidden="true" />
-                            )}
-                            Lösung: {ev.correctAnswer}
-                          </span>
-                        )}
-                      </div>
+                        <span className="leading-snug">{examSet.headings[key]}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
 
-                      <div className="grid grid-cols-5 gap-1.5">
-                        {B2_TELC_SPEZIAL_HEADING_KEYS.map((key) => {
+                {/* Text 1..5 Assignment Controls */}
+                <div className="space-y-3">
+                  {examSet.texts.map((textItem) => {
+                    const chosen = answers[textItem.id] as B2TelcSpezialHeadingKey | undefined;
+                    const ev = evalByKey.get(String(textItem.id));
+                    return (
+                      <div
+                        key={textItem.id}
+                        className={`rounded-2xl border p-4 shadow-2xs space-y-2.5 ${
+                          ev
+                            ? ev.isCorrect
+                              ? 'border-emerald-400 bg-emerald-50/70'
+                              : 'border-rose-300 bg-rose-50/60'
+                            : 'border-slate-200 bg-white'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-sm font-extrabold text-[#0B1426]">
+                            Text {textItem.id} → Überschrift wählen
+                          </span>
+                          {ev && (
+                            <span
+                              className={`inline-flex items-center gap-1 text-xs font-extrabold ${
+                                ev.isCorrect ? 'text-emerald-700' : 'text-rose-700'
+                              }`}
+                            >
+                              {ev.isCorrect ? (
+                                <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                              ) : (
+                                <XCircle className="h-4 w-4" aria-hidden="true" />
+                              )}
+                              Lösung: {ev.correctAnswer}
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="grid grid-cols-5 gap-1.5">
+                          {activeHeadingKeys.map((key) => {
                           const isSelected = chosen === key;
                           const isRight = evalResult && textItem.solution === key;
                           return (
@@ -1186,7 +1216,8 @@ export function B2TelcSpezialRunner({
                 })}
               </div>
             </div>
-          )}
+            );
+          })()}
 
           {/* TASK PANEL: LESEN TEIL 2 */}
           {examSet.part === 'lesen-2' && (

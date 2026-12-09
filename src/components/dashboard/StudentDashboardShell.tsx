@@ -384,7 +384,7 @@ export function StudentDashboardShell({
     if (activeB2TelcSpezial2) {
       emitLiveActivity({
         kind: 'activity',
-        page: 'B2 telc Spezial 2 · Teil 1–4 (01–33)',
+        page: 'B2 telc Spezial 2 · Teil 1–5 (01–70)',
         area: 'Prüfungszentrum',
         activity: 'Trainiert B2 telc Spezial 2',
         level: 'B2',

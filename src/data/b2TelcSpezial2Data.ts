@@ -13,11 +13,15 @@ import {
   B2_TELC_SPEZIAL2_PART4_TOPICS,
   B2_TELC_SPEZIAL2_TOPIC25_COMPLETION,
 } from './b2TelcSpezial2Part4';
+import {
+  B2_TELC_SPEZIAL2_PART5_TOPICS,
+  B2_TELC_SPEZIAL2_TOPIC33_COMPLETION,
+} from './b2TelcSpezial2Part5';
 
 /**
  * Aggregierte Themen-Sammlung für „B2 telc Spezial 2“ (6-teilige Sammlung).
- * Aktuell importiert: Teil 1–4 (Themen 01 Batata – 33 Bäder).
- * Weitere Teile (Teil 5–6) werden hier nahtlos fortlaufend angehängt.
+ * Aktuell importiert: Teil 1–5 (Themen 01 Batata – 70 Über den Zusammenhang zwischen Hobby und Charakter).
+ * Teil 6 (71 Sprachwandel & Lösungsschlüssel) wird hier nahtlos fortlaufend angehängt.
  */
 export const B2_TELC_SPEZIAL2_ALL_TOPICS: B2TelcSpezial2Topic[] = [
   ...B2_TELC_SPEZIAL2_PART1_TOPICS.map((topic) =>
@@ -43,7 +47,16 @@ export const B2_TELC_SPEZIAL2_ALL_TOPICS: B2TelcSpezial2Topic[] = [
         }
       : topic
   ),
-  ...B2_TELC_SPEZIAL2_PART4_TOPICS,
+  ...B2_TELC_SPEZIAL2_PART4_TOPICS.map((topic) =>
+    topic.code === '33'
+      ? {
+          ...topic,
+          ...B2_TELC_SPEZIAL2_TOPIC33_COMPLETION,
+          subtitleAr: 'الحمامات والسبا · السفر مع الأطفال · إعلانات العروض · دانييلا · التطوع في ألمانيا',
+        }
+      : topic
+  ),
+  ...B2_TELC_SPEZIAL2_PART5_TOPICS,
 ];
 
 export function findB2TelcSpezial2TopicById(
