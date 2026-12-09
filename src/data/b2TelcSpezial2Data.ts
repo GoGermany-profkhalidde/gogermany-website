@@ -9,11 +9,15 @@ import {
   B2_TELC_SPEZIAL2_PART3_TOPICS,
   B2_TELC_SPEZIAL2_TOPIC16_COMPLETION,
 } from './b2TelcSpezial2Part3';
+import {
+  B2_TELC_SPEZIAL2_PART4_TOPICS,
+  B2_TELC_SPEZIAL2_TOPIC25_COMPLETION,
+} from './b2TelcSpezial2Part4';
 
 /**
  * Aggregierte Themen-Sammlung für „B2 telc Spezial 2“ (6-teilige Sammlung).
- * Aktuell importiert: Teil 1–3 (Themen 01 Batata – 25 Trampolin).
- * Weitere Teile (Teil 4–6) werden hier nahtlos fortlaufend angehängt.
+ * Aktuell importiert: Teil 1–4 (Themen 01 Batata – 33 Bäder).
+ * Weitere Teile (Teil 5–6) werden hier nahtlos fortlaufend angehängt.
  */
 export const B2_TELC_SPEZIAL2_ALL_TOPICS: B2TelcSpezial2Topic[] = [
   ...B2_TELC_SPEZIAL2_PART1_TOPICS.map((topic) =>
@@ -30,7 +34,16 @@ export const B2_TELC_SPEZIAL2_ALL_TOPICS: B2TelcSpezial2Topic[] = [
         }
       : topic
   ),
-  ...B2_TELC_SPEZIAL2_PART3_TOPICS,
+  ...B2_TELC_SPEZIAL2_PART3_TOPICS.map((topic) =>
+    topic.code === '25'
+      ? {
+          ...topic,
+          ...B2_TELC_SPEZIAL2_TOPIC25_COMPLETION,
+          subtitleAr: 'الترامبولين والأمان · صانع الدمى · فعاليات الثقافة · دعوة شتاير · المنتجات العضوية',
+        }
+      : topic
+  ),
+  ...B2_TELC_SPEZIAL2_PART4_TOPICS,
 ];
 
 export function findB2TelcSpezial2TopicById(

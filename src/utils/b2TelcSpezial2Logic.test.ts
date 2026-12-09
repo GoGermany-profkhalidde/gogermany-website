@@ -12,7 +12,7 @@ import {
 import { evaluateB2TelcSpezialSet } from './b2TelcSpezialLogic';
 import { resolveExamTaskFeedback } from './examEvidenceEngine';
 
-test('Parts 1–3 preserve exact original TOC titles (01 Batata through 25 Trampolin)', () => {
+test('Parts 1–4 preserve exact original TOC titles (01 Batata through 33 Bäder)', () => {
   const expectedTitles = [
     '01 Batata',
     '02 Benzin',
@@ -39,15 +39,23 @@ test('Parts 1–3 preserve exact original TOC titles (01 Batata through 25 Tramp
     '23 Sport ist gesund',
     '24 Tanzkurs',
     '25 Trampolin',
+    '26 Umwelt',
+    '27 Wahlen',
+    '28 Auf dem Weg',
+    '29 AlAtfal wa AlMadaris',
+    '30 Farben',
+    '31 Margaret Rodi',
+    '32 Möbel (nur teil 3)',
+    '33 Bäder',
   ];
 
-  assert.equal(B2_TELC_SPEZIAL2_ALL_TOPICS.length, 25);
+  assert.equal(B2_TELC_SPEZIAL2_ALL_TOPICS.length, 33);
   assert.deepEqual(
     B2_TELC_SPEZIAL2_ALL_TOPICS.map((t) => t.title),
     expectedTitles
   );
 
-  // 08 Grundschule and 16 Kindertelefon are both complete with all 5 sub-parts
+  // 08 Grundschule, 16 Kindertelefon, and 25 Trampolin are all complete with 5 sub-parts
   const topic08 = B2_TELC_SPEZIAL2_ALL_TOPICS[7];
   assert.equal(getAvailableB2TelcSpezial2SubParts(topic08).length, 5);
   assert.equal(topic08.sprachbausteine2?.themeTag, 'Deutschland');
@@ -58,26 +66,44 @@ test('Parts 1–3 preserve exact original TOC titles (01 Batata through 25 Tramp
   assert.equal(topic16.sprachbausteine1?.themeTag, 'Liebe Jutta');
   assert.equal(topic16.sprachbausteine2?.themeTag, 'Joggen');
 
-  // 25 Trampolin has L1 complete from Part 3 (L2–SB2 follow in Part 4)
   const topic25 = B2_TELC_SPEZIAL2_ALL_TOPICS[24];
-  assert.deepEqual(getAvailableB2TelcSpezial2SubParts(topic25), ['lesen1']);
+  assert.equal(getAvailableB2TelcSpezial2SubParts(topic25).length, 5);
+  assert.equal(topic25.lesen2?.themeTag, 'Puppenmacher');
+  assert.equal(topic25.lesen3?.themeTag, 'Kein Zeit');
+  assert.equal(topic25.sprachbausteine1?.themeTag, 'Lina & Florian');
+  assert.equal(topic25.sprachbausteine2?.themeTag, 'BIO');
+
+  // Partial topics from Part 4: 31 (L1-L3), 32 (L3 only), 33 (L1-L3; SB1-SB2 follow in Part 5)
+  assert.deepEqual(getAvailableB2TelcSpezial2SubParts(B2_TELC_SPEZIAL2_ALL_TOPICS[30]), [
+    'lesen1',
+    'lesen2',
+    'lesen3',
+  ]);
+  assert.deepEqual(getAvailableB2TelcSpezial2SubParts(B2_TELC_SPEZIAL2_ALL_TOPICS[31]), [
+    'lesen3',
+  ]);
+  assert.deepEqual(getAvailableB2TelcSpezial2SubParts(B2_TELC_SPEZIAL2_ALL_TOPICS[32]), [
+    'lesen1',
+    'lesen2',
+    'lesen3',
+  ]);
 
   const summary = getB2TelcSpezial2Summary(B2_TELC_SPEZIAL2_ALL_TOPICS);
-  assert.equal(summary.totalTopics, 25);
-  assert.equal(summary.totalSubParts, 121); // 24 topics x 5 + topic 25 x 1
-  assert.deepEqual(summary.importedBatches, [1, 2, 3]);
+  assert.equal(summary.totalTopics, 33);
+  assert.equal(summary.totalSubParts, 157); // 30 x 5 + 3 + 1 + 3
+  assert.deepEqual(summary.importedBatches, [1, 2, 3, 4]);
 });
 
-test('Guest gating unlocks 01 Batata only and locks 02 Benzin through 25 Trampolin', () => {
+test('Guest gating unlocks 01 Batata only and locks 02 Benzin through 33 Bäder', () => {
   assert.equal(isB2TelcSpezial2TopicUnlocked(1, false, false), true);
-  for (let n = 2; n <= 25; n++) {
+  for (let n = 2; n <= 33; n++) {
     assert.equal(isB2TelcSpezial2TopicUnlocked(n, false, false), false);
     assert.equal(isB2TelcSpezial2TopicUnlocked(n, true, false), true);
     assert.equal(isB2TelcSpezial2TopicUnlocked(n, false, true), true);
   }
 });
 
-test('All 121 sub-parts have valid telc B2 items, unique keys, gap markers, and zero third-party/footer leaks', () => {
+test('All 157 sub-parts have valid telc B2 items, unique keys, gap markers, and zero third-party/footer leaks', () => {
   for (const topic of B2_TELC_SPEZIAL2_ALL_TOPICS) {
     const serialized = JSON.stringify(topic);
     assert.equal(
@@ -87,7 +113,8 @@ test('All 121 sub-parts have valid telc B2 items, unique keys, gap markers, and 
     );
 
     const available = getAvailableB2TelcSpezial2SubParts(topic);
-    const minExpected = topic.code === '25' ? 1 : 5;
+    const minExpected =
+      topic.code === '32' ? 1 : topic.code === '31' || topic.code === '33' ? 3 : 5;
     assert.equal(
       available.length,
       minExpected,
@@ -105,7 +132,14 @@ test('All 121 sub-parts have valid telc B2 items, unique keys, gap markers, and 
         assert.equal(new Set(sols).size, 5, `${topic.title} L1 solutions must be unique`);
         for (const item of sub.texts) {
           assert.ok(sub.headings[item.solution]?.length > 3);
-          assert.ok(item.evidenceQuote && item.paragraphs.join(' ').includes(item.evidenceQuote));
+          const quoteMatched =
+            topic.partBatch >= 4
+              ? item.paragraphs.some((p) => p.includes(item.evidenceQuote!))
+              : item.paragraphs.join(' ').includes(item.evidenceQuote!);
+          assert.ok(
+            item.evidenceQuote && quoteMatched,
+            `${topic.title} L1 T${item.id} quote must exist verbatim`
+          );
         }
       } else if (sub.part === 'lesen-2') {
         assert.ok(sub.paragraphs.length >= 3, `${topic.title} L2 should have numbered paragraphs`);
@@ -127,7 +161,10 @@ test('All 121 sub-parts have valid telc B2 items, unique keys, gap markers, and 
           if (sit.solution !== 'x') {
             const notice = sub.notices.find((n) => n.key === sit.solution);
             assert.ok(notice, `${topic.title} L3 missing notice ${sit.solution}`);
-            assert.ok(sit.evidenceQuote && notice.text.includes(sit.evidenceQuote));
+            assert.ok(
+              sit.evidenceQuote && notice.text.includes(sit.evidenceQuote),
+              `${topic.title} L3 S${sit.number} quote must exist verbatim in notice ${sit.solution}`
+            );
           }
         }
       } else if (sub.part === 'sprachbausteine-1') {
@@ -152,22 +189,24 @@ test('All 121 sub-parts have valid telc B2 items, unique keys, gap markers, and 
   }
 });
 
-test('Evaluation and bilingual DE/AR evidence resolution work across Parts 1–3 topics', () => {
+test('Evaluation and bilingual DE/AR evidence resolution work across Parts 1–4 topics', () => {
   const batata = B2_TELC_SPEZIAL2_ALL_TOPICS[0];
-  const impfung = B2_TELC_SPEZIAL2_ALL_TOPICS[8];
   const mobarmijine = B2_TELC_SPEZIAL2_ALL_TOPICS[18];
-  const namssa = B2_TELC_SPEZIAL2_ALL_TOPICS[19];
   const trampolin = B2_TELC_SPEZIAL2_ALL_TOPICS[24];
+  const alAtfal = B2_TELC_SPEZIAL2_ALL_TOPICS[28];
+  const moebel = B2_TELC_SPEZIAL2_ALL_TOPICS[31];
+  const baeder = B2_TELC_SPEZIAL2_ALL_TOPICS[32];
 
   assert.equal(batata.title, '01 Batata');
-  assert.equal(impfung.title, '09 Impfung');
   assert.equal(mobarmijine.title, '19 Mobarmijine');
-  assert.equal(namssa.title, '20 Namssa');
   assert.equal(trampolin.title, '25 Trampolin');
+  assert.equal(alAtfal.title, '29 AlAtfal wa AlMadaris');
+  assert.equal(moebel.title, '32 Möbel (nur teil 3)');
+  assert.equal(baeder.title, '33 Bäder');
   assert.equal(B2_TELC_SPEZIAL2_SUBPARTS.length, 5);
 
-  // Perfect evaluation on 19 Mobarmijine Lesen Teil 1 & 25 Trampolin Lesen Teil 1
-  for (const topic of [impfung, mobarmijine, trampolin]) {
+  // Perfect evaluation on 29 AlAtfal wa AlMadaris L1/L2 and 33 Bäder L1
+  for (const topic of [mobarmijine, alAtfal, baeder]) {
     const l1 = topic.lesen1!;
     const perfectL1 = Object.fromEntries(l1.texts.map((t) => [t.id, t.solution]));
     const resL1 = evaluateB2TelcSpezialSet(l1, perfectL1);
@@ -176,34 +215,36 @@ test('Evaluation and bilingual DE/AR evidence resolution work across Parts 1–3
     assert.equal(resL1.passed, true);
   }
 
-  // Shuffled Wortkasten mapping on 10 / 12 / 14 / 18 SB2 (Das Fahrrad) resolves to exact words
-  for (const idx of [9, 11, 13, 17]) {
-    const sb2 = B2_TELC_SPEZIAL2_ALL_TOPICS[idx].sprachbausteine2!;
-    const resolvedWords = sb2.gaps.map((g) => sb2.wordBank[g.solution]);
-    assert.deepEqual(resolvedWords, [
-      'KAUM',
-      'AUF',
-      'VORBEI',
-      'STATT',
-      'INNERHALB',
-      'MÜSSEN',
-      'AN',
-      'SOLLEN',
-      'DANN',
-      'DENN',
-    ]);
-  }
+  // Perfect evaluation on L3-only topic 32 Möbel (nur teil 3)
+  const l3Moebel = moebel.lesen3!;
+  const perfectL3 = Object.fromEntries(l3Moebel.situations.map((s) => [s.number, s.solution]));
+  const resL3 = evaluateB2TelcSpezialSet(l3Moebel, perfectL3);
+  assert.equal(resL3.correctCount, 10);
+  assert.equal(resL3.percentage, 100);
+  assert.equal(resL3.passed, true);
 
-  // Shuffled Wortkasten mapping on 11 / 22 SB2 (BIO) resolves identically by word
+  // Shuffled Wortkasten mapping on 11 / 22 / 25 SB2 (BIO) resolves identically by word
   const bio11 = B2_TELC_SPEZIAL2_ALL_TOPICS[10].sprachbausteine2!;
   const bio22 = B2_TELC_SPEZIAL2_ALL_TOPICS[21].sprachbausteine2!;
+  const bio25 = B2_TELC_SPEZIAL2_ALL_TOPICS[24].sprachbausteine2!;
+  const bioWords11 = bio11.gaps.map((g) => bio11.wordBank[g.solution].toUpperCase());
   assert.deepEqual(
-    bio11.gaps.map((g) => bio11.wordBank[g.solution].toUpperCase()),
+    bioWords11,
     bio22.gaps.map((g) => bio22.wordBank[g.solution].toUpperCase())
   );
+  assert.deepEqual(
+    bioWords11,
+    bio25.gaps.map((g) => bio25.wordBank[g.solution].toUpperCase())
+  );
 
-  // Bilingual grammar feedback resolves cleanly on Part 3 SB1 gap (20 Namssa)
-  const sb1 = namssa.sprachbausteine1!;
+  // Distinct Parkuhren L2 versions on 27 Wahlen vs 29 AlAtfal wa AlMadaris
+  const p27 = B2_TELC_SPEZIAL2_ALL_TOPICS[26].lesen2!;
+  const p29 = alAtfal.lesen2!;
+  assert.equal(p27.questions[3].solution, 'c'); // flexibel im Hinblick auf Bezahlung
+  assert.equal(p29.questions[3].solution, 'b'); // versorgen sich selbst mit Strom
+
+  // Bilingual grammar feedback resolves cleanly on Part 4 SB1 gap (29 AlAtfal wa AlMadaris)
+  const sb1 = alAtfal.sprachbausteine1!;
   const gap21 = sb1.gaps[0];
   const fbSb1 = resolveExamTaskFeedback({
     kind: 'sprachbausteine-1',
@@ -220,10 +261,10 @@ test('Evaluation and bilingual DE/AR evidence resolution work across Parts 1–3
   assert.ok(fbSb1.explanationAr.length > 10);
   assert.ok(fbSb1.grammarRuleDe && fbSb1.grammarRuleAr);
 
-  // Random topic picker covers all 25 topics and avoids immediate repeat
+  // Random topic picker covers all 33 topics and avoids immediate repeat
   const picked = pickRandomB2TelcSpezial2Topic(B2_TELC_SPEZIAL2_ALL_TOPICS, {
     excludeId: batata.id,
     rng: () => 0.99,
   });
-  assert.equal(picked?.id, trampolin.id);
+  assert.equal(picked?.id, baeder.id);
 });
