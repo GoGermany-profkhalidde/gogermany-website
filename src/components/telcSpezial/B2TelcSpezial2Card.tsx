@@ -22,7 +22,8 @@ export function B2TelcSpezial2Card({
     summary.importedBatches.length <= 1
       ? `${summary.importedBatches[0] ?? 1}`
       : `${summary.importedBatches[0]}–${summary.importedBatches[summary.importedBatches.length - 1]}`;
-  const batchLabel = `Teil ${batchRange} von 6`;
+  const isComplete = summary.importedBatches.length >= 6;
+  const batchLabel = isComplete ? 'Teil 1–6 · Komplett' : `Teil ${batchRange} von 6`;
 
   if (variant === 'compact') {
     return (
@@ -43,12 +44,21 @@ export function B2TelcSpezial2Card({
                   ⭐ B2 telc Spezial 2
                 </h2>
                 <span className="text-xs font-extrabold text-[#FBBF24]">
-                  · {batchLabel} ({summary.totalTopics} Themen · {summary.totalSubParts} Teile)
+                  · {summary.totalTopics} Themen-Sets {isComplete ? '· Komplett' : `· ${batchLabel}`} ({summary.totalSubParts} Prüfungsteile)
                 </span>
               </div>
               <p dir="rtl" className="text-sm font-bold text-[#FDE68A] text-left">
-                تحضير خاص 2 لامتحان <bdi dir="ltr">telc B2</bdi> · مجموعة المواضيع الأصلية (الجزء{' '}
-                <bdi dir="ltr">{batchRange}</bdi> · قراءة وقواعد مع الشرح المزدوج)
+                تحضير خاص 2 لامتحان <bdi dir="ltr">telc B2</bdi> · مجموعة المواضيع الأصلية (
+                {isComplete ? (
+                  <>
+                    الأجزاء <bdi dir="ltr">1–6</bdi> كاملة · <bdi dir="ltr">{summary.totalTopics}</bdi> موضوعاً
+                  </>
+                ) : (
+                  <>
+                    الجزء <bdi dir="ltr">{batchRange}</bdi>
+                  </>
+                )}{' '}
+                · قراءة وقواعد مع الشرح المزدوج)
               </p>
               <p className="text-xs text-slate-300 leading-relaxed">
                 Original-Themen ({firstTopicTitle} – {lastTopicTitle}) mit Lesen 1–3 &amp; Sprachbausteine 1–2 · Belegstellen-Markierung DE/AR · {firstTopicTitle} frei testbar
@@ -94,7 +104,7 @@ export function B2TelcSpezial2Card({
               <span className="inline-flex items-center gap-1 text-xs font-extrabold text-[#FBBF24]">
                 <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>
-                  {batchLabel} · {summary.totalTopics} Themen ({summary.totalSubParts} Prüfungsteile)
+                  {summary.totalTopics} Themen-Sets · {isComplete ? 'Komplett' : batchLabel} ({summary.totalSubParts} Prüfungsteile)
                 </span>
               </span>
             </div>

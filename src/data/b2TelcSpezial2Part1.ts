@@ -3483,9 +3483,9 @@ export const B2_TELC_SPEZIAL2_PART1_TOPICS: B2TelcSpezial2Topic[] = [
         },
         {
           "gapNumber": 40,
-          "solution": "e",
-          "explanationDe": "Nach dem Komma steht das finite Verb „wird“ direkt an Position 2 – daher passt das Konjunktionaladverb „dagegen“ in Position 1 („dagegen wird … ermittelt“), während „sondern“ Position 0 einnimmt und ein Vorfeld („es“) bräuchte.",
-          "explanationAr": "يأتي الفعل المصرف «wird» مباشرة بعد الفاصلة في الموقع الثاني، لذا نستخدم الظرف «dagegen» في الموقع الأول (على خلاف «sondern» التي تأتي في الموقع 0 وتحتاج إلى فاعل قبل الفعل)."
+          "solution": "o",
+          "explanationDe": "Gegensatz nach der Verneinung „nicht nach dem Alter festgelegt, sondern …“ – laut offiziellem telc-Antwortschlüssel ist hier „sondern“ (O) die richtige Lösung.",
+          "explanationAr": "استدراك بعد النفي «nicht nach dem Alter ... sondern» – وفق مفتاح الإجابات الرسمي الحل الصحيح هو «SONDERN» (O)."
         }
       ]
     }
@@ -4064,9 +4064,9 @@ export const B2_TELC_SPEZIAL2_PART1_TOPICS: B2TelcSpezial2Topic[] = [
         },
         {
           "gapNumber": 40,
-          "solution": "e",
-          "explanationDe": "Nach dem Komma steht das finite Verb „wird“ direkt an Position 2 – daher passt das Konjunktionaladverb „dagegen“ in Position 1 („dagegen wird … ermittelt“), während „sondern“ Position 0 einnimmt und ein Vorfeld („es“) bräuchte.",
-          "explanationAr": "يأتي الفعل المصرف «wird» مباشرة بعد الفاصلة في الموقع الثاني، لذا نستخدم الظرف «dagegen» في الموقع الأول (على خلاف «sondern» التي تأتي في الموقع 0 وتحتاج إلى فاعل قبل الفعل)."
+          "solution": "b",
+          "explanationDe": "Gegensatz nach der Verneinung „nicht nach dem Alter festgelegt, sondern …“ – laut offiziellem telc-Antwortschlüssel ist hier „sondern“ (B) die richtige Lösung.",
+          "explanationAr": "استدراك بعد النفي «nicht nach dem Alter ... sondern» – وفق مفتاح الإجابات الرسمي الحل الصحيح هو «SONDERN» (B)."
         }
       ]
     }

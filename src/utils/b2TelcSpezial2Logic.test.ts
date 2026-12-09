@@ -12,7 +12,7 @@ import {
 import { evaluateB2TelcSpezialSet } from './b2TelcSpezialLogic';
 import { resolveExamTaskFeedback } from './examEvidenceEngine';
 
-test('Parts 1–5 preserve exact original TOC titles (01 Batata through 70 Über den Zusammenhang zwischen Hobby und Charakter)', () => {
+test('Parts 1–6 preserve exact original TOC titles (01 Batata through 71 Sprachwandel)', () => {
   const expectedTitles = [
     '01 Batata',
     '02 Benzin',
@@ -84,9 +84,10 @@ test('Parts 1–5 preserve exact original TOC titles (01 Batata through 70 Über
     '68 Die Reise im Schlafwagen .',
     '69 Garten in der Stadt',
     '70 Über den Zusammenhang zwischen Hobby und Charakter',
+    '71 Sprachwandel',
   ];
 
-  assert.equal(B2_TELC_SPEZIAL2_ALL_TOPICS.length, 70);
+  assert.equal(B2_TELC_SPEZIAL2_ALL_TOPICS.length, 71);
   assert.deepEqual(
     B2_TELC_SPEZIAL2_ALL_TOPICS.map((t) => t.title),
     expectedTitles
@@ -138,21 +139,21 @@ test('Parts 1–5 preserve exact original TOC titles (01 Batata through 70 Über
   assert.equal(heyJanMatches.length, 2);
 
   const summary = getB2TelcSpezial2Summary(B2_TELC_SPEZIAL2_ALL_TOPICS);
-  assert.equal(summary.totalTopics, 70);
-  assert.equal(summary.totalSubParts, 201); // 157 (Parts 1–4) + 2 (Topic 33) + 42 (Topics 34–70)
-  assert.deepEqual(summary.importedBatches, [1, 2, 3, 4, 5]);
+  assert.equal(summary.totalTopics, 71);
+  assert.equal(summary.totalSubParts, 202); // 157 (Parts 1–4) + 2 (Topic 33) + 42 (Topics 34–70) + 1 (Topic 71)
+  assert.deepEqual(summary.importedBatches, [1, 2, 3, 4, 5, 6]);
 });
 
-test('Guest gating unlocks 01 Batata only and locks 02 Benzin through 70', () => {
+test('Guest gating unlocks 01 Batata only and locks 02 Benzin through 71 Sprachwandel', () => {
   assert.equal(isB2TelcSpezial2TopicUnlocked(1, false, false), true);
-  for (let n = 2; n <= 70; n++) {
+  for (let n = 2; n <= 71; n++) {
     assert.equal(isB2TelcSpezial2TopicUnlocked(n, false, false), false);
     assert.equal(isB2TelcSpezial2TopicUnlocked(n, true, false), true);
     assert.equal(isB2TelcSpezial2TopicUnlocked(n, false, true), true);
   }
 });
 
-test('All 201 sub-parts have valid telc B2 items, unique keys, gap markers, and zero third-party/footer leaks', () => {
+test('All 202 sub-parts have valid telc B2 items, unique keys, gap markers, and zero third-party/footer leaks', () => {
   const expectedSubCount = (code: string): number => {
     const num = Number(code);
     if (num <= 30 || num === 33 || num === 51) return 5;
@@ -244,23 +245,46 @@ test('All 201 sub-parts have valid telc B2 items, unique keys, gap markers, and 
   }
 });
 
-test('Evaluation and bilingual DE/AR evidence resolution work across Parts 1–5 topics', () => {
+test('Evaluation, official answer-key alignment, and bilingual DE/AR evidence resolution work across all 71 topics', () => {
   const batata = B2_TELC_SPEZIAL2_ALL_TOPICS[0];
+  const drogen = B2_TELC_SPEZIAL2_ALL_TOPICS[5];
+  const kindertelefon = B2_TELC_SPEZIAL2_ALL_TOPICS[15];
+  const alAtfal = B2_TELC_SPEZIAL2_ALL_TOPICS[28];
   const baeder = B2_TELC_SPEZIAL2_ALL_TOPICS[32];
   const loewe = B2_TELC_SPEZIAL2_ALL_TOPICS[35];
   const naco = B2_TELC_SPEZIAL2_ALL_TOPICS[50];
   const kreuzfahrt = B2_TELC_SPEZIAL2_ALL_TOPICS[57];
   const heyJan = B2_TELC_SPEZIAL2_ALL_TOPICS[63];
+  const halloJakob = B2_TELC_SPEZIAL2_ALL_TOPICS[64];
   const hobby = B2_TELC_SPEZIAL2_ALL_TOPICS[69];
+  const sprachwandel = B2_TELC_SPEZIAL2_ALL_TOPICS[70];
 
   assert.equal(batata.title, '01 Batata');
   assert.equal(baeder.title, '33 Bäder');
   assert.equal(loewe.title, '36 Löwe');
   assert.equal(naco.title, '51 NACO');
   assert.equal(hobby.title, '70 Über den Zusammenhang zwischen Hobby und Charakter');
+  assert.equal(sprachwandel.title, '71 Sprachwandel');
   assert.equal(B2_TELC_SPEZIAL2_SUBPARTS.length, 5);
 
-  // Perfect evaluation on 36 Löwe (5-heading L1) and 51 NACO (L1 + SB2)
+  // Spot-check official PDF Antwortschlüssel (pp. 501–525) alignments
+  assert.equal(drogen.sprachbausteine2?.gaps.find((g) => g.gapNumber === 40)?.solution, 'o');
+  assert.equal(kindertelefon.lesen1?.texts.find((t) => t.id === 5)?.solution, 'j');
+  assert.equal(kindertelefon.lesen2?.questions.find((q) => q.number === 8)?.solution, 'b');
+  assert.equal(alAtfal.sprachbausteine1?.gaps.find((g) => g.gapNumber === 21)?.solution, 'b');
+  assert.equal(alAtfal.sprachbausteine1?.gaps.find((g) => g.gapNumber === 21)?.options.b, 'sie');
+  assert.deepEqual(
+    loewe.lesen1?.texts.map((t) => t.solution),
+    ['a', 'b', 'c', 'd', 'e']
+  );
+  assert.equal(naco.sprachbausteine2?.gaps.find((g) => g.gapNumber === 35)?.solution, 'c');
+  assert.equal(halloJakob.sprachbausteine1?.gaps.find((g) => g.gapNumber === 28)?.solution, 'a');
+  assert.deepEqual(
+    sprachwandel.sprachbausteine2?.gaps.map((g) => g.solution),
+    ['n', 'c', 'l', 'k', 'a', 'd', 'm', 'g', 'o', 'j']
+  );
+
+  // Perfect evaluation on 36 Löwe (5-heading L1) and 51 NACO (L1)
   for (const l1 of [loewe.lesen1!, naco.lesen1!]) {
     const perfectL1 = Object.fromEntries(l1.texts.map((t) => [t.id, t.solution]));
     const resL1 = evaluateB2TelcSpezialSet(l1, perfectL1);
@@ -269,7 +293,7 @@ test('Evaluation and bilingual DE/AR evidence resolution work across Parts 1–5
     assert.equal(resL1.passed, true);
   }
 
-  // Perfect evaluation on 58 Kreuzfahrttourismus L2, 64 Hey Jan SB1, and 70 Hobby SB2
+  // Perfect evaluation on 58 Kreuzfahrttourismus L2, 64 Hey Jan SB1, 70 Hobby SB2, and 71 Sprachwandel SB2
   const resL2 = evaluateB2TelcSpezialSet(
     kreuzfahrt.lesen2!,
     Object.fromEntries(kreuzfahrt.lesen2!.questions.map((q) => [q.number, q.solution]))
@@ -284,33 +308,36 @@ test('Evaluation and bilingual DE/AR evidence resolution work across Parts 1–5
   assert.equal(resSb1.correctCount, 10);
   assert.equal(resSb1.passed, true);
 
-  const resSb2 = evaluateB2TelcSpezialSet(
-    hobby.sprachbausteine2!,
-    Object.fromEntries(hobby.sprachbausteine2!.gaps.map((g) => [g.gapNumber, g.solution]))
-  );
-  assert.equal(resSb2.correctCount, 10);
-  assert.equal(resSb2.passed, true);
+  for (const sb2 of [hobby.sprachbausteine2!, sprachwandel.sprachbausteine2!]) {
+    const resSb2 = evaluateB2TelcSpezialSet(
+      sb2,
+      Object.fromEntries(sb2.gaps.map((g) => [g.gapNumber, g.solution]))
+    );
+    assert.equal(resSb2.correctCount, 10);
+    assert.equal(resSb2.percentage, 100);
+    assert.equal(resSb2.passed, true);
+  }
 
-  // Bilingual grammar feedback resolves cleanly on Part 5 SB1 (64 Hey Jan gap 28) & SB2 (33 Bäder)
-  const gap28 = heyJan.sprachbausteine1!.gaps.find((g) => g.gapNumber === 28)!;
-  const fb28 = resolveExamTaskFeedback({
-    kind: 'sprachbausteine-1',
-    taskNumber: gap28.gapNumber,
-    gapNumber: gap28.gapNumber,
-    correctAnswerLabel: `${gap28.solution.toUpperCase()}) ${gap28.options[gap28.solution]}`,
-    correctAnswerText: gap28.options[gap28.solution],
-    sourceText: heyJan.sprachbausteine1!.paragraphs.join('\n'),
-    anchorIdPrefix: 'spezial-sb1',
-    authoredExplanationDe: gap28.explanationDe,
-    authoredExplanationAr: gap28.explanationAr,
+  // Bilingual grammar feedback resolves cleanly on Topic 71 Sprachwandel SB2 (gap 31)
+  const gap31 = sprachwandel.sprachbausteine2!.gaps.find((g) => g.gapNumber === 31)!;
+  const fb31 = resolveExamTaskFeedback({
+    kind: 'sprachbausteine-2',
+    taskNumber: gap31.gapNumber,
+    gapNumber: gap31.gapNumber,
+    correctAnswerLabel: `${gap31.solution.toUpperCase()}) ${sprachwandel.sprachbausteine2!.wordBank[gap31.solution]}`,
+    correctAnswerText: sprachwandel.sprachbausteine2!.wordBank[gap31.solution],
+    sourceText: sprachwandel.sprachbausteine2!.paragraphs.join('\n'),
+    anchorIdPrefix: 'spezial-sb2',
+    authoredExplanationDe: gap31.explanationDe,
+    authoredExplanationAr: gap31.explanationAr,
   });
-  assert.ok(fb28.explanationDe.length > 10);
-  assert.ok(fb28.explanationAr.length > 10);
+  assert.ok(fb31.explanationDe.length > 10);
+  assert.ok(fb31.explanationAr.length > 10);
 
-  // Random topic picker covers all 70 topics and avoids immediate repeat
+  // Random topic picker covers all 71 topics (including 71 Sprachwandel) and avoids immediate repeat
   const picked = pickRandomB2TelcSpezial2Topic(B2_TELC_SPEZIAL2_ALL_TOPICS, {
     excludeId: batata.id,
     rng: () => 0.99,
   });
-  assert.equal(picked?.id, hobby.id);
+  assert.equal(picked?.id, sprachwandel.id);
 });

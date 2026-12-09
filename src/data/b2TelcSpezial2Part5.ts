@@ -283,13 +283,13 @@ export const B2_TELC_SPEZIAL2_PART5_TOPICS: B2TelcSpezial2Topic[] = [
       "texts": [
         {
           "id": 1,
-          "solution": "e",
+          "solution": "b",
           "paragraphs": [
             "Willkommen in der Wüste. Die Sonne brennt gnadenlos. Endlose Weite. Nur Sand und Geröll, so weit das Auge reicht. Kein Baum, kein Strauch, kein noch so winziges Tier. Bilder wie diese kommen wohl den meisten in den Sinn, wenn sie an die Wüste denken. Doch diese Vorstellung stimmt nicht ganz. Denn so hart und lebensfeindlich die Bedingungen in der Wüste auch sind: Es gibt einige Überlebenskünstler, die es selbst hier schaffen, zu existieren. Um in der Wüste zu überleben, mussten sie sich im Laufe der Jahrmillionen perfekt an die harten Lebensbedingungen anpassen. Sie wurden zu ausgesprochenen Spezialisten. Zu Spezialisten, von denen Wissenschaftler jede Menge lernen können. Und so zieht es jedes Jahr Bioniker aus vielen Ländern der Erde in die entlegenen Wüsten der Welt. Auf der Suche nach kleinen, aber wirksamen Tricks für das Leben in einer extremen Umgebung."
           ],
-          "evidenceQuote": "Und so zieht es jedes Jahr Bioniker aus vielen Ländern der Erde in die entlegenen Wüsten der Welt.",
-          "explanationDe": "Text 1 zeigt, wie Bioniker weltweit die Überlebensstrategien der Wüstennatur erforschen (Überschrift E).",
-          "explanationAr": "يوضح النص 1 أن علماء البيونيك من مختلف أنحاء العالم يتجهون إلى الصحارى لدراسة طبيعتها وطرق البقاء فيها (العنوان E)."
+          "evidenceQuote": "Auf der Suche nach kleinen, aber wirksamen Tricks für das Leben in einer extremen Umgebung.",
+          "explanationDe": "Text 1 beschreibt die Wüste als extremen, lebensfeindlichen Lebensraum, an den sich Spezialisten perfekt angepasst haben (Überschrift B, offizieller Antwortschlüssel).",
+          "explanationAr": "يصف النص 1 الصحراء كموطن قاسٍ وبيئة متطرفة تكيّفت معها كائنات متخصصة (العنوان B وفق مفتاح الإجابات الرسمي)."
         },
         {
           "id": 2,
@@ -463,13 +463,13 @@ export const B2_TELC_SPEZIAL2_PART5_TOPICS: B2TelcSpezial2Topic[] = [
         },
         {
           "id": 2,
-          "solution": "e",
+          "solution": "b",
           "paragraphs": [
             "In Südafrika gab es in den letzten Jahren immer wieder Konflikte zwischen Löwen und Menschen. Viele Einheimische hatten große Angst vor den Raubtieren, weil einige Angriffe auf Viehherden stattfanden. Um die Löwenpopulation besser zu schützen und gleichzeitig die Sicherheit der Menschen zu gewährleisten, hat die Regierung beschlossen, große Reservate einzurichten. Diese Schutzgebiete sollen verhindern, dass Löwen aussterben, und gleichzeitig mehr Touristen anziehen. In den Parks werden regelmäßig Ranger eingesetzt, die die Tiere beobachten und dafür sorgen, dass sie in ihrer natürlichen Umgebung ungestört leben können. So hofft man, den Artenschutz langfristig zu sichern."
           ],
           "evidenceQuote": "Um die Löwenpopulation besser zu schützen und gleichzeitig die Sicherheit der Menschen zu gewährleisten, hat die Regierung beschlossen, große Reservate einzurichten.",
-          "explanationDe": "Die südafrikanische Regierung plant und beschließt große Reservate zum langfristigen Schutz der Löwen (Überschrift E).",
-          "explanationAr": "قررت حكومة جنوب إفريقيا إنشاء محميات كبيرة ضمن خطط طويلة الأمد لحماية الأسود (العنوان E)."
+          "explanationDe": "Durch große Reservate und Ranger unternimmt Südafrika mehr Bemühungen um den Tierschutz (Überschrift B, offizieller Antwortschlüssel).",
+          "explanationAr": "تبذل جنوب إفريقيا جهوداً أكبر لحماية الحيوانات عبر إنشاء محميات كبيرة وتعيين حراس (العنوان B وفق المفتاح الرسمي)."
         },
         {
           "id": 3,
@@ -493,13 +493,13 @@ export const B2_TELC_SPEZIAL2_PART5_TOPICS: B2TelcSpezial2Topic[] = [
         },
         {
           "id": 5,
-          "solution": "b",
+          "solution": "e",
           "paragraphs": [
             "Die internationale Tierschutzorganisation „Save the Wildlife“ hat kürzlich eine große Informationskampagne gestartet. Ziel ist es, Menschen weltweit über den richtigen Umgang mit Tieren aufzuklären. In mehreren Städten finden Workshops, Vorträge und Ausstellungen statt, in denen Experten erklären, wie Löwen und andere Wildtiere besser geschützt werden können. Außerdem sollen neue Schutzgebiete entstehen, um bedrohten Tierarten langfristig zu helfen. Die Organisation fordert auch eine bessere Ausbildung von Rangern und Tierpflegern, damit die Tiere in freier Wildbahn sicherer leben können. Mit diesen Maßnahmen hofft man, das Bewusstsein der Menschen für den Tierschutz zu stärken."
           ],
-          "evidenceQuote": "Die internationale Tierschutzorganisation „Save the Wildlife“ hat kürzlich eine große Informationskampagne gestartet.",
-          "explanationDe": "Mit Kampagnen, Workshops, Schutzgebieten und besserer Ausbildung verstärkt die Organisation die Bemühungen um den Tierschutz (Überschrift B).",
-          "explanationAr": "تُكثّف منظمة «Save the Wildlife» جهودها لحماية الحيوانات عبر حملات توعية وورش عمل ومحميات جديدة (العنوان B)."
+          "evidenceQuote": "Außerdem sollen neue Schutzgebiete entstehen, um bedrohten Tierarten langfristig zu helfen.",
+          "explanationDe": "Die Organisation plant neue Schutzgebiete, Kampagnen und Ausbildungsmaßnahmen für langfristigen Tierschutz (Überschrift E, offizieller Antwortschlüssel).",
+          "explanationAr": "تخطط المنظمة لإنشاء محميات جديدة وبرامج توعية وتدريب لحماية الحيوانات على المدى الطويل (العنوان E وفق المفتاح الرسمي)."
         }
       ]
     }
@@ -2600,9 +2600,9 @@ export const B2_TELC_SPEZIAL2_PART5_TOPICS: B2TelcSpezial2Topic[] = [
         },
         {
           "gapNumber": 35,
-          "solution": "m",
-          "explanationDe": "Nach der Negation „nicht still am Tisch“ folgt der berichtigende Gegensatz „sondern“.",
-          "explanationAr": "بعد النفي «nicht» نستخدم «sondern» (بل) لتصحيح الفكرة."
+          "solution": "c",
+          "explanationDe": "Offizieller Antwortschlüssel: 35 C (DABEI) – drückt Begleitumstand aus (sie sitzen nicht still am Tisch und stören dabei die anderen Gäste).",
+          "explanationAr": "وفق مفتاح الإجابات الرسمي: الإجابة الصحيحة للفراغ 35 هي C (DABEI) للتعبير عن التزامن أثناء ذلك."
         },
         {
           "gapNumber": 36,
@@ -2758,9 +2758,9 @@ export const B2_TELC_SPEZIAL2_PART5_TOPICS: B2TelcSpezial2Topic[] = [
             "b": "genau",
             "c": "richtig"
           },
-          "solution": "b",
-          "explanationDe": "„alles ganz genau erzählen“ ist die übliche Kollokation nach „ganz“ (während „ausführlich“ eher mit „sehr“ steht).",
-          "explanationAr": "التلازم اللفظي الطبيعي مع «ganz» هنا هو «alles ganz genau erzählen» (تحكي لي كل شيء بالتفصيل الدقيق)."
+          "solution": "a",
+          "explanationDe": "„alles ganz ausführlich erzählen“ bedeutet detailliert und in aller Breite berichten (offizieller Antwortschlüssel: 29 a ausführlich).",
+          "explanationAr": "الإجابة الصحيحة وفق المفتاح الرسمي هي «ausführlich» (تحكي لي كل شيء بالتفصيل الوافي)."
         },
         {
           "gapNumber": 30,
@@ -3776,10 +3776,10 @@ export const B2_TELC_SPEZIAL2_PART5_TOPICS: B2TelcSpezial2Topic[] = [
         {
           "number": 19,
           "situation": "Sie möchten den Hafen einmal aus einer neuen Perspektive vom Wasser aus erleben.",
-          "solution": "g",
-          "evidenceQuote": "Erleben Sie den Hamburger Hafen im stimmungsvollen Winterlicht vom Wasser aus!",
-          "explanationDe": "Anzeige G bietet eine Hafenrundfahrt per Barkasse vom Wasser aus.",
-          "explanationAr": "الإعلان G يقدم جولة بحرية داخل ميناء هامبورغ لمشاهدته من منظور جديد من الماء."
+          "solution": "x",
+          "evidenceQuote": "",
+          "explanationDe": "Anzeige G ist eine zeitlich begrenzte winterliche Spezialfahrt; laut offiziellem Antwortschlüssel passt zu Situation 19 keine Anzeige (X).",
+          "explanationAr": "الإعلان G رحلة شتوية خاصة ومحدودة؛ ووفق مفتاح الإجابات الرسمي لا يوجد إعلان مناسب للموقف 19 (X)."
         },
         {
           "number": 20,
@@ -4354,9 +4354,9 @@ export const B2_TELC_SPEZIAL2_PART5_TOPICS: B2TelcSpezial2Topic[] = [
             "b": "als",
             "c": "sondern"
           },
-          "solution": "c",
-          "explanationDe": "Feste zweiteilige Konjunktion: „nicht nur ..., sondern auch ...“.",
-          "explanationAr": "أداة الربط المزدوجة الثابتة هي «nicht nur ... sondern auch» (ليس فقط ... بل أيضاً)."
+          "solution": "a",
+          "explanationDe": "Offizieller Antwortschlüssel: 28 a (aber) – im Satzverlauf steht „aber auch“ als Einschränkung/Ergänzung.",
+          "explanationAr": "وفق مفتاح الإجابات الرسمي للمجموعة: الإجابة المعتمدة للفراغ 28 هي a (aber)."
         },
         {
           "gapNumber": 29,

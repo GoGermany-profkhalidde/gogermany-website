@@ -741,10 +741,10 @@ export const B2_TELC_SPEZIAL2_PART2_TOPICS: B2TelcSpezial2Topic[] = [
             "Schlechte Haut, übler Atem, leere Brieftasche. Das ist eigentlich ziemlich „uncool“. Und doch dauert es ziemlich lange, bis junge Raucher begriffen haben, dass Rauchen nicht hält, was viele Jugendliche in ihrer Phantasie damit verbinden: Freiheit und Attraktivität - der Glimmstängel macht „cool“ und begehrenswert. Stress und Leistungsdruck verfliegen angeblich, sobald man nur an der Zigarette zieht. Doch das Gegenteil ist der Fall: Die zuerst genannten Negativfolgen stellen sich oft schneller ein als gedacht.",
             "Häufig ist es aber dann schon zu spät, denn das Entwöhnen von der Sucht des Rauchens ist ein langwieriger und oft auch schmerzhafter Weg. Obwohl dies alles bekannt ist, finden es in Deutschland fast 50% aller Teenager zwischen 12 und 16 Jahren schick, Zigaretten zu konsumieren - ein eindeutig zu großer Anteil, warnen die Gesundheitsbehörden. Besonders groß ist der prozentuale Anteil der Raucher übrigens unter den jungen Mädchen. Als Raucherinnen fühlen sie sich erwachsen und der Cliquendruck - nahezu alle Freunde und Freundinnen rauchen auch - erzeugt oft ein vermeintliches Notwendigkeitsgefühl, auch zu rauchen."
           ],
-          "solution": "i",
-          "evidenceQuote": "und der Cliquendruck - nahezu alle Freunde und Freundinnen rauchen auch - erzeugt oft ein vermeintliches Notwendigkeitsgefühl, auch zu rauchen.",
-          "explanationDe": "Viele Jugendliche rauchen wegen Cliquendrucks, um dazuzugehören und nicht allein zu stehen (nicht b, da über Geldausgaben nichts steht).",
-          "explanationAr": "يدخن كثير من المراهقين بسبب ضغط الأصدقاء ورغبتهم في الانتماء وتجنب الشعور بالوحدة."
+          "solution": "b",
+          "evidenceQuote": "Besonders groß ist der prozentuale Anteil der Raucher übrigens unter den jungen Mädchen.",
+          "explanationDe": "Der Text hebt ausdrücklich hervor, dass der prozentuale Anteil der Raucher unter den jungen Mädchen besonders groß ist (Überschrift b laut offiziellem Antwortschlüssel).",
+          "explanationAr": "يؤكد النص أن نسبة المدخنين مرتفعة بشكل خاص بين الفتيات الصغيرات (العنوان b وفق مفتاح الإجابات الرسمي)."
         },
         {
           "id": 4,
@@ -4207,10 +4207,10 @@ export const B2_TELC_SPEZIAL2_PART2_TOPICS: B2TelcSpezial2Topic[] = [
             "Es gibt in Deutschland wohl kaum eine bessere Chance für die Einführung von Handy - TV als die Fußball - WM 2006. Doch ein rechtzeitiger Start ist ungewiss. Die Problemfelder sind vielschichtig. Drei Standards kämpfen darum, das erste deutsche Mobilfernsehen zu sein: UMTS, DMB und DVB - H. Und das möglichst pünktlich zum 9. Juni 2006, dem Start der Fußball - WM. Dieser Dreikampf wird von Experten jedoch kritisch betrachtet. In Südostasien floriert dieser Markt doch schon seit vielen Monaten. In Korea beispielsweise gehört der mobile Fernsehgenuss zum Alltag.",
             "Bis zu zwei Stunden täglich schauen Besitzer der kleinen TV - Handys dort unterwegs auf die Mini - Mattscheibe. Warum sollte dies mittelfristig nicht auch in Deutschland realisierbar sein? In einem sind sich Experten jedoch sicher. Handy - TV wird die Fernsehbranche verändern. Kenner sprechen von drei neuen Prime Times ( Hauptfernsehzeiten ), die durch die mobile Glotze entstehen: Der Weg zur Arbeit, die Mittagspause und der Heimweg. Dafür ist jedoch eine andere Art von Inhalten notwendig, vor allem kurz müssen sie sein, denn kaum jemand wird sich einen kompletten Spielfilm auf dem kleinen Bildschirm ansehen wollen."
           ],
-          "solution": "i",
-          "evidenceQuote": "Es gibt in Deutschland wohl kaum eine bessere Chance für die Einführung von Handy - TV als die Fußball - WM 2006.",
-          "explanationDe": "In Deutschland wetteifern drei Standards darum, Handy-TV pünktlich zur Fußball-WM 2006 einzuführen.",
-          "explanationAr": "يتنافس ثلاثة معايير تقنية في ألمانيا لإطلاق خدمة التلفاز عبر الهاتف المحمول تزامنًا مع كأس العالم 2006."
+          "solution": "j",
+          "evidenceQuote": "In Korea beispielsweise gehört der mobile Fernsehgenuss zum Alltag.",
+          "explanationDe": "Der Text zeigt am Beispiel Südostasien/Korea und der drei neuen mobilen Prime Times, wie Handy-TV die Fernsehbranche verändert und zum Alltag wird (Überschrift j).",
+          "explanationAr": "يوضح النص من خلال مثال كوريا وآسيا وأوقات الذروة الجديدة أن مشاهدة التلفاز عبر الهاتف المحمول أصبحت جزءًا من الحياة اليومية (العنوان j)."
         }
       ]
     },
@@ -4273,11 +4273,11 @@ export const B2_TELC_SPEZIAL2_PART2_TOPICS: B2TelcSpezial2Topic[] = [
             "b": "sie eine Internetseite gegründet haben, die ihrem Schulhof ähnlich ist.",
             "c": "alle für die Schüler wichtigen Sachen auf dieser Seite genauso passieren, als wäre es in der eigenen Schule."
           },
-          "solution": "c",
+          "solution": "b",
           "evidenceParagraph": 6,
           "evidenceQuote": "Wir haben eine Internetgemeinde gegründet, in der es genauso abgeht wie auf dem Schulhof - das kommt an.",
-          "explanationDe": "Der Erfolg beruht darauf, dass alle für Schüler wichtigen Themen und Rituale (Wahlen, Flirten, Schwärmereien) auf der Seite genauso ablaufen wie im echten Schulalltag.",
-          "explanationAr": "يعود نجاح الموقع إلى أن كل ما يهم الطلاب من تفاعلات وأجواء يجري فيه تمامًا كما يحدث في المدرسة الواقعية."
+          "explanationDe": "Catherine erklärt wörtlich, dass der Erfolg auf einer Internetgemeinde beruht, in der es genauso zugeht wie auf dem Schulhof (Lösung b).",
+          "explanationAr": "تشرح كاثرين صراحةً أن سر النجاح هو تأسيس موقع إنترنت يشبه تمامًا ساحة المدرسة (الإجابة b)."
         },
         {
           "number": 9,

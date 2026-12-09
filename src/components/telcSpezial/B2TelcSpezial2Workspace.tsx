@@ -58,6 +58,7 @@ export function B2TelcSpezial2Workspace({
     summary.importedBatches.length <= 1
       ? `${summary.importedBatches[0] ?? 1}`
       : `${summary.importedBatches[0]}–${summary.importedBatches[summary.importedBatches.length - 1]}`;
+  const isComplete = summary.importedBatches.length >= 6;
 
   const filteredTopics = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -149,12 +150,18 @@ export function B2TelcSpezial2Workspace({
             className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-bold text-slate-300 tabular-nums"
           >
             <span className="text-white font-extrabold">
-              {summary.totalTopics} Themen · {summary.totalSubParts} Prüfungsteile
+              {summary.totalTopics} Themen-Sets{isComplete ? ' · Komplett' : ''}
             </span>
             <span aria-hidden="true" className="text-slate-500">
               ·
             </span>
-            <span>Teil {batchRange} von 6 importiert</span>
+            <span>{summary.totalSubParts} Prüfungsteile</span>
+            <span aria-hidden="true" className="text-slate-500">
+              ·
+            </span>
+            <span>
+              {isComplete ? `Teil ${batchRange} komplett` : `Teil ${batchRange} von 6 importiert`}
+            </span>
             <span aria-hidden="true" className="text-slate-500">
               ·
             </span>
@@ -171,7 +178,9 @@ export function B2TelcSpezial2Workspace({
                 <Star className="h-5 w-5 fill-[#FBBF24]" aria-hidden="true" />
               </span>
               <h1 className="font-display text-2xl sm:text-3xl font-black tracking-tight text-white">
-                B2 telc Spezial 2 – Teil {batchRange}
+                {isComplete
+                  ? `B2 telc Spezial 2 · ${summary.totalTopics} Themen-Sets · Komplett`
+                  : `B2 telc Spezial 2 – Teil ${batchRange}`}
               </h1>
             </div>
             <p
@@ -236,7 +245,7 @@ export function B2TelcSpezial2Workspace({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-1">
         <div className="space-y-0.5">
           <h2 className="font-display text-lg sm:text-xl font-extrabold text-[#0B1426]">
-            Themen-Ordner · Teil {batchRange} ({firstTopicTitle} – {lastTopicTitle})
+            Themen-Ordner · {summary.totalTopics} Themen-Sets{isComplete ? ' · Komplett' : ` · Teil ${batchRange}`} ({firstTopicTitle} – {lastTopicTitle})
           </h2>
           <p dir="rtl" className="text-xs sm:text-sm font-bold text-[#B45309] text-left">
             اختر موضوعًا لفتح أقسام القراءة (1–3) والقواعد والمفردات (1–2)

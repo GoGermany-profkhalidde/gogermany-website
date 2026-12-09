@@ -2564,10 +2564,10 @@ export const B2_TELC_SPEZIAL2_PART4_TOPICS: B2TelcSpezial2Topic[] = [
           "gapNumber": 21,
           "options": {
             "a": "ihr",
-            "b": "Sie",
-            "c": "sie"
+            "b": "sie",
+            "c": "Sie"
           },
-          "solution": "c",
+          "solution": "b",
           "explanationDe": "„kennenlernen“ verlangt den Akkusativ; gemeint ist das Baby Laura (3. Person Singular Femininum, kleingeschrieben): „dass wir sie bald kennenlernen“.",
           "explanationAr": "الفعل «kennenlernen» يتطلب حالة النصب (Akkusativ)، والضمير يعود على الطفلة «Laura» (مفرد مؤنث غائب بحرف صغير): «sie»."
         },
@@ -3795,9 +3795,10 @@ export const B2_TELC_SPEZIAL2_PART4_TOPICS: B2TelcSpezial2Topic[] = [
         {
           "number": 15,
           "situation": "Ihr Sohn interessiert sich für die Gestaltung von Räumen und Möbeln und sucht einen Ausbildungsplatz oder einen passenden Studiengang.",
-          "solution": "x",
-          "explanationDe": "Anzeige l richtet sich an Personen, die bereits Produktdesign oder Innenarchitektur studieren, bietet aber selbst keinen Ausbildungsplatz und keinen Studiengang an.",
-          "explanationAr": "الإعلان l يبحث عن طالب يدرس أصلًا تصميم الأثاث ولا يقدّم مقعد تأهيل أو برنامج دراسة جامعية، لذا الإجابة x."
+          "solution": "l",
+          "evidenceQuote": "Wir suchen Student/-in Innenarchitektur/Möbeldesign.",
+          "explanationDe": "Anzeige l dreht sich um Innenarchitektur und Möbeldesign mit praktischer Mitgestaltung an Möbeln und Inneneinrichtung (Lösung l laut offiziellem Antwortschlüssel).",
+          "explanationAr": "الإعلان l يتناول التصميم الداخلي وتصميم الأثاث والمشاركة العملية في تطوير الأثاث (الإجابة l وفق مفتاح الإجابات الرسمي)."
         },
         {
           "number": 16,

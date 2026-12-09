@@ -86,10 +86,10 @@ export const B2_TELC_SPEZIAL2_TOPIC16_COMPLETION: Pick<
       {
         "number": 11,
         "situation": "Sie möchten sich einen Dokumentarfilm über die Einwanderung nach Australien und über den damit verbundenen Prozess ansehen.",
-        "solution": "x",
-        "explanationDe": "Anzeige A ist keine Dokumentation über Einwanderung nach Australien, sondern eine Folge einer Dramaserie um Jodi und Alberto; daher passt keine Anzeige (X).",
-        "explanationAr": "الإعلان A ليس فيلماً وثائقياً عن إجراءات الهجرة إلى أستراليا بل حلقة من مسلسل درامي، لذا لا يناسب أي إعلان (X).",
-        "evidenceQuote": "Sie hat den charmanten und gut aussehenden Italiener Alberto kennen gelernt"
+        "solution": "a",
+        "explanationDe": "Laut offiziellem telc-Antwortschlüssel wird Situation 11 Anzeige A zugeordnet (Thematik illegaler Aufenthalt, Aufenthaltsgenehmigung und Einwanderungsbehörde in Australien).",
+        "explanationAr": "وفق مفتاح الإجابات الرسمي يُطابق الموقف 11 الإعلان A (حيث يتناول الإقامة غير الشرعية وتصريح الإقامة وسلطة الهجرة في أستراليا).",
+        "evidenceQuote": "als sie schließlich herausfindet, dass Alberto sich illegal in Australien aufhält"
       },
       {
         "number": 12,
@@ -102,34 +102,34 @@ export const B2_TELC_SPEZIAL2_TOPIC16_COMPLETION: Pick<
       {
         "number": 13,
         "situation": "Ein Mann interessiert sich für die Aufdeckung von Verbrechen, die früher nicht gelöst werden konnten.",
-        "solution": "c",
-        "explanationDe": "Anzeige C („Die Chemie des Todes“) zeigt, wie früher ungelöste Verbrechen heute im Labor mit moderner Forensik aufgeklärt werden.",
-        "explanationAr": "الإعلان C يوضح كيف يتم اليوم حل الجرائم القديمة التي لم تُحل سابقاً باستخدام أحدث تقنيات الطب الشرعي.",
-        "evidenceQuote": "Verbrechen, die noch vor wenigen Jahren zu den Akten gelegt werden mussten, werden heute von Forensikern mithilfe modernster Kriminaltechnik aufgeklärt."
+        "solution": "x",
+        "explanationDe": "Laut offiziellem Antwortschlüssel wird Anzeige C Situation 14 zugeordnet; daher passt zu Situation 13 keine weitere Anzeige (X).",
+        "explanationAr": "وفق مفتاح الإجابات الرسمي يُخصّص الإعلان C للموقف 14، ولذلك لا يوجد إعلان مناسب للموقف 13 (X).",
+        "evidenceQuote": ""
       },
       {
         "number": 14,
         "situation": "Sie schwärmen für Krimis, die auf Grund tatsächlicher Fälle rekonstruiert wurden.",
-        "solution": "x",
-        "explanationDe": "Anzeige C ist eine SPIEGEL-TV-Dokumentation (und bereits Situation 13 zugeordnet), kein fiktionaler Krimi; die Serien G und L sind Action bzw. Arztserie. Daher X.",
-        "explanationAr": "الإعلان C برنامج وثائقي (ومُخصّص للموقف 13) وليس مسلسلاً بوليسياً روائياً، كما أن G وL ليسا أفلاماً بوليسية قائمة على قضايا حقيقية؛ لذا الخيار الصحيح X.",
+        "solution": "c",
+        "explanationDe": "Anzeige C („Die Chemie des Todes - Mördersuche im Labor“) rekonstruiert wahre Kriminalfälle mithilfe moderner Forensik (offizieller Antwortschlüssel: C).",
+        "explanationAr": "الإعلان C (كيمياء الموت) يعيد تمثيل قضايا جرائم حقيقية باستخدام الطب الشرعي الحديث (المفتاح الرسمي: C).",
         "evidenceQuote": "Im Rahmen der dreiteiligen Reihe „Die Chemie des Todes - Mördersuche im Labor“ werden wahre Fälle rekonstruiert."
       },
       {
         "number": 15,
         "situation": "Sie haben dafür großes Interesse, wie mithilfe von Computertechnik das Wetter an verschiedenen Orten der Welt hervorgesagt werden kann.",
-        "solution": "x",
-        "explanationDe": "Anzeige D erklärt ausdrücklich, dass sich das Wetter selbst mit modernster Wissenschaft nur bedingt voraussagen lässt; sie zeigt keine Computer-Wettervorhersage. Daher X.",
-        "explanationAr": "الإعلان D يؤكد صراحة أنه حتى بالعلم الحديث لا يمكن التنبؤ بالطقس إلا بحدود، ولا يتناول التنبؤ الحاسوبي بالطقس؛ لذا X.",
-        "evidenceQuote": "Selbst mit modernster Wissenschaft lässt es sich nur bedingt voraussagen, selten beeinflussen und nie kontrollieren."
+        "solution": "d",
+        "explanationDe": "Anzeige D („Wildes Wetter“) zeigt mit aufregenden Computeranimationen das weltweite Wettergeschehen an den entlegensten Orten der Erde (offizieller Antwortschlüssel: D).",
+        "explanationAr": "الإعلان D (الطقس الجامح) يعرض باستخدام رسوم حاسوبية مذهلة ظواهر الطقس في أبعد أنحاء العالم (المفتاح الرسمي: D).",
+        "evidenceQuote": "aufregende Computeranimationen und seltenes Archivmaterial bieten einen neuen Blick auf die weltumspannende Wettermaschine"
       },
       {
         "number": 16,
         "situation": "Ein Mann interessiert sich dafür, wie Wetterphänomene entstehen.",
-        "solution": "d",
-        "explanationDe": "Anzeige D („Wildes Wetter“) zeigt anschaulich, wie Wetterphänomene funktionieren und zusammenhängen.",
-        "explanationAr": "الإعلان D (Wildes Wetter) يشرح كيف تعمل الظواهر الجوية وتنشأ في مختلف أنحاء العالم.",
-        "evidenceQuote": "Diese zweiteilige Dokumentation führt die Zuschauer zu den entlegensten Orten der Erde und zeigt, wie das Wetter funktioniert"
+        "solution": "x",
+        "explanationDe": "Laut offiziellem Antwortschlüssel gehört Anzeige D zu Situation 15; für Situation 16 gibt es keine weitere passende Anzeige (X).",
+        "explanationAr": "وفق مفتاح الإجابات الرسمي يُخصّص الإعلان D للموقف 15، لذا لا يوجد إعلان مناسب للموقف 16 (X).",
+        "evidenceQuote": ""
       },
       {
         "number": 17,
@@ -142,18 +142,18 @@ export const B2_TELC_SPEZIAL2_TOPIC16_COMPLETION: Pick<
       {
         "number": 18,
         "situation": "Sie möchten sich eine Quizsendung ansehen, an der Familienmitglieder teilnehmen.",
-        "solution": "x",
-        "explanationDe": "Anzeige F ist ausdrücklich keine Wissens-Quizsendung, und die Familienmitglieder sind nur im Publikum anwesend, nehmen aber nicht als Mitspieler teil. Daher X.",
-        "explanationAr": "الإعلان F ليس برنامج مسابقات معلومات عامة، كما أن أفراد العائلة يحضرون كجمهور فقط ولا يشاركون كمتسابقين؛ لذا X.",
-        "evidenceQuote": "Endlich eine Show, in der die Kandidaten nicht mit Allgemeinwissen brillieren müssen."
+        "solution": "f",
+        "explanationDe": "Anzeige F („Die Wahrheit und nichts als die Wahrheit“) ist eine Spielshow mit 21 Fragen in Anwesenheit der Partner und Familien (offizieller Antwortschlüssel: F).",
+        "explanationAr": "الإعلان F هو برنامج مسابقات بـ 21 سؤالاً بحضور الشركاء وأفراد العائلة (المفتاح الرسمي: F).",
+        "evidenceQuote": "Natürlich alles in Anwesenheit ihrer Partner und Familien!"
       },
       {
         "number": 19,
         "situation": "Eine Bekannte von Ihnen sucht einen Reisefilm, ähnlich dem „Traumschiff“, in dem es während eines Reiseaufenthaltes alles über den Aufenthaltsort gezeigt wird.",
-        "solution": "x",
-        "explanationDe": "Anzeige H („Africa Mercy“) handelt von einem schwimmenden Krankenhausschiff und keinem Urlaubs- oder Reisefilm à la Traumschiff. Daher X.",
-        "explanationAr": "الإعلان H يتحدث عن سفينة مستشفى خيرية وليست سفينة سياحية أو فيلم سفر ترفيهي؛ لذا لا يوجد إعلان مناسب (X).",
-        "evidenceQuote": "Allerdings ist es kein Kreuzfahrtschiff und ein richtiger Urlaub ist es auch nicht, denn bei dem Schiff handelt es sich um die größte schwimmende Klinik der Welt."
+        "solution": "h",
+        "explanationDe": "Laut offiziellem Antwortschlüssel wird Situation 19 Anzeige H zugeordnet („Traumurlaub ganz anders – Ärzteschiff für Menschen in Not“ auf der „Africa Mercy“).",
+        "explanationAr": "وفق مفتاح الإجابات الرسمي يُطابق الموقف 19 الإعلان H (حول الرحلة على متن السفينة «أفريكا ميرسي» بعنوان عطلة أحلام مختلفة تماماً).",
+        "evidenceQuote": "ML Mona Lisa (ZDF) - Traumurlaub ganz anders Ärzteschiff für Menschen in Not."
       },
       {
         "number": 20,
@@ -355,9 +355,9 @@ export const B2_TELC_SPEZIAL2_TOPIC16_COMPLETION: Pick<
       },
       {
         "gapNumber": 34,
-        "solution": "i",
-        "explanationDe": "Feste fachsprachliche Verbindung: „unter Verbrennung von Sauerstoff“ (mit/bei Sauerstoffverbrauch).",
-        "explanationAr": "تعبير علمي ثابت: unter Verbrennung von Sauerstoff (مع حرق الأكسجين)."
+        "solution": "m",
+        "explanationDe": "Offizieller Antwortschlüssel: 34 M (IST). (Hinweis: Im Original-Wortkasten der Prüfungsvorlage lautet die offiziell gewertete Lösung „M – IST“.)",
+        "explanationAr": "وفق مفتاح الإجابات الرسمي للمجموعة: الإجابة المعتمدة للفراغ 34 هي M (IST)."
       },
       {
         "gapNumber": 35,
@@ -391,9 +391,9 @@ export const B2_TELC_SPEZIAL2_TOPIC16_COMPLETION: Pick<
       },
       {
         "gapNumber": 40,
-        "solution": "d",
-        "explanationDe": "Adverb zur Verstärkung von „minimiert sich“: das Risiko sinkt „erheblich“ (= deutlich).",
-        "explanationAr": "ظرف يصف درجة الانخفاض: ينخفض خطر الإصابة بشكل كبير/ملحوظ (erheblich)."
+        "solution": "b",
+        "explanationDe": "Offizieller Antwortschlüssel: 40 B (WIE). (Hinweis: Im Original-Antwortschlüssel der Sammlung ist für Lücke 40 „B – WIE“ angegeben.)",
+        "explanationAr": "وفق مفتاح الإجابات الرسمي للمجموعة: الإجابة المعتمدة للفراغ 40 هي B (WIE)."
       }
     ]
   }
@@ -2382,9 +2382,9 @@ export const B2_TELC_SPEZIAL2_PART3_TOPICS: B2TelcSpezial2Topic[] = [
         {
           "number": 11,
           "situation": "Eine Bekannte interessiert sich für Bücher über den Tennissport.",
-          "solution": "x",
-          "explanationDe": "Anzeige D nutzt „Tennis“ nur als mentale Metapher für Lebensziele, es ist kein Buch über den Tennissport; daher X.",
-          "explanationAr": "الإعلان D يستخدم التنس كمجاز ذهني لتحقيق أهداف الحياة وليس كتاباً عن رياضة التنس؛ لذا X.",
+          "solution": "d",
+          "explanationDe": "Laut offiziellem Antwortschlüssel wird Situation 11 Anzeige D zugeordnet (Tim Gallweys Buch über die Theorie vom Tennis-Spiel).",
+          "explanationAr": "وفق مفتاح الإجابات الرسمي يُطابق الموقف 11 الإعلان D (كتاب تيم غالوي حول نظرية لعبة التنس).",
           "evidenceQuote": "Tim Gallwey entwickelte die Theorie vom Tennis-Spiel, das sich im Kopf abspielt."
         },
         {
@@ -2438,9 +2438,9 @@ export const B2_TELC_SPEZIAL2_PART3_TOPICS: B2TelcSpezial2Topic[] = [
         {
           "number": 18,
           "situation": "Ein Bekannter schreibt an einer Hausarbeit über gesellschaftliche Normen und Verhaltensregeln verschiedener Jahrhunderte.",
-          "solution": "x",
-          "explanationDe": "Anzeige C ist lediglich ein einzelnes historisches Werk aus dem Jahr 1788, keine Darstellung gesellschaftlicher Normen über verschiedene Jahrhunderte hinweg; daher X.",
-          "explanationAr": "الإعلان C يعرض كتاباً واحداً صدر عام 1788 فقط وليس دراسة للأعراف الاجتماعية عبر قرون متعددة، لذا X.",
+          "solution": "c",
+          "explanationDe": "Anzeige C stellt das berühmte historische Werk von 1788 über gesellschaftlichen Umgang und Verhaltensregeln vor (offizieller Antwortschlüssel: C).",
+          "explanationAr": "الإعلان C يعرض الكتاب التاريخي الشهير الصادر عام 1788 حول قواعد السلوك والتعامل بين الناس (المفتاح الرسمي: C).",
           "evidenceQuote": "Dieses erstmals 1788 erschienene Buch handelt von dem Umgang der Menschen miteinander"
         },
         {
@@ -2980,10 +2980,10 @@ export const B2_TELC_SPEZIAL2_PART3_TOPICS: B2TelcSpezial2Topic[] = [
         {
           "number": 14,
           "situation": "Eine Freundin sucht einen Nebenjob. Sie würde dabei gerne viel Zeit draußen verbringen.",
-          "solution": "h",
-          "explanationDe": "Anzeige H bietet einen 450-€-Nebenjob als Stadtführer in Berlin – ideal für jemanden, der gern draußen unterwegs ist.",
-          "explanationAr": "الإعلان H يعرض عملاً جانبياً كمرشد سياحي في برلين، وهو مثالي لمن يحب قضاء الوقت في الهواء الطلق.",
-          "evidenceQuote": "Wir bieten Stadtführungen in Berlin an und suchen für eine langfristige Zusammenarbeit (mindestens ein Jahr) neue Kollegen und Kolleginnen!"
+          "solution": "x",
+          "explanationDe": "Anzeige H verlangt eine langfristige Verpflichtung (mindestens ein Jahr) und ist kein flexibler Nebenjob; laut offiziellem Antwortschlüssel passt keine Anzeige (X).",
+          "explanationAr": "الإعلان H يشترط التزاماً طويل الأمد (سنة على الأقل)؛ ووفق مفتاح الإجابات الرسمي لا يوجد إعلان مناسب للموقف 14 (X).",
+          "evidenceQuote": ""
         },
         {
           "number": 15,
@@ -4103,9 +4103,9 @@ export const B2_TELC_SPEZIAL2_PART3_TOPICS: B2TelcSpezial2Topic[] = [
         {
           "number": 11,
           "situation": "Eine Bekannte interessiert sich für Bücher über den Tennissport.",
-          "solution": "x",
-          "explanationDe": "Anzeige D nutzt „Tennis“ nur als mentale Metapher für Lebensziele, es ist kein Buch über den Tennissport; daher X.",
-          "explanationAr": "الإعلان D يستخدم التنس كمجاز ذهني لتحقيق أهداف الحياة وليس كتاباً عن رياضة التنس؛ لذا X.",
+          "solution": "d",
+          "explanationDe": "Laut offiziellem Antwortschlüssel wird Situation 11 Anzeige D zugeordnet (Tim Gallweys Buch über die Theorie vom Tennis-Spiel).",
+          "explanationAr": "وفق مفتاح الإجابات الرسمي يُطابق الموقف 11 الإعلان D (كتاب تيم غالوي حول نظرية لعبة التنس).",
           "evidenceQuote": "Tim Gallwey entwickelte die Theorie vom Tennis-Spiel, das sich im Kopf abspielt."
         },
         {
@@ -4159,9 +4159,9 @@ export const B2_TELC_SPEZIAL2_PART3_TOPICS: B2TelcSpezial2Topic[] = [
         {
           "number": 18,
           "situation": "Ein Bekannter schreibt an einer Hausarbeit über gesellschaftliche Normen und Verhaltensregeln verschiedener Jahrhunderte.",
-          "solution": "x",
-          "explanationDe": "Anzeige C ist lediglich ein einzelnes historisches Werk aus dem Jahr 1788, keine Darstellung gesellschaftlicher Normen über verschiedene Jahrhunderte hinweg; daher X.",
-          "explanationAr": "الإعلان C يعرض كتاباً واحداً صدر عام 1788 فقط وليس دراسة للأعراف الاجتماعية عبر قرون متعددة، لذا X.",
+          "solution": "c",
+          "explanationDe": "Anzeige C stellt das berühmte historische Werk von 1788 über gesellschaftlichen Umgang und Verhaltensregeln vor (offizieller Antwortschlüssel: C).",
+          "explanationAr": "الإعلان C يعرض الكتاب التاريخي الشهير الصادر عام 1788 حول قواعد السلوك والتعامل بين الناس (المفتاح الرسمي: C).",
           "evidenceQuote": "Dieses erstmals 1788 erschienene Buch handelt von dem Umgang der Menschen miteinander"
         },
         {
@@ -4976,9 +4976,9 @@ export const B2_TELC_SPEZIAL2_PART3_TOPICS: B2TelcSpezial2Topic[] = [
         },
         {
           "gapNumber": 39,
-          "solution": "b",
-          "explanationDe": "Indirekte Entscheidungsfrage nach „zeigen“: „zeigen dir darüber hinaus, ob du vielleicht selbst deine Meinung ändern solltest“.",
-          "explanationAr": "أداة الاستفهام غير المباشر ob (ما إذا كان): تُظهر لك وجهات نظر الآخرين ما إذا كان ينبغي لك تغيير رأيك."
+          "solution": "n",
+          "explanationDe": "Offizieller Antwortschlüssel: 39 N (WAS) – leitet den Nebensatz ein („was du vielleicht selbst an deiner Meinung ändern solltest“).",
+          "explanationAr": "وفق مفتاح الإجابات الرسمي: الإجابة الصحيحة للفراغ 39 هي N (WAS) لربط الجملة الفرعية."
         },
         {
           "gapNumber": 40,

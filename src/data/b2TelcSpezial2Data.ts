@@ -17,11 +17,12 @@ import {
   B2_TELC_SPEZIAL2_PART5_TOPICS,
   B2_TELC_SPEZIAL2_TOPIC33_COMPLETION,
 } from './b2TelcSpezial2Part5';
+import { B2_TELC_SPEZIAL2_PART6_TOPICS } from './b2TelcSpezial2Part6';
 
 /**
- * Aggregierte Themen-Sammlung für „B2 telc Spezial 2“ (6-teilige Sammlung).
- * Aktuell importiert: Teil 1–5 (Themen 01 Batata – 70 Über den Zusammenhang zwischen Hobby und Charakter).
- * Teil 6 (71 Sprachwandel & Lösungsschlüssel) wird hier nahtlos fortlaufend angehängt.
+ * Aggregierte Themen-Sammlung für „B2 telc Spezial 2“ (6-teilige Sammlung · Komplett).
+ * Vollständig importiert: Teil 1–6 (alle 71 Themen-Sets: 01 Batata – 71 Sprachwandel),
+ * vollständig abgeglichen mit dem offiziellen Antwortschlüssel (Seiten 501–525).
  */
 export const B2_TELC_SPEZIAL2_ALL_TOPICS: B2TelcSpezial2Topic[] = [
   ...B2_TELC_SPEZIAL2_PART1_TOPICS.map((topic) =>
@@ -57,6 +58,7 @@ export const B2_TELC_SPEZIAL2_ALL_TOPICS: B2TelcSpezial2Topic[] = [
       : topic
   ),
   ...B2_TELC_SPEZIAL2_PART5_TOPICS,
+  ...B2_TELC_SPEZIAL2_PART6_TOPICS,
 ];
 
 export function findB2TelcSpezial2TopicById(
