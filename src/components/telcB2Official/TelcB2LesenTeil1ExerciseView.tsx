@@ -2,13 +2,11 @@ import {
   ArrowLeft,
   ArrowRight,
   Bookmark,
-  Check,
   CheckCircle2,
   Clock,
   Moon,
   Pause,
   Play,
-  RotateCcw,
   Shuffle,
   Sun,
   Trash2,
@@ -54,6 +52,20 @@ import {
   EvidenceHighlightedText,
   useEvidenceScrollFlash,
 } from '../examEvidence/EvidenceHighlightedText';
+import {
+  clearSlotAssignment,
+  findSlotsUsingOption,
+  handleBankOptionClick,
+  handleDropOnSlot,
+  handleSlotClick,
+  type DropAssignmentState,
+} from '../../utils/interactiveDropLogic';
+import {
+  DraggableBankOption,
+  DropZoneSlot,
+  ExerciseBottomActions,
+  ExerciseHeaderBanner,
+} from '../shared/UnifiedExerciseFrame';
 
 export interface TelcB2LesenTeil1ExerciseViewProps {
   topic: TelcB2LesenTeil1Topic;
@@ -86,7 +98,8 @@ export function TelcB2LesenTeil1ExerciseView({
   const [answers, setAnswers] = useState<
     Record<number, TelcB2LesenTeil1HeadingKey | undefined>
   >({});
-  const [activeTextId, setActiveTextId] = useState<number>(1);
+  const [activeSlotKey, setActiveSlotKey] = useState<string | null>(null);
+  const [pendingOptionKey, setPendingOptionKey] = useState<string | null>(null);
   const [evalResult, setEvalResult] = useState<TelcB2LesenTeil1EvalResult | null>(null);
   const [mobilePane, setMobilePane] = useState<MobilePane>('texts');
   const [fontScale, setFontScale] = useState<FontScale>('md');
@@ -111,7 +124,8 @@ export function TelcB2LesenTeil1ExerciseView({
   useEffect(() => {
     clearFlash();
     setAnswers({});
-    setActiveTextId(1);
+    setActiveSlotKey(null);
+    setPendingOptionKey(null);
     setEvalResult(null);
     setMobilePane('texts');
     setSecondsLeft(TELC_B2_LESEN_TEIL1_TIMER_SECONDS);
@@ -133,25 +147,6 @@ export function TelcB2LesenTeil1ExerciseView({
     [topic.texts, answers]
   );
 
-  // Map headingKey -> textId where currently assigned
-  const headingUsage = useMemo(() => {
-    const usage: Partial<Record<TelcB2LesenTeil1HeadingKey, number>> = {};
-    for (const item of topic.texts) {
-      const chosen = answers[item.id];
-      if (chosen) usage[chosen] = item.id;
-    }
-    return usage;
-  }, [topic.texts, answers]);
-
-  // Map headingKey -> expected textId after evaluation
-  const expectedByHeading = useMemo(() => {
-    const map: Partial<Record<TelcB2LesenTeil1HeadingKey, number>> = {};
-    for (const item of topic.texts) {
-      map[item.solution] = item.id;
-    }
-    return map;
-  }, [topic.texts]);
-
   const nextUnlockedTopic = useMemo(() => {
     const idx = TELC_B2_LESEN_TEIL1_TOPICS.findIndex((t) => t.id === topic.id);
     if (idx < 0) return null;
@@ -172,30 +167,71 @@ export function TelcB2LesenTeil1ExerciseView({
     });
   };
 
-  const assignHeading = (textId: number, key: TelcB2LesenTeil1HeadingKey) => {
+  const stringAnswers = useMemo(() => {
+    const out: Record<string, string> = {};
+    for (const [k, v] of Object.entries(answers)) {
+      if (v) out[k] = v;
+    }
+    return out;
+  }, [answers]);
+
+  const applyDropState = (next: DropAssignmentState<string, string>) => {
+    const converted: Record<number, TelcB2LesenTeil1HeadingKey | undefined> = {};
+    for (const [k, v] of Object.entries(next.answers)) {
+      converted[Number(k)] = v as TelcB2LesenTeil1HeadingKey;
+    }
+    setAnswers(converted);
+    setActiveSlotKey(next.activeSlotKey);
+    setPendingOptionKey(next.pendingOptionKey);
+  };
+
+  const handleDropSlot = (slotKey: string, optionKey: string) => {
     if (evalResult !== null) return;
-    setAnswers((prev) => {
-      const next = { ...prev };
-      // If clicking the already selected letter for this text, deselect it
-      if (next[textId] === key) {
-        delete next[textId];
-        return next;
-      }
-      // Prevent accidental duplicate use of the same heading across two texts
-      for (const existingId of Object.keys(next)) {
-        const numericId = Number(existingId);
-        if (next[numericId] === key) {
-          delete next[numericId];
-        }
-      }
-      next[textId] = key;
-      return next;
+    applyDropState(
+      handleDropOnSlot(
+        { answers: stringAnswers, activeSlotKey, pendingOptionKey },
+        slotKey,
+        optionKey
+      )
+    );
+  };
+
+  const handleClickSlot = (slotKey: string) => {
+    if (evalResult !== null) return;
+    applyDropState(
+      handleSlotClick(
+        { answers: stringAnswers, activeSlotKey, pendingOptionKey },
+        slotKey
+      )
+    );
+  };
+
+  const handleClearSlot = (slotKey: string) => {
+    if (evalResult !== null) return;
+    applyDropState({
+      answers: clearSlotAssignment(stringAnswers, slotKey),
+      activeSlotKey: activeSlotKey === slotKey ? null : activeSlotKey,
+      pendingOptionKey,
     });
+  };
+
+  const handleClickBankHeading = (optionKey: TelcB2LesenTeil1HeadingKey) => {
+    if (evalResult !== null) return;
+    const next = handleBankOptionClick(
+      { answers: stringAnswers, activeSlotKey, pendingOptionKey },
+      optionKey
+    );
+    applyDropState(next);
+    if (next.pendingOptionKey !== null) {
+      setMobilePane('texts');
+    }
   };
 
   const handleEvaluate = () => {
     const result = evaluateTelcB2LesenTeil1Submission(topic, answers);
     setEvalResult(result);
+    setActiveSlotKey(null);
+    setPendingOptionKey(null);
     setTimerRunning(false);
     onEvaluated(topic, result);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -204,8 +240,9 @@ export function TelcB2LesenTeil1ExerciseView({
   const handleReset = () => {
     clearFlash();
     setAnswers({});
+    setActiveSlotKey(null);
+    setPendingOptionKey(null);
     setEvalResult(null);
-    setActiveTextId(1);
     setSecondsLeft(TELC_B2_LESEN_TEIL1_TIMER_SECONDS);
     setTimerRunning(true);
   };
@@ -544,16 +581,30 @@ export function TelcB2LesenTeil1ExerciseView({
         )}
 
         {/* MAIN SPLIT-SCREEN WORKSPACE */}
-        <main className="mx-auto w-full max-w-[1400px] flex-1 px-3 sm:px-5 pt-4 sm:pt-6 pb-20 space-y-4">
+        <main className="mx-auto w-full max-w-[1400px] flex-1 px-3 sm:px-5 pt-4 sm:pt-6 pb-8 space-y-5">
+          {/* 1. FULL-WIDTH ROUNDED COLORED HEADER BANNER */}
+          <ExerciseHeaderBanner
+            eyebrow={`TELC B2 · Lesen Teil 1 · Thema ${String(topic.number).padStart(2, '0')} von 46`}
+            title={`Lesen Teil 1 – ${topic.topic}`}
+            subtitleDe={`${topic.subtitle} · ${topic.instruction}`}
+            rightSlot={
+              prevProgress ? (
+                <span className="rounded-xl bg-white/15 border border-white/20 px-3 py-1.5 text-xs font-extrabold text-white tabular-nums">
+                  Bestleistung: {prevProgress.bestScore} / 5
+                </span>
+              ) : undefined
+            }
+          />
+
           {/* IMMEDIATE EVALUATION BANNER (SHOWN AFTER SUBMIT) */}
           {evalResult && (
             <section
               data-testid="lesen-t1-result-banner"
               aria-live="polite"
-              className={`rounded-2xl border p-5 sm:p-6 shadow-xs space-y-4 ${
+              className={`rounded-2xl border p-5 sm:p-6 shadow-xs space-y-3 ${
                 evalResult.passed
-                  ? 'border-emerald-200 dark:border-emerald-800/70 bg-emerald-50/70 dark:bg-emerald-950/40'
-                  : 'border-amber-200 dark:border-amber-800/70 bg-amber-50/70 dark:bg-amber-950/40'
+                  ? 'border-emerald-300 dark:border-emerald-800/70 bg-emerald-50/80 dark:bg-emerald-950/40'
+                  : 'border-amber-300 dark:border-amber-800/70 bg-amber-50/80 dark:bg-amber-950/40'
               }`}
             >
               <div className="flex flex-wrap items-center justify-between gap-4">
@@ -570,13 +621,11 @@ export function TelcB2LesenTeil1ExerciseView({
                     />
                   )}
                   <div className="space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="font-display text-lg sm:text-xl font-extrabold text-[#162647] dark:text-white">
-                        {evalResult.passed
-                          ? 'Bestanden — Sehr gute Arbeit!'
-                          : 'Noch etwas üben — Schau dir die Lösungen an'}
-                      </h2>
-                    </div>
+                    <h2 className="font-display text-lg sm:text-xl font-extrabold text-[#162647] dark:text-white">
+                      {evalResult.passed
+                        ? 'Bestanden — Sehr gute Arbeit!'
+                        : 'Noch etwas üben — Schau dir die Lösungen an'}
+                    </h2>
                     <p
                       data-testid="lesen-t1-result-score"
                       className="text-sm font-bold text-slate-700 dark:text-slate-200 tabular-nums"
@@ -588,51 +637,25 @@ export function TelcB2LesenTeil1ExerciseView({
                     </p>
                   </div>
                 </div>
-
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    data-testid="lesen-t1-retry-btn"
-                    onClick={handleReset}
-                    className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 px-4 text-xs font-extrabold text-[#162647] dark:text-slate-100 cursor-pointer whitespace-nowrap"
-                  >
-                    <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Nochmal üben</span>
-                  </button>
-
-                  {isMixedMode ? (
-                    <button
-                      type="button"
-                      data-testid="lesen-t1-next-mixed-result-btn"
-                      onClick={onNextMixed}
-                      className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#C81E1E] hover:bg-[#AE1919] px-4 text-xs font-extrabold text-white shadow-xs cursor-pointer whitespace-nowrap"
-                    >
-                      <Shuffle className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Nächste gemischte Aufgabe</span>
-                    </button>
-                  ) : nextUnlockedTopic ? (
-                    <button
-                      type="button"
-                      data-testid="lesen-t1-next-topic-btn"
-                      onClick={() => onSelectTopic(nextUnlockedTopic, false)}
-                      className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#C81E1E] hover:bg-[#AE1919] px-4 text-xs font-extrabold text-white shadow-xs cursor-pointer whitespace-nowrap"
-                    >
-                      <span>Nächstes Thema: {nextUnlockedTopic.topic}</span>
-                      <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                    </button>
-                  ) : null}
-
-                  <button
-                    type="button"
-                    data-testid="lesen-t1-return-grid-btn"
-                    onClick={onBackToGrid}
-                    className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#162647] hover:bg-[#1F3560] px-4 text-xs font-extrabold text-white shadow-xs cursor-pointer whitespace-nowrap"
-                  >
-                    <span>Zurück zu den 46 Themen</span>
-                  </button>
-                </div>
               </div>
             </section>
+          )}
+
+          {/* PENDING OPTION HELPER BAR */}
+          {pendingOptionKey && !evalResult && (
+            <div className="rounded-xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/50 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-bold text-amber-950 dark:text-amber-100">
+              <span>
+                Überschrift <strong className="uppercase">{pendingOptionKey}</strong> gewählt – tippe jetzt links auf ein Feld{' '}
+                <strong>„Antwort hier ablegen“</strong>.
+              </span>
+              <button
+                type="button"
+                onClick={() => setPendingOptionKey(null)}
+                className="rounded-lg border border-amber-400 bg-white dark:bg-slate-900 px-2.5 py-1 text-xs font-extrabold text-amber-900 dark:text-amber-200 cursor-pointer"
+              >
+                Abbrechen
+              </button>
+            </div>
           )}
 
           {/* MOBILE PANE TOGGLE */}
@@ -642,7 +665,7 @@ export function TelcB2LesenTeil1ExerciseView({
               onClick={() => setMobilePane('texts')}
               className={`h-9 rounded-lg text-xs font-extrabold cursor-pointer ${
                 mobilePane === 'texts'
-                  ? 'bg-[#162647] dark:bg-blue-600 text-white'
+                  ? 'bg-[#1E3A6D] text-white'
                   : 'text-slate-600 dark:text-slate-300'
               }`}
             >
@@ -653,7 +676,7 @@ export function TelcB2LesenTeil1ExerciseView({
               onClick={() => setMobilePane('headings')}
               className={`h-9 rounded-lg text-xs font-extrabold cursor-pointer ${
                 mobilePane === 'headings'
-                  ? 'bg-[#C81E1E] text-white'
+                  ? 'bg-[#1E3A6D] text-white'
                   : 'text-slate-600 dark:text-slate-300'
               }`}
             >
@@ -661,118 +684,62 @@ export function TelcB2LesenTeil1ExerciseView({
             </button>
           </div>
 
-          {/* SPLIT-SCREEN: LEFT (5 TEXTS) + RIGHT (10 HEADINGS & EVALUATION) */}
+          {/* 2. TWO-COLUMN INTERACTIVE WORKSPACE: LEFT TEXT CARDS WITH DROPZONES | RIGHT STICKY HEADINGS */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-            {/* LEFT PANE: TOPIC INTRO + 5 TEXTS */}
+            {/* LEFT COLUMN (SCROLLABLE): 5 White Text Cards with Colored Left Accent Stripe + Top Dropzone */}
             <div
               className={`lg:col-span-7 space-y-4 ${
                 mobilePane === 'headings' ? 'hidden lg:block' : 'block'
               }`}
             >
-              {/* Topic Intro Card */}
-              <div className="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#111827] p-5 shadow-[0_2px_12px_rgba(15,27,51,0.04)] space-y-2">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 text-xs font-bold text-slate-500 dark:text-slate-400 tabular-nums">
-                    <span>Thema {String(topic.number).padStart(2, '0')} von 46</span>
-                    <span aria-hidden="true">·</span>
-                    <span>TELC B2</span>
-                    <span aria-hidden="true">·</span>
-                    <span>Max. 5 Punkte</span>
-                    {topic.badge === 'NEU' && (
-                      <>
-                        <span aria-hidden="true">·</span>
-                        <span className="font-black text-[#C81E1E] dark:text-rose-400">NEU</span>
-                      </>
-                    )}
-                  </div>
-                  {prevProgress && (
-                    <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">
-                      Bestleistung: {prevProgress.bestScore} / 5
-                    </span>
-                  )}
-                </div>
-
-                <h1
-                  data-testid="lesen-t1-active-topic-title"
-                  className="font-display text-xl sm:text-2xl font-extrabold text-[#162647] dark:text-white tracking-tight"
-                >
-                  {topic.topic}
-                </h1>
-                <p className="text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-300">
-                  {topic.subtitle}
-                </p>
-                <p className="pt-2 border-t border-slate-100 dark:border-slate-800 text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                  {topic.instruction}
-                </p>
-                <p className="text-[11px] font-medium text-slate-400 dark:text-slate-500">
-                  Tipp: Klicke auf ein beliebiges Wort im Text, um es sofort auf Arabisch zu
-                  übersetzen oder in deiner Merkliste zu speichern.
-                </p>
-              </div>
-
-              {/* 5 Numbered Texts */}
               {topic.texts.map((item) => {
+                const slotKey = String(item.id);
                 const chosen = answers[item.id];
-                const isActive = activeTextId === item.id;
                 const itemEval = evalResult?.items.find((e) => e.textId === item.id);
+                const accentClass = itemEval
+                  ? itemEval.isCorrect
+                    ? 'border-l-emerald-500 border-emerald-200 dark:border-emerald-700'
+                    : 'border-l-rose-500 border-rose-200 dark:border-rose-700'
+                  : 'border-l-[#25509A] border-slate-200/90 dark:border-slate-800';
 
                 return (
                   <article
                     key={item.id}
                     data-testid={`lesen-t1-text-card-${item.id}`}
-                    onClick={() => setActiveTextId(item.id)}
-                    className={`rounded-2xl border bg-white dark:bg-[#111827] p-5 shadow-[0_2px_10px_rgba(15,27,51,0.03)] transition-colors space-y-3.5 ${
-                      itemEval
-                        ? itemEval.isCorrect
-                          ? 'border-emerald-300 dark:border-emerald-700'
-                          : 'border-rose-300 dark:border-rose-700'
-                        : isActive
-                          ? 'border-[#162647]/50 dark:border-blue-500/60'
-                          : 'border-slate-200/90 dark:border-slate-800'
-                    }`}
+                    className={`rounded-2xl border border-l-4 bg-white dark:bg-[#111827] p-5 shadow-[0_2px_10px_rgba(15,27,51,0.03)] transition-colors space-y-3.5 ${accentClass}`}
                   >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
+                    {/* Top DropZone ("Antwort hier ablegen") */}
+                    <DropZoneSlot
+                      slotKey={slotKey}
+                      testId={`lesen-t1-text-${item.id}-dropzone`}
+                      ariaLabel={`Antwortfeld für Text ${item.id}`}
+                      assignedKey={chosen ?? null}
+                      assignedLabel={chosen ? topic.headings[chosen] : null}
+                      isActiveSlot={activeSlotKey === slotKey}
+                      hasPendingOption={pendingOptionKey !== null}
+                      pendingOptionHint={pendingOptionKey}
+                      isEvaluated={evalResult !== null}
+                      isCorrect={Boolean(itemEval?.isCorrect)}
+                      correctKey={item.solution}
+                      correctLabel={topic.headings[item.solution]}
+                      isDark={isDark}
+                      onDropOption={(optKey) => handleDropSlot(slotKey, optKey)}
+                      onClickSlot={() => handleClickSlot(slotKey)}
+                      onClearSlot={() => handleClearSlot(slotKey)}
+                    />
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-2">
                       <div className="flex items-center gap-2.5">
-                        <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[#162647] dark:bg-blue-600 text-xs font-black text-white tabular-nums">
+                        <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[#1E3A6D] dark:bg-blue-600 text-xs font-black text-white tabular-nums">
                           {item.id}
                         </span>
                         <h2 className="text-sm font-extrabold text-[#162647] dark:text-white">
                           Text {item.id}
                         </h2>
                       </div>
-
-                      {itemEval ? (
-                        <span
-                          className={`inline-flex items-center gap-1.5 text-xs font-extrabold ${
-                            itemEval.isCorrect
-                              ? 'text-emerald-700 dark:text-emerald-400'
-                              : 'text-[#C81E1E] dark:text-rose-400'
-                          }`}
-                        >
-                          {itemEval.isCorrect ? (
-                            <>
-                              <Check className="h-4 w-4" aria-hidden="true" />
-                              <span>Richtig ({item.solution.toUpperCase()}) · +1 Pkt.</span>
-                            </>
-                          ) : (
-                            <>
-                              <X className="h-4 w-4" aria-hidden="true" />
-                              <span>
-                                Deine Wahl: {chosen ? chosen.toUpperCase() : '—'} · Lösung:{' '}
-                                {item.solution.toUpperCase()}
-                              </span>
-                            </>
-                          )}
-                        </span>
-                      ) : chosen ? (
-                        <span className="text-xs font-extrabold text-[#162647] dark:text-blue-300">
-                          Gewählt: Überschrift {chosen.toUpperCase()}
-                        </span>
-                      ) : (
-                        <span className="text-xs font-medium text-slate-400">
-                          Noch keine Überschrift gewählt
-                        </span>
-                      )}
+                      <span className="text-[11px] font-medium text-slate-400 dark:text-slate-500">
+                        Wort anklicken = Übersetzen
+                      </span>
                     </div>
 
                     <p className={`text-slate-700 dark:text-slate-200 ${textSizeClass}`}>
@@ -786,230 +753,101 @@ export function TelcB2LesenTeil1ExerciseView({
                       />
                     </p>
 
-                    {/* Quick letter buttons a–j right under each text */}
-                    <div className="pt-2.5 border-t border-slate-100 dark:border-slate-800 space-y-2">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 mr-1">
-                          Überschrift:
-                        </span>
-                        {TELC_B2_LESEN_TEIL1_HEADING_KEYS.map((key) => {
-                          const isSelected = chosen === key;
-                          const usedElsewhere =
-                            headingUsage[key] !== undefined && headingUsage[key] !== item.id;
-                          const isExpectedAfterEval = evalResult && item.solution === key;
-                          const isWrongSelectedAfterEval =
-                            evalResult && isSelected && item.solution !== key;
-
-                          let btnClass =
-                            'bg-[#F4F6FA] dark:bg-slate-800 text-[#162647] dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-[#162647]/50';
-                          if (isExpectedAfterEval) {
-                            btnClass =
-                              'bg-emerald-600 text-white border-emerald-600';
-                          } else if (isWrongSelectedAfterEval) {
-                            btnClass = 'bg-[#C81E1E] text-white border-[#C81E1E]';
-                          } else if (isSelected) {
-                            btnClass =
-                              'bg-[#162647] dark:bg-blue-600 text-white border-[#162647] dark:border-blue-600';
-                          } else if (usedElsewhere && !evalResult) {
-                            btnClass =
-                              'bg-slate-100 dark:bg-slate-800/50 text-slate-400 dark:text-slate-500 border-slate-200/70 dark:border-slate-800';
-                          }
-
-                          return (
-                            <button
-                              key={key}
-                              type="button"
-                              disabled={evalResult !== null}
-                              data-testid={`lesen-t1-text-${item.id}-opt-${key}`}
-                              aria-label={`Text ${item.id}: Überschrift ${key}`}
-                              aria-pressed={isSelected}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setActiveTextId(item.id);
-                                assignHeading(item.id, key);
-                              }}
-                              className={`h-8 w-8 rounded-lg border text-xs font-extrabold uppercase transition-colors cursor-pointer disabled:cursor-default ${btnClass}`}
-                            >
-                              {key}
-                            </button>
-                          );
-                        })}
-                      </div>
-
-                      {/* Show matched heading preview line */}
-                      {chosen && !evalResult && (
-                        <p className="text-xs font-medium text-slate-600 dark:text-slate-300">
-                          <span className="font-extrabold uppercase text-[#162647] dark:text-blue-300">
-                            {chosen})
-                          </span>{' '}
-                          {topic.headings[chosen]}
-                        </p>
-                      )}
-
-                      {itemEval && lesen1Evidence.feedbackById.get(item.id) && (
+                    {itemEval && lesen1Evidence.feedbackById.get(item.id) && (
+                      <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
                         <EvidenceExplanationBox
                           feedback={lesen1Evidence.feedbackById.get(item.id)!}
                           isCorrect={itemEval.isCorrect}
                           isDark={isDark}
                           onShowInText={handleShowInText}
                         />
-                      )}
-                    </div>
+                      </div>
+                    )}
                   </article>
                 );
               })}
             </div>
 
-            {/* RIGHT PANE: 10 HEADINGS (a–j) + EVALUATION CONTROL */}
+            {/* RIGHT COLUMN (STICKY): 10 Draggable & Clickable Headings (a–j) */}
             <aside
-              className={`lg:col-span-5 lg:sticky lg:top-[126px] space-y-4 ${
+              className={`lg:col-span-5 lg:sticky lg:top-[126px] ${
                 mobilePane === 'texts' ? 'hidden lg:block' : 'block'
               }`}
             >
-              <div className="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#111827] p-5 shadow-[0_2px_12px_rgba(15,27,51,0.04)] space-y-3.5">
-                <div className="flex items-center justify-between gap-2">
-                  <div>
-                    <h2 className="font-display text-base sm:text-lg font-extrabold text-[#162647] dark:text-white">
-                      10 Überschriften (a – j)
-                    </h2>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
-                      5 Überschriften passen · 5 bleiben übrig
-                    </p>
-                  </div>
-                  {!evalResult && (
-                    <span className="text-xs font-extrabold text-[#C81E1E] dark:text-rose-400">
-                      Aktiv: Text {activeTextId}
-                    </span>
-                  )}
+              <div className="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#111827] p-5 shadow-[0_2px_12px_rgba(15,27,51,0.04)] space-y-3 lg:max-h-[calc(100vh-9rem)] lg:overflow-y-auto">
+                <div className="border-b border-slate-100 dark:border-slate-800 pb-2.5">
+                  <h2 className="font-display text-base sm:text-lg font-extrabold text-[#162647] dark:text-white">
+                    Überschriften (a – j)
+                  </h2>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    5 Überschriften passen · Ziehen oder antippen &amp; links ablegen.
+                  </p>
                 </div>
 
-                {/* Quick text target selector for clicking headings directly */}
-                {!evalResult && (
-                  <div className="flex items-center gap-1.5 p-1 rounded-xl bg-[#F4F6FA] dark:bg-slate-800/80 border border-slate-200/70 dark:border-slate-700">
-                    <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 px-2 shrink-0">
-                      Zuordnen zu:
-                    </span>
-                    {topic.texts.map((t) => {
-                      const active = activeTextId === t.id;
-                      const chosen = answers[t.id];
-                      return (
-                        <button
-                          key={t.id}
-                          type="button"
-                          onClick={() => setActiveTextId(t.id)}
-                          className={`flex-1 h-7 rounded-lg text-xs font-extrabold tabular-nums transition-colors cursor-pointer ${
-                            active
-                              ? 'bg-[#162647] dark:bg-blue-600 text-white shadow-xs'
-                              : chosen
-                                ? 'bg-white dark:bg-slate-900 text-emerald-700 dark:text-emerald-400'
-                                : 'text-slate-600 dark:text-slate-300 hover:bg-white/70 dark:hover:bg-slate-700'
-                          }`}
-                        >
-                          {t.id}
-                          {chosen ? `·${chosen.toUpperCase()}` : ''}
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-
-                {/* Heading list a-j */}
                 <div className="space-y-2">
                   {TELC_B2_LESEN_TEIL1_HEADING_KEYS.map((key) => {
-                    const assignedTo = headingUsage[key];
-                    const expectedFor = expectedByHeading[key];
-                    const isUsed = assignedTo !== undefined;
-                    const isCorrectHeading = evalResult !== null && expectedFor !== undefined;
-
+                    const usedSlots = findSlotsUsingOption(stringAnswers, key);
+                    const usedInLabel =
+                      usedSlots.length > 0
+                        ? usedSlots.map((s) => `Text ${s}`).join(', ')
+                        : null;
                     return (
-                      <button
+                      <DraggableBankOption
                         key={key}
-                        type="button"
-                        disabled={evalResult !== null}
-                        data-testid={`lesen-t1-heading-${key}`}
-                        onClick={() => assignHeading(activeTextId, key)}
-                        className={`w-full flex items-start gap-2.5 rounded-xl border px-3 py-2.5 text-left transition-colors cursor-pointer disabled:cursor-default ${
-                          isCorrectHeading
-                            ? 'border-emerald-300 dark:border-emerald-700 bg-emerald-50/70 dark:bg-emerald-950/35'
-                            : isUsed
-                              ? 'border-[#162647]/30 dark:border-blue-500/40 bg-[#EFF6FF]/60 dark:bg-blue-950/30'
-                              : 'border-slate-200/80 dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-900/60 hover:border-[#162647]/40 hover:bg-white dark:hover:bg-slate-800'
-                        }`}
-                      >
-                        <span
-                          className={`mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-xs font-black uppercase ${
-                            isCorrectHeading
-                              ? 'bg-emerald-600 text-white'
-                              : isUsed
-                                ? 'bg-[#162647] dark:bg-blue-600 text-white'
-                                : 'bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-[#162647] dark:text-slate-200'
-                          }`}
-                        >
-                          {key}
-                        </span>
-                        <span className="flex-1 text-xs sm:text-[13px] font-semibold text-slate-700 dark:text-slate-200 leading-snug">
-                          {topic.headings[key]}
-                        </span>
-                        {evalResult ? (
-                          expectedFor !== undefined ? (
-                            <span className="shrink-0 text-[11px] font-black text-emerald-700 dark:text-emerald-400 tabular-nums">
-                              Text {expectedFor}
-                            </span>
-                          ) : null
-                        ) : isUsed ? (
-                          <span className="shrink-0 text-[11px] font-black text-[#162647] dark:text-blue-300 tabular-nums">
-                            → T{assignedTo}
-                          </span>
-                        ) : null}
-                      </button>
+                        optionKey={key}
+                        testId={`lesen-t1-heading-${key}`}
+                        label={topic.headings[key]}
+                        usedInLabel={usedInLabel}
+                        isPending={pendingOptionKey === key}
+                        isEvaluated={evalResult !== null}
+                        isDark={isDark}
+                        onClick={() => handleClickBankHeading(key)}
+                      />
                     );
                   })}
-                </div>
-
-                {/* Action Footer */}
-                <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2.5">
-                  <div className="flex items-center justify-between text-xs font-bold text-slate-500 dark:text-slate-400 tabular-nums">
-                    <span>
-                      Zugeordnet: {answeredCount} / {topic.texts.length}
-                    </span>
-                    <span>Max. 5 Punkte</span>
-                  </div>
-
-                  {!evalResult ? (
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        data-testid="lesen-t1-evaluate-btn"
-                        onClick={handleEvaluate}
-                        className="flex-1 min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-[#C81E1E] hover:bg-[#AE1919] px-4 py-2.5 text-sm font-extrabold text-white shadow-xs transition-colors cursor-pointer"
-                      >
-                        <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                        <span>Jetzt auswerten</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={handleReset}
-                        aria-label="Auswahl zurücksetzen"
-                        title="Auswahl zurücksetzen"
-                        className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer"
-                      >
-                        <RotateCcw className="h-4 w-4" aria-hidden="true" />
-                      </button>
-                    </div>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={handleReset}
-                      className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 px-4 py-2.5 text-sm font-extrabold text-[#162647] dark:text-slate-100 transition-colors cursor-pointer"
-                    >
-                      <RotateCcw className="h-4 w-4" aria-hidden="true" />
-                      <span>Übung neu starten</span>
-                    </button>
-                  )}
                 </div>
               </div>
             </aside>
           </div>
+
+          {/* 3. THREE CENTERED BOTTOM ACTION BUTTONS */}
+          <ExerciseBottomActions
+            isEvaluated={evalResult !== null}
+            answeredCount={answeredCount}
+            totalCount={topic.texts.length}
+            submitTestId="lesen-t1-evaluate-btn"
+            resetTestId="lesen-t1-retry-btn"
+            homeTestId="lesen-t1-return-grid-btn"
+            isDark={isDark}
+            onSubmit={handleEvaluate}
+            onReset={handleReset}
+            onBackToHome={onBackToGrid}
+            extraAction={
+              evalResult ? (
+                isMixedMode ? (
+                  <button
+                    type="button"
+                    data-testid="lesen-t1-next-mixed-result-btn"
+                    onClick={onNextMixed}
+                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#1E3A6D] hover:bg-[#162647] px-5 py-2.5 text-sm font-extrabold text-white shadow-xs cursor-pointer"
+                  >
+                    <Shuffle className="h-4 w-4" aria-hidden="true" />
+                    <span>Nächste gemischte Aufgabe</span>
+                  </button>
+                ) : nextUnlockedTopic ? (
+                  <button
+                    type="button"
+                    data-testid="lesen-t1-next-topic-btn"
+                    onClick={() => onSelectTopic(nextUnlockedTopic, false)}
+                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#1E3A6D] hover:bg-[#162647] px-5 py-2.5 text-sm font-extrabold text-white shadow-xs cursor-pointer"
+                  >
+                    <span>Nächstes Thema: {nextUnlockedTopic.topic}</span>
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                ) : null
+              ) : null
+            }
+          />
         </main>
 
         {/* MERKLISTE DRAWER */}

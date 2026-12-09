@@ -3,6 +3,10 @@ import type { ReactNode } from 'react';
 import type { ExamLevel } from '../../types/exam';
 import type { GradingResult } from '../../utils/examLogic';
 import { BrandLogo } from '../BrandLogo';
+import {
+  ExerciseBottomActions,
+  ExerciseHeaderBanner,
+} from '../shared/UnifiedExerciseFrame';
 
 interface ExerciseShellProps {
   level: ExamLevel;
@@ -75,34 +79,33 @@ export function ExerciseShell({
       </header>
 
       <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
-        <div className="mb-6 rounded-xl bg-gradient-to-r from-[#111F38] via-[#162647] to-[#1F3560] px-6 py-5 text-white">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#FBBF24]">
-                GOGERMANY · TELC {level} · {categoryTitle}
-              </p>
-              <h1 className="mt-1 font-display text-2xl font-bold tracking-tight text-white sm:text-3xl">
-                {title.replace(/\n/g, ' ')}
-              </h1>
-              {subtitle && <p className="mt-1.5 text-sm text-slate-300">{subtitle}</p>}
-              {variantNotice && (
-                <p className="mt-2 inline-flex items-center gap-1.5 rounded-md border border-[#FBBF24]/30 bg-[#FBBF24]/10 px-2.5 py-1 text-xs font-medium text-[#FDE68A]">
-                  <Shuffle className="h-3 w-3 shrink-0" aria-hidden="true" />
-                  <span>{variantNotice}</span>
-                </p>
-              )}
-            </div>
-            {onNextVariant && (
-              <button
-                type="button"
-                onClick={onNextVariant}
-                className="inline-flex items-center gap-1.5 self-start rounded-lg border border-white/20 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:border-[#FBBF24] hover:bg-white/20 whitespace-nowrap shrink-0"
-              >
-                <Shuffle className="h-3.5 w-3.5 text-[#FBBF24]" aria-hidden="true" />
-                <span>{nextVariantLabel}</span>
-              </button>
-            )}
-          </div>
+        <div className="mb-6">
+          <ExerciseHeaderBanner
+            eyebrow={`GOGERMANY · TELC ${level} · ${categoryTitle}`}
+            title={title.replace(/\n/g, ' ')}
+            subtitleDe={subtitle}
+            tone="navy"
+            rightSlot={
+              <div className="flex flex-wrap items-center gap-2">
+                {variantNotice && (
+                  <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#FBBF24]/40 bg-[#FBBF24]/15 px-2.5 py-1.5 text-xs font-bold text-[#FDE68A]">
+                    <Shuffle className="h-3 w-3 shrink-0" aria-hidden="true" />
+                    <span>{variantNotice}</span>
+                  </span>
+                )}
+                {onNextVariant && (
+                  <button
+                    type="button"
+                    onClick={onNextVariant}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-white/25 bg-white/10 px-3.5 py-2 text-xs font-bold text-white transition-colors hover:border-[#FBBF24] hover:bg-white/20 whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <Shuffle className="h-3.5 w-3.5 text-[#FBBF24]" aria-hidden="true" />
+                    <span>{nextVariantLabel}</span>
+                  </button>
+                )}
+              </div>
+            }
+          />
         </div>
 
         {children}
@@ -181,53 +184,23 @@ export function GradingActions({
         </div>
       )}
 
-      <div className="flex flex-col items-center gap-3">
-        {!result ? (
-          <button
-            type="button"
-            onClick={onCheck}
-            className="w-full sm:w-auto sm:min-w-[300px] min-h-[54px] inline-flex items-center justify-center gap-2 rounded-2xl bg-[#C81E1E] px-7 py-3.5 text-base font-extrabold text-white shadow-md transition-colors hover:bg-[#B91C1C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C81E1E] cursor-pointer"
-          >
-            Antwort prüfen
-          </button>
-        ) : onNextVariant ? (
-          <button
-            type="button"
-            onClick={onNextVariant}
-            className="w-full sm:w-auto sm:min-w-[300px] min-h-[54px] inline-flex items-center justify-center gap-2 rounded-2xl bg-[#162647] px-7 py-3.5 text-base font-extrabold text-white shadow-md transition-colors hover:bg-[#1E345E] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#162647] cursor-pointer"
-          >
-            <span>Nächste Aufgabe →</span>
-          </button>
-        ) : (
-          <button
-            type="button"
-            onClick={onBackToCatalog}
-            className="w-full sm:w-auto sm:min-w-[300px] min-h-[54px] inline-flex items-center justify-center gap-2 rounded-2xl bg-[#162647] px-7 py-3.5 text-base font-extrabold text-white shadow-md transition-colors hover:bg-[#1E345E] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#162647] cursor-pointer"
-          >
-            <span>Nächste Aufgabe →</span>
-          </button>
-        )}
-
-        <div className="flex flex-wrap items-center justify-center gap-4 text-xs font-semibold text-slate-500">
-          {result && (
+      <ExerciseBottomActions
+        isEvaluated={Boolean(result)}
+        onSubmit={onCheck}
+        onReset={onReset}
+        onBackToHome={onBackToCatalog}
+        extraAction={
+          result && onNextVariant ? (
             <button
               type="button"
-              onClick={onReset}
-              className="inline-flex items-center gap-1 hover:text-slate-800 cursor-pointer"
+              onClick={onNextVariant}
+              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-[#1E3A6D] px-5 py-2.5 text-sm font-extrabold text-white transition-colors hover:bg-[#162647] cursor-pointer"
             >
-              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Nochmal versuchen</span>
+              <span>Nächste Aufgabe →</span>
             </button>
-          )}
-          <button
-            type="button"
-            onClick={onBackToCatalog}
-            className="hover:text-slate-800 cursor-pointer"
-          >
-            Zurück zur Übersicht
-          </button>
-        </div>
-      </div>
+          ) : undefined
+        }
+      />
     </div>
   );
 }

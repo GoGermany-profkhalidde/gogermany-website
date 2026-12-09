@@ -74,6 +74,10 @@ import {
   EvidenceHighlightedText,
   useEvidenceScrollFlash,
 } from '../examEvidence/EvidenceHighlightedText';
+import {
+  ExerciseBottomActions,
+  ExerciseHeaderBanner,
+} from '../shared/UnifiedExerciseFrame';
 
 export interface UnifiedExamTrainingViewProps {
   provider: UnifiedExamProvider;
@@ -1087,7 +1091,26 @@ export function UnifiedExamTrainingView({
               </div>
             </div>
           ) : (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
+            <div className="space-y-5">
+              {/* FULL-WIDTH ROUNDED COLORED HEADER BANNER */}
+              <ExerciseHeaderBanner
+                eyebrow={`${providerBadge} · Set ${activeSet.setNumber} · ${activeSet.domainLabelDe}`}
+                title={`${getTabLabelDe(activeTab)} – ${activeSet.title}`}
+                subtitleDe={activeInstructionsDe}
+                tone="navy"
+                testId="unified-exam-banner"
+                rightSlot={
+                  (activeTab === 'lesen' ||
+                    activeTab === 'sprachbausteine' ||
+                    (activeTab === 'hoeren' && isSectionEvaluated && transcriptOpen)) ? (
+                    <span className="rounded-xl border border-amber-300/40 bg-amber-400/20 px-3 py-1.5 text-xs font-extrabold text-amber-100">
+                      Wort anklicken = Übersetzen &amp; Merken
+                    </span>
+                  ) : undefined
+                }
+              />
+
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
               {/* ==================== LEFT PANE ==================== */}
               <div
                 data-testid="unified-left-pane"
@@ -1095,24 +1118,6 @@ export function UnifiedExamTrainingView({
                   mobilePane === 'right' ? 'hidden lg:block' : 'block'
                 }`}
               >
-                {/* Set Domain & Topic Context Strip */}
-                <div className="rounded-2xl border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-[#131D31] px-4 py-3 flex flex-wrap items-center justify-between gap-2">
-                  <div className="min-w-0">
-                    <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                      Set {activeSet.setNumber} · {activeSet.domainLabelDe}
-                    </div>
-                    <h1 className="font-display text-base sm:text-lg font-extrabold text-[#162647] dark:text-white truncate">
-                      {activeSet.title}
-                    </h1>
-                  </div>
-                  {(activeTab === 'lesen' ||
-                    activeTab === 'sprachbausteine' ||
-                    (activeTab === 'hoeren' && isSectionEvaluated && transcriptOpen)) && (
-                    <span className="text-[11px] font-bold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-500/15 border border-amber-200 dark:border-amber-500/30 rounded-lg px-2.5 py-1">
-                      Wort anklicken = Übersetzen &amp; Merken
-                    </span>
-                  )}
-                </div>
 
                 {/* Inline Word Translation Card (shown when any German word is clicked) */}
                 {selectedWordInfo && (
@@ -1199,10 +1204,10 @@ export function UnifiedExamTrainingView({
                           key={card.id}
                           id={`unified-text-${card.id}`}
                           data-testid={`unified-text-card-${card.id}`}
-                          className={`rounded-2xl border bg-white dark:bg-[#131D31] p-5 shadow-xs transition-all ${
+                          className={`rounded-2xl border border-l-4 bg-white dark:bg-[#131D31] p-5 shadow-xs transition-all ${
                             isHighlighted
-                              ? 'border-[#C81E1E] ring-2 ring-[#C81E1E]/30 dark:border-amber-400 dark:ring-amber-400/30'
-                              : 'border-slate-200/90 dark:border-slate-700/80'
+                              ? 'border-[#C81E1E] border-l-[#C81E1E] ring-2 ring-[#C81E1E]/30 dark:border-amber-400 dark:ring-amber-400/30'
+                              : 'border-slate-200/90 dark:border-slate-700/80 border-l-[#25509A]'
                           }`}
                         >
                           <div className="flex items-center justify-between gap-2 mb-2.5">
@@ -1722,7 +1727,13 @@ export function UnifiedExamTrainingView({
                             key={q.id}
                             id={`unified-question-${q.id}`}
                             data-testid={`unified-question-card-${q.number}`}
-                            className="rounded-2xl border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-[#131D31] p-4 sm:p-5 shadow-xs space-y-3"
+                            className={`rounded-2xl border border-l-4 bg-white dark:bg-[#131D31] p-4 sm:p-5 shadow-xs space-y-3 ${
+                              isSectionEvaluated && res
+                                ? res.isCorrect
+                                  ? 'border-emerald-300 dark:border-emerald-700 border-l-emerald-500'
+                                  : 'border-rose-300 dark:border-rose-700 border-l-rose-500'
+                                : 'border-slate-200/90 dark:border-slate-700/80 border-l-[#25509A]'
+                            }`}
                           >
                             <div className="flex items-start justify-between gap-2">
                               <div className="flex items-start gap-2.5">
@@ -1833,28 +1844,22 @@ export function UnifiedExamTrainingView({
                       })}
                     </div>
 
-                    {/* Action Footer: Zurücksetzen + Green Prüfung auswerten (positioned cleanly clear of floating WhatsApp FAB) */}
-                    <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#131D31] p-4 shadow-sm flex flex-wrap items-center justify-between gap-3 mb-20">
-                      <button
-                        type="button"
-                        data-testid="unified-reset-btn"
-                        onClick={handleResetObjective}
-                        className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 px-4 text-xs font-extrabold text-slate-700 dark:text-slate-200 cursor-pointer"
-                      >
-                        <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Zurücksetzen</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        data-testid="unified-evaluate-btn"
-                        onClick={handleEvaluateObjective}
-                        className="inline-flex h-11 items-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-6 text-sm font-extrabold text-white shadow-sm cursor-pointer"
-                      >
-                        <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                        <span>Prüfung auswerten</span>
-                      </button>
-                    </div>
+                    {/* Three Centered Bottom Action Buttons */}
+                    <ExerciseBottomActions
+                      isEvaluated={isSectionEvaluated}
+                      answeredCount={objectiveEval.answeredCount}
+                      totalCount={objectiveEval.totalCount}
+                      submitTestId="unified-evaluate-btn"
+                      resetTestId="unified-reset-btn"
+                      homeTestId="unified-home-btn"
+                      isDark={isDark}
+                      onSubmit={handleEvaluateObjective}
+                      onReset={handleResetObjective}
+                      onBackToHome={() => {
+                        stopAllSpeech();
+                        onBack();
+                      }}
+                    />
                   </>
                 )}
 
@@ -2188,6 +2193,7 @@ export function UnifiedExamTrainingView({
                   </div>
                 )}
               </div>
+            </div>
             </div>
           )}
         </main>

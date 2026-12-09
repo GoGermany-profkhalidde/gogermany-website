@@ -4,7 +4,6 @@ import {
   FileCheck2,
   Lightbulb,
   Printer,
-  RotateCcw,
   Table2,
   XCircle,
 } from 'lucide-react';
@@ -15,6 +14,10 @@ import {
   GrammarWorksheetTopic,
 } from '../../types/grammarWorksheets';
 import { evaluateGrammarWorksheet } from '../../utils/grammarWorksheetEngine';
+import {
+  ExerciseBottomActions,
+  ExerciseHeaderBanner,
+} from '../shared/UnifiedExerciseFrame';
 
 interface GrammarTopicWorksheetCardProps {
   topic: GrammarWorksheetTopic;
@@ -23,6 +26,7 @@ interface GrammarTopicWorksheetCardProps {
   worksheetPrintLabel?: string;
   solutionsPrintLabel?: string;
   badgeText?: string;
+  onBackToHome?: () => void;
 }
 
 const COLUMN_HEADER_STYLES: Record<NonNullable<GrammarTableColumn['tone']>, string> = {
@@ -52,6 +56,7 @@ export const GrammarTopicWorksheetCard: React.FC<GrammarTopicWorksheetCardProps>
   worksheetPrintLabel = 'Arbeitsblatt drucken (ohne Lösungen)',
   solutionsPrintLabel = 'Lösungsblatt drucken',
   badgeText,
+  onBackToHome,
 }) => {
   const [answers, setAnswers] = useState<GrammarWorksheetAnswers>({});
   const [isEvaluated, setIsEvaluated] = useState(false);
@@ -99,36 +104,20 @@ export const GrammarTopicWorksheetCard: React.FC<GrammarTopicWorksheetCardProps>
 
   return (
     <div className="space-y-6" data-testid={`grammar-topic-card-${topic.id}`}>
-      {/* Topic Header + Dual Print/PDF Action Buttons (Top Right) */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xs">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-          <div className="min-w-0 flex-1 space-y-1.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-lg bg-[#0B1426] px-2.5 py-1 text-xs font-extrabold text-amber-300">
-                {topic.levelLabel}
-              </span>
-              <span className="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-extrabold text-slate-700">
-                {badgeText ?? `Thema ${topic.topicNumber}`}
-              </span>
-              {topic.registerBadge && (
-                <span className="rounded-lg border border-amber-300/70 bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-950">
-                  {topic.registerBadge}
-                </span>
-              )}
-            </div>
-            <h2 className="text-xl sm:text-2xl font-extrabold text-[#0B1426] tracking-tight">
-              {topic.title}
-            </h2>
-            <p className="text-sm text-slate-600 leading-relaxed">{topic.subtitle}</p>
-          </div>
-
-          {/* 3) Druck- & PDF-Buttons oben rechts bei jedem Arbeitsblatt */}
-          <div className="flex flex-wrap lg:flex-nowrap shrink-0 items-center gap-2.5">
+      {/* Unified Colored Header Banner + Dual Print/PDF Action Buttons */}
+      <ExerciseHeaderBanner
+        eyebrow={`${topic.levelLabel} · ${badgeText ?? `Thema ${topic.topicNumber}`}${topic.registerBadge ? ` · ${topic.registerBadge}` : ''}`}
+        title={topic.title}
+        subtitleDe={topic.subtitle}
+        tone="navy"
+        testId={`grammar-banner-${topic.id}`}
+        rightSlot={
+          <>
             <button
               type="button"
               data-testid={`print-worksheet-btn-${topic.id}`}
               onClick={() => onPrintWorksheet(topic)}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#0B1426] px-4 py-2.5 text-xs sm:text-sm font-extrabold text-amber-300 hover:bg-slate-800 transition cursor-pointer shadow-xs"
+              className="inline-flex items-center gap-2 rounded-xl bg-[#FBBF24] px-3.5 py-2 text-xs sm:text-sm font-extrabold text-[#0B1426] hover:bg-amber-300 transition cursor-pointer shadow-xs"
             >
               <Printer className="w-4 h-4 shrink-0" />
               {worksheetPrintLabel}
@@ -137,14 +126,14 @@ export const GrammarTopicWorksheetCard: React.FC<GrammarTopicWorksheetCardProps>
               type="button"
               data-testid={`print-solutions-btn-${topic.id}`}
               onClick={() => onPrintSolutions(topic)}
-              className="inline-flex items-center gap-2 rounded-xl border border-[#0B1426] bg-white px-4 py-2.5 text-xs sm:text-sm font-extrabold text-[#0B1426] hover:bg-slate-50 transition cursor-pointer"
+              className="inline-flex items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-3.5 py-2 text-xs sm:text-sm font-extrabold text-white hover:bg-white/20 transition cursor-pointer"
             >
-              <FileCheck2 className="w-4 h-4 text-[#C81E1E] shrink-0" />
+              <FileCheck2 className="w-4 h-4 text-[#FBBF24] shrink-0" />
               {solutionsPrintLabel}
             </button>
-          </div>
-        </div>
-      </section>
+          </>
+        }
+      />
 
       {/* 1) Kompakt-Erklärung & farblich strukturierte Tabelle */}
       <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 space-y-5 shadow-xs">
@@ -294,12 +283,12 @@ export const GrammarTopicWorksheetCard: React.FC<GrammarTopicWorksheetCardProps>
               <li
                 key={item.id}
                 data-testid={`grammar-item-${topic.id}-${item.id}`}
-                className={`rounded-xl border p-4 transition ${
+                className={`rounded-xl border border-l-4 p-4 transition ${
                   itemEval
                     ? itemEval.isCorrect
-                      ? 'border-emerald-300 bg-emerald-50/40'
-                      : 'border-red-300 bg-red-50/40'
-                    : 'border-slate-200 bg-[#F8FAFC]'
+                      ? 'border-emerald-300 border-l-emerald-500 bg-emerald-50/40'
+                      : 'border-rose-300 border-l-rose-500 bg-rose-50/40'
+                    : 'border-slate-200 border-l-[#25509A] bg-white shadow-2xs'
                 }`}
               >
                 <div className="flex items-start gap-3">
@@ -435,30 +424,30 @@ export const GrammarTopicWorksheetCard: React.FC<GrammarTopicWorksheetCardProps>
           })}
         </ol>
 
-        {/* Check / Reset Action Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <button
-              type="button"
-              data-testid={`grammar-check-btn-${topic.id}`}
-              onClick={() => setIsEvaluated(true)}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#0B1426] px-5 py-2.5 text-sm font-extrabold text-amber-300 hover:bg-slate-800 transition cursor-pointer shadow-xs"
-            >
-              <CheckCircle2 className="w-4 h-4" />
-              Lösungen prüfen
-            </button>
-            <button
-              type="button"
-              data-testid={`grammar-reset-btn-${topic.id}`}
-              onClick={handleReset}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs sm:text-sm font-bold text-slate-700 hover:bg-slate-50 transition cursor-pointer"
-            >
-              <RotateCcw className="w-4 h-4" />
-              Zurücksetzen
-            </button>
-          </div>
-
-          <p className="text-xs font-semibold text-slate-500">
+        {/* Unified 3-Button Bottom Action Bar */}
+        <div className="pt-2">
+          <ExerciseBottomActions
+            isEvaluated={isEvaluated}
+            answeredCount={
+              topic.items.filter((it) =>
+                it.type === 'fill'
+                  ? it.gaps.every((g) => Boolean(answers[g.id]?.trim()))
+                  : Boolean(answers[`mc-${it.id}`])
+              ).length
+            }
+            totalCount={topic.items.length}
+            submitTestId={`grammar-check-btn-${topic.id}`}
+            resetTestId={`grammar-reset-btn-${topic.id}`}
+            onSubmit={() => setIsEvaluated(true)}
+            onReset={handleReset}
+            onBackToHome={
+              onBackToHome ??
+              (() => {
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              })
+            }
+          />
+          <p className="text-center text-xs font-semibold text-slate-500 -mt-14 mb-4">
             Tipp: Über die Druck-Buttons oben rechts können Sie dieses Blatt auch als PDF speichern.
           </p>
         </div>

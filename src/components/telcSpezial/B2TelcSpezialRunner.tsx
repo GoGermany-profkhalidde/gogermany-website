@@ -11,10 +11,8 @@ import {
   Lock,
   Pause,
   Play,
-  RotateCcw,
   Square,
   Trash2,
-  XCircle,
 } from 'lucide-react';
 import type {
   B2TelcSpezialEvalResult,
@@ -26,7 +24,6 @@ import type {
 } from '../../types/b2TelcSpezial';
 import {
   B2_TELC_SPEZIAL_HEADING_KEYS,
-  B2_TELC_SPEZIAL_LESEN3_KEYS,
   B2_TELC_SPEZIAL_MC_KEYS,
   B2_TELC_SPEZIAL_SB2_KEYS,
   buildNumberedParagraphs,
@@ -37,6 +34,14 @@ import {
   isB2TelcSpezialSetUnlocked,
   toggleHighlightedWord,
 } from '../../utils/b2TelcSpezialLogic';
+import {
+  clearSlotAssignment,
+  findSlotsUsingOption,
+  handleBankOptionClick,
+  handleDropOnSlot,
+  handleSlotClick,
+  type DropAssignmentState,
+} from '../../utils/interactiveDropLogic';
 import {
   isGermanSpeechSupported,
   speakGermanText,
@@ -52,6 +57,12 @@ import {
   EvidenceHighlightedText,
   useEvidenceScrollFlash,
 } from '../examEvidence/EvidenceHighlightedText';
+import {
+  DraggableBankOption,
+  DropZoneSlot,
+  ExerciseBottomActions,
+  ExerciseHeaderBanner,
+} from '../shared/UnifiedExerciseFrame';
 
 export interface B2TelcSpezialRunnerProps {
   examSet: B2TelcSpezialSet;
@@ -59,6 +70,7 @@ export interface B2TelcSpezialRunnerProps {
   isAdmin?: boolean;
   nextSet: B2TelcSpezialSet | null;
   onBack: () => void;
+  onBackToHome?: () => void;
   onOpenNextSet: (target: B2TelcSpezialSet) => void;
   onEvaluated: (result: B2TelcSpezialEvalResult) => void;
   hideBackButton?: boolean;
@@ -75,6 +87,7 @@ export function B2TelcSpezialRunner({
   isAdmin = false,
   nextSet,
   onBack,
+  onBackToHome,
   onOpenNextSet,
   onEvaluated,
   hideBackButton = false,
@@ -90,6 +103,10 @@ export function B2TelcSpezialRunner({
   const [highlightedWords, setHighlightedWords] = useState<string[]>([]);
   const [fontScale, setFontScale] = useState<FontScale>('md');
   const [mobilePane, setMobilePane] = useState<MobilePane>('left');
+
+  // Interactive drag-drop & tap-to-place focus state (used for lesen-1, lesen-3, sprachbausteine-2)
+  const [activeSlotKey, setActiveSlotKey] = useState<string | null>(null);
+  const [pendingOptionKey, setPendingOptionKey] = useState<string | null>(null);
 
   // Sprachbausteine active gap highlight
   const [activeGapNumber, setActiveGapNumber] = useState<number>(() =>
@@ -107,12 +124,24 @@ export function B2TelcSpezialRunner({
   const speechSupported = isGermanSpeechSupported();
   const { activeAnchorId, jumpToEvidence, clearFlash } = useEvidenceScrollFlash();
 
+  const isDragMatchingPart =
+    examSet.part === 'lesen-1' ||
+    examSet.part === 'lesen-3' ||
+    examSet.part === 'sprachbausteine-2';
+
+  const duplicateAllowedKeys = useMemo(
+    () => (examSet.part === 'lesen-3' ? ['x'] : []),
+    [examSet.part]
+  );
+
   // Reset cleanly whenever set changes
   useEffect(() => {
     stopGermanSpeech();
     clearFlash();
     setAnswers({});
     setEvalResult(null);
+    setActiveSlotKey(null);
+    setPendingOptionKey(null);
     setSecondsLeft(examSet.durationMinutes * 60);
     setTimerRunning(true);
     setHighlightedWords([]);
@@ -144,6 +173,75 @@ export function B2TelcSpezialRunner({
     }, 1000);
     return () => window.clearInterval(timer);
   }, [timerRunning, evalResult]);
+
+  // Convert numeric answers map <-> string-keyed DropAssignmentState for pure engine
+  const stringAnswers = useMemo(() => {
+    const out: Record<string, string> = {};
+    for (const [k, v] of Object.entries(answers)) {
+      if (typeof v === 'string' && v.length > 0) {
+        out[k] = v;
+      }
+    }
+    return out;
+  }, [answers]);
+
+  const applyDropState = (nextState: DropAssignmentState<string, string>) => {
+    const numericNext: Record<number, string | boolean | undefined> = {};
+    for (const [k, v] of Object.entries(nextState.answers)) {
+      numericNext[Number(k)] = v;
+    }
+    setAnswers(numericNext);
+    setActiveSlotKey(nextState.activeSlotKey);
+    setPendingOptionKey(nextState.pendingOptionKey);
+    if (nextState.activeSlotKey && examSet.part === 'sprachbausteine-2') {
+      setActiveGapNumber(Number(nextState.activeSlotKey));
+    }
+  };
+
+  const handleDropSlot = (slotKey: string, optionKey: string) => {
+    if (evalResult) return;
+    const next = handleDropOnSlot(
+      { answers: stringAnswers, activeSlotKey, pendingOptionKey },
+      slotKey,
+      optionKey,
+      { allowDuplicateOptionKeys: duplicateAllowedKeys }
+    );
+    applyDropState(next);
+  };
+
+  const handleClickSlot = (slotKey: string) => {
+    if (evalResult) return;
+    const next = handleSlotClick(
+      { answers: stringAnswers, activeSlotKey, pendingOptionKey },
+      slotKey,
+      { allowDuplicateOptionKeys: duplicateAllowedKeys }
+    );
+    applyDropState(next);
+  };
+
+  const handleClearSlot = (slotKey: string) => {
+    if (evalResult) return;
+    const nextAnswers = clearSlotAssignment(stringAnswers, slotKey);
+    applyDropState({
+      answers: nextAnswers,
+      activeSlotKey: activeSlotKey === slotKey ? null : activeSlotKey,
+      pendingOptionKey,
+    });
+  };
+
+  const handleClickBankOption = (optionKey: string) => {
+    if (evalResult) return;
+    const next = handleBankOptionClick(
+      { answers: stringAnswers, activeSlotKey, pendingOptionKey },
+      optionKey,
+      { allowDuplicateOptionKeys: duplicateAllowedKeys }
+    );
+    applyDropState(next);
+    // On mobile, if user selected an option without a focused slot, gently guide to left cards
+    if (next.pendingOptionKey !== null) {
+      setMobilePane('left');
+    }
+  };
 
   const totalQuestions = useMemo(() => {
     switch (examSet.part) {
@@ -219,17 +317,20 @@ export function B2TelcSpezialRunner({
       const gapMatch = segment.match(/^\[(\d+)\]$/);
       if (gapMatch) {
         const gapNum = Number(gapMatch[1]);
+        const gapKey = String(gapNum);
         const occurrenceIdx = seenGapOccurrences.get(gapNum) ?? 0;
         seenGapOccurrences.set(gapNum, occurrenceIdx + 1);
         const isFirstOccurrence = occurrenceIdx === 0;
         const chosen = answers[gapNum] as string | undefined;
         let displayWord = `[${gapNum}]`;
         let stateClass =
-          activeGapNumber === gapNum
-            ? 'border-[#C81E1E] bg-rose-50 text-[#C81E1E] ring-2 ring-[#C81E1E]/25'
+          activeGapNumber === gapNum || activeSlotKey === gapKey
+            ? 'border-[#25509A] bg-blue-50 text-[#1E3A6D] ring-2 ring-[#25509A]/25'
             : chosen
-              ? 'border-[#0B1426] bg-[#0B1426] text-white'
-              : 'border-slate-300 bg-slate-100 text-[#0B1426] hover:border-[#0B1426]';
+              ? 'border-[#1E3A6D] bg-[#1E3A6D] text-white'
+              : pendingOptionKey && examSet.part === 'sprachbausteine-2'
+                ? 'border-dashed border-amber-500 bg-amber-50 text-amber-950'
+                : 'border-dashed border-slate-400 bg-slate-50 text-[#0B1426] hover:border-[#25509A]';
 
         if (examSet.part === 'sprachbausteine-1' && chosen) {
           const gapObj = examSet.gaps.find((g) => g.gapNumber === gapNum);
@@ -245,7 +346,7 @@ export function B2TelcSpezialRunner({
         }
 
         if (evalResult) {
-          const ev = evalResult.items.find((i) => i.key === String(gapNum));
+          const ev = evalResult.items.find((i) => i.key === gapKey);
           const correctWord =
             examSet.part === 'sprachbausteine-1'
               ? (() => {
@@ -273,7 +374,7 @@ export function B2TelcSpezialRunner({
             ? 'border-amber-500 bg-amber-200 text-[#0B1426] ring-2 ring-amber-500 shadow-[0_0_0_3px_rgba(245,158,11,0.28)]'
             : ev?.isCorrect
               ? 'border-emerald-500 bg-emerald-100 text-emerald-950'
-              : 'border-amber-400 bg-amber-100 text-[#0B1426]';
+              : 'border-rose-400 bg-rose-100 text-rose-950';
 
           return (
             <button
@@ -295,7 +396,7 @@ export function B2TelcSpezialRunner({
                     ? 'bg-[#C81E1E] text-white'
                     : ev?.isCorrect
                       ? 'bg-emerald-700 text-white'
-                      : 'bg-[#0B1426] text-[#FBBF24]'
+                      : 'bg-rose-700 text-white'
                 }`}
               >
                 [Aufgabe {gapNum}]
@@ -309,8 +410,25 @@ export function B2TelcSpezialRunner({
           <button
             key={segIdx}
             type="button"
-            onClick={() => setActiveGapNumber(gapNum)}
-            className={`mx-1 inline-flex items-center rounded-lg border px-2 py-0.5 text-xs sm:text-sm font-extrabold tabular-nums transition-all cursor-pointer align-baseline ${stateClass}`}
+            onDragOver={(e) => {
+              if (examSet.part === 'sprachbausteine-2' && !evalResult) {
+                e.preventDefault();
+              }
+            }}
+            onDrop={(e) => {
+              if (examSet.part === 'sprachbausteine-2' && !evalResult) {
+                e.preventDefault();
+                const dropped = e.dataTransfer.getData('text/plain');
+                if (dropped) handleDropSlot(gapKey, dropped.trim());
+              }
+            }}
+            onClick={() => {
+              setActiveGapNumber(gapNum);
+              if (examSet.part === 'sprachbausteine-2') {
+                handleClickSlot(gapKey);
+              }
+            }}
+            className={`mx-1 inline-flex items-center rounded-lg border-2 px-2 py-0.5 text-xs sm:text-sm font-extrabold tabular-nums transition-all cursor-pointer align-baseline ${stateClass}`}
           >
             {displayWord}
           </button>
@@ -321,38 +439,6 @@ export function B2TelcSpezialRunner({
           {renderHighlightableText(segment, `sb-p${paraIdx}-s${segIdx}`)}
         </span>
       );
-    });
-  };
-
-  const handleSelectLesen1 = (textId: number, key: B2TelcSpezialHeadingKey) => {
-    if (evalResult) return;
-    setAnswers((prev) => {
-      const next = { ...prev };
-      if (next[textId] === key) {
-        delete next[textId];
-        return next;
-      }
-      for (const existing of Object.keys(next)) {
-        if (next[Number(existing)] === key) delete next[Number(existing)];
-      }
-      next[textId] = key;
-      return next;
-    });
-  };
-
-  const handleSelectSb2 = (gapNum: number, wordKey: B2TelcSpezialSb2WordKey) => {
-    if (evalResult) return;
-    setAnswers((prev) => {
-      const next = { ...prev };
-      if (next[gapNum] === wordKey) {
-        delete next[gapNum];
-        return next;
-      }
-      for (const existing of Object.keys(next)) {
-        if (next[Number(existing)] === wordKey) delete next[Number(existing)];
-      }
-      next[gapNum] = wordKey;
-      return next;
     });
   };
 
@@ -375,12 +461,13 @@ export function B2TelcSpezialRunner({
   const handleEvaluate = () => {
     const result = evaluateB2TelcSpezialSet(examSet, answers);
     setEvalResult(result);
+    setActiveSlotKey(null);
+    setPendingOptionKey(null);
     setTimerRunning(false);
     if (examSet.part === 'hoeren') {
       setShowTranscript(true);
     }
     onEvaluated(result);
-    setMobilePane('right');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -390,6 +477,8 @@ export function B2TelcSpezialRunner({
     setIsSpeaking(false);
     setAnswers({});
     setEvalResult(null);
+    setActiveSlotKey(null);
+    setPendingOptionKey(null);
     setShowTranscript(false);
     setSecondsLeft(examSet.durationMinutes * 60);
     setTimerRunning(true);
@@ -397,7 +486,11 @@ export function B2TelcSpezialRunner({
 
   const handleShowInText = (anchorId: string) => {
     jumpToEvidence(anchorId, () => {
-      setMobilePane('left');
+      if (examSet.part === 'lesen-3') {
+        setMobilePane('right');
+      } else {
+        setMobilePane('left');
+      }
       if (examSet.part === 'hoeren') {
         setShowTranscript(true);
       }
@@ -594,12 +687,57 @@ export function B2TelcSpezialRunner({
     return { feedbackByKey, anchorsByScope };
   }, [evalResult, examSet, evalByKey]);
 
+  const shortPartLabel = partMeta.labelDe.replace(/\s+Teil\s+/i, ' ').toLowerCase();
+  const titleLower = examSet.titleDe.toLowerCase();
+  const bannerTitle =
+    titleLower.includes(partMeta.labelDe.toLowerCase()) ||
+    titleLower.includes(shortPartLabel)
+      ? examSet.titleDe
+      : `${partMeta.labelDe} – ${examSet.titleDe}`;
+
+  const getLeftMobileLabel = () => {
+    if (examSet.part === 'lesen-1') return `Texte (1–${examSet.texts.length})`;
+    if (examSet.part === 'lesen-3') return `Situationen (${answeredCount}/${totalQuestions})`;
+    if (examSet.part === 'sprachbausteine-2') return `Text & Lücken (${answeredCount}/${totalQuestions})`;
+    if (examSet.part === 'hoeren') return 'Audio & Hörtext';
+    return 'Text (Absätze [1], [2]...)';
+  };
+
+  const getRightMobileLabel = () => {
+    if (examSet.part === 'lesen-1') return 'Überschriften (a–j)';
+    if (examSet.part === 'lesen-3') return 'Anzeigen (a–l & X)';
+    if (examSet.part === 'sprachbausteine-2') return 'Wortkasten (a–o)';
+    return `Aufgaben (${answeredCount}/${totalQuestions})`;
+  };
+
+  const nextSetButton =
+    evalResult && nextSet ? (
+      <button
+        type="button"
+        data-testid="b2-spezial-next-set-btn"
+        onClick={() => onOpenNextSet(nextSet)}
+        className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#0B1426] px-5 py-2.5 text-sm font-extrabold text-[#FBBF24] hover:bg-[#162647] transition-colors cursor-pointer"
+      >
+        {!(
+          nextButtonUnlockedOverride ??
+          isB2TelcSpezialSetUnlocked(nextSet.setNumber, hasFullAccess, isAdmin)
+        ) && <Lock className="h-4 w-4" aria-hidden="true" />}
+        <span>{nextButtonLabel ?? `Weiter zu Set ${nextSet.setNumber}`}</span>
+        <ArrowRight className="h-4 w-4" aria-hidden="true" />
+      </button>
+    ) : null;
+
   return (
-    <div data-testid="b2-spezial-runner" className="space-y-4">
-      {/* STICKY SPLIT-SCREEN TOP BAR */}
-      <header className="sticky top-[62px] z-20 rounded-2xl border border-[#FBBF24]/45 bg-[#0B1426] px-4 py-3 text-white shadow-md">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
+    <div data-testid="b2-spezial-runner" className="space-y-5">
+      {/* 1. FULL-WIDTH ROUNDED COLORED HEADER BANNER */}
+      <ExerciseHeaderBanner
+        tone="spezial"
+        eyebrow={`${examSet.collectionLabel} · ${partMeta.labelDe}`}
+        title={bannerTitle}
+        subtitleDe={examSet.instructionDe}
+        subtitleAr={examSet.instructionAr}
+        rightSlot={
+          <>
             {!hideBackButton && (
               <button
                 type="button"
@@ -608,28 +746,17 @@ export function B2TelcSpezialRunner({
                   stopGermanSpeech();
                   onBack();
                 }}
-                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.08] hover:bg-white/15 px-3 text-xs font-extrabold text-white transition-colors cursor-pointer shrink-0"
+                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 hover:bg-white/20 px-3 text-xs font-extrabold text-white transition-colors cursor-pointer"
               >
                 <ArrowLeft className="h-4 w-4 text-[#FBBF24]" aria-hidden="true" />
                 <span>Alle Sets</span>
               </button>
             )}
-            <div className="min-w-0">
-              <p className="text-[11px] font-extrabold text-[#FBBF24] truncate">
-                {examSet.collectionLabel} · {partMeta.labelDe}
-              </p>
-              <h1 className="text-sm sm:text-base font-extrabold text-white truncate">
-                {examSet.titleDe}
-              </h1>
-            </div>
-          </div>
 
-          {/* RIGHT TOOLBAR: TIMER + WORT-MARKIEREN + FONT SIZE */}
-          <div className="flex flex-wrap items-center gap-2">
             {/* Countdown Timer */}
             <div
               data-testid="b2-spezial-timer"
-              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.08] px-2.5 text-xs font-black tabular-nums"
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-2.5 text-xs font-black tabular-nums"
             >
               <Clock className="h-3.5 w-3.5 text-[#FBBF24]" aria-hidden="true" />
               <span className={secondsLeft <= 120 ? 'text-rose-300' : 'text-white'}>
@@ -639,7 +766,7 @@ export function B2TelcSpezialRunner({
                 type="button"
                 aria-label={timerRunning ? 'Timer pausieren' : 'Timer fortsetzen'}
                 onClick={() => setTimerRunning((r) => !r)}
-                className="ml-0.5 rounded p-1 text-slate-300 hover:bg-white/10 hover:text-white cursor-pointer"
+                className="ml-0.5 rounded p-1 text-slate-200 hover:bg-white/15 hover:text-white cursor-pointer"
               >
                 {timerRunning ? (
                   <Pause className="h-3.5 w-3.5" aria-hidden="true" />
@@ -650,27 +777,31 @@ export function B2TelcSpezialRunner({
             </div>
 
             {/* Wort-Markieren Toggle */}
-            <button
-              type="button"
-              data-testid="b2-spezial-highlight-toggle"
-              aria-pressed={highlightMode}
-              onClick={() => setHighlightMode((v) => !v)}
-              className={`inline-flex h-9 items-center gap-1.5 rounded-xl border px-3 text-xs font-extrabold transition-colors cursor-pointer ${
-                highlightMode
-                  ? 'border-[#FBBF24] bg-[#FBBF24] text-[#0B1426]'
-                  : 'border-white/15 bg-white/[0.06] text-slate-200 hover:bg-white/12'
-              }`}
-            >
-              <Highlighter className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Wort-Markieren: {highlightMode ? 'AN' : 'AUS'}</span>
-            </button>
+            {examSet.part !== 'hoeren' && (
+              <button
+                type="button"
+                data-testid="b2-spezial-highlight-toggle"
+                aria-pressed={highlightMode}
+                onClick={() => setHighlightMode((v) => !v)}
+                className={`inline-flex h-9 items-center gap-1.5 rounded-xl border px-3 text-xs font-extrabold transition-colors cursor-pointer ${
+                  highlightMode
+                    ? 'border-[#FBBF24] bg-[#FBBF24] text-[#0B1426]'
+                    : 'border-white/20 bg-white/10 text-slate-200 hover:bg-white/15'
+                }`}
+              >
+                <Highlighter className="h-3.5 w-3.5" aria-hidden="true" />
+                <span className="hidden sm:inline">
+                  Markieren: {highlightMode ? 'AN' : 'AUS'}
+                </span>
+              </button>
+            )}
 
             {highlightedWords.length > 0 && (
               <button
                 type="button"
                 data-testid="b2-spezial-clear-highlights"
                 onClick={() => setHighlightedWords([])}
-                className="inline-flex h-9 items-center gap-1 rounded-xl border border-rose-400/40 bg-rose-500/15 px-2.5 text-xs font-bold text-rose-200 hover:bg-rose-500/25 cursor-pointer tabular-nums"
+                className="inline-flex h-9 items-center gap-1 rounded-xl border border-rose-400/50 bg-rose-500/20 px-2.5 text-xs font-bold text-rose-100 hover:bg-rose-500/30 cursor-pointer tabular-nums"
               >
                 <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{highlightedWords.length}</span>
@@ -678,7 +809,7 @@ export function B2TelcSpezialRunner({
             )}
 
             {/* Font scale */}
-            <div className="hidden sm:inline-flex h-9 items-center rounded-xl border border-white/15 bg-white/[0.06] p-0.5">
+            <div className="hidden sm:inline-flex h-9 items-center rounded-xl border border-white/20 bg-white/10 p-0.5">
               {(['sm', 'md', 'lg'] as FontScale[]).map((sc) => (
                 <button
                   key={sc}
@@ -688,16 +819,72 @@ export function B2TelcSpezialRunner({
                   className={`rounded-lg px-2 py-1 text-xs font-extrabold cursor-pointer ${
                     fontScale === sc
                       ? 'bg-white text-[#0B1426]'
-                      : 'text-slate-300 hover:text-white'
+                      : 'text-slate-200 hover:text-white'
                   }`}
                 >
                   {sc === 'sm' ? 'A-' : sc === 'md' ? 'A' : 'A+'}
                 </button>
               ))}
             </div>
+          </>
+        }
+      />
+
+      {/* EVALUATION SUMMARY BANNER (shown cleanly right under header after Abschicken) */}
+      {evalResult && (
+        <div
+          data-testid="b2-spezial-eval-summary"
+          className={`rounded-2xl border-2 px-5 py-4 flex flex-wrap items-center justify-between gap-3 shadow-xs ${
+            evalResult.passed
+              ? 'border-emerald-500 bg-emerald-50 text-emerald-950'
+              : 'border-amber-400 bg-amber-50/90 text-[#0B1426]'
+          }`}
+        >
+          <div className="flex items-center gap-3">
+            <CheckCircle2
+              className={`h-6 w-6 shrink-0 ${
+                evalResult.passed ? 'text-emerald-600' : 'text-amber-600'
+              }`}
+              aria-hidden="true"
+            />
+            <div>
+              <h2 className="font-display text-base sm:text-lg font-black">
+                Auswertung · {evalResult.passed ? 'Bestanden!' : 'Ausgewertet'} (
+                {evalResult.correctCount} von {evalResult.totalCount} richtig)
+              </h2>
+              <p className="text-xs sm:text-sm font-semibold opacity-85">
+                Alle Belegstellen sind im Text markiert · Begründungen auf Deutsch &amp; Arabisch direkt unter jeder Karte.
+              </p>
+            </div>
           </div>
+
+          <span
+            className={`rounded-xl px-3.5 py-1.5 text-sm font-black text-white tabular-nums ${
+              evalResult.passed ? 'bg-emerald-600' : 'bg-[#1E3A6D]'
+            }`}
+          >
+            {formatPointsGerman(evalResult.earnedPoints)} /{' '}
+            {formatPointsGerman(evalResult.maxPoints)} Pkt. ({evalResult.percentage} %)
+          </span>
         </div>
-      </header>
+      )}
+
+      {/* PENDING TAP BANNER FOR MOBILE / QUICK GUIDANCE */}
+      {isDragMatchingPart && pendingOptionKey && !evalResult && (
+        <div className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-bold text-amber-950">
+          <span>
+            Option <strong className="uppercase">{pendingOptionKey}</strong> gewählt – tippe jetzt links auf ein Feld{' '}
+            <strong>„Antwort hier ablegen“</strong>.
+          </span>
+          <button
+            type="button"
+            onClick={() => setPendingOptionKey(null)}
+            className="rounded-lg border border-amber-400 bg-white px-2.5 py-1 text-xs font-extrabold text-amber-900 hover:bg-amber-100 cursor-pointer"
+          >
+            Abbrechen
+          </button>
+        </div>
+      )}
 
       {/* MOBILE PANE SWITCHER */}
       <div className="grid grid-cols-2 gap-2 lg:hidden">
@@ -706,85 +893,104 @@ export function B2TelcSpezialRunner({
           onClick={() => setMobilePane('left')}
           className={`min-h-[42px] rounded-xl text-xs font-extrabold transition-colors cursor-pointer ${
             mobilePane === 'left'
-              ? 'bg-[#0B1426] text-[#FBBF24]'
+              ? 'bg-[#1E3A6D] text-white shadow-xs'
               : 'border border-slate-200 bg-white text-slate-700'
           }`}
         >
-          {examSet.part === 'hoeren' ? 'Audio & Hörtext' : 'Text (Absätze [1], [2]...)'}
+          {getLeftMobileLabel()}
         </button>
         <button
           type="button"
           onClick={() => setMobilePane('right')}
           className={`min-h-[42px] rounded-xl text-xs font-extrabold transition-colors cursor-pointer tabular-nums ${
             mobilePane === 'right'
-              ? 'bg-[#0B1426] text-[#FBBF24]'
+              ? 'bg-[#1E3A6D] text-white shadow-xs'
               : 'border border-slate-200 bg-white text-slate-700'
           }`}
         >
-          Aufgaben ({answeredCount}/{totalQuestions})
+          {getRightMobileLabel()}
         </button>
       </div>
 
-      {/* SPLIT-SCREEN WORKSPACE (LEFT: TEXT/AUDIO, RIGHT: TASKS & GREEN EVALUATION) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        {/* LEFT PANE */}
-        <section
-          data-testid="b2-spezial-left-pane"
-          className={`lg:col-span-6 xl:col-span-7 space-y-4 lg:max-h-[calc(100vh-195px)] lg:overflow-y-auto lg:pr-1 ${
-            mobilePane === 'left' ? 'block' : 'hidden lg:block'
-          }`}
-        >
-          {/* Instruction Strip */}
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 space-y-1.5 shadow-2xs">
-            <p className="text-xs sm:text-sm font-semibold text-[#0B1426] leading-relaxed">
-              {examSet.instructionDe}
-            </p>
-            <p dir="rtl" className="text-xs font-semibold text-[#B45309] text-right">
-              {examSet.instructionAr}
-            </p>
-            {highlightMode && examSet.part !== 'hoeren' && (
-              <p className="text-[11px] font-medium text-slate-500 pt-1">
-                Tipp: Klicke auf ein beliebiges Wort im Text, um es direkt gelb zu markieren.
-              </p>
-            )}
-          </div>
+      {/* =================================================================== *
+       * 2. TWO-COLUMN INTERACTIVE WORKSPACE                                 *
+       * =================================================================== */}
 
-          {/* LESEN TEIL 1: 5 TEXTS WITH NUMBERED PARAGRAPHS [1], [2]... */}
-          {examSet.part === 'lesen-1' && (
-            <div className="space-y-4">
+      {/* ---------- LESEN TEIL 1: Left Cards (Dropzone + Text + DE/AR) | Right Sticky Headings ---------- */}
+      {examSet.part === 'lesen-1' && (() => {
+        const activeHeadingKeys = B2_TELC_SPEZIAL_HEADING_KEYS.filter((key) =>
+          Boolean(examSet.headings[key]?.trim())
+        );
+        const lastHeadingKey =
+          activeHeadingKeys[activeHeadingKeys.length - 1] ?? 'j';
+
+        return (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            {/* LEFT COLUMN (SCROLLABLE): Text cards 1–5 with left accent stripe + top dropzone */}
+            <section
+              data-testid="b2-spezial-left-pane"
+              className={`lg:col-span-7 space-y-4 ${
+                mobilePane === 'left' ? 'block' : 'hidden lg:block'
+              }`}
+            >
               {examSet.texts.map((textItem) => {
+                const slotKey = String(textItem.id);
                 const numbered = buildNumberedParagraphs(textItem.paragraphs);
                 const chosen = answers[textItem.id] as B2TelcSpezialHeadingKey | undefined;
-                const ev = evalByKey.get(String(textItem.id));
+                const ev = evalByKey.get(slotKey);
+                const fb = evidenceData.feedbackByKey.get(slotKey);
+
+                const accentClass = ev
+                  ? ev.isCorrect
+                    ? 'border-l-emerald-500 border-emerald-200'
+                    : 'border-l-rose-500 border-rose-200'
+                  : 'border-l-[#25509A] border-slate-200';
+
                 return (
                   <article
                     key={textItem.id}
                     data-testid={`b2-spezial-l1-text-${textItem.id}`}
-                    className={`rounded-2xl border bg-white p-5 shadow-2xs space-y-3 ${
-                      ev
-                        ? ev.isCorrect
-                          ? 'border-emerald-300 bg-emerald-50/30'
-                          : 'border-rose-300 bg-rose-50/20'
-                        : 'border-slate-200'
-                    }`}
+                    className={`rounded-2xl border border-l-4 bg-white p-5 shadow-2xs space-y-3.5 transition-colors ${accentClass}`}
                   >
-                    <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
-                      <span className="inline-flex items-center gap-2 font-display text-sm font-black text-[#0B1426]">
-                        <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[#0B1426] text-xs font-black text-[#FBBF24] tabular-nums">
+                    {/* Top DropZone ("Antwort hier ablegen") */}
+                    <DropZoneSlot
+                      slotKey={slotKey}
+                      testId={`l1-t${textItem.id}-dropzone`}
+                      ariaLabel={`Antwortfeld für Text ${textItem.id}`}
+                      assignedKey={chosen ?? null}
+                      assignedLabel={chosen ? examSet.headings[chosen] : null}
+                      isActiveSlot={activeSlotKey === slotKey}
+                      hasPendingOption={pendingOptionKey !== null}
+                      pendingOptionHint={pendingOptionKey}
+                      isEvaluated={Boolean(evalResult)}
+                      isCorrect={Boolean(ev?.isCorrect)}
+                      correctKey={textItem.solution}
+                      correctLabel={examSet.headings[textItem.solution]}
+                      onDropOption={(optKey) => handleDropSlot(slotKey, optKey)}
+                      onClickSlot={() => handleClickSlot(slotKey)}
+                      onClearSlot={() => handleClearSlot(slotKey)}
+                    />
+
+                    {/* Text Label Header */}
+                    <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
+                      <span className="inline-flex items-center gap-2 font-display text-sm font-black text-[#162647]">
+                        <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[#1E3A6D] text-xs font-black text-white tabular-nums">
                           {textItem.id}
                         </span>
                         <span>Text {textItem.id}</span>
                       </span>
-                      {chosen && (
-                        <span className="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-extrabold text-[#0B1426]">
-                          Gewählt: {chosen.toUpperCase()}
+                      {highlightMode && (
+                        <span className="text-[11px] font-medium text-slate-400">
+                          Wort anklicken = markieren
                         </span>
                       )}
                     </div>
+
+                    {/* Numbered Paragraphs [1], [2]... with Evidence Highlighting */}
                     <div className={`space-y-3 text-slate-800 ${textSizeClass}`}>
                       {numbered.map((para) => (
                         <p key={para.index}>
-                          <span className="mr-2 inline-block rounded bg-slate-100 px-1.5 py-0.5 text-xs font-black text-[#0B1426] tabular-nums select-none">
+                          <span className="mr-2 inline-block rounded bg-slate-100 px-1.5 py-0.5 text-xs font-black text-[#162647] tabular-nums select-none">
                             {para.marker}
                           </span>
                           <EvidenceHighlightedText
@@ -799,100 +1005,253 @@ export function B2TelcSpezialRunner({
                         </p>
                       ))}
                     </div>
+
+                    {/* Bilingual DE/AR Explanation directly beneath card after evaluation */}
+                    {ev && fb && (
+                      <div className="pt-2 border-t border-slate-100">
+                        <EvidenceExplanationBox
+                          feedback={fb}
+                          isCorrect={ev.isCorrect}
+                          onShowInText={handleShowInText}
+                        />
+                      </div>
+                    )}
                   </article>
                 );
               })}
-            </div>
-          )}
+            </section>
 
-          {/* LESEN TEIL 2: FULL ARTICLE WITH NUMBERED PARAGRAPHS [1]..[5] */}
-          {examSet.part === 'lesen-2' && (
-            <article className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-2xs space-y-4">
-              <div className="border-b border-slate-100 pb-3 space-y-1">
-                <h2 className="font-display text-xl sm:text-2xl font-extrabold text-[#0B1426] leading-snug">
-                  {examSet.articleTitle}
+            {/* RIGHT COLUMN (STICKY): Stacked draggable/clickable heading buttons a–j */}
+            <aside
+              data-testid="b2-spezial-right-pane"
+              className={`lg:col-span-5 lg:sticky lg:top-20 ${
+                mobilePane === 'right' ? 'block' : 'hidden lg:block'
+              }`}
+            >
+              <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-xs space-y-3 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto">
+                <div className="border-b border-slate-100 pb-2.5">
+                  <h2 className="font-display text-sm sm:text-base font-black text-[#162647]">
+                    Überschriften (a–{lastHeadingKey})
+                  </h2>
+                  <p className="text-xs font-medium text-slate-500 mt-0.5">
+                    Per Drag &amp; Drop nach links ziehen oder antippen &amp; auf „Antwort hier ablegen“ klicken.
+                  </p>
+                </div>
+
+                <div className="space-y-2">
+                  {activeHeadingKeys.map((key) => {
+                    const usedSlots = findSlotsUsingOption(stringAnswers, key);
+                    const usedInLabel =
+                      usedSlots.length > 0
+                        ? usedSlots.map((s) => `Text ${s}`).join(', ')
+                        : null;
+                    return (
+                      <DraggableBankOption
+                        key={key}
+                        optionKey={key}
+                        testId={`l1-bank-${key}`}
+                        label={examSet.headings[key]}
+                        usedInLabel={usedInLabel}
+                        isPending={pendingOptionKey === key}
+                        isEvaluated={Boolean(evalResult)}
+                        onClick={() => handleClickBankOption(key)}
+                      />
+                    );
+                  })}
+                </div>
+              </div>
+            </aside>
+          </div>
+        );
+      })()}
+
+      {/* ---------- LESEN TEIL 3: Left Situation Cards (Dropzone + DE/AR) | Right Sticky Notices (a–l & X) ---------- */}
+      {examSet.part === 'lesen-3' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          {/* LEFT COLUMN (SCROLLABLE): Situations 11–20 with colored accent line + top dropzone */}
+          <section
+            data-testid="b2-spezial-left-pane"
+            className={`lg:col-span-7 space-y-3.5 ${
+              mobilePane === 'left' ? 'block' : 'hidden lg:block'
+            }`}
+          >
+            {examSet.situations.map((sit) => {
+              const slotKey = String(sit.number);
+              const chosen = answers[sit.number] as B2TelcSpezialLesen3Key | undefined;
+              const ev = evalByKey.get(slotKey);
+              const fb = evidenceData.feedbackByKey.get(slotKey);
+              const chosenNotice =
+                chosen && chosen !== 'x'
+                  ? examSet.notices.find((n) => n.key === chosen)
+                  : null;
+              const chosenLabel =
+                chosen === 'x'
+                  ? 'Keine Anzeige passt'
+                  : chosenNotice
+                    ? chosenNotice.title
+                    : null;
+              const correctNotice =
+                sit.solution !== 'x'
+                  ? examSet.notices.find((n) => n.key === sit.solution)
+                  : null;
+              const correctLabel =
+                sit.solution === 'x'
+                  ? 'Keine Anzeige passt'
+                  : correctNotice?.title ?? '';
+
+              const accentClass = ev
+                ? ev.isCorrect
+                  ? 'border-l-emerald-500 border-emerald-200'
+                  : 'border-l-rose-500 border-rose-200'
+                : 'border-l-[#25509A] border-slate-200';
+
+              return (
+                <article
+                  key={sit.number}
+                  data-testid={`b2-spezial-l3-sit-${sit.number}`}
+                  className={`rounded-2xl border border-l-4 bg-white p-4 sm:p-5 shadow-2xs space-y-3 ${accentClass}`}
+                >
+                  {/* Top DropZone ("Antwort hier ablegen") */}
+                  <DropZoneSlot
+                    slotKey={slotKey}
+                    testId={`l3-s${sit.number}-dropzone`}
+                    ariaLabel={`Antwortfeld für Situation ${sit.number}`}
+                    assignedKey={chosen ?? null}
+                    assignedLabel={chosenLabel}
+                    isActiveSlot={activeSlotKey === slotKey}
+                    hasPendingOption={pendingOptionKey !== null}
+                    pendingOptionHint={pendingOptionKey}
+                    isEvaluated={Boolean(evalResult)}
+                    isCorrect={Boolean(ev?.isCorrect)}
+                    correctKey={sit.solution}
+                    correctLabel={correctLabel}
+                    onDropOption={(optKey) => handleDropSlot(slotKey, optKey)}
+                    onClickSlot={() => handleClickSlot(slotKey)}
+                    onClearSlot={() => handleClearSlot(slotKey)}
+                  />
+
+                  <div className="flex items-start gap-2.5">
+                    <span className="inline-flex h-7 min-w-[28px] shrink-0 items-center justify-center rounded-lg bg-[#1E3A6D] px-1.5 text-xs font-black text-white tabular-nums">
+                      {sit.number}
+                    </span>
+                    <p className={`${textSizeClass} font-semibold text-[#162647] leading-snug`}>
+                      {sit.situation}
+                    </p>
+                  </div>
+
+                  {ev && fb && (
+                    <div className="pt-2 border-t border-slate-100">
+                      <EvidenceExplanationBox
+                        feedback={fb}
+                        isCorrect={ev.isCorrect}
+                        onShowInText={handleShowInText}
+                        showInTextLabel="Stelle in der Anzeige zeigen"
+                      />
+                    </div>
+                  )}
+                </article>
+              );
+            })}
+          </section>
+
+          {/* RIGHT COLUMN (STICKY): White collection card with X + Notices (a–l) */}
+          <aside
+            data-testid="b2-spezial-right-pane"
+            className={`lg:col-span-5 lg:sticky lg:top-20 ${
+              mobilePane === 'right' ? 'block' : 'hidden lg:block'
+            }`}
+          >
+            <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-xs space-y-3 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto">
+              <div className="border-b border-slate-100 pb-2.5">
+                <h2 className="font-display text-sm sm:text-base font-black text-[#162647]">
+                  Anzeigen (a–l) &amp; X
                 </h2>
-                <p className="text-xs sm:text-sm font-medium text-slate-500">
-                  {examSet.articleSubtitle}
+                <p className="text-xs font-medium text-slate-500 mt-0.5">
+                  Anzeige (oder X) ziehen oder antippen und links bei der passenden Situation ablegen.
                 </p>
               </div>
-              <div className={`space-y-4 text-slate-800 ${textSizeClass}`}>
-                {buildNumberedParagraphs(examSet.paragraphs).map((para) => {
-                  const isEvidence = evidenceParagraphs.has(para.index);
+
+              <div className="space-y-2.5">
+                {/* Repeatable X Option */}
+                <DraggableBankOption
+                  optionKey="x"
+                  testId="l3-bank-x"
+                  label="Keine Anzeige passt (mehrfach verwendbar)"
+                  usedInLabel={
+                    findSlotsUsingOption(stringAnswers, 'x').length > 0
+                      ? findSlotsUsingOption(stringAnswers, 'x')
+                          .map((s) => `Sit. ${s}`)
+                          .join(', ')
+                      : null
+                  }
+                  isPending={pendingOptionKey === 'x'}
+                  isEvaluated={Boolean(evalResult)}
+                  onClick={() => handleClickBankOption('x')}
+                />
+
+                {/* 12 Notices a–l */}
+                {examSet.notices.map((notice) => {
+                  const usedSlots = findSlotsUsingOption(stringAnswers, notice.key);
+                  const usedInLabel =
+                    usedSlots.length > 0
+                      ? usedSlots.map((s) => `Sit. ${s}`).join(', ')
+                      : null;
+                  const noticeAnchors =
+                    evidenceData.anchorsByScope.get(`l3-${notice.key}`) ?? [];
+
                   return (
-                    <p
-                      key={para.index}
-                      className={`rounded-xl transition-colors ${
-                        isEvidence ? 'bg-emerald-50/55 p-3 ring-1 ring-emerald-200/80' : ''
-                      }`}
-                    >
-                      <span className="mr-2 inline-block rounded bg-[#0B1426] px-1.5 py-0.5 text-xs font-black text-[#FBBF24] tabular-nums select-none">
-                        {para.marker}
-                      </span>
-                      <EvidenceHighlightedText
-                        text={para.text}
-                        anchors={evidenceData.anchorsByScope.get(`l2-p${para.index}`) ?? []}
-                        activeAnchorId={activeAnchorId}
-                        renderInnerText={(slice, keyPfx) =>
-                          renderHighlightableText(slice, keyPfx)
-                        }
-                        keyPrefix={`l2-p${para.index}`}
-                      />
-                    </p>
+                    <DraggableBankOption
+                      key={notice.key}
+                      optionKey={notice.key}
+                      testId={`l3-bank-${notice.key}`}
+                      label={notice.title}
+                      usedInLabel={usedInLabel}
+                      isPending={pendingOptionKey === notice.key}
+                      isEvaluated={Boolean(evalResult)}
+                      onClick={() => handleClickBankOption(notice.key)}
+                      subContent={
+                        <p className="text-xs font-normal text-slate-600 leading-relaxed">
+                          <EvidenceHighlightedText
+                            text={notice.text}
+                            anchors={noticeAnchors}
+                            activeAnchorId={activeAnchorId}
+                            keyPrefix={`l3-${notice.key}`}
+                          />
+                        </p>
+                      }
+                    />
                   );
                 })}
               </div>
-            </article>
-          )}
-
-          {/* LESEN TEIL 3: 12 INFO NOTICES (a-l) */}
-          {examSet.part === 'lesen-3' && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              {examSet.notices.map((notice, idx) => (
-                <article
-                  key={notice.key}
-                  className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs space-y-2"
-                >
-                  <div className="flex items-center gap-2">
-                    <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#0B1426] text-xs font-black uppercase text-[#FBBF24]">
-                      {notice.key}
-                    </span>
-                    <h3 className="text-sm font-extrabold text-[#0B1426] leading-snug">
-                      {notice.title}
-                    </h3>
-                  </div>
-                  <p className={`text-slate-700 ${textSizeClass}`}>
-                    <span className="mr-1.5 inline-block rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-black text-slate-600 tabular-nums select-none">
-                      [{idx + 1}]
-                    </span>
-                    <EvidenceHighlightedText
-                      text={notice.text}
-                      anchors={evidenceData.anchorsByScope.get(`l3-${notice.key}`) ?? []}
-                      activeAnchorId={activeAnchorId}
-                      renderInnerText={(slice, keyPfx) =>
-                        renderHighlightableText(slice, keyPfx)
-                      }
-                      keyPrefix={`l3-${notice.key}`}
-                    />
-                  </p>
-                </article>
-              ))}
             </div>
-          )}
+          </aside>
+        </div>
+      )}
 
-          {/* SPRACHBAUSTEINE TEIL 1 & 2: NUMBERED PARAGRAPHS WITH INLINE GAP BUTTONS */}
-          {(examSet.part === 'sprachbausteine-1' ||
-            examSet.part === 'sprachbausteine-2') && (
-            <article className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-2xs space-y-4">
-              <div className="border-b border-slate-100 pb-3">
-                <h2 className="font-display text-lg sm:text-xl font-extrabold text-[#0B1426]">
+      {/* ---------- SPRACHBAUSTEINE TEIL 2: Left Text + Gap Dropzones | Right Sticky Word Bank (a–o) ---------- */}
+      {examSet.part === 'sprachbausteine-2' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          {/* LEFT COLUMN (SCROLLABLE): Lückentext card + 31–40 Dropzone Cards */}
+          <section
+            data-testid="b2-spezial-left-pane"
+            className={`lg:col-span-7 space-y-4 ${
+              mobilePane === 'left' ? 'block' : 'hidden lg:block'
+            }`}
+          >
+            {/* Text Card with colored left accent stripe & droppable inline gaps */}
+            <article className="rounded-2xl border border-slate-200 border-l-4 border-l-[#25509A] bg-white p-5 sm:p-6 shadow-2xs space-y-4">
+              <div className="border-b border-slate-100 pb-2.5 flex items-center justify-between gap-2">
+                <h2 className="font-display text-lg sm:text-xl font-extrabold text-[#162647]">
                   {examSet.textTitle}
                 </h2>
+                <span className="text-xs font-semibold text-slate-500">
+                  Wörter direkt auf Lücken ziehen
+                </span>
               </div>
               <div className={`space-y-4 text-slate-800 ${textSizeClass}`}>
                 {buildNumberedParagraphs(examSet.paragraphs).map((para) => (
                   <p key={para.index}>
-                    <span className="mr-2 inline-block rounded bg-[#0B1426] px-1.5 py-0.5 text-xs font-black text-[#FBBF24] tabular-nums select-none">
+                    <span className="mr-2 inline-block rounded bg-[#1E3A6D] px-1.5 py-0.5 text-xs font-black text-white tabular-nums select-none">
                       {para.marker}
                     </span>
                     {renderGapParagraph(para.text, para.index)}
@@ -900,343 +1259,342 @@ export function B2TelcSpezialRunner({
                 ))}
               </div>
             </article>
-          )}
 
-          {/* HÖREN TEIL 1, 2 & 3: AUDIO PLAYER (de-DE) + TRANSCRIPT */}
-          {examSet.part === 'hoeren' && (
-            <div className="space-y-4">
-              <article className="rounded-2xl border-2 border-[#FBBF24]/60 bg-[#0B1426] p-5 text-white shadow-sm space-y-4">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="space-y-1">
-                    <p className="text-xs font-extrabold text-[#FBBF24]">
-                      {examSet.subpartLabelDe} · {examSet.subpartLabelAr}
-                    </p>
-                    <h2 className="font-display text-lg sm:text-xl font-extrabold text-white">
-                      {examSet.audioTitle}
-                    </h2>
-                  </div>
-                  <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FBBF24]/15 text-[#FBBF24] border border-[#FBBF24]/40">
-                    <Headphones className="h-5 w-5" aria-hidden="true" />
-                  </span>
-                </div>
+            {/* Explicit DropZone Cards for Gaps 31–40 with DE/AR Explanations */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {examSet.gaps.map((gap) => {
+                const slotKey = String(gap.gapNumber);
+                const chosen = answers[gap.gapNumber] as
+                  | B2TelcSpezialSb2WordKey
+                  | undefined;
+                const ev = evalByKey.get(slotKey);
+                const fb = evidenceData.feedbackByKey.get(slotKey);
+                const accentClass = ev
+                  ? ev.isCorrect
+                    ? 'border-l-emerald-500 border-emerald-200'
+                    : 'border-l-rose-500 border-rose-200'
+                  : 'border-l-[#25509A] border-slate-200';
 
-                {!speechSupported ? (
-                  <p className="rounded-xl bg-white/10 p-3 text-xs text-amber-200">
-                    Dein Browser unterstützt keine Sprachausgabe. Das Transkript wird nach der Auswertung angezeigt.
-                  </p>
-                ) : (
-                  <div className="flex flex-wrap items-center gap-2.5">
-                    {!isSpeaking ? (
-                      <button
-                        type="button"
-                        data-testid="b2-spezial-hoeren-play-btn"
-                        onClick={() => handlePlayHoerenAudio()}
-                        className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#FBBF24] hover:bg-amber-300 px-4 py-2.5 text-sm font-black text-[#0B1426] transition-colors cursor-pointer"
-                      >
-                        <span>🔊 Hörtext abspielen</span>
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        data-testid="b2-spezial-hoeren-stop-btn"
-                        onClick={handleStopHoerenAudio}
-                        className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#C81E1E] hover:bg-rose-700 px-4 py-2.5 text-sm font-black text-white transition-colors cursor-pointer"
-                      >
-                        <Square className="h-4 w-4" aria-hidden="true" />
-                        <span>Wiedergabe stoppen</span>
-                      </button>
+                return (
+                  <div
+                    key={gap.gapNumber}
+                    className={`rounded-2xl border border-l-4 bg-white p-3.5 shadow-2xs space-y-2.5 ${accentClass}`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-black text-[#162647] tabular-nums">
+                        Lücke [{gap.gapNumber}]
+                      </span>
+                    </div>
+
+                    <DropZoneSlot
+                      slotKey={slotKey}
+                      compact
+                      testId={`sb2-g${gap.gapNumber}-dropzone`}
+                      ariaLabel={`Antwortfeld für Lücke ${gap.gapNumber}`}
+                      assignedKey={chosen ?? null}
+                      assignedLabel={chosen ? examSet.wordBank[chosen] : null}
+                      isActiveSlot={activeSlotKey === slotKey}
+                      hasPendingOption={pendingOptionKey !== null}
+                      pendingOptionHint={pendingOptionKey}
+                      isEvaluated={Boolean(evalResult)}
+                      isCorrect={Boolean(ev?.isCorrect)}
+                      correctKey={gap.solution}
+                      correctLabel={examSet.wordBank[gap.solution]}
+                      onDropOption={(optKey) => handleDropSlot(slotKey, optKey)}
+                      onClickSlot={() => handleClickSlot(slotKey)}
+                      onClearSlot={() => handleClearSlot(slotKey)}
+                    />
+
+                    {ev && fb && (
+                      <EvidenceExplanationBox
+                        feedback={fb}
+                        isCorrect={ev.isCorrect}
+                        onShowInText={handleShowInText}
+                      />
                     )}
-
-                    <div className="inline-flex items-center gap-1 rounded-xl border border-white/15 bg-white/[0.08] p-1">
-                      {([0.85, 1] as const).map((rate) => (
-                        <button
-                          key={rate}
-                          type="button"
-                          onClick={() => {
-                            setAudioRate(rate);
-                            if (isSpeaking) handlePlayHoerenAudio(rate);
-                          }}
-                          className={`rounded-lg px-3 py-1.5 text-xs font-extrabold tabular-nums transition-colors cursor-pointer ${
-                            audioRate === rate
-                              ? 'bg-white text-[#0B1426]'
-                              : 'text-slate-200 hover:bg-white/10'
-                          }`}
-                        >
-                          {rate === 0.85 ? '0.85× Langsam' : '1.0× Normal'}
-                        </button>
-                      ))}
-                    </div>
                   </div>
-                )}
-
-                <div className="pt-2 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <span className="text-slate-300">
-                    Natürliche deutsche Sprachausgabe (de-DE) · Klar &amp; ohne Überlappung
-                  </span>
-                  {evalResult && (
-                    <button
-                      type="button"
-                      data-testid="b2-spezial-toggle-transcript-btn"
-                      onClick={() => setShowTranscript((v) => !v)}
-                      className="inline-flex items-center gap-1.5 font-extrabold text-[#FBBF24] hover:text-white cursor-pointer"
-                    >
-                      {showTranscript ? (
-                        <>
-                          <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>Transkript ausblenden</span>
-                        </>
-                      ) : (
-                        <>
-                          <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>Transkript anzeigen</span>
-                        </>
-                      )}
-                    </button>
-                  )}
-                </div>
-              </article>
-
-              {!evalResult ? (
-                <div
-                  data-testid="b2-spezial-hoeren-transcript-locked"
-                  className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs space-y-1.5"
-                >
-                  <p className="text-xs sm:text-sm font-extrabold text-[#0B1426]">
-                    Prüfungsmodus aktiv: Das Hörtext-Transkript wird erst nach Klick auf „Prüfung auswerten“ angezeigt.
-                  </p>
-                  <p dir="rtl" className="text-xs font-semibold text-amber-800 text-right">
-                    وضع الامتحان مفعّل: يظهر النص المكتوب للتسجيل الصوتي فقط بعد الضغط على «تصحيح الامتحان».
-                  </p>
-                </div>
-              ) : (
-                showTranscript && (
-                  <article
-                    data-testid="b2-spezial-hoeren-transcript"
-                    className="rounded-2xl border border-emerald-200 bg-white p-5 shadow-2xs space-y-3"
-                  >
-                    <h3 className="text-sm font-extrabold text-emerald-900">
-                      Hörtext-Transkript (Absätze [1], [2], [3]…)
-                    </h3>
-                    <div className={`space-y-3 text-slate-800 ${textSizeClass}`}>
-                      {buildNumberedParagraphs(examSet.transcriptParagraphs).map((para) => (
-                        <p key={para.index}>
-                          <span className="mr-2 inline-block rounded bg-slate-100 px-1.5 py-0.5 text-xs font-black text-[#0B1426] tabular-nums select-none">
-                            {para.marker}
-                          </span>
-                          <EvidenceHighlightedText
-                            text={para.text}
-                            anchors={evidenceData.anchorsByScope.get('hv') ?? []}
-                            activeAnchorId={activeAnchorId}
-                            renderInnerText={(slice, keyPfx) =>
-                              renderHighlightableText(slice, keyPfx)
-                            }
-                            keyPrefix={`hv-p${para.index}`}
-                          />
-                        </p>
-                      ))}
-                    </div>
-                  </article>
-                )
-              )}
+                );
+              })}
             </div>
-          )}
-        </section>
+          </section>
 
-        {/* RIGHT PANE: TASKS & GREEN EVALUATION */}
-        <section
-          data-testid="b2-spezial-right-pane"
-          className={`lg:col-span-6 xl:col-span-5 space-y-4 lg:max-h-[calc(100vh-195px)] lg:overflow-y-auto lg:pl-1 ${
-            mobilePane === 'right' ? 'block' : 'hidden lg:block'
-          }`}
-        >
-          {/* GREEN EVALUATION RESULT BANNER */}
-          {evalResult && (
-            <div
-              data-testid="b2-spezial-eval-summary"
-              className={`rounded-2xl border-2 p-4 sm:p-5 space-y-3 shadow-xs ${
-                evalResult.passed
-                  ? 'border-emerald-500 bg-emerald-50 text-emerald-950'
-                  : 'border-emerald-300 bg-emerald-50/75 text-[#0B1426]'
-              }`}
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <CheckCircle2
-                    className="h-5 w-5 text-emerald-600 shrink-0"
-                    aria-hidden="true"
-                  />
-                  <h2 className="font-display text-base sm:text-lg font-black text-emerald-900">
-                    Auswertung · {evalResult.passed ? 'Bestanden!' : 'Ausgewertet'}
-                  </h2>
-                </div>
-                <span className="rounded-lg bg-emerald-600 px-3 py-1 text-sm font-black text-white tabular-nums">
-                  {formatPointsGerman(evalResult.earnedPoints)} /{' '}
-                  {formatPointsGerman(evalResult.maxPoints)} Pkt. ({evalResult.percentage} %)
-                </span>
+          {/* RIGHT COLUMN (STICKY): Word Bank (a–o) */}
+          <aside
+            data-testid="b2-spezial-right-pane"
+            className={`lg:col-span-5 lg:sticky lg:top-20 ${
+              mobilePane === 'right' ? 'block' : 'hidden lg:block'
+            }`}
+          >
+            <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-xs space-y-3 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto">
+              <div className="border-b border-slate-100 pb-2.5">
+                <h2 className="font-display text-sm sm:text-base font-black text-[#162647]">
+                  Wortkasten (a–o)
+                </h2>
+                <p className="text-xs font-medium text-slate-500 mt-0.5">
+                  Wort in die passende Lücke links ziehen oder antippen &amp; auf „Antwort hier ablegen“ klicken.
+                </p>
               </div>
 
-              <p className="text-xs sm:text-sm font-semibold text-emerald-900 tabular-nums">
-                {evalResult.correctCount} von {evalResult.totalCount} Aufgaben richtig gelöst ·
-                Bestehensgrenze telc B2: 60 %
-              </p>
-
-              <div className="flex flex-wrap items-center gap-2 pt-1">
-                <button
-                  type="button"
-                  data-testid="b2-spezial-retry-btn"
-                  onClick={handleReset}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-emerald-400 bg-white px-3 text-xs font-extrabold text-emerald-900 hover:bg-emerald-100/70 transition-colors cursor-pointer"
-                >
-                  <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Nochmal üben</span>
-                </button>
-
-                {nextSet && (
-                  <button
-                    type="button"
-                    data-testid="b2-spezial-next-set-btn"
-                    onClick={() => onOpenNextSet(nextSet)}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#0B1426] px-3.5 text-xs font-extrabold text-[#FBBF24] hover:bg-[#162647] transition-colors cursor-pointer"
-                  >
-                    {!(
-                      nextButtonUnlockedOverride ??
-                      isB2TelcSpezialSetUnlocked(
-                        nextSet.setNumber,
-                        hasFullAccess,
-                        isAdmin
-                      )
-                    ) && <Lock className="h-3.5 w-3.5" aria-hidden="true" />}
-                    <span>{nextButtonLabel ?? `Weiter zu Set ${nextSet.setNumber}`}</span>
-                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                  </button>
-                )}
-              </div>
-            </div>
-          )}
-
-          {/* TASK PANEL: LESEN TEIL 1 */}
-          {examSet.part === 'lesen-1' && (() => {
-            const activeHeadingKeys = B2_TELC_SPEZIAL_HEADING_KEYS.filter(
-              (key) => Boolean(examSet.headings[key]?.trim())
-            );
-            const lastHeadingKey =
-              activeHeadingKeys[activeHeadingKeys.length - 1] ?? 'j';
-
-            return (
-              <div className="space-y-4">
-                {/* Headings Reference Card */}
-                <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs space-y-2">
-                  <h2 className="text-xs font-black uppercase tracking-wider text-slate-500">
-                    Überschriften (a–{lastHeadingKey})
-                  </h2>
-                  <ul className="space-y-1.5 text-xs sm:text-sm">
-                    {activeHeadingKeys.map((key) => (
-                      <li key={key} className="flex items-start gap-2 text-slate-800">
-                        <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded bg-slate-100 text-[11px] font-black uppercase text-[#0B1426] mt-0.5">
-                          {key}
-                        </span>
-                        <span className="leading-snug">{examSet.headings[key]}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                {/* Text 1..5 Assignment Controls */}
-                <div className="space-y-3">
-                  {examSet.texts.map((textItem) => {
-                    const chosen = answers[textItem.id] as B2TelcSpezialHeadingKey | undefined;
-                    const ev = evalByKey.get(String(textItem.id));
-                    return (
-                      <div
-                        key={textItem.id}
-                        className={`rounded-2xl border p-4 shadow-2xs space-y-2.5 ${
-                          ev
-                            ? ev.isCorrect
-                              ? 'border-emerald-400 bg-emerald-50/70'
-                              : 'border-rose-300 bg-rose-50/60'
-                            : 'border-slate-200 bg-white'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-sm font-extrabold text-[#0B1426]">
-                            Text {textItem.id} → Überschrift wählen
-                          </span>
-                          {ev && (
-                            <span
-                              className={`inline-flex items-center gap-1 text-xs font-extrabold ${
-                                ev.isCorrect ? 'text-emerald-700' : 'text-rose-700'
-                              }`}
-                            >
-                              {ev.isCorrect ? (
-                                <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                              ) : (
-                                <XCircle className="h-4 w-4" aria-hidden="true" />
-                              )}
-                              Lösung: {ev.correctAnswer}
-                            </span>
-                          )}
-                        </div>
-
-                        <div className="grid grid-cols-5 gap-1.5">
-                          {activeHeadingKeys.map((key) => {
-                          const isSelected = chosen === key;
-                          const isRight = evalResult && textItem.solution === key;
-                          return (
-                            <button
-                              key={key}
-                              type="button"
-                              disabled={Boolean(evalResult)}
-                              data-testid={`l1-t${textItem.id}-opt-${key}`}
-                              onClick={() => handleSelectLesen1(textItem.id, key)}
-                              className={`min-h-[38px] rounded-lg border text-xs font-black uppercase transition-colors cursor-pointer ${
-                                isRight
-                                  ? 'border-emerald-600 bg-emerald-600 text-white'
-                                  : isSelected
-                                    ? evalResult
-                                      ? 'border-rose-500 bg-rose-500 text-white'
-                                      : 'border-[#0B1426] bg-[#0B1426] text-[#FBBF24]'
-                                    : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-[#0B1426]'
-                              }`}
-                            >
-                              {key}
-                            </button>
-                          );
-                        })}
-                      </div>
-
-                      {ev && evidenceData.feedbackByKey.get(String(textItem.id)) && (
-                        <EvidenceExplanationBox
-                          feedback={evidenceData.feedbackByKey.get(String(textItem.id))!}
-                          isCorrect={ev.isCorrect}
-                          onShowInText={handleShowInText}
-                        />
-                      )}
-                    </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2">
+                {B2_TELC_SPEZIAL_SB2_KEYS.map((key) => {
+                  const usedSlots = findSlotsUsingOption(stringAnswers, key);
+                  const usedInLabel =
+                    usedSlots.length > 0
+                      ? usedSlots.map((s) => `[${s}]`).join(', ')
+                      : null;
+                  return (
+                    <DraggableBankOption
+                      key={key}
+                      optionKey={key}
+                      compact
+                      testId={`sb2-word-${key}`}
+                      label={examSet.wordBank[key]}
+                      usedInLabel={usedInLabel}
+                      isPending={pendingOptionKey === key}
+                      isEvaluated={Boolean(evalResult)}
+                      onClick={() => handleClickBankOption(key)}
+                    />
                   );
                 })}
               </div>
             </div>
-            );
-          })()}
+          </aside>
+        </div>
+      )}
 
-          {/* TASK PANEL: LESEN TEIL 2 */}
-          {examSet.part === 'lesen-2' && (
-            <div className="space-y-3.5">
-              {examSet.questions.map((q) => {
+      {/* ---------- LESEN TEIL 2, SPRACHBAUSTEINE 1 & HÖREN: Clean Left-Accent Split Cards ---------- */}
+      {(examSet.part === 'lesen-2' ||
+        examSet.part === 'sprachbausteine-1' ||
+        examSet.part === 'hoeren') && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          {/* LEFT COLUMN: Article / Lückentext / Audio Player + Transcript */}
+          <section
+            data-testid="b2-spezial-left-pane"
+            className={`lg:col-span-7 space-y-4 ${
+              mobilePane === 'left' ? 'block' : 'hidden lg:block'
+            }`}
+          >
+            {examSet.part === 'lesen-2' && (
+              <article className="rounded-2xl border border-slate-200 border-l-4 border-l-[#25509A] bg-white p-5 sm:p-6 shadow-2xs space-y-4">
+                <div className="border-b border-slate-100 pb-3 space-y-1">
+                  <h2 className="font-display text-xl sm:text-2xl font-extrabold text-[#162647] leading-snug">
+                    {examSet.articleTitle}
+                  </h2>
+                  <p className="text-xs sm:text-sm font-medium text-slate-500">
+                    {examSet.articleSubtitle}
+                  </p>
+                </div>
+                <div className={`space-y-4 text-slate-800 ${textSizeClass}`}>
+                  {buildNumberedParagraphs(examSet.paragraphs).map((para) => {
+                    const isEvidence = evidenceParagraphs.has(para.index);
+                    return (
+                      <p
+                        key={para.index}
+                        className={`rounded-xl transition-colors ${
+                          isEvidence ? 'bg-emerald-50/55 p-3 ring-1 ring-emerald-200/80' : ''
+                        }`}
+                      >
+                        <span className="mr-2 inline-block rounded bg-[#1E3A6D] px-1.5 py-0.5 text-xs font-black text-white tabular-nums select-none">
+                          {para.marker}
+                        </span>
+                        <EvidenceHighlightedText
+                          text={para.text}
+                          anchors={evidenceData.anchorsByScope.get(`l2-p${para.index}`) ?? []}
+                          activeAnchorId={activeAnchorId}
+                          renderInnerText={(slice, keyPfx) =>
+                            renderHighlightableText(slice, keyPfx)
+                          }
+                          keyPrefix={`l2-p${para.index}`}
+                        />
+                      </p>
+                    );
+                  })}
+                </div>
+              </article>
+            )}
+
+            {examSet.part === 'sprachbausteine-1' && (
+              <article className="rounded-2xl border border-slate-200 border-l-4 border-l-[#25509A] bg-white p-5 sm:p-6 shadow-2xs space-y-4">
+                <div className="border-b border-slate-100 pb-3">
+                  <h2 className="font-display text-lg sm:text-xl font-extrabold text-[#162647]">
+                    {examSet.textTitle}
+                  </h2>
+                </div>
+                <div className={`space-y-4 text-slate-800 ${textSizeClass}`}>
+                  {buildNumberedParagraphs(examSet.paragraphs).map((para) => (
+                    <p key={para.index}>
+                      <span className="mr-2 inline-block rounded bg-[#1E3A6D] px-1.5 py-0.5 text-xs font-black text-white tabular-nums select-none">
+                        {para.marker}
+                      </span>
+                      {renderGapParagraph(para.text, para.index)}
+                    </p>
+                  ))}
+                </div>
+              </article>
+            )}
+
+            {examSet.part === 'hoeren' && (
+              <div className="space-y-4">
+                <article className="rounded-2xl border-2 border-[#FBBF24]/60 bg-[#0B1426] p-5 text-white shadow-sm space-y-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="space-y-1">
+                      <p className="text-xs font-extrabold text-[#FBBF24]">
+                        {examSet.subpartLabelDe} · {examSet.subpartLabelAr}
+                      </p>
+                      <h2 className="font-display text-lg sm:text-xl font-extrabold text-white">
+                        {examSet.audioTitle}
+                      </h2>
+                    </div>
+                    <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FBBF24]/15 text-[#FBBF24] border border-[#FBBF24]/40">
+                      <Headphones className="h-5 w-5" aria-hidden="true" />
+                    </span>
+                  </div>
+
+                  {!speechSupported ? (
+                    <p className="rounded-xl bg-white/10 p-3 text-xs text-amber-200">
+                      Dein Browser unterstützt keine Sprachausgabe. Das Transkript wird nach der Auswertung angezeigt.
+                    </p>
+                  ) : (
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      {!isSpeaking ? (
+                        <button
+                          type="button"
+                          data-testid="b2-spezial-hoeren-play-btn"
+                          onClick={() => handlePlayHoerenAudio()}
+                          className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#FBBF24] hover:bg-amber-300 px-4 py-2.5 text-sm font-black text-[#0B1426] transition-colors cursor-pointer"
+                        >
+                          <span>🔊 Hörtext abspielen</span>
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          data-testid="b2-spezial-hoeren-stop-btn"
+                          onClick={handleStopHoerenAudio}
+                          className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#C81E1E] hover:bg-rose-700 px-4 py-2.5 text-sm font-black text-white transition-colors cursor-pointer"
+                        >
+                          <Square className="h-4 w-4" aria-hidden="true" />
+                          <span>Wiedergabe stoppen</span>
+                        </button>
+                      )}
+
+                      <div className="inline-flex items-center gap-1 rounded-xl border border-white/15 bg-white/[0.08] p-1">
+                        {([0.85, 1] as const).map((rate) => (
+                          <button
+                            key={rate}
+                            type="button"
+                            onClick={() => {
+                              setAudioRate(rate);
+                              if (isSpeaking) handlePlayHoerenAudio(rate);
+                            }}
+                            className={`rounded-lg px-3 py-1.5 text-xs font-extrabold tabular-nums transition-colors cursor-pointer ${
+                              audioRate === rate
+                                ? 'bg-white text-[#0B1426]'
+                                : 'text-slate-200 hover:bg-white/10'
+                            }`}
+                          >
+                            {rate === 0.85 ? '0.85× Langsam' : '1.0× Normal'}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="pt-2 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span className="text-slate-300">
+                      Natürliche deutsche Sprachausgabe (de-DE)
+                    </span>
+                    {evalResult && (
+                      <button
+                        type="button"
+                        data-testid="b2-spezial-toggle-transcript-btn"
+                        onClick={() => setShowTranscript((v) => !v)}
+                        className="inline-flex items-center gap-1.5 font-extrabold text-[#FBBF24] hover:text-white cursor-pointer"
+                      >
+                        {showTranscript ? (
+                          <>
+                            <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>Transkript ausblenden</span>
+                          </>
+                        ) : (
+                          <>
+                            <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>Transkript anzeigen</span>
+                          </>
+                        )}
+                      </button>
+                    )}
+                  </div>
+                </article>
+
+                {!evalResult ? (
+                  <div
+                    data-testid="b2-spezial-hoeren-transcript-locked"
+                    className="rounded-2xl border border-slate-200 border-l-4 border-l-[#25509A] bg-white p-5 shadow-2xs space-y-1.5"
+                  >
+                    <p className="text-xs sm:text-sm font-extrabold text-[#162647]">
+                      Prüfungsmodus aktiv: Das Hörtext-Transkript wird nach Klick auf „Abschicken“ angezeigt.
+                    </p>
+                    <p dir="rtl" className="text-xs font-semibold text-amber-800 text-right">
+                      وضع الامتحان مفعّل: يظهر النص المكتوب للتسجيل الصوتي بعد الضغط على «Abschicken».
+                    </p>
+                  </div>
+                ) : (
+                  showTranscript && (
+                    <article
+                      data-testid="b2-spezial-hoeren-transcript"
+                      className="rounded-2xl border border-emerald-200 border-l-4 border-l-emerald-500 bg-white p-5 shadow-2xs space-y-3"
+                    >
+                      <h3 className="text-sm font-extrabold text-emerald-900">
+                        Hörtext-Transkript (Absätze [1], [2], [3]…)
+                      </h3>
+                      <div className={`space-y-3 text-slate-800 ${textSizeClass}`}>
+                        {buildNumberedParagraphs(examSet.transcriptParagraphs).map((para) => (
+                          <p key={para.index}>
+                            <span className="mr-2 inline-block rounded bg-slate-100 px-1.5 py-0.5 text-xs font-black text-[#162647] tabular-nums select-none">
+                              {para.marker}
+                            </span>
+                            <EvidenceHighlightedText
+                              text={para.text}
+                              anchors={evidenceData.anchorsByScope.get('hv') ?? []}
+                              activeAnchorId={activeAnchorId}
+                              renderInnerText={(slice, keyPfx) =>
+                                renderHighlightableText(slice, keyPfx)
+                              }
+                              keyPrefix={`hv-p${para.index}`}
+                            />
+                          </p>
+                        ))}
+                      </div>
+                    </article>
+                  )
+                )}
+              </div>
+            )}
+          </section>
+
+          {/* RIGHT COLUMN: Question Cards with Left Accent Stripe */}
+          <section
+            data-testid="b2-spezial-right-pane"
+            className={`lg:col-span-5 space-y-3.5 ${
+              mobilePane === 'right' ? 'block' : 'hidden lg:block'
+            }`}
+          >
+            {examSet.part === 'lesen-2' &&
+              examSet.questions.map((q) => {
                 const chosen = answers[q.number] as B2TelcSpezialMcKey | undefined;
                 const ev = evalByKey.get(String(q.number));
                 return (
                   <div
                     key={q.number}
-                    className={`rounded-2xl border p-4 shadow-2xs space-y-3 ${
+                    className={`rounded-2xl border border-l-4 p-4 shadow-2xs space-y-3 bg-white ${
                       ev
                         ? ev.isCorrect
-                          ? 'border-emerald-400 bg-emerald-50/70'
-                          : 'border-rose-300 bg-rose-50/60'
-                        : 'border-slate-200 bg-white'
+                          ? 'border-emerald-300 border-l-emerald-500'
+                          : 'border-rose-300 border-l-rose-500'
+                        : 'border-slate-200 border-l-[#25509A]'
                     }`}
                   >
-                    <p className="text-sm font-extrabold text-[#0B1426] leading-snug">
+                    <p className="text-sm font-extrabold text-[#162647] leading-snug">
                       <span className="mr-1.5 text-[#C81E1E] tabular-nums">{q.number}.</span>
                       {q.question}
                     </p>
@@ -1259,8 +1617,8 @@ export function B2TelcSpezialRunner({
                                 : isSelected
                                   ? evalResult
                                     ? 'border-rose-500 bg-rose-500 text-white'
-                                    : 'border-[#0B1426] bg-[#0B1426] text-white'
-                                  : 'border-slate-200 bg-slate-50/80 text-slate-800 hover:border-[#0B1426]'
+                                    : 'border-[#1E3A6D] bg-[#1E3A6D] text-white'
+                                  : 'border-slate-200 bg-slate-50/80 text-slate-800 hover:border-[#25509A]'
                             }`}
                           >
                             <span className="font-black uppercase shrink-0">{key})</span>
@@ -1279,93 +1637,25 @@ export function B2TelcSpezialRunner({
                   </div>
                 );
               })}
-            </div>
-          )}
 
-          {/* TASK PANEL: LESEN TEIL 3 */}
-          {examSet.part === 'lesen-3' && (
-            <div className="space-y-3">
-              {examSet.situations.map((sit) => {
-                const chosen = answers[sit.number] as B2TelcSpezialLesen3Key | undefined;
-                const ev = evalByKey.get(String(sit.number));
-                return (
-                  <div
-                    key={sit.number}
-                    className={`rounded-2xl border p-4 shadow-2xs space-y-2.5 ${
-                      ev
-                        ? ev.isCorrect
-                          ? 'border-emerald-400 bg-emerald-50/70'
-                          : 'border-rose-300 bg-rose-50/60'
-                        : 'border-slate-200 bg-white'
-                    }`}
-                  >
-                    <p className="text-xs sm:text-sm font-bold text-[#0B1426] leading-snug">
-                      <span className="mr-1.5 font-black text-[#C81E1E] tabular-nums">
-                        {sit.number}.
-                      </span>
-                      {sit.situation}
-                    </p>
-                    <div className="flex flex-wrap gap-1">
-                      {B2_TELC_SPEZIAL_LESEN3_KEYS.map((key) => {
-                        const isSelected = chosen === key;
-                        const isRight = evalResult && sit.solution === key;
-                        return (
-                          <button
-                            key={key}
-                            type="button"
-                            disabled={Boolean(evalResult)}
-                            data-testid={`l3-s${sit.number}-opt-${key}`}
-                            onClick={() =>
-                              setAnswers((prev) => ({ ...prev, [sit.number]: key }))
-                            }
-                            className={`h-8 min-w-[32px] px-2 rounded-lg border text-xs font-black uppercase transition-colors cursor-pointer ${
-                              isRight
-                                ? 'border-emerald-600 bg-emerald-600 text-white'
-                                : isSelected
-                                  ? evalResult
-                                    ? 'border-rose-500 bg-rose-500 text-white'
-                                    : 'border-[#0B1426] bg-[#0B1426] text-[#FBBF24]'
-                                  : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-[#0B1426]'
-                            }`}
-                          >
-                            {key}
-                          </button>
-                        );
-                      })}
-                    </div>
-                    {ev && evidenceData.feedbackByKey.get(String(sit.number)) && (
-                      <EvidenceExplanationBox
-                        feedback={evidenceData.feedbackByKey.get(String(sit.number))!}
-                        isCorrect={ev.isCorrect}
-                        onShowInText={handleShowInText}
-                      />
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          )}
-
-          {/* TASK PANEL: SPRACHBAUSTEINE TEIL 1 */}
-          {examSet.part === 'sprachbausteine-1' && (
-            <div className="space-y-3">
-              {examSet.gaps.map((gap) => {
+            {examSet.part === 'sprachbausteine-1' &&
+              examSet.gaps.map((gap) => {
                 const chosen = answers[gap.gapNumber] as B2TelcSpezialMcKey | undefined;
                 const ev = evalByKey.get(String(gap.gapNumber));
                 return (
                   <div
                     key={gap.gapNumber}
-                    className={`rounded-2xl border p-3.5 shadow-2xs space-y-2 ${
+                    className={`rounded-2xl border border-l-4 p-3.5 shadow-2xs space-y-2 bg-white ${
                       ev
                         ? ev.isCorrect
-                          ? 'border-emerald-400 bg-emerald-50/70'
-                          : 'border-rose-300 bg-rose-50/60'
+                          ? 'border-emerald-300 border-l-emerald-500'
+                          : 'border-rose-300 border-l-rose-500'
                         : activeGapNumber === gap.gapNumber
-                          ? 'border-[#0B1426] bg-white ring-1 ring-[#0B1426]/20'
-                          : 'border-slate-200 bg-white'
+                          ? 'border-[#1E3A6D] border-l-[#1E3A6D] ring-1 ring-[#1E3A6D]/15'
+                          : 'border-slate-200 border-l-[#25509A]'
                     }`}
                   >
-                    <p className="text-xs font-black text-[#0B1426] tabular-nums">
+                    <p className="text-xs font-black text-[#162647] tabular-nums">
                       Lücke [{gap.gapNumber}]
                     </p>
                     <div className="grid grid-cols-3 gap-1.5">
@@ -1388,8 +1678,8 @@ export function B2TelcSpezialRunner({
                                 : isSelected
                                   ? evalResult
                                     ? 'border-rose-500 bg-rose-500 text-white'
-                                    : 'border-[#0B1426] bg-[#0B1426] text-[#FBBF24]'
-                                  : 'border-slate-200 bg-slate-50 text-slate-800 hover:border-[#0B1426]'
+                                    : 'border-[#1E3A6D] bg-[#1E3A6D] text-white'
+                                  : 'border-slate-200 bg-slate-50 text-slate-800 hover:border-[#25509A]'
                             }`}
                           >
                             {key}) {gap.options[key]}
@@ -1407,126 +1697,23 @@ export function B2TelcSpezialRunner({
                   </div>
                 );
               })}
-            </div>
-          )}
 
-          {/* TASK PANEL: SPRACHBAUSTEINE TEIL 2 */}
-          {examSet.part === 'sprachbausteine-2' && (
-            <div className="space-y-4">
-              {/* Gap Selector Strip */}
-              <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs space-y-2.5">
-                <p className="text-xs font-black uppercase tracking-wider text-slate-500">
-                  1. Lücke wählen (31–40)
-                </p>
-                <div className="grid grid-cols-5 gap-1.5">
-                  {examSet.gaps.map((gap) => {
-                    const chosen = answers[gap.gapNumber] as
-                      | B2TelcSpezialSb2WordKey
-                      | undefined;
-                    const ev = evalByKey.get(String(gap.gapNumber));
-                    return (
-                      <button
-                        key={gap.gapNumber}
-                        type="button"
-                        onClick={() => setActiveGapNumber(gap.gapNumber)}
-                        className={`min-h-[38px] rounded-lg border text-xs font-black tabular-nums transition-colors cursor-pointer ${
-                          ev
-                            ? ev.isCorrect
-                              ? 'border-emerald-500 bg-emerald-100 text-emerald-900'
-                              : 'border-rose-400 bg-rose-100 text-rose-900'
-                            : activeGapNumber === gap.gapNumber
-                              ? 'border-[#C81E1E] bg-[#C81E1E] text-white'
-                              : chosen
-                                ? 'border-[#0B1426] bg-[#0B1426] text-[#FBBF24]'
-                                : 'border-slate-200 bg-slate-50 text-slate-700'
-                        }`}
-                      >
-                        {gap.gapNumber}
-                        {chosen ? `·${chosen.toUpperCase()}` : ''}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* 15-Word Bank */}
-              <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs space-y-2.5">
-                <p className="text-xs font-black uppercase tracking-wider text-slate-500">
-                  2. Passendes Wort für Lücke [{activeGapNumber}] anklicken (a–o)
-                </p>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
-                  {B2_TELC_SPEZIAL_SB2_KEYS.map((key) => {
-                    const usedByGap = Object.entries(answers).find(
-                      ([, v]) => v === key
-                    )?.[0];
-                    const isForCurrent =
-                      answers[activeGapNumber] === key;
-                    return (
-                      <button
-                        key={key}
-                        type="button"
-                        disabled={Boolean(evalResult)}
-                        data-testid={`sb2-word-${key}`}
-                        onClick={() => handleSelectSb2(activeGapNumber, key)}
-                        className={`min-h-[38px] rounded-xl border px-2.5 py-1.5 text-left text-xs font-bold transition-colors cursor-pointer flex items-center justify-between gap-1 ${
-                          isForCurrent
-                            ? 'border-[#0B1426] bg-[#0B1426] text-[#FBBF24]'
-                            : usedByGap
-                              ? 'border-slate-200 bg-slate-100 text-slate-400 line-through'
-                              : 'border-slate-200 bg-slate-50 text-slate-800 hover:border-[#0B1426]'
-                        }`}
-                      >
-                        <span className="truncate">
-                          <strong className="uppercase mr-1">{key})</strong>
-                          {examSet.wordBank[key]}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {evalResult && (
-                <div className="space-y-2.5">
-                  {evalResult.items.map((ev) => {
-                    const fb = evidenceData.feedbackByKey.get(ev.key);
-                    if (!fb) return null;
-                    return (
-                      <div key={ev.key} className="space-y-1">
-                        <p className="text-xs font-black text-[#0B1426] px-1">
-                          {ev.label}
-                        </p>
-                        <EvidenceExplanationBox
-                          feedback={fb}
-                          isCorrect={ev.isCorrect}
-                          onShowInText={handleShowInText}
-                        />
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* TASK PANEL: HÖREN TEIL 1, 2 & 3 (RICHTIG + / FALSCH -) */}
-          {examSet.part === 'hoeren' && (
-            <div className="space-y-3">
-              {examSet.items.map((item) => {
+            {examSet.part === 'hoeren' &&
+              examSet.items.map((item) => {
                 const chosen = answers[item.number] as boolean | undefined;
                 const ev = evalByKey.get(String(item.number));
                 return (
                   <div
                     key={item.number}
-                    className={`rounded-2xl border p-4 shadow-2xs space-y-3 ${
+                    className={`rounded-2xl border border-l-4 p-4 shadow-2xs space-y-3 bg-white ${
                       ev
                         ? ev.isCorrect
-                          ? 'border-emerald-400 bg-emerald-50/70'
-                          : 'border-rose-300 bg-rose-50/60'
-                        : 'border-slate-200 bg-white'
+                          ? 'border-emerald-300 border-l-emerald-500'
+                          : 'border-rose-300 border-l-rose-500'
+                        : 'border-slate-200 border-l-[#25509A]'
                     }`}
                   >
-                    <p className="text-xs sm:text-sm font-bold text-[#0B1426] leading-snug">
+                    <p className="text-xs sm:text-sm font-bold text-[#162647] leading-snug">
                       <span className="mr-1.5 font-black text-[#C81E1E] tabular-nums">
                         {item.number}.
                       </span>
@@ -1557,8 +1744,8 @@ export function B2TelcSpezialRunner({
                                 : isSelected
                                   ? evalResult
                                     ? 'border-rose-500 bg-rose-500 text-white'
-                                    : 'border-[#0B1426] bg-[#0B1426] text-[#FBBF24]'
-                                  : 'border-slate-200 bg-slate-50 text-slate-800 hover:border-[#0B1426]'
+                                    : 'border-[#1E3A6D] bg-[#1E3A6D] text-white'
+                                  : 'border-slate-200 bg-slate-50 text-slate-800 hover:border-[#25509A]'
                             }`}
                           >
                             {btn.label}
@@ -1578,28 +1765,26 @@ export function B2TelcSpezialRunner({
                   </div>
                 );
               })}
-            </div>
-          )}
+          </section>
+        </div>
+      )}
 
-          {/* STICKY EVALUATE BAR */}
-          {!evalResult && (
-            <div className="sticky bottom-2 rounded-2xl border border-emerald-200 bg-white/95 backdrop-blur-xs p-3.5 shadow-md flex items-center justify-between gap-3">
-              <span className="text-xs font-extrabold text-slate-600 tabular-nums">
-                {answeredCount} / {totalQuestions} beantwortet
-              </span>
-              <button
-                type="button"
-                data-testid="b2-spezial-evaluate-btn"
-                onClick={handleEvaluate}
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-5 py-2.5 text-sm font-black text-white shadow-xs transition-colors cursor-pointer"
-              >
-                <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                <span>Prüfung auswerten · تصحيح الامتحان</span>
-              </button>
-            </div>
-          )}
-        </section>
-      </div>
+      {/* 3. THREE CENTERED BOTTOM ACTION BUTTONS (Abschicken / Zurücksetzen / Zurück zur Startseite) */}
+      <ExerciseBottomActions
+        isEvaluated={Boolean(evalResult)}
+        answeredCount={answeredCount}
+        totalCount={totalQuestions}
+        submitTestId="b2-spezial-evaluate-btn"
+        resetTestId="b2-spezial-reset-btn"
+        homeTestId="b2-spezial-home-btn"
+        onSubmit={handleEvaluate}
+        onReset={handleReset}
+        onBackToHome={() => {
+          stopGermanSpeech();
+          (onBackToHome ?? onBack)();
+        }}
+        extraAction={nextSetButton}
+      />
     </div>
   );
 }

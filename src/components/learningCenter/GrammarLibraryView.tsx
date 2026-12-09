@@ -24,6 +24,10 @@ import { ALL_GRAMMAR_TOPICS } from '../../utils/learningCenterQuiz';
 import { getNextLessonInfo } from '../../utils/learningPathLogic';
 import { BidiArabicText } from './BidiArabicText';
 import { speakGermanText } from './LearningCenterSpeech';
+import {
+  ExerciseBottomActions,
+  ExerciseHeaderBanner,
+} from '../shared/UnifiedExerciseFrame';
 
 interface GrammarLibraryViewProps {
   level: LearningCenterLevel;
@@ -142,7 +146,13 @@ export function GrammarLibraryView({
     return (
       <div
         key={item.id}
-        className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-3"
+        className={`rounded-xl border border-l-4 p-4 space-y-3 transition-colors ${
+          showResult
+            ? isCorrect
+              ? 'border-emerald-300 border-l-emerald-500 bg-emerald-50/30'
+              : 'border-rose-300 border-l-rose-500 bg-rose-50/30'
+            : 'border-slate-200 border-l-[#25509A] bg-white shadow-2xs'
+        }`}
       >
         <div className="space-y-1">
           {showDe && (
@@ -343,69 +353,60 @@ export function GrammarLibraryView({
         data-testid="grammar-lesson-content"
         className="rounded-2xl border border-slate-200 bg-white overflow-hidden scroll-mt-36"
       >
-        {/* Topic Header */}
-        <div className="border-b border-slate-200 bg-slate-50/80 px-5 py-4 sm:px-6 flex flex-wrap items-start justify-between gap-4">
-          <div className="space-y-1 min-w-0 flex-1">
-            <p className="text-xs font-semibold text-slate-500">
-              Grammatik · Niveau {activeTopic.level}
-              {activeTopic.difficulty ? ` · Schwierigkeit: ${activeTopic.difficulty}` : ''} ·{' '}
-              {activeTopic.rules.length} Regeln · {activeTopic.examples.length} Beispiele
-            </p>
-            {showDe && (
-              <h3 dir="ltr" lang="de" className="text-xl font-bold text-slate-950">
-                {activeTopic.titleDe}
-              </h3>
-            )}
-            {showAr && (
-              <p dir="rtl" lang="ar" className="text-base font-semibold text-slate-700 text-right">
-                <BidiArabicText text={activeTopic.titleAr} />
-              </p>
-            )}
-          </div>
+        {/* Unified Colored Topic Header Banner */}
+        <div className="p-4 sm:p-5 pb-0">
+          <ExerciseHeaderBanner
+            eyebrow={`Grammatik · Niveau ${activeTopic.level}${activeTopic.difficulty ? ` · ${activeTopic.difficulty}` : ''} · ${activeTopic.rules.length} Regeln · ${activeTopic.examples.length} Beispiele`}
+            title={showDe ? activeTopic.titleDe : activeTopic.titleAr}
+            subtitleAr={showDe && showAr ? activeTopic.titleAr : undefined}
+            tone="navy"
+            testId="grammar-library-topic-banner"
+            rightSlot={
+              <>
+                <button
+                  type="button"
+                  data-testid="toggle-topic-favorite-btn"
+                  onClick={() => onToggleFavorite(activeTopic.id)}
+                  className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition whitespace-nowrap cursor-pointer ${
+                    isFavorite
+                      ? 'border-[#FBBF24] bg-[#FBBF24]/20 text-[#FDE68A]'
+                      : 'border-white/20 bg-white/10 text-white hover:bg-white/20'
+                  }`}
+                >
+                  <Star className={`h-3.5 w-3.5 ${isFavorite ? 'fill-amber-400 text-amber-400' : ''}`} />
+                  <span>{isFavorite ? 'Favorit' : 'Merken'}</span>
+                </button>
 
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <button
-              type="button"
-              data-testid="toggle-topic-favorite-btn"
-              onClick={() => onToggleFavorite(activeTopic.id)}
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition whitespace-nowrap ${
-                isFavorite
-                  ? 'border-amber-300 bg-amber-50 text-amber-900'
-                  : 'border-slate-300 bg-white text-slate-700 hover:border-amber-400'
-              }`}
-            >
-              <Star className={`h-3.5 w-3.5 ${isFavorite ? 'fill-amber-500 text-amber-500' : ''}`} />
-              <span>{isFavorite ? 'Favorit' : 'Merken'}</span>
-            </button>
+                <button
+                  type="button"
+                  data-testid="toggle-topic-note-btn"
+                  onClick={handleToggleNote}
+                  className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition whitespace-nowrap cursor-pointer ${
+                    hasNote || noteOpen
+                      ? 'border-sky-300 bg-sky-500/25 text-sky-100'
+                      : 'border-white/20 bg-white/10 text-white hover:bg-white/20'
+                  }`}
+                >
+                  <StickyNote className="h-3.5 w-3.5" />
+                  <span>{hasNote ? 'Notiz bearbeiten' : 'Notiz'}</span>
+                </button>
 
-            <button
-              type="button"
-              data-testid="toggle-topic-note-btn"
-              onClick={handleToggleNote}
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition whitespace-nowrap ${
-                hasNote || noteOpen
-                  ? 'border-sky-300 bg-sky-50 text-sky-900'
-                  : 'border-slate-300 bg-white text-slate-700 hover:border-[#0B1426]'
-              }`}
-            >
-              <StickyNote className="h-3.5 w-3.5" />
-              <span>{hasNote ? 'Notiz bearbeiten' : 'Notiz'}</span>
-            </button>
-
-            <button
-              type="button"
-              data-testid="toggle-topic-complete-btn"
-              onClick={() => onToggleComplete(activeTopic.id)}
-              className={`inline-flex items-center gap-2 rounded-lg border px-3.5 py-2 text-xs font-semibold transition whitespace-nowrap ${
-                isCompleted
-                  ? 'border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
-                  : 'border-slate-300 bg-white text-slate-800 hover:border-[#0B1426] hover:text-[#0B1426]'
-              }`}
-            >
-              <CheckCircle2 className="h-4 w-4" />
-              <span>{isCompleted ? 'Abgeschlossen · مكتمل' : 'Als abgeschlossen markieren'}</span>
-            </button>
-          </div>
+                <button
+                  type="button"
+                  data-testid="toggle-topic-complete-btn"
+                  onClick={() => onToggleComplete(activeTopic.id)}
+                  className={`inline-flex items-center gap-2 rounded-lg border px-3.5 py-2 text-xs font-semibold transition whitespace-nowrap cursor-pointer ${
+                    isCompleted
+                      ? 'border-emerald-400 bg-emerald-500/25 text-emerald-100 hover:bg-emerald-500/35'
+                      : 'border-white/20 bg-white/10 text-white hover:bg-white/20'
+                  }`}
+                >
+                  <CheckCircle2 className="h-4 w-4" />
+                  <span>{isCompleted ? 'Abgeschlossen · مكتمل' : 'Als abgeschlossen markieren'}</span>
+                </button>
+              </>
+            }
+          />
         </div>
 
         {/* Inline Personal Note Drawer */}
@@ -710,7 +711,7 @@ export function GrammarLibraryView({
 
           {/* 8. Topic Mini-Quiz with Score */}
           {activeTopic.quizItems.length > 0 && (
-            <section className="space-y-3 pt-2 border-t border-slate-200">
+            <section className="space-y-4 pt-2 border-t border-slate-200">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h4 className="text-sm font-bold text-slate-900">
@@ -721,40 +722,6 @@ export function GrammarLibraryView({
                       Ergebnis: {quizScore} / {activeTopic.quizItems.length} Punkte (
                       {Math.round((quizScore / activeTopic.quizItems.length) * 100)}%)
                     </p>
-                  )}
-                </div>
-                <div className="flex items-center gap-2">
-                  {!quizSubmitted ? (
-                    <button
-                      type="button"
-                      disabled={
-                        Object.keys(quizAnswers).length < activeTopic.quizItems.length
-                      }
-                      onClick={() => {
-                        setQuizSubmitted(true);
-                        if (
-                          quizScore === activeTopic.quizItems.length &&
-                          !isCompleted
-                        ) {
-                          onToggleComplete(activeTopic.id);
-                        }
-                      }}
-                      className="rounded-lg bg-[#C81E1E] px-4 py-2 text-xs font-semibold text-white hover:bg-[#A61717] disabled:opacity-45 transition whitespace-nowrap"
-                    >
-                      Quiz auswerten
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setQuizAnswers({});
-                        setQuizSubmitted(false);
-                      }}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-                    >
-                      <RotateCcw className="h-3.5 w-3.5" />
-                      <span>Neu starten</span>
-                    </button>
                   )}
                 </div>
               </div>
@@ -772,6 +739,27 @@ export function GrammarLibraryView({
                   )
                 )}
               </div>
+              <ExerciseBottomActions
+                isEvaluated={quizSubmitted}
+                answeredCount={Object.keys(quizAnswers).length}
+                totalCount={activeTopic.quizItems.length}
+                submitTestId="grammar-mini-quiz-submit"
+                resetTestId="grammar-mini-quiz-reset"
+                homeTestId="grammar-mini-quiz-home"
+                onSubmit={() => {
+                  setQuizSubmitted(true);
+                  if (quizScore === activeTopic.quizItems.length && !isCompleted) {
+                    onToggleComplete(activeTopic.id);
+                  }
+                }}
+                onReset={() => {
+                  setQuizAnswers({});
+                  setQuizSubmitted(false);
+                }}
+                onBackToHome={() => {
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+              />
             </section>
           )}
 

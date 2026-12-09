@@ -27,6 +27,7 @@ export interface B2TelcSpezial2TopicRunnerProps {
   isAdmin?: boolean;
   progressMap: B2TelcSpezialProgressMap;
   onBack: () => void;
+  onBackToHome?: () => void;
   onEvaluated: (result: B2TelcSpezialEvalResult) => void;
 }
 
@@ -36,6 +37,7 @@ export function B2TelcSpezial2TopicRunner({
   isAdmin = false,
   progressMap,
   onBack,
+  onBackToHome,
   onEvaluated,
 }: B2TelcSpezial2TopicRunnerProps) {
   const availableKeys = useMemo(
@@ -192,6 +194,7 @@ export function B2TelcSpezial2TopicRunner({
             nextMeta ? `Weiter zu ${nextMeta.tabLabelDe}` : undefined
           }
           onBack={onBack}
+          onBackToHome={onBackToHome ?? onBack}
           onOpenNextSet={() => {
             if (nextSubKey) {
               setActiveSubKey(nextSubKey);

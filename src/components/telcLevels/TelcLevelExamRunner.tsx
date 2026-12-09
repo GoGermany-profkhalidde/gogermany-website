@@ -47,6 +47,21 @@ import {
   EvidenceHighlightedText,
   useEvidenceScrollFlash,
 } from '../examEvidence/EvidenceHighlightedText';
+import {
+  DraggableBankOption,
+  DropZoneSlot,
+  ExerciseBottomActions,
+  ExerciseHeaderBanner,
+} from '../shared/UnifiedExerciseFrame';
+import {
+  applyBankOptionClick,
+  applyOptionDrop,
+  applySlotClick,
+  clearSlotSelection,
+  createDropSelectionState,
+  getOptionUsageSlots,
+  type DropSelectionState,
+} from '../../utils/interactiveDropLogic';
 
 export interface TelcLevelExamRunnerProps {
   exam: TelcJuniorExam;
@@ -295,7 +310,13 @@ function McQuestionList({
         return (
           <div
             key={item.number}
-            className="rounded-xl border border-slate-200 bg-white p-4 space-y-2.5"
+            className={`rounded-2xl border border-l-4 bg-white p-4 space-y-2.5 shadow-xs ${
+              showSolutions
+                ? isCorrect
+                  ? 'border-emerald-300 border-l-emerald-500'
+                  : 'border-rose-300 border-l-rose-500'
+                : 'border-slate-200 border-l-[#25509A]'
+            }`}
           >
             <div className="flex items-start justify-between gap-2">
               <p className="text-sm font-extrabold text-[#162647]">
@@ -420,7 +441,13 @@ function RfQuestionList({
         return (
           <div
             key={item.number}
-            className="rounded-xl border border-slate-200 bg-white p-4 space-y-2.5"
+            className={`rounded-2xl border border-l-4 bg-white p-4 space-y-2.5 shadow-xs ${
+              showSolutions
+                ? isCorrect
+                  ? 'border-emerald-300 border-l-emerald-500'
+                  : 'border-rose-300 border-l-rose-500'
+                : 'border-slate-200 border-l-[#25509A]'
+            }`}
           >
             {item.contextText && (
               <div className="rounded-lg border-2 border-dashed border-amber-300 bg-amber-50/70 px-3.5 py-2.5">
@@ -663,7 +690,29 @@ export function TelcLevelExamRunner({
   }, [timerRunning]);
 
   const setAnswer = (num: number, key: string) => {
-    setAnswers((prev) => ({ ...prev, [num]: key }));
+    setAnswers((prev) => {
+      if (!key) {
+        const next = { ...prev };
+        delete next[num];
+        return next;
+      }
+      return { ...prev, [num]: key };
+    });
+  };
+
+  const replaceAnswerKeys = (slotKeys: string[], nextSlotAssignments: Record<string, string>) => {
+    setAnswers((prev) => {
+      const next = { ...prev };
+      slotKeys.forEach((sk) => {
+        const n = Number(sk);
+        if (nextSlotAssignments[sk]) {
+          next[n] = nextSlotAssignments[sk];
+        } else {
+          delete next[n];
+        }
+      });
+      return next;
+    });
   };
 
   const writingMeta = useMemo(() => {
@@ -741,44 +790,42 @@ export function TelcLevelExamRunner({
           { id: 'ergebnis', label: 'Ergebnis', Icon: FileCheck2 },
         ];
 
+  const activeSectionLabel =
+    runnerTabs.find((t) => t.id === section)?.label ?? 'Prüfungstraining';
+
   return (
     <div
       data-testid={`telc-level-exam-runner-${exam.id}`}
-      className="mx-auto max-w-5xl space-y-5 pb-12"
+      className="mx-auto max-w-6xl space-y-5 pb-12"
     >
-      {/* TOP BAR */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-xs space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
+      {/* FULL-WIDTH ROUNDED COLORED HEADER BANNER */}
+      <ExerciseHeaderBanner
+        eyebrow={`${exam.label} · ${meta.officialName}`}
+        title={`${activeSectionLabel} – ${exam.themeDe}`}
+        subtitleDe={meta.passSummaryDe}
+        tone="navy"
+        testId="telc-level-banner"
+        rightSlot={
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               data-testid="telc-runner-back-btn"
               onClick={onBack}
-              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 px-3 text-xs font-extrabold text-[#162647] cursor-pointer"
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/25 bg-white/10 hover:bg-white/20 px-3 text-xs font-extrabold text-white cursor-pointer"
             >
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               <span>Zurück</span>
             </button>
-            <div>
-              <span className="text-[11px] font-black uppercase tracking-wide text-[#C81E1E]">
-                {exam.label} · {meta.officialName}
-              </span>
-              <h1 className="font-display text-lg sm:text-xl font-extrabold text-[#162647]">
-                {exam.themeDe}
-              </h1>
-            </div>
-          </div>
 
-          <div className="flex flex-wrap items-center gap-2">
             {/* TIMER */}
-            <div className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 h-9 text-xs font-black text-[#162647] tabular-nums">
-              <Clock className="h-3.5 w-3.5 text-[#C81E1E]" aria-hidden="true" />
+            <div className="inline-flex items-center gap-1.5 rounded-xl border border-white/25 bg-white/10 px-3 h-9 text-xs font-black text-white tabular-nums">
+              <Clock className="h-3.5 w-3.5 text-[#FBBF24]" aria-hidden="true" />
               <span>{formatClock(secondsLeft)}</span>
               <button
                 type="button"
                 aria-label={timerRunning ? 'Timer pausieren' : 'Timer starten'}
                 onClick={() => setTimerRunning((v) => !v)}
-                className="ml-1 text-[#162647] hover:text-[#C81E1E] cursor-pointer"
+                className="ml-1 text-white hover:text-[#FBBF24] cursor-pointer"
               >
                 {timerRunning ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
               </button>
@@ -789,21 +836,11 @@ export function TelcLevelExamRunner({
                   setTimerRunning(false);
                   setSecondsLeft(meta.writtenMinutes * 60);
                 }}
-                className="text-slate-400 hover:text-[#162647] cursor-pointer"
+                className="text-blue-200 hover:text-white cursor-pointer"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
               </button>
             </div>
-
-            <button
-              type="button"
-              data-testid="telc-runner-reset-btn"
-              onClick={handleReset}
-              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 px-3 text-xs font-extrabold text-slate-700 cursor-pointer"
-            >
-              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Zurücksetzen</span>
-            </button>
 
             <button
               type="button"
@@ -817,28 +854,20 @@ export function TelcLevelExamRunner({
               }}
               className={`inline-flex h-9 items-center gap-1.5 rounded-xl border px-3 text-xs font-extrabold cursor-pointer ${
                 showSolutions
-                  ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
-                  : 'border-slate-200 bg-white text-[#162647] hover:bg-slate-50'
+                  ? 'border-emerald-300 bg-emerald-500/25 text-emerald-100'
+                  : 'border-white/25 bg-white/10 text-white hover:bg-white/20'
               }`}
             >
               {showSolutions ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
               <span>{showSolutions ? 'Lösungen aktiv' : 'Lösungen zeigen'}</span>
             </button>
-
-            <button
-              type="button"
-              data-testid="telc-runner-evaluate-btn"
-              onClick={handleEvaluate}
-              className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-4 text-xs font-extrabold text-white cursor-pointer"
-            >
-              <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-              <span>Prüfung auswerten</span>
-            </button>
           </div>
-        </div>
+        }
+      />
 
-        {/* SECTION TABS */}
-        <div role="tablist" className="flex items-center gap-1.5 overflow-x-auto pt-1">
+      {/* SECTION TABS */}
+      <div className="rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-xs">
+        <div role="tablist" className="flex items-center gap-1.5 overflow-x-auto">
           {runnerTabs.map((t) => {
             const Icon = t.Icon;
             const active = section === t.id;
@@ -902,6 +931,7 @@ export function TelcLevelExamRunner({
           section={section}
           answers={answers}
           onSelect={setAnswer}
+          onReplaceSlotGroup={replaceAnswerKeys}
           showSolutions={showSolutions}
           activeAnchorId={activeAnchorId}
           onShowInText={handleShowInText}
@@ -926,6 +956,7 @@ export function TelcLevelExamRunner({
           section={section}
           answers={answers}
           onSelect={setAnswer}
+          onReplaceSlotGroup={replaceAnswerKeys}
           formAnswers={formAnswers}
           onChangeFormGap={(n, v) => setFormAnswers((p) => ({ ...p, [n]: v }))}
           showSolutions={showSolutions}
@@ -966,6 +997,19 @@ export function TelcLevelExamRunner({
           onToggleModelWriting={() => setShowModelWriting((v) => !v)}
           speakingPoints={speakingPoints}
           onChangeSpeakingPoints={setSpeakingPoints}
+        />
+      )}
+
+      {/* THREE CENTERED BOTTOM ACTION BUTTONS */}
+      {section !== 'ergebnis' && (
+        <ExerciseBottomActions
+          isEvaluated={showSolutions}
+          submitTestId="telc-runner-evaluate-btn"
+          resetTestId="telc-runner-reset-btn"
+          homeTestId="telc-runner-home-btn"
+          onSubmit={handleEvaluate}
+          onReset={handleReset}
+          onBackToHome={onBack}
         />
       )}
 
@@ -1085,6 +1129,7 @@ function B1SectionRenderer({
   section,
   answers,
   onSelect,
+  onReplaceSlotGroup,
   showSolutions,
   activeAnchorId,
   onShowInText,
@@ -1102,6 +1147,7 @@ function B1SectionRenderer({
   section: RunnerSectionId;
   answers: Record<number, string>;
   onSelect: (num: number, key: string) => void;
+  onReplaceSlotGroup: (slotKeys: string[], nextAssignments: Record<string, string>) => void;
   showSolutions: boolean;
   activeAnchorId: string | null;
   onShowInText: (anchorId: string) => void;
@@ -1115,6 +1161,25 @@ function B1SectionRenderer({
   speakingPoints: number;
   onChangeSpeakingPoints: (v: number) => void;
 }) {
+  const [l1Selection, setL1Selection] = useState<{ pendingOptionKey: string | null; activeSlotKey: string | null }>({
+    pendingOptionKey: null,
+    activeSlotKey: null,
+  });
+  const [l3Selection, setL3Selection] = useState<{ pendingOptionKey: string | null; activeSlotKey: string | null }>({
+    pendingOptionKey: null,
+    activeSlotKey: null,
+  });
+  const [sb2Selection, setSb2Selection] = useState<{ pendingOptionKey: string | null; activeSlotKey: string | null }>({
+    pendingOptionKey: null,
+    activeSlotKey: null,
+  });
+
+  useEffect(() => {
+    setL1Selection({ pendingOptionKey: null, activeSlotKey: null });
+    setL3Selection({ pendingOptionKey: null, activeSlotKey: null });
+    setSb2Selection({ pendingOptionKey: null, activeSlotKey: null });
+  }, [exam.id, section, showSolutions]);
+
   if (section === 'lesen') {
     // Lesen Teil 2 anchors & feedback
     const t2ArticleFull = exam.leseverstehen.teil2.articleParagraphs.join('\n');
@@ -1184,105 +1249,179 @@ function B1SectionRenderer({
       });
     }
 
+    // Interactive drop states for B1 Lesen Teil 1 & Teil 3
+    const l1SlotKeys = exam.leseverstehen.teil1.texts.map((t) => String(t.number));
+    const l1Assignments: Record<string, string> = {};
+    l1SlotKeys.forEach((sk) => {
+      const v = answers[Number(sk)];
+      if (v) l1Assignments[sk] = v;
+    });
+    const l1DropState: DropSelectionState = {
+      ...createDropSelectionState(l1Assignments),
+      pendingOptionKey: l1Selection.pendingOptionKey,
+      activeSlotKey: l1Selection.activeSlotKey,
+    };
+    const commitL1State = (next: DropSelectionState) => {
+      setL1Selection({ pendingOptionKey: next.pendingOptionKey, activeSlotKey: next.activeSlotKey });
+      onReplaceSlotGroup(l1SlotKeys, next.assignments);
+    };
+
+    const l3SlotKeys = exam.leseverstehen.teil3.situations.map((s) => String(s.number));
+    const l3Assignments: Record<string, string> = {};
+    l3SlotKeys.forEach((sk) => {
+      const v = answers[Number(sk)];
+      if (v) l3Assignments[sk] = v;
+    });
+    const l3DropState: DropSelectionState = {
+      ...createDropSelectionState(l3Assignments),
+      pendingOptionKey: l3Selection.pendingOptionKey,
+      activeSlotKey: l3Selection.activeSlotKey,
+    };
+    const commitL3State = (next: DropSelectionState) => {
+      setL3Selection({ pendingOptionKey: next.pendingOptionKey, activeSlotKey: next.activeSlotKey });
+      onReplaceSlotGroup(l3SlotKeys, next.assignments);
+    };
+
     return (
       <div className="space-y-6">
-        {/* LESEN TEIL 1 */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-4">
-          <div>
+        {/* LESEN TEIL 1 — UNIFIED 2-COLUMN DRAG-DROP + TAP */}
+        <div className="space-y-4">
+          <div className="rounded-2xl border border-slate-200 bg-white px-5 py-3.5 shadow-xs">
             <span className="rounded-md bg-blue-100 px-2.5 py-0.5 text-[11px] font-black uppercase text-[#162647]">
-              Leseverstehen Teil 1 · Globalverstehen (25 Punkte)
+              Leseverstehen Teil 1 · Globalverstehen (25 Punkte · Aufgaben 1–5)
             </span>
             <p className="text-xs text-slate-600 mt-1.5">{exam.leseverstehen.teil1.instructionDe}</p>
           </div>
 
-          <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 space-y-1.5">
-            <p className="text-xs font-black uppercase text-[#162647]">Überschriften (a–j)</p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs sm:text-sm text-slate-700">
-              {exam.leseverstehen.teil1.headings.map((h) => (
-                <div key={h.key} className="flex gap-2">
-                  <span className="font-black uppercase text-[#C81E1E]">{h.key})</span>
-                  <span>{h.text}</span>
-                </div>
-              ))}
-            </div>
-          </div>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            {/* LEFT COLUMN (SCROLLABLE): TEXT CARDS WITH LEFT ACCENT + TOP DROPZONE */}
+            <div className="lg:col-span-7 space-y-4">
+              {exam.leseverstehen.teil1.texts.map((t) => {
+                const slotKey = String(t.number);
+                const chosen = l1Assignments[slotKey] ?? '';
+                const ok = chosen === t.correctKey;
+                const chosenHeading = exam.leseverstehen.teil1.headings.find((h) => h.key === chosen);
+                const matchingHeading = exam.leseverstehen.teil1.headings.find(
+                  (h) => h.key === t.correctKey
+                );
+                const resolved = showSolutions
+                  ? resolveExamTaskFeedback({
+                      kind: 'lesen-1',
+                      taskNumber: t.number,
+                      correctAnswerLabel: `${t.correctKey.toUpperCase()}) ${matchingHeading?.text ?? ''}`,
+                      correctAnswerText: matchingHeading?.text,
+                      sourceText: t.text,
+                      authoredEvidenceQuote: t.evidenceQuote,
+                      authoredExplanationDe: t.explanationDe,
+                      authoredExplanationAr: t.explanationAr,
+                      anchorIdPrefix: 'telc-b1-l1',
+                    })
+                  : null;
+                const textAnchors: ExamEvidenceAnchor[] =
+                  showSolutions && resolved?.evidenceQuote && resolved.anchorId
+                    ? [
+                        {
+                          taskNumber: t.number,
+                          badgeLabel: resolved.badgeLabel,
+                          quote: resolved.evidenceQuote,
+                          anchorId: resolved.anchorId,
+                          isCorrect: ok,
+                        },
+                      ]
+                    : [];
 
-          <div className="space-y-3">
-            {exam.leseverstehen.teil1.texts.map((t) => {
-              const chosen = answers[t.number] ?? '';
-              const ok = chosen === t.correctKey;
-              const matchingHeading = exam.leseverstehen.teil1.headings.find(
-                (h) => h.key === t.correctKey
-              );
-              const resolved = showSolutions
-                ? resolveExamTaskFeedback({
-                    kind: 'lesen-1',
-                    taskNumber: t.number,
-                    correctAnswerLabel: `${t.correctKey.toUpperCase()}) ${matchingHeading?.text ?? ''}`,
-                    correctAnswerText: matchingHeading?.text,
-                    sourceText: t.text,
-                    authoredEvidenceQuote: t.evidenceQuote,
-                    authoredExplanationDe: t.explanationDe,
-                    authoredExplanationAr: t.explanationAr,
-                    anchorIdPrefix: 'telc-b1-l1',
-                  })
-                : null;
-              const textAnchors: ExamEvidenceAnchor[] =
-                showSolutions && resolved?.evidenceQuote && resolved.anchorId
-                  ? [
-                      {
-                        taskNumber: t.number,
-                        badgeLabel: resolved.badgeLabel,
-                        quote: resolved.evidenceQuote,
-                        anchorId: resolved.anchorId,
-                        isCorrect: ok,
-                      },
-                    ]
-                  : [];
-
-              return (
-                <div key={t.number} className="rounded-xl border border-slate-200 p-4 space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-xs font-black uppercase text-[#162647]">Text {t.number}</span>
-                    <div className="flex items-center gap-2">
-                      <select
-                        aria-label={`Überschrift für Text ${t.number}`}
-                        value={chosen}
-                        onChange={(e) => onSelect(t.number, e.target.value)}
-                        className="h-9 rounded-lg border border-slate-300 bg-white px-3 text-xs font-extrabold text-[#162647]"
-                      >
-                        <option value="">Überschrift wählen…</option>
-                        {exam.leseverstehen.teil1.headings.map((h) => (
-                          <option key={h.key} value={h.key}>
-                            {h.key.toUpperCase()}) {h.text}
-                          </option>
-                        ))}
-                      </select>
-                      {showSolutions && (
-                        <span className={`text-xs font-black ${ok ? 'text-emerald-700' : 'text-rose-700'}`}>
-                          Lösung: {t.correctKey.toUpperCase()}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                  <p className="text-sm text-slate-700 leading-relaxed">
-                    <EvidenceHighlightedText
-                      text={t.text}
-                      anchors={textAnchors}
-                      activeAnchorId={activeAnchorId}
-                      keyPrefix={`b1-l1-${t.number}`}
-                    />
-                  </p>
-                  {showSolutions && resolved && (
-                    <EvidenceExplanationBox
-                      feedback={resolved}
+                return (
+                  <article
+                    key={t.number}
+                    className={`rounded-2xl border border-l-4 bg-white p-4 sm:p-5 shadow-xs space-y-3 ${
+                      showSolutions
+                        ? ok
+                          ? 'border-emerald-300 border-l-emerald-500'
+                          : 'border-rose-300 border-l-rose-500'
+                        : 'border-slate-200 border-l-[#25509A]'
+                    }`}
+                  >
+                    <DropZoneSlot
+                      slotKey={slotKey}
+                      ariaLabel={`Antwortfeld für Text ${t.number}`}
+                      assignedKey={chosen || null}
+                      assignedLabel={chosenHeading?.text ?? null}
+                      isActiveSlot={l1DropState.activeSlotKey === slotKey}
+                      hasPendingOption={Boolean(l1DropState.pendingOptionKey)}
+                      pendingOptionHint={l1DropState.pendingOptionKey}
+                      isEvaluated={showSolutions}
                       isCorrect={ok}
-                      onShowInText={onShowInText}
+                      correctKey={t.correctKey}
+                      correctLabel={matchingHeading?.text}
+                      onDropOption={(optKey) =>
+                        commitL1State(applyOptionDrop(l1DropState, slotKey, optKey))
+                      }
+                      onClickSlot={() =>
+                        commitL1State(applySlotClick(l1DropState, slotKey))
+                      }
+                      onClearSlot={() =>
+                        commitL1State(clearSlotSelection(l1DropState, slotKey))
+                      }
                     />
-                  )}
-                </div>
-              );
-            })}
+
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex h-6 items-center rounded-md bg-[#162647] px-2 text-xs font-black text-white">
+                        Text {t.number}
+                      </span>
+                    </div>
+
+                    <p className="text-sm text-slate-700 leading-relaxed">
+                      <EvidenceHighlightedText
+                        text={t.text}
+                        anchors={textAnchors}
+                        activeAnchorId={activeAnchorId}
+                        keyPrefix={`b1-l1-${t.number}`}
+                      />
+                    </p>
+
+                    {showSolutions && resolved && (
+                      <EvidenceExplanationBox
+                        feedback={resolved}
+                        isCorrect={ok}
+                        onShowInText={onShowInText}
+                      />
+                    )}
+                  </article>
+                );
+              })}
+            </div>
+
+            {/* RIGHT COLUMN (STICKY): WHITE COLLECTION CARD WITH HEADING BUTTONS (a–j) */}
+            <aside className="lg:col-span-5 lg:sticky lg:top-24 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-xs space-y-3">
+              <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+                <h3 className="font-display text-sm font-extrabold text-[#162647]">
+                  Überschriften (a–j)
+                </h3>
+                <span className="text-[11px] font-bold text-slate-500">
+                  Ziehen oder anklicken
+                </span>
+              </div>
+              <div className="space-y-2">
+                {exam.leseverstehen.teil1.headings.map((h) => {
+                  const usedSlots = getOptionUsageSlots(l1Assignments, h.key);
+                  return (
+                    <DraggableBankOption
+                      key={h.key}
+                      optionKey={h.key}
+                      label={h.text}
+                      usedInLabel={
+                        usedSlots.length > 0 ? `Text ${usedSlots.join(', ')}` : null
+                      }
+                      isPending={l1DropState.pendingOptionKey === h.key}
+                      isEvaluated={showSolutions}
+                      onClick={() =>
+                        commitL1State(applyBankOptionClick(l1DropState, h.key))
+                      }
+                    />
+                  );
+                })}
+              </div>
+            </aside>
           </div>
         </div>
 
@@ -1321,79 +1460,140 @@ function B1SectionRenderer({
           />
         </div>
 
-        {/* LESEN TEIL 3 */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-4">
-          <div>
+        {/* LESEN TEIL 3 — UNIFIED 2-COLUMN DRAG-DROP + TAP */}
+        <div className="space-y-4">
+          <div className="rounded-2xl border border-slate-200 bg-white px-5 py-3.5 shadow-xs">
             <span className="rounded-md bg-blue-100 px-2.5 py-0.5 text-[11px] font-black uppercase text-[#162647]">
               Leseverstehen Teil 3 · Selektives Verstehen (25 Punkte · Aufgaben 11–20)
             </span>
             <p className="text-xs text-slate-600 mt-1">{exam.leseverstehen.teil3.instructionDe}</p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-            {exam.leseverstehen.teil3.ads.map((ad) => (
-              <div key={ad.key} className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-3 space-y-1">
-                <p className="text-xs font-black text-[#C81E1E] uppercase">
-                  Anzeige {ad.key} · {ad.title}
-                </p>
-                <p className="text-xs text-slate-700 leading-relaxed">
-                  <EvidenceHighlightedText
-                    text={ad.body}
-                    anchors={t3AnchorsByAdKey.get(ad.key) ?? []}
-                    activeAnchorId={activeAnchorId}
-                    keyPrefix={`b1-l3-ad-${ad.key}`}
-                  />
-                </p>
-              </div>
-            ))}
-          </div>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            {/* LEFT COLUMN: SITUATIONS (11–20) WITH LEFT ACCENT + TOP DROPZONE */}
+            <div className="lg:col-span-7 space-y-3.5">
+              {exam.leseverstehen.teil3.situations.map((sit) => {
+                const slotKey = String(sit.number);
+                const chosen = l3Assignments[slotKey] ?? '';
+                const ok = chosen === sit.correctKey;
+                const chosenAd = exam.leseverstehen.teil3.ads.find((a) => a.key === chosen);
+                const correctAd = exam.leseverstehen.teil3.ads.find((a) => a.key === sit.correctKey);
+                const resolved = t3FeedbackByNumber.get(sit.number);
+                return (
+                  <article
+                    key={sit.number}
+                    className={`rounded-2xl border border-l-4 bg-white p-4 shadow-xs space-y-3 ${
+                      showSolutions
+                        ? ok
+                          ? 'border-emerald-300 border-l-emerald-500'
+                          : 'border-rose-300 border-l-rose-500'
+                        : 'border-slate-200 border-l-[#25509A]'
+                    }`}
+                  >
+                    <DropZoneSlot
+                      slotKey={slotKey}
+                      ariaLabel={`Antwortfeld für Situation ${sit.number}`}
+                      assignedKey={chosen || null}
+                      assignedLabel={
+                        chosen === 'x'
+                          ? 'Keine Anzeige passt'
+                          : chosenAd?.title ?? null
+                      }
+                      isActiveSlot={l3DropState.activeSlotKey === slotKey}
+                      hasPendingOption={Boolean(l3DropState.pendingOptionKey)}
+                      pendingOptionHint={l3DropState.pendingOptionKey}
+                      isEvaluated={showSolutions}
+                      isCorrect={ok}
+                      correctKey={sit.correctKey}
+                      correctLabel={
+                        sit.correctKey === 'x'
+                          ? 'Keine Anzeige passt'
+                          : correctAd?.title
+                      }
+                      onDropOption={(optKey) =>
+                        commitL3State(applyOptionDrop(l3DropState, slotKey, optKey, ['x']))
+                      }
+                      onClickSlot={() =>
+                        commitL3State(applySlotClick(l3DropState, slotKey, ['x']))
+                      }
+                      onClearSlot={() =>
+                        commitL3State(clearSlotSelection(l3DropState, slotKey))
+                      }
+                    />
 
-          <div className="space-y-2.5">
-            {exam.leseverstehen.teil3.situations.map((sit) => {
-              const chosen = answers[sit.number] ?? '';
-              const ok = chosen === sit.correctKey;
-              const resolved = t3FeedbackByNumber.get(sit.number);
-              return (
-                <div key={sit.number} className="rounded-xl border border-slate-200 p-3.5 space-y-2">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <p className="text-sm font-semibold text-[#162647]">
+                    <p className="text-sm font-semibold text-[#162647] leading-relaxed">
                       <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-[#162647] text-white text-xs font-black mr-2">
                         {sit.number}
                       </span>
                       {sit.text}
                     </p>
-                    <div className="flex items-center gap-2 shrink-0">
-                      <select
-                        aria-label={`Anzeige für Situation ${sit.number}`}
-                        value={chosen}
-                        onChange={(e) => onSelect(sit.number, e.target.value)}
-                        className="h-9 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-extrabold text-[#162647]"
-                      >
-                        <option value="">Wählen…</option>
-                        {exam.leseverstehen.teil3.ads.map((ad) => (
-                          <option key={ad.key} value={ad.key}>
-                            {ad.key.toUpperCase()} – {ad.title}
-                          </option>
-                        ))}
-                        <option value="x">X – Keine Anzeige passt</option>
-                      </select>
-                      {showSolutions && (
-                        <span className={`text-xs font-black ${ok ? 'text-emerald-700' : 'text-rose-700'}`}>
-                          Lösung: {sit.correctKey.toUpperCase()}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                  {showSolutions && resolved && (
-                    <EvidenceExplanationBox
-                      feedback={resolved}
-                      isCorrect={ok}
-                      onShowInText={onShowInText}
+
+                    {showSolutions && resolved && (
+                      <EvidenceExplanationBox
+                        feedback={resolved}
+                        isCorrect={ok}
+                        onShowInText={onShowInText}
+                      />
+                    )}
+                  </article>
+                );
+              })}
+            </div>
+
+            {/* RIGHT COLUMN (STICKY): ADS (a–l) + X */}
+            <aside className="lg:col-span-5 lg:sticky lg:top-24 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-xs space-y-3 max-h-[80vh] overflow-y-auto">
+              <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+                <h3 className="font-display text-sm font-extrabold text-[#162647]">
+                  Anzeigen (a–l &amp; X)
+                </h3>
+                <span className="text-[11px] font-bold text-slate-500">
+                  Ziehen oder anklicken
+                </span>
+              </div>
+              <div className="space-y-2">
+                {exam.leseverstehen.teil3.ads.map((ad) => {
+                  const usedSlots = getOptionUsageSlots(l3Assignments, ad.key);
+                  return (
+                    <DraggableBankOption
+                      key={ad.key}
+                      optionKey={ad.key}
+                      label={ad.title}
+                      subContent={
+                        <p className="text-xs text-slate-600 leading-relaxed font-normal">
+                          <EvidenceHighlightedText
+                            text={ad.body}
+                            anchors={t3AnchorsByAdKey.get(ad.key) ?? []}
+                            activeAnchorId={activeAnchorId}
+                            keyPrefix={`b1-l3-ad-${ad.key}`}
+                          />
+                        </p>
+                      }
+                      usedInLabel={
+                        usedSlots.length > 0 ? `Sit. ${usedSlots.join(', ')}` : null
+                      }
+                      isPending={l3DropState.pendingOptionKey === ad.key}
+                      isEvaluated={showSolutions}
+                      onClick={() =>
+                        commitL3State(applyBankOptionClick(l3DropState, ad.key, ['x']))
+                      }
                     />
-                  )}
-                </div>
-              );
-            })}
+                  );
+                })}
+                <DraggableBankOption
+                  optionKey="x"
+                  label="X – Keine Anzeige passt (mehrfach nutzbar)"
+                  usedInLabel={(() => {
+                    const used = getOptionUsageSlots(l3Assignments, 'x');
+                    return used.length > 0 ? `Sit. ${used.join(', ')}` : null;
+                  })()}
+                  isPending={l3DropState.pendingOptionKey === 'x'}
+                  isEvaluated={showSolutions}
+                  onClick={() =>
+                    commitL3State(applyBankOptionClick(l3DropState, 'x', ['x']))
+                  }
+                />
+              </div>
+            </aside>
           </div>
         </div>
       </div>
@@ -1510,119 +1710,164 @@ function B1SectionRenderer({
           </div>
         </div>
 
-        {/* SB TEIL 2 */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-4">
-          <div>
-            <span className="rounded-md bg-indigo-100 px-2.5 py-0.5 text-[11px] font-black uppercase text-indigo-900">
-              Sprachbausteine Teil 2 (15 Punkte · Lücken 31–40 · Wortkasten a–o)
-            </span>
-            <h2 className="font-display text-lg font-extrabold text-[#162647] mt-1">
-              {exam.sprachbausteine.teil2.title}
-            </h2>
-          </div>
+        {/* SB TEIL 2 — UNIFIED 2-COLUMN DRAG-DROP + TAP */}
+        {(() => {
+          const sb2SlotKeys = exam.sprachbausteine.teil2.items.map((it) => String(it.number));
+          const sb2Assignments: Record<string, string> = {};
+          sb2SlotKeys.forEach((sk) => {
+            const v = answers[Number(sk)];
+            if (v) sb2Assignments[sk] = v;
+          });
+          const sb2DropState: DropSelectionState = {
+            ...createDropSelectionState(sb2Assignments),
+            pendingOptionKey: sb2Selection.pendingOptionKey,
+            activeSlotKey: sb2Selection.activeSlotKey,
+          };
+          const commitSb2State = (next: DropSelectionState) => {
+            setSb2Selection({ pendingOptionKey: next.pendingOptionKey, activeSlotKey: next.activeSlotKey });
+            onReplaceSlotGroup(sb2SlotKeys, next.assignments);
+          };
 
-          <div className="rounded-xl border border-indigo-200 bg-indigo-50/50 p-3.5">
-            <p className="text-xs font-black uppercase text-indigo-900 mb-2">Wortkasten (a–o)</p>
-            <div className="flex flex-wrap gap-2">
-              {exam.sprachbausteine.teil2.wordBank.map((w) => (
-                <span
-                  key={w.key}
-                  className="rounded-lg border border-indigo-200 bg-white px-2.5 py-1 text-xs font-bold text-[#162647]"
-                >
-                  <strong className="text-[#C81E1E] uppercase">{w.key})</strong> {w.word}
+          return (
+            <div className="space-y-4">
+              <div className="rounded-2xl border border-slate-200 bg-white px-5 py-3.5 shadow-xs">
+                <span className="rounded-md bg-indigo-100 px-2.5 py-0.5 text-[11px] font-black uppercase text-indigo-900">
+                  Sprachbausteine Teil 2 (15 Punkte · Lücken 31–40 · Wortkasten a–o)
                 </span>
-              ))}
-            </div>
-          </div>
+                <h2 className="font-display text-lg font-extrabold text-[#162647] mt-1">
+                  {exam.sprachbausteine.teil2.title}
+                </h2>
+              </div>
 
-          <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 whitespace-pre-line text-sm text-slate-800 leading-relaxed">
-            {renderClozeWithGapEvidence(
-              exam.sprachbausteine.teil2.bodyWithGaps,
-              showSolutions,
-              activeAnchorId,
-              sb2Solutions,
-              'telc-b1-sb2'
-            )}
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
-            {exam.sprachbausteine.teil2.items.map((item) => {
-              const chosen = answers[item.number] ?? '';
-              const ok = chosen === item.correctKey;
-              const rightWord = exam.sprachbausteine.teil2.wordBank.find(
-                (w) => w.key === item.correctKey
-              )?.word;
-              return (
-                <div key={item.number} className="rounded-xl border border-slate-200 p-2.5 space-y-1">
-                  <label className="block text-xs font-black text-[#162647]">
-                    Lücke [{item.number}]
-                  </label>
-                  <select
-                    value={chosen}
-                    onChange={(e) => onSelect(item.number, e.target.value)}
-                    className={`w-full h-9 rounded-lg border px-2 text-xs font-bold ${
-                      showSolutions
-                        ? ok
-                          ? 'border-emerald-500 bg-emerald-50 text-emerald-900'
-                          : 'border-rose-400 bg-rose-50 text-rose-900'
-                        : 'border-slate-300 bg-white text-[#162647]'
-                    }`}
-                  >
-                    <option value="">Wählen…</option>
-                    {exam.sprachbausteine.teil2.wordBank.map((w) => (
-                      <option key={w.key} value={w.key}>
-                        {w.key.toUpperCase()}) {w.word}
-                      </option>
-                    ))}
-                  </select>
-                  {showSolutions && (
-                    <p className="text-[11px] font-bold text-emerald-800">
-                      {item.correctKey.toUpperCase()}) {rightWord}
-                    </p>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-
-          {showSolutions && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t border-slate-100">
-              {exam.sprachbausteine.teil2.items.map((item) => {
-                const ok = answers[item.number] === item.correctKey;
-                const rightWord =
-                  exam.sprachbausteine.teil2.wordBank.find((w) => w.key === item.correctKey)?.word ??
-                  item.correctKey.toUpperCase();
-                const resolved = {
-                  ...resolveExamTaskFeedback({
-                    kind: 'sprachbausteine-2',
-                    taskNumber: item.number,
-                    correctAnswerLabel: `${item.correctKey.toUpperCase()}) ${rightWord}`,
-                    correctAnswerText: rightWord,
-                    gapNumber: item.number,
-                    sourceText: exam.sprachbausteine.teil2.bodyWithGaps,
-                    authoredEvidenceQuote: item.evidenceQuote,
-                    authoredExplanationDe: item.explanationDe,
-                    authoredExplanationAr: item.explanationAr,
-                    anchorIdPrefix: 'telc-b1-sb2',
-                  }),
-                  anchorId: `telc-b1-sb2-task-${item.number}`,
-                };
-                return (
-                  <div key={`sb2-fb-${item.number}`} className="space-y-1">
-                    <p className="text-xs font-black text-[#162647]">
-                      Lücke [{item.number}] · {item.correctKey.toUpperCase()}) {rightWord}
-                    </p>
-                    <EvidenceExplanationBox
-                      feedback={resolved}
-                      isCorrect={ok}
-                      onShowInText={onShowInText}
-                    />
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                {/* LEFT COLUMN: CLOZE TEXT + GAP CARDS */}
+                <div className="lg:col-span-7 space-y-4">
+                  <div className="rounded-2xl border border-l-4 border-slate-200 border-l-[#25509A] bg-white p-5 whitespace-pre-line text-sm text-slate-800 leading-relaxed shadow-xs">
+                    {renderClozeWithGapEvidence(
+                      exam.sprachbausteine.teil2.bodyWithGaps,
+                      showSolutions,
+                      activeAnchorId,
+                      sb2Solutions,
+                      'telc-b1-sb2'
+                    )}
                   </div>
-                );
-              })}
+
+                  <div className="space-y-3">
+                    {exam.sprachbausteine.teil2.items.map((item) => {
+                      const slotKey = String(item.number);
+                      const chosen = sb2Assignments[slotKey] ?? '';
+                      const ok = chosen === item.correctKey;
+                      const chosenWord = exam.sprachbausteine.teil2.wordBank.find(
+                        (w) => w.key === chosen
+                      )?.word;
+                      const rightWord =
+                        exam.sprachbausteine.teil2.wordBank.find((w) => w.key === item.correctKey)
+                          ?.word ?? item.correctKey.toUpperCase();
+                      const resolved = showSolutions
+                        ? {
+                            ...resolveExamTaskFeedback({
+                              kind: 'sprachbausteine-2',
+                              taskNumber: item.number,
+                              correctAnswerLabel: `${item.correctKey.toUpperCase()}) ${rightWord}`,
+                              correctAnswerText: rightWord,
+                              gapNumber: item.number,
+                              sourceText: exam.sprachbausteine.teil2.bodyWithGaps,
+                              authoredEvidenceQuote: item.evidenceQuote,
+                              authoredExplanationDe: item.explanationDe,
+                              authoredExplanationAr: item.explanationAr,
+                              anchorIdPrefix: 'telc-b1-sb2',
+                            }),
+                            anchorId: `telc-b1-sb2-task-${item.number}`,
+                          }
+                        : null;
+                      return (
+                        <div
+                          key={item.number}
+                          className={`rounded-2xl border border-l-4 bg-white p-3.5 sm:p-4 shadow-xs space-y-2.5 ${
+                            showSolutions
+                              ? ok
+                                ? 'border-emerald-300 border-l-emerald-500'
+                                : 'border-rose-300 border-l-rose-500'
+                              : 'border-slate-200 border-l-[#25509A]'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="inline-flex h-6 items-center rounded-md bg-[#162647] px-2 text-xs font-black text-white">
+                              Lücke [{item.number}]
+                            </span>
+                          </div>
+                          <DropZoneSlot
+                            slotKey={slotKey}
+                            compact
+                            ariaLabel={`Antwortfeld für Lücke ${item.number}`}
+                            assignedKey={chosen || null}
+                            assignedLabel={chosenWord ?? null}
+                            isActiveSlot={sb2DropState.activeSlotKey === slotKey}
+                            hasPendingOption={Boolean(sb2DropState.pendingOptionKey)}
+                            pendingOptionHint={sb2DropState.pendingOptionKey}
+                            isEvaluated={showSolutions}
+                            isCorrect={ok}
+                            correctKey={item.correctKey}
+                            correctLabel={rightWord}
+                            onDropOption={(optKey) =>
+                              commitSb2State(applyOptionDrop(sb2DropState, slotKey, optKey))
+                            }
+                            onClickSlot={() =>
+                              commitSb2State(applySlotClick(sb2DropState, slotKey))
+                            }
+                            onClearSlot={() =>
+                              commitSb2State(clearSlotSelection(sb2DropState, slotKey))
+                            }
+                          />
+                          {showSolutions && resolved && (
+                            <EvidenceExplanationBox
+                              feedback={resolved}
+                              isCorrect={ok}
+                              onShowInText={onShowInText}
+                            />
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* RIGHT COLUMN (STICKY): WORD BANK (a–o) */}
+                <aside className="lg:col-span-5 lg:sticky lg:top-24 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-xs space-y-3">
+                  <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+                    <h3 className="font-display text-sm font-extrabold text-[#162647]">
+                      Wortkasten (a–o)
+                    </h3>
+                    <span className="text-[11px] font-bold text-slate-500">
+                      Ziehen oder anklicken
+                    </span>
+                  </div>
+                  <div className="space-y-1.5">
+                    {exam.sprachbausteine.teil2.wordBank.map((w) => {
+                      const usedSlots = getOptionUsageSlots(sb2Assignments, w.key);
+                      return (
+                        <DraggableBankOption
+                          key={w.key}
+                          optionKey={w.key}
+                          label={w.word}
+                          compact
+                          usedInLabel={
+                            usedSlots.length > 0 ? `[${usedSlots.join(', ')}]` : null
+                          }
+                          isPending={sb2DropState.pendingOptionKey === w.key}
+                          isEvaluated={showSolutions}
+                          onClick={() =>
+                            commitSb2State(applyBankOptionClick(sb2DropState, w.key))
+                          }
+                        />
+                      );
+                    })}
+                  </div>
+                </aside>
+              </div>
             </div>
-          )}
-        </div>
+          );
+        })()}
       </div>
     );
   }
@@ -1870,6 +2115,7 @@ function A2SectionRenderer({
   section,
   answers,
   onSelect,
+  onReplaceSlotGroup,
   formAnswers,
   onChangeFormGap,
   showSolutions,
@@ -1889,6 +2135,7 @@ function A2SectionRenderer({
   section: RunnerSectionId;
   answers: Record<number, string>;
   onSelect: (num: number, key: string) => void;
+  onReplaceSlotGroup: (slotKeys: string[], nextAssignments: Record<string, string>) => void;
   formAnswers: Record<number, string>;
   onChangeFormGap: (num: number, val: string) => void;
   showSolutions: boolean;
@@ -1904,6 +2151,15 @@ function A2SectionRenderer({
   speakingPoints: number;
   onChangeSpeakingPoints: (v: number) => void;
 }) {
+  const [a2L3Sel, setA2L3Sel] = useState<{ pendingOptionKey: string | null; activeSlotKey: string | null }>({
+    pendingOptionKey: null,
+    activeSlotKey: null,
+  });
+
+  useEffect(() => {
+    setA2L3Sel({ pendingOptionKey: null, activeSlotKey: null });
+  }, [exam.id, section, showSolutions]);
+
   if (section === 'hoeren') {
     const h1Text = exam.hoeren.teil1.transcript.map((l) => l.text).join('\n');
     const h1Fb = new Map<number, ResolvedExamExplanation>();
@@ -2274,73 +2530,136 @@ function A2SectionRenderer({
           />
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-4">
-          <span className="rounded-md bg-blue-100 px-2.5 py-0.5 text-[11px] font-black uppercase text-[#162647]">
-            Lesen Teil 3 · Anzeigen a–h (5 Punkte · Aufgaben 26–30)
-          </span>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
-            {exam.lesen.teil3.ads.map((ad) => (
-              <div key={ad.key} className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-3 space-y-1">
-                <p className="text-xs font-black uppercase text-[#C81E1E]">
-                  {ad.key}) {ad.title}
-                </p>
-                <p className="text-xs text-slate-700">
-                  <EvidenceHighlightedText
-                    text={ad.body}
-                    anchors={l3AnchorsByAdKey.get(ad.key) ?? []}
-                    activeAnchorId={activeAnchorId}
-                    keyPrefix={`a2-l3-ad-${ad.key}`}
-                  />
-                </p>
+        {/* A2 LESEN TEIL 3 — UNIFIED 2-COLUMN DRAG-DROP + TAP */}
+        {(() => {
+          const slotKeys = exam.lesen.teil3.situations.map((s) => String(s.number));
+          const slotAssignments: Record<string, string> = {};
+          slotKeys.forEach((sk) => {
+            const v = answers[Number(sk)];
+            if (v) slotAssignments[sk] = v;
+          });
+          const dropState: DropSelectionState = {
+            ...createDropSelectionState(slotAssignments),
+            pendingOptionKey: a2L3Sel.pendingOptionKey,
+            activeSlotKey: a2L3Sel.activeSlotKey,
+          };
+          const commitA2L3 = (next: DropSelectionState) => {
+            setA2L3Sel({ pendingOptionKey: next.pendingOptionKey, activeSlotKey: next.activeSlotKey });
+            onReplaceSlotGroup(slotKeys, next.assignments);
+          };
+
+          return (
+            <div className="space-y-4">
+              <div className="rounded-2xl border border-slate-200 bg-white px-5 py-3.5 shadow-xs">
+                <span className="rounded-md bg-blue-100 px-2.5 py-0.5 text-[11px] font-black uppercase text-[#162647]">
+                  Lesen Teil 3 · Anzeigen a–h (5 Punkte · Aufgaben 26–30)
+                </span>
               </div>
-            ))}
-          </div>
-          <div className="space-y-2.5">
-            {exam.lesen.teil3.situations.map((s) => {
-              const chosen = answers[s.number] ?? '';
-              const ok = chosen === s.correctKey;
-              const resolved = l3Fb.get(s.number);
-              return (
-                <div key={s.number} className="rounded-xl border border-slate-200 p-3.5 space-y-2">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <p className="text-sm font-semibold text-[#162647]">
-                      <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-[#162647] text-white text-xs font-black mr-2">
-                        {s.number}
-                      </span>
-                      {s.text}
-                    </p>
-                    <div className="flex items-center gap-2 shrink-0">
-                      <select
-                        value={chosen}
-                        onChange={(e) => onSelect(s.number, e.target.value)}
-                        className="h-9 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-bold text-[#162647]"
+
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                <div className="lg:col-span-7 space-y-3.5">
+                  {exam.lesen.teil3.situations.map((s) => {
+                    const sk = String(s.number);
+                    const chosen = slotAssignments[sk] ?? '';
+                    const ok = chosen === s.correctKey;
+                    const chosenAd = exam.lesen.teil3.ads.find((a) => a.key === chosen);
+                    const correctAd = exam.lesen.teil3.ads.find((a) => a.key === s.correctKey);
+                    const resolved = l3Fb.get(s.number);
+                    return (
+                      <article
+                        key={s.number}
+                        className={`rounded-2xl border border-l-4 bg-white p-4 shadow-xs space-y-3 ${
+                          showSolutions
+                            ? ok
+                              ? 'border-emerald-300 border-l-emerald-500'
+                              : 'border-rose-300 border-l-rose-500'
+                            : 'border-slate-200 border-l-[#25509A]'
+                        }`}
                       >
-                        <option value="">Anzeige…</option>
-                        {exam.lesen.teil3.ads.map((ad) => (
-                          <option key={ad.key} value={ad.key}>
-                            {ad.key.toUpperCase()}) {ad.title}
-                          </option>
-                        ))}
-                      </select>
-                      {showSolutions && (
-                        <span className={`text-xs font-black ${ok ? 'text-emerald-700' : 'text-rose-700'}`}>
-                          {s.correctKey.toUpperCase()}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                  {showSolutions && resolved && (
-                    <EvidenceExplanationBox
-                      feedback={resolved}
-                      isCorrect={ok}
-                      onShowInText={onShowInText}
-                    />
-                  )}
+                        <DropZoneSlot
+                          slotKey={sk}
+                          ariaLabel={`Antwortfeld für Situation ${s.number}`}
+                          assignedKey={chosen || null}
+                          assignedLabel={chosenAd?.title ?? null}
+                          isActiveSlot={dropState.activeSlotKey === sk}
+                          hasPendingOption={Boolean(dropState.pendingOptionKey)}
+                          pendingOptionHint={dropState.pendingOptionKey}
+                          isEvaluated={showSolutions}
+                          isCorrect={ok}
+                          correctKey={s.correctKey}
+                          correctLabel={correctAd?.title}
+                          onDropOption={(optKey) =>
+                            commitA2L3(applyOptionDrop(dropState, sk, optKey))
+                          }
+                          onClickSlot={() =>
+                            commitA2L3(applySlotClick(dropState, sk))
+                          }
+                          onClearSlot={() =>
+                            commitA2L3(clearSlotSelection(dropState, sk))
+                          }
+                        />
+                        <p className="text-sm font-semibold text-[#162647]">
+                          <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-[#162647] text-white text-xs font-black mr-2">
+                            {s.number}
+                          </span>
+                          {s.text}
+                        </p>
+                        {showSolutions && resolved && (
+                          <EvidenceExplanationBox
+                            feedback={resolved}
+                            isCorrect={ok}
+                            onShowInText={onShowInText}
+                          />
+                        )}
+                      </article>
+                    );
+                  })}
                 </div>
-              );
-            })}
-          </div>
-        </div>
+
+                <aside className="lg:col-span-5 lg:sticky lg:top-24 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-xs space-y-3">
+                  <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+                    <h3 className="font-display text-sm font-extrabold text-[#162647]">
+                      Anzeigen (a–h)
+                    </h3>
+                    <span className="text-[11px] font-bold text-slate-500">
+                      Ziehen oder anklicken
+                    </span>
+                  </div>
+                  <div className="space-y-2">
+                    {exam.lesen.teil3.ads.map((ad) => {
+                      const usedSlots = getOptionUsageSlots(slotAssignments, ad.key);
+                      return (
+                        <DraggableBankOption
+                          key={ad.key}
+                          optionKey={ad.key}
+                          label={ad.title}
+                          subContent={
+                            <p className="text-xs text-slate-600 font-normal">
+                              <EvidenceHighlightedText
+                                text={ad.body}
+                                anchors={l3AnchorsByAdKey.get(ad.key) ?? []}
+                                activeAnchorId={activeAnchorId}
+                                keyPrefix={`a2-l3-ad-${ad.key}`}
+                              />
+                            </p>
+                          }
+                          usedInLabel={
+                            usedSlots.length > 0 ? `Aufg. ${usedSlots.join(', ')}` : null
+                          }
+                          isPending={dropState.pendingOptionKey === ad.key}
+                          isEvaluated={showSolutions}
+                          onClick={() =>
+                            commitA2L3(applyBankOptionClick(dropState, ad.key))
+                          }
+                        />
+                      );
+                    })}
+                  </div>
+                </aside>
+              </div>
+            </div>
+          );
+        })()}
       </div>
     );
   }

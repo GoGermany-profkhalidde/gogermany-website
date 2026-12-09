@@ -24,6 +24,19 @@ import {
   type QuizGradeResult,
   type QuizUserAnswer,
 } from '../../utils/learningCenterQuiz';
+import {
+  clearSlotAssignment,
+  findSlotsUsingOption,
+  handleBankOptionClick,
+  handleDropOnSlot,
+  handleSlotClick,
+} from '../../utils/interactiveDropLogic';
+import {
+  DraggableBankOption,
+  DropZoneSlot,
+  ExerciseBottomActions,
+  ExerciseHeaderBanner,
+} from '../shared/UnifiedExerciseFrame';
 
 interface QuizCenterViewProps {
   level: LearningCenterLevel;
@@ -87,6 +100,8 @@ export function QuizCenterView({
   const [textAnswer, setTextAnswer] = useState('');
   const [sentenceTokens, setSentenceTokens] = useState<{ idx: number; text: string }[]>([]);
   const [matchingAnswers, setMatchingAnswers] = useState<Record<string, string>>({});
+  const [matchingActiveSlot, setMatchingActiveSlot] = useState<string | null>(null);
+  const [matchingPendingOption, setMatchingPendingOption] = useState<string | null>(null);
 
   // Checked state for current question + accumulated results
   const [currentGrade, setCurrentGrade] = useState<QuizGradeResult | null>(null);
@@ -120,6 +135,8 @@ export function QuizCenterView({
     setTextAnswer('');
     setSentenceTokens([]);
     setMatchingAnswers({});
+    setMatchingActiveSlot(null);
+    setMatchingPendingOption(null);
     setCurrentGrade(null);
   };
 
@@ -514,38 +531,71 @@ export function QuizCenterView({
     (r) => r.grade.isCorrect
   ).length;
 
+  const matchingOptionEntries = shuffledMatchingRightOptions.map((text, idx) => ({
+    key: String.fromCharCode(97 + idx),
+    text,
+  }));
+  const matchingKeyToText = new Map(matchingOptionEntries.map((o) => [o.key, o.text]));
+  const matchingTextToKey = new Map(matchingOptionEntries.map((o) => [o.text, o.key]));
+
+  // Map matchingAnswers (pairId -> text) to key-based record for interactiveDropLogic
+  const matchingKeyAnswers: Record<string, string> = {};
+  for (const [pairId, rightText] of Object.entries(matchingAnswers)) {
+    const k = matchingTextToKey.get(rightText);
+    if (k) matchingKeyAnswers[pairId] = k;
+  }
+
+  const applyMatchingDropState = (next: {
+    answers: Record<string, string>;
+    activeSlotKey: string | null;
+    pendingOptionKey: string | null;
+  }) => {
+    const mapped: Record<string, string> = {};
+    for (const [pairId, optKey] of Object.entries(next.answers)) {
+      const txt = matchingKeyToText.get(optKey);
+      if (txt) mapped[pairId] = txt;
+    }
+    setMatchingAnswers(mapped);
+    setMatchingActiveSlot(next.activeSlotKey);
+    setMatchingPendingOption(next.pendingOptionKey);
+  };
+
   return (
     <div className="space-y-5" data-testid="quiz-running-screen">
-      {/* Progress Bar Header */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
-          <span className="font-semibold text-slate-900">
-            Frage {currentIndex + 1} von {sessionQuestions.length} · {formatMeta.de} ·{' '}
-            {activeQuestion.difficulty}
-          </span>
-          <div className="flex items-center gap-3">
-            <span className="font-semibold text-emerald-700">
+      {/* Unified Colored Header Banner */}
+      <ExerciseHeaderBanner
+        eyebrow={`Quiz-Zentrum · Niveau ${level} · Frage ${currentIndex + 1} von ${sessionQuestions.length} · ${activeQuestion.difficulty}`}
+        title={`${formatMeta.de} – ${activeQuestion.topicLabelDe}`}
+        subtitleAr={showAr ? formatMeta.ar : undefined}
+        tone="indigo"
+        testId="quiz-running-banner"
+        rightSlot={
+          <div className="flex items-center gap-2.5">
+            <span className="rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-extrabold text-[#FDE68A] tabular-nums">
               Punkte: {currentScore} / {sessionQuestions.length}
             </span>
-            <button
-              type="button"
-              onClick={() => setPhase('setup')}
-              className="text-slate-500 hover:text-slate-900 underline"
-            >
-              Abbrechen
-            </button>
           </div>
-        </div>
-        <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
-          <div
-            className="h-full bg-[#C81E1E] transition-all duration-300"
-            style={{ width: `${progressPercent}%` }}
-          />
-        </div>
-      </section>
+        }
+      />
+
+      {/* Slim Progress Indicator */}
+      <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200/80">
+        <div
+          className="h-full bg-[#25509A] transition-all duration-300"
+          style={{ width: `${progressPercent}%` }}
+        />
+      </div>
 
       {/* Question Card */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 space-y-5">
+      <section
+        className={`rounded-2xl border border-l-4 bg-white p-5 sm:p-6 space-y-5 shadow-xs transition-colors ${
+          currentGrade
+            ? currentGrade.isCorrect
+              ? 'border-emerald-300 border-l-emerald-500'
+              : 'border-rose-300 border-l-rose-500'
+            : 'border-slate-200 border-l-[#25509A]'
+        }`}
+      >
         <div className="space-y-2">
           <p className="text-xs font-medium text-slate-500">
             {activeQuestion.topicLabelDe} · {formatMeta.de}
@@ -686,35 +736,136 @@ export function QuizCenterView({
           </div>
         )}
 
-        {/* FORMAT 4: Matching Pairs */}
+        {/* FORMAT 4: Matching Pairs (Unified 2-Column Drag & Drop + Click/Tap) */}
         {activeQuestion.format === 'matching' && activeQuestion.matchingPairs && (
-          <div className="space-y-2.5">
-            {activeQuestion.matchingPairs.map((pair) => (
-              <div
-                key={pair.id}
-                className="grid grid-cols-1 gap-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3 sm:grid-cols-2 sm:items-center"
-              >
-                <span dir="ltr" lang="de" className="text-sm font-semibold text-slate-900">
-                  {pair.left}
-                </span>
-                <select
-                  disabled={Boolean(currentGrade)}
-                  value={matchingAnswers[pair.id] ?? ''}
-                  onChange={(e) =>
-                    setMatchingAnswers((prev) => ({ ...prev, [pair.id]: e.target.value }))
-                  }
-                  aria-label={`Zuordnung für ${pair.left}`}
-                  className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#0B1426] focus:outline-none"
-                >
-                  <option value="">Bitte wählen...</option>
-                  {shuffledMatchingRightOptions.map((opt) => (
-                    <option key={opt} value={opt}>
-                      {opt}
-                    </option>
-                  ))}
-                </select>
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 items-start">
+            <div className="lg:col-span-7 space-y-3">
+              {activeQuestion.matchingPairs.map((pair, idx) => {
+                const assignedText = matchingAnswers[pair.id];
+                const assignedKey = assignedText ? matchingTextToKey.get(assignedText) ?? null : null;
+                const correctKey = matchingTextToKey.get(pair.right);
+                const isPairCorrect = assignedText === pair.right;
+                const isEvaluated = Boolean(currentGrade);
+
+                return (
+                  <div
+                    key={pair.id}
+                    className={`rounded-xl border border-l-4 p-4 space-y-3 transition-colors ${
+                      isEvaluated
+                        ? isPairCorrect
+                          ? 'border-emerald-300 border-l-emerald-500 bg-emerald-50/25'
+                          : 'border-rose-300 border-l-rose-500 bg-rose-50/25'
+                        : matchingActiveSlot === pair.id
+                          ? 'border-[#25509A] border-l-[#25509A] bg-blue-50/20'
+                          : 'border-slate-200 border-l-[#25509A] bg-white shadow-2xs'
+                    }`}
+                  >
+                    <DropZoneSlot
+                      slotKey={pair.id}
+                      ariaLabel={`Antwort hier ablegen für ${pair.left}`}
+                      assignedKey={assignedKey}
+                      assignedLabel={assignedText}
+                      isActiveSlot={matchingActiveSlot === pair.id}
+                      hasPendingOption={Boolean(matchingPendingOption)}
+                      pendingOptionHint={matchingPendingOption}
+                      isEvaluated={isEvaluated}
+                      isCorrect={isPairCorrect}
+                      correctKey={correctKey}
+                      correctLabel={pair.right}
+                      onDropOption={(droppedKey) => {
+                        if (isEvaluated || !matchingKeyToText.has(droppedKey)) return;
+                        applyMatchingDropState(
+                          handleDropOnSlot(
+                            {
+                              answers: matchingKeyAnswers,
+                              activeSlotKey: matchingActiveSlot,
+                              pendingOptionKey: matchingPendingOption,
+                            },
+                            pair.id,
+                            droppedKey
+                          )
+                        );
+                      }}
+                      onClickSlot={() => {
+                        if (isEvaluated) return;
+                        applyMatchingDropState(
+                          handleSlotClick(
+                            {
+                              answers: matchingKeyAnswers,
+                              activeSlotKey: matchingActiveSlot,
+                              pendingOptionKey: matchingPendingOption,
+                            },
+                            pair.id
+                          )
+                        );
+                      }}
+                      onClearSlot={() => {
+                        if (isEvaluated) return;
+                        applyMatchingDropState({
+                          answers: clearSlotAssignment(matchingKeyAnswers, pair.id),
+                          activeSlotKey: null,
+                          pendingOptionKey: null,
+                        });
+                      }}
+                    />
+
+                    <div className="flex items-start gap-2.5">
+                      <span className="inline-flex h-6 min-w-[24px] shrink-0 items-center justify-center rounded-md bg-[#162647] px-1.5 text-xs font-black text-white">
+                        {idx + 1}
+                      </span>
+                      <p dir="ltr" lang="de" className="text-sm font-bold text-slate-900 leading-snug pt-0.5">
+                        {pair.left}
+                      </p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <aside className="lg:col-span-5 lg:sticky lg:top-24 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs space-y-2.5">
+              <div className="border-b border-slate-100 pb-2">
+                <p className="text-xs font-extrabold uppercase tracking-wide text-[#162647]">
+                  Antwort-Bausteine (Ziehen oder Antippen)
+                </p>
               </div>
-            ))}
+              <div className="space-y-2">
+                {matchingOptionEntries.map((opt) => {
+                  const usedSlots = findSlotsUsingOption(matchingKeyAnswers, opt.key);
+                  const usedNumbers = usedSlots
+                    .map((slotId) => {
+                      const foundIdx = (activeQuestion.matchingPairs ?? []).findIndex(
+                        (p) => p.id === slotId
+                      );
+                      return foundIdx >= 0 ? `#${foundIdx + 1}` : slotId;
+                    })
+                    .join(', ');
+
+                  return (
+                    <DraggableBankOption
+                      key={opt.key}
+                      optionKey={opt.key}
+                      label={opt.text}
+                      usedInLabel={usedNumbers || null}
+                      isPending={matchingPendingOption === opt.key}
+                      isEvaluated={Boolean(currentGrade)}
+                      onClick={() => {
+                        if (currentGrade) return;
+                        applyMatchingDropState(
+                          handleBankOptionClick(
+                            {
+                              answers: matchingKeyAnswers,
+                              activeSlotKey: matchingActiveSlot,
+                              pendingOptionKey: matchingPendingOption,
+                            },
+                            opt.key
+                          )
+                        );
+                      }}
+                    />
+                  );
+                })}
+              </div>
+            </aside>
           </div>
         )}
 
@@ -757,29 +908,24 @@ export function QuizCenterView({
           </div>
         )}
 
-        {/* Bottom Action Row */}
-        <div className="flex items-center justify-end gap-3 pt-2 border-t border-slate-100">
-          {!currentGrade ? (
-            (activeQuestion.format === 'fill-blank' ||
-              activeQuestion.format === 'translation' ||
-              activeQuestion.format === 'sentence-order' ||
-              activeQuestion.format === 'matching') && (
-              <button
-                type="button"
-                data-testid="check-answer-btn"
-                disabled={!canSubmitCurrent()}
-                onClick={() => handleCheckCurrent()}
-                className="rounded-xl bg-[#0B1426] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#162647] disabled:opacity-40 transition"
-              >
-                Antwort prüfen
-              </button>
-            )
-          ) : (
+      </section>
+
+      {/* Unified Centered 3-Button Action Bar */}
+      <ExerciseBottomActions
+        isEvaluated={Boolean(currentGrade)}
+        submitTestId="check-answer-btn"
+        resetTestId="quiz-reset-btn"
+        homeTestId="quiz-home-btn"
+        onSubmit={() => handleCheckCurrent()}
+        onReset={resetQuestionInput}
+        onBackToHome={() => setPhase('setup')}
+        extraAction={
+          currentGrade ? (
             <button
               type="button"
               data-testid="next-question-btn"
               onClick={handleNextOrFinish}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#C81E1E] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#A61717] transition"
+              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-[#1E3A6D] px-5 py-2.5 text-sm font-extrabold text-white hover:bg-[#162647] transition cursor-pointer"
             >
               <span>
                 {currentIndex + 1 < sessionQuestions.length
@@ -788,9 +934,9 @@ export function QuizCenterView({
               </span>
               <ArrowRight className="h-4 w-4" />
             </button>
-          )}
-        </div>
-      </section>
+          ) : undefined
+        }
+      />
     </div>
   );
 }

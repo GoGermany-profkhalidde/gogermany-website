@@ -110,8 +110,12 @@ export function ContentProtectionGuard({
       triggerWarningToast();
     };
 
-    // 3. Block ALL Text & Media Dragging outside editable inputs (prevents drag-copying highlighted text)
+    // 3. Block Text & Media Dragging outside editable inputs & interactive exercise drag-and-drop tiles
     const handleDragStart = (e: DragEvent) => {
+      const targetEl = e.target instanceof HTMLElement ? e.target : null;
+      if (targetEl?.closest('[data-exercise-draggable="true"], button[draggable="true"]')) {
+        return;
+      }
       if (!isProtectedEvent(e.target)) return;
       e.preventDefault();
       triggerWarningToast();

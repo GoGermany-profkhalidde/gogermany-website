@@ -147,6 +147,7 @@ export function B2TelcSpezialWorkspace({
           setActiveSet(null);
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }}
+        onBackToHome={onBack}
         onOpenNextSet={(target) => handleOpenSet(target)}
         onEvaluated={handleEvaluated}
       />

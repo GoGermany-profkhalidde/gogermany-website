@@ -82,6 +82,19 @@ import {
   EvidenceHighlightedText,
   useEvidenceScrollFlash,
 } from '../examEvidence/EvidenceHighlightedText';
+import {
+  clearSlotAssignment,
+  findSlotsUsingOption,
+  handleBankOptionClick,
+  handleDropOnSlot,
+  handleSlotClick,
+} from '../../utils/interactiveDropLogic';
+import {
+  DraggableBankOption,
+  DropZoneSlot,
+  ExerciseBottomActions,
+  ExerciseHeaderBanner,
+} from '../shared/UnifiedExerciseFrame';
 
 export interface TelcB2AlleTeileExerciseViewProps {
   activeExercise: ActiveTelcB2AlleTeileExercise;
@@ -157,6 +170,8 @@ export function TelcB2AlleTeileExerciseView({
   const [audioRate, setAudioRate] = useState<0.85 | 1>(1);
   const [transcriptOpen, setTranscriptOpen] = useState<boolean>(false);
   const [activeGapKey, setActiveGapKey] = useState<string>('');
+  const [activeDropSlotKey, setActiveDropSlotKey] = useState<string | null>(null);
+  const [pendingDropOptionKey, setPendingDropOptionKey] = useState<string | null>(null);
   const [writingDraft, setWritingDraft] = useState<string>('');
   const [checkedLeitpunkte, setCheckedLeitpunkte] = useState<Record<number, boolean>>({});
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
@@ -229,6 +244,8 @@ export function TelcB2AlleTeileExerciseView({
     setSb1Answers({});
     setSb2Answers({});
     setHvAnswers({});
+    setActiveDropSlotKey(null);
+    setPendingDropOptionKey(null);
     setIsSpeaking(false);
     setTranscriptOpen(false);
     setWritingDraft('');
@@ -1036,7 +1053,45 @@ export function TelcB2AlleTeileExerciseView({
         )}
 
         {/* MAIN SPLIT-SCREEN WORKSPACE */}
-        <main className="mx-auto w-full max-w-[1400px] flex-1 px-3 sm:px-5 pt-4 sm:pt-6 pb-20 space-y-4">
+        <main className="mx-auto w-full max-w-[1400px] flex-1 px-3 sm:px-5 pt-4 sm:pt-6 pb-8 space-y-5">
+          {/* 1. FULL-WIDTH ROUNDED COLORED HEADER BANNER */}
+          <ExerciseHeaderBanner
+            eyebrow={`TELC B2 · ${sectionLabel}${activeExercise.isMixed ? ' · Gemischt' : ''}`}
+            title={`${sectionLabel} – ${itemTitle}`}
+            subtitleDe={
+              activeExercise.section === 'schreiben'
+                ? 'Verfasse einen strukturierten B2-Brief mit allen 4 Leitpunkten.'
+                : TELC_B2_GRID_SECTION_CONFIG[activeExercise.section].instructionDe
+            }
+            rightSlot={
+              prevProgress ? (
+                <span className="rounded-xl bg-white/15 border border-white/20 px-3 py-1.5 text-xs font-extrabold text-white tabular-nums">
+                  Bestleistung: {prevProgress.bestScore} / {maxPoints}
+                </span>
+              ) : undefined
+            }
+          />
+
+          {/* PENDING OPTION HELPER BAR (Lesen 3 & Sprachbausteine 2) */}
+          {(activeExercise.section === 'lesenTeil3' ||
+            activeExercise.section === 'sprachbausteineTeil2') &&
+            pendingDropOptionKey &&
+            !evalResult && (
+              <div className="rounded-xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/50 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-bold text-amber-950 dark:text-amber-100">
+                <span>
+                  Option <strong className="uppercase">{pendingDropOptionKey}</strong> gewählt – tippe jetzt links auf ein Feld{' '}
+                  <strong>„Antwort hier ablegen“</strong>.
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setPendingDropOptionKey(null)}
+                  className="rounded-lg border border-amber-400 bg-white dark:bg-slate-900 px-2.5 py-1 text-xs font-extrabold text-amber-900 dark:text-amber-200 cursor-pointer"
+                >
+                  Abbrechen
+                </button>
+              </div>
+            )}
+
           {/* IMMEDIATE EVALUATION RESULT BANNER */}
           {evalResult && (
             <section
@@ -1304,170 +1359,228 @@ export function TelcB2AlleTeileExerciseView({
             </div>
           )}
 
-          {/* === SECTION 2: LESEN TEIL 3 (5 SITUATIONS 11–15 LEFT + 6 INFO TEXTS a–f RIGHT) === */}
-          {activeExercise.section === 'lesenTeil3' && (
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-              <div
-                className={`lg:col-span-6 space-y-4 ${
-                  mobilePane === 'right' ? 'hidden lg:block' : 'block'
-                }`}
-              >
-                <div className="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#111827] p-5 shadow-xs space-y-2">
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-slate-500 dark:text-slate-400 tabular-nums">
-                    <span>
-                      Thema {String(activeExercise.topic.number).padStart(2, '0')} von{' '}
-                      {TELC_B2_LESEN_TEIL3_TOPICS.length} · TELC B2 · Lesen Teil 3
-                    </span>
-                    {prevProgress && (
-                      <span className="text-emerald-700 dark:text-emerald-400">
-                        Bestleistung: {prevProgress.bestScore} / {maxPoints}
-                      </span>
-                    )}
-                  </div>
-                  <h1 className="font-display text-xl sm:text-2xl font-extrabold text-[#162647] dark:text-white">
-                    {activeExercise.topic.topic}
-                  </h1>
-                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                    {TELC_B2_GRID_SECTION_CONFIG.lesenTeil3.instructionDe}
-                  </p>
-                </div>
+          {/* === SECTION 2: LESEN TEIL 3 (5 SITUATIONS 11–15 LEFT WITH DROPZONES + 6 INFO TEXTS a–f & X RIGHT) === */}
+          {activeExercise.section === 'lesenTeil3' && (() => {
+            const lv3StringAnswers: Record<string, string> = {};
+            for (const [k, v] of Object.entries(lv3Answers)) {
+              if (v) lv3StringAnswers[k] = v;
+            }
+            const applyLv3Drop = (next: {
+              answers: Record<string, string>;
+              activeSlotKey: string | null;
+              pendingOptionKey: string | null;
+            }) => {
+              const converted: Record<number, TelcB2LesenTeil3Key | undefined> = {};
+              for (const [k, v] of Object.entries(next.answers)) {
+                converted[Number(k)] = v as TelcB2LesenTeil3Key;
+              }
+              setLv3Answers(converted);
+              setActiveDropSlotKey(next.activeSlotKey);
+              setPendingDropOptionKey(next.pendingOptionKey);
+            };
 
-                {activeExercise.topic.situations.map((sit) => {
-                  const chosen = lv3Answers[sit.id];
-                  const itemEval = evalResult?.items?.find(
-                    (i) => i.itemKey === String(sit.id)
-                  );
-                  return (
-                    <article
-                      key={sit.id}
-                      data-testid={`lv3-situation-${sit.id}`}
-                      className={`rounded-2xl border bg-white dark:bg-[#111827] p-4 sm:p-5 shadow-xs space-y-3 ${
-                        itemEval
-                          ? itemEval.isCorrect
-                            ? 'border-emerald-300 dark:border-emerald-700'
-                            : 'border-rose-300 dark:border-rose-700'
-                          : 'border-slate-200/90 dark:border-slate-800'
-                      }`}
-                    >
-                      <div className="flex items-start justify-between gap-2">
+            return (
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                <div
+                  className={`lg:col-span-7 space-y-4 ${
+                    mobilePane === 'right' ? 'hidden lg:block' : 'block'
+                  }`}
+                >
+                  {activeExercise.topic.situations.map((sit) => {
+                    const slotKey = String(sit.id);
+                    const chosen = lv3Answers[sit.id];
+                    const itemEval = evalResult?.items?.find(
+                      (i) => i.itemKey === slotKey
+                    );
+                    const chosenLabel =
+                      chosen === 'x'
+                        ? 'Keine Anzeige passt'
+                        : chosen
+                          ? `Anzeige ${chosen.toUpperCase()}`
+                          : null;
+                    const correctLabel =
+                      sit.solution === 'x'
+                        ? 'Keine Anzeige passt'
+                        : `Anzeige ${sit.solution.toUpperCase()}`;
+
+                    return (
+                      <article
+                        key={sit.id}
+                        data-testid={`lv3-situation-${sit.id}`}
+                        className={`rounded-2xl border border-l-4 bg-white dark:bg-[#111827] p-4 sm:p-5 shadow-xs space-y-3 ${
+                          itemEval
+                            ? itemEval.isCorrect
+                              ? 'border-emerald-300 border-l-emerald-500 dark:border-emerald-700'
+                              : 'border-rose-300 border-l-rose-500 dark:border-rose-700'
+                            : 'border-slate-200/90 border-l-[#25509A] dark:border-slate-800'
+                        }`}
+                      >
+                        <DropZoneSlot
+                          slotKey={slotKey}
+                          testId={`lv3-s${sit.id}-dropzone`}
+                          ariaLabel={`Antwortfeld für Situation ${sit.id}`}
+                          assignedKey={chosen ?? null}
+                          assignedLabel={chosenLabel}
+                          isActiveSlot={activeDropSlotKey === slotKey}
+                          hasPendingOption={pendingDropOptionKey !== null}
+                          pendingOptionHint={pendingDropOptionKey}
+                          isEvaluated={evalResult !== null}
+                          isCorrect={Boolean(itemEval?.isCorrect)}
+                          correctKey={sit.solution}
+                          correctLabel={correctLabel}
+                          isDark={isDark}
+                          onDropOption={(optKey) =>
+                            applyLv3Drop(
+                              handleDropOnSlot(
+                                {
+                                  answers: lv3StringAnswers,
+                                  activeSlotKey: activeDropSlotKey,
+                                  pendingOptionKey: pendingDropOptionKey,
+                                },
+                                slotKey,
+                                optKey,
+                                { allowDuplicateOptionKeys: ['x'] }
+                              )
+                            )
+                          }
+                          onClickSlot={() =>
+                            applyLv3Drop(
+                              handleSlotClick(
+                                {
+                                  answers: lv3StringAnswers,
+                                  activeSlotKey: activeDropSlotKey,
+                                  pendingOptionKey: pendingDropOptionKey,
+                                },
+                                slotKey,
+                                { allowDuplicateOptionKeys: ['x'] }
+                              )
+                            )
+                          }
+                          onClearSlot={() =>
+                            applyLv3Drop({
+                              answers: clearSlotAssignment(lv3StringAnswers, slotKey),
+                              activeSlotKey:
+                                activeDropSlotKey === slotKey ? null : activeDropSlotKey,
+                              pendingOptionKey: pendingDropOptionKey,
+                            })
+                          }
+                        />
+
                         <div className="flex items-start gap-2.5">
-                          <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#162647] dark:bg-blue-600 text-xs font-black text-white tabular-nums">
+                          <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#1E3A6D] dark:bg-blue-600 text-xs font-black text-white tabular-nums">
                             {sit.id}
                           </span>
                           <p className={`font-semibold text-[#162647] dark:text-slate-100 ${textSizeClass}`}>
                             {renderClickableText(sit.text)}
                           </p>
                         </div>
-                      </div>
 
-                      <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
-                        <span className="text-[11px] font-bold text-slate-500 mr-1">
-                          Anzeige:
-                        </span>
-                        {TELC_B2_LV3_ANSWER_KEYS.map((key) => {
-                          const isSelected = chosen === key;
-                          const isExpected = evalResult && sit.solution === key;
-                          const isWrong =
-                            evalResult && isSelected && sit.solution !== key;
+                        {itemEval && alleTeileEvidence.feedbackByKey.get(slotKey) && (
+                          <EvidenceExplanationBox
+                            feedback={alleTeileEvidence.feedbackByKey.get(slotKey)!}
+                            isCorrect={itemEval.isCorrect}
+                            isDark={isDark}
+                            onShowInText={handleShowInText}
+                          />
+                        )}
+                      </article>
+                    );
+                  })}
+                </div>
 
-                          let btnClass =
-                            'border-slate-200 dark:border-slate-700 bg-[#F4F6FA] dark:bg-slate-800 text-[#162647] dark:text-slate-200 hover:border-[#162647]/50';
-                          if (isExpected) {
-                            btnClass = 'border-emerald-600 bg-emerald-600 text-white';
-                          } else if (isWrong) {
-                            btnClass = 'border-[#C81E1E] bg-[#C81E1E] text-white';
-                          } else if (isSelected) {
-                            btnClass =
-                              'border-[#162647] dark:border-blue-600 bg-[#162647] dark:bg-blue-600 text-white';
-                          }
-
-                          return (
-                            <button
-                              key={key}
-                              type="button"
-                              disabled={evalResult !== null}
-                              data-testid={`lv3-s${sit.id}-opt-${key}`}
-                              onClick={() =>
-                                setLv3Answers((prev) => ({ ...prev, [sit.id]: key }))
-                              }
-                              className={`h-8 min-w-[34px] px-2 rounded-lg border text-xs font-extrabold uppercase transition-colors cursor-pointer disabled:cursor-default ${btnClass}`}
-                            >
-                              {key === 'x' ? 'X' : key}
-                            </button>
+                <aside
+                  className={`lg:col-span-5 lg:sticky lg:top-[126px] ${
+                    mobilePane === 'left' ? 'hidden lg:block' : 'block'
+                  }`}
+                >
+                  <div className="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#111827] p-5 shadow-xs space-y-3 lg:max-h-[calc(100vh-9rem)] lg:overflow-y-auto">
+                    <div className="border-b border-slate-100 dark:border-slate-800 pb-2.5">
+                      <h2 className="font-display text-base sm:text-lg font-extrabold text-[#162647] dark:text-white">
+                        6 Anzeigen (a – f) &amp; X
+                      </h2>
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                        Ziehen oder antippen und links auf „Antwort hier ablegen“ klicken.
+                      </p>
+                    </div>
+                    <div className="space-y-2.5">
+                      <DraggableBankOption
+                        optionKey="x"
+                        testId="lv3-bank-x"
+                        label="Keine Anzeige passt (mehrfach verwendbar)"
+                        usedInLabel={
+                          findSlotsUsingOption(lv3StringAnswers, 'x').length > 0
+                            ? findSlotsUsingOption(lv3StringAnswers, 'x')
+                                .map((s) => `Sit. ${s}`)
+                                .join(', ')
+                            : null
+                        }
+                        isPending={pendingDropOptionKey === 'x'}
+                        isEvaluated={evalResult !== null}
+                        isDark={isDark}
+                        onClick={() => {
+                          const next = handleBankOptionClick(
+                            {
+                              answers: lv3StringAnswers,
+                              activeSlotKey: activeDropSlotKey,
+                              pendingOptionKey: pendingDropOptionKey,
+                            },
+                            'x',
+                            { allowDuplicateOptionKeys: ['x'] }
                           );
-                        })}
-                        <span className="text-[11px] text-slate-400 ml-1">
-                          (X = keine passt)
-                        </span>
-                      </div>
-                      {itemEval && alleTeileEvidence.feedbackByKey.get(String(sit.id)) && (
-                        <EvidenceExplanationBox
-                          feedback={alleTeileEvidence.feedbackByKey.get(String(sit.id))!}
-                          isCorrect={itemEval.isCorrect}
-                          isDark={isDark}
-                          onShowInText={handleShowInText}
-                        />
-                      )}
-                    </article>
-                  );
-                })}
+                          applyLv3Drop(next);
+                          if (next.pendingOptionKey !== null) setMobilePane('left');
+                        }}
+                      />
 
-                <div className="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#111827] p-4 shadow-xs">
-                  {renderActionFooter()}
-                </div>
-              </div>
-
-              <aside
-                className={`lg:col-span-6 lg:sticky lg:top-[126px] space-y-3 ${
-                  mobilePane === 'left' ? 'hidden lg:block' : 'block'
-                }`}
-              >
-                <div className="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#111827] p-5 shadow-xs space-y-3">
-                  <h2 className="font-display text-base sm:text-lg font-extrabold text-[#162647] dark:text-white">
-                    6 Anzeigen (a – f)
-                  </h2>
-                  <div className="space-y-2.5">
-                    {TELC_B2_LV3_INFO_KEYS.map((key) => {
-                      const assignedSit = activeExercise.topic.situations.find(
-                        (s) => lv3Answers[s.id] === key
-                      );
-                      return (
-                        <div
-                          key={key}
-                          className={`rounded-xl border p-3.5 space-y-1.5 ${
-                            assignedSit
-                              ? 'border-[#162647]/35 bg-[#EFF6FF]/60 dark:bg-blue-950/30'
-                              : 'border-slate-200/80 dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-900/60'
-                          }`}
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="inline-flex h-6 px-2 items-center justify-center rounded-md bg-[#162647] dark:bg-blue-600 text-xs font-black uppercase text-white">
-                              Anzeige {key}
-                            </span>
-                            {assignedSit && (
-                              <span className="text-[11px] font-black text-[#162647] dark:text-blue-300 tabular-nums">
-                                → Situation {assignedSit.id}
-                              </span>
-                            )}
-                          </div>
-                          <p className={`text-slate-700 dark:text-slate-200 ${textSizeClass}`}>
-                            <EvidenceHighlightedText
-                              text={activeExercise.topic.infoTexts[key]}
-                              anchors={alleTeileEvidence.anchorsByScope.get(`lv3-${key}`) ?? []}
-                              activeAnchorId={activeAnchorId}
-                              isDark={isDark}
-                              renderInnerText={(slice) => renderClickableText(slice)}
-                              keyPrefix={`b2-lv3-info-${key}`}
-                            />
-                          </p>
-                        </div>
-                      );
-                    })}
+                      {TELC_B2_LV3_INFO_KEYS.map((key) => {
+                        const usedSlots = findSlotsUsingOption(lv3StringAnswers, key);
+                        const usedInLabel =
+                          usedSlots.length > 0
+                            ? usedSlots.map((s) => `Sit. ${s}`).join(', ')
+                            : null;
+                        return (
+                          <DraggableBankOption
+                            key={key}
+                            optionKey={key}
+                            testId={`lv3-bank-${key}`}
+                            label={`Anzeige ${key.toUpperCase()}`}
+                            usedInLabel={usedInLabel}
+                            isPending={pendingDropOptionKey === key}
+                            isEvaluated={evalResult !== null}
+                            isDark={isDark}
+                            onClick={() => {
+                              const next = handleBankOptionClick(
+                                {
+                                  answers: lv3StringAnswers,
+                                  activeSlotKey: activeDropSlotKey,
+                                  pendingOptionKey: pendingDropOptionKey,
+                                },
+                                key,
+                                { allowDuplicateOptionKeys: ['x'] }
+                              );
+                              applyLv3Drop(next);
+                              if (next.pendingOptionKey !== null) setMobilePane('left');
+                            }}
+                            subContent={
+                              <p className="text-xs font-normal text-slate-600 dark:text-slate-300 leading-relaxed">
+                                <EvidenceHighlightedText
+                                  text={activeExercise.topic.infoTexts[key]}
+                                  anchors={alleTeileEvidence.anchorsByScope.get(`lv3-${key}`) ?? []}
+                                  activeAnchorId={activeAnchorId}
+                                  isDark={isDark}
+                                  keyPrefix={`b2-lv3-info-${key}`}
+                                />
+                              </p>
+                            }
+                          />
+                        );
+                      })}
+                    </div>
                   </div>
-                </div>
-              </aside>
-            </div>
-          )}
+                </aside>
+              </div>
+            );
+          })()}
 
           {/* === SECTION 3: SPRACHBAUSTEINE TEIL 1 (EMAIL/LETTER LEFT + GAP MC RIGHT) === */}
           {activeExercise.section === 'sprachbausteineTeil1' && (() => {
@@ -1642,11 +1755,28 @@ export function TelcB2AlleTeileExerciseView({
             );
           })()}
 
-          {/* === SECTION 4: SPRACHBAUSTEINE TEIL 2 (CLOZE TEXT LEFT + 12-WORD BANK RIGHT) === */}
+          {/* === SECTION 4: SPRACHBAUSTEINE TEIL 2 (CLOZE TEXT + DROPZONE CARDS LEFT | 12-WORD BANK RIGHT) === */}
           {activeExercise.section === 'sprachbausteineTeil2' && (() => {
             const topic = activeExercise.topic;
             const gapKeys = getSortedSb2Keys(topic);
-            const effectiveActiveGap = activeGapKey || gapKeys[0] || '31';
+            const sb2StringAnswers: Record<string, string> = {};
+            for (const [k, v] of Object.entries(sb2Answers)) {
+              if (v) sb2StringAnswers[k] = v;
+            }
+            const applySb2Drop = (next: {
+              answers: Record<string, string>;
+              activeSlotKey: string | null;
+              pendingOptionKey: string | null;
+            }) => {
+              const converted: Record<string, TelcB2Sb2WordKey | undefined> = {};
+              for (const [k, v] of Object.entries(next.answers)) {
+                converted[k] = v as TelcB2Sb2WordKey;
+              }
+              setSb2Answers(converted);
+              setActiveDropSlotKey(next.activeSlotKey);
+              setPendingDropOptionKey(next.pendingOptionKey);
+              if (next.activeSlotKey) setActiveGapKey(next.activeSlotKey);
+            };
 
             return (
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
@@ -1655,27 +1785,7 @@ export function TelcB2AlleTeileExerciseView({
                     mobilePane === 'right' ? 'hidden lg:block' : 'block'
                   }`}
                 >
-                  <div className="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#111827] p-5 shadow-xs space-y-2">
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-slate-500 dark:text-slate-400 tabular-nums">
-                      <span>
-                        Übung {String(topic.number).padStart(2, '0')} von{' '}
-                        {TELC_B2_SB_TEIL2_TOPICS.length} · TELC B2 · Sprachbausteine Teil 2
-                      </span>
-                      {prevProgress && (
-                        <span className="text-emerald-700 dark:text-emerald-400">
-                          Bestleistung: {prevProgress.bestScore} / {maxPoints}
-                        </span>
-                      )}
-                    </div>
-                    <h1 className="font-display text-xl sm:text-2xl font-extrabold text-[#162647] dark:text-white">
-                      {topic.topic}
-                    </h1>
-                    <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
-                      {TELC_B2_GRID_SECTION_CONFIG.sprachbausteineTeil2.instructionDe}
-                    </p>
-                  </div>
-
-                  <article className="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#111827] p-5 sm:p-6 shadow-xs space-y-4">
+                  <article className="rounded-2xl border border-slate-200/90 border-l-4 border-l-[#25509A] dark:border-slate-800 bg-white dark:bg-[#111827] p-5 sm:p-6 shadow-xs space-y-4">
                     {renderClozeTextWithGaps(topic.text, (gapKey) => {
                       const chosenKey = sb2Answers[gapKey];
                       const expectedKey = topic.solutions[gapKey];
@@ -1698,139 +1808,147 @@ export function TelcB2AlleTeileExerciseView({
                           ? 'correct'
                           : isWrong
                             ? 'wrong'
-                            : effectiveActiveGap === gapKey
+                            : activeDropSlotKey === gapKey || activeGapKey === gapKey
                               ? 'active'
                               : 'neutral',
                       };
                     })}
-
-                    {evalResult && (
-                      <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2.5">
-                        <p className="text-xs font-extrabold text-[#162647] dark:text-white">
-                          Lösungen &amp; zweisprachige Grammatik-Erklärungen:
-                        </p>
-                        <div className="space-y-2.5">
-                          {gapKeys.map((gk) => {
-                            const exp = topic.solutions[gk];
-                            const ok = sb2Answers[gk] === exp;
-                            const fb = alleTeileEvidence.feedbackByKey.get(gk);
-                            if (!fb) return null;
-                            return (
-                              <div key={gk} className="space-y-1">
-                                <p className="text-xs font-black text-[#162647] dark:text-slate-200">
-                                  Lücke [{gk}]
-                                </p>
-                                <EvidenceExplanationBox
-                                  feedback={fb}
-                                  isCorrect={ok}
-                                  isDark={isDark}
-                                  onShowInText={handleShowInText}
-                                />
-                              </div>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    )}
                   </article>
+
+                  {/* Explicit DropZone Cards for each gap with DE/AR explanation */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {gapKeys.map((gk) => {
+                      const chosenKey = sb2Answers[gk];
+                      const expectedKey = topic.solutions[gk];
+                      const ok = evalResult !== null && chosenKey === expectedKey;
+                      const fb = alleTeileEvidence.feedbackByKey.get(gk);
+                      return (
+                        <div
+                          key={gk}
+                          className={`rounded-2xl border border-l-4 bg-white dark:bg-[#111827] p-3.5 shadow-2xs space-y-2.5 ${
+                            evalResult
+                              ? ok
+                                ? 'border-emerald-300 border-l-emerald-500'
+                                : 'border-rose-300 border-l-rose-500'
+                              : 'border-slate-200 border-l-[#25509A] dark:border-slate-800'
+                          }`}
+                        >
+                          <p className="text-xs font-black text-[#162647] dark:text-white tabular-nums">
+                            Lücke [{gk}]
+                          </p>
+                          <DropZoneSlot
+                            slotKey={gk}
+                            compact
+                            testId={`sb2-gap-${gk}-dropzone`}
+                            ariaLabel={`Antwortfeld für Lücke ${gk}`}
+                            assignedKey={chosenKey ?? null}
+                            assignedLabel={chosenKey ? topic.wordBank[chosenKey] : null}
+                            isActiveSlot={activeDropSlotKey === gk}
+                            hasPendingOption={pendingDropOptionKey !== null}
+                            pendingOptionHint={pendingDropOptionKey}
+                            isEvaluated={evalResult !== null}
+                            isCorrect={ok}
+                            correctKey={expectedKey}
+                            correctLabel={topic.wordBank[expectedKey]}
+                            isDark={isDark}
+                            onDropOption={(optKey) =>
+                              applySb2Drop(
+                                handleDropOnSlot(
+                                  {
+                                    answers: sb2StringAnswers,
+                                    activeSlotKey: activeDropSlotKey,
+                                    pendingOptionKey: pendingDropOptionKey,
+                                  },
+                                  gk,
+                                  optKey
+                                )
+                              )
+                            }
+                            onClickSlot={() =>
+                              applySb2Drop(
+                                handleSlotClick(
+                                  {
+                                    answers: sb2StringAnswers,
+                                    activeSlotKey: activeDropSlotKey,
+                                    pendingOptionKey: pendingDropOptionKey,
+                                  },
+                                  gk
+                                )
+                              )
+                            }
+                            onClearSlot={() =>
+                              applySb2Drop({
+                                answers: clearSlotAssignment(sb2StringAnswers, gk),
+                                activeSlotKey:
+                                  activeDropSlotKey === gk ? null : activeDropSlotKey,
+                                pendingOptionKey: pendingDropOptionKey,
+                              })
+                            }
+                          />
+
+                          {evalResult && fb && (
+                            <EvidenceExplanationBox
+                              feedback={fb}
+                              isCorrect={ok}
+                              isDark={isDark}
+                              onShowInText={handleShowInText}
+                            />
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
 
                 <aside
-                  className={`lg:col-span-5 lg:sticky lg:top-[126px] space-y-4 ${
+                  className={`lg:col-span-5 lg:sticky lg:top-[126px] ${
                     mobilePane === 'left' ? 'hidden lg:block' : 'block'
                   }`}
                 >
-                  <div className="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#111827] p-5 shadow-xs space-y-4">
-                    <div className="flex items-center justify-between gap-2">
-                      <div>
-                        <h2 className="font-display text-base sm:text-lg font-extrabold text-[#162647] dark:text-white">
-                          Wortliste (a – l)
-                        </h2>
-                        <p className="text-xs text-slate-500">
-                          Wähle zuerst eine Lücke, dann das passende Wort.
-                        </p>
-                      </div>
-                      {!evalResult && (
-                        <span className="text-xs font-extrabold text-[#C81E1E] tabular-nums">
-                          Aktiv: [{effectiveActiveGap}]
-                        </span>
-                      )}
+                  <div className="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#111827] p-5 shadow-xs space-y-3 lg:max-h-[calc(100vh-9rem)] lg:overflow-y-auto">
+                    <div className="border-b border-slate-100 dark:border-slate-800 pb-2.5">
+                      <h2 className="font-display text-base sm:text-lg font-extrabold text-[#162647] dark:text-white">
+                        Wortkasten (a – l)
+                      </h2>
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                        Wort ziehen oder antippen &amp; links auf „Antwort hier ablegen“ klicken.
+                      </p>
                     </div>
 
-                    {/* Active gap selector bar */}
-                    {!evalResult && (
-                      <div className="grid grid-cols-3 sm:grid-cols-6 gap-1 rounded-xl bg-[#F4F6FA] dark:bg-slate-800/80 p-1 border border-slate-200/70 dark:border-slate-700">
-                        {gapKeys.map((gk) => {
-                          const active = effectiveActiveGap === gk;
-                          const chosen = sb2Answers[gk];
-                          return (
-                            <button
-                              key={gk}
-                              type="button"
-                              data-testid={`sb2-select-gap-${gk}`}
-                              onClick={() => setActiveGapKey(gk)}
-                              className={`h-8 rounded-lg text-xs font-extrabold tabular-nums transition-colors cursor-pointer ${
-                                active
-                                  ? 'bg-[#162647] dark:bg-blue-600 text-white shadow-xs'
-                                  : chosen
-                                    ? 'bg-white dark:bg-slate-900 text-emerald-700 dark:text-emerald-400'
-                                    : 'text-slate-600 dark:text-slate-300 hover:bg-white/70'
-                              }`}
-                            >
-                              {gk}
-                              {chosen ? `·${chosen.toUpperCase()}` : ''}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    )}
-
-                    {/* 12-word bank grid */}
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2">
                       {TELC_B2_SB2_WORD_KEYS.map((wKey) => {
-                        const usedByGap = sb2WordUsage[wKey];
-                        const isSelectedForActive =
-                          evalResult === null && usedByGap === effectiveActiveGap;
+                        const usedSlots = findSlotsUsingOption(sb2StringAnswers, wKey);
+                        const usedInLabel =
+                          usedSlots.length > 0
+                            ? usedSlots.map((s) => `[${s}]`).join(', ')
+                            : null;
                         return (
-                          <button
+                          <DraggableBankOption
                             key={wKey}
-                            type="button"
-                            disabled={evalResult !== null}
-                            data-testid={`sb2-word-${wKey}`}
+                            optionKey={wKey}
+                            compact
+                            testId={`sb2-word-${wKey}`}
+                            label={topic.wordBank[wKey]}
+                            usedInLabel={usedInLabel}
+                            isPending={pendingDropOptionKey === wKey}
+                            isEvaluated={evalResult !== null}
+                            isDark={isDark}
                             onClick={() => {
-                              assignSb2Word(effectiveActiveGap, wKey);
-                              // Auto-advance to next unfilled gap for fast keyboard/mouse flow
-                              const currentIdx = gapKeys.indexOf(effectiveActiveGap);
-                              const nextUnfilled = gapKeys
-                                .slice(currentIdx + 1)
-                                .find((k) => !sb2Answers[k]);
-                              if (nextUnfilled) {
-                                setActiveGapKey(nextUnfilled);
-                              }
+                              const next = handleBankOptionClick(
+                                {
+                                  answers: sb2StringAnswers,
+                                  activeSlotKey: activeDropSlotKey,
+                                  pendingOptionKey: pendingDropOptionKey,
+                                },
+                                wKey
+                              );
+                              applySb2Drop(next);
+                              if (next.pendingOptionKey !== null) setMobilePane('left');
                             }}
-                            className={`flex items-center justify-between gap-1.5 rounded-xl border px-2.5 py-2 text-left text-xs font-extrabold transition-colors cursor-pointer disabled:cursor-default ${
-                              isSelectedForActive
-                                ? 'border-[#162647] bg-[#162647] text-white'
-                                : usedByGap
-                                  ? 'border-emerald-300 bg-emerald-50/70 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300'
-                                  : 'border-slate-200/85 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-900/60 text-[#162647] dark:text-slate-200 hover:border-[#162647]/45 hover:bg-white'
-                            }`}
-                          >
-                            <span className="truncate">
-                              <span className="uppercase opacity-75 mr-1">{wKey})</span>
-                              {topic.wordBank[wKey]}
-                            </span>
-                            {usedByGap && (
-                              <span className="shrink-0 text-[10px] font-black tabular-nums opacity-90">
-                                [{usedByGap}]
-                              </span>
-                            )}
-                          </button>
+                          />
                         );
                       })}
                     </div>
-
-                    {renderActionFooter()}
                   </div>
                 </aside>
               </div>
@@ -2406,6 +2524,40 @@ export function TelcB2AlleTeileExerciseView({
               </div>
             );
           })()}
+          {/* 3. UNIFIED THREE CENTERED BOTTOM ACTION BUTTONS */}
+          <ExerciseBottomActions
+            isEvaluated={evalResult !== null}
+            submitTestId="alle-teile-evaluate-btn"
+            resetTestId="alle-teile-retry-btn"
+            homeTestId="alle-teile-return-grid-btn"
+            isDark={isDark}
+            onSubmit={handleEvaluate}
+            onReset={handleReset}
+            onBackToHome={onBackToGrid}
+            extraAction={
+              evalResult ? (
+                activeExercise.isMixed ? (
+                  <button
+                    type="button"
+                    onClick={onNextMixed}
+                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#1E3A6D] hover:bg-[#162647] px-5 py-2.5 text-sm font-extrabold text-white shadow-xs cursor-pointer"
+                  >
+                    <Shuffle className="h-4 w-4" aria-hidden="true" />
+                    <span>Nächste gemischte Aufgabe</span>
+                  </button>
+                ) : nextUnlockedOption ? (
+                  <button
+                    type="button"
+                    onClick={() => selectById(nextUnlockedOption.id)}
+                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#1E3A6D] hover:bg-[#162647] px-5 py-2.5 text-sm font-extrabold text-white shadow-xs cursor-pointer"
+                  >
+                    <span>Nächste Aufgabe</span>
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                ) : null
+              ) : null
+            }
+          />
         </main>
 
         {/* MERKLISTE DRAWER */}
@@ -2480,40 +2632,6 @@ export function TelcB2AlleTeileExerciseView({
   );
 
   function renderActionFooter() {
-    return (
-      <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2">
-        {!evalResult ? (
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              data-testid="alle-teile-evaluate-btn"
-              onClick={handleEvaluate}
-              className="flex-1 min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-[#C81E1E] hover:bg-[#AE1919] px-4 py-2.5 text-sm font-extrabold text-white shadow-xs transition-colors cursor-pointer"
-            >
-              <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-              <span>Jetzt auswerten</span>
-            </button>
-            <button
-              type="button"
-              onClick={handleReset}
-              aria-label="Auswahl zurücksetzen"
-              title="Auswahl zurücksetzen"
-              className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer"
-            >
-              <RotateCcw className="h-4 w-4" aria-hidden="true" />
-            </button>
-          </div>
-        ) : (
-          <button
-            type="button"
-            onClick={handleReset}
-            className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 px-4 py-2.5 text-sm font-extrabold text-[#162647] dark:text-slate-100 transition-colors cursor-pointer"
-          >
-            <RotateCcw className="h-4 w-4" aria-hidden="true" />
-            <span>Übung neu starten</span>
-          </button>
-        )}
-      </div>
-    );
+    return null;
   }
 }

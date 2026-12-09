@@ -122,6 +122,7 @@ export function B2TelcSpezial2Workspace({
           setActiveTopic(null);
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }}
+        onBackToHome={onBack}
         onEvaluated={handleEvaluated}
       />
     );
