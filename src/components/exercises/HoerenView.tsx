@@ -1,6 +1,5 @@
 import {
   BellRing,
-  Check,
   Eye,
   EyeOff,
   Headphones,
@@ -9,9 +8,8 @@ import {
   RotateCcw,
   Square,
   Volume2,
-  X,
 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { HoerenExercise } from '../../types/exam';
 import {
   estimateSegmentDurationMs,
@@ -20,6 +18,16 @@ import {
   playExamGong,
 } from '../../utils/audioPlayer';
 import { gradeAnswerMap, type GradingResult } from '../../utils/examLogic';
+import {
+  resolveExamTaskFeedback,
+  type ExamEvidenceAnchor,
+  type ResolvedExamExplanation,
+} from '../../utils/examEvidenceEngine';
+import {
+  EvidenceHighlightedText,
+  useEvidenceScrollFlash,
+} from '../examEvidence/EvidenceHighlightedText';
+import { EvidenceExplanationBox } from '../examEvidence/EvidenceExplanationBox';
 import { ExerciseShell, GradingActions } from './ExerciseShell';
 
 interface HoerenViewProps {
@@ -38,6 +46,45 @@ export function HoerenView({
   const [answers, setAnswers] = useState<Record<number, 'richtig' | 'falsch'>>({});
   const [result, setResult] = useState<GradingResult | null>(null);
   const [showTranscript, setShowTranscript] = useState(false);
+  const { activeAnchorId, jumpToEvidence, clearFlash } = useEvidenceScrollFlash();
+
+  const { feedbackByNumber, anchorsBySegment } = useMemo(() => {
+    const fbMap = new Map<number, ResolvedExamExplanation>();
+    const segAnchors = new Map<number, ExamEvidenceAnchor[]>();
+    if (!result) return { feedbackByNumber: fbMap, anchorsBySegment: segAnchors };
+
+    for (const st of exercise.statements) {
+      const segIdx =
+        typeof st.segmentIndex === 'number'
+          ? st.segmentIndex
+          : Math.min(st.number - 1, exercise.transcript.length - 1);
+      const sourceLine = exercise.transcript[segIdx]?.line ?? exercise.transcript.map((t) => t.line).join(' ');
+      const fb = resolveExamTaskFeedback({
+        kind: 'hoeren',
+        taskNumber: st.number,
+        correctAnswerLabel: st.correct === 'richtig' ? 'Richtig (+)' : 'Falsch (-)',
+        promptText: st.text,
+        sourceText: sourceLine,
+        authoredExplanationDe: st.explanation,
+        isTrueFalse: true,
+        expectedBoolean: st.correct === 'richtig',
+        anchorIdPrefix: `hoeren-${exercise.id}`,
+      });
+      fbMap.set(st.number, fb);
+      if (fb.evidenceQuote && fb.anchorId && segIdx >= 0) {
+        const list = segAnchors.get(segIdx) ?? [];
+        list.push({
+          taskNumber: st.number,
+          badgeLabel: `Aufgabe ${st.number}`,
+          quote: fb.evidenceQuote,
+          anchorId: fb.anchorId,
+          isCorrect: result.details[st.number] === true,
+        });
+        segAnchors.set(segIdx, list);
+      }
+    }
+    return { feedbackByNumber: fbMap, anchorsBySegment: segAnchors };
+  }, [exercise.id, exercise.statements, exercise.transcript, result]);
 
   // Audio playback state (Web Speech API + Web Audio TELC Gong + deterministic timer fallback)
   const [isPlaying, setIsPlaying] = useState(false);
@@ -211,6 +258,7 @@ export function HoerenView({
   const handleReset = () => {
     setAnswers({});
     setResult(null);
+    clearFlash();
   };
 
   const progressPct =
@@ -232,7 +280,7 @@ export function HoerenView({
       {/* Audio Player Card */}
       <section
         aria-label="Audio-Wiedergabe"
-        className="mb-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
+        className="mb-6 rounded-2xl border border-slate-200 border-l-4 border-l-[#25509A] bg-white p-6 shadow-sm"
       >
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap items-center gap-2.5">
@@ -446,7 +494,14 @@ export function HoerenView({
                     <span>Abspielen</span>
                   </button>
                 </div>
-                <p className="mt-1 leading-relaxed text-slate-800">{item.line}</p>
+                <p className="mt-1 leading-relaxed text-slate-800">
+                  <EvidenceHighlightedText
+                    text={item.line}
+                    anchors={result ? anchorsBySegment.get(idx) ?? [] : []}
+                    activeAnchorId={activeAnchorId}
+                    keyPrefix={`hoeren-tr-${idx}`}
+                  />
+                </p>
               </div>
             ))}
           </div>
@@ -473,18 +528,19 @@ export function HoerenView({
               ? st.segmentIndex
               : Math.min(st.number - 1, exercise.transcript.length - 1);
           const isSegmentPlaying = isPlaying && currentLineIndex === segIdx;
+          const feedback = feedbackByNumber.get(st.number);
 
           return (
             <div
               key={st.number}
-              className={`rounded-2xl border bg-white p-5 ${
+              className={`rounded-2xl border border-l-4 bg-white p-5 shadow-sm ${
                 isGraded
                   ? isCorrect
-                    ? 'border-emerald-300'
-                    : 'border-rose-300'
+                    ? 'border-emerald-300 border-l-emerald-500'
+                    : 'border-rose-300 border-l-rose-500'
                   : isSegmentPlaying
-                  ? 'border-amber-400 ring-1 ring-amber-300/60'
-                  : 'border-slate-200'
+                  ? 'border-amber-400 border-l-amber-500 ring-1 ring-amber-300/60'
+                  : 'border-slate-200 border-l-[#25509A]'
               }`}
             >
               <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -562,30 +618,15 @@ export function HoerenView({
                 </div>
               </div>
 
-              {isGraded && (
-                <div
-                  className={`mt-3 flex items-start gap-2 rounded-lg p-3 text-xs ${
-                    isCorrect
-                      ? 'bg-emerald-50 text-emerald-900'
-                      : 'bg-rose-50 text-rose-900'
-                  }`}
-                >
-                  {isCorrect ? (
-                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
-                  ) : (
-                    <X className="mt-0.5 h-4 w-4 shrink-0 text-rose-700" aria-hidden="true" />
-                  )}
-                  <span>
-                    <strong>
-                      {isCorrect
-                        ? 'Richtig'
-                        : `Falsch (Lösung: ${
-                            st.correct === 'richtig' ? 'Richtig' : 'Falsch'
-                          })`}
-                    </strong>{' '}
-                    — {st.explanation}
-                  </span>
-                </div>
+              {isGraded && feedback && (
+                <EvidenceExplanationBox
+                  feedback={feedback}
+                  isCorrect={isCorrect}
+                  showInTextLabel="Stelle im Hörtext zeigen"
+                  onShowInText={(anchorId) =>
+                    jumpToEvidence(anchorId, () => setShowTranscript(true))
+                  }
+                />
               )}
             </div>
           );

@@ -44,6 +44,10 @@ import { ExamListeningAudioPlayer } from './ExamListeningAudioPlayer';
 import { ExamWritingPanel } from './ExamWritingPanel';
 import { ExamSpeakingPanel } from './ExamSpeakingPanel';
 import { usePauseSelectionTranslateInExam } from '../../hooks/useSelectionTranslate';
+import {
+  ExerciseBottomActions,
+  ExerciseHeaderBanner,
+} from '../shared/UnifiedExerciseFrame';
 
 interface ExamRunnerViewProps {
   exam: ExamCenterModelExam;
@@ -639,18 +643,13 @@ export const ExamRunnerView: React.FC<ExamRunnerViewProps> = ({
           </div>
         </div>
 
-        {/* Section Banner */}
-        <div className="bg-white border border-slate-200 rounded-2xl px-5 py-4 sm:px-7 flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="text-lg sm:text-xl font-bold text-[#0B1426]">
-              {activeSection.title}
-            </h2>
-            <p className="text-sm text-slate-600">{activeSection.subtitle}</p>
-          </div>
-          <div className="text-xs font-bold text-slate-700 bg-slate-100 border border-slate-200 px-3 py-1.5 rounded-lg">
-            Richtzeit: {activeSection.durationMinutes} Min. · max. {activeSection.maxPoints} Pkt. · Bestanden ab {activeSection.passingPoints} Pkt.
-          </div>
-        </div>
+        {/* Full-Width Rounded Colored Section Banner */}
+        <ExerciseHeaderBanner
+          eyebrow={`${providerMeta.shortName} · ${exam.level} · Richtzeit: ${activeSection.durationMinutes} Min. · max. ${activeSection.maxPoints} Pkt.`}
+          title={activeSection.title}
+          subtitleDe={activeSection.subtitle}
+          tone="navy"
+        />
 
         {/* Active Section Body: LESEN / SPRACHBAUSTEINE / HÖREN */}
         {(activeSection.skill === 'lesen' ||
@@ -734,7 +733,13 @@ export const ExamRunnerView: React.FC<ExamRunnerViewProps> = ({
                       return (
                         <div
                           key={q.id}
-                          className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-7 shadow-xs"
+                          className={`bg-white border border-slate-200/90 border-l-4 rounded-2xl p-5 sm:p-7 shadow-xs transition-colors ${
+                            revealed
+                              ? isCorrect
+                                ? 'border-l-emerald-500'
+                                : 'border-l-rose-500'
+                              : 'border-l-[#25509A]'
+                          }`}
                         >
                           <div className="flex items-start justify-between gap-3 mb-4">
                             <div className="space-y-1">
@@ -977,18 +982,24 @@ export const ExamRunnerView: React.FC<ExamRunnerViewProps> = ({
           </section>
         )}
 
-        {/* Bottom Submit CTA */}
-        {!isSubmitted && (
-          <div className="flex justify-end pt-2">
-            <button
-              type="button"
-              onClick={handleSubmitExam}
-              className="px-7 py-4 rounded-2xl text-base font-extrabold bg-[#C81E1E] hover:bg-red-700 text-white shadow-md transition cursor-pointer"
-            >
-              Prüfung jetzt abgeben & automatisch auswerten
-            </button>
-          </div>
-        )}
+        {/* Three Centered Bottom Action Buttons */}
+        <ExerciseBottomActions
+          isEvaluated={isSubmitted}
+          answeredCount={answeredCount}
+          totalCount={allQuestions.length}
+          submitTestId="exam-submit-bottom-btn"
+          onSubmit={handleSubmitExam}
+          onReset={() => {
+            setAnswers({});
+            setIsSubmitted(false);
+            setVerdict(null);
+            setRetryQuestionIds(null);
+            setAutoSubmittedOnTimeout(false);
+            timeoutSubmittedRef.current = false;
+            setRemainingSeconds(Math.max(10, exam.estimatedMinutes) * 60);
+          }}
+          onBackToHome={onBack}
+        />
       </div>
     </div>
   );

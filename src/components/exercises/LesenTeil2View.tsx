@@ -1,8 +1,17 @@
-import { Check, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import type { Lesen2Exercise } from '../../types/exam';
 import { gradeAnswerMap, type GradingResult } from '../../utils/examLogic';
 import { randomizeLesen2 } from '../../utils/exerciseVariants';
+import {
+  resolveExamTaskFeedback,
+  type ExamEvidenceAnchor,
+  type ResolvedExamExplanation,
+} from '../../utils/examEvidenceEngine';
+import {
+  EvidenceHighlightedText,
+  useEvidenceScrollFlash,
+} from '../examEvidence/EvidenceHighlightedText';
+import { EvidenceExplanationBox } from '../examEvidence/EvidenceExplanationBox';
 import { ExerciseShell, GradingActions } from './ExerciseShell';
 
 interface LesenTeil2ViewProps {
@@ -30,6 +39,40 @@ export function LesenTeil2View({
 
   const [answers, setAnswers] = useState<Record<number, 'a' | 'b' | 'c'>>({});
   const [result, setResult] = useState<GradingResult | null>(null);
+  const { activeAnchorId, jumpToEvidence, clearFlash } = useEvidenceScrollFlash();
+
+  const fullText = useMemo(() => exercise.paragraphs.join('\n\n'), [exercise.paragraphs]);
+
+  const { feedbackByNumber, evidenceAnchors } = useMemo(() => {
+    const fbMap = new Map<number, ResolvedExamExplanation>();
+    const anchors: ExamEvidenceAnchor[] = [];
+    if (!result) return { feedbackByNumber: fbMap, evidenceAnchors: anchors };
+
+    for (const q of exercise.questions) {
+      const correctOpt = q.options.find((o) => o.key === q.correct);
+      const fb = resolveExamTaskFeedback({
+        kind: 'lesen-2',
+        taskNumber: q.number,
+        correctAnswerLabel: `${q.correct.toUpperCase()}) ${correctOpt?.text ?? ''}`,
+        correctAnswerText: correctOpt?.text ?? '',
+        promptText: q.prompt,
+        sourceText: fullText,
+        authoredExplanationDe: q.explanation,
+        anchorIdPrefix: `l2-${exercise.id}`,
+      });
+      fbMap.set(q.number, fb);
+      if (fb.evidenceQuote && fb.anchorId) {
+        anchors.push({
+          taskNumber: q.number,
+          badgeLabel: `Aufgabe ${q.number}`,
+          quote: fb.evidenceQuote,
+          anchorId: fb.anchorId,
+          isCorrect: result.details[q.number] === true,
+        });
+      }
+    }
+    return { feedbackByNumber: fbMap, evidenceAnchors: anchors };
+  }, [exercise.id, exercise.questions, fullText, result]);
 
   const handleCheck = () => {
     const correctMap: Record<number, 'a' | 'b' | 'c'> = {};
@@ -44,6 +87,7 @@ export function LesenTeil2View({
   const handleReset = () => {
     setAnswers({});
     setResult(null);
+    clearFlash();
     setShuffleVersion((v) => v + 1);
   };
 
@@ -61,11 +105,18 @@ export function LesenTeil2View({
     >
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Reading Passage */}
-        <article className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 lg:col-span-7">
-          <h2 className="font-display text-lg font-bold text-slate-900">Lesetext</h2>
+        <article className="rounded-2xl border border-slate-200 border-l-4 border-l-[#25509A] bg-white p-6 sm:p-8 shadow-sm lg:col-span-7">
+          <h2 className="font-display text-lg font-bold text-[#162647]">Lesetext</h2>
           <div className="mt-4 space-y-4 text-[15px] leading-relaxed text-slate-800">
             {exercise.paragraphs.map((p, idx) => (
-              <p key={idx}>{p}</p>
+              <p key={idx}>
+                <EvidenceHighlightedText
+                  text={p}
+                  anchors={result ? evidenceAnchors : []}
+                  activeAnchorId={activeAnchorId}
+                  keyPrefix={`l2-p-${idx}`}
+                />
+              </p>
             ))}
           </div>
         </article>
@@ -76,18 +127,19 @@ export function LesenTeil2View({
             const isGraded = result !== null;
             const isCorrect = result?.details[q.number] === true;
             const chosen = answers[q.number];
+            const feedback = feedbackByNumber.get(q.number);
 
             return (
               <div
                 key={q.number}
                 role="radiogroup"
                 aria-labelledby={`lesen2-q-${q.number}`}
-                className={`rounded-2xl border bg-white p-5 ${
+                className={`rounded-2xl border border-l-4 bg-white p-5 shadow-sm ${
                   isGraded
                     ? isCorrect
-                      ? 'border-emerald-300'
-                      : 'border-rose-300'
-                    : 'border-slate-200'
+                      ? 'border-emerald-300 border-l-emerald-500'
+                      : 'border-rose-300 border-l-rose-500'
+                    : 'border-slate-200 border-l-[#25509A]'
                 }`}
               >
                 <h3
@@ -122,7 +174,10 @@ export function LesenTeil2View({
                           checked={selected}
                           onChange={() => {
                             setAnswers((prev) => ({ ...prev, [q.number]: opt.key }));
-                            if (result) setResult(null);
+                            if (result) {
+                              setResult(null);
+                              clearFlash();
+                            }
                           }}
                           className="mt-1 h-4 w-4 accent-[#162647]"
                         />
@@ -137,26 +192,12 @@ export function LesenTeil2View({
                   })}
                 </div>
 
-                {isGraded && (
-                  <div
-                    className={`mt-3 flex items-start gap-2 rounded-lg p-2.5 text-xs ${
-                      isCorrect
-                        ? 'bg-emerald-50 text-emerald-900'
-                        : 'bg-rose-50 text-rose-900'
-                    }`}
-                  >
-                    {isCorrect ? (
-                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
-                    ) : (
-                      <X className="mt-0.5 h-4 w-4 shrink-0 text-rose-700" aria-hidden="true" />
-                    )}
-                    <div>
-                      <span className="font-semibold">
-                        {isCorrect ? 'Richtig' : `Falsch (Lösung: ${q.correct.toUpperCase()})`}
-                      </span>{' '}
-                      — {q.explanation}
-                    </div>
-                  </div>
+                {isGraded && feedback && (
+                  <EvidenceExplanationBox
+                    feedback={feedback}
+                    isCorrect={isCorrect}
+                    onShowInText={(anchorId) => jumpToEvidence(anchorId)}
+                  />
                 )}
               </div>
             );

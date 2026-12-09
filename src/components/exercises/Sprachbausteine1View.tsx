@@ -1,8 +1,9 @@
-import { Check, X } from 'lucide-react';
 import { Fragment, useMemo, useState } from 'react';
 import type { Sprachbausteine1Exercise } from '../../types/exam';
 import { gradeAnswerMap, type GradingResult } from '../../utils/examLogic';
 import { randomizeSprachbausteine1 } from '../../utils/exerciseVariants';
+import { resolveExamTaskFeedback } from '../../utils/examEvidenceEngine';
+import { EvidenceExplanationBox } from '../examEvidence/EvidenceExplanationBox';
 import { ExerciseShell, GradingActions } from './ExerciseShell';
 
 interface Sprachbausteine1ViewProps {
@@ -32,6 +33,10 @@ export function Sprachbausteine1View({
   const [result, setResult] = useState<GradingResult | null>(null);
 
   const gapByNumber = new Map(exercise.gaps.map((g) => [g.number, g]));
+  const fullClozeText = useMemo(
+    () => [exercise.salutation, ...exercise.paragraphs, exercise.closing].join('\n\n'),
+    [exercise.closing, exercise.paragraphs, exercise.salutation]
+  );
 
   const handleCheck = () => {
     const correctMap: Record<number, 'a' | 'b' | 'c'> = {};
@@ -98,7 +103,7 @@ export function Sprachbausteine1View({
     >
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Letter / Email Text */}
-        <article className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 lg:col-span-7">
+        <article className="rounded-2xl border border-slate-200 border-l-4 border-l-[#25509A] bg-white p-6 sm:p-8 shadow-sm lg:col-span-7">
           <p className="font-medium text-slate-900">{exercise.salutation}</p>
           <div className="mt-4 space-y-4 text-[15px] leading-relaxed text-slate-800">
             {exercise.paragraphs.map((p, idx) => (
@@ -116,18 +121,33 @@ export function Sprachbausteine1View({
             const isGraded = result !== null;
             const isCorrect = result?.details[gap.number] === true;
             const correctOpt = gap.options.find((o) => o.key === gap.correct);
+            const feedback = isGraded
+              ? resolveExamTaskFeedback({
+                  kind: 'sprachbausteine-1',
+                  taskNumber: gap.number,
+                  gapNumber: gap.number,
+                  correctAnswerLabel: `${gap.correct.toUpperCase()}) ${correctOpt?.text ?? ''}`,
+                  correctAnswerText: correctOpt?.text ?? '',
+                  otherOptions: gap.options
+                    .filter((o) => o.key !== gap.correct)
+                    .map((o) => o.text),
+                  sourceText: fullClozeText,
+                  authoredExplanationDe: gap.explanation,
+                  anchorIdPrefix: `sb1-${exercise.id}`,
+                })
+              : null;
 
             return (
               <div
                 key={gap.number}
                 role="group"
                 aria-labelledby={`sb1-gap-${gap.number}`}
-                className={`rounded-xl border bg-white p-4 ${
+                className={`rounded-2xl border border-l-4 bg-white p-4 shadow-sm ${
                   isGraded
                     ? isCorrect
-                      ? 'border-emerald-300'
-                      : 'border-rose-300'
-                    : 'border-slate-200'
+                      ? 'border-emerald-300 border-l-emerald-500'
+                      : 'border-rose-300 border-l-rose-500'
+                    : 'border-slate-200 border-l-[#25509A]'
                 }`}
               >
                 <div className="flex items-center justify-between gap-4">
@@ -140,6 +160,8 @@ export function Sprachbausteine1View({
                   <div className="flex flex-wrap gap-2">
                     {gap.options.map((opt) => {
                       const active = answers[gap.number] === opt.key;
+                      const showRight = isGraded && opt.key === gap.correct;
+                      const showWrong = isGraded && active && opt.key !== gap.correct;
                       return (
                         <button
                           key={opt.key}
@@ -152,7 +174,11 @@ export function Sprachbausteine1View({
                             if (result) setResult(null);
                           }}
                           className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
-                            active
+                            showRight
+                              ? 'border-emerald-500 bg-emerald-50 text-emerald-900'
+                              : showWrong
+                              ? 'border-rose-500 bg-rose-50 text-rose-900'
+                              : active
                               ? 'border-[#162647] bg-[#162647] text-white'
                               : 'border-slate-200 bg-slate-50 text-slate-800 hover:border-[#162647]/50 hover:bg-amber-50/50'
                           }`}
@@ -164,28 +190,8 @@ export function Sprachbausteine1View({
                   </div>
                 </div>
 
-                {isGraded && (
-                  <div
-                    className={`mt-3 flex items-start gap-2 rounded-lg p-2.5 text-xs ${
-                      isCorrect
-                        ? 'bg-emerald-50 text-emerald-900'
-                        : 'bg-rose-50 text-rose-900'
-                    }`}
-                  >
-                    {isCorrect ? (
-                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
-                    ) : (
-                      <X className="mt-0.5 h-4 w-4 shrink-0 text-rose-700" aria-hidden="true" />
-                    )}
-                    <span>
-                      <strong>
-                        {isCorrect
-                          ? 'Richtig'
-                          : `Falsch (Lösung: ${gap.correct}) ${correctOpt?.text})`}
-                      </strong>{' '}
-                      — {gap.explanation}
-                    </span>
-                  </div>
+                {isGraded && feedback && (
+                  <EvidenceExplanationBox feedback={feedback} isCorrect={isCorrect} />
                 )}
               </div>
             );
