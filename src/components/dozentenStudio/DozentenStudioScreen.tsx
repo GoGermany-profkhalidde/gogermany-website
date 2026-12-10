@@ -7,6 +7,7 @@ import {
   FileCheck2,
   FolderOpen,
   GraduationCap,
+  MessageCircle,
   Printer,
   Save,
   Search,
@@ -63,10 +64,12 @@ import {
 import { DozentenExamSidebar } from './DozentenExamSidebar';
 import { DozentenExamViewer } from './DozentenExamViewer';
 import { DozentenLessonViewer } from './DozentenLessonViewer';
+import { DozentenMuendlichT23Panel } from './DozentenMuendlichT23Panel';
 import { DozentenPresentationModal } from './DozentenPresentationModal';
 import { DozentenTopicPicker } from './DozentenTopicPicker';
 import { DozentenVerbListsPanel } from './DozentenVerbListsPanel';
 import { DozentenWelcomePopupEditor } from './DozentenWelcomePopupEditor';
+import { TELC_B2_MUENDLICH_T23_ALL_TOPICS } from '../../data/telcB2MuendlichT23Data';
 import { WorksheetPrintPreviewModal } from '../admin/WorksheetPrintPreviewModal';
 import type { StudioWorksheetExercise } from '../../types/worksheetPrint';
 import {
@@ -81,7 +84,7 @@ interface DozentenStudioScreenProps {
   onBackHome: () => void;
 }
 
-type StudioTab = 'generator' | 'verblists' | 'saved';
+type StudioTab = 'generator' | 'verblists' | 'muendlich-t23' | 'saved';
 type StudioMode = 'grammar' | 'exam';
 
 export function DozentenStudioScreen({
@@ -553,6 +556,22 @@ export function DozentenStudioScreen({
 
             <button
               type="button"
+              data-testid="dozenten-tab-muendlich-t23"
+              onClick={() => setActiveTab('muendlich-t23')}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold transition-colors whitespace-nowrap cursor-pointer ${
+                activeTab === 'muendlich-t23'
+                  ? 'bg-[#FBBF24] text-[#0B1426]'
+                  : 'text-slate-200 hover:bg-white/10'
+              }`}
+            >
+              <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>
+                🗣️ Mündlich T2 &amp; T3 ({TELC_B2_MUENDLICH_T23_ALL_TOPICS.length} Sets)
+              </span>
+            </button>
+
+            <button
+              type="button"
               data-testid="dozenten-tab-saved"
               onClick={() => setActiveTab('saved')}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold transition-colors whitespace-nowrap cursor-pointer ${
@@ -916,7 +935,10 @@ export function DozentenStudioScreen({
           />
         )}
 
-        {/* TAB 3: MEINE GESPEICHERTEN LEKTIONEN */}
+        {/* TAB 3: TELC B2 MÜNDLICH TEIL 2 & TEIL 3 (UNTERRICHTS-, DRUCK- & EXPORT-STUDIO) */}
+        {activeTab === 'muendlich-t23' && <DozentenMuendlichT23Panel />}
+
+        {/* TAB 4: MEINE GESPEICHERTEN LEKTIONEN */}
         {activeTab === 'saved' && (
           <section className="space-y-4">
             <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

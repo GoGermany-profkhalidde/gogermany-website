@@ -39,7 +39,9 @@ import {
 } from '../../utils/telcB2AlleTeileLogic';
 import { TELC_B2_LESEN_TEIL1_TOPICS } from '../../utils/telcB2LesenTeil1Logic';
 import { TELC_THEMEN_CATALOG } from '../../utils/telcThemenLogic';
+import { TELC_B2_MUENDLICH_T23_ALL_TOPICS } from '../../data/telcB2MuendlichT23Data';
 import { TelcB2LesenTeil1GridView } from './TelcB2LesenTeil1GridView';
+import { TelcB2MuendlichT23Section } from './TelcB2MuendlichT23Section';
 import { TelcB2SchreibenHubView } from './TelcB2SchreibenHubView';
 import { TelcB2SectionTopicGridView } from './TelcB2SectionTopicGridView';
 import { TelcB2SprechenMasterTrainer } from './TelcB2SprechenMasterTrainer';
@@ -70,6 +72,7 @@ export interface TelcB2UnifiedWorkspaceProps {
   ) => void;
   onOpenFullExamCenter: () => void;
   onOpenUnifiedExtraSets: () => void;
+  onUnlockArea?: (areaLabel: string) => void;
 }
 
 const MODULE_TABS: {
@@ -136,7 +139,9 @@ const MODULE_TABS: {
     id: 'sprechen',
     label: 'Sprechen',
     count:
-      GOGERMANY_TELC_B2_KOMPLETTPAKET_EXAMS.length + TELC_B2_OFFICIAL_EXAMS.length,
+      TELC_B2_MUENDLICH_T23_ALL_TOPICS.length +
+      GOGERMANY_TELC_B2_KOMPLETTPAKET_EXAMS.length +
+      TELC_B2_OFFICIAL_EXAMS.length,
     Icon: MessageCircle,
   },
   {
@@ -173,6 +178,7 @@ export function TelcB2UnifiedWorkspace({
   onOpenTelcB2Official,
   onOpenFullExamCenter,
   onOpenUnifiedExtraSets,
+  onUnlockArea,
 }: TelcB2UnifiedWorkspaceProps) {
   const allOfficialExams = [
     ...GOGERMANY_TELC_B2_KOMPLETTPAKET_EXAMS.map((ex) => ({
@@ -367,12 +373,18 @@ export function TelcB2UnifiedWorkspace({
         />
       )}
 
-      {/* TAB 10: SPRECHEN (B2 SPRECHEN & REDEMITTEL-STUDIO + ALL 10 OFFICIAL TELC B2 EXAMS) */}
+      {/* TAB 10: SPRECHEN (TEIL 2 & 3 DISKUSSION & PROBLEMLÖSUNG + MASTER-TRAINER + ALL 10 OFFICIAL EXAMS) */}
       {activeTab === 'sprechen' && (
         <section
           data-testid="telc-b2-subtest-hub-sprechen"
           className="space-y-6 pb-10"
         >
+          <TelcB2MuendlichT23Section
+            hasFullAccess={hasFullAccess}
+            isAdmin={isAdmin}
+            onRequestUnlock={onUnlockArea}
+          />
+
           <TelcB2SprechenMasterTrainer />
 
           <div className="rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-6 shadow-[0_3px_14px_rgba(15,27,51,0.04)] space-y-4">

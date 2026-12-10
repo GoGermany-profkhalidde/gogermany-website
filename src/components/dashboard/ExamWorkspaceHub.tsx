@@ -490,6 +490,7 @@ export function ExamWorkspaceHub({
             onOpenTelcB2Official={onOpenTelcB2Official}
             onOpenFullExamCenter={onOpenFullExamCenter}
             onOpenUnifiedExtraSets={() => onOpenUnifiedTrainer('lesen')}
+            onUnlockArea={onUnlockArea}
           />
         </div>
       ) : isOfficialTelcJunior && telcJuniorLevel && onOpenTelcJuniorExam ? (
