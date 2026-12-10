@@ -2,6 +2,7 @@ import type {
   B2TelcSpezial2HoerenEvalItem,
   B2TelcSpezial2HoerenEvalResult,
   B2TelcSpezial2HoerenItemNumber,
+  B2TelcSpezial2HoerenPart,
   B2TelcSpezial2HoerenProgressMap,
   B2TelcSpezial2HoerenTopic,
 } from '../types/b2TelcSpezial2Hoeren';
@@ -13,10 +14,11 @@ import type {
 export const SPEZIAL2_HOEREN_PROGRESS_STORAGE_KEY =
   'gogermany_b2_telc_spezial2_hoeren_progress_v1';
 
-/** Topics 01–29 are mapped to Prof. Khalid's 29 Original-MP3 files (01.mp3 bis 29.mp3). */
+/** Topics 01–29 in Teil 1 are mapped to Prof. Khalid's 29 Original-MP3 files (01.mp3 bis 29.mp3). */
 export const SPEZIAL2_HOEREN_ORIGINAL_MP3_LIMIT = 29;
 
 export const SPEZIAL2_HOEREN_POINTS_PER_ITEM = 5;
+export const SPEZIAL2_HOEREN_TEIL2_POINTS_PER_ITEM = 2.5;
 export const SPEZIAL2_HOEREN_MAX_POINTS = 25;
 
 export const SPEZIAL2_HOEREN_INSTRUCTION_DE =
@@ -24,8 +26,26 @@ export const SPEZIAL2_HOEREN_INSTRUCTION_DE =
 export const SPEZIAL2_HOEREN_INSTRUCTION_AR =
   'ستستمع إلى نشرة أخبار قصيرة تضم خمس فقرات. قرر أثناء الاستماع هل العبارات 41–45 صحيحة (+) أم خاطئة (−).';
 
+export const SPEZIAL2_HOEREN_TEIL2_INSTRUCTION_DE =
+  'Sie hören ein Rundfunk-Interview. Entscheiden Sie beim Hören, ob die Aussagen 46–55 richtig (+) oder falsch (−) sind.';
+export const SPEZIAL2_HOEREN_TEIL2_INSTRUCTION_AR =
+  'ستستمع إلى مقابلة إذاعية. قرر أثناء الاستماع هل العبارات 46–55 صحيحة (+) أم خاطئة (−).';
+
+export function getHoerenPointsPerItem(part: B2TelcSpezial2HoerenPart): number {
+  return part === 2
+    ? SPEZIAL2_HOEREN_TEIL2_POINTS_PER_ITEM
+    : SPEZIAL2_HOEREN_POINTS_PER_ITEM;
+}
+
+export function formatHoerenPoints(points: number): string {
+  if (!Number.isFinite(points)) return '0';
+  return Number.isInteger(points)
+    ? String(points)
+    : points.toFixed(1).replace('.', ',');
+}
+
 /**
- * Returns the Original-MP3 URL for topics 01–29 (`/audio/01.mp3` .. `/audio/29.mp3`),
+ * Returns the Original-MP3 URL for Teil 1 topics 01–29 (`/audio/01.mp3` .. `/audio/29.mp3`),
  * or `null` for topics 30–62 (which use automatic German `de-DE` TTS).
  */
 export function getOriginalHoerenMp3Path(topicNumber: number): string | null {
@@ -40,8 +60,19 @@ export function getOriginalHoerenMp3Path(topicNumber: number): string | null {
 }
 
 /**
+ * Returns the optional static MP3 probe URL for Teil 2 topics (`/audio/teil2/01.mp3` ..)
+ * without ever colliding with Teil 1's `/audio/01.mp3` .. `/audio/29.mp3`.
+ */
+export function getOptionalHoerenTeil2Mp3Path(topicNumber: number): string | null {
+  if (!Number.isInteger(topicNumber) || topicNumber < 1) {
+    return null;
+  }
+  return `/audio/teil2/${String(topicNumber).padStart(2, '0')}.mp3`;
+}
+
+/**
  * Strict GoGermany access gating for „B2 telc Spezial 2 -> Hören“:
- * - Topic 01 (`01 Die Deutsche Lufthansa`) is ALWAYS freely testable for guests.
+ * - Topic 01 (`01 Die Deutsche Lufthansa` in Teil 1, `01 Matthias` in Teil 2) is ALWAYS freely testable for guests.
  * - Topic 02 and above require login + Prof. Khalid approval (or admin role).
  */
 export function isB2TelcSpezial2HoerenUnlocked(
@@ -57,6 +88,7 @@ export function evaluateB2TelcSpezial2HoerenTopic(
   topic: B2TelcSpezial2HoerenTopic,
   answers: Partial<Record<B2TelcSpezial2HoerenItemNumber, boolean>>
 ): B2TelcSpezial2HoerenEvalResult {
+  const pointsPerItem = getHoerenPointsPerItem(topic.part);
   const items: B2TelcSpezial2HoerenEvalItem[] = topic.items.map((item) => {
     const raw = answers[item.number];
     const userAnswer = typeof raw === 'boolean' ? raw : null;
@@ -66,8 +98,8 @@ export function evaluateB2TelcSpezial2HoerenTopic(
       userAnswer,
       correctAnswer: item.solution,
       isCorrect,
-      pointsEarned: isCorrect ? SPEZIAL2_HOEREN_POINTS_PER_ITEM : 0,
-      pointsMax: SPEZIAL2_HOEREN_POINTS_PER_ITEM,
+      pointsEarned: isCorrect ? pointsPerItem : 0,
+      pointsMax: pointsPerItem,
       evidenceQuote: item.evidenceQuote,
       explanationDe: item.explanationDe,
       explanationAr: item.explanationAr,
@@ -94,7 +126,7 @@ export function evaluateB2TelcSpezial2HoerenTopic(
 }
 
 /**
- * Builds highlight anchors (`[41]`..`[45]`) and bilingual DE/AR feedback entries
+ * Builds highlight anchors (`[41]`..`[45]` or `[46]`..`[55]`) and bilingual DE/AR feedback entries
  * for post-submission rendering in the unified GoGermany evidence components.
  */
 export function buildB2TelcSpezial2HoerenEvidence(
@@ -118,7 +150,7 @@ export function buildB2TelcSpezial2HoerenEvidence(
   }
 
   for (const ev of evalResult.items) {
-    const anchorId = `sp2-hv-${topic.code}-${ev.number}`;
+    const anchorId = `sp2-hv${topic.part}-${topic.code}-${ev.number}`;
     const badgeLabel = `Aufgabe ${ev.number}`;
     const anchor: ExamEvidenceAnchor = {
       taskNumber: ev.number,

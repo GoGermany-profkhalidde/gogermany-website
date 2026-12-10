@@ -7,6 +7,7 @@ import {
   FileText,
   Headphones,
   Lock,
+  Mic,
   Pause,
   Play,
   RotateCcw,
@@ -22,10 +23,13 @@ import type {
 import {
   buildB2TelcSpezial2HoerenEvidence,
   evaluateB2TelcSpezial2HoerenTopic,
+  formatHoerenPoints,
   isB2TelcSpezial2HoerenUnlocked,
   probeOriginalMp3Availability,
   SPEZIAL2_HOEREN_INSTRUCTION_AR,
   SPEZIAL2_HOEREN_INSTRUCTION_DE,
+  SPEZIAL2_HOEREN_TEIL2_INSTRUCTION_AR,
+  SPEZIAL2_HOEREN_TEIL2_INSTRUCTION_DE,
 } from '../../utils/b2TelcSpezial2HoerenLogic';
 import { formatSpezialCountdown } from '../../utils/b2TelcSpezialLogic';
 import {
@@ -45,6 +49,7 @@ import {
 
 export interface B2TelcSpezial2HoerenRunnerProps {
   topic: B2TelcSpezial2HoerenTopic;
+  totalTopicsInPart?: number;
   hasFullAccess: boolean;
   isAdmin?: boolean;
   nextTopic: B2TelcSpezial2HoerenTopic | null;
@@ -67,6 +72,7 @@ function formatAudioSeconds(seconds: number): string {
 
 export function B2TelcSpezial2HoerenRunner({
   topic,
+  totalTopicsInPart,
   hasFullAccess,
   isAdmin = false,
   nextTopic,
@@ -75,6 +81,10 @@ export function B2TelcSpezial2HoerenRunner({
   onOpenNextTopic,
   onEvaluated,
 }: B2TelcSpezial2HoerenRunnerProps) {
+  const isTeil2 = topic.part === 2;
+  const resolvedTotalTopics = totalTopicsInPart ?? (isTeil2 ? 73 : 62);
+  const totalSegments = topic.transcriptMessages.length;
+
   const [answers, setAnswers] = useState<
     Partial<Record<B2TelcSpezial2HoerenItemNumber, boolean>>
   >({});
@@ -86,13 +96,16 @@ export function B2TelcSpezial2HoerenRunner({
   const [timerRunning, setTimerRunning] = useState<boolean>(true);
   const [playbackSpeed, setPlaybackSpeed] = useState<PlaybackSpeed>(1);
 
-  // MP3 availability probing for topics 01–29 (/audio/01.mp3 .. /audio/29.mp3)
-  const hasMappedMp3 = Boolean(topic.originalMp3Path);
+  // MP3 availability probing:
+  // - Teil 1 topics 01–29: explicit Original-MP3s (/audio/01.mp3 .. /audio/29.mp3)
+  // - Teil 2 topics 01–73: silent optional probe (/audio/teil2/01.mp3 ..), default German radio interview TTS
+  const probeMp3Path = topic.originalMp3Path ?? topic.optionalMp3ProbePath;
+  const hasExplicitMp3 = Boolean(topic.originalMp3Path);
   const [mp3Status, setMp3Status] = useState<'checking' | 'ready' | 'unavailable'>(
-    () => (topic.originalMp3Path ? 'checking' : 'unavailable')
+    () => (probeMp3Path ? 'checking' : 'unavailable')
   );
   const [preferredMode, setPreferredMode] = useState<AudioEngineMode>(() =>
-    topic.originalMp3Path ? 'mp3' : 'tts'
+    probeMp3Path ? 'mp3' : 'tts'
   );
 
   // HTML5 MP3 player state
@@ -101,7 +114,7 @@ export function B2TelcSpezial2HoerenRunner({
   const [mp3CurrentTime, setMp3CurrentTime] = useState<number>(0);
   const [mp3Duration, setMp3Duration] = useState<number>(0);
 
-  // Sequential German TTS player state (speaks Meldung 1..5 cleanly with pause/resume)
+  // Sequential German TTS player state (Teil 1: Meldung 1..5, Teil 2: Moderator/in + Gast Interview 1..10)
   const speechSupported = isGermanSpeechSupported();
   const [ttsStatus, setTtsStatus] = useState<'idle' | 'playing' | 'paused'>('idle');
   const [ttsMessageIndex, setTtsMessageIndex] = useState<number>(0);
@@ -112,9 +125,12 @@ export function B2TelcSpezial2HoerenRunner({
   const { activeAnchorId, jumpToEvidence, clearFlash } = useEvidenceScrollFlash();
 
   const effectiveMode: AudioEngineMode =
-    hasMappedMp3 && mp3Status === 'ready' && preferredMode === 'mp3'
+    Boolean(probeMp3Path) && mp3Status === 'ready' && preferredMode === 'mp3'
       ? 'mp3'
       : 'tts';
+
+  const showOriginalAudioBadge =
+    hasExplicitMp3 || (Boolean(probeMp3Path) && mp3Status === 'ready');
 
   const stopTtsPlayback = useCallback(() => {
     ttsSessionRef.current += 1;
@@ -157,26 +173,26 @@ export function B2TelcSpezial2HoerenRunner({
     setPlaybackSpeed(1);
     ttsRateRef.current = 1;
     setMp3Duration(0);
-    setPreferredMode(topic.originalMp3Path ? 'mp3' : 'tts');
-    setMp3Status(topic.originalMp3Path ? 'checking' : 'unavailable');
-  }, [topic.id, topic.durationMinutes, topic.originalMp3Path, stopAllAudio, clearFlash]);
+    setPreferredMode(probeMp3Path ? 'mp3' : 'tts');
+    setMp3Status(probeMp3Path ? 'checking' : 'unavailable');
+  }, [topic.id, topic.durationMinutes, probeMp3Path, stopAllAudio, clearFlash]);
 
   // Probe whether static Original-MP3 exists on the host (true on gogermany.eu)
   useEffect(() => {
-    if (!topic.originalMp3Path) {
+    if (!probeMp3Path) {
       setMp3Status('unavailable');
       return;
     }
     const controller = new AbortController();
     setMp3Status('checking');
-    probeOriginalMp3Availability(topic.originalMp3Path, controller.signal).then(
+    probeOriginalMp3Availability(probeMp3Path, controller.signal).then(
       (ok) => {
         if (controller.signal.aborted) return;
         setMp3Status(ok ? 'ready' : 'unavailable');
       }
     );
     return () => controller.abort();
-  }, [topic.originalMp3Path]);
+  }, [probeMp3Path]);
 
   // Cleanup audio on unmount
   useEffect(() => {
@@ -206,7 +222,7 @@ export function B2TelcSpezial2HoerenRunner({
     }
   }, [playbackSpeed]);
 
-  // Speak radio news messages sequentially from `startIndex`
+  // Speak radio news (Teil 1) or Moderator/in + Gast radio interview (Teil 2) sequentially from `startIndex`
   const speakFromMessage = useCallback(
     (startIndex: number, rate: PlaybackSpeed) => {
       if (
@@ -230,6 +246,22 @@ export function B2TelcSpezial2HoerenRunner({
       const messages = topic.transcriptMessages;
       const clampedStart = Math.max(0, Math.min(startIndex, messages.length - 1));
 
+      const createUtterance = (text: string, pitch: number): SpeechSynthesisUtterance => {
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = 'de-DE';
+        utterance.pitch = pitch;
+        utterance.rate = rate;
+        const voice = selectGermanVoice();
+        if (voice) {
+          try {
+            utterance.voice = voice;
+          } catch {
+            // Keep browser default de-DE voice
+          }
+        }
+        return utterance;
+      };
+
       const speakIndex = (idx: number) => {
         if (ttsSessionRef.current !== mySession) return;
         if (idx >= messages.length) {
@@ -243,20 +275,38 @@ export function B2TelcSpezial2HoerenRunner({
         setTtsStatus('playing');
 
         try {
-          const spokenLead = `Meldung ${idx + 1}. ${msg.text}`;
-          const utterance = new SpeechSynthesisUtterance(spokenLead);
-          utterance.lang = 'de-DE';
-          utterance.pitch = 1.0;
-          utterance.rate = rate;
-
-          const voice = selectGermanVoice();
-          if (voice) {
-            try {
-              utterance.voice = voice;
-            } catch {
-              // Keep browser default de-DE voice
-            }
+          if (topic.part === 2 && msg.moderatorQuestion) {
+            const modUtterance = createUtterance(msg.moderatorQuestion, 1.04);
+            modUtterance.onend = () => {
+              if (ttsSessionRef.current !== mySession) return;
+              ttsPauseTimerRef.current = window.setTimeout(() => {
+                ttsPauseTimerRef.current = null;
+                if (ttsSessionRef.current !== mySession) return;
+                const guestUtterance = createUtterance(msg.text, 0.96);
+                guestUtterance.onend = () => {
+                  if (ttsSessionRef.current !== mySession) return;
+                  ttsPauseTimerRef.current = window.setTimeout(() => {
+                    ttsPauseTimerRef.current = null;
+                    speakIndex(idx + 1);
+                  }, 580);
+                };
+                guestUtterance.onerror = () => {
+                  if (ttsSessionRef.current !== mySession) return;
+                  setTtsStatus('idle');
+                };
+                window.speechSynthesis.speak(guestUtterance);
+              }, 260);
+            };
+            modUtterance.onerror = () => {
+              if (ttsSessionRef.current !== mySession) return;
+              setTtsStatus('idle');
+            };
+            window.speechSynthesis.speak(modUtterance);
+            return;
           }
+
+          const spokenLead = `Meldung ${idx + 1}. ${msg.text}`;
+          const utterance = createUtterance(spokenLead, 1.0);
 
           utterance.onend = () => {
             if (ttsSessionRef.current !== mySession) return;
@@ -284,7 +334,7 @@ export function B2TelcSpezial2HoerenRunner({
         speakIndex(clampedStart);
       }, 90);
     },
-    [stopMp3Playback, topic.transcriptMessages]
+    [stopMp3Playback, topic.part, topic.transcriptMessages]
   );
 
   const handleToggleTtsPlayPause = () => {
@@ -386,8 +436,8 @@ export function B2TelcSpezial2HoerenRunner({
     ? isB2TelcSpezial2HoerenUnlocked(nextTopic.topicNumber, hasFullAccess, isAdmin)
     : false;
 
-  const mp3FileName = topic.originalMp3Path
-    ? topic.originalMp3Path.split('/').pop() ?? `${topic.code}.mp3`
+  const mp3FileName = probeMp3Path
+    ? probeMp3Path.split('/').pop() ?? `${topic.code}.mp3`
     : null;
 
   return (
@@ -399,10 +449,18 @@ export function B2TelcSpezial2HoerenRunner({
       <ExerciseHeaderBanner
         testId="b2-spezial2-hoeren-banner"
         tone="spezial"
-        eyebrow={`B2 telc Spezial 2 · Hören Teil 1 · Thema ${topic.code} von 62`}
-        title={`Hören Teil 1 – ${topic.title}`}
-        subtitleDe={SPEZIAL2_HOEREN_INSTRUCTION_DE}
-        subtitleAr={`${SPEZIAL2_HOEREN_INSTRUCTION_AR} · ${topic.subtitleAr}`}
+        eyebrow={`B2 telc Spezial 2 · Hören Teil ${topic.part} · Thema ${topic.code} von ${resolvedTotalTopics}`}
+        title={`Hören Teil ${topic.part} – ${topic.title}`}
+        subtitleDe={
+          isTeil2
+            ? SPEZIAL2_HOEREN_TEIL2_INSTRUCTION_DE
+            : SPEZIAL2_HOEREN_INSTRUCTION_DE
+        }
+        subtitleAr={`${
+          isTeil2
+            ? SPEZIAL2_HOEREN_TEIL2_INSTRUCTION_AR
+            : SPEZIAL2_HOEREN_INSTRUCTION_AR
+        } · ${topic.subtitleAr}`}
         rightSlot={
           <div className="flex flex-wrap items-center gap-2">
             <button
@@ -429,7 +487,7 @@ export function B2TelcSpezial2HoerenRunner({
         }
       />
 
-      {/* 2. AUDIO PLAYER CARD (ORIGINAL MP3 FOR 01–29 OR GERMAN DE-DE TTS) */}
+      {/* 2. AUDIO PLAYER CARD (ORIGINAL MP3 OR GERMAN DE-DE TTS / RADIO INTERVIEW) */}
       <div
         data-testid="b2-spezial2-hoeren-audio-card"
         className="rounded-2xl border border-slate-200/90 border-l-4 border-l-[#1E3A6D] bg-white p-4 sm:p-5 shadow-2xs space-y-4"
@@ -437,8 +495,10 @@ export function B2TelcSpezial2HoerenRunner({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#0B1426] text-[#FBBF24]">
-              {hasMappedMp3 ? (
+              {showOriginalAudioBadge ? (
                 <Headphones className="h-5 w-5" aria-hidden="true" />
+              ) : isTeil2 ? (
+                <Mic className="h-5 w-5" aria-hidden="true" />
               ) : (
                 <Volume2 className="h-5 w-5" aria-hidden="true" />
               )}
@@ -448,7 +508,7 @@ export function B2TelcSpezial2HoerenRunner({
                 <h2 className="font-display text-base sm:text-lg font-black text-[#0B1426] truncate">
                   {topic.audioTitle}
                 </h2>
-                {hasMappedMp3 ? (
+                {showOriginalAudioBadge ? (
                   <span
                     data-testid="b2-spezial2-hoeren-original-audio-badge"
                     className="inline-flex items-center gap-1 rounded-md border border-amber-300 bg-amber-50 px-2 py-0.5 text-[11px] font-extrabold text-amber-900"
@@ -460,12 +520,16 @@ export function B2TelcSpezial2HoerenRunner({
                     data-testid="b2-spezial2-hoeren-tts-badge"
                     className="inline-flex items-center gap-1 rounded-md border border-sky-200 bg-sky-50 px-2 py-0.5 text-[11px] font-extrabold text-[#162647]"
                   >
-                    🔊 Deutsche Sprachausgabe (de-DE)
+                    {isTeil2
+                      ? '🎙️ Radio-Interview (de-DE)'
+                      : '🔊 Deutsche Sprachausgabe (de-DE)'}
                   </span>
                 )}
               </div>
               <p className="text-xs text-slate-600 mt-0.5">
-                5 kurze Radionachrichten zu den Aussagen 41–45 · Aufgabenwerte: je 5 Punkte (max. 25 Punkte)
+                {isTeil2
+                  ? `Rundfunk-Interview (${topic.guestName ?? 'Gast'}) zu den Aussagen 46–55 · Aufgabenwerte: je 2,5 Punkte (max. 25 Punkte)`
+                  : '5 kurze Radionachrichten zu den Aussagen 41–45 · Aufgabenwerte: je 5 Punkte (max. 25 Punkte)'}
               </p>
             </div>
           </div>
@@ -499,11 +563,11 @@ export function B2TelcSpezial2HoerenRunner({
         </div>
 
         {/* MP3 PLAYER (ACTIVE WHEN ORIGINAL MP3 IS SERVED ON GOGERMANY.EU) */}
-        {effectiveMode === 'mp3' && topic.originalMp3Path ? (
+        {effectiveMode === 'mp3' && probeMp3Path ? (
           <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-3.5 sm:p-4 space-y-3">
             <audio
               ref={audioRef}
-              src={topic.originalMp3Path}
+              src={probeMp3Path}
               preload="metadata"
               onPlay={() => setMp3Playing(true)}
               onPause={() => setMp3Playing(false)}
@@ -605,12 +669,19 @@ export function B2TelcSpezial2HoerenRunner({
                 ) : ttsStatus === 'paused' ? (
                   <>
                     <Play className="h-4 w-4 text-[#FBBF24]" aria-hidden="true" />
-                    <span>Fortsetzen (Meldung {ttsMessageIndex + 1}/5)</span>
+                    <span>
+                      Fortsetzen ({isTeil2 ? 'Abschnitt' : 'Meldung'}{' '}
+                      {ttsMessageIndex + 1}/{totalSegments})
+                    </span>
                   </>
                 ) : (
                   <>
                     <Play className="h-4 w-4 text-[#FBBF24]" aria-hidden="true" />
-                    <span>Nachrichten abspielen (de-DE)</span>
+                    <span>
+                      {isTeil2
+                        ? 'Radio-Interview abspielen (de-DE)'
+                        : 'Nachrichten abspielen (de-DE)'}
+                    </span>
                   </>
                 )}
               </button>
@@ -626,7 +697,7 @@ export function B2TelcSpezial2HoerenRunner({
                 <span>Stopp</span>
               </button>
 
-              {hasMappedMp3 && mp3Status === 'ready' && (
+              {Boolean(probeMp3Path) && mp3Status === 'ready' && (
                 <button
                   type="button"
                   onClick={() => {
@@ -645,14 +716,17 @@ export function B2TelcSpezial2HoerenRunner({
                 <span className="inline-flex items-center gap-1.5 rounded-lg border border-sky-200 bg-white px-2.5 py-1 text-[#162647] tabular-nums">
                   <Volume2 className="h-3.5 w-3.5 text-[#1E3A6D]" aria-hidden="true" />
                   <span>
-                    {ttsStatus === 'playing' ? 'Läuft:' : 'Pausiert:'} Meldung{' '}
-                    {ttsMessageIndex + 1} von 5
+                    {ttsStatus === 'playing' ? 'Läuft:' : 'Pausiert:'}{' '}
+                    {isTeil2 ? 'Abschnitt' : 'Meldung'} {ttsMessageIndex + 1} von{' '}
+                    {totalSegments}
                   </span>
                 </span>
               ) : (
                 <span className="text-slate-500">
                   {speechSupported
-                    ? 'Bereit · 5 Radionachrichten (de-DE)'
+                    ? isTeil2
+                      ? `Bereit · Rundfunk-Interview (${totalSegments} Abschnitte · Moderator/in & ${topic.guestName ?? 'Gast'})`
+                      : 'Bereit · 5 Radionachrichten (de-DE)'
                     : 'Browser-Sprachausgabe auf diesem Gerät nicht verfügbar.'}
                 </span>
               )}
@@ -665,7 +739,9 @@ export function B2TelcSpezial2HoerenRunner({
           <p className="text-xs font-medium text-slate-500 flex items-center gap-1.5">
             <FileText className="h-3.5 w-3.5 text-slate-400 shrink-0" aria-hidden="true" />
             <span>
-              Das schriftliche Hörtext-Transkript mit farbig markierten Schlüsselstellen [41]–[45] sowie die deutsch-arabische Begründung erscheinen erst nach Klick auf „Abschicken“.
+              {isTeil2
+                ? 'Das schriftliche Interview-Transkript mit farbig markierten Schlüsselstellen [46]–[55] sowie die deutsch-arabische Begründung erscheinen erst nach Klick auf „Abschicken“.'
+                : 'Das schriftliche Hörtext-Transkript mit farbig markierten Schlüsselstellen [41]–[45] sowie die deutsch-arabische Begründung erscheinen erst nach Klick auf „Abschicken“.'}
             </span>
           </p>
         )}
@@ -690,7 +766,8 @@ export function B2TelcSpezial2HoerenRunner({
             <div>
               <p className="font-display text-base sm:text-lg font-black">
                 {evalResult.correctCount} von {evalResult.totalCount} Aussagen richtig ·{' '}
-                {evalResult.earnedPoints} / {evalResult.maxPoints} Punkte ({evalResult.percentage} %)
+                {formatHoerenPoints(evalResult.earnedPoints)} /{' '}
+                {formatHoerenPoints(evalResult.maxPoints)} Punkte ({evalResult.percentage} %)
               </p>
               <p dir="rtl" className="text-xs sm:text-sm font-bold text-right opacity-90">
                 {evalResult.passed
@@ -710,21 +787,27 @@ export function B2TelcSpezial2HoerenRunner({
             : 'mx-auto max-w-4xl space-y-3.5'
         }
       >
-        {/* LEFT COLUMN (ONLY RENDERED AFTER ABSCHICKEN): WRITTEN TRANSCRIPT WITH [41]–[45] HIGHLIGHTS */}
+        {/* LEFT COLUMN (ONLY RENDERED AFTER ABSCHICKEN): WRITTEN TRANSCRIPT WITH HIGHLIGHTS */}
         {evalResult && (
           <aside
             data-testid="b2-spezial2-hoeren-transcript"
-            className="lg:col-span-6 lg:sticky lg:top-20 rounded-2xl border border-slate-200/90 border-l-4 border-l-[#FBBF24] bg-white p-4 sm:p-5 shadow-2xs space-y-4"
+            className="lg:col-span-6 lg:sticky lg:top-20 rounded-2xl border border-slate-200/90 border-l-4 border-l-[#FBBF24] bg-white p-4 sm:p-5 shadow-2xs space-y-4 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto"
           >
             <div className="border-b border-slate-100 pb-3 space-y-1">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="font-display text-base sm:text-lg font-black text-[#0B1426] flex items-center gap-2">
                   <FileText className="h-4 w-4 text-[#1E3A6D]" aria-hidden="true" />
-                  <span>Hörtext-Transkript · Schlüsselstellen [41]–[45]</span>
+                  <span>
+                    {isTeil2
+                      ? 'Interview-Transkript · Schlüsselstellen [46]–[55]'
+                      : 'Hörtext-Transkript · Schlüsselstellen [41]–[45]'}
+                  </span>
                 </h3>
               </div>
               <p dir="rtl" className="text-xs font-bold text-[#B45309] text-left">
-                النص الكامل للنشرة الإخبارية مع تمييز الجمل المفتاحية للإجابات
+                {isTeil2
+                  ? 'النص الكامل للمقابلة الإذاعية مع تمييز الجمل المفتاحية للإجابات'
+                  : 'النص الكامل للنشرة الإخبارية مع تمييز الجمل المفتاحية للإجابات'}
               </p>
             </div>
 
@@ -736,7 +819,7 @@ export function B2TelcSpezial2HoerenRunner({
                   <article
                     key={msg.number}
                     data-testid={`b2-spezial2-hoeren-transcript-msg-${msg.number}`}
-                    className={`rounded-xl border p-3.5 space-y-1.5 ${
+                    className={`rounded-xl border p-3.5 space-y-2 ${
                       itemEval?.isCorrect
                         ? 'border-emerald-200 bg-emerald-50/30'
                         : 'border-amber-200 bg-amber-50/30'
@@ -758,7 +841,22 @@ export function B2TelcSpezial2HoerenRunner({
                         </span>
                       )}
                     </div>
+
+                    {msg.moderatorQuestion && (
+                      <p className="text-xs sm:text-[13px] leading-relaxed text-slate-600">
+                        <span className="font-extrabold text-[#1E3A6D]">
+                          {msg.moderatorLabel ?? 'Moderatorin'}:{' '}
+                        </span>
+                        {msg.moderatorQuestion}
+                      </p>
+                    )}
+
                     <p className="text-sm leading-relaxed text-slate-800">
+                      {msg.guestName && (
+                        <span className="font-extrabold text-[#0B1426]">
+                          {msg.guestName}:{' '}
+                        </span>
+                      )}
                       <EvidenceHighlightedText
                         text={msg.text}
                         anchors={anchors}
