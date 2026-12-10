@@ -87,6 +87,23 @@ export function pickRandomTelcB2MuendlichT23Topic(
   return filtered[Math.max(0, Math.min(idx, filtered.length - 1))] ?? pool[0] ?? null;
 }
 
+export type Spezial2MasterRandomCategory = 'lesen-sb' | 'hoeren' | 'muendlich';
+
+export function pickRandomSpezial2MasterCategory(
+  lesenCount: number,
+  hoerenCount: number,
+  muendlichCount: number,
+  randomFn: () => number = Math.random
+): Spezial2MasterRandomCategory | null {
+  const total = lesenCount + hoerenCount + muendlichCount;
+  if (total <= 0) return null;
+  const clamped = Math.max(0, Math.min(randomFn(), 0.9999999));
+  const roll = Math.floor(clamped * total);
+  if (roll < lesenCount) return 'lesen-sb';
+  if (roll < lesenCount + hoerenCount) return 'hoeren';
+  return 'muendlich';
+}
+
 function escapeHtml(value: string): string {
   return value
     .replace(/&/g, '&amp;')

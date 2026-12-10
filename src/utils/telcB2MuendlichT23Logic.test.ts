@@ -11,6 +11,7 @@ import {
   getTelcB2MuendlichT23ArticleSpeechText,
   getTelcB2MuendlichT23Teil3SpeechText,
   isTelcB2MuendlichT23Unlocked,
+  pickRandomSpezial2MasterCategory,
   pickRandomTelcB2MuendlichT23Topic,
 } from './telcB2MuendlichT23Logic';
 
@@ -257,4 +258,21 @@ test('Dozenten-Studio A4 print HTML renders clean student and bilingual teacher 
   assert.ok(teacherHtml.includes('Lösungsvorschläge'));
   assert.ok(teacherHtml.includes('dir="rtl"'));
   assert.equal(/Dande Institut|Emine Köse/i.test(teacherHtml), false);
+});
+
+test('pickRandomSpezial2MasterCategory weights random selection across 71 Lesen/SB, 191 Hören, and 54 Mündlich (316 sets)', () => {
+  // 0..70 -> lesen-sb (71/316 ≈ 0.2247)
+  assert.equal(pickRandomSpezial2MasterCategory(71, 191, 54, () => 0), 'lesen-sb');
+  assert.equal(pickRandomSpezial2MasterCategory(71, 191, 54, () => 70 / 316), 'lesen-sb');
+
+  // 71..261 -> hoeren (191/316, boundary at 262/316 ≈ 0.8291)
+  assert.equal(pickRandomSpezial2MasterCategory(71, 191, 54, () => 71 / 316), 'hoeren');
+  assert.equal(pickRandomSpezial2MasterCategory(71, 191, 54, () => 261 / 316), 'hoeren');
+
+  // 262..315 -> muendlich (54/316)
+  assert.equal(pickRandomSpezial2MasterCategory(71, 191, 54, () => 262 / 316), 'muendlich');
+  assert.equal(pickRandomSpezial2MasterCategory(71, 191, 54, () => 0.99), 'muendlich');
+
+  // Empty counts return null
+  assert.equal(pickRandomSpezial2MasterCategory(0, 0, 0, () => 0.5), null);
 });

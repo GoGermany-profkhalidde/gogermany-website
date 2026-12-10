@@ -39,14 +39,18 @@ export interface TelcB2MuendlichT23SectionProps {
   hasFullAccess: boolean;
   isAdmin?: boolean;
   onRequestUnlock?: (areaLabel: string) => void;
+  externalTopicSelection?: { id: string; nonce: number } | null;
 }
 
 export function TelcB2MuendlichT23Section({
   hasFullAccess,
   isAdmin = false,
   onRequestUnlock,
+  externalTopicSelection = null,
 }: TelcB2MuendlichT23SectionProps) {
-  const [selectedTopicId, setSelectedTopicId] = useState<string | null>(null);
+  const [selectedTopicId, setSelectedTopicId] = useState<string | null>(
+    externalTopicSelection?.id ?? null
+  );
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [selectedCategory, setSelectedCategory] = useState<string>('Alle');
   const [showHelp, setShowHelp] = useState<boolean>(false);
@@ -54,6 +58,12 @@ export function TelcB2MuendlichT23Section({
   const [speechRate, setSpeechRate] = useState<0.85 | 1.0>(1.0);
   const [secondsLeft, setSecondsLeft] = useState<number>(180);
   const [timerRunning, setTimerRunning] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (externalTopicSelection?.id) {
+      setSelectedTopicId(externalTopicSelection.id);
+    }
+  }, [externalTopicSelection]);
 
   const categories = useMemo(
     () => getTelcB2MuendlichCategories(TELC_B2_MUENDLICH_T23_ALL_TOPICS),

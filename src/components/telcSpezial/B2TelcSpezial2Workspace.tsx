@@ -20,6 +20,7 @@ import {
   B2_TELC_SPEZIAL2_HOEREN_TEIL2_ALL_TOPICS,
   B2_TELC_SPEZIAL2_HOEREN_TEIL3_ALL_TOPICS,
 } from '../../data/b2TelcSpezial2HoerenData';
+import { TELC_B2_MUENDLICH_T23_ALL_TOPICS } from '../../data/telcB2MuendlichT23Data';
 import type {
   B2TelcSpezialEvalResult,
   B2TelcSpezialProgressMap,
@@ -48,18 +49,28 @@ import {
   saveB2TelcSpezial2HoerenProgress,
   SPEZIAL2_HOEREN_ORIGINAL_MP3_LIMIT,
 } from '../../utils/b2TelcSpezial2HoerenLogic';
+import {
+  pickRandomSpezial2MasterCategory,
+  pickRandomTelcB2MuendlichT23Topic,
+} from '../../utils/telcB2MuendlichT23Logic';
+import { TelcB2MuendlichT23Section } from '../telcB2Official/TelcB2MuendlichT23Section';
 import { B2TelcSpezial2HoerenRunner } from './B2TelcSpezial2HoerenRunner';
 import { B2TelcSpezial2TopicRunner } from './B2TelcSpezial2TopicRunner';
 
 export interface B2TelcSpezial2WorkspaceProps {
   hasFullAccess: boolean;
   isAdmin?: boolean;
-  initialSection?: 'lesen-sb' | 'hoeren' | 'hoeren2' | 'hoeren3';
+  initialSection?: 'lesen-sb' | 'hoeren' | 'hoeren2' | 'hoeren3' | 'muendlich';
   onBack: () => void;
   onRequestUnlock: (areaLabel: string) => void;
 }
 
-type Spezial2Section = 'lesen-sb' | 'hoeren' | 'hoeren2' | 'hoeren3';
+type Spezial2Section =
+  | 'lesen-sb'
+  | 'hoeren'
+  | 'hoeren2'
+  | 'hoeren3'
+  | 'muendlich';
 type HoerenAudioFilter = 'all' | 'mp3' | 'tts';
 
 export function B2TelcSpezial2Workspace({
@@ -93,6 +104,15 @@ export function B2TelcSpezial2Workspace({
     useState<B2TelcSpezial2HoerenProgressMap>(() =>
       loadB2TelcSpezial2HoerenProgress()
     );
+
+  // Mündlich Teil 2 & Teil 3 (54 Themen · Diskussion & Problemlösung)
+  const [muendlichExternalSelection, setMuendlichExternalSelection] = useState<{
+    id: string;
+    nonce: number;
+  } | null>(null);
+  const [lastRandomMuendlichId, setLastRandomMuendlichId] = useState<string | null>(
+    null
+  );
 
   const summary = useMemo(
     () => getB2TelcSpezial2Summary(B2_TELC_SPEZIAL2_ALL_TOPICS),
@@ -161,6 +181,7 @@ export function B2TelcSpezial2Workspace({
   );
 
   const totalAllHoerenTopics = B2_TELC_SPEZIAL2_HOEREN_COMPLETE_ALL_TOPICS.length;
+  const totalMuendlichTopics = TELC_B2_MUENDLICH_T23_ALL_TOPICS.length;
 
   const filteredTopics = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -281,16 +302,32 @@ export function B2TelcSpezial2Workspace({
     handleOpenHoerenTopic(picked);
   };
 
+  const handlePickRandomMuendlichTopic = () => {
+    const picked = pickRandomTelcB2MuendlichT23Topic(
+      TELC_B2_MUENDLICH_T23_ALL_TOPICS,
+      hasFullAccess,
+      isAdmin,
+      lastRandomMuendlichId
+    );
+    if (!picked) return;
+    setLastRandomMuendlichId(picked.id);
+    setActiveSection('muendlich');
+    setMuendlichExternalSelection({ id: picked.id, nonce: Date.now() });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const handlePickRandomCompleteSet = () => {
-    const totalPool =
-      B2_TELC_SPEZIAL2_ALL_TOPICS.length +
-      B2_TELC_SPEZIAL2_HOEREN_COMPLETE_ALL_TOPICS.length;
-    if (totalPool === 0) return;
-    const roll = Math.floor(Math.random() * totalPool);
-    if (roll < B2_TELC_SPEZIAL2_ALL_TOPICS.length) {
+    const category = pickRandomSpezial2MasterCategory(
+      B2_TELC_SPEZIAL2_ALL_TOPICS.length,
+      B2_TELC_SPEZIAL2_HOEREN_COMPLETE_ALL_TOPICS.length,
+      TELC_B2_MUENDLICH_T23_ALL_TOPICS.length
+    );
+    if (category === 'lesen-sb') {
       handlePickRandomTopic();
-    } else {
+    } else if (category === 'hoeren') {
       handlePickRandomAllHoerenTopic();
+    } else if (category === 'muendlich') {
+      handlePickRandomMuendlichTopic();
     }
   };
 
@@ -350,7 +387,7 @@ export function B2TelcSpezial2Workspace({
   return (
     <section
       data-testid="b2-telc-spezial2-workspace"
-      className="mx-auto max-w-5xl space-y-5"
+      className="mx-auto max-w-6xl space-y-5"
     >
       {/* DARK-BLUE & GOLD GOGERMANY BRAND HEADER */}
       <header className="relative overflow-hidden rounded-2xl border-2 border-[#FBBF24]/75 bg-gradient-to-br from-[#0B1426] via-[#0F1B33] to-[#162647] p-5 sm:p-6 text-white shadow-[0_12px_32px_rgba(11,20,38,0.24)] space-y-4">
@@ -370,13 +407,13 @@ export function B2TelcSpezial2Workspace({
             className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-bold text-slate-300 tabular-nums"
           >
             <span className="text-white font-extrabold">
-              {summary.totalTopics} Lese-/SB-Themen + {totalAllHoerenTopics} Hör-Übungen · Komplett
+              {summary.totalTopics} Lese-/SB + {totalAllHoerenTopics} Hören + {totalMuendlichTopics} Mündlich · Komplett
             </span>
             <span aria-hidden="true" className="text-slate-500">
               ·
             </span>
             <span>
-              Hören: Teil 1 ({totalHoerenTopics}) · Teil 2 ({totalHoeren2Topics}) · Teil 3 ({totalHoeren3Topics})
+              Hören: T1 ({totalHoerenTopics}) · T2 ({totalHoeren2Topics}) · T3 ({totalHoeren3Topics}) · Mündlich: T2 &amp; T3 ({totalMuendlichTopics})
             </span>
             <span aria-hidden="true" className="text-slate-500">
               ·
@@ -388,7 +425,9 @@ export function B2TelcSpezial2Workspace({
                   ? `${hoerenPassedCount}/${totalHoerenTopics} Teil 1 bestanden`
                   : activeSection === 'hoeren2'
                     ? `${hoeren2PassedCount}/${totalHoeren2Topics} Teil 2 bestanden`
-                    : `${hoeren3PassedCount}/${totalHoeren3Topics} Teil 3 bestanden`}
+                    : activeSection === 'hoeren3'
+                      ? `${hoeren3PassedCount}/${totalHoeren3Topics} Teil 3 bestanden`
+                      : `${totalMuendlichTopics} Themen-Sets · Thema 01 kostenlos`}
             </span>
           </div>
         </div>
@@ -403,6 +442,10 @@ export function B2TelcSpezial2Workspace({
                   <Mic className="h-5 w-5" aria-hidden="true" />
                 ) : activeSection === 'hoeren3' ? (
                   <Megaphone className="h-5 w-5" aria-hidden="true" />
+                ) : activeSection === 'muendlich' ? (
+                  <span className="text-lg leading-none" aria-hidden="true">
+                    🗣️
+                  </span>
                 ) : (
                   <Star className="h-5 w-5 fill-[#FBBF24]" aria-hidden="true" />
                 )}
@@ -414,9 +457,11 @@ export function B2TelcSpezial2Workspace({
                     ? `B2 telc Spezial 2 · Hören Teil 2 (${totalHoeren2Topics} Interviews)`
                     : activeSection === 'hoeren3'
                       ? `B2 telc Spezial 2 · Hören Teil 3 (${totalHoeren3Topics} Durchsagen)`
-                      : isComplete
-                        ? `B2 telc Spezial 2 · ${summary.totalTopics} Lese-/SB + ${totalAllHoerenTopics} Hör-Übungen`
-                        : `B2 telc Spezial 2 – Teil ${batchRange}`}
+                      : activeSection === 'muendlich'
+                        ? `B2 telc Spezial 2 · Mündlich T2 & T3 (${totalMuendlichTopics} Themen)`
+                        : isComplete
+                          ? `B2 telc Spezial 2 · ${summary.totalTopics} Lese-/SB + ${totalAllHoerenTopics} Hören + ${totalMuendlichTopics} Mündlich`
+                          : `B2 telc Spezial 2 – Teil ${batchRange}`}
               </h1>
             </div>
             {activeSection === 'hoeren' ? (
@@ -472,6 +517,20 @@ export function B2TelcSpezial2Workspace({
                   über deutsche Sprachausgabe (de-DE, 0.85x/1.0x). Das markierte Durchsagen-Transkript [56]–[60] sowie DE/AR-Begründungen erscheinen erst nach „Abschicken“.
                 </p>
               </>
+            ) : activeSection === 'muendlich' ? (
+              <>
+                <p
+                  dir="rtl"
+                  className="text-sm sm:text-base font-bold text-[#FDE68A] text-left"
+                >
+                  قسم المحادثة (الجزء الثاني والثالث · المناقشة وحل المشكلات) لامتحان <bdi dir="ltr">telc B2</bdi> · جميع المواضيع الـ{' '}
+                  <bdi dir="ltr">{totalMuendlichTopics}</bdi> مع النطق الألماني والحجج والعبارات المساعدة بالعربية والألمانية
+                </p>
+                <p className="text-xs sm:text-sm text-slate-300 max-w-3xl leading-relaxed">
+                  Alle {totalMuendlichTopics} Original-Themen (01–{totalMuendlichTopics}) für Teil 2 (Diskussion mit Zeitschriftentext &amp; Vorlesefunktion de-DE)
+                  und Teil 3 (Problemlösung) inkl. klappbarer Pro-/Contra-Argumente, Redemittel &amp; Lösungsvorschläge auf Deutsch und Arabisch.
+                </p>
+              </>
             ) : (
               <>
                 <p
@@ -482,12 +541,13 @@ export function B2TelcSpezial2Workspace({
                   <bdi dir="ltr">
                     {firstTopicTitle} – {lastTopicTitle}
                   </bdi>
-                  ) + جميع <bdi dir="ltr">{totalAllHoerenTopics}</bdi> تمرين استماع مع تحديد الدليل والشرح بالعربية والألمانية
+                  ) + <bdi dir="ltr">{totalAllHoerenTopics}</bdi> تمرين استماع +{' '}
+                  <bdi dir="ltr">{totalMuendlichTopics}</bdi> موضوع محادثة (الجزء 2 و3) مع الشرح بالعربية والألمانية
                 </p>
                 <p className="text-xs sm:text-sm text-slate-300 max-w-3xl leading-relaxed">
-                  Jedes Thema enthält oben die direkten Untertabs für Lesen Teil 1–3 und Sprachbausteine 1–2 im bewährten
-                  Split-Screen sowie die komplette telc-B2-Hörverstehen-Sammlung (Teil 1–3 · {totalAllHoerenTopics} Übungen)
-                  mit automatischer Belegstellen-Markierung und DE/AR-Begründung.
+                  Lesen Teil 1–3 &amp; Sprachbausteine 1–2 ({summary.totalTopics} Themen) im bewährten Split-Screen, die komplette
+                  Hörverstehen-Sammlung (Teil 1–3 · {totalAllHoerenTopics} Übungen) sowie alle {totalMuendlichTopics} Mündlich-Themen
+                  (Teil 2 Diskussion &amp; Teil 3 Problemlösung) mit Vorlesefunktion und DE/AR-Hilfe.
                 </p>
               </>
             )}
@@ -502,12 +562,16 @@ export function B2TelcSpezial2Workspace({
                   ? 'b2-spezial2-hoeren2-random-btn'
                   : activeSection === 'hoeren3'
                     ? 'b2-spezial2-hoeren3-random-btn'
-                    : 'b2-spezial2-random-topic-btn'
+                    : activeSection === 'muendlich'
+                      ? 'b2-spezial2-muendlich-random-btn'
+                      : 'b2-spezial2-random-topic-btn'
             }
             onClick={
               activeSection === 'lesen-sb'
                 ? handlePickRandomCompleteSet
-                : handlePickRandomAllHoerenTopic
+                : activeSection === 'muendlich'
+                  ? handlePickRandomMuendlichTopic
+                  : handlePickRandomAllHoerenTopic
             }
             className="inline-flex shrink-0 items-center justify-center gap-2.5 rounded-xl bg-[#FBBF24] hover:bg-amber-300 px-4 py-3 text-left text-[#0B1426] shadow-sm transition-colors cursor-pointer self-start lg:self-end focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
           >
@@ -519,8 +583,13 @@ export function B2TelcSpezial2Workspace({
               <span className="text-[11px] font-bold text-[#0B1426]/80 whitespace-nowrap">
                 {activeSection === 'lesen-sb' ? (
                   <>
-                    71 Lese-/SB + {totalAllHoerenTopics} Hör-Übungen ·{' '}
-                    <bdi dir="rtl">تمرين عشوائي</bdi>
+                    {summary.totalTopics} Lesen/SB + {totalAllHoerenTopics} Hören + {totalMuendlichTopics} Mündlich ·{' '}
+                    <bdi dir="rtl">عشوائي</bdi>
+                  </>
+                ) : activeSection === 'muendlich' ? (
+                  <>
+                    Alle {totalMuendlichTopics} Mündlich-Themen (T2 &amp; T3) ·{' '}
+                    <bdi dir="rtl">عشوائي</bdi>
                   </>
                 ) : (
                   <>
@@ -533,11 +602,11 @@ export function B2TelcSpezial2Workspace({
           </button>
         </div>
 
-        {/* FOLDER SECTION SWITCHER: LESEN & SB (71) · HÖREN TEIL 1 (62) · TEIL 2 (73) · TEIL 3 (56) */}
+        {/* FOLDER SECTION SWITCHER: LESEN & SB (71) · HÖREN T1 (62) · T2 (73) · T3 (56) · MÜNDLICH T2 & T3 (54) */}
         <nav
           aria-label="Bereiche in B2 telc Spezial 2"
           role="tablist"
-          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 pt-1"
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 pt-1"
         >
           <button
             type="button"
@@ -545,20 +614,20 @@ export function B2TelcSpezial2Workspace({
             aria-selected={activeSection === 'lesen-sb'}
             data-testid="b2-spezial2-tab-lesen-sb"
             onClick={() => setActiveSection('lesen-sb')}
-            className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-3 text-left transition-all cursor-pointer ${
+            className={`flex items-center justify-between gap-1.5 rounded-xl border px-2.5 py-2.5 text-left transition-all cursor-pointer ${
               activeSection === 'lesen-sb'
                 ? 'border-[#FBBF24] bg-[#FBBF24] text-[#0B1426] shadow-sm'
                 : 'border-white/15 bg-white/[0.07] text-white hover:border-[#FBBF24]/60 hover:bg-white/[0.13]'
             }`}
           >
-            <span className="flex items-center gap-2 min-w-0">
+            <span className="flex items-center gap-1.5 min-w-0">
               <BookOpen className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span className="flex flex-col min-w-0">
-                <span className="text-xs font-black truncate">
+                <span className="text-xs font-black leading-tight">
                   Lesen &amp; SB
                 </span>
                 <span
-                  className={`text-[11px] font-bold truncate ${
+                  className={`text-[10.5px] font-bold leading-snug ${
                     activeSection === 'lesen-sb'
                       ? 'text-[#0B1426]/80'
                       : 'text-slate-300'
@@ -569,7 +638,7 @@ export function B2TelcSpezial2Workspace({
               </span>
             </span>
             <span
-              className={`rounded-lg px-2 py-0.5 text-xs font-black tabular-nums shrink-0 ${
+              className={`rounded-lg px-1.5 py-0.5 text-xs font-black tabular-nums shrink-0 ${
                 activeSection === 'lesen-sb'
                   ? 'bg-[#0B1426] text-[#FBBF24]'
                   : 'bg-white/10 text-[#FBBF24]'
@@ -585,20 +654,20 @@ export function B2TelcSpezial2Workspace({
             aria-selected={activeSection === 'hoeren'}
             data-testid="b2-spezial2-tab-hoeren"
             onClick={() => setActiveSection('hoeren')}
-            className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-3 text-left transition-all cursor-pointer ${
+            className={`flex items-center justify-between gap-1.5 rounded-xl border px-2.5 py-2.5 text-left transition-all cursor-pointer ${
               activeSection === 'hoeren'
                 ? 'border-[#FBBF24] bg-[#FBBF24] text-[#0B1426] shadow-sm'
                 : 'border-white/15 bg-white/[0.07] text-white hover:border-[#FBBF24]/60 hover:bg-white/[0.13]'
             }`}
           >
-            <span className="flex items-center gap-2 min-w-0">
+            <span className="flex items-center gap-1.5 min-w-0">
               <Headphones className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span className="flex flex-col min-w-0">
-                <span className="text-xs font-black truncate">
-                  Hören · Teil 1 (01–{totalHoerenTopics})
+                <span className="text-xs font-black leading-tight">
+                  Hören · Teil 1
                 </span>
                 <span
-                  className={`text-[11px] font-bold truncate ${
+                  className={`text-[10.5px] font-bold leading-snug ${
                     activeSection === 'hoeren'
                       ? 'text-[#0B1426]/80'
                       : 'text-slate-300'
@@ -609,7 +678,7 @@ export function B2TelcSpezial2Workspace({
               </span>
             </span>
             <span
-              className={`rounded-lg px-2 py-0.5 text-xs font-black tabular-nums shrink-0 ${
+              className={`rounded-lg px-1.5 py-0.5 text-xs font-black tabular-nums shrink-0 ${
                 activeSection === 'hoeren'
                   ? 'bg-[#0B1426] text-[#FBBF24]'
                   : 'bg-white/10 text-[#FBBF24]'
@@ -625,20 +694,20 @@ export function B2TelcSpezial2Workspace({
             aria-selected={activeSection === 'hoeren2'}
             data-testid="b2-spezial2-tab-hoeren2"
             onClick={() => setActiveSection('hoeren2')}
-            className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-3 text-left transition-all cursor-pointer ${
+            className={`flex items-center justify-between gap-1.5 rounded-xl border px-2.5 py-2.5 text-left transition-all cursor-pointer ${
               activeSection === 'hoeren2'
                 ? 'border-[#FBBF24] bg-[#FBBF24] text-[#0B1426] shadow-sm'
                 : 'border-white/15 bg-white/[0.07] text-white hover:border-[#FBBF24]/60 hover:bg-white/[0.13]'
             }`}
           >
-            <span className="flex items-center gap-2 min-w-0">
+            <span className="flex items-center gap-1.5 min-w-0">
               <Mic className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span className="flex flex-col min-w-0">
-                <span className="text-xs font-black truncate">
-                  Hören · Teil 2 (01–{totalHoeren2Topics})
+                <span className="text-xs font-black leading-tight">
+                  Hören · Teil 2
                 </span>
                 <span
-                  className={`text-[11px] font-bold truncate ${
+                  className={`text-[10.5px] font-bold leading-snug ${
                     activeSection === 'hoeren2'
                       ? 'text-[#0B1426]/80'
                       : 'text-slate-300'
@@ -649,7 +718,7 @@ export function B2TelcSpezial2Workspace({
               </span>
             </span>
             <span
-              className={`rounded-lg px-2 py-0.5 text-xs font-black tabular-nums shrink-0 ${
+              className={`rounded-lg px-1.5 py-0.5 text-xs font-black tabular-nums shrink-0 ${
                 activeSection === 'hoeren2'
                   ? 'bg-[#0B1426] text-[#FBBF24]'
                   : 'bg-white/10 text-[#FBBF24]'
@@ -665,20 +734,20 @@ export function B2TelcSpezial2Workspace({
             aria-selected={activeSection === 'hoeren3'}
             data-testid="b2-spezial2-tab-hoeren3"
             onClick={() => setActiveSection('hoeren3')}
-            className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-3 text-left transition-all cursor-pointer ${
+            className={`flex items-center justify-between gap-1.5 rounded-xl border px-2.5 py-2.5 text-left transition-all cursor-pointer ${
               activeSection === 'hoeren3'
                 ? 'border-[#FBBF24] bg-[#FBBF24] text-[#0B1426] shadow-sm'
                 : 'border-white/15 bg-white/[0.07] text-white hover:border-[#FBBF24]/60 hover:bg-white/[0.13]'
             }`}
           >
-            <span className="flex items-center gap-2 min-w-0">
+            <span className="flex items-center gap-1.5 min-w-0">
               <Megaphone className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span className="flex flex-col min-w-0">
-                <span className="text-xs font-black truncate">
-                  Hören · Teil 3 (01–{totalHoeren3Topics})
+                <span className="text-xs font-black leading-tight">
+                  Hören · Teil 3
                 </span>
                 <span
-                  className={`text-[11px] font-bold truncate ${
+                  className={`text-[10.5px] font-bold leading-snug ${
                     activeSection === 'hoeren3'
                       ? 'text-[#0B1426]/80'
                       : 'text-slate-300'
@@ -689,13 +758,55 @@ export function B2TelcSpezial2Workspace({
               </span>
             </span>
             <span
-              className={`rounded-lg px-2 py-0.5 text-xs font-black tabular-nums shrink-0 ${
+              className={`rounded-lg px-1.5 py-0.5 text-xs font-black tabular-nums shrink-0 ${
                 activeSection === 'hoeren3'
                   ? 'bg-[#0B1426] text-[#FBBF24]'
                   : 'bg-white/10 text-[#FBBF24]'
               }`}
             >
               {totalHoeren3Topics}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeSection === 'muendlich'}
+            data-testid="b2-spezial2-tab-muendlich"
+            onClick={() => setActiveSection('muendlich')}
+            className={`flex items-center justify-between gap-1.5 rounded-xl border px-2.5 py-2.5 text-left transition-all cursor-pointer ${
+              activeSection === 'muendlich'
+                ? 'border-[#FBBF24] bg-[#FBBF24] text-[#0B1426] shadow-sm'
+                : 'border-white/15 bg-white/[0.07] text-white hover:border-[#FBBF24]/60 hover:bg-white/[0.13]'
+            }`}
+          >
+            <span className="flex items-center gap-1.5 min-w-0">
+              <span className="text-sm leading-none shrink-0" aria-hidden="true">
+                🗣️
+              </span>
+              <span className="flex flex-col min-w-0">
+                <span className="text-xs font-black leading-tight">
+                  Mündlich · T2 &amp; T3
+                </span>
+                <span
+                  className={`text-[10.5px] font-bold leading-snug ${
+                    activeSection === 'muendlich'
+                      ? 'text-[#0B1426]/80'
+                      : 'text-slate-300'
+                  }`}
+                >
+                  Diskussion &amp; Problemlösung
+                </span>
+              </span>
+            </span>
+            <span
+              className={`rounded-lg px-1.5 py-0.5 text-xs font-black tabular-nums shrink-0 ${
+                activeSection === 'muendlich'
+                  ? 'bg-[#0B1426] text-[#FBBF24]'
+                  : 'bg-white/10 text-[#FBBF24]'
+              }`}
+            >
+              {totalMuendlichTopics}
             </span>
           </button>
         </nav>
@@ -721,6 +832,11 @@ export function B2TelcSpezial2Workspace({
                   <strong>01 Telefon</strong> ist für Gäste frei testbar.{' '}
                   <strong>Ab Thema 02</strong> greift die Freischaltung nach Anmeldung &amp; Bestätigung durch Prof. Khalid.
                 </>
+              ) : activeSection === 'muendlich' ? (
+                <>
+                  <strong>01 Wie entwickelt sich das Rauchen in Deutschland?</strong> ist für Gäste frei testbar.{' '}
+                  <strong>Ab Thema 02</strong> greift die Freischaltung nach Anmeldung &amp; Bestätigung durch Prof. Khalid.
+                </>
               ) : (
                 <>
                   <strong>01 Batata</strong> ist mit allen 5 Prüfungsteilen kostenlos für Gäste testbar.{' '}
@@ -738,7 +854,9 @@ export function B2TelcSpezial2Workspace({
                       ? 'B2 telc Spezial 2 · Hören Teil 2 – Vollzugang ab Thema 02'
                       : activeSection === 'hoeren3'
                         ? 'B2 telc Spezial 2 · Hören Teil 3 – Vollzugang ab Thema 02'
-                        : 'B2 telc Spezial 2 – Vollzugang ab 02 Benzin'
+                        : activeSection === 'muendlich'
+                          ? 'B2 telc Spezial 2 · Mündlich T2 & T3 – Vollzugang ab Thema 02'
+                          : 'B2 telc Spezial 2 – Vollzugang ab 02 Benzin'
                 )
               }
               className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[#FBBF24] hover:bg-amber-300 px-3 py-1.5 text-xs font-black text-[#0B1426] transition-colors cursor-pointer self-start sm:self-auto"
@@ -1421,6 +1539,18 @@ export function B2TelcSpezial2Workspace({
             </div>
           )}
         </>
+      )}
+
+      {/* ==================================================================== */}
+      {/* TAB E: MÜNDLICH TEIL 2 & TEIL 3 (ALL 54 TOPICS · DISKUSSION & T3)    */}
+      {/* ==================================================================== */}
+      {activeSection === 'muendlich' && (
+        <TelcB2MuendlichT23Section
+          hasFullAccess={hasFullAccess}
+          isAdmin={isAdmin}
+          onRequestUnlock={onRequestUnlock}
+          externalTopicSelection={muendlichExternalSelection}
+        />
       )}
     </section>
   );
