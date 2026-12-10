@@ -3,10 +3,12 @@ import type {
   B2TelcSpezial2HoerenItemNumber,
   B2TelcSpezial2HoerenMessage,
   B2TelcSpezial2HoerenTeil2ItemNumber,
+  B2TelcSpezial2HoerenTeil3ItemNumber,
   B2TelcSpezial2HoerenTopic,
 } from '../types/b2TelcSpezial2Hoeren';
 import {
   getOptionalHoerenTeil2Mp3Path,
+  getOptionalHoerenTeil3Mp3Path,
   getOriginalHoerenMp3Path,
   SPEZIAL2_HOEREN_MAX_POINTS,
 } from '../utils/b2TelcSpezial2HoerenLogic';
@@ -153,6 +155,73 @@ export function buildHoerenTeil2Topic(
     optionalMp3ProbePath,
     guestName: seed.guestName,
     audioTitle: `Rundfunk-Interview · ${title}`,
+    transcriptMessages,
+    items,
+  };
+}
+
+export interface HoerenTeil3SeedItem {
+  number: B2TelcSpezial2HoerenTeil3ItemNumber;
+  statement: string;
+  solution: boolean;
+  /** Spoken German everyday announcement / answering-machine / station / traffic / radio message */
+  announcement: string;
+  /** Exact verbatim substring inside `announcement` proving Richtig/Falsch */
+  evidenceQuote: string;
+  explanationDe: string;
+  explanationAr: string;
+}
+
+export interface HoerenTeil3TopicSeed {
+  topicNumber: number;
+  tocTitle: string;
+  subtitleAr: string;
+  items: [
+    HoerenTeil3SeedItem,
+    HoerenTeil3SeedItem,
+    HoerenTeil3SeedItem,
+    HoerenTeil3SeedItem,
+    HoerenTeil3SeedItem,
+  ];
+}
+
+export function buildHoerenTeil3Topic(
+  seed: HoerenTeil3TopicSeed
+): B2TelcSpezial2HoerenTopic {
+  const code = String(seed.topicNumber).padStart(2, '0');
+  const title = `${code} ${seed.tocTitle}`;
+  const optionalMp3ProbePath =
+    getOptionalHoerenTeil3Mp3Path(seed.topicNumber) ?? undefined;
+
+  const transcriptMessages: B2TelcSpezial2HoerenMessage[] = seed.items.map(
+    (item, idx) => ({
+      number: item.number,
+      label: `Ansage ${idx + 1} [${item.number}]`,
+      text: item.announcement,
+    })
+  );
+
+  const items: B2TelcSpezial2HoerenItem[] = seed.items.map((item) => ({
+    number: item.number,
+    statement: item.statement,
+    solution: item.solution,
+    evidenceQuote: item.evidenceQuote,
+    explanationDe: item.explanationDe,
+    explanationAr: item.explanationAr,
+  }));
+
+  return {
+    id: `b2sp2-hv3-${code}`,
+    topicNumber: seed.topicNumber,
+    code,
+    tocTitle: seed.tocTitle,
+    title,
+    subtitleAr: seed.subtitleAr,
+    part: 3,
+    durationMinutes: 8,
+    maxPoints: SPEZIAL2_HOEREN_MAX_POINTS,
+    optionalMp3ProbePath,
+    audioTitle: `Durchsagen & Ansagen · ${title}`,
     transcriptMessages,
     items,
   };

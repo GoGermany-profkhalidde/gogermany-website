@@ -31,6 +31,11 @@ export const SPEZIAL2_HOEREN_TEIL2_INSTRUCTION_DE =
 export const SPEZIAL2_HOEREN_TEIL2_INSTRUCTION_AR =
   'ستستمع إلى مقابلة إذاعية. قرر أثناء الاستماع هل العبارات 46–55 صحيحة (+) أم خاطئة (−).';
 
+export const SPEZIAL2_HOEREN_TEIL3_INSTRUCTION_DE =
+  'Sie hören fünf kurze Durchsagen, Ansagen oder Nachrichten auf dem Anrufbeantworter. Entscheiden Sie beim Hören, ob die Aussagen 56–60 richtig (+) oder falsch (−) sind.';
+export const SPEZIAL2_HOEREN_TEIL3_INSTRUCTION_AR =
+  'ستستمع إلى خمس إعلانات أو رسائل قصيرة على جهاز الرد الآلي. قرر أثناء الاستماع هل العبارات 56–60 صحيحة (+) أم خاطئة (−).';
+
 export function getHoerenPointsPerItem(part: B2TelcSpezial2HoerenPart): number {
   return part === 2
     ? SPEZIAL2_HOEREN_TEIL2_POINTS_PER_ITEM
@@ -71,8 +76,19 @@ export function getOptionalHoerenTeil2Mp3Path(topicNumber: number): string | nul
 }
 
 /**
+ * Returns the optional static MP3 probe URL for Teil 3 topics (`/audio/teil3/01.mp3` ..)
+ * without ever colliding with Teil 1 (`/audio/01..29.mp3`) or Teil 2 (`/audio/teil2/..`).
+ */
+export function getOptionalHoerenTeil3Mp3Path(topicNumber: number): string | null {
+  if (!Number.isInteger(topicNumber) || topicNumber < 1) {
+    return null;
+  }
+  return `/audio/teil3/${String(topicNumber).padStart(2, '0')}.mp3`;
+}
+
+/**
  * Strict GoGermany access gating for „B2 telc Spezial 2 -> Hören“:
- * - Topic 01 (`01 Die Deutsche Lufthansa` in Teil 1, `01 Matthias` in Teil 2) is ALWAYS freely testable for guests.
+ * - Topic 01 (`01 Die Deutsche Lufthansa` in Teil 1, `01 Matthias` in Teil 2, `01 Telefon` in Teil 3) is ALWAYS freely testable for guests.
  * - Topic 02 and above require login + Prof. Khalid approval (or admin role).
  */
 export function isB2TelcSpezial2HoerenUnlocked(

@@ -3,8 +3,11 @@ import assert from 'node:assert/strict';
 import { B2_TELC_SPEZIAL2_ALL_TOPICS } from '../data/b2TelcSpezial2Data';
 import {
   B2_TELC_SPEZIAL2_HOEREN_ALL_TOPICS,
+  B2_TELC_SPEZIAL2_HOEREN_COMPLETE_ALL_TOPICS,
   B2_TELC_SPEZIAL2_HOEREN_TEIL2_ALL_TOPICS,
+  B2_TELC_SPEZIAL2_HOEREN_TEIL3_ALL_TOPICS,
   findB2TelcSpezial2HoerenTeil2TopicById,
+  findB2TelcSpezial2HoerenTeil3TopicById,
   findB2TelcSpezial2HoerenTopicById,
 } from '../data/b2TelcSpezial2HoerenData';
 import {
@@ -12,11 +15,13 @@ import {
   evaluateB2TelcSpezial2HoerenTopic,
   formatHoerenPoints,
   getOptionalHoerenTeil2Mp3Path,
+  getOptionalHoerenTeil3Mp3Path,
   getOriginalHoerenMp3Path,
   isB2TelcSpezial2HoerenUnlocked,
   pickRandomB2TelcSpezial2HoerenTopic,
   SPEZIAL2_HOEREN_MAX_POINTS,
   SPEZIAL2_HOEREN_ORIGINAL_MP3_LIMIT,
+  SPEZIAL2_HOEREN_POINTS_PER_ITEM,
   SPEZIAL2_HOEREN_TEIL2_POINTS_PER_ITEM,
 } from './b2TelcSpezial2HoerenLogic';
 
@@ -532,4 +537,212 @@ test('Hören Teil 2 random picker spans all 73 interviews, gates 02–73, and ev
   assert.equal(tarekEval.correctCount, 10);
   assert.equal(tarekEval.earnedPoints, 25);
   assert.equal(tarekEval.passed, true);
+});
+
+const EXPECTED_TEIL3_TOC_TITLES: readonly string[] = [
+  'Telefon',
+  'Musikfestivals',
+  'Musikfestivals',
+  'Fahrschule',
+  'Im Süden Deutschlands regnen',
+  'Im Süden Deutschlands Schnee',
+  'INTERNET PRÜFEN',
+  'EHRENAMTS',
+  'EHRENAMTS',
+  'Demonstration',
+  'Wochenanfang',
+  'Im August',
+  'Fundbüro',
+  'Ausgang 26',
+  'Ausgang 26',
+  'Blutspenden',
+  'Reitturnier',
+  'Delikatessen',
+  'Für ein Konzert (dem Bus gratis)',
+  'Für ein Konzert (in der ganzen Stadt )',
+  'In Raum C23',
+  'Trainingsausfahrten',
+  'Das Geschäft',
+  'Nach einer Großdemonstration',
+  'Das Fest · Fahrkarte',
+  'Das Fest · Fahrkarte',
+  'Radio Konzert',
+  'Sie Hören Den Anrufbeantworter-Buchhandlung',
+  'Bayern Radio',
+  'Die Gruppe Die Prinzen',
+  'spätestens in Hannover',
+  'Für das Konzert mit Romano',
+  'Gartenausstellung KöGa',
+  'den Opel-Zoo',
+  'Der Christkindlesmarkt in Nürnberg',
+  'Alle Flüge der Fluglinie',
+  'Auto gewinnen',
+  'Die Fahrradtouren von Berlin',
+  'Die Literaturmesse für Kleinverleger',
+  'Fußballspiels im Ostpark',
+  'Das Treffen',
+  'im Frankfurter Zoo',
+  'Ein Teil der kostenlosen',
+  'Auf der Viktoriabrücke',
+  'Die Buchpräsentation',
+  'Konzert ist am 29 Mai',
+  'Autobahn A4 / 50 cent',
+  'Beim Klassik-Radio',
+  'Open-Air-Kino',
+  'Aktionstag',
+  'Klavierkonzert',
+  'Süddeutschland',
+  'Zugverkehr',
+  'Musikfest',
+  'Akrobatik-Show im Park',
+  'In Raum C23',
+];
+
+test('contains all 56 Hören Teil 3 topics (01–56) and 191 total Hören exercises while preserving 71 Lesen/SB, 62 Teil 1 & 73 Teil 2', () => {
+  assert.equal(B2_TELC_SPEZIAL2_ALL_TOPICS.length, 71);
+  assert.equal(B2_TELC_SPEZIAL2_HOEREN_ALL_TOPICS.length, 62);
+  assert.equal(B2_TELC_SPEZIAL2_HOEREN_TEIL2_ALL_TOPICS.length, 73);
+  assert.equal(B2_TELC_SPEZIAL2_HOEREN_TEIL3_ALL_TOPICS.length, 56);
+  assert.equal(B2_TELC_SPEZIAL2_HOEREN_COMPLETE_ALL_TOPICS.length, 191);
+
+  const ids = new Set<string>();
+  B2_TELC_SPEZIAL2_HOEREN_TEIL3_ALL_TOPICS.forEach((topic, index) => {
+    const expectedNum = index + 1;
+    const expectedCode = String(expectedNum).padStart(2, '0');
+    const expectedToc = EXPECTED_TEIL3_TOC_TITLES[index];
+
+    assert.equal(topic.topicNumber, expectedNum);
+    assert.equal(topic.code, expectedCode);
+    assert.equal(topic.tocTitle, expectedToc);
+    assert.equal(topic.title, `${expectedCode} ${expectedToc}`);
+    assert.equal(topic.part, 3);
+    assert.equal(topic.maxPoints, SPEZIAL2_HOEREN_MAX_POINTS);
+    assert.equal(topic.originalMp3Path, undefined);
+    assert.equal(
+      topic.optionalMp3ProbePath,
+      getOptionalHoerenTeil3Mp3Path(expectedNum)
+    );
+    assert.notEqual(
+      topic.optionalMp3ProbePath,
+      getOriginalHoerenMp3Path(expectedNum)
+    );
+    assert.notEqual(
+      topic.optionalMp3ProbePath,
+      getOptionalHoerenTeil2Mp3Path(expectedNum)
+    );
+    assert.equal(ids.has(topic.id), false, `Duplicate Teil 3 ID: ${topic.id}`);
+    ids.add(topic.id);
+    assert.equal(findB2TelcSpezial2HoerenTeil3TopicById(topic.id)?.id, topic.id);
+    assert.equal(findB2TelcSpezial2HoerenTopicById(topic.id)?.id, topic.id);
+  });
+});
+
+test('every Hören Teil 3 topic has 5 valid R/F items (56–60), verbatim evidenceQuote in announcement, DE+AR explanations, and zero watermarks', () => {
+  for (const topic of B2_TELC_SPEZIAL2_HOEREN_TEIL3_ALL_TOPICS) {
+    assert.equal(topic.items.length, 5, `Teil 3 ${topic.title} must have 5 items`);
+    assert.equal(
+      topic.transcriptMessages.length,
+      5,
+      `Teil 3 ${topic.title} must have 5 announcements`
+    );
+    assert.equal(WATERMARK_RE.test(topic.title), false, `Watermark in ${topic.title}`);
+
+    topic.items.forEach((item, idx) => {
+      const expectedNum = (56 + idx) as 56 | 57 | 58 | 59 | 60;
+      const msg = topic.transcriptMessages[idx];
+      assert.equal(item.number, expectedNum);
+      assert.equal(msg.number, expectedNum);
+      assert.equal(typeof item.solution, 'boolean');
+      assert.ok(item.statement.trim().length > 8, `Teil 3 ${topic.code} #${item.number} statement`);
+      assert.ok(msg.text.trim().length > 35, `Teil 3 ${topic.code} #${item.number} announcement`);
+      assert.ok(
+        msg.text.includes(item.evidenceQuote),
+        `Teil 3 ${topic.code} #${item.number}: evidenceQuote "${item.evidenceQuote}" not verbatim in "${msg.text}"`
+      );
+      assert.ok(item.explanationDe.trim().length > 10, `Teil 3 ${topic.code} #${item.number} DE`);
+      assert.ok(
+        ARABIC_RE.test(item.explanationAr),
+        `Teil 3 ${topic.code} #${item.number} Arabic explanation must contain Arabic text`
+      );
+
+      for (const field of [
+        item.statement,
+        msg.text,
+        item.evidenceQuote,
+        item.explanationDe,
+        item.explanationAr,
+      ]) {
+        assert.equal(
+          WATERMARK_RE.test(field),
+          false,
+          `Watermark detected in Teil 3 topic ${topic.code} #${item.number}`
+        );
+      }
+    });
+  }
+});
+
+test('evaluates Hören Teil 3 Topic 01 Telefon (R,F,F,F,F) & Topic 56 In Raum C23 (F,R,F,F,R) at 5 pts/item, builds [56]–[60] anchors post-submit only, and random picker spans all 191 Hören exercises', () => {
+  assert.equal(SPEZIAL2_HOEREN_POINTS_PER_ITEM, 5);
+  const telefon = B2_TELC_SPEZIAL2_HOEREN_TEIL3_ALL_TOPICS[0];
+  assert.equal(telefon.title, '01 Telefon');
+
+  const perfect01 = evaluateB2TelcSpezial2HoerenTopic(telefon, {
+    56: true,
+    57: false,
+    58: false,
+    59: false,
+    60: false,
+  });
+  assert.equal(perfect01.correctCount, 5);
+  assert.equal(perfect01.totalCount, 5);
+  assert.equal(perfect01.earnedPoints, 25);
+  assert.equal(perfect01.maxPoints, 25);
+  assert.equal(perfect01.percentage, 100);
+  assert.equal(perfect01.passed, true);
+
+  const evidence = buildB2TelcSpezial2HoerenEvidence(telefon, perfect01);
+  assert.equal(evidence.anchorsByMessage.size, 5);
+  assert.equal(evidence.feedbackByNumber.size, 5);
+  assert.equal(evidence.feedbackByNumber.get(56)?.correctAnswerLabel, 'Richtig (+)');
+  assert.equal(evidence.feedbackByNumber.get(57)?.correctAnswerLabel, 'Falsch (−)');
+  assert.equal(evidence.anchorsByMessage.get(56)?.[0]?.anchorId, 'sp2-hv3-01-56');
+
+  const emptyEvidence = buildB2TelcSpezial2HoerenEvidence(telefon, null);
+  assert.equal(emptyEvidence.anchorsByMessage.size, 0);
+  assert.equal(emptyEvidence.feedbackByNumber.size, 0);
+
+  const raum56 = findB2TelcSpezial2HoerenTeil3TopicById('b2sp2-hv3-56');
+  assert.ok(raum56);
+  assert.equal(raum56.title, '56 In Raum C23');
+  const perfect56 = evaluateB2TelcSpezial2HoerenTopic(raum56, {
+    56: false,
+    57: true,
+    58: false,
+    59: false,
+    60: true,
+  });
+  assert.equal(perfect56.correctCount, 5);
+  assert.equal(perfect56.earnedPoints, 25);
+  assert.equal(perfect56.passed, true);
+
+  // Guest gating: 01 free, 02..56 locked
+  assert.equal(isB2TelcSpezial2HoerenUnlocked(1, false, false), true);
+  for (let n = 2; n <= 56; n += 1) {
+    assert.equal(isB2TelcSpezial2HoerenUnlocked(n, false, false), false);
+    assert.equal(isB2TelcSpezial2HoerenUnlocked(n, true, false), true);
+  }
+
+  // Random picker across all 191 Hören exercises
+  const firstAll = pickRandomB2TelcSpezial2HoerenTopic(
+    B2_TELC_SPEZIAL2_HOEREN_COMPLETE_ALL_TOPICS,
+    { rng: () => 0 }
+  );
+  const lastAll = pickRandomB2TelcSpezial2HoerenTopic(
+    B2_TELC_SPEZIAL2_HOEREN_COMPLETE_ALL_TOPICS,
+    { rng: () => 0.9999 }
+  );
+  assert.equal(firstAll?.id, 'b2sp2-hv1-01');
+  assert.equal(lastAll?.id, 'b2sp2-hv3-56');
+  assert.equal(lastAll?.title, '56 In Raum C23');
 });

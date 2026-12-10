@@ -7,6 +7,7 @@ import {
   FileText,
   Headphones,
   Lock,
+  Megaphone,
   Mic,
   Pause,
   Play,
@@ -30,6 +31,8 @@ import {
   SPEZIAL2_HOEREN_INSTRUCTION_DE,
   SPEZIAL2_HOEREN_TEIL2_INSTRUCTION_AR,
   SPEZIAL2_HOEREN_TEIL2_INSTRUCTION_DE,
+  SPEZIAL2_HOEREN_TEIL3_INSTRUCTION_AR,
+  SPEZIAL2_HOEREN_TEIL3_INSTRUCTION_DE,
 } from '../../utils/b2TelcSpezial2HoerenLogic';
 import { formatSpezialCountdown } from '../../utils/b2TelcSpezialLogic';
 import {
@@ -82,7 +85,9 @@ export function B2TelcSpezial2HoerenRunner({
   onEvaluated,
 }: B2TelcSpezial2HoerenRunnerProps) {
   const isTeil2 = topic.part === 2;
-  const resolvedTotalTopics = totalTopicsInPart ?? (isTeil2 ? 73 : 62);
+  const isTeil3 = topic.part === 3;
+  const resolvedTotalTopics =
+    totalTopicsInPart ?? (isTeil2 ? 73 : isTeil3 ? 56 : 62);
   const totalSegments = topic.transcriptMessages.length;
 
   const [answers, setAnswers] = useState<
@@ -305,7 +310,10 @@ export function B2TelcSpezial2HoerenRunner({
             return;
           }
 
-          const spokenLead = `Meldung ${idx + 1}. ${msg.text}`;
+          const spokenLead =
+            topic.part === 3
+              ? `Ansage ${idx + 1}. ${msg.text}`
+              : `Meldung ${idx + 1}. ${msg.text}`;
           const utterance = createUtterance(spokenLead, 1.0);
 
           utterance.onend = () => {
@@ -454,12 +462,16 @@ export function B2TelcSpezial2HoerenRunner({
         subtitleDe={
           isTeil2
             ? SPEZIAL2_HOEREN_TEIL2_INSTRUCTION_DE
-            : SPEZIAL2_HOEREN_INSTRUCTION_DE
+            : isTeil3
+              ? SPEZIAL2_HOEREN_TEIL3_INSTRUCTION_DE
+              : SPEZIAL2_HOEREN_INSTRUCTION_DE
         }
         subtitleAr={`${
           isTeil2
             ? SPEZIAL2_HOEREN_TEIL2_INSTRUCTION_AR
-            : SPEZIAL2_HOEREN_INSTRUCTION_AR
+            : isTeil3
+              ? SPEZIAL2_HOEREN_TEIL3_INSTRUCTION_AR
+              : SPEZIAL2_HOEREN_INSTRUCTION_AR
         } · ${topic.subtitleAr}`}
         rightSlot={
           <div className="flex flex-wrap items-center gap-2">
@@ -499,6 +511,8 @@ export function B2TelcSpezial2HoerenRunner({
                 <Headphones className="h-5 w-5" aria-hidden="true" />
               ) : isTeil2 ? (
                 <Mic className="h-5 w-5" aria-hidden="true" />
+              ) : isTeil3 ? (
+                <Megaphone className="h-5 w-5" aria-hidden="true" />
               ) : (
                 <Volume2 className="h-5 w-5" aria-hidden="true" />
               )}
@@ -522,14 +536,18 @@ export function B2TelcSpezial2HoerenRunner({
                   >
                     {isTeil2
                       ? '🎙️ Radio-Interview (de-DE)'
-                      : '🔊 Deutsche Sprachausgabe (de-DE)'}
+                      : isTeil3
+                        ? '📢 Durchsagen & Ansagen (de-DE)'
+                        : '🔊 Deutsche Sprachausgabe (de-DE)'}
                   </span>
                 )}
               </div>
               <p className="text-xs text-slate-600 mt-0.5">
                 {isTeil2
                   ? `Rundfunk-Interview (${topic.guestName ?? 'Gast'}) zu den Aussagen 46–55 · Aufgabenwerte: je 2,5 Punkte (max. 25 Punkte)`
-                  : '5 kurze Radionachrichten zu den Aussagen 41–45 · Aufgabenwerte: je 5 Punkte (max. 25 Punkte)'}
+                  : isTeil3
+                    ? '5 kurze Alltagsdurchsagen/Ansagen zu den Aussagen 56–60 · Aufgabenwerte: je 5 Punkte (max. 25 Punkte)'
+                    : '5 kurze Radionachrichten zu den Aussagen 41–45 · Aufgabenwerte: je 5 Punkte (max. 25 Punkte)'}
               </p>
             </div>
           </div>
@@ -670,7 +688,7 @@ export function B2TelcSpezial2HoerenRunner({
                   <>
                     <Play className="h-4 w-4 text-[#FBBF24]" aria-hidden="true" />
                     <span>
-                      Fortsetzen ({isTeil2 ? 'Abschnitt' : 'Meldung'}{' '}
+                      Fortsetzen ({isTeil2 ? 'Abschnitt' : isTeil3 ? 'Ansage' : 'Meldung'}{' '}
                       {ttsMessageIndex + 1}/{totalSegments})
                     </span>
                   </>
@@ -680,7 +698,9 @@ export function B2TelcSpezial2HoerenRunner({
                     <span>
                       {isTeil2
                         ? 'Radio-Interview abspielen (de-DE)'
-                        : 'Nachrichten abspielen (de-DE)'}
+                        : isTeil3
+                          ? 'Durchsagen abspielen (de-DE)'
+                          : 'Nachrichten abspielen (de-DE)'}
                     </span>
                   </>
                 )}
@@ -717,8 +737,8 @@ export function B2TelcSpezial2HoerenRunner({
                   <Volume2 className="h-3.5 w-3.5 text-[#1E3A6D]" aria-hidden="true" />
                   <span>
                     {ttsStatus === 'playing' ? 'Läuft:' : 'Pausiert:'}{' '}
-                    {isTeil2 ? 'Abschnitt' : 'Meldung'} {ttsMessageIndex + 1} von{' '}
-                    {totalSegments}
+                    {isTeil2 ? 'Abschnitt' : isTeil3 ? 'Ansage' : 'Meldung'}{' '}
+                    {ttsMessageIndex + 1} von {totalSegments}
                   </span>
                 </span>
               ) : (
@@ -726,7 +746,9 @@ export function B2TelcSpezial2HoerenRunner({
                   {speechSupported
                     ? isTeil2
                       ? `Bereit · Rundfunk-Interview (${totalSegments} Abschnitte · Moderator/in & ${topic.guestName ?? 'Gast'})`
-                      : 'Bereit · 5 Radionachrichten (de-DE)'
+                      : isTeil3
+                        ? 'Bereit · 5 Alltagsdurchsagen/Ansagen (de-DE)'
+                        : 'Bereit · 5 Radionachrichten (de-DE)'
                     : 'Browser-Sprachausgabe auf diesem Gerät nicht verfügbar.'}
                 </span>
               )}
@@ -741,7 +763,9 @@ export function B2TelcSpezial2HoerenRunner({
             <span>
               {isTeil2
                 ? 'Das schriftliche Interview-Transkript mit farbig markierten Schlüsselstellen [46]–[55] sowie die deutsch-arabische Begründung erscheinen erst nach Klick auf „Abschicken“.'
-                : 'Das schriftliche Hörtext-Transkript mit farbig markierten Schlüsselstellen [41]–[45] sowie die deutsch-arabische Begründung erscheinen erst nach Klick auf „Abschicken“.'}
+                : isTeil3
+                  ? 'Das schriftliche Durchsagen-Transkript mit farbig markierten Schlüsselstellen [56]–[60] sowie die deutsch-arabische Begründung erscheinen erst nach Klick auf „Abschicken“.'
+                  : 'Das schriftliche Hörtext-Transkript mit farbig markierten Schlüsselstellen [41]–[45] sowie die deutsch-arabische Begründung erscheinen erst nach Klick auf „Abschicken“.'}
             </span>
           </p>
         )}
@@ -800,14 +824,18 @@ export function B2TelcSpezial2HoerenRunner({
                   <span>
                     {isTeil2
                       ? 'Interview-Transkript · Schlüsselstellen [46]–[55]'
-                      : 'Hörtext-Transkript · Schlüsselstellen [41]–[45]'}
+                      : isTeil3
+                        ? 'Durchsagen-Transkript · Schlüsselstellen [56]–[60]'
+                        : 'Hörtext-Transkript · Schlüsselstellen [41]–[45]'}
                   </span>
                 </h3>
               </div>
               <p dir="rtl" className="text-xs font-bold text-[#B45309] text-left">
                 {isTeil2
                   ? 'النص الكامل للمقابلة الإذاعية مع تمييز الجمل المفتاحية للإجابات'
-                  : 'النص الكامل للنشرة الإخبارية مع تمييز الجمل المفتاحية للإجابات'}
+                  : isTeil3
+                    ? 'النص الكامل للإعلانات والرسائل الصوتية مع تمييز الجمل المفتاحية للإجابات'
+                    : 'النص الكامل للنشرة الإخبارية مع تمييز الجمل المفتاحية للإجابات'}
               </p>
             </div>
 

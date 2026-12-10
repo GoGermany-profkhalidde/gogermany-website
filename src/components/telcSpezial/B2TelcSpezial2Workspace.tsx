@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   Headphones,
   Lock,
+  Megaphone,
   Mic,
   Search,
   Shuffle,
@@ -15,7 +16,9 @@ import {
 import { B2_TELC_SPEZIAL2_ALL_TOPICS } from '../../data/b2TelcSpezial2Data';
 import {
   B2_TELC_SPEZIAL2_HOEREN_ALL_TOPICS,
+  B2_TELC_SPEZIAL2_HOEREN_COMPLETE_ALL_TOPICS,
   B2_TELC_SPEZIAL2_HOEREN_TEIL2_ALL_TOPICS,
+  B2_TELC_SPEZIAL2_HOEREN_TEIL3_ALL_TOPICS,
 } from '../../data/b2TelcSpezial2HoerenData';
 import type {
   B2TelcSpezialEvalResult,
@@ -51,12 +54,12 @@ import { B2TelcSpezial2TopicRunner } from './B2TelcSpezial2TopicRunner';
 export interface B2TelcSpezial2WorkspaceProps {
   hasFullAccess: boolean;
   isAdmin?: boolean;
-  initialSection?: 'lesen-sb' | 'hoeren' | 'hoeren2';
+  initialSection?: 'lesen-sb' | 'hoeren' | 'hoeren2' | 'hoeren3';
   onBack: () => void;
   onRequestUnlock: (areaLabel: string) => void;
 }
 
-type Spezial2Section = 'lesen-sb' | 'hoeren' | 'hoeren2';
+type Spezial2Section = 'lesen-sb' | 'hoeren' | 'hoeren2' | 'hoeren3';
 type HoerenAudioFilter = 'all' | 'mp3' | 'tts';
 
 export function B2TelcSpezial2Workspace({
@@ -77,16 +80,15 @@ export function B2TelcSpezial2Workspace({
     loadB2TelcSpezial2Progress()
   );
 
-  // Hören Teil 1 (62 Themen-Sets: 01 Die Deutsche Lufthansa – 62 Belegschaftsengpass)
-  // & Hören Teil 2 (73 Themen-Sets: 01 Matthias – 73 Tarek · Komplett)
+  // Hören Teil 1 (62 Themen), Teil 2 (73 Interviews) & Teil 3 (56 Durchsagen) = 191 Hör-Übungen
   const [activeHoerenTopic, setActiveHoerenTopic] =
     useState<B2TelcSpezial2HoerenTopic | null>(null);
   const [hoerenSearchQuery, setHoerenSearchQuery] = useState<string>('');
   const [hoerenAudioFilter, setHoerenAudioFilter] =
     useState<HoerenAudioFilter>('all');
-  const [lastRandomHoerenId, setLastRandomHoerenId] = useState<string | null>(null);
   const [hoeren2SearchQuery, setHoeren2SearchQuery] = useState<string>('');
-  const [lastRandomHoeren2Id, setLastRandomHoeren2Id] = useState<string | null>(null);
+  const [hoeren3SearchQuery, setHoeren3SearchQuery] = useState<string>('');
+  const [lastRandomHoerenId, setLastRandomHoerenId] = useState<string | null>(null);
   const [hoerenProgressMap, setHoerenProgressMap] =
     useState<B2TelcSpezial2HoerenProgressMap>(() =>
       loadB2TelcSpezial2HoerenProgress()
@@ -143,6 +145,23 @@ export function B2TelcSpezial2Workspace({
     [hoerenProgressMap]
   );
 
+  const totalHoeren3Topics = B2_TELC_SPEZIAL2_HOEREN_TEIL3_ALL_TOPICS.length;
+  const firstHoeren3Title =
+    B2_TELC_SPEZIAL2_HOEREN_TEIL3_ALL_TOPICS[0]?.title ?? '01 Telefon';
+  const lastHoeren3Title =
+    B2_TELC_SPEZIAL2_HOEREN_TEIL3_ALL_TOPICS[totalHoeren3Topics - 1]?.title ??
+    '56 In Raum C23';
+  const hoeren3PassedCount = useMemo(
+    () =>
+      getB2TelcSpezial2HoerenPassedCount(
+        B2_TELC_SPEZIAL2_HOEREN_TEIL3_ALL_TOPICS,
+        hoerenProgressMap
+      ),
+    [hoerenProgressMap]
+  );
+
+  const totalAllHoerenTopics = B2_TELC_SPEZIAL2_HOEREN_COMPLETE_ALL_TOPICS.length;
+
   const filteredTopics = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     if (!q) return B2_TELC_SPEZIAL2_ALL_TOPICS;
@@ -182,6 +201,18 @@ export function B2TelcSpezial2Workspace({
       );
     });
   }, [hoeren2SearchQuery]);
+
+  const filteredHoeren3Topics = useMemo(() => {
+    const q = hoeren3SearchQuery.trim().toLowerCase();
+    if (!q) return B2_TELC_SPEZIAL2_HOEREN_TEIL3_ALL_TOPICS;
+    return B2_TELC_SPEZIAL2_HOEREN_TEIL3_ALL_TOPICS.filter((topic) => {
+      if (topic.title.toLowerCase().includes(q)) return true;
+      if (topic.subtitleAr.includes(q)) return true;
+      return topic.items.some((item) =>
+        item.statement.toLowerCase().includes(q)
+      );
+    });
+  }, [hoeren3SearchQuery]);
 
   const totalPassedSubParts = useMemo(
     () =>
@@ -237,24 +268,30 @@ export function B2TelcSpezial2Workspace({
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handlePickRandomHoerenTopic = () => {
+  const handlePickRandomAllHoerenTopic = () => {
     const picked = pickRandomB2TelcSpezial2HoerenTopic(
-      B2_TELC_SPEZIAL2_HOEREN_ALL_TOPICS,
+      B2_TELC_SPEZIAL2_HOEREN_COMPLETE_ALL_TOPICS,
       { excludeId: lastRandomHoerenId }
     );
     if (!picked) return;
     setLastRandomHoerenId(picked.id);
+    setActiveSection(
+      picked.part === 2 ? 'hoeren2' : picked.part === 3 ? 'hoeren3' : 'hoeren'
+    );
     handleOpenHoerenTopic(picked);
   };
 
-  const handlePickRandomHoeren2Topic = () => {
-    const picked = pickRandomB2TelcSpezial2HoerenTopic(
-      B2_TELC_SPEZIAL2_HOEREN_TEIL2_ALL_TOPICS,
-      { excludeId: lastRandomHoeren2Id }
-    );
-    if (!picked) return;
-    setLastRandomHoeren2Id(picked.id);
-    handleOpenHoerenTopic(picked);
+  const handlePickRandomCompleteSet = () => {
+    const totalPool =
+      B2_TELC_SPEZIAL2_ALL_TOPICS.length +
+      B2_TELC_SPEZIAL2_HOEREN_COMPLETE_ALL_TOPICS.length;
+    if (totalPool === 0) return;
+    const roll = Math.floor(Math.random() * totalPool);
+    if (roll < B2_TELC_SPEZIAL2_ALL_TOPICS.length) {
+      handlePickRandomTopic();
+    } else {
+      handlePickRandomAllHoerenTopic();
+    }
   };
 
   const handleHoerenEvaluated = (result: B2TelcSpezial2HoerenEvalResult) => {
@@ -283,7 +320,9 @@ export function B2TelcSpezial2Workspace({
     const partList =
       activeHoerenTopic.part === 2
         ? B2_TELC_SPEZIAL2_HOEREN_TEIL2_ALL_TOPICS
-        : B2_TELC_SPEZIAL2_HOEREN_ALL_TOPICS;
+        : activeHoerenTopic.part === 3
+          ? B2_TELC_SPEZIAL2_HOEREN_TEIL3_ALL_TOPICS
+          : B2_TELC_SPEZIAL2_HOEREN_ALL_TOPICS;
     const currentIdx = partList.findIndex((t) => t.id === activeHoerenTopic.id);
     const nextHoeren =
       currentIdx >= 0 && currentIdx + 1 < partList.length
@@ -330,94 +369,54 @@ export function B2TelcSpezial2Workspace({
             data-testid="b2-spezial2-total-counter"
             className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-bold text-slate-300 tabular-nums"
           >
-            {activeSection === 'lesen-sb' ? (
-              <>
-                <span className="text-white font-extrabold">
-                  {summary.totalTopics} Themen-Sets{isComplete ? ' · Komplett' : ''}
-                </span>
-                <span aria-hidden="true" className="text-slate-500">
-                  ·
-                </span>
-                <span>{summary.totalSubParts} Prüfungsteile</span>
-                <span aria-hidden="true" className="text-slate-500">
-                  ·
-                </span>
-                <span>
-                  {isComplete
-                    ? `Teil ${batchRange} komplett`
-                    : `Teil ${batchRange} von 6 importiert`}
-                </span>
-                <span aria-hidden="true" className="text-slate-500">
-                  ·
-                </span>
-                <span className="text-[#FBBF24]">
-                  {totalPassedSubParts}/{summary.totalSubParts} bestanden
-                </span>
-              </>
-            ) : activeSection === 'hoeren' ? (
-              <>
-                <span className="text-white font-extrabold">
-                  Hören Teil 1 · {totalHoerenTopics} Themen (01–62)
-                </span>
-                <span aria-hidden="true" className="text-slate-500">
-                  ·
-                </span>
-                <span>{hoerenMp3Count} Original-MP3s</span>
-                <span aria-hidden="true" className="text-slate-500">
-                  ·
-                </span>
-                <span>{hoerenTtsCount} de-DE Sprachausgaben</span>
-                <span aria-hidden="true" className="text-slate-500">
-                  ·
-                </span>
-                <span className="text-[#FBBF24]">
-                  {hoerenPassedCount}/{totalHoerenTopics} bestanden
-                </span>
-              </>
-            ) : (
-              <>
-                <span className="text-white font-extrabold">
-                  Hören Teil 2 · {totalHoeren2Topics} Rundfunk-Interviews (01–{totalHoeren2Topics} · Komplett)
-                </span>
-                <span aria-hidden="true" className="text-slate-500">
-                  ·
-                </span>
-                <span>Aussagen 46–55</span>
-                <span aria-hidden="true" className="text-slate-500">
-                  ·
-                </span>
-                <span>de-DE Radio-Interviews</span>
-                <span aria-hidden="true" className="text-slate-500">
-                  ·
-                </span>
-                <span className="text-[#FBBF24]">
-                  {hoeren2PassedCount}/{totalHoeren2Topics} bestanden
-                </span>
-              </>
-            )}
+            <span className="text-white font-extrabold">
+              {summary.totalTopics} Lese-/SB-Themen + {totalAllHoerenTopics} Hör-Übungen · Komplett
+            </span>
+            <span aria-hidden="true" className="text-slate-500">
+              ·
+            </span>
+            <span>
+              Hören: Teil 1 ({totalHoerenTopics}) · Teil 2 ({totalHoeren2Topics}) · Teil 3 ({totalHoeren3Topics})
+            </span>
+            <span aria-hidden="true" className="text-slate-500">
+              ·
+            </span>
+            <span className="text-[#FBBF24]">
+              {activeSection === 'lesen-sb'
+                ? `${totalPassedSubParts}/${summary.totalSubParts} Lese-/SB-Teile bestanden`
+                : activeSection === 'hoeren'
+                  ? `${hoerenPassedCount}/${totalHoerenTopics} Teil 1 bestanden`
+                  : activeSection === 'hoeren2'
+                    ? `${hoeren2PassedCount}/${totalHoeren2Topics} Teil 2 bestanden`
+                    : `${hoeren3PassedCount}/${totalHoeren3Topics} Teil 3 bestanden`}
+            </span>
           </div>
         </div>
 
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
           <div className="space-y-1.5 min-w-0">
-            <div className="flex items-center gap-2.5 flex-wrap">
-              <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#FBBF24]/45 bg-[#FBBF24]/15 text-[#FBBF24]">
+            <div className="flex items-center gap-2.5">
+              <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#FBBF24]/45 bg-[#FBBF24]/15 text-[#FBBF24]">
                 {activeSection === 'hoeren' ? (
                   <Headphones className="h-5 w-5" aria-hidden="true" />
                 ) : activeSection === 'hoeren2' ? (
                   <Mic className="h-5 w-5" aria-hidden="true" />
+                ) : activeSection === 'hoeren3' ? (
+                  <Megaphone className="h-5 w-5" aria-hidden="true" />
                 ) : (
                   <Star className="h-5 w-5 fill-[#FBBF24]" aria-hidden="true" />
                 )}
               </span>
-              <h1 className="font-display text-2xl sm:text-3xl font-black tracking-tight text-white">
+              <h1 className="font-display text-xl sm:text-2xl lg:text-[26px] font-black tracking-tight text-white leading-tight">
                 {activeSection === 'hoeren'
                   ? `B2 telc Spezial 2 · Hören Teil 1 (${totalHoerenTopics} Themen)`
                   : activeSection === 'hoeren2'
                     ? `B2 telc Spezial 2 · Hören Teil 2 (${totalHoeren2Topics} Interviews)`
-                    : isComplete
-                      ? `B2 telc Spezial 2 · ${summary.totalTopics} Themen-Sets · Komplett`
-                      : `B2 telc Spezial 2 – Teil ${batchRange}`}
+                    : activeSection === 'hoeren3'
+                      ? `B2 telc Spezial 2 · Hören Teil 3 (${totalHoeren3Topics} Durchsagen)`
+                      : isComplete
+                        ? `B2 telc Spezial 2 · ${summary.totalTopics} Lese-/SB + ${totalAllHoerenTopics} Hör-Übungen`
+                        : `B2 telc Spezial 2 – Teil ${batchRange}`}
               </h1>
             </div>
             {activeSection === 'hoeren' ? (
@@ -456,6 +455,23 @@ export function B2TelcSpezial2Workspace({
                   Interview-Transkript [46]–[55] sowie DE/AR-Begründungen erscheinen erst nach „Abschicken“.
                 </p>
               </>
+            ) : activeSection === 'hoeren3' ? (
+              <>
+                <p
+                  dir="rtl"
+                  className="text-sm sm:text-base font-bold text-[#FDE68A] text-left"
+                >
+                  قسم الاستماع (الجزء الثالث · 5 إعلانات ورسائل قصيرة) لامتحان <bdi dir="ltr">telc B2</bdi> · جميع المواضيع الأصلية (
+                  <bdi dir="ltr">
+                    {firstHoeren3Title} – {lastHoeren3Title}
+                  </bdi>
+                  ) مع النطق الألماني والشرح بالعربية والألمانية
+                </p>
+                <p className="text-xs sm:text-sm text-slate-300 max-w-3xl leading-relaxed">
+                  Alle {totalHoeren3Topics} Original-Sets mit 5 kurzen Alltagsdurchsagen und Anrufbeantworter-Ansagen (Aussagen 56–60 · je 5 Punkte)
+                  über deutsche Sprachausgabe (de-DE, 0.85x/1.0x). Das markierte Durchsagen-Transkript [56]–[60] sowie DE/AR-Begründungen erscheinen erst nach „Abschicken“.
+                </p>
+              </>
             ) : (
               <>
                 <p
@@ -466,12 +482,12 @@ export function B2TelcSpezial2Workspace({
                   <bdi dir="ltr">
                     {firstTopicTitle} – {lastTopicTitle}
                   </bdi>
-                  ) مع تحديد الدليل في النص والشرح بالعربية والألمانية
+                  ) + جميع <bdi dir="ltr">{totalAllHoerenTopics}</bdi> تمرين استماع مع تحديد الدليل والشرح بالعربية والألمانية
                 </p>
                 <p className="text-xs sm:text-sm text-slate-300 max-w-3xl leading-relaxed">
-                  Jedes Thema enthält oben die direkten Untertabs für Lesen Teil 1, Lesen Teil 2, Lesen Teil 3,
-                  Sprachbausteine 1 und Sprachbausteine 2 im bewährten Split-Screen mit Absatznummern [1], [2], [3],
-                  automatischer Belegstellen-Markierung und zweisprachiger DE/AR-Begründung.
+                  Jedes Thema enthält oben die direkten Untertabs für Lesen Teil 1–3 und Sprachbausteine 1–2 im bewährten
+                  Split-Screen sowie die komplette telc-B2-Hörverstehen-Sammlung (Teil 1–3 · {totalAllHoerenTopics} Übungen)
+                  mit automatischer Belegstellen-Markierung und DE/AR-Begründung.
                 </p>
               </>
             )}
@@ -484,40 +500,44 @@ export function B2TelcSpezial2Workspace({
                 ? 'b2-spezial2-hoeren-random-btn'
                 : activeSection === 'hoeren2'
                   ? 'b2-spezial2-hoeren2-random-btn'
-                  : 'b2-spezial2-random-topic-btn'
+                  : activeSection === 'hoeren3'
+                    ? 'b2-spezial2-hoeren3-random-btn'
+                    : 'b2-spezial2-random-topic-btn'
             }
             onClick={
-              activeSection === 'hoeren'
-                ? handlePickRandomHoerenTopic
-                : activeSection === 'hoeren2'
-                  ? handlePickRandomHoeren2Topic
-                  : handlePickRandomTopic
+              activeSection === 'lesen-sb'
+                ? handlePickRandomCompleteSet
+                : handlePickRandomAllHoerenTopic
             }
             className="inline-flex shrink-0 items-center justify-center gap-2.5 rounded-xl bg-[#FBBF24] hover:bg-amber-300 px-4 py-3 text-left text-[#0B1426] shadow-sm transition-colors cursor-pointer self-start lg:self-end focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
           >
             <Shuffle className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span className="flex flex-col leading-tight">
               <span className="text-xs sm:text-sm font-black whitespace-nowrap">
-                {activeSection === 'hoeren' || activeSection === 'hoeren2'
-                  ? '🎲 Zufälliges Hörthema'
-                  : '🎲 Zufälliges Thema'}
+                🎲 Zufälliges Set
               </span>
               <span className="text-[11px] font-bold text-[#0B1426]/80 whitespace-nowrap">
-                {activeSection === 'hoeren'
-                  ? `Aus allen ${totalHoerenTopics} Hörthemen · موضوع عشوائي`
-                  : activeSection === 'hoeren2'
-                    ? `Aus allen ${totalHoeren2Topics} Interviews · مقابلة عشوائية`
-                    : `Aus allen ${summary.totalTopics} Themen · موضوع عشوائي`}
+                {activeSection === 'lesen-sb' ? (
+                  <>
+                    71 Lese-/SB + {totalAllHoerenTopics} Hör-Übungen ·{' '}
+                    <bdi dir="rtl">تمرين عشوائي</bdi>
+                  </>
+                ) : (
+                  <>
+                    Alle {totalAllHoerenTopics} Hör-Übungen (Teil 1–3) ·{' '}
+                    <bdi dir="rtl">عشوائي</bdi>
+                  </>
+                )}
               </span>
             </span>
           </button>
         </div>
 
-        {/* FOLDER SECTION SWITCHER: LESEN & SB (71) vs HÖREN TEIL 1 (62) vs HÖREN TEIL 2 (41) */}
+        {/* FOLDER SECTION SWITCHER: LESEN & SB (71) · HÖREN TEIL 1 (62) · TEIL 2 (73) · TEIL 3 (56) */}
         <nav
           aria-label="Bereiche in B2 telc Spezial 2"
           role="tablist"
-          className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1"
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 pt-1"
         >
           <button
             type="button"
@@ -525,17 +545,17 @@ export function B2TelcSpezial2Workspace({
             aria-selected={activeSection === 'lesen-sb'}
             data-testid="b2-spezial2-tab-lesen-sb"
             onClick={() => setActiveSection('lesen-sb')}
-            className={`flex items-center justify-between gap-2.5 rounded-xl border px-3.5 py-3 text-left transition-all cursor-pointer ${
+            className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-3 text-left transition-all cursor-pointer ${
               activeSection === 'lesen-sb'
                 ? 'border-[#FBBF24] bg-[#FBBF24] text-[#0B1426] shadow-sm'
                 : 'border-white/15 bg-white/[0.07] text-white hover:border-[#FBBF24]/60 hover:bg-white/[0.13]'
             }`}
           >
-            <span className="flex items-center gap-2.5 min-w-0">
-              <BookOpen className="h-5 w-5 shrink-0" aria-hidden="true" />
+            <span className="flex items-center gap-2 min-w-0">
+              <BookOpen className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span className="flex flex-col min-w-0">
-                <span className="text-xs sm:text-sm font-black truncate">
-                  Lesen &amp; Sprachbausteine
+                <span className="text-xs font-black truncate">
+                  Lesen &amp; SB
                 </span>
                 <span
                   className={`text-[11px] font-bold truncate ${
@@ -544,7 +564,7 @@ export function B2TelcSpezial2Workspace({
                       : 'text-slate-300'
                   }`}
                 >
-                  {summary.totalTopics} Themen · Komplett ({summary.totalSubParts} Teile)
+                  {summary.totalTopics} Themen · {summary.totalSubParts} Teile
                 </span>
               </span>
             </span>
@@ -565,17 +585,17 @@ export function B2TelcSpezial2Workspace({
             aria-selected={activeSection === 'hoeren'}
             data-testid="b2-spezial2-tab-hoeren"
             onClick={() => setActiveSection('hoeren')}
-            className={`flex items-center justify-between gap-2.5 rounded-xl border px-3.5 py-3 text-left transition-all cursor-pointer ${
+            className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-3 text-left transition-all cursor-pointer ${
               activeSection === 'hoeren'
                 ? 'border-[#FBBF24] bg-[#FBBF24] text-[#0B1426] shadow-sm'
                 : 'border-white/15 bg-white/[0.07] text-white hover:border-[#FBBF24]/60 hover:bg-white/[0.13]'
             }`}
           >
-            <span className="flex items-center gap-2.5 min-w-0">
-              <Headphones className="h-5 w-5 shrink-0" aria-hidden="true" />
+            <span className="flex items-center gap-2 min-w-0">
+              <Headphones className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span className="flex flex-col min-w-0">
-                <span className="text-xs sm:text-sm font-black truncate">
-                  Hören · Teil 1 (01–62)
+                <span className="text-xs font-black truncate">
+                  Hören · Teil 1 (01–{totalHoerenTopics})
                 </span>
                 <span
                   className={`text-[11px] font-bold truncate ${
@@ -584,7 +604,7 @@ export function B2TelcSpezial2Workspace({
                       : 'text-slate-300'
                   }`}
                 >
-                  {hoerenMp3Count} Original-MP3s + {hoerenTtsCount} de-DE
+                  {hoerenMp3Count} MP3s + {hoerenTtsCount} de-DE
                 </span>
               </span>
             </span>
@@ -605,16 +625,16 @@ export function B2TelcSpezial2Workspace({
             aria-selected={activeSection === 'hoeren2'}
             data-testid="b2-spezial2-tab-hoeren2"
             onClick={() => setActiveSection('hoeren2')}
-            className={`flex items-center justify-between gap-2.5 rounded-xl border px-3.5 py-3 text-left transition-all cursor-pointer ${
+            className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-3 text-left transition-all cursor-pointer ${
               activeSection === 'hoeren2'
                 ? 'border-[#FBBF24] bg-[#FBBF24] text-[#0B1426] shadow-sm'
                 : 'border-white/15 bg-white/[0.07] text-white hover:border-[#FBBF24]/60 hover:bg-white/[0.13]'
             }`}
           >
-            <span className="flex items-center gap-2.5 min-w-0">
-              <Mic className="h-5 w-5 shrink-0" aria-hidden="true" />
+            <span className="flex items-center gap-2 min-w-0">
+              <Mic className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span className="flex flex-col min-w-0">
-                <span className="text-xs sm:text-sm font-black truncate">
+                <span className="text-xs font-black truncate">
                   Hören · Teil 2 (01–{totalHoeren2Topics})
                 </span>
                 <span
@@ -624,7 +644,7 @@ export function B2TelcSpezial2Workspace({
                       : 'text-slate-300'
                   }`}
                 >
-                  Rundfunk-Interviews · Aussagen 46–55
+                  Interviews · 46–55
                 </span>
               </span>
             </span>
@@ -636,6 +656,46 @@ export function B2TelcSpezial2Workspace({
               }`}
             >
               {totalHoeren2Topics}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeSection === 'hoeren3'}
+            data-testid="b2-spezial2-tab-hoeren3"
+            onClick={() => setActiveSection('hoeren3')}
+            className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-3 text-left transition-all cursor-pointer ${
+              activeSection === 'hoeren3'
+                ? 'border-[#FBBF24] bg-[#FBBF24] text-[#0B1426] shadow-sm'
+                : 'border-white/15 bg-white/[0.07] text-white hover:border-[#FBBF24]/60 hover:bg-white/[0.13]'
+            }`}
+          >
+            <span className="flex items-center gap-2 min-w-0">
+              <Megaphone className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span className="flex flex-col min-w-0">
+                <span className="text-xs font-black truncate">
+                  Hören · Teil 3 (01–{totalHoeren3Topics})
+                </span>
+                <span
+                  className={`text-[11px] font-bold truncate ${
+                    activeSection === 'hoeren3'
+                      ? 'text-[#0B1426]/80'
+                      : 'text-slate-300'
+                  }`}
+                >
+                  Durchsagen · 56–60
+                </span>
+              </span>
+            </span>
+            <span
+              className={`rounded-lg px-2 py-0.5 text-xs font-black tabular-nums shrink-0 ${
+                activeSection === 'hoeren3'
+                  ? 'bg-[#0B1426] text-[#FBBF24]'
+                  : 'bg-white/10 text-[#FBBF24]'
+              }`}
+            >
+              {totalHoeren3Topics}
             </span>
           </button>
         </nav>
@@ -656,6 +716,11 @@ export function B2TelcSpezial2Workspace({
                   <strong>01 Matthias</strong> ist für Gäste frei testbar.{' '}
                   <strong>Ab Thema 02</strong> greift die Freischaltung nach Anmeldung &amp; Bestätigung durch Prof. Khalid.
                 </>
+              ) : activeSection === 'hoeren3' ? (
+                <>
+                  <strong>01 Telefon</strong> ist für Gäste frei testbar.{' '}
+                  <strong>Ab Thema 02</strong> greift die Freischaltung nach Anmeldung &amp; Bestätigung durch Prof. Khalid.
+                </>
               ) : (
                 <>
                   <strong>01 Batata</strong> ist mit allen 5 Prüfungsteilen kostenlos für Gäste testbar.{' '}
@@ -671,7 +736,9 @@ export function B2TelcSpezial2Workspace({
                     ? 'B2 telc Spezial 2 · Hören Teil 1 – Vollzugang ab Thema 02'
                     : activeSection === 'hoeren2'
                       ? 'B2 telc Spezial 2 · Hören Teil 2 – Vollzugang ab Thema 02'
-                      : 'B2 telc Spezial 2 – Vollzugang ab 02 Benzin'
+                      : activeSection === 'hoeren3'
+                        ? 'B2 telc Spezial 2 · Hören Teil 3 – Vollzugang ab Thema 02'
+                        : 'B2 telc Spezial 2 – Vollzugang ab 02 Benzin'
                 )
               }
               className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[#FBBF24] hover:bg-amber-300 px-3 py-1.5 text-xs font-black text-[#0B1426] transition-colors cursor-pointer self-start sm:self-auto"
@@ -1193,6 +1260,160 @@ export function B2TelcSpezial2Workspace({
               <button
                 type="button"
                 onClick={() => setHoeren2SearchQuery('')}
+                className="text-xs font-extrabold text-[#C81E1E] hover:underline cursor-pointer"
+              >
+                Filter zurücksetzen
+              </button>
+            </div>
+          )}
+        </>
+      )}
+
+      {/* ==================================================================== */}
+      {/* TAB D: HÖREN TEIL 3 (ALL 56 DURCHSAGEN/ANSAGEN · AUSSAGEN 56–60)     */}
+      {/* ==================================================================== */}
+      {activeSection === 'hoeren3' && (
+        <>
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 px-1">
+            <div className="space-y-0.5 min-w-0">
+              <h2 className="font-display text-lg sm:text-xl font-extrabold text-[#0B1426]">
+                Hören Teil 3 · {totalHoeren3Topics} Durchsagen &amp; Ansagen (01–{totalHoeren3Topics} · Komplett)
+              </h2>
+              <p
+                dir="rtl"
+                className="text-xs sm:text-sm font-bold text-[#B45309] text-left"
+              >
+                اختر مجموعة من 01 إلى {totalHoeren3Topics} للاستماع إلى 5 إعلانات قصيرة والإجابة على العبارات 56–60 (صحيح / خطأ)
+              </p>
+            </div>
+
+            <label className="relative flex items-center w-full sm:w-72 shrink-0">
+              <Search
+                className="pointer-events-none absolute left-3 h-4 w-4 text-slate-400"
+                aria-hidden="true"
+              />
+              <input
+                type="search"
+                data-testid="b2-spezial2-hoeren3-search"
+                value={hoeren3SearchQuery}
+                onChange={(e) => setHoeren3SearchQuery(e.target.value)}
+                placeholder="Thema suchen (z. B. Telefon, Fahrschule, Zoo)…"
+                aria-label="Hören Teil 3 Thema suchen"
+                className="w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 py-2 text-xs sm:text-sm font-medium text-[#0B1426] placeholder:text-slate-400 focus:border-[#0B1426] focus:outline-none"
+              />
+            </label>
+          </div>
+
+          <div
+            data-testid="b2-spezial2-hoeren3-grid"
+            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"
+          >
+            {filteredHoeren3Topics.map((topic) => {
+              const unlocked = isB2TelcSpezial2HoerenUnlocked(
+                topic.topicNumber,
+                hasFullAccess,
+                isAdmin
+              );
+              const progress = hoerenProgressMap[topic.id];
+
+              return (
+                <article
+                  key={topic.id}
+                  data-testid={`b2-spezial2-hoeren3-card-${topic.code}`}
+                  className={`flex flex-col justify-between rounded-2xl border border-l-4 bg-white p-5 shadow-2xs transition-all ${
+                    unlocked
+                      ? 'border-slate-200/90 border-l-[#1E3A6D] hover:border-[#0B1426]/45 hover:shadow-sm'
+                      : 'border-amber-200/90 border-l-amber-400 bg-slate-50/75'
+                  }`}
+                >
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="font-black text-[#0B1426] tabular-nums">
+                        Thema {topic.code} · Aussagen 56–60
+                      </span>
+
+                      {unlocked ? (
+                        topic.topicNumber === 1 && !hasFullAccess && !isAdmin ? (
+                          <span className="font-extrabold text-emerald-700">
+                            Gratis testen
+                          </span>
+                        ) : progress?.passed ? (
+                          <span className="inline-flex items-center gap-1 font-extrabold text-emerald-700 tabular-nums">
+                            <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                            {progress.bestPercentage} %
+                          </span>
+                        ) : null
+                      ) : (
+                        <span className="inline-flex items-center gap-1 font-extrabold text-amber-700">
+                          <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                          Gesperrt
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="space-y-1">
+                      <h3 className="font-display text-lg font-black text-[#0B1426] leading-snug">
+                        {topic.title}
+                      </h3>
+                      <p
+                        dir="rtl"
+                        className="text-xs font-semibold text-slate-600 text-right leading-snug"
+                      >
+                        {topic.subtitleAr}
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                      <span className="inline-flex items-center gap-1 rounded-md border border-sky-200 bg-sky-50 px-2 py-0.5 text-[11px] font-bold text-[#162647]">
+                        <Megaphone className="h-3 w-3" aria-hidden="true" />
+                        <span>5 Durchsagen (de-DE)</span>
+                      </span>
+                      <span className="inline-flex items-center rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-bold text-slate-600">
+                        Richtig / Falsch
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="mt-5 pt-3.5 border-t border-slate-100">
+                    <button
+                      type="button"
+                      data-testid={`b2-spezial2-hoeren3-open-${topic.code}`}
+                      onClick={() => handleOpenHoerenTopic(topic)}
+                      className={`w-full min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs sm:text-sm font-extrabold transition-colors cursor-pointer ${
+                        unlocked
+                          ? 'bg-[#0B1426] text-white hover:bg-[#162647]'
+                          : 'border border-amber-300 bg-amber-50 text-amber-950 hover:bg-amber-100'
+                      }`}
+                    >
+                      {unlocked ? (
+                        <>
+                          <span>{topic.title} öffnen</span>
+                          <ArrowRight
+                            className="h-4 w-4 text-[#FBBF24]"
+                            aria-hidden="true"
+                          />
+                        </>
+                      ) : (
+                        <>
+                          <Lock className="h-4 w-4 text-amber-700" aria-hidden="true" />
+                          <span>Freigabe nach Bestätigung</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+
+          {filteredHoeren3Topics.length === 0 && (
+            <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center space-y-2">
+              <p className="text-sm font-bold text-[#0B1426]">
+                Kein Durchsagen-Set zu „{hoeren3SearchQuery}“ gefunden.
+              </p>
+              <button
+                type="button"
+                onClick={() => setHoeren3SearchQuery('')}
                 className="text-xs font-extrabold text-[#C81E1E] hover:underline cursor-pointer"
               >
                 Filter zurücksetzen
