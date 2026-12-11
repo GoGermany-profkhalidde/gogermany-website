@@ -2,7 +2,10 @@ import {
   AlertTriangle,
   BookOpen,
   CheckCircle2,
+  PenLine,
   RotateCcw,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type {
@@ -10,10 +13,14 @@ import type {
   GrammarLevel,
   GrammarPrintMode,
   GrammarTopic,
+  GrammarTransformKind,
 } from '../../types/dozentenGrammarStudio';
 import {
   evaluateClozeAnswers,
+  evaluateTransformAnswers,
   parseBoldSegments,
+  speakGermanGrammarText,
+  stopGermanGrammarSpeech,
   type ClozeEvaluationResult,
 } from '../../utils/dozentenGrammarLogic';
 
@@ -41,6 +48,8 @@ export function getLevelBadgeClasses(level: GrammarLevel): string {
       return 'bg-amber-50 text-amber-800 border-amber-200';
     case 'B2':
       return 'bg-red-50 text-red-700 border-red-200';
+    case 'C1':
+      return 'bg-indigo-50 text-indigo-700 border-indigo-200';
   }
 }
 
@@ -58,6 +67,29 @@ function getDafBadgeClass(badge?: DafArticleBadge): string {
   }
 }
 
+function getTransformKindMeta(kind: GrammarTransformKind): {
+  label: string;
+  classes: string;
+} {
+  switch (kind) {
+    case 'umformung':
+      return {
+        label: 'Umformung',
+        classes: 'bg-sky-50 text-sky-800 border-sky-200',
+      };
+    case 'satzbau':
+      return {
+        label: 'Satzbau',
+        classes: 'bg-indigo-50 text-indigo-800 border-indigo-200',
+      };
+    case 'fehlerkorrektur':
+      return {
+        label: 'Fehlerkorrektur',
+        classes: 'bg-amber-50 text-amber-900 border-amber-200',
+      };
+  }
+}
+
 export function GrammarTopicArticleView({
   topic,
   showArabic,
@@ -70,17 +102,39 @@ export function GrammarTopicArticleView({
     topic.clozeExercise.items.map(() => '')
   );
   const [clozeResult, setClozeResult] = useState<ClozeEvaluationResult | null>(null);
-  const [showedSolutions, setShowedSolutions] = useState(false);
+  const [showedClozeSolutions, setShowedClozeSolutions] = useState(false);
+
+  const [transformValues, setTransformValues] = useState<string[]>(() =>
+    topic.transformExercise.items.map(() => '')
+  );
+  const [transformResult, setTransformResult] = useState<ClozeEvaluationResult | null>(null);
+  const [showedTransformSolutions, setShowedTransformSolutions] = useState(false);
+
   const [mcSelections, setMcSelections] = useState<Record<number, number>>({});
+  const [speakingExampleIdx, setSpeakingExampleIdx] = useState<number | null>(null);
 
   useEffect(() => {
     setClozeValues(topic.clozeExercise.items.map(() => ''));
     setClozeResult(null);
-    setShowedSolutions(false);
+    setShowedClozeSolutions(false);
+    setTransformValues(topic.transformExercise.items.map(() => ''));
+    setTransformResult(null);
+    setShowedTransformSolutions(false);
     setMcSelections({});
-  }, [topic.id, topic.clozeExercise.items]);
+    setSpeakingExampleIdx(null);
+    stopGermanGrammarSpeech();
+  }, [topic.id, topic.clozeExercise.items, topic.transformExercise.items]);
 
-  const totalTasks = topic.clozeExercise.items.length + topic.mcExercise.items.length;
+  useEffect(() => {
+    return () => {
+      stopGermanGrammarSpeech();
+    };
+  }, []);
+
+  const clozeCount = topic.clozeExercise.items.length;
+  const transformCount = topic.transformExercise.items.length;
+  const mcCount = topic.mcExercise.items.length;
+  const totalTasks = clozeCount + transformCount + mcCount;
 
   const updateClozeAt = (idx: number, value: string) => {
     setClozeValues((prev) => {
@@ -88,38 +142,85 @@ export function GrammarTopicArticleView({
       next[idx] = value;
       return next;
     });
-    if (clozeResult) {
-      setClozeResult(null);
-    }
-    if (showedSolutions) {
-      setShowedSolutions(false);
-    }
+    if (clozeResult) setClozeResult(null);
+    if (showedClozeSolutions) setShowedClozeSolutions(false);
+  };
+
+  const updateTransformAt = (idx: number, value: string) => {
+    setTransformValues((prev) => {
+      const next = [...prev];
+      next[idx] = value;
+      return next;
+    });
+    if (transformResult) setTransformResult(null);
+    if (showedTransformSolutions) setShowedTransformSolutions(false);
   };
 
   const handleCheckCloze = () => {
     const res = evaluateClozeAnswers(topic.clozeExercise.items, clozeValues);
     setClozeResult(res);
-    setShowedSolutions(false);
+    setShowedClozeSolutions(false);
     if (res.isPerfect) {
       onMarkCompleted(topic.id);
     }
   };
 
-  const handleShowSolutions = () => {
+  const handleShowClozeSolutions = () => {
     setClozeValues(topic.clozeExercise.items.map((item) => item.answer));
     setClozeResult({
-      correctCount: topic.clozeExercise.items.length,
-      total: topic.clozeExercise.items.length,
+      correctCount: clozeCount,
+      total: clozeCount,
       isPerfect: true,
       statuses: topic.clozeExercise.items.map(() => 'correct'),
     });
-    setShowedSolutions(true);
+    setShowedClozeSolutions(true);
   };
 
   const handleResetCloze = () => {
     setClozeValues(topic.clozeExercise.items.map(() => ''));
     setClozeResult(null);
-    setShowedSolutions(false);
+    setShowedClozeSolutions(false);
+  };
+
+  const handleCheckTransform = () => {
+    const res = evaluateTransformAnswers(topic.transformExercise.items, transformValues);
+    setTransformResult(res);
+    setShowedTransformSolutions(false);
+    if (res.isPerfect) {
+      onMarkCompleted(topic.id);
+    }
+  };
+
+  const handleShowTransformSolutions = () => {
+    setTransformValues(topic.transformExercise.items.map((item) => item.answer));
+    setTransformResult({
+      correctCount: transformCount,
+      total: transformCount,
+      isPerfect: true,
+      statuses: topic.transformExercise.items.map(() => 'correct'),
+    });
+    setShowedTransformSolutions(true);
+  };
+
+  const handleResetTransform = () => {
+    setTransformValues(topic.transformExercise.items.map(() => ''));
+    setTransformResult(null);
+    setShowedTransformSolutions(false);
+  };
+
+  const handleSpeakExample = (idx: number, textDe: string) => {
+    if (speakingExampleIdx === idx) {
+      stopGermanGrammarSpeech();
+      setSpeakingExampleIdx(null);
+      return;
+    }
+    setSpeakingExampleIdx(idx);
+    const started = speakGermanGrammarText(textDe, () => {
+      setSpeakingExampleIdx((prev) => (prev === idx ? null : prev));
+    });
+    if (!started) {
+      setSpeakingExampleIdx(null);
+    }
   };
 
   const scrollToSection = (sectionId: string) => {
@@ -161,7 +262,7 @@ export function GrammarTopicArticleView({
               type="button"
               onClick={() => onPrintTopic(topic, 'exercises')}
               className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600"
-              title="Nur die 25 Übungsaufgaben ohne Lösungen als DIN-A4 PDF drucken"
+              title={`Nur die ${totalTasks} Übungsaufgaben ohne Lösungen als DIN-A4 PDF drucken`}
             >
               📝 Übungen (PDF)
             </button>
@@ -169,7 +270,7 @@ export function GrammarTopicArticleView({
               type="button"
               onClick={() => onPrintTopic(topic, 'solutions')}
               className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-emerald-700 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
-              title="Nur das separate Lösungsblatt (alle 25 Lösungen) als DIN-A4 PDF drucken"
+              title={`Nur das separate Lösungsblatt (alle ${totalTasks} Lösungen) als DIN-A4 PDF drucken`}
             >
               🔑 Lösungen (PDF)
             </button>
@@ -207,7 +308,7 @@ export function GrammarTopicArticleView({
             onClick={() => scrollToSection('sec-beispiele')}
             className="text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-md transition-colors whitespace-nowrap cursor-pointer"
           >
-            3. Beispielsätze
+            3. Beispielsätze (🔊)
           </button>
           <button
             type="button"
@@ -359,7 +460,7 @@ export function GrammarTopicArticleView({
         </div>
       </section>
 
-      {/* Section 3: Everyday Example Sentences */}
+      {/* Section 3: Everyday Example Sentences with compact de-DE Audio Button */}
       <section id="sec-beispiele" className="mb-8 scroll-mt-24">
         <h2 className="text-lg sm:text-xl font-extrabold text-slate-900 mb-3 flex items-center gap-2">
           <span className="w-1.5 h-5 rounded-full bg-red-600 inline-block" aria-hidden="true" />
@@ -369,29 +470,56 @@ export function GrammarTopicArticleView({
         <div className="space-y-2.5">
           {topic.examples.map((ex, idx) => {
             const segments = parseBoldSegments(ex.de);
+            const isSpeaking = speakingExampleIdx === idx;
             return (
               <div
                 key={`${topic.id}-ex-${idx}`}
                 className="border border-slate-200 rounded-lg px-4 py-3 bg-white hover:border-slate-300 transition-colors"
               >
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <p className="text-sm sm:text-[15px] text-slate-800 leading-relaxed">
-                    <span className="inline-block text-xs font-extrabold text-red-600 mr-2 tabular-nums">
-                      {idx + 1}.
-                    </span>
-                    {segments.map((seg, sIdx) =>
-                      seg.bold ? (
-                        <strong
-                          key={sIdx}
-                          className="font-extrabold text-slate-900 bg-amber-100/70 px-1 rounded"
-                        >
-                          {seg.text}
-                        </strong>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-start gap-2.5 flex-1 min-w-0">
+                    <button
+                      type="button"
+                      onClick={() => handleSpeakExample(idx, ex.de)}
+                      aria-label={
+                        isSpeaking
+                          ? `Vorlesen für Beispielsatz ${idx + 1} stoppen`
+                          : `Beispielsatz ${idx + 1} auf Deutsch vorlesen`
+                      }
+                      aria-pressed={isSpeaking}
+                      className={`mt-0.5 inline-flex items-center justify-center w-7 h-7 rounded-md border text-xs font-bold shrink-0 transition-colors cursor-pointer ${
+                        isSpeaking
+                          ? 'bg-red-600 border-red-600 text-white'
+                          : 'bg-slate-50 border-slate-300 text-slate-700 hover:bg-red-50 hover:border-red-300 hover:text-red-700'
+                      }`}
+                      title="Beispielsatz vorlesen (de-DE)"
+                    >
+                      {isSpeaking ? (
+                        <VolumeX className="w-3.5 h-3.5" aria-hidden="true" />
                       ) : (
-                        <span key={sIdx}>{seg.text}</span>
-                      )
-                    )}
-                  </p>
+                        <Volume2 className="w-3.5 h-3.5" aria-hidden="true" />
+                      )}
+                    </button>
+
+                    <p className="text-sm sm:text-[15px] text-slate-800 leading-relaxed">
+                      <span className="inline-block text-xs font-extrabold text-red-600 mr-2 tabular-nums">
+                        {idx + 1}.
+                      </span>
+                      {segments.map((seg, sIdx) =>
+                        seg.bold ? (
+                          <strong
+                            key={sIdx}
+                            className="font-extrabold text-slate-900 bg-amber-100/70 px-1 rounded"
+                          >
+                            {seg.text}
+                          </strong>
+                        ) : (
+                          <span key={sIdx}>{seg.text}</span>
+                        )
+                      )}
+                    </p>
+                  </div>
+
                   {ex.note && (
                     <span className="text-xs font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded whitespace-nowrap">
                       {ex.note}
@@ -413,7 +541,7 @@ export function GrammarTopicArticleView({
         </div>
       </section>
 
-      {/* Section 4: 25 Interactive Exercises */}
+      {/* Section 4: 30 Interactive Exercises (Teil A 15 + Teil B 10 + Teil C 5) */}
       <section id="sec-uebungen" className="scroll-mt-24">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
           <h2 className="text-lg sm:text-xl font-extrabold text-slate-900 flex items-center gap-2">
@@ -421,17 +549,20 @@ export function GrammarTopicArticleView({
             4. Interaktive Online-Übungen ({totalTasks} Aufgaben)
           </h2>
           <span className="text-xs font-bold text-slate-500 tabular-nums">
-            {topic.clozeExercise.items.length} Lückentext + {topic.mcExercise.items.length} Multiple Choice
+            {clozeCount} Lückentext + {transformCount} Satzbau/Umformung + {mcCount} Multiple Choice
           </span>
         </div>
 
-        {/* Part A: 20 Cloze Inputs */}
-        <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 sm:p-6 mb-6">
+        {/* Teil A: 15 Cloze Inputs */}
+        <div
+          className="bg-slate-50 border border-slate-200 rounded-xl p-4 sm:p-6 mb-6"
+          data-testid="grammar-part-a"
+        >
           <div className="flex items-start gap-2.5 mb-4">
             <BookOpen className="w-5 h-5 text-red-600 shrink-0 mt-0.5" aria-hidden="true" />
             <div>
               <h3 className="text-sm sm:text-base font-extrabold text-slate-900">
-                Übung A: Lückentext ({topic.clozeExercise.items.length} Aufgaben)
+                Teil A: Lückentext (Aufgaben 1–{clozeCount})
               </h3>
               <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
                 {topic.clozeExercise.instructionDe}
@@ -485,18 +616,18 @@ export function GrammarTopicArticleView({
             })}
           </div>
 
-          {/* Action Buttons & Result Feedback */}
+          {/* Teil A Actions */}
           <div className="mt-5 flex flex-wrap items-center gap-2.5">
             <button
               type="button"
               onClick={handleCheckCloze}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-sm font-bold transition-colors whitespace-nowrap cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600"
             >
-              ✓ Antworten prüfen
+              ✓ Teil A prüfen
             </button>
             <button
               type="button"
-              onClick={handleShowSolutions}
+              onClick={handleShowClozeSolutions}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 text-sm font-bold transition-colors whitespace-nowrap cursor-pointer"
             >
               Lösungen anzeigen
@@ -520,19 +651,145 @@ export function GrammarTopicArticleView({
                   : 'bg-amber-50 border-amber-300 text-amber-900'
               }`}
             >
-              {showedSolutions
-                ? `Alle ${clozeResult.total} Lösungen wurden eingeblendet. Versuchen Sie die Übung anschließend noch einmal selbstständig.`
+              {showedClozeSolutions
+                ? `Alle ${clozeResult.total} Lösungen aus Teil A wurden eingeblendet. Versuchen Sie die Übung anschließend noch einmal selbstständig.`
                 : clozeResult.isPerfect
-                ? `🎉 Ausgezeichnet! ${clozeResult.correctCount} von ${clozeResult.total} Lücken richtig – Kapitel als abgeschlossen markiert!`
-                : `Ergebnis: ${clozeResult.correctCount} von ${clozeResult.total} Lücken richtig. Korrigieren Sie die rot markierten Felder und prüfen Sie erneut.`}
+                ? `🎉 Ausgezeichnet! ${clozeResult.correctCount} von ${clozeResult.total} Lücken in Teil A richtig – Kapitel als abgeschlossen markiert!`
+                : `Ergebnis Teil A: ${clozeResult.correctCount} von ${clozeResult.total} Lücken richtig. Korrigieren Sie die rot markierten Felder und prüfen Sie erneut.`}
             </div>
           )}
         </div>
 
-        {/* Part B: 5 Multiple-Choice Questions */}
-        <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 sm:p-6">
+        {/* Teil B: 10 Satzbau / Umformung / Fehlerkorrektur */}
+        <div
+          className="bg-slate-50 border border-slate-200 rounded-xl p-4 sm:p-6 mb-6"
+          data-testid="grammar-part-b"
+        >
+          <div className="flex items-start gap-2.5 mb-4">
+            <PenLine className="w-5 h-5 text-slate-900 shrink-0 mt-0.5" aria-hidden="true" />
+            <div>
+              <h3 className="text-sm sm:text-base font-extrabold text-slate-900">
+                Teil B: Satzbau, Umformung &amp; Fehlerkorrektur (Aufgaben {clozeCount + 1}–{clozeCount + transformCount})
+              </h3>
+              <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
+                {topic.transformExercise.instructionDe}
+              </p>
+              {showArabic && topic.transformExercise.instructionAr && (
+                <p dir="rtl" lang="ar" className="text-xs sm:text-sm text-slate-600 mt-1">
+                  {topic.transformExercise.instructionAr}
+                </p>
+              )}
+            </div>
+          </div>
+
+          <div className="space-y-3">
+            {topic.transformExercise.items.map((item, idx) => {
+              const taskNumber = clozeCount + idx + 1;
+              const status = transformResult?.statuses[idx];
+              const kindMeta = getTransformKindMeta(item.kind);
+              const inputBorderClass =
+                status === 'correct'
+                  ? 'border-emerald-600 bg-emerald-50 text-emerald-900 font-bold'
+                  : status === 'incorrect'
+                  ? 'border-red-600 bg-red-50 text-red-900 font-bold'
+                  : 'border-slate-300 bg-white text-slate-900 focus:border-red-600';
+
+              return (
+                <div
+                  key={`${topic.id}-transform-${idx}`}
+                  className="bg-white border border-slate-200 rounded-lg p-3.5 space-y-2"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-sm font-semibold text-slate-900">
+                      <span className="text-red-600 font-extrabold mr-1.5 tabular-nums">
+                        {taskNumber}.
+                      </span>
+                      {item.promptDe}
+                    </p>
+                    <span
+                      className={`inline-flex items-center px-2 py-0.5 rounded border text-[11px] font-bold whitespace-nowrap ${kindMeta.classes}`}
+                    >
+                      {kindMeta.label}
+                    </span>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      type="text"
+                      value={transformValues[idx] ?? ''}
+                      aria-label={`Aufgabe ${taskNumber} Satzbau oder Umformung (${topic.title})`}
+                      placeholder={item.hint ? `Hinweis: ${item.hint}` : 'Korrekte Lösung eingeben...'}
+                      onChange={(e) => updateTransformAt(idx, e.target.value)}
+                      onFocus={(e) =>
+                        onFocusUmlautTarget({
+                          element: e.currentTarget,
+                          applyValue: (nextVal) => updateTransformAt(idx, nextVal),
+                        })
+                      }
+                      className={`flex-1 min-w-[220px] px-3 py-1.5 rounded-md border-2 text-sm transition-colors focus:outline-none ${inputBorderClass}`}
+                    />
+                    {status === 'incorrect' && (
+                      <span className="text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded">
+                        Musterlösung: {item.answer}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Teil B Actions */}
+          <div className="mt-5 flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={handleCheckTransform}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold transition-colors whitespace-nowrap cursor-pointer"
+            >
+              ✓ Teil B prüfen
+            </button>
+            <button
+              type="button"
+              onClick={handleShowTransformSolutions}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 text-sm font-bold transition-colors whitespace-nowrap cursor-pointer"
+            >
+              Teil B Lösungen anzeigen
+            </button>
+            <button
+              type="button"
+              onClick={handleResetTransform}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-sm font-semibold transition-colors whitespace-nowrap cursor-pointer"
+            >
+              <RotateCcw className="w-4 h-4" aria-hidden="true" />
+              Teil B zurücksetzen
+            </button>
+          </div>
+
+          {transformResult && (
+            <div
+              role="status"
+              className={`mt-4 rounded-lg px-4 py-3 text-sm font-bold border tabular-nums ${
+                transformResult.isPerfect
+                  ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
+                  : 'bg-amber-50 border-amber-300 text-amber-900'
+              }`}
+            >
+              {showedTransformSolutions
+                ? `Alle ${transformResult.total} Musterlösungen aus Teil B wurden eingeblendet.`
+                : transformResult.isPerfect
+                ? `🎉 Perfekt! Alle ${transformResult.correctCount} von ${transformResult.total} Umformungen in Teil B sind richtig!`
+                : `Ergebnis Teil B: ${transformResult.correctCount} von ${transformResult.total} richtig. Vergleichen Sie die Musterlösungen und probieren Sie es erneut.`}
+            </div>
+          )}
+        </div>
+
+        {/* Teil C: 5 Multiple-Choice Questions (telc / Goethe Format) */}
+        <div
+          className="bg-slate-50 border border-slate-200 rounded-xl p-4 sm:p-6"
+          data-testid="grammar-part-c"
+        >
           <h3 className="text-sm sm:text-base font-extrabold text-slate-900 mb-1">
-            Übung B: Multiple Choice ({topic.mcExercise.items.length} Aufgaben)
+            Teil C: Multiple Choice im Prüfungsformat (Aufgaben {clozeCount + transformCount + 1}–{totalTasks})
           </h3>
           <p className="text-xs sm:text-sm text-slate-600 mb-4">
             {topic.mcExercise.instructionDe}
@@ -543,7 +800,7 @@ export function GrammarTopicArticleView({
               const selectedIdx = mcSelections[qIdx];
               const isAnswered = typeof selectedIdx === 'number';
               const isCorrect = selectedIdx === mc.correctIndex;
-              const taskNumber = topic.clozeExercise.items.length + qIdx + 1;
+              const taskNumber = clozeCount + transformCount + qIdx + 1;
 
               return (
                 <div

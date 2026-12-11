@@ -311,20 +311,40 @@ body.gg-admin-unprotected [role="tab"] {
     color: #334155;
   }
 
+  body.gg-printing-dozenten-grammar .gg-grammar-a4-sections {
+    flex: 1;
+  }
+
+  body.gg-printing-dozenten-grammar .gg-grammar-a4-section {
+    margin-bottom: 7pt;
+  }
+
+  body.gg-printing-dozenten-grammar .gg-grammar-a4-section-heading {
+    font-size: 8.5pt;
+    font-weight: 800;
+    color: #0f172a;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    border-bottom: 0.75pt solid #cbd5e1;
+    padding-bottom: 2pt;
+    margin: 4pt 0 3.5pt;
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
   body.gg-printing-dozenten-grammar .gg-grammar-a4-list {
     list-style: none;
     margin: 0;
     padding: 0;
-    flex: 1;
   }
 
   body.gg-printing-dozenten-grammar .gg-grammar-a4-row {
     display: flex;
     align-items: baseline;
     gap: 6pt;
-    font-size: 9.2pt;
-    line-height: 1.65;
-    padding: 1.5pt 0;
+    font-size: 8.6pt;
+    line-height: 1.48;
+    padding: 1.2pt 0;
     break-inside: avoid;
     page-break-inside: avoid;
   }
@@ -342,11 +362,22 @@ body.gg-admin-unprotected [role="tab"] {
     color: #0f172a;
   }
 
+  body.gg-printing-dozenten-grammar .gg-grammar-a4-transform-line {
+    display: block;
+    margin-top: 2pt;
+  }
+
   body.gg-printing-dozenten-grammar .gg-grammar-a4-blank {
     display: inline-block;
     min-width: 72pt;
     border-bottom: 1pt solid #334155;
     margin: 0 2pt;
+  }
+
+  body.gg-printing-dozenten-grammar .gg-grammar-a4-blank-wide {
+    width: 92%;
+    min-width: 220pt;
+    margin: 0;
   }
 
   body.gg-printing-dozenten-grammar .gg-grammar-a4-sol {
@@ -359,12 +390,12 @@ body.gg-admin-unprotected [role="tab"] {
 
   body.gg-printing-dozenten-grammar .gg-grammar-a4-opts {
     color: #475569;
-    font-size: 8.5pt;
+    font-size: 8pt;
   }
 
   body.gg-printing-dozenten-grammar .gg-grammar-a4-footer {
-    margin-top: 10pt;
-    padding-top: 6pt;
+    margin-top: 8pt;
+    padding-top: 5pt;
     border-top: 0.75pt solid #cbd5e1;
     display: flex;
     justify-content: space-between;

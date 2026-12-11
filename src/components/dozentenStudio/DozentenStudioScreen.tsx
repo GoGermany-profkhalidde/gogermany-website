@@ -26,6 +26,7 @@ import {
   insertUmlautAtCursor,
   loadCompletedGrammarTopics,
   saveCompletedGrammarTopics,
+  stopGermanGrammarSpeech,
 } from '../../utils/dozentenGrammarLogic';
 import { canAccessDozentenStudio } from '../../utils/dozentenStudioLogic';
 import { GrammarA4PrintPortal } from './GrammarA4PrintPortal';
@@ -60,6 +61,7 @@ const LEVEL_FILTERS: Array<{ value: GrammarLevelFilter; label: string }> = [
   { value: 'A2', label: 'A2' },
   { value: 'B1', label: 'B1' },
   { value: 'B2', label: 'B2' },
+  { value: 'C1', label: 'C1' },
 ];
 
 const UMLAUT_KEYS = ['ä', 'ö', 'ü', 'ß', 'Ä', 'Ö', 'Ü'] as const;
@@ -138,13 +140,14 @@ export function DozentenStudioScreen({
     );
   }, [selectedTopic]);
 
-  // Cleanup print class and timers on unmount
+  // Cleanup print class, TTS speech, and timers on unmount
   useEffect(() => {
     return () => {
       if (printTimeoutRef.current !== null) {
         window.clearTimeout(printTimeoutRef.current);
       }
       document.body.classList.remove('gg-printing-dozenten-grammar');
+      stopGermanGrammarSpeech();
     };
   }, []);
 
@@ -158,6 +161,7 @@ export function DozentenStudioScreen({
   }, []);
 
   const handleSelectTopic = useCallback((topicId: string, scrollToExercises = false) => {
+    stopGermanGrammarSpeech();
     setSelectedTopicId(topicId);
     setActiveTab('grammatik');
     setMobileTreeOpen(false);
@@ -306,26 +310,26 @@ export function DozentenStudioScreen({
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
                   <span className="text-sm sm:text-[15px] font-extrabold text-slate-900 tracking-tight truncate">
-                    GoGermany · Deutsche Grammatik (A1–B2)
+                    GoGermany · Deutsche Grammatik (A1–C1)
                   </span>
                   <span className="hidden 2xl:inline-flex items-center px-2 py-0.5 rounded bg-slate-100 border border-slate-200 text-[11px] font-bold text-slate-600 whitespace-nowrap">
                     Dozenten-Studio
                   </span>
                 </div>
                 <p className="text-[11px] text-slate-500 truncate hidden sm:block">
-                  102 Grammatikthemen, Verblisten, C-Tests &amp; separate DIN-A4-Arbeitsblätter · gogermany.eu
+                  {DOZENTEN_GRAMMAR_TOPICS.length} Grammatikthemen (je 30 Übungen), 5 Verblisten, B2-C-Tests &amp; DIN-A4-PDF · gogermany.eu
                 </p>
               </div>
             </div>
           </div>
 
           {/* Right Action Controls (clean single-icon emoji labels matching template) */}
-          <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+          <div className="flex flex-wrap items-center gap-1.5 w-full xl:w-auto max-w-full">
             <button
               type="button"
               onClick={() => setShowArabic((prev) => !prev)}
               aria-pressed={showArabic}
-              className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-lg border text-[11px] sm:text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 showArabic
                   ? 'bg-emerald-700 border-emerald-700 text-white'
                   : 'bg-white border-slate-300 text-slate-800 hover:bg-slate-50'
@@ -337,8 +341,8 @@ export function DozentenStudioScreen({
             <button
               type="button"
               onClick={() => handlePrintTopic(selectedTopic, 'exercises')}
-              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-              title={`Übungsblatt (25 Aufgaben ohne Lösungen) für „${selectedTopic.title}“ als DIN-A4 PDF drucken`}
+              className="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-[11px] sm:text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              title={`Übungsblatt (30 Aufgaben ohne Lösungen) für „${selectedTopic.title}“ als DIN-A4 PDF drucken`}
             >
               📝 Übungen (PDF)
             </button>
@@ -346,8 +350,8 @@ export function DozentenStudioScreen({
             <button
               type="button"
               onClick={() => handlePrintTopic(selectedTopic, 'solutions')}
-              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-emerald-700 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-              title={`Separates Lösungsblatt (alle 25 Lösungen) für „${selectedTopic.title}“ als DIN-A4 PDF drucken`}
+              className="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-lg border border-emerald-700 bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] sm:text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              title={`Separates Lösungsblatt (alle 30 Lösungen) für „${selectedTopic.title}“ als DIN-A4 PDF drucken`}
             >
               🔑 Lösungen (PDF)
             </button>
@@ -370,7 +374,10 @@ export function DozentenStudioScreen({
                     type="button"
                     role="tab"
                     aria-selected={isActive}
-                    onClick={() => setActiveTab(tab.id)}
+                    onClick={() => {
+                      stopGermanGrammarSpeech();
+                      setActiveTab(tab.id);
+                    }}
                     className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                       isActive
                         ? 'bg-red-600 text-white shadow-xs'
@@ -623,6 +630,7 @@ export function DozentenStudioScreen({
             {activeTab === 'uebungen' && (
               <GrammarExercisesHubView
                 topics={filteredTopics}
+                currentTopicId={selectedTopic.id}
                 completedTopics={completedTopics}
                 onJumpToTopicExercises={(topicId) => handleSelectTopic(topicId, true)}
               />

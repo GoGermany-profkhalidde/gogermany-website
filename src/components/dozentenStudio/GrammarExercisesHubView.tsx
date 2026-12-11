@@ -1,47 +1,74 @@
-import { ArrowRight, CheckCircle2 } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Dices } from 'lucide-react';
 import type { GrammarLevel, GrammarTopic } from '../../types/dozentenGrammarStudio';
+import { pickRandomGrammarTopic } from '../../utils/dozentenGrammarLogic';
 import { getLevelBadgeClasses } from './GrammarTopicArticleView';
 
 interface GrammarExercisesHubViewProps {
   topics: GrammarTopic[];
+  currentTopicId?: string;
   completedTopics: Record<string, boolean>;
   onJumpToTopicExercises: (topicId: string) => void;
 }
 
-const LEVELS: GrammarLevel[] = ['A1', 'A2', 'B1', 'B2'];
+const LEVELS: GrammarLevel[] = ['A1', 'A2', 'B1', 'B2', 'C1'];
 
 const LEVEL_HEADINGS: Record<GrammarLevel, string> = {
   A1: 'A1 – Anfänger (Grundstufe 1)',
   A2: 'A2 – Grundlegende Kenntnisse (Grundstufe 2)',
   B1: 'B1 – Fortgeschrittene Sprachverwendung (Zertifikat Deutsch)',
   B2: 'B2 – Selbstständige Sprachverwendung (telc B2 / Beruf)',
+  C1: 'C1 – Fachkundige Sprachkenntnisse (Hochschule / TestDaF / DSH)',
 };
 
 export function GrammarExercisesHubView({
   topics,
+  currentTopicId,
   completedTopics,
   onJumpToTopicExercises,
 }: GrammarExercisesHubViewProps) {
   const totalExercises = topics.reduce(
-    (sum, t) => sum + t.clozeExercise.items.length + t.mcExercise.items.length,
+    (sum, t) =>
+      sum +
+      t.clozeExercise.items.length +
+      t.transformExercise.items.length +
+      t.mcExercise.items.length,
     0
   );
+
+  const handleStartRandomSet = () => {
+    const picked = pickRandomGrammarTopic(topics, currentTopicId);
+    if (picked) {
+      onJumpToTopicExercises(picked.id);
+    }
+  };
 
   return (
     <section
       className="bg-white border border-slate-200 rounded-xl p-5 sm:p-8 shadow-sm"
       data-testid="grammar-exercises-hub-view"
     >
-      <div className="border-b-2 border-slate-100 pb-5 mb-6">
-        <span className="inline-block text-xs font-extrabold uppercase tracking-wider text-red-700 bg-red-50 border border-red-200 px-2.5 py-0.5 rounded mb-2 tabular-nums">
-          {topics.length} Themen · {totalExercises.toLocaleString('de-DE')} Aufgaben
-        </span>
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight mb-1.5">
-          Online-Übungen nach Sprachniveau (A1–B2)
-        </h1>
-        <p className="text-sm sm:text-base text-slate-600">
-          Wählen Sie ein Grammatikthema aus – Sie springen direkt zu den 25 interaktiven Aufgaben (20 Lückentext + 5 Multiple Choice).
-        </p>
+      <div className="border-b-2 border-slate-100 pb-5 mb-6 flex flex-wrap items-start justify-between gap-4">
+        <div className="max-w-2xl">
+          <span className="inline-block text-xs font-extrabold uppercase tracking-wider text-red-700 bg-red-50 border border-red-200 px-2.5 py-0.5 rounded mb-2 tabular-nums">
+            {topics.length} Themen · {totalExercises.toLocaleString('de-DE')} Aufgaben
+          </span>
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight mb-1.5">
+            Online-Übungen nach Sprachniveau (A1–C1)
+          </h1>
+          <p className="text-sm sm:text-base text-slate-600">
+            Wählen Sie ein Grammatikthema aus – Sie springen direkt zu den 30 interaktiven Aufgaben (15 Lückentext + 10 Satzbau/Umformung + 5 Multiple Choice).
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={handleStartRandomSet}
+          disabled={topics.length === 0}
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-slate-900 hover:bg-red-600 disabled:opacity-40 text-white text-sm font-extrabold transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
+        >
+          <Dices className="w-4 h-4" aria-hidden="true" />
+          🎲 Zufalls-Übungsset
+        </button>
       </div>
 
       {topics.length === 0 ? (
@@ -76,7 +103,9 @@ export function GrammarExercisesHubView({
                   {levelTopics.map((topic) => {
                     const done = Boolean(completedTopics[topic.id]);
                     const taskCount =
-                      topic.clozeExercise.items.length + topic.mcExercise.items.length;
+                      topic.clozeExercise.items.length +
+                      topic.transformExercise.items.length +
+                      topic.mcExercise.items.length;
 
                     return (
                       <div

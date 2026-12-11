@@ -11,6 +11,13 @@ import type {
   VerbListTabKey,
   VerbListTable,
 } from "../types/dozentenGrammarStudio";
+import { ensure30TopicSpecificExercises } from "./dozentenGrammarCategoryBanks";
+import {
+  EXTRA_B2_C_TESTS,
+  EXTRA_B2_READING_TEXTS,
+  EXTRA_GRAMMAR_TOPICS,
+  FUNKTIONSVERBGEFUEGE_VERB_LIST,
+} from "./dozentenGrammarNewTopics";
 
 interface RawTopicCatalogEntry {
   ref?: string;
@@ -43,7 +50,7 @@ const CANONICAL_CATEGORY_MAP: Record<string, string> = {
   "8. Satzlehre & Syntax": "16. Satzlehre • Nebensätze",
 };
 
-const DETAILED_TOPICS: Record<string, GrammarTopic> = {
+const DETAILED_TOPICS: Record<string, Omit<GrammarTopic, 'transformExercise'>> = {
   "a1-artikel": {
     "id": "a1-artikel",
     "level": "A1",
@@ -9604,9 +9611,8 @@ const TOPIC_CATALOG_SPEC: RawTopicCatalogEntry[] = [
   }
 ];
 
-const LEVEL_EXTRA_EXERCISES: Record<
-  GrammarLevel,
-  { cloze: GrammarClozeItem[]; mc: GrammarMcItem[] }
+export const LEGACY_LEVEL_EXTRA_EXERCISES: Partial<
+  Record<GrammarLevel, { cloze: GrammarClozeItem[]; mc: GrammarMcItem[] }>
 > = {
   "A1": {
     "cloze": [
@@ -10206,73 +10212,16 @@ const LEVEL_EXTRA_EXERCISES: Record<
   }
 };
 
-function ensureAtLeast25Exercises(topic: GrammarTopic): GrammarTopic {
-  const levelPool = LEVEL_EXTRA_EXERCISES[topic.level] || LEVEL_EXTRA_EXERCISES.A1;
-  const clozeItems: GrammarClozeItem[] = [...(topic.clozeExercise?.items || [])];
-  const mcItems: GrammarMcItem[] = [...(topic.mcExercise?.items || [])];
-
-  let cIdx = 0;
-  while (clozeItems.length < 20 && cIdx < levelPool.cloze.length) {
-    const candidate = levelPool.cloze[cIdx++];
-    const alreadyExists = clozeItems.some(
-      (it) => it.after === candidate.after && it.answer === candidate.answer
-    );
-    if (!alreadyExists) {
-      clozeItems.push({
-        before: `${clozeItems.length + 1}. ${candidate.before}`,
-        answer: candidate.answer,
-        after: candidate.after,
-        hint: candidate.hint,
+export const DOZENTEN_GRAMMAR_TOPICS: GrammarTopic[] = [
+  ...TOPIC_CATALOG_SPEC.map((entry) => {
+    if (entry.ref && DETAILED_TOPICS[entry.ref]) {
+      const base = DETAILED_TOPICS[entry.ref];
+      const rawCat = entry.subGroup || base.category;
+      return ensure30TopicSpecificExercises({
+        ...base,
+        category: CANONICAL_CATEGORY_MAP[rawCat] || rawCat,
       });
     }
-  }
-
-  const fallbackPool: GrammarClozeItem[] = [
-    ...LEVEL_EXTRA_EXERCISES.A1.cloze,
-    ...LEVEL_EXTRA_EXERCISES.A2.cloze,
-    ...LEVEL_EXTRA_EXERCISES.B1.cloze,
-  ];
-  let fIdx = 0;
-  while (clozeItems.length < 20 && fIdx < fallbackPool.length) {
-    const candidate = fallbackPool[fIdx++];
-    const alreadyExists = clozeItems.some(
-      (it) => it.after === candidate.after && it.answer === candidate.answer
-    );
-    if (!alreadyExists) {
-      clozeItems.push({
-        before: `${clozeItems.length + 1}. ${candidate.before}`,
-        answer: candidate.answer,
-        after: candidate.after,
-        hint: candidate.hint,
-      });
-    }
-  }
-
-  let mIdx = 0;
-  while (mcItems.length < 5 && mIdx < levelPool.mc.length) {
-    const candidate = levelPool.mc[mIdx++];
-    const alreadyExists = mcItems.some((q) => q.question === candidate.question);
-    if (!alreadyExists) {
-      mcItems.push({ ...candidate });
-    }
-  }
-
-  return {
-    ...topic,
-    clozeExercise: { ...topic.clozeExercise, items: clozeItems },
-    mcExercise: { ...topic.mcExercise, items: mcItems },
-  };
-}
-
-export const DOZENTEN_GRAMMAR_TOPICS: GrammarTopic[] = TOPIC_CATALOG_SPEC.map((entry) => {
-  if (entry.ref && DETAILED_TOPICS[entry.ref]) {
-    const base = DETAILED_TOPICS[entry.ref];
-    const rawCat = entry.subGroup || base.category;
-    return ensureAtLeast25Exercises({
-      ...base,
-      category: CANONICAL_CATEGORY_MAP[rawCat] || rawCat,
-    });
-  }
 
   const r1 = entry.rule1 || ["1. Grundregel", "", ""];
   const r2 = entry.rule2 || ["2. Besonderheiten", "", ""];
@@ -10306,7 +10255,7 @@ export const DOZENTEN_GRAMMAR_TOPICS: GrammarTopic[] = TOPIC_CATALOG_SPEC.map((e
   const badges: DafArticleBadge[] = ["art-der", "art-die", "art-das", "art-pl"];
   const rawCat = entry.category || "1. Verben • Konjugation";
 
-  return ensureAtLeast25Exercises({
+  return ensure30TopicSpecificExercises({
     id: entry.id || "topic",
     level: entry.level || "A1",
     category: CANONICAL_CATEGORY_MAP[rawCat] || rawCat,
@@ -10351,12 +10300,15 @@ export const DOZENTEN_GRAMMAR_TOPICS: GrammarTopic[] = TOPIC_CATALOG_SPEC.map((e
       ],
     },
   });
-});
+  }),
+  ...EXTRA_GRAMMAR_TOPICS.map((t) => ensure30TopicSpecificExercises(t)),
+];
 
 export const DOZENTEN_VERB_LISTS: Record<VerbListTabKey, VerbListTable> = {
   "starkeVerben": {
     "title": "Liste starker und unregelmäßiger Verben (A1–B2)",
     "desc": "Infinitiv – Präsens (er/sie/es) – Präteritum – Perfekt (haben/sein) – Arabisch",
+    "levelBadge": "A1–B2",
     "headers": [
       "Infinitiv",
       "Präsens (3. Sg.)",
@@ -10615,6 +10567,7 @@ export const DOZENTEN_VERB_LISTS: Record<VerbListTabKey, VerbListTable> = {
   "verbenMitPraep": {
     "title": "Liste der Verben mit Präpositional-Ergänzung (A2–B2)",
     "desc": "Verb + Präposition + Kasus + Fragewort + Beispielsatz",
+    "levelBadge": "A2–B2",
     "headers": [
       "Verb + Präposition",
       "Kasus",
@@ -10852,6 +10805,7 @@ export const DOZENTEN_VERB_LISTS: Record<VerbListTabKey, VerbListTable> = {
   "verbenKasus": {
     "title": "Liste der Verben mit Dativ & Dativ + Akkusativ (A1–B1)",
     "desc": "Wichtige Verben, die eine Dativ-Ergänzung (Wem?) verlangen",
+    "levelBadge": "A1–B1",
     "headers": [
       "Verb",
       "Kasus-Muster",
@@ -10970,6 +10924,7 @@ export const DOZENTEN_VERB_LISTS: Record<VerbListTabKey, VerbListTable> = {
   "adjektivePraep": {
     "title": "Liste der Adjektive mit Präpositionen (B1–B2)",
     "desc": "Adjektiv + Präposition + Kasus + Beispielsatz",
+    "levelBadge": "B1–B2",
     "headers": [
       "Adjektiv + Präposition",
       "Kasus",
@@ -11110,7 +11065,8 @@ export const DOZENTEN_VERB_LISTS: Record<VerbListTabKey, VerbListTable> = {
         "راضٍ عن"
       ]
     ]
-  }
+  },
+  "funktionsverbgefuege": FUNKTIONSVERBGEFUEGE_VERB_LIST
 };
 
 export const DOZENTEN_C_TESTS: CTestExercise[] = [
@@ -11191,7 +11147,8 @@ export const DOZENTEN_C_TESTS: CTestExercise[] = [
         "hint": "Adjektiv → klein"
       }
     ]
-  }
+  },
+  ...EXTRA_B2_C_TESTS
 ];
 
 export const DOZENTEN_READING_TEXTS: ReadingTextItem[] = [
@@ -11271,7 +11228,8 @@ export const DOZENTEN_READING_TEXTS: ReadingTextItem[] = [
         "explanation": "Richtig – 'bereits vor der Ankunft mit Online-Sprachkursen'."
       }
     ]
-  }
+  },
+  ...EXTRA_B2_READING_TEXTS
 ];
 
 export const DOZENTEN_GRAMMAR_GLOSSAR: GlossaryEntry[] = [

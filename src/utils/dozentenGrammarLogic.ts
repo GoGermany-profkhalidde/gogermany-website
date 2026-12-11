@@ -5,6 +5,8 @@ import type {
   GrammarLevelFilter,
   GrammarPrintMode,
   GrammarTopic,
+  GrammarTransformItem,
+  GrammarTransformKind,
 } from '../types/dozentenGrammarStudio';
 
 export const DOZENTEN_GRAMMAR_PROGRESS_STORAGE_KEY = 'gogermany_completed_v1';
@@ -23,11 +25,19 @@ export interface ClozeEvaluationResult {
 
 export interface GrammarPrintRow {
   numberLabel: string;
-  kind: 'cloze' | 'mc';
+  section: 'A' | 'B' | 'C';
+  kind: 'cloze' | 'transform' | 'mc';
+  transformKind?: GrammarTransformKind;
   before: string;
   answer: string;
   after: string;
   optionsBracket?: string;
+}
+
+export interface GrammarPrintSection {
+  key: 'A' | 'B' | 'C';
+  heading: string;
+  rows: GrammarPrintRow[];
 }
 
 export interface GrammarPrintSheetModel {
@@ -42,6 +52,7 @@ export interface GrammarPrintSheetModel {
   footerLeft: string;
   footerRight: string;
   totalTasks: number;
+  sections: GrammarPrintSection[];
   rows: GrammarPrintRow[];
 }
 
@@ -115,18 +126,52 @@ export function filterVerbListRows(rows: string[][], searchQuery: string): strin
   return rows.filter((row) => row.some((cell) => cell.toLowerCase().includes(q)));
 }
 
+export function getGlossaryAvailableLetters(entries: GlossaryEntry[]): string[] {
+  const letters = new Set<string>();
+  for (const entry of entries) {
+    const first = entry.term.trim().charAt(0).toLocaleUpperCase('de-DE');
+    if (first) letters.add(first);
+  }
+  return Array.from(letters).sort((a, b) => a.localeCompare(b, 'de-DE'));
+}
+
 export function filterGlossaryEntries(
   entries: GlossaryEntry[],
-  searchQuery: string
+  searchQuery: string,
+  letterFilter: string = 'ALLE'
 ): GlossaryEntry[] {
   const q = searchQuery.trim().toLowerCase();
-  if (!q) return entries;
-  return entries.filter(
-    (entry) =>
+  const normalizedLetter = letterFilter.trim().toLocaleUpperCase('de-DE');
+
+  return entries.filter((entry) => {
+    if (normalizedLetter && normalizedLetter !== 'ALLE') {
+      const first = entry.term.trim().charAt(0).toLocaleUpperCase('de-DE');
+      if (first !== normalizedLetter) return false;
+    }
+    if (!q) return true;
+    return (
       entry.term.toLowerCase().includes(q) ||
       entry.defDe.toLowerCase().includes(q) ||
       entry.defAr.toLowerCase().includes(q)
-  );
+    );
+  });
+}
+
+export function pickRandomGrammarTopic(
+  topics: GrammarTopic[],
+  excludeTopicId?: string,
+  randomFn: () => number = Math.random
+): GrammarTopic | null {
+  if (topics.length === 0) return null;
+  const candidates =
+    topics.length > 1 && excludeTopicId
+      ? topics.filter((t) => t.id !== excludeTopicId)
+      : topics;
+  const pool = candidates.length > 0 ? candidates : topics;
+  const raw = randomFn();
+  const clamped = Number.isFinite(raw) ? Math.max(0, Math.min(0.999999, raw)) : 0;
+  const idx = Math.floor(clamped * pool.length);
+  return pool[idx] ?? pool[0] ?? null;
 }
 
 export function evaluateClozeAnswers(
@@ -140,6 +185,38 @@ export function evaluateClozeAnswers(
     const ok =
       actual !== '' &&
       actual.toLocaleLowerCase('de-DE') === expected.toLocaleLowerCase('de-DE');
+    if (ok) correctCount += 1;
+    return ok ? 'correct' : 'incorrect';
+  });
+  return {
+    correctCount,
+    total: items.length,
+    isPerfect: items.length > 0 && correctCount === items.length,
+    statuses,
+  };
+}
+
+function normalizeGermanSentenceForCheck(input: string): string {
+  return input
+    .trim()
+    .replace(/\s+/g, ' ')
+    .replace(/\s+([,.;!?])/g, '$1')
+    .replace(/[.!?]+$/, '')
+    .toLocaleLowerCase('de-DE');
+}
+
+export function evaluateTransformAnswers(
+  items: GrammarTransformItem[],
+  userValues: string[]
+): ClozeEvaluationResult {
+  let correctCount = 0;
+  const statuses: ('correct' | 'incorrect')[] = items.map((item, idx) => {
+    const actualNorm = normalizeGermanSentenceForCheck(userValues[idx] ?? '');
+    if (!actualNorm) return 'incorrect';
+    const accepted = [item.answer, ...(item.acceptedAnswers ?? [])].map(
+      normalizeGermanSentenceForCheck
+    );
+    const ok = accepted.includes(actualNorm);
     if (ok) correctCount += 1;
     return ok ? 'correct' : 'incorrect';
   });
@@ -253,10 +330,55 @@ export function parseBoldSegments(text: string): Array<{ text: string; bold: boo
   return tokens.length > 0 ? tokens : [{ text, bold: false }];
 }
 
+export function stripBoldMarkup(text: string): string {
+  return text.replace(/<\/?strong>/gi, '').replace(/\s+/g, ' ').trim();
+}
+
+export function stopGermanGrammarSpeech(): void {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+  try {
+    window.speechSynthesis.cancel();
+  } catch {
+    // Ignore speech synthesis errors in restricted contexts
+  }
+}
+
+export function speakGermanGrammarText(text: string, onEnd?: () => void): boolean {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+    onEnd?.();
+    return false;
+  }
+  const cleanText = stripBoldMarkup(text);
+  if (!cleanText) {
+    onEnd?.();
+    return false;
+  }
+  try {
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(cleanText);
+    utterance.lang = 'de-DE';
+    utterance.rate = 0.94;
+    const voices = window.speechSynthesis.getVoices();
+    const germanVoice =
+      voices.find((v) => v.lang.toLowerCase() === 'de-de') ??
+      voices.find((v) => v.lang.toLowerCase().startsWith('de'));
+    if (germanVoice) {
+      utterance.voice = germanVoice;
+    }
+    utterance.onend = () => onEnd?.();
+    utterance.onerror = () => onEnd?.();
+    window.speechSynthesis.speak(utterance);
+    return true;
+  } catch {
+    onEnd?.();
+    return false;
+  }
+}
+
 /**
  * Builds the pure DIN-A4 print sheet model for either:
- * - 'exercises': ONLY the 25 exercises (clean blank lines, zero solutions)
- * - 'solutions': ONLY the complete 25-item solution key on a separate sheet
+ * - 'exercises': ONLY all 30 exercises (Teil A 1–15, Teil B 16–25, Teil C 26–30; clean blank lines, zero solutions)
+ * - 'solutions': ONLY the complete 30-item solution key on a separate sheet
  */
 export function buildGrammarPrintSheetModel(
   topic: GrammarTopic,
@@ -264,24 +386,38 @@ export function buildGrammarPrintSheetModel(
 ): GrammarPrintSheetModel {
   const isSolutions = mode === 'solutions';
   const clozeItems = topic.clozeExercise.items;
+  const transformItems = topic.transformExercise?.items ?? [];
   const mcItems = topic.mcExercise.items;
-  const totalTasks = clozeItems.length + mcItems.length;
+  const totalTasks = clozeItems.length + transformItems.length + mcItems.length;
 
   const clozeRows: GrammarPrintRow[] = clozeItems.map((item, idx) => ({
     numberLabel: `${idx + 1}.`,
+    section: 'A',
     kind: 'cloze',
     before: item.before.replace(/^\d+\.\s*/, ''),
     answer: isSolutions ? item.answer : '',
     after: item.after,
   }));
 
+  const transformRows: GrammarPrintRow[] = transformItems.map((item, idx) => ({
+    numberLabel: `${clozeItems.length + idx + 1}.`,
+    section: 'B',
+    kind: 'transform',
+    transformKind: item.kind,
+    before: item.promptDe,
+    answer: isSolutions ? item.answer : '',
+    after: '',
+  }));
+
+  const mcOffset = clozeItems.length + transformItems.length;
   const mcRows: GrammarPrintRow[] = mcItems.map((q, qIdx) => {
     const optionsBracket = `(${q.options.join(' / ')})`;
     const correctOpt = q.options[q.correctIndex] ?? '';
     const hasBlank = q.question.includes('______');
     const [qBefore, qAfter] = hasBlank ? q.question.split('______') : [q.question, ''];
     return {
-      numberLabel: `${clozeItems.length + qIdx + 1}.`,
+      numberLabel: `${mcOffset + qIdx + 1}.`,
+      section: 'C',
       kind: 'mc',
       before: qBefore.trimEnd(),
       answer: isSolutions ? correctOpt : '',
@@ -290,10 +426,28 @@ export function buildGrammarPrintSheetModel(
     };
   });
 
+  const sections: GrammarPrintSection[] = [
+    {
+      key: 'A',
+      heading: `Teil A · Lückentext (Aufgaben 1–${clozeRows.length})`,
+      rows: clozeRows,
+    },
+    {
+      key: 'B',
+      heading: `Teil B · Satzbau, Umformung & Fehlerkorrektur (Aufgaben ${clozeRows.length + 1}–${mcOffset})`,
+      rows: transformRows,
+    },
+    {
+      key: 'C',
+      heading: `Teil C · Multiple Choice im Prüfungsformat (Aufgaben ${mcOffset + 1}–${totalTasks})`,
+      rows: mcRows,
+    },
+  ];
+
   return {
     mode,
     isSolutions,
-    headerEyebrow: 'GOGERMANY · DEUTSCH LERNEN MIT PROF. KHALID (GOGERMANY.EU)',
+    headerEyebrow: 'GOGERMANY · DOZENTEN-STUDIO · DEUTSCH LERNEN MIT PROF. KHALID (GOGERMANY.EU)',
     titleLine: `${topic.level} – ${topic.title} (${totalTasks} Aufgaben)${
       isSolutions ? ' – Lösungen' : ''
     }`,
@@ -302,8 +456,9 @@ export function buildGrammarPrintSheetModel(
     watermarkSubtitle: 'Deutsch lernen mit Prof. Khalid',
     watermarkDomain: 'gogermany.eu',
     footerLeft: 'GoGermany – Deutsch lernen mit Prof. Khalid · gogermany.eu',
-    footerRight: `Seite 1 von 1 · ${isSolutions ? 'Lösungsblatt' : 'Schülerblatt'}`,
+    footerRight: `DIN-A4 · ${isSolutions ? 'Lösungsblatt' : 'Schülerblatt'}`,
     totalTasks,
-    rows: [...clozeRows, ...mcRows],
+    sections,
+    rows: [...clozeRows, ...transformRows, ...mcRows],
   };
 }

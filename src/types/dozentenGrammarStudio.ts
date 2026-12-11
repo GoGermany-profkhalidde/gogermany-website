@@ -1,4 +1,4 @@
-export type GrammarLevel = 'A1' | 'A2' | 'B1' | 'B2';
+export type GrammarLevel = 'A1' | 'A2' | 'B1' | 'B2' | 'C1';
 export type GrammarLevelFilter = 'ALLE' | GrammarLevel;
 
 export type GrammarStudioMainTab =
@@ -12,7 +12,8 @@ export type VerbListTabKey =
   | 'starkeVerben'
   | 'verbenMitPraep'
   | 'verbenKasus'
-  | 'adjektivePraep';
+  | 'adjektivePraep'
+  | 'funktionsverbgefuege';
 
 export type DafArticleBadge = 'art-der' | 'art-die' | 'art-das' | 'art-pl' | null;
 
@@ -46,7 +47,7 @@ export interface GrammarTable {
 }
 
 export interface GrammarExample {
-  /** Plain German sentence text with optional bold spans delimited by `**...**` or `<strong>...</strong>` parsed safely without raw HTML injection */
+  /** Plain German sentence text with optional bold spans delimited by `<strong>...</strong>` parsed safely without raw HTML injection */
   de: string;
   ar?: string;
   note?: string;
@@ -56,6 +57,16 @@ export interface GrammarClozeItem {
   before: string;
   answer: string;
   after: string;
+  hint?: string;
+}
+
+export type GrammarTransformKind = 'umformung' | 'satzbau' | 'fehlerkorrektur';
+
+export interface GrammarTransformItem {
+  kind: GrammarTransformKind;
+  promptDe: string;
+  answer: string;
+  acceptedAnswers?: string[];
   hint?: string;
 }
 
@@ -84,6 +95,11 @@ export interface GrammarTopic {
     instructionAr?: string;
     items: GrammarClozeItem[];
   };
+  transformExercise: {
+    instructionDe: string;
+    instructionAr?: string;
+    items: GrammarTransformItem[];
+  };
   mcExercise: {
     instructionDe: string;
     items: GrammarMcItem[];
@@ -93,6 +109,7 @@ export interface GrammarTopic {
 export interface VerbListTable {
   title: string;
   desc: string;
+  levelBadge?: string;
   headers: string[];
   rows: string[][];
 }
