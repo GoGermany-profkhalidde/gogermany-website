@@ -1,5 +1,6 @@
 import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
+import { DozentenStudioScreen } from './components/dozentenStudio/DozentenStudioScreen.tsx';
 import { ErrorBoundary } from './components/ErrorBoundary.tsx';
 import { ExamCenterScreen } from './components/examCenter/ExamCenterScreen.tsx';
 import { SelectionTranslatePopover } from './components/translate/SelectionTranslatePopover.tsx';
@@ -14,11 +15,34 @@ const devParams =
 
 const devPreviewMode = devParams?.get('devPreview');
 const isDevExamPreview = devPreviewMode === 'exam-center' || devPreviewMode === 'telc-trainer';
+const isDevDozentenPreview = devPreviewMode === 'dozenten-studio';
 const isDevAdmin = devParams?.get('devAdmin') === '1';
 
 createRoot(document.getElementById('root')!).render(
   <ErrorBoundary>
-    {isDevExamPreview ? (
+    {isDevDozentenPreview ? (
+      <DozentenStudioScreen
+        currentUser={{
+          id: 'dev-dozent-preview',
+          email: 'prof.khalid.de@gmail.com',
+          fullName: 'Prof. Khalid',
+          targetLevel: 'B2',
+          role: 'admin',
+          firebaseRole: 'dozent',
+          status: 'active',
+          isApproved: true,
+          vipStatus: 'approved',
+          createdAt: '2026-01-01T00:00:00.000Z',
+          updatedAt: '2026-01-01T00:00:00.000Z',
+        }}
+        onBackAdmin={() => {
+          window.location.href = '/';
+        }}
+        onBackHome={() => {
+          window.location.href = '/';
+        }}
+      />
+    ) : isDevExamPreview ? (
       <>
         <ExamCenterScreen
           onBack={() => {
