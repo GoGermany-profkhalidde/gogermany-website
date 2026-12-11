@@ -158,3 +158,52 @@ test('student vs teacher print documents strictly separate answers and condition
   // 5. Empty selection estimates 0 pages
   assert.equal(estimateTelcPrintPages(b2Model, [], false, 'student'), 0);
 });
+
+test('all 5 official telc Deutsch A2 (Start Deutsch 2) sets appear at top of Level A2 with all 11 modules and 15-point oral rubric', () => {
+  const a2All = getTelcPrintSetsByLevel('A2');
+  const a2Official = filterTelcPrintExamSets(
+    TELC_PRINT_EXAM_CATALOG,
+    'A2',
+    'a2-official-start-deutsch-2',
+    ''
+  );
+  const a2Legacy = filterTelcPrintExamSets(
+    TELC_PRINT_EXAM_CATALOG,
+    'A2',
+    'modellpruefung',
+    ''
+  );
+
+  assert.equal(a2Official.length, 5, 'Must include all 5 official telc Deutsch A2 sets');
+  assert.ok(a2Legacy.length >= 4, 'Must preserve existing A2 sets');
+  assert.equal(a2All[0].id, a2Official[0].id, 'Official Set 01 should appear first in A2');
+
+  for (const set of a2Official) {
+    const mods = getAvailableModulesForSet(set);
+    assert.deepEqual(mods, [
+      'hoeren-1',
+      'hoeren-2',
+      'hoeren-3',
+      'lesen-1',
+      'lesen-2',
+      'lesen-3',
+      'schreiben-1',
+      'schreiben-2',
+      'muendlich-1',
+      'muendlich-2',
+      'muendlich-3',
+    ]);
+
+    const studentDoc = buildTelcExamPrintDocument(set, mods, 'student', false);
+    assert.equal(studentDoc.isTeacherSheet, false);
+    assert.equal(studentDoc.oralRubric, null);
+    assert.equal(studentDoc.modules.length, 11);
+
+    const teacherDoc = buildTelcExamPrintDocument(set, mods, 'teacher', false);
+    assert.equal(teacherDoc.isTeacherSheet, true);
+    assert.ok(teacherDoc.oralRubric !== null);
+    assert.equal(teacherDoc.oralRubric.level, 'A2');
+    assert.equal(teacherDoc.oralRubric.maxTotalPoints, 15);
+    assert.equal(teacherDoc.oralRubric.passThresholdPoints, 9);
+  }
+});

@@ -1,11 +1,16 @@
 export type TelcPrintLevel = 'A1' | 'A2' | 'B1' | 'B2';
 
 export type TelcPrintModuleId =
+  | 'hoeren-1'
+  | 'hoeren-2'
+  | 'hoeren-3'
   | 'lesen-1'
   | 'lesen-2'
   | 'lesen-3'
   | 'sprachbausteine-1'
   | 'sprachbausteine-2'
+  | 'schreiben-1'
+  | 'schreiben-2'
   | 'muendlich-1'
   | 'muendlich-2'
   | 'muendlich-3';
@@ -13,6 +18,7 @@ export type TelcPrintModuleId =
 export type TelcPrintMode = 'student' | 'teacher';
 
 export type TelcPrintSourceGroup =
+  | 'a2-official-start-deutsch-2'
   | 'modellpruefung'
   | 'b2-spezial-1'
   | 'b2-spezial-2'
@@ -24,7 +30,7 @@ export interface TelcPrintModuleMeta {
   id: TelcPrintModuleId;
   labelDe: string;
   shortLabelDe: string;
-  group: 'lesen' | 'sprachbausteine' | 'muendlich';
+  group: 'hoeren' | 'lesen' | 'sprachbausteine' | 'schreiben' | 'muendlich';
   allowedLevels: readonly TelcPrintLevel[];
   noteDe?: string;
 }
@@ -50,11 +56,30 @@ export interface PrintableQuestionItem {
   number: number;
   prompt: string;
   targetLabel?: string;
+  notePrefix?: string;
+  noteSuffix?: string;
   options: PrintableQuestionOption[];
   correctKey: string;
   correctLabel?: string;
   evidenceQuote?: string;
   explanationDe: string;
+  explanationAr?: string;
+}
+
+export interface PrintableTranscriptBlock {
+  title: string;
+  lines: Array<{ speaker: string; text: string }>;
+}
+
+export interface PrintableHoerenModule {
+  kind: 'hoeren';
+  moduleId: 'hoeren-1' | 'hoeren-2' | 'hoeren-3';
+  partTitleDe: string;
+  instructionDe: string;
+  maxPlays: 1 | 2;
+  referenceList?: PrintableKeyTextItem[];
+  questions: PrintableQuestionItem[];
+  transcriptBlocks: PrintableTranscriptBlock[];
 }
 
 export interface PrintableLesenModule {
@@ -63,6 +88,7 @@ export interface PrintableLesenModule {
   partTitleDe: string;
   instructionDe: string;
   durationMinutes?: number;
+  questionLayout?: 'matching-strip' | 'mc-list';
   referenceList?: PrintableKeyTextItem[];
   texts: PrintableLesenTextBlock[];
   questions: PrintableQuestionItem[];
@@ -77,6 +103,21 @@ export interface PrintableSprachbausteineModule {
   paragraphs: string[];
   wordBank?: PrintableKeyTextItem[];
   questions: PrintableQuestionItem[];
+}
+
+export interface PrintableSchreibenModule {
+  kind: 'schreiben';
+  moduleId: 'schreiben-1' | 'schreiben-2';
+  partTitleDe: string;
+  instructionDe: string;
+  situationDe: string;
+  formTitle?: string;
+  staticFields?: Array<{ label: string; value: string }>;
+  questions?: PrintableQuestionItem[];
+  contentPoints?: PrintableSpeakingPoint[];
+  redemittel?: PrintableSpeakingPoint[];
+  modelSolutionDe?: string;
+  modelSolutionAr?: string;
 }
 
 export interface PrintableSpeakingPoint {
@@ -108,8 +149,10 @@ export interface PrintableMuendlichModule {
 }
 
 export type PrintableExamModule =
+  | PrintableHoerenModule
   | PrintableLesenModule
   | PrintableSprachbausteineModule
+  | PrintableSchreibenModule
   | PrintableMuendlichModule;
 
 export interface TelcPrintableExamSet {

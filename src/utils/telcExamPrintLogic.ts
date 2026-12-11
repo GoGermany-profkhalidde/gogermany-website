@@ -15,6 +15,30 @@ export const TELC_PRINT_LEVELS: readonly TelcPrintLevel[] = ['A1', 'A2', 'B1', '
 
 export const TELC_PRINT_MODULES_META: readonly TelcPrintModuleMeta[] = [
   {
+    id: 'hoeren-1',
+    labelDe: 'Hören – Teil 1 (Telefonansagen & Notizen)',
+    shortLabelDe: 'Hören T1',
+    group: 'hoeren',
+    allowedLevels: ['A2'],
+    noteDe: 'Start Deutsch 2',
+  },
+  {
+    id: 'hoeren-2',
+    labelDe: 'Hören – Teil 2 (Radioinformationen a–c)',
+    shortLabelDe: 'Hören T2',
+    group: 'hoeren',
+    allowedLevels: ['A2'],
+    noteDe: 'Start Deutsch 2',
+  },
+  {
+    id: 'hoeren-3',
+    labelDe: 'Hören – Teil 3 (Alltagsgespräch a–i)',
+    shortLabelDe: 'Hören T3',
+    group: 'hoeren',
+    allowedLevels: ['A2'],
+    noteDe: 'Start Deutsch 2',
+  },
+  {
     id: 'lesen-1',
     labelDe: 'Leseverstehen – Teil 1',
     shortLabelDe: 'Lesen T1',
@@ -52,6 +76,22 @@ export const TELC_PRINT_MODULES_META: readonly TelcPrintModuleMeta[] = [
     noteDe: 'bei A2–B2',
   },
   {
+    id: 'schreiben-1',
+    labelDe: 'Schreiben – Teil 1 (Formular · Aufgaben 16–20)',
+    shortLabelDe: 'Schreiben T1',
+    group: 'schreiben',
+    allowedLevels: ['A2'],
+    noteDe: 'Start Deutsch 2',
+  },
+  {
+    id: 'schreiben-2',
+    labelDe: 'Schreiben – Teil 2 (Kurze Nachricht / E-Mail)',
+    shortLabelDe: 'Schreiben T2',
+    group: 'schreiben',
+    allowedLevels: ['A2'],
+    noteDe: 'Start Deutsch 2',
+  },
+  {
     id: 'muendlich-1',
     labelDe: 'Mündliche Prüfung – Teil 1 (Kontaktaufnahme / Sich vorstellen)',
     shortLabelDe: 'Mündlich T1',
@@ -81,11 +121,16 @@ export const ORAL_MODULE_IDS: readonly TelcPrintModuleId[] = [
 ];
 
 export const WRITTEN_MODULE_IDS: readonly TelcPrintModuleId[] = [
+  'hoeren-1',
+  'hoeren-2',
+  'hoeren-3',
   'lesen-1',
   'lesen-2',
   'lesen-3',
   'sprachbausteine-1',
   'sprachbausteine-2',
+  'schreiben-1',
+  'schreiben-2',
 ];
 
 export function isModuleAllowedForLevel(
@@ -298,10 +343,14 @@ export function estimateTelcPrintPages(
     for (const id of validIds) {
       const mod = examSet.modules[id];
       if (!mod) continue;
-      if (mod.kind === 'lesen') {
+      if (mod.kind === 'hoeren') {
+        units += 0.8;
+      } else if (mod.kind === 'lesen') {
         units += Math.max(0.45, mod.questions.length * 0.08);
       } else if (mod.kind === 'sprachbausteine') {
         units += 0.55;
+      } else if (mod.kind === 'schreiben') {
+        units += 0.5;
       } else {
         units += 0.35;
       }
@@ -314,12 +363,16 @@ export function estimateTelcPrintPages(
   for (const id of validIds) {
     const mod = examSet.modules[id];
     if (!mod) continue;
-    if (mod.kind === 'lesen') {
+    if (mod.kind === 'hoeren') {
+      units += 0.85;
+    } else if (mod.kind === 'lesen') {
       if (id === 'lesen-1') units += 1.3;
       else if (id === 'lesen-2') units += 1.25;
       else units += 1.45;
     } else if (mod.kind === 'sprachbausteine') {
       units += 0.95;
+    } else if (mod.kind === 'schreiben') {
+      units += 0.85;
     } else {
       units += includeSpeakingHelp ? 0.9 : 0.55;
     }

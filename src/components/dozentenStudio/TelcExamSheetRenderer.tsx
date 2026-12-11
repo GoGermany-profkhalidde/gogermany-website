@@ -1,7 +1,9 @@
 import type {
   PrintableExamModule,
+  PrintableHoerenModule,
   PrintableLesenModule,
   PrintableMuendlichModule,
+  PrintableSchreibenModule,
   PrintableSprachbausteineModule,
   TelcExamPrintDocumentModel,
   TelcOralRubricModel,
@@ -12,7 +14,174 @@ interface TelcExamSheetRendererProps {
   variant: 'preview' | 'print';
 }
 
+function StudentHoerenSection({ mod }: { mod: PrintableHoerenModule }) {
+  return (
+    <section className="gg-telc-section">
+      <div className="gg-telc-section-bar">
+        <h2 className="gg-telc-section-title">{mod.partTitleDe}</h2>
+        <span className="gg-telc-section-meta">
+          {mod.maxPlays === 2 ? '2× abspielbar' : '1× abspielbar'}
+        </span>
+      </div>
+      <p className="gg-telc-instruction">{mod.instructionDe}</p>
+
+      {/* Hören Teil 1: Telefonnotizen (5 blank gaps, strictly without answers) */}
+      {mod.moduleId === 'hoeren-1' && (
+        <div className="gg-telc-q-list">
+          {mod.questions.map((q) => (
+            <div key={q.number} className="gg-telc-q-item gg-telc-avoid-break">
+              <div className="gg-telc-q-prompt">
+                <strong>Aufgabe {q.number}:</strong> {q.prompt}
+              </div>
+              <div className="mt-1.5 text-xs text-slate-700">
+                {q.targetLabel ? (
+                  <span className="font-bold text-slate-900 mr-1.5">{q.targetLabel}:</span>
+                ) : null}
+                <span>{q.notePrefix ?? ''} </span>
+                <span className="inline-block border-b border-slate-900 min-w-[150px] align-baseline">
+                  &nbsp;
+                </span>
+                <span> {q.noteSuffix ?? ''}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Hören Teil 2: Radioinformationen MC a/b/c */}
+      {mod.moduleId === 'hoeren-2' && (
+        <div className="gg-telc-q-list">
+          {mod.questions.map((q) => (
+            <div key={q.number} className="gg-telc-q-item gg-telc-avoid-break">
+              <div className="gg-telc-q-prompt">
+                <strong>{q.number}.</strong> {q.prompt}
+              </div>
+              <div className="gg-telc-options">
+                {q.options.map((opt) => (
+                  <div key={opt.key} className="gg-telc-option-row">
+                    <span className="gg-telc-checkbox" />
+                    <strong>{opt.key})</strong> {opt.label}
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Hören Teil 3: Alltagsgespräch Zuordnung a–i */}
+      {mod.moduleId === 'hoeren-3' && (
+        <>
+          {mod.referenceList && mod.referenceList.length > 0 && (
+            <div className="gg-telc-box gg-telc-avoid-break">
+              <div className="gg-telc-box-heading">
+                Auswahlmöglichkeiten (a–i · jeder Buchstabe passt höchstens einmal)
+              </div>
+              <div className="gg-telc-two-col">
+                {mod.referenceList.map((item) => (
+                  <div key={item.key} className="gg-telc-ref-item">
+                    <strong className="gg-telc-key">{item.key})</strong> {item.text}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className="gg-telc-box gg-telc-avoid-break">
+            <div className="gg-telc-box-heading">Zuordnung (Aufgaben 11–15)</div>
+            <div className="gg-telc-situations-list">
+              {mod.questions.map((q) => (
+                <div key={q.number} className="gg-telc-situation-row gg-telc-avoid-break">
+                  <span className="gg-telc-num">{q.number}.</span>
+                  <span className="gg-telc-sit-text">{q.prompt}</span>
+                  <span className="gg-telc-sit-box">Buchstabe: _____</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
+function StudentSchreibenSection({ mod }: { mod: PrintableSchreibenModule }) {
+  return (
+    <section className="gg-telc-section gg-telc-avoid-break">
+      <div className="gg-telc-section-bar">
+        <h2 className="gg-telc-section-title">{mod.partTitleDe}</h2>
+        <span className="gg-telc-section-meta">
+          {mod.moduleId === 'schreiben-1' ? 'Formular (16–20)' : '30–40 Wörter'}
+        </span>
+      </div>
+      <p className="gg-telc-instruction">{mod.instructionDe}</p>
+
+      <div className="gg-telc-text-card gg-telc-avoid-break">
+        <div className="gg-telc-text-header">
+          <span className="gg-telc-text-label">Situation</span>
+          {mod.formTitle ? <span className="gg-telc-text-title">{mod.formTitle}</span> : null}
+        </div>
+        <p className="gg-telc-paragraph">{mod.situationDe}</p>
+      </div>
+
+      {/* Schreiben Teil 1: Formular mit 5 leeren Feldern */}
+      {mod.moduleId === 'schreiben-1' && (
+        <div className="gg-telc-box gg-telc-avoid-break">
+          <div className="gg-telc-box-heading">{mod.formTitle ?? 'Formular'}</div>
+          {mod.staticFields && mod.staticFields.length > 0 && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-3 text-xs text-slate-700">
+              {mod.staticFields.map((f, idx) => (
+                <div key={idx} className="border border-slate-200 rounded px-2.5 py-1.5 bg-slate-50">
+                  <span className="font-bold text-slate-800">{f.label}:</span> {f.value}
+                </div>
+              ))}
+            </div>
+          )}
+          <div className="space-y-2.5">
+            {(mod.questions ?? []).map((q) => (
+              <div
+                key={q.number}
+                className="flex flex-wrap items-baseline justify-between gap-2 text-xs border-b border-slate-200 pb-2"
+              >
+                <span>
+                  <strong className="text-slate-900">({q.number}) {q.prompt}:</strong>
+                </span>
+                <span className="inline-block border-b border-slate-900 min-w-[220px] flex-1 max-w-[340px]">
+                  &nbsp;
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Schreiben Teil 2: Kurze Mitteilung / E-Mail mit 3 Leitpunkten + Schreibzeilen */}
+      {mod.moduleId === 'schreiben-2' && (
+        <div className="gg-telc-box gg-telc-avoid-break">
+          <div className="gg-telc-box-heading">
+            Schreiben Sie zu allen 3 Punkten (ca. 30–40 Wörter, Anrede und Gruß nicht vergessen):
+          </div>
+          {mod.contentPoints && mod.contentPoints.length > 0 && (
+            <ul className="gg-telc-guiding-list mb-3">
+              {mod.contentPoints.map((pt, idx) => (
+                <li key={idx}>{pt.de}</li>
+              ))}
+            </ul>
+          )}
+          <div className="space-y-4 pt-2">
+            {Array.from({ length: 8 }).map((_, idx) => (
+              <div key={idx} className="gg-telc-write-line" />
+            ))}
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
 function StudentLesenSection({ mod }: { mod: PrintableLesenModule }) {
+  const isMcListLesen1 = mod.moduleId === 'lesen-1' && mod.questionLayout === 'mc-list';
+
   return (
     <section className="gg-telc-section">
       <div className="gg-telc-section-bar">
@@ -23,8 +192,8 @@ function StudentLesenSection({ mod }: { mod: PrintableLesenModule }) {
       </div>
       <p className="gg-telc-instruction">{mod.instructionDe}</p>
 
-      {/* Lesen Teil 1: Reference headings a-j */}
-      {mod.moduleId === 'lesen-1' && mod.referenceList && mod.referenceList.length > 0 && (
+      {/* Lesen Teil 1: Reference headings a-j (classic B1/B2 layout) */}
+      {mod.moduleId === 'lesen-1' && !isMcListLesen1 && mod.referenceList && mod.referenceList.length > 0 && (
         <div className="gg-telc-box gg-telc-avoid-break">
           <div className="gg-telc-box-heading">Überschriften (a–j)</div>
           <div className="gg-telc-two-col">
@@ -37,7 +206,7 @@ function StudentLesenSection({ mod }: { mod: PrintableLesenModule }) {
         </div>
       )}
 
-      {/* Texts (Lesen 1 or Lesen 2) */}
+      {/* Texts (Lesen 1 or Lesen 2, e.g. Wegweiser or Zeitungsartikel) */}
       {mod.texts.length > 0 && (
         <div className="gg-telc-stack">
           {mod.texts.map((txt, idx) => (
@@ -56,8 +225,8 @@ function StudentLesenSection({ mod }: { mod: PrintableLesenModule }) {
         </div>
       )}
 
-      {/* Lesen 1 compact answer bar */}
-      {mod.moduleId === 'lesen-1' && mod.questions.length > 0 && (
+      {/* Lesen 1 compact answer bar (for matching-strip layout) */}
+      {mod.moduleId === 'lesen-1' && !isMcListLesen1 && mod.questions.length > 0 && (
         <div className="gg-telc-answer-strip gg-telc-avoid-break">
           <span className="gg-telc-strip-label">Ihre Zuordnung:</span>
           {mod.questions.map((q) => (
@@ -68,8 +237,8 @@ function StudentLesenSection({ mod }: { mod: PrintableLesenModule }) {
         </div>
       )}
 
-      {/* Lesen 2 MC / R-F Questions */}
-      {mod.moduleId === 'lesen-2' && mod.questions.length > 0 && (
+      {/* Lesen 1 MC list (telc A2 Wegweiser a/b/c) & Lesen 2 MC / R-F Questions */}
+      {(mod.moduleId === 'lesen-2' || isMcListLesen1) && mod.questions.length > 0 && (
         <div className="gg-telc-q-list">
           {mod.questions.map((q) => (
             <div key={q.number} className="gg-telc-q-item gg-telc-avoid-break">
@@ -334,12 +503,187 @@ function TeacherModuleSolutionSection({ mod }: { mod: PrintableExamModule }) {
               <strong>Ziel-Redemittel:</strong>
               <ul>
                 {mod.redemittel.map((item, idx) => (
-                  <li key={idx}>{item.de}</li>
+                  <li key={idx}>
+                    {item.de}
+                    {item.ar ? (
+                      <span dir="rtl" lang="ar" className="block text-[11px] text-slate-600 mt-0.5">
+                        {item.ar}
+                      </span>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {mod.sampleDialogue && mod.sampleDialogue.length > 0 && (
+            <div className="gg-telc-help-group">
+              <strong>Musterdialog (Teilnehmer/in A &amp; B):</strong>
+              <ul>
+                {mod.sampleDialogue.map((turn, idx) => (
+                  <li key={idx}>
+                    <strong>{turn.speaker}:</strong> {turn.text}
+                  </li>
                 ))}
               </ul>
             </div>
           )}
         </div>
+      </section>
+    );
+  }
+
+  if (mod.kind === 'schreiben') {
+    return (
+      <section className="gg-telc-section gg-telc-avoid-break">
+        <div className="gg-telc-section-bar gg-telc-section-bar-teacher">
+          <h2 className="gg-telc-section-title">Lösungsschlüssel &amp; Musterlösung · {mod.partTitleDe}</h2>
+        </div>
+
+        {mod.moduleId === 'schreiben-1' && mod.questions && mod.questions.length > 0 ? (
+          <table className="gg-telc-sol-table">
+            <thead>
+              <tr>
+                <th className="w-12">Nr.</th>
+                <th className="w-44">Korrekte Eintragung</th>
+                <th>Begründung (DE / AR)</th>
+              </tr>
+            </thead>
+            <tbody>
+              {mod.questions.map((q) => (
+                <tr key={q.number} className="gg-telc-avoid-break">
+                  <td className="gg-telc-sol-num">{q.number}</td>
+                  <td className="gg-telc-sol-key">
+                    <strong>{q.correctKey}</strong>
+                  </td>
+                  <td className="gg-telc-sol-exp">
+                    <div>{q.explanationDe}</div>
+                    {q.explanationAr ? (
+                      <div dir="rtl" lang="ar" className="text-[11px] text-slate-600 mt-1">
+                        {q.explanationAr}
+                      </div>
+                    ) : null}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : (
+          <div className="gg-telc-solution-oral-box space-y-3">
+            {mod.contentPoints && mod.contentPoints.length > 0 && (
+              <div className="gg-telc-help-group">
+                <strong>Bewertungskriterien (alle 3 Leitpunkte + Anrede &amp; Gruß):</strong>
+                <ul>
+                  {mod.contentPoints.map((pt, idx) => (
+                    <li key={idx}>
+                      {pt.de}
+                      {pt.ar ? (
+                        <span dir="rtl" lang="ar" className="block text-[11px] text-slate-600">
+                          {pt.ar}
+                        </span>
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {mod.modelSolutionDe && (
+              <div className="border border-emerald-200 bg-emerald-50/50 rounded-lg p-3">
+                <div className="text-xs font-extrabold text-emerald-900 uppercase tracking-wider mb-1">
+                  Musterlösung (Deutsch)
+                </div>
+                <p className="text-xs text-slate-800 whitespace-pre-line leading-relaxed">
+                  {mod.modelSolutionDe}
+                </p>
+              </div>
+            )}
+
+            {mod.modelSolutionAr && (
+              <div
+                dir="rtl"
+                lang="ar"
+                className="border border-slate-200 bg-slate-50 rounded-lg p-3"
+              >
+                <div className="text-xs font-extrabold text-slate-800 mb-1">
+                  نموذج الإجابة باللغة العربية (للشرح والتوجيه)
+                </div>
+                <p className="text-xs text-slate-700 whitespace-pre-line leading-relaxed">
+                  {mod.modelSolutionAr}
+                </p>
+              </div>
+            )}
+          </div>
+        )}
+      </section>
+    );
+  }
+
+  if (mod.kind === 'hoeren') {
+    return (
+      <section className="gg-telc-section">
+        <div className="gg-telc-section-bar gg-telc-section-bar-teacher">
+          <h2 className="gg-telc-section-title">
+            Lösungsschlüssel &amp; Hör-Transkript · {mod.partTitleDe}
+          </h2>
+        </div>
+
+        <table className="gg-telc-sol-table">
+          <thead>
+            <tr>
+              <th className="w-12">Nr.</th>
+              <th className="w-44">Korrekte Lösung</th>
+              <th>Belegstelle &amp; Begründung (DE / AR)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {mod.questions.map((q) => (
+              <tr key={q.number} className="gg-telc-avoid-break">
+                <td className="gg-telc-sol-num">{q.number}</td>
+                <td className="gg-telc-sol-key">
+                  <strong>{mod.moduleId === 'hoeren-1' ? q.correctKey : q.correctKey.toUpperCase()}</strong>
+                  {q.correctLabel && q.correctLabel !== q.correctKey ? ` · ${q.correctLabel}` : ''}
+                </td>
+                <td className="gg-telc-sol-exp">
+                  {q.evidenceQuote ? (
+                    <div className="gg-telc-evidence">Beleg: „{q.evidenceQuote}“</div>
+                  ) : null}
+                  <div>{q.explanationDe}</div>
+                  {q.explanationAr ? (
+                    <div dir="rtl" lang="ar" className="text-[11px] text-slate-600 mt-1">
+                      {q.explanationAr}
+                    </div>
+                  ) : null}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+
+        {mod.transcriptBlocks.length > 0 && (
+          <div className="gg-telc-box mt-3">
+            <div className="gg-telc-box-heading">
+              Komplettes Hör-Transkript (Dozenten-Vorlesetext · {mod.partTitleDe})
+            </div>
+            <div className="space-y-2.5">
+              {mod.transcriptBlocks.map((block, bIdx) => (
+                <div
+                  key={bIdx}
+                  className="border border-slate-200 rounded-md p-2.5 bg-slate-50/70 gg-telc-avoid-break"
+                >
+                  <div className="text-xs font-extrabold text-slate-900 mb-1">{block.title}</div>
+                  <div className="space-y-1 text-xs text-slate-700 leading-relaxed">
+                    {block.lines.map((line, lIdx) => (
+                      <p key={lIdx}>
+                        <strong className="text-slate-900">{line.speaker}:</strong> {line.text}
+                      </p>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </section>
     );
   }
@@ -352,8 +696,8 @@ function TeacherModuleSolutionSection({ mod }: { mod: PrintableExamModule }) {
       <table className="gg-telc-sol-table">
         <thead>
           <tr>
-            <th style={{ width: '48px' }}>Nr.</th>
-            <th style={{ width: '165px' }}>Korrekte Lösung</th>
+            <th className="w-12">Nr.</th>
+            <th className="w-44">Korrekte Lösung</th>
             <th>Belegstelle &amp; Begründung (Dozenten-Hinweis)</th>
           </tr>
         </thead>
@@ -370,6 +714,11 @@ function TeacherModuleSolutionSection({ mod }: { mod: PrintableExamModule }) {
                   <div className="gg-telc-evidence">Beleg: „{q.evidenceQuote}“</div>
                 ) : null}
                 <div>{q.explanationDe}</div>
+                {q.explanationAr ? (
+                  <div dir="rtl" lang="ar" className="text-[11px] text-slate-600 mt-1">
+                    {q.explanationAr}
+                  </div>
+                ) : null}
               </td>
             </tr>
           ))}
@@ -609,11 +958,17 @@ export function TelcExamSheetRenderer({ doc, variant }: TelcExamSheetRendererPro
           if (doc.isTeacherSheet) {
             return <TeacherModuleSolutionSection key={mod.moduleId} mod={mod} />;
           }
+          if (mod.kind === 'hoeren') {
+            return <StudentHoerenSection key={mod.moduleId} mod={mod} />;
+          }
           if (mod.kind === 'lesen') {
             return <StudentLesenSection key={mod.moduleId} mod={mod} />;
           }
           if (mod.kind === 'sprachbausteine') {
             return <StudentSbSection key={mod.moduleId} mod={mod} />;
+          }
+          if (mod.kind === 'schreiben') {
+            return <StudentSchreibenSection key={mod.moduleId} mod={mod} />;
           }
           return (
             <StudentMuendlichSection

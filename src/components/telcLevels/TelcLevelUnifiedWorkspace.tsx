@@ -27,6 +27,7 @@ import {
   isTelcJuniorExamUnlocked,
   TELC_LEVEL_FORMAT_META,
 } from '../../utils/telcLevelEngine';
+import { TelcA2OfficialWorkspace } from '../telcA2Official/TelcA2OfficialWorkspace';
 
 export interface TelcLevelUnifiedWorkspaceProps {
   level: TelcJuniorLevel;
@@ -158,6 +159,14 @@ export function TelcLevelUnifiedWorkspace({
       data-testid={`telc-level-unified-workspace-${level}`}
       className="space-y-5 min-w-0"
     >
+      {level === 'A2' && (
+        <TelcA2OfficialWorkspace
+          hasFullAccess={hasFullAccess}
+          isAdmin={isAdmin}
+          onRequestUnlock={onRequestUnlock}
+        />
+      )}
+
       {/* OFFICIAL TELC FORMAT SUMMARY CARD */}
       <div className="rounded-2xl border-2 border-[#162647]/15 bg-white p-5 sm:p-6 shadow-[0_4px_18px_rgba(15,27,51,0.06)] space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">

@@ -46,6 +46,15 @@ const B2_SOURCE_FILTERS: Array<{
   { id: 'modellpruefung', label: 'Modellprüfungen (4)' },
 ];
 
+const A2_SOURCE_FILTERS: Array<{
+  id: 'ALL' | TelcPrintSourceGroup;
+  label: string;
+}> = [
+  { id: 'ALL', label: 'Alle A2-Quellen' },
+  { id: 'a2-official-start-deutsch-2', label: '⭐ Offizielle telc A2 Sets 01–05' },
+  { id: 'modellpruefung', label: 'Weitere A2-Übungssätze (4)' },
+];
+
 export function TelcExamPrintCenterView({
   onPrintTelcExam,
 }: TelcExamPrintCenterViewProps) {
@@ -82,10 +91,20 @@ export function TelcExamPrintCenterView({
       filterTelcPrintExamSets(
         TELC_PRINT_EXAM_CATALOG,
         level,
-        level === 'B2' ? sourceFilter : 'ALL',
+        level === 'B2' || level === 'A2' ? sourceFilter : 'ALL',
         searchQuery
       ),
     [level, sourceFilter, searchQuery]
+  );
+
+  const visibleModulesMeta = useMemo(
+    () =>
+      TELC_PRINT_MODULES_META.filter(
+        (meta) =>
+          meta.allowedLevels.includes(level) ||
+          (level === 'A1' && meta.group === 'sprachbausteine')
+      ),
+    [level]
   );
 
   const selectedSet = useMemo(() => {
@@ -296,14 +315,14 @@ export function TelcExamPrintCenterView({
                 })}
               </div>
 
-              {level === 'B2' && (
+              {(level === 'B2' || level === 'A2') && (
                 <div className="pt-1">
                   <div
                     role="group"
-                    aria-label="B2 Sammlung filtern"
+                    aria-label={level === 'B2' ? 'B2 Sammlung filtern' : 'A2 Sammlung filtern'}
                     className="flex flex-wrap gap-1.5"
                   >
-                    {B2_SOURCE_FILTERS.map((sf) => {
+                    {(level === 'B2' ? B2_SOURCE_FILTERS : A2_SOURCE_FILTERS).map((sf) => {
                       const active = sourceFilter === sf.id;
                       return (
                         <button
@@ -429,7 +448,9 @@ export function TelcExamPrintCenterView({
                   onClick={() => handleQuickPreset('written')}
                   className="px-2.5 py-1 rounded-md border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 text-xs font-bold transition-colors whitespace-nowrap cursor-pointer"
                 >
-                  Nur Lesen &amp; Sprachbausteine
+                  {level === 'A2'
+                    ? 'Nur schriftlich (Hören/Lesen/Schreiben)'
+                    : 'Nur Lesen & Sprachbausteine'}
                 </button>
                 <button
                   type="button"
@@ -449,7 +470,7 @@ export function TelcExamPrintCenterView({
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-2.5">
-              {TELC_PRINT_MODULES_META.map((meta) => {
+              {visibleModulesMeta.map((meta) => {
                 const levelAllowed = meta.allowedLevels.includes(level);
                 const inExamSet = availableModules.includes(meta.id);
                 const disabled = !levelAllowed || !inExamSet;
@@ -479,11 +500,11 @@ export function TelcExamPrintCenterView({
                       </span>
                       {!levelAllowed ? (
                         <span className="block text-[11px] text-slate-400 mt-0.5">
-                          Nicht Bestandteil von telc A1 ({meta.noteDe})
+                          Nicht Bestandteil von telc {level} ({meta.noteDe})
                         </span>
                       ) : !inExamSet ? (
                         <span className="block text-[11px] text-slate-400 mt-0.5">
-                          In diesem reinen Mündlich-Set nicht enthalten
+                          In diesem Prüfungssatz nicht enthalten
                         </span>
                       ) : meta.noteDe ? (
                         <span className="block text-[11px] text-slate-500 mt-0.5">
