@@ -51,7 +51,7 @@ const A2_SOURCE_FILTERS: Array<{
   label: string;
 }> = [
   { id: 'ALL', label: 'Alle A2-Quellen' },
-  { id: 'a2-official-start-deutsch-2', label: '⭐ Offizielle telc A2 Sets 01–05' },
+  { id: 'a2-official-start-deutsch-2', label: '⭐ Offizielle telc A2 Sets 01–10' },
   { id: 'modellpruefung', label: 'Weitere A2-Übungssätze (4)' },
 ];
 

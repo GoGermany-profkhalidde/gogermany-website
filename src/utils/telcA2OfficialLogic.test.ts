@@ -12,8 +12,8 @@ import {
   splitParagraphWithEvidenceHighlights,
 } from './telcA2OfficialLogic';
 
-test('all 5 official telc Deutsch A2 sets follow exact official format (60 pts, 70+15 min, exact Wegweiser themes)', () => {
-  assert.equal(TELC_A2_OFFICIAL_SETS.length, 5);
+test('all 10 official telc Deutsch A2 sets follow exact official format (60 pts, 70+15 min, exact Wegweiser themes)', () => {
+  assert.equal(TELC_A2_OFFICIAL_SETS.length, 10);
 
   const expectedThemes = [
     'Kulturzentrum',
@@ -21,6 +21,11 @@ test('all 5 official telc Deutsch A2 sets follow exact official format (60 pts, 
     'Bahnhof & Reisezentrum',
     'Volkshochschule',
     'Rathaus & Bürgerbüro',
+    'Krankenhaus & Ärztehaus',
+    'Sport- & Freizeitbad',
+    'Hotel & Wellness-Resort',
+    'Universität & Campus-Zentrum',
+    'Flughafen & Terminal 1',
   ];
 
   TELC_A2_OFFICIAL_SETS.forEach((set, idx) => {
@@ -107,15 +112,15 @@ test('all 5 official telc Deutsch A2 sets follow exact official format (60 pts, 
   });
 });
 
-test('access gating allows Set 01 free for guests and locks Set 02–05 until approved login', () => {
+test('access gating allows Set 01 free for guests and locks Set 02–10 until approved login', () => {
   assert.equal(canOpenTelcA2OfficialSet(1, false, false), true);
-  assert.equal(canOpenTelcA2OfficialSet(2, false, false), false);
-  assert.equal(canOpenTelcA2OfficialSet(3, false, false), false);
-  assert.equal(canOpenTelcA2OfficialSet(4, false, false), false);
-  assert.equal(canOpenTelcA2OfficialSet(5, false, false), false);
+  for (let n = 2; n <= 10; n++) {
+    assert.equal(canOpenTelcA2OfficialSet(n, false, false), false, `Set ${n} must be locked for guests`);
+  }
 
   assert.equal(canOpenTelcA2OfficialSet(2, true, false), true);
-  assert.equal(canOpenTelcA2OfficialSet(5, false, true), true);
+  assert.equal(canOpenTelcA2OfficialSet(6, true, false), true);
+  assert.equal(canOpenTelcA2OfficialSet(10, false, true), true);
 });
 
 test('replay counter, gap normalization, evidence highlighting, and 60-point scoring work accurately', () => {
@@ -179,6 +184,40 @@ test('replay counter, gap normalization, evidence highlighting, and 60-point sco
   assert.equal(summary.percentage, 100);
   assert.equal(summary.passed, true);
   assert.equal(summary.gradeDe, 'Sehr gut');
+
+  // Verify perfect 60/60 scoring across ALL 10 official sets (Set 01–10)
+  for (const examSet of TELC_A2_OFFICIAL_SETS) {
+    const perfectSet = createEmptyTelcA2AnswerState();
+    examSet.hoeren.teil1.items.forEach((it) => {
+      perfectSet.hoerenT1[it.number] = it.displayAnswer;
+    });
+    examSet.hoeren.teil2.items.forEach((it) => {
+      perfectSet.hoerenT2[it.number] = it.correctKey;
+    });
+    examSet.hoeren.teil3.items.forEach((it) => {
+      perfectSet.hoerenT3[it.number] = it.correctKey;
+    });
+    examSet.lesen.teil1.items.forEach((it) => {
+      perfectSet.lesenT1[it.number] = it.correctKey;
+    });
+    examSet.lesen.teil2.items.forEach((it) => {
+      perfectSet.lesenT2[it.number] = it.correctKey;
+    });
+    examSet.lesen.teil3.items.forEach((it) => {
+      perfectSet.lesenT3[it.number] = it.correctKey;
+    });
+    examSet.schreiben.teil1.gaps.forEach((g) => {
+      perfectSet.schreibenT1[g.number] = g.displayAnswer;
+    });
+    perfectSet.schreibenT2Draft = examSet.schreiben.teil2.modelSolutionDe;
+    perfectSet.schreibenT2Checklist = [true, true, true];
+    perfectSet.sprechenSelfScore = 15;
+
+    const sum = scoreTelcA2OfficialSet(examSet, perfectSet);
+    assert.equal(sum.totalPoints, 60, `Set ${examSet.setNumber} perfect answers must yield 60/60`);
+    assert.equal(sum.passed, true);
+    assert.equal(sum.gradeDe, 'Sehr gut');
+  }
 
   const draftEval = evaluateTelcA2WritingPart2(
     'Hallo Lena, hast du Zeit?',

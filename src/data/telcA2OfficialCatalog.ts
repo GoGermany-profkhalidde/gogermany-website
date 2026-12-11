@@ -2,11 +2,17 @@ import type { TelcA2OfficialSet } from '../types/telcA2Official';
 import { TELC_A2_OFFICIAL_PART_1 } from './telcA2OfficialPart1';
 import { TELC_A2_OFFICIAL_PART_2 } from './telcA2OfficialPart2';
 import { TELC_A2_OFFICIAL_PART_3 } from './telcA2OfficialPart3';
+import { TELC_A2_OFFICIAL_PART_4 } from './telcA2OfficialPart4';
+import { TELC_A2_OFFICIAL_PART_5 } from './telcA2OfficialPart5';
+import { TELC_A2_OFFICIAL_PART_6 } from './telcA2OfficialPart6';
 
 export const TELC_A2_OFFICIAL_SETS: readonly TelcA2OfficialSet[] = [
   ...TELC_A2_OFFICIAL_PART_1,
   ...TELC_A2_OFFICIAL_PART_2,
   ...TELC_A2_OFFICIAL_PART_3,
+  ...TELC_A2_OFFICIAL_PART_4,
+  ...TELC_A2_OFFICIAL_PART_5,
+  ...TELC_A2_OFFICIAL_PART_6,
 ];
 
 export function getTelcA2OfficialSetById(id: string): TelcA2OfficialSet | undefined {

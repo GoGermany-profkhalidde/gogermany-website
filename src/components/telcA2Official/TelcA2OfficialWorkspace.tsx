@@ -130,15 +130,21 @@ export function TelcA2OfficialWorkspace({
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#C81E1E] px-2.5 py-1 text-[11px] font-black uppercase tracking-wide text-white">
                 <Award className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Offizielle Modellprüfungen · Set 01 bis Set 05</span>
+                <span>
+                  Offizielle Modellprüfungen · Set 01 bis Set{' '}
+                  {String(TELC_A2_OFFICIAL_SETS.length).padStart(2, '0')}
+                </span>
               </span>
               <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 border border-emerald-200 px-2.5 py-1 text-[11px] font-extrabold text-emerald-800">
                 <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Set 01 gratis für Gäste · Set 02–05 nach Freigabe</span>
+                <span>
+                  Set 01 gratis für Gäste · Set 02–
+                  {String(TELC_A2_OFFICIAL_SETS.length).padStart(2, '0')} nach Freigabe
+                </span>
               </span>
             </div>
             <h2 className="font-display text-xl sm:text-2xl font-extrabold text-[#162647]">
-              telc Deutsch A2 (Start Deutsch 2) — 5 komplette Modellprüfungen
+              telc Deutsch A2 (Start Deutsch 2) — {TELC_A2_OFFICIAL_SETS.length} komplette Modellprüfungen
             </h2>
             <p className="text-xs sm:text-sm text-slate-600">
               Exaktes offizielles Format: <strong>70 Min. schriftlich</strong> (20 Min. Hören + 50 Min. Lesen &amp; Schreiben) + <strong>15 Min. mündlich</strong> · <strong>60 Punkte</strong> (je 15 Pkt.) · mit de-DE-Audio, Belegstellen-Markierung &amp; Erklärungen auf Deutsch &amp; Arabisch.
@@ -173,7 +179,7 @@ export function TelcA2OfficialWorkspace({
                 <div className="space-y-2.5 pt-1">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-xs font-black uppercase tracking-wide text-[#C81E1E]">
-                      Set 0{set.setNumber} · {set.wegweiserTheme}
+                      Set {String(set.setNumber).padStart(2, '0')} · {set.wegweiserTheme}
                     </span>
                     {set.isFreeForGuests ? (
                       <span className="rounded-lg bg-emerald-100 px-2 py-0.5 text-[10px] font-black uppercase text-emerald-800">
@@ -374,7 +380,7 @@ export function TelcA2OfficialWorkspace({
                 >
                   {!unlocked && <Lock className="h-3 w-3" aria-hidden="true" />}
                   <span>
-                    Set 0{set.setNumber} · {set.wegweiserTheme}
+                    Set {String(set.setNumber).padStart(2, '0')} · {set.wegweiserTheme}
                   </span>
                 </button>
               );

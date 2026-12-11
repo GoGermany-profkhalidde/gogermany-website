@@ -362,7 +362,7 @@ export interface TelcA2OfficialSprechen {
 
 export interface TelcA2OfficialSet {
   id: string;
-  setNumber: 1 | 2 | 3 | 4 | 5;
+  setNumber: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
   code: string; // e.g. 'A2-SET-01'
   titleDe: string;
   subtitleDe: string;
