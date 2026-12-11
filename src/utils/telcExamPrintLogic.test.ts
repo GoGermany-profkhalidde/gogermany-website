@@ -210,3 +210,56 @@ test('all 20 official telc Deutsch A2 (Start Deutsch 2) sets appear at top of Le
     assert.equal(teacherDoc.oralRubric.passThresholdPoints, 9);
   }
 });
+
+test('all 5 B1 telc Spezial sets appear at top of Level B1 with all 12 modules and 75-point B1 oral rubric', () => {
+  const b1All = getTelcPrintSetsByLevel('B1');
+  const b1Spezial = filterTelcPrintExamSets(
+    TELC_PRINT_EXAM_CATALOG,
+    'B1',
+    'b1-spezial',
+    ''
+  );
+  const b1Legacy = filterTelcPrintExamSets(
+    TELC_PRINT_EXAM_CATALOG,
+    'B1',
+    'modellpruefung',
+    ''
+  );
+
+  assert.equal(b1Spezial.length, 5, 'Must include all 5 B1 telc Spezial sets (Set 01-05)');
+  assert.ok(b1Legacy.length >= 4, 'Must preserve existing B1 Modellprüfungen');
+  assert.equal(b1All[0].id, b1Spezial[0].id, 'B1 telc Spezial Set 01 should appear first in B1');
+  assert.equal(b1Spezial[0].code, 'B1-SP-01');
+  assert.equal(b1Spezial[4].code, 'B1-SP-05');
+
+  for (const set of b1Spezial) {
+    const mods = getAvailableModulesForSet(set);
+    assert.deepEqual(mods, [
+      'hoeren-1',
+      'hoeren-2',
+      'hoeren-3',
+      'lesen-1',
+      'lesen-2',
+      'lesen-3',
+      'sprachbausteine-1',
+      'sprachbausteine-2',
+      'schreiben-2',
+      'muendlich-1',
+      'muendlich-2',
+      'muendlich-3',
+    ]);
+
+    const studentDoc = buildTelcExamPrintDocument(set, mods, 'student', false);
+    assert.equal(studentDoc.isTeacherSheet, false);
+    assert.equal(studentDoc.oralRubric, null);
+    assert.equal(studentDoc.modules.length, 12);
+
+    const teacherDoc = buildTelcExamPrintDocument(set, mods, 'teacher', false);
+    assert.equal(teacherDoc.isTeacherSheet, true);
+    assert.ok(teacherDoc.oralRubric !== null);
+    assert.equal(teacherDoc.oralRubric.level, 'B1');
+    assert.equal(teacherDoc.oralRubric.maxTotalPoints, 75);
+    assert.equal(teacherDoc.oralRubric.passThresholdPoints, 45);
+  }
+});
+

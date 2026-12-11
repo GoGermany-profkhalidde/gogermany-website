@@ -36,6 +36,12 @@ import type {
 import type { TelcB2MuendlichT23Topic } from '../types/telcB2MuendlichT23';
 import { TELC_A2_OFFICIAL_SETS } from './telcA2OfficialCatalog';
 import type { TelcA2OfficialSet } from '../types/telcA2Official';
+import { B1_TELC_SPEZIAL_SETS } from './b1TelcSpezialCatalog';
+import type { B1TelcSpezialSet } from '../types/b1TelcSpezial';
+import {
+  B1_SPEZIAL_HEADING_KEYS,
+  B1_SPEZIAL_WORDBANK_KEYS,
+} from '../utils/b1TelcSpezialLogic';
 import type {
   PrintableHoerenModule,
   PrintableKeyTextItem,
@@ -853,7 +859,332 @@ function buildA2Sets(): TelcPrintableExamSet[] {
   return result;
 }
 
+function adaptB1SpezialSetToPrintable(set: B1TelcSpezialSet): TelcPrintableExamSet {
+  const lesen1Ref: PrintableKeyTextItem[] = B1_SPEZIAL_HEADING_KEYS.map((key) => ({
+    key,
+    text: set.lesen1.headings[key],
+  }));
+
+  const lesen1: PrintableLesenModule = {
+    kind: 'lesen',
+    moduleId: 'lesen-1',
+    partTitleDe: 'Leseverstehen · Teil 1 (Globalverstehen · 5 Texte & 10 Überschriften)',
+    instructionDe: set.lesen1.instructionDe,
+    durationMinutes: 20,
+    referenceList: lesen1Ref,
+    texts: set.lesen1.texts.map((t) => ({
+      label: `Text [${t.number}]`,
+      paragraphs: t.paragraphs,
+    })),
+    questions: set.lesen1.texts.map((t) => ({
+      number: t.number,
+      targetLabel: `Text ${t.number}`,
+      prompt: `Welche Überschrift (a–j) passt am besten zu Text ${t.number}?`,
+      options: lesen1Ref.map((r) => ({ key: r.key, label: r.text })),
+      correctKey: t.solution,
+      correctLabel: set.lesen1.headings[t.solution],
+      explanationDe: t.explanationDe,
+      explanationAr: t.explanationAr,
+    })),
+  };
+
+  const lesen2: PrintableLesenModule = {
+    kind: 'lesen',
+    moduleId: 'lesen-2',
+    partTitleDe: 'Leseverstehen · Teil 2 (Detailverstehen · Aufgaben 6–10)',
+    instructionDe: set.lesen2.instructionDe,
+    durationMinutes: 25,
+    texts: [
+      {
+        label: 'Zeitungsartikel',
+        title: `${set.lesen2.articleTitle} — ${set.lesen2.articleSubtitle}`,
+        paragraphs: set.lesen2.paragraphs.map((p, i) => `[${i + 1}] ${p}`),
+      },
+    ],
+    questions: set.lesen2.questions.map((q) => ({
+      number: q.number,
+      prompt: q.question,
+      options: (['a', 'b', 'c'] as const).map((key) => ({
+        key,
+        label: q.options[key],
+      })),
+      correctKey: q.solution,
+      correctLabel: q.options[q.solution],
+      evidenceQuote: q.evidenceQuote,
+      explanationDe: q.explanationDe,
+      explanationAr: q.explanationAr,
+    })),
+  };
+
+  const lesen3: PrintableLesenModule = {
+    kind: 'lesen',
+    moduleId: 'lesen-3',
+    partTitleDe: 'Leseverstehen · Teil 3 (Selektives Verstehen · Aufgaben 11–20)',
+    instructionDe: set.lesen3.instructionDe,
+    durationMinutes: 25,
+    referenceList: set.lesen3.notices.map((n) => ({
+      key: n.key,
+      title: n.title,
+      text: n.text,
+    })),
+    texts: [],
+    questions: set.lesen3.situations.map((s) => {
+      const matched = set.lesen3.notices.find((n) => n.key === s.solution);
+      return {
+        number: s.number,
+        prompt: s.situation,
+        options: [
+          ...set.lesen3.notices.map((n) => ({ key: n.key, label: n.title })),
+          { key: 'x', label: 'Keine passende Anzeige (X)' },
+        ],
+        correctKey: s.solution,
+        correctLabel:
+          s.solution === 'x'
+            ? 'Keine passende Anzeige (X)'
+            : matched?.title ?? s.solution.toUpperCase(),
+        explanationDe: s.explanationDe,
+        explanationAr: s.explanationAr,
+      };
+    }),
+  };
+
+  const sb1: PrintableSprachbausteineModule = {
+    kind: 'sprachbausteine',
+    moduleId: 'sprachbausteine-1',
+    partTitleDe: 'Sprachbausteine · Teil 1 (Aufgaben 21–30 · Auswahl a–c)',
+    instructionDe: set.sb1.instructionDe,
+    textTitle: set.sb1.textTitle,
+    paragraphs: set.sb1.paragraphs,
+    questions: set.sb1.gaps.map((g) => ({
+      number: g.number,
+      prompt: `Lücke ${g.number}`,
+      options: (['a', 'b', 'c'] as const).map((key) => ({
+        key,
+        label: g.options[key],
+      })),
+      correctKey: g.solution,
+      correctLabel: g.options[g.solution],
+      explanationDe: g.explanationDe,
+      explanationAr: g.explanationAr,
+    })),
+  };
+
+  const sb2: PrintableSprachbausteineModule = {
+    kind: 'sprachbausteine',
+    moduleId: 'sprachbausteine-2',
+    partTitleDe: 'Sprachbausteine · Teil 2 (Aufgaben 31–40 · Wortkasten a–o)',
+    instructionDe: set.sb2.instructionDe,
+    textTitle: set.sb2.textTitle,
+    paragraphs: set.sb2.paragraphs,
+    wordBank: B1_SPEZIAL_WORDBANK_KEYS.map((key) => ({
+      key,
+      text: set.sb2.wordBank[key],
+    })),
+    questions: set.sb2.gaps.map((g) => ({
+      number: g.number,
+      prompt: `Lücke ${g.number}`,
+      options: B1_SPEZIAL_WORDBANK_KEYS.map((key) => ({
+        key,
+        label: set.sb2.wordBank[key],
+      })),
+      correctKey: g.solution,
+      correctLabel: set.sb2.wordBank[g.solution],
+      explanationDe: g.explanationDe,
+      explanationAr: g.explanationAr,
+    })),
+  };
+
+  const tfOptions = [
+    { key: '+', label: 'Richtig (+)' },
+    { key: '-', label: 'Falsch (-)' },
+  ];
+
+  const hoeren1: PrintableHoerenModule = {
+    kind: 'hoeren',
+    moduleId: 'hoeren-1',
+    partTitleDe: `Hören · Teil 1 (Globalverstehen · Aufgaben 41–45 · ${set.hoeren.teil1.topicDe})`,
+    instructionDe: set.hoeren.teil1.instructionDe,
+    maxPlays: 1,
+    questions: set.hoeren.teil1.items.map((item) => ({
+      number: item.number,
+      prompt: item.statement,
+      options: tfOptions,
+      correctKey: item.solution === 'richtig' ? '+' : '-',
+      correctLabel: item.solution === 'richtig' ? 'Richtig (+)' : 'Falsch (-)',
+      explanationDe: item.explanationDe,
+      explanationAr: item.explanationAr,
+    })),
+    transcriptBlocks: [
+      {
+        title: `Hören Teil 1 · ${set.hoeren.teil1.topicDe}`,
+        lines: set.hoeren.teil1.transcript.map((t) => ({
+          speaker: `(${t.number}) ${t.speaker}`,
+          text: t.text,
+        })),
+      },
+    ],
+  };
+
+  const hoeren2: PrintableHoerenModule = {
+    kind: 'hoeren',
+    moduleId: 'hoeren-2',
+    partTitleDe: `Hören · Teil 2 (Radio-Interview · Aufgaben 46–55)`,
+    instructionDe: set.hoeren.teil2.instructionDe,
+    maxPlays: 2,
+    questions: set.hoeren.teil2.items.map((item) => ({
+      number: item.number,
+      prompt: item.statement,
+      options: tfOptions,
+      correctKey: item.solution === 'richtig' ? '+' : '-',
+      correctLabel: item.solution === 'richtig' ? 'Richtig (+)' : 'Falsch (-)',
+      explanationDe: item.explanationDe,
+      explanationAr: item.explanationAr,
+    })),
+    transcriptBlocks: [
+      {
+        title: set.hoeren.teil2.interviewTitleDe,
+        lines: set.hoeren.teil2.transcript.map((t) => ({
+          speaker: t.speaker,
+          text: t.text,
+        })),
+      },
+    ],
+  };
+
+  const hoeren3: PrintableHoerenModule = {
+    kind: 'hoeren',
+    moduleId: 'hoeren-3',
+    partTitleDe: 'Hören · Teil 3 (Durchsagen & Nachrichten · Aufgaben 56–60)',
+    instructionDe: set.hoeren.teil3.instructionDe,
+    maxPlays: 2,
+    questions: set.hoeren.teil3.items.map((item) => ({
+      number: item.number,
+      prompt: item.statement,
+      options: tfOptions,
+      correctKey: item.solution === 'richtig' ? '+' : '-',
+      correctLabel: item.solution === 'richtig' ? 'Richtig (+)' : 'Falsch (-)',
+      explanationDe: item.explanationDe,
+      explanationAr: item.explanationAr,
+    })),
+    transcriptBlocks: [
+      {
+        title: 'Hören Teil 3 · Durchsagen & Anrufbeantworter',
+        lines: set.hoeren.teil3.transcript.map((t) => ({
+          speaker: `(${t.number}) ${t.contextDe}`,
+          text: t.text,
+        })),
+      },
+    ],
+  };
+
+  const schreiben2: PrintableSchreibenModule = {
+    kind: 'schreiben',
+    moduleId: 'schreiben-2',
+    partTitleDe: `Schriftlicher Ausdruck (Brief / E-Mail · 30 Min. · 45 Punkte)`,
+    instructionDe: set.schreiben.instructionDe,
+    situationDe: set.schreiben.receivedMessageDe,
+    formTitle: set.schreiben.promptTitleDe,
+    contentPoints: set.schreiben.guidingPoints.map((p) => ({
+      de: p.de,
+      ar: p.ar,
+    })),
+    redemittel: set.schreiben.redemittel.map((r) => ({ de: r.de, ar: r.ar })),
+    modelSolutionDe: set.schreiben.modelLetterDe,
+    modelSolutionAr: set.schreiben.modelLetterAr,
+  };
+
+  const muendlich1: PrintableMuendlichModule = {
+    kind: 'muendlich',
+    moduleId: 'muendlich-1',
+    partNumber: 1,
+    partTitleDe: 'Mündliche Prüfung · Teil 1 (Kontaktaufnahme / Sich kennenlernen)',
+    instructionDe: set.sprechen.teil1.taskDe,
+    topicTitleDe: set.sprechen.teil1.titleDe,
+    promptDe: set.sprechen.teil1.taskDe,
+    guidingQuestions: set.sprechen.teil1.topics.map((t) => t.de),
+    redemittel: set.sprechen.teil1.redemittel,
+    sampleDialogue: set.sprechen.teil1.sampleDialogue,
+    modelApproachDe: set.sprechen.teil1.sampleDialogue
+      .map((d) => `${d.speaker}: „${d.text}“`)
+      .join(' '),
+  };
+
+  const muendlich2: PrintableMuendlichModule = {
+    kind: 'muendlich',
+    moduleId: 'muendlich-2',
+    partNumber: 2,
+    partTitleDe: 'Mündliche Prüfung · Teil 2 (Über ein Thema sprechen)',
+    instructionDe:
+      'Lesen Sie die Aussage auf Ihrem Blatt, fassen Sie sie zusammen und tauschen Sie Ihre eigene Meinung und Erfahrung aus.',
+    topicTitleDe: set.sprechen.teil2.topicDe,
+    articleParagraphs: [
+      `Blatt A (${set.sprechen.teil2.statementA.person}): „${set.sprechen.teil2.statementA.quote}“`,
+      `Blatt B (${set.sprechen.teil2.statementB.person}): „${set.sprechen.teil2.statementB.quote}“`,
+    ],
+    promptDe: `Thema: ${set.sprechen.teil2.topicDe}`,
+    guidingQuestions: set.sprechen.teil2.guidingQuestions,
+    redemittel: set.sprechen.teil2.redemittel,
+    sampleDialogue: set.sprechen.teil2.sampleDialogue,
+    modelApproachDe: set.sprechen.teil2.sampleDialogue
+      .map((d) => `${d.speaker}: „${d.text}“`)
+      .join(' '),
+  };
+
+  const muendlich3: PrintableMuendlichModule = {
+    kind: 'muendlich',
+    moduleId: 'muendlich-3',
+    partNumber: 3,
+    partTitleDe: 'Mündliche Prüfung · Teil 3 (Gemeinsam etwas planen)',
+    instructionDe: set.sprechen.teil3.scenarioDe,
+    topicTitleDe: set.sprechen.teil3.titleDe,
+    promptDe: set.sprechen.teil3.scenarioDe,
+    guidingQuestions: set.sprechen.teil3.planningPoints.map((p) => p.de),
+    redemittel: set.sprechen.teil3.redemittel,
+    sampleDialogue: set.sprechen.teil3.sampleDialogue,
+    modelApproachDe: set.sprechen.teil3.sampleDialogue
+      .map((d) => `${d.speaker}: „${d.text}“`)
+      .join(' '),
+  };
+
+  const title = `⭐ B1 telc Spezial · ${set.titleDe}`;
+  return {
+    id: `print-${set.id}`,
+    level: 'B1',
+    sourceGroup: 'b1-spezial',
+    sourceLabelDe: '⭐ B1 telc Spezial (Teil 1–4)',
+    code: set.code,
+    title,
+    subtitleDe: `Komplettset · Lesen 1–3, SB 1–2, Hören 1–3, Schreiben & Sprechen 1–3 · ${set.themeTag}`,
+    searchText: buildSearchText([
+      title,
+      set.code,
+      set.themeTag,
+      set.lesen2.articleTitle,
+      set.schreiben.promptTitleDe,
+      'B1 telc Spezial',
+    ]),
+    modules: {
+      'lesen-1': lesen1,
+      'lesen-2': lesen2,
+      'lesen-3': lesen3,
+      'sprachbausteine-1': sb1,
+      'sprachbausteine-2': sb2,
+      'hoeren-1': hoeren1,
+      'hoeren-2': hoeren2,
+      'hoeren-3': hoeren3,
+      'schreiben-2': schreiben2,
+      'muendlich-1': muendlich1,
+      'muendlich-2': muendlich2,
+      'muendlich-3': muendlich3,
+    },
+  };
+}
+
 function buildB1Sets(): TelcPrintableExamSet[] {
+  const result: TelcPrintableExamSet[] = B1_TELC_SPEZIAL_SETS.map(
+    adaptB1SpezialSetToPrintable
+  );
+
   const allL1 = [...MID_LESEN_SETS.teil1, ...MID_LESEN_EXTRA_SETS.teil1];
   const allL2 = [...MID_LESEN_SETS.teil2, ...MID_LESEN_EXTRA_SETS.teil2];
   const allL3 = [...MID_LESEN_SETS.teil3, ...MID_LESEN_EXTRA_SETS.teil3];
@@ -861,7 +1192,6 @@ function buildB1Sets(): TelcPrintableExamSet[] {
   const allSb2 = [...MID_SPRACHBAUSTEINE_SETS.teil2, ...MID_SPRACHBAUSTEINE_EXTRA_SETS.teil2];
 
   const count = Math.min(allL1.length, allL2.length, allL3.length, allSb1.length, allSb2.length);
-  const result: TelcPrintableExamSet[] = [];
   for (let i = 0; i < count; i++) {
     const l1 = allL1[i];
     const l2 = allL2[i];

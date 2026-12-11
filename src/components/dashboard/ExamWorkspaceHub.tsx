@@ -55,6 +55,7 @@ import type {
 import { TelcB2UnifiedWorkspace } from '../telcB2Official/TelcB2UnifiedWorkspace';
 import { TelcThemenTrainerPanel } from '../telcB2Official/TelcThemenTrainerPanel';
 import { TelcLevelUnifiedWorkspace } from '../telcLevels/TelcLevelUnifiedWorkspace';
+import { B1TelcSpezialCard } from '../telcSpezial/B1TelcSpezialCard';
 import { B2TelcSpezialCard } from '../telcSpezial/B2TelcSpezialCard';
 import { B2TelcSpezial2Card } from '../telcSpezial/B2TelcSpezial2Card';
 import { SkillLibraryView } from './SkillLibraryView';
@@ -104,6 +105,7 @@ interface ExamWorkspaceHubProps {
   onUnlockRequest: (card: SkillExerciseCard) => void;
   onUnlockArea?: (areaLabel?: string) => void;
   onOpenFullExamCenter: () => void;
+  onOpenB1TelcSpezial?: () => void;
   onOpenB2TelcSpezial?: () => void;
   onOpenB2TelcSpezial2?: () => void;
 }
@@ -222,6 +224,7 @@ export function ExamWorkspaceHub({
   onUnlockRequest,
   onUnlockArea,
   onOpenFullExamCenter,
+  onOpenB1TelcSpezial,
   onOpenB2TelcSpezial,
   onOpenB2TelcSpezial2,
 }: ExamWorkspaceHubProps) {
@@ -495,6 +498,13 @@ export function ExamWorkspaceHub({
         </div>
       ) : isOfficialTelcJunior && telcJuniorLevel && onOpenTelcJuniorExam ? (
         <div className="space-y-6">
+          {telcJuniorLevel === 'B1' && onOpenB1TelcSpezial && (
+            <B1TelcSpezialCard
+              variant="compact"
+              testId="telc-b1-workspace-spezial-card"
+              onOpen={onOpenB1TelcSpezial}
+            />
+          )}
           <TelcLevelUnifiedWorkspace
             level={telcJuniorLevel}
             hasFullAccess={hasFullAccess}

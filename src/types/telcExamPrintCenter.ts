@@ -19,6 +19,7 @@ export type TelcPrintMode = 'student' | 'teacher';
 
 export type TelcPrintSourceGroup =
   | 'a2-official-start-deutsch-2'
+  | 'b1-spezial'
   | 'modellpruefung'
   | 'b2-spezial-1'
   | 'b2-spezial-2'

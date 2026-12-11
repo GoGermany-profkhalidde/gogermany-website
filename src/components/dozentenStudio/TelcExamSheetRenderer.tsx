@@ -25,7 +25,7 @@ function StudentHoerenSection({ mod }: { mod: PrintableHoerenModule }) {
       </div>
       <p className="gg-telc-instruction">{mod.instructionDe}</p>
 
-      {/* Hören Teil 1: Telefonnotizen (5 blank gaps, strictly without answers) */}
+      {/* Hören Teil 1: A2 Telefonnotizen (blank gaps) OR B1 Globalverstehen (Richtig/Falsch checkboxes) */}
       {mod.moduleId === 'hoeren-1' && (
         <div className="gg-telc-q-list">
           {mod.questions.map((q) => (
@@ -33,16 +33,27 @@ function StudentHoerenSection({ mod }: { mod: PrintableHoerenModule }) {
               <div className="gg-telc-q-prompt">
                 <strong>Aufgabe {q.number}:</strong> {q.prompt}
               </div>
-              <div className="mt-1.5 text-xs text-slate-700">
-                {q.targetLabel ? (
-                  <span className="font-bold text-slate-900 mr-1.5">{q.targetLabel}:</span>
-                ) : null}
-                <span>{q.notePrefix ?? ''} </span>
-                <span className="inline-block border-b border-slate-900 min-w-[150px] align-baseline">
-                  &nbsp;
-                </span>
-                <span> {q.noteSuffix ?? ''}</span>
-              </div>
+              {q.options.length > 0 ? (
+                <div className="gg-telc-options">
+                  {q.options.map((opt) => (
+                    <div key={opt.key} className="gg-telc-option-row">
+                      <span className="gg-telc-checkbox" />
+                      <strong>{opt.key})</strong> {opt.label}
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="mt-1.5 text-xs text-slate-700">
+                  {q.targetLabel ? (
+                    <span className="font-bold text-slate-900 mr-1.5">{q.targetLabel}:</span>
+                  ) : null}
+                  <span>{q.notePrefix ?? ''} </span>
+                  <span className="inline-block border-b border-slate-900 min-w-[150px] align-baseline">
+                    &nbsp;
+                  </span>
+                  <span> {q.noteSuffix ?? ''}</span>
+                </div>
+              )}
             </div>
           ))}
         </div>
@@ -69,36 +80,56 @@ function StudentHoerenSection({ mod }: { mod: PrintableHoerenModule }) {
         </div>
       )}
 
-      {/* Hören Teil 3: Alltagsgespräch Zuordnung a–i */}
+      {/* Hören Teil 3: A2 Alltagsgespräch Zuordnung a–i OR B1 Durchsagen Richtig/Falsch */}
       {mod.moduleId === 'hoeren-3' && (
         <>
-          {mod.referenceList && mod.referenceList.length > 0 && (
-            <div className="gg-telc-box gg-telc-avoid-break">
-              <div className="gg-telc-box-heading">
-                Auswahlmöglichkeiten (a–i · jeder Buchstabe passt höchstens einmal)
+          {mod.referenceList && mod.referenceList.length > 0 ? (
+            <>
+              <div className="gg-telc-box gg-telc-avoid-break">
+                <div className="gg-telc-box-heading">
+                  Auswahlmöglichkeiten (a–i · jeder Buchstabe passt höchstens einmal)
+                </div>
+                <div className="gg-telc-two-col">
+                  {mod.referenceList.map((item) => (
+                    <div key={item.key} className="gg-telc-ref-item">
+                      <strong className="gg-telc-key">{item.key})</strong> {item.text}
+                    </div>
+                  ))}
+                </div>
               </div>
-              <div className="gg-telc-two-col">
-                {mod.referenceList.map((item) => (
-                  <div key={item.key} className="gg-telc-ref-item">
-                    <strong className="gg-telc-key">{item.key})</strong> {item.text}
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
 
-          <div className="gg-telc-box gg-telc-avoid-break">
-            <div className="gg-telc-box-heading">Zuordnung (Aufgaben 11–15)</div>
-            <div className="gg-telc-situations-list">
+              <div className="gg-telc-box gg-telc-avoid-break">
+                <div className="gg-telc-box-heading">Zuordnung (Aufgaben 11–15)</div>
+                <div className="gg-telc-situations-list">
+                  {mod.questions.map((q) => (
+                    <div key={q.number} className="gg-telc-situation-row gg-telc-avoid-break">
+                      <span className="gg-telc-num">{q.number}.</span>
+                      <span className="gg-telc-sit-text">{q.prompt}</span>
+                      <span className="gg-telc-sit-box">Buchstabe: _____</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </>
+          ) : (
+            <div className="gg-telc-q-list">
               {mod.questions.map((q) => (
-                <div key={q.number} className="gg-telc-situation-row gg-telc-avoid-break">
-                  <span className="gg-telc-num">{q.number}.</span>
-                  <span className="gg-telc-sit-text">{q.prompt}</span>
-                  <span className="gg-telc-sit-box">Buchstabe: _____</span>
+                <div key={q.number} className="gg-telc-q-item gg-telc-avoid-break">
+                  <div className="gg-telc-q-prompt">
+                    <strong>{q.number}.</strong> {q.prompt}
+                  </div>
+                  <div className="gg-telc-options">
+                    {q.options.map((opt) => (
+                      <div key={opt.key} className="gg-telc-option-row">
+                        <span className="gg-telc-checkbox" />
+                        <strong>{opt.key})</strong> {opt.label}
+                      </div>
+                    ))}
+                  </div>
                 </div>
               ))}
             </div>
-          </div>
+          )}
         </>
       )}
     </section>
@@ -155,11 +186,13 @@ function StudentSchreibenSection({ mod }: { mod: PrintableSchreibenModule }) {
         </div>
       )}
 
-      {/* Schreiben Teil 2: Kurze Mitteilung / E-Mail mit 3 Leitpunkten + Schreibzeilen */}
+      {/* Schreiben Teil 2: Kurze Mitteilung (A2: 3 Punkte) oder Brief/E-Mail (B1: 4 Leitpunkte) */}
       {mod.moduleId === 'schreiben-2' && (
         <div className="gg-telc-box gg-telc-avoid-break">
           <div className="gg-telc-box-heading">
-            Schreiben Sie zu allen 3 Punkten (ca. 30–40 Wörter, Anrede und Gruß nicht vergessen):
+            {(mod.contentPoints?.length ?? 0) >= 4
+              ? 'Schreiben Sie zu allen 4 Leitpunkten (ca. 120–150 Wörter, Anrede und Gruß nicht vergessen):'
+              : 'Schreiben Sie zu allen 3 Punkten (ca. 30–40 Wörter, Anrede und Gruß nicht vergessen):'}
           </div>
           {mod.contentPoints && mod.contentPoints.length > 0 && (
             <ul className="gg-telc-guiding-list mb-3">
@@ -169,7 +202,7 @@ function StudentSchreibenSection({ mod }: { mod: PrintableSchreibenModule }) {
             </ul>
           )}
           <div className="space-y-4 pt-2">
-            {Array.from({ length: 8 }).map((_, idx) => (
+            {Array.from({ length: (mod.contentPoints?.length ?? 0) >= 4 ? 12 : 8 }).map((_, idx) => (
               <div key={idx} className="gg-telc-write-line" />
             ))}
           </div>

@@ -8,6 +8,7 @@ import {
   X,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import { B1_TELC_SPEZIAL_SETS } from '../../data/b1TelcSpezialCatalog';
 import { TELC_A2_OFFICIAL_SETS } from '../../data/telcA2OfficialCatalog';
 import { TELC_PRINT_EXAM_CATALOG } from '../../data/telcExamPrintCatalog';
 import type {
@@ -59,6 +60,18 @@ const A2_SOURCE_FILTERS: Array<{
   { id: 'modellpruefung', label: 'Weitere A2-Übungssätze (4)' },
 ];
 
+const B1_SOURCE_FILTERS: Array<{
+  id: 'ALL' | TelcPrintSourceGroup;
+  label: string;
+}> = [
+  { id: 'ALL', label: 'Alle B1-Quellen' },
+  {
+    id: 'b1-spezial',
+    label: `⭐ B1 telc Spezial (01–${String(B1_TELC_SPEZIAL_SETS.length).padStart(2, '0')})`,
+  },
+  { id: 'modellpruefung', label: 'Weitere B1-Modelltests' },
+];
+
 export function TelcExamPrintCenterView({
   onPrintTelcExam,
 }: TelcExamPrintCenterViewProps) {
@@ -95,7 +108,7 @@ export function TelcExamPrintCenterView({
       filterTelcPrintExamSets(
         TELC_PRINT_EXAM_CATALOG,
         level,
-        level === 'B2' || level === 'A2' ? sourceFilter : 'ALL',
+        level === 'B2' || level === 'B1' || level === 'A2' ? sourceFilter : 'ALL',
         searchQuery
       ),
     [level, sourceFilter, searchQuery]
@@ -319,14 +332,25 @@ export function TelcExamPrintCenterView({
                 })}
               </div>
 
-              {(level === 'B2' || level === 'A2') && (
+              {(level === 'B2' || level === 'B1' || level === 'A2') && (
                 <div className="pt-1">
                   <div
                     role="group"
-                    aria-label={level === 'B2' ? 'B2 Sammlung filtern' : 'A2 Sammlung filtern'}
+                    aria-label={
+                      level === 'B2'
+                        ? 'B2 Sammlung filtern'
+                        : level === 'B1'
+                          ? 'B1 Sammlung filtern'
+                          : 'A2 Sammlung filtern'
+                    }
                     className="flex flex-wrap gap-1.5"
                   >
-                    {(level === 'B2' ? B2_SOURCE_FILTERS : A2_SOURCE_FILTERS).map((sf) => {
+                    {(level === 'B2'
+                      ? B2_SOURCE_FILTERS
+                      : level === 'B1'
+                        ? B1_SOURCE_FILTERS
+                        : A2_SOURCE_FILTERS
+                    ).map((sf) => {
                       const active = sourceFilter === sf.id;
                       return (
                         <button

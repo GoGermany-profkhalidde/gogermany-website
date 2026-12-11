@@ -117,6 +117,7 @@ import {
 } from '../../utils/telcLevelEngine';
 import type { ExamCenterLaunchOptions } from '../WelcomeScreen';
 import { LiveAiExamTrainer } from '../liveAi/LiveAiExamTrainer';
+import { B1TelcSpezialWorkspace } from '../telcSpezial/B1TelcSpezialWorkspace';
 import { B2TelcSpezialWorkspace } from '../telcSpezial/B2TelcSpezialWorkspace';
 import { B2TelcSpezial2Workspace } from '../telcSpezial/B2TelcSpezial2Workspace';
 import { CareerAusbildungWorkspace } from './CareerAusbildungWorkspace';
@@ -255,6 +256,7 @@ export function StudentDashboardShell({
   } | null>(null);
   const [activeTelcB2AlleTeile, setActiveTelcB2AlleTeile] =
     useState<ActiveTelcB2AlleTeileExercise | null>(null);
+  const [activeB1TelcSpezial, setActiveB1TelcSpezial] = useState<boolean>(false);
   const [activeB2TelcSpezial, setActiveB2TelcSpezial] = useState<boolean>(false);
   const [activeB2TelcSpezial2, setActiveB2TelcSpezial2] = useState<boolean>(false);
 
@@ -370,6 +372,17 @@ export function StudentDashboardShell({
       });
       return;
     }
+    if (activeB1TelcSpezial) {
+      emitLiveActivity({
+        kind: 'activity',
+        page: 'B1 telc Spezial · Teil 1–4',
+        area: 'Prüfungszentrum',
+        activity: 'Trainiert B1 telc Spezial (Teil 1–4)',
+        level: 'B1',
+        provider: 'telc',
+      });
+      return;
+    }
     if (activeB2TelcSpezial) {
       emitLiveActivity({
         kind: 'activity',
@@ -448,6 +461,7 @@ export function StudentDashboardShell({
     activeTelcB2Official,
     activeTelcB2LesenT1,
     activeTelcB2AlleTeile,
+    activeB1TelcSpezial,
     activeB2TelcSpezial,
     activeB2TelcSpezial2,
   ]);
@@ -485,6 +499,7 @@ export function StudentDashboardShell({
     setActiveTelcB2Official(null);
     setActiveTelcB2LesenT1(null);
     setActiveTelcB2AlleTeile(null);
+    setActiveB1TelcSpezial(false);
     setActiveB2TelcSpezial(false);
     setActiveB2TelcSpezial2(false);
     setNavState({ step: 'home' });
@@ -1327,7 +1342,17 @@ export function StudentDashboardShell({
           )}
 
           {/* ACTIVE SPLIT-SCREEN PRACTICE, B2 TELC SPEZIAL, OR CURRENT 2-WAY STEP */}
-          {activeB2TelcSpezial ? (
+          {activeB1TelcSpezial ? (
+            <B1TelcSpezialWorkspace
+              hasFullAccess={hasFullSkillAccess}
+              isAdmin={isAdmin}
+              onBack={() => {
+                setActiveB1TelcSpezial(false);
+                scrollTop();
+              }}
+              onRequestUnlock={(areaLabel) => requestProtectedAccess(areaLabel)}
+            />
+          ) : activeB2TelcSpezial ? (
             <B2TelcSpezialWorkspace
               hasFullAccess={hasFullSkillAccess}
               isAdmin={isAdmin}
@@ -1420,12 +1445,20 @@ export function StudentDashboardShell({
                 setNavState({ step: 'exam-provider', level });
                 scrollTop();
               }}
+              onOpenB1TelcSpezial={() => {
+                setActiveB2TelcSpezial(false);
+                setActiveB2TelcSpezial2(false);
+                setActiveB1TelcSpezial(true);
+                scrollTop();
+              }}
               onOpenB2TelcSpezial={() => {
+                setActiveB1TelcSpezial(false);
                 setActiveB2TelcSpezial2(false);
                 setActiveB2TelcSpezial(true);
                 scrollTop();
               }}
               onOpenB2TelcSpezial2={() => {
+                setActiveB1TelcSpezial(false);
                 setActiveB2TelcSpezial(false);
                 setActiveB2TelcSpezial2(true);
                 scrollTop();
@@ -1449,12 +1482,20 @@ export function StudentDashboardShell({
                 });
                 scrollTop();
               }}
+              onOpenB1TelcSpezial={() => {
+                setActiveB2TelcSpezial(false);
+                setActiveB2TelcSpezial2(false);
+                setActiveB1TelcSpezial(true);
+                scrollTop();
+              }}
               onOpenB2TelcSpezial={() => {
+                setActiveB1TelcSpezial(false);
                 setActiveB2TelcSpezial2(false);
                 setActiveB2TelcSpezial(true);
                 scrollTop();
               }}
               onOpenB2TelcSpezial2={() => {
+                setActiveB1TelcSpezial(false);
                 setActiveB2TelcSpezial(false);
                 setActiveB2TelcSpezial2(true);
                 scrollTop();
@@ -1581,12 +1622,20 @@ export function StudentDashboardShell({
               onOpenFullExamCenter={() =>
                 launchCompleteExams(navState.level, navState.provider)
               }
+              onOpenB1TelcSpezial={() => {
+                setActiveB2TelcSpezial(false);
+                setActiveB2TelcSpezial2(false);
+                setActiveB1TelcSpezial(true);
+                scrollTop();
+              }}
               onOpenB2TelcSpezial={() => {
+                setActiveB1TelcSpezial(false);
                 setActiveB2TelcSpezial2(false);
                 setActiveB2TelcSpezial(true);
                 scrollTop();
               }}
               onOpenB2TelcSpezial2={() => {
+                setActiveB1TelcSpezial(false);
                 setActiveB2TelcSpezial(false);
                 setActiveB2TelcSpezial2(true);
                 scrollTop();
