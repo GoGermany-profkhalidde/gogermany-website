@@ -29,6 +29,7 @@ import {
   stopGermanGrammarSpeech,
 } from '../../utils/dozentenGrammarLogic';
 import { canAccessDozentenStudio } from '../../utils/dozentenStudioLogic';
+import type { TelcExamPrintDocumentModel } from '../../types/telcExamPrintCenter';
 import { GrammarA4PrintPortal } from './GrammarA4PrintPortal';
 import { GrammarDiktateReadingView } from './GrammarDiktateReadingView';
 import { GrammarExercisesHubView } from './GrammarExercisesHubView';
@@ -39,6 +40,8 @@ import {
   type ActiveUmlautTarget,
 } from './GrammarTopicArticleView';
 import { GrammarVerbListsView } from './GrammarVerbListsView';
+import { TelcExamA4PrintPortal } from './TelcExamA4PrintPortal';
+import { TelcExamPrintCenterView } from './TelcExamPrintCenterView';
 
 interface DozentenStudioScreenProps {
   currentUser: UserProfile | null;
@@ -53,6 +56,7 @@ const MAIN_TABS: Array<{ id: GrammarStudioMainTab; label: string }> = [
   { id: 'uebungen', label: '3. Online-Übungen (A1–C1)' },
   { id: 'diktate', label: '4. Diktate, C-Test & Lesen' },
   { id: 'glossar', label: '5. Grammatik-Glossar (A–Z)' },
+  { id: 'telc-druck', label: '🖨️ telc-Prüfungen drucken (A1–B2)' },
 ];
 
 const LEVEL_FILTERS: Array<{ value: GrammarLevelFilter; label: string }> = [
@@ -113,6 +117,7 @@ export function DozentenStudioScreen({
     topic: DOZENTEN_GRAMMAR_TOPICS[0],
     mode: 'exercises',
   }));
+  const [telcPrintDoc, setTelcPrintDoc] = useState<TelcExamPrintDocumentModel | null>(null);
 
   const activeUmlautTargetRef = useRef<ActiveUmlautTarget | null>(null);
   const printTimeoutRef = useRef<number | null>(null);
@@ -147,6 +152,7 @@ export function DozentenStudioScreen({
         window.clearTimeout(printTimeoutRef.current);
       }
       document.body.classList.remove('gg-printing-dozenten-grammar');
+      document.body.classList.remove('gg-printing-dozenten-telc-exam');
       stopGermanGrammarSpeech();
     };
   }, []);
@@ -231,6 +237,7 @@ export function DozentenStudioScreen({
 
       window.requestAnimationFrame(() => {
         window.requestAnimationFrame(() => {
+          document.body.classList.remove('gg-printing-dozenten-telc-exam');
           document.body.classList.add('gg-printing-dozenten-grammar');
           window.addEventListener('afterprint', cleanup, { once: true });
           printTimeoutRef.current = window.setTimeout(cleanup, 3000);
@@ -240,6 +247,29 @@ export function DozentenStudioScreen({
     },
     []
   );
+
+  const handlePrintTelcExam = useCallback((doc: TelcExamPrintDocumentModel) => {
+    setTelcPrintDoc(doc);
+
+    const cleanup = () => {
+      document.body.classList.remove('gg-printing-dozenten-telc-exam');
+      window.removeEventListener('afterprint', cleanup);
+      if (printTimeoutRef.current !== null) {
+        window.clearTimeout(printTimeoutRef.current);
+        printTimeoutRef.current = null;
+      }
+    };
+
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        document.body.classList.remove('gg-printing-dozenten-grammar');
+        document.body.classList.add('gg-printing-dozenten-telc-exam');
+        window.addEventListener('afterprint', cleanup, { once: true });
+        printTimeoutRef.current = window.setTimeout(cleanup, 3000);
+        window.print();
+      });
+    });
+  }, []);
 
   if (!hasAccess) {
     return (
@@ -323,39 +353,41 @@ export function DozentenStudioScreen({
             </div>
           </div>
 
-          {/* Right Action Controls (clean single-icon emoji labels matching template) */}
-          <div className="flex flex-wrap items-center gap-1.5 w-full xl:w-auto max-w-full">
-            <button
-              type="button"
-              onClick={() => setShowArabic((prev) => !prev)}
-              aria-pressed={showArabic}
-              className={`inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-lg border text-[11px] sm:text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                showArabic
-                  ? 'bg-emerald-700 border-emerald-700 text-white'
-                  : 'bg-white border-slate-300 text-slate-800 hover:bg-slate-50'
-              }`}
-            >
-              🌍 Arabisch (AR){showArabic ? ': AN' : ''}
-            </button>
+          {/* Right Action Controls (Grammar tabs only; telc Print Center has its own dedicated DIN-A4 print actions) */}
+          {activeTab !== 'telc-druck' && (
+            <div className="flex flex-wrap items-center gap-1.5 w-full xl:w-auto max-w-full">
+              <button
+                type="button"
+                onClick={() => setShowArabic((prev) => !prev)}
+                aria-pressed={showArabic}
+                className={`inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-lg border text-[11px] sm:text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  showArabic
+                    ? 'bg-emerald-700 border-emerald-700 text-white'
+                    : 'bg-white border-slate-300 text-slate-800 hover:bg-slate-50'
+                }`}
+              >
+                🌍 Arabisch (AR){showArabic ? ': AN' : ''}
+              </button>
 
-            <button
-              type="button"
-              onClick={() => handlePrintTopic(selectedTopic, 'exercises')}
-              className="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-[11px] sm:text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-              title={`Übungsblatt (30 Aufgaben ohne Lösungen) für „${selectedTopic.title}“ als DIN-A4 PDF drucken`}
-            >
-              📝 Übungen (PDF)
-            </button>
+              <button
+                type="button"
+                onClick={() => handlePrintTopic(selectedTopic, 'exercises')}
+                className="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-[11px] sm:text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                title={`Übungsblatt (30 Aufgaben ohne Lösungen) für „${selectedTopic.title}“ als DIN-A4 PDF drucken`}
+              >
+                📝 Übungen (PDF)
+              </button>
 
-            <button
-              type="button"
-              onClick={() => handlePrintTopic(selectedTopic, 'solutions')}
-              className="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-lg border border-emerald-700 bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] sm:text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-              title={`Separates Lösungsblatt (alle 30 Lösungen) für „${selectedTopic.title}“ als DIN-A4 PDF drucken`}
-            >
-              🔑 Lösungen (PDF)
-            </button>
-          </div>
+              <button
+                type="button"
+                onClick={() => handlePrintTopic(selectedTopic, 'solutions')}
+                className="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-lg border border-emerald-700 bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] sm:text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                title={`Separates Lösungsblatt (alle 30 Lösungen) für „${selectedTopic.title}“ als DIN-A4 PDF drucken`}
+              >
+                🔑 Lösungen (PDF)
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Row 2: 5 Main Tabs + Level Filter + Realtime Search */}
@@ -390,92 +422,100 @@ export function DozentenStudioScreen({
               })}
             </nav>
 
-            {/* Level Filter + Realtime Search */}
-            <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full xl:w-auto shrink-0">
-              <div
-                role="group"
-                aria-label="Niveau-Filter"
-                className="inline-flex items-center bg-white border border-slate-200 rounded-lg p-0.5 shrink-0"
-              >
-                {LEVEL_FILTERS.map((lf) => {
-                  const active = levelFilter === lf.value;
-                  return (
-                    <button
-                      key={lf.value}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => setLevelFilter(lf.value)}
-                      className={`px-2 py-1 rounded-md text-xs font-extrabold transition-colors whitespace-nowrap cursor-pointer ${
-                        active
-                          ? 'bg-slate-900 text-white'
-                          : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-                      }`}
-                    >
-                      {lf.label}
-                    </button>
-                  );
-                })}
-              </div>
+            {/* Level Filter + Realtime Search (Grammar tabs only; Print Center has its own A1-B2 configurator) */}
+            {activeTab !== 'telc-druck' && (
+              <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full xl:w-auto shrink-0">
+                <div
+                  role="group"
+                  aria-label="Niveau-Filter"
+                  className="inline-flex items-center bg-white border border-slate-200 rounded-lg p-0.5 shrink-0"
+                >
+                  {LEVEL_FILTERS.map((lf) => {
+                    const active = levelFilter === lf.value;
+                    return (
+                      <button
+                        key={lf.value}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setLevelFilter(lf.value)}
+                        className={`px-2 py-1 rounded-md text-xs font-extrabold transition-colors whitespace-nowrap cursor-pointer ${
+                          active
+                            ? 'bg-slate-900 text-white'
+                            : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                        }`}
+                      >
+                        {lf.label}
+                      </button>
+                    );
+                  })}
+                </div>
 
-              <div className="relative flex-1 sm:flex-initial sm:w-56">
-                <Search
-                  className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                  aria-hidden="true"
-                />
-                <input
-                  type="search"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  aria-label="Grammatikthemen, Verben oder Begriffe durchsuchen"
-                  placeholder="Thema oder Verb suchen..."
-                  className="w-full pl-8 pr-7 py-1.5 rounded-lg border border-slate-300 bg-white text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-red-600"
-                />
-                {searchQuery && (
-                  <button
-                    type="button"
-                    onClick={() => setSearchQuery('')}
-                    aria-label="Suchfeld leeren"
-                    className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 p-0.5 cursor-pointer"
-                  >
-                    <X className="w-3.5 h-3.5" aria-hidden="true" />
-                  </button>
-                )}
+                <div className="relative flex-1 sm:flex-initial sm:w-56">
+                  <Search
+                    className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                    aria-hidden="true"
+                  />
+                  <input
+                    type="search"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    aria-label="Grammatikthemen, Verben oder Begriffe durchsuchen"
+                    placeholder="Thema oder Verb suchen..."
+                    className="w-full pl-8 pr-7 py-1.5 rounded-lg border border-slate-300 bg-white text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-red-600"
+                  />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setSearchQuery('')}
+                      aria-label="Suchfeld leeren"
+                      className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 p-0.5 cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" aria-hidden="true" />
+                    </button>
+                  )}
+                </div>
               </div>
-            </div>
+            )}
           </div>
         </div>
       </header>
 
-      {/* Main Content Layout: Collapsible Left Topic Tree + Right Content Stage */}
+      {/* Main Content Layout: Full-width for telc Print Center or Collapsible Left Topic Tree + Right Content Stage */}
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 pt-5">
-        {/* Mobile Topic Tree Toggle */}
-        <div className="lg:hidden mb-4">
-          <button
-            type="button"
-            onClick={() => setMobileTreeOpen((prev) => !prev)}
-            aria-expanded={mobileTreeOpen}
-            className="w-full flex items-center justify-between px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-sm font-bold text-slate-900 shadow-xs cursor-pointer"
-          >
-            <span className="inline-flex items-center gap-2">
-              <ListTree className="w-4 h-4 text-red-600" aria-hidden="true" />
-              Grammatik-Themenbaum ({filteredTopics.length} / {DOZENTEN_GRAMMAR_TOPICS.length})
-            </span>
-            {mobileTreeOpen ? (
-              <ChevronDown className="w-4 h-4 text-slate-500" aria-hidden="true" />
-            ) : (
-              <ChevronRight className="w-4 h-4 text-slate-500" aria-hidden="true" />
-            )}
-          </button>
-        </div>
+        {activeTab === 'telc-druck' ? (
+          <main className="w-full">
+            <TelcExamPrintCenterView onPrintTelcExam={handlePrintTelcExam} />
+          </main>
+        ) : (
+          <>
+            {/* Mobile Topic Tree Toggle */}
+            <div className="lg:hidden mb-4">
+              <button
+                type="button"
+                onClick={() => setMobileTreeOpen((prev) => !prev)}
+                aria-expanded={mobileTreeOpen}
+                className="w-full flex items-center justify-between px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-sm font-bold text-slate-900 shadow-xs cursor-pointer"
+              >
+                <span className="inline-flex items-center gap-2">
+                  <ListTree className="w-4 h-4 text-red-600" aria-hidden="true" />
+                  Grammatik-Themenbaum ({filteredTopics.length} / {DOZENTEN_GRAMMAR_TOPICS.length})
+                </span>
+                {mobileTreeOpen ? (
+                  <ChevronDown className="w-4 h-4 text-slate-500" aria-hidden="true" />
+                ) : (
+                  <ChevronRight className="w-4 h-4 text-slate-500" aria-hidden="true" />
+                )}
+              </button>
+            </div>
 
-        <div className="flex flex-col lg:flex-row items-start gap-6">
-          {/* Left Collapsible Topic Tree Sidebar */}
-          <aside
-            aria-label="Grammatik-Themenbaum"
-            className={`${
-              mobileTreeOpen ? 'block' : 'hidden'
-            } lg:block w-full lg:w-[300px] shrink-0 lg:sticky lg:top-[118px]`}
-          >
+            <div className="flex flex-col lg:flex-row items-start gap-6">
+              {/* Left Collapsible Topic Tree Sidebar */}
+              <aside
+                aria-label="Grammatik-Themenbaum"
+                className={`${
+                  mobileTreeOpen ? 'block' : 'hidden'
+                } lg:block w-full lg:w-[300px] shrink-0 lg:sticky lg:top-[118px]`}
+              >
             <div className="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
               {/* Progress Bar Card */}
               <div className="p-4 border-b border-slate-200 bg-slate-50/70">
@@ -651,34 +691,41 @@ export function DozentenStudioScreen({
             )}
           </main>
         </div>
+          </>
+        )}
       </div>
 
-      {/* Floating Bottom-Right German Umlaut Bar */}
-      <div
-        role="toolbar"
-        aria-label="Deutsche Sonderzeichen einfügen"
-        data-testid="floating-umlaut-bar"
-        className="fixed bottom-3 right-3 z-40 bg-white/95 backdrop-blur-xs border border-slate-300 shadow-md rounded-xl px-2 py-1.5 flex items-center gap-1"
-      >
-        <span className="hidden sm:inline text-[11px] font-bold text-slate-500 px-1 whitespace-nowrap">
-          Umlaute:
-        </span>
-        {UMLAUT_KEYS.map((ch) => (
-          <button
-            key={ch}
-            type="button"
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => handleInsertUmlaut(ch)}
-            aria-label={`Zeichen ${ch} einfügen`}
-            className="w-7 h-7 rounded-md border border-slate-300 bg-slate-50 hover:bg-red-600 hover:border-red-600 hover:text-white text-slate-900 text-xs font-extrabold flex items-center justify-center transition-colors cursor-pointer"
-          >
-            {ch}
-          </button>
-        ))}
-      </div>
+      {/* Floating Bottom-Right German Umlaut Bar (Grammar tabs) */}
+      {activeTab !== 'telc-druck' && (
+        <div
+          role="toolbar"
+          aria-label="Deutsche Sonderzeichen einfügen"
+          data-testid="floating-umlaut-bar"
+          className="fixed bottom-3 right-3 z-40 bg-white/95 backdrop-blur-xs border border-slate-300 shadow-md rounded-xl px-2 py-1.5 flex items-center gap-1"
+        >
+          <span className="hidden sm:inline text-[11px] font-bold text-slate-500 px-1 whitespace-nowrap">
+            Umlaute:
+          </span>
+          {UMLAUT_KEYS.map((ch) => (
+            <button
+              key={ch}
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => handleInsertUmlaut(ch)}
+              aria-label={`Zeichen ${ch} einfügen`}
+              className="w-7 h-7 rounded-md border border-slate-300 bg-slate-50 hover:bg-red-600 hover:border-red-600 hover:text-white text-slate-900 text-xs font-extrabold flex items-center justify-center transition-colors cursor-pointer"
+            >
+              {ch}
+            </button>
+          ))}
+        </div>
+      )}
 
-      {/* Separate DIN-A4 Print Sheet Portal (Exercises ONLY or Solutions ONLY) */}
+      {/* Separate DIN-A4 Print Sheet Portal (Grammar 30 Tasks) */}
       <GrammarA4PrintPortal topic={printState.topic} mode={printState.mode} />
+
+      {/* Separate DIN-A4 Print Sheet Portal (telc A1-B2 Exam & Teacher Solution Sheet + Oral Checklist) */}
+      <TelcExamA4PrintPortal doc={telcPrintDoc} />
     </div>
   );
 }

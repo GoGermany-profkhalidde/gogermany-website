@@ -6,7 +6,8 @@ export type GrammarStudioMainTab =
   | 'verblisten'
   | 'uebungen'
   | 'diktate'
-  | 'glossar';
+  | 'glossar'
+  | 'telc-druck';
 
 export type VerbListTabKey =
   | 'starkeVerben'

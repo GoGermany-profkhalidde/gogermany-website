@@ -1,0 +1,160 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {
+  getTelcPrintSetsByLevel,
+  TELC_PRINT_EXAM_CATALOG,
+} from '../data/telcExamPrintCatalog';
+import {
+  applyQuickSelectionPreset,
+  buildTelcExamPrintDocument,
+  buildTelcOralRubricModel,
+  estimateTelcPrintPages,
+  filterTelcPrintExamSets,
+  getAvailableModulesForSet,
+  hasAnyOralModuleSelected,
+  isModuleAllowedForLevel,
+  pickRandomTelcExamSet,
+  sanitizeModuleSelection,
+} from './telcExamPrintLogic';
+
+test('catalog includes A1, A2, B1, and full B2 collections (Spezial 1, Spezial 2 71 topics, 54 B2 Mündlich, Modellprüfungen)', () => {
+  const a1 = getTelcPrintSetsByLevel('A1');
+  const a2 = getTelcPrintSetsByLevel('A2');
+  const b1 = getTelcPrintSetsByLevel('B1');
+  const b2 = getTelcPrintSetsByLevel('B2');
+
+  assert.ok(a1.length >= 4, `Expected >=4 A1 sets, got ${a1.length}`);
+  assert.ok(a2.length >= 4, `Expected >=4 A2 sets, got ${a2.length}`);
+  assert.ok(b1.length >= 10, `Expected >=10 B1 sets, got ${b1.length}`);
+
+  const b2Spezial1 = b2.filter((s) => s.sourceGroup === 'b2-spezial-1');
+  const b2Spezial2 = b2.filter((s) => s.sourceGroup === 'b2-spezial-2');
+  const b2Muendlich54 = b2.filter((s) => s.sourceGroup === 'b2-muendlich-54');
+  const b2Models = b2.filter((s) => s.sourceGroup === 'modellpruefung');
+
+  assert.ok(b2Spezial1.length >= 20, `Expected >=20 B2 Spezial 1 sets, got ${b2Spezial1.length}`);
+  assert.equal(b2Spezial2.length, 71, 'All 71 B2 telc Spezial 2 topics must be present');
+  assert.equal(b2Muendlich54.length, 54, 'All 54 B2 Mündlich topics must be present');
+  assert.ok(b2Models.length >= 4, `Expected >=4 B2 model exams, got ${b2Models.length}`);
+});
+
+test('A1 excludes Sprachbausteine 1 & 2 while A2–B2 support them', () => {
+  assert.equal(isModuleAllowedForLevel('sprachbausteine-1', 'A1'), false);
+  assert.equal(isModuleAllowedForLevel('sprachbausteine-2', 'A1'), false);
+  assert.equal(isModuleAllowedForLevel('sprachbausteine-1', 'A2'), true);
+  assert.equal(isModuleAllowedForLevel('sprachbausteine-2', 'B1'), true);
+  assert.equal(isModuleAllowedForLevel('sprachbausteine-1', 'B2'), true);
+
+  const a1First = getTelcPrintSetsByLevel('A1')[0];
+  const a1Modules = getAvailableModulesForSet(a1First);
+  assert.deepEqual(a1Modules, [
+    'lesen-1',
+    'lesen-2',
+    'lesen-3',
+    'muendlich-1',
+    'muendlich-2',
+    'muendlich-3',
+  ]);
+
+  // Even if caller passes SB modules for an A1 exam, sanitizeModuleSelection strips them
+  const sanitized = sanitizeModuleSelection(
+    ['lesen-1', 'sprachbausteine-1', 'sprachbausteine-2', 'muendlich-1'],
+    a1First
+  );
+  assert.deepEqual(sanitized, ['lesen-1', 'muendlich-1']);
+});
+
+test('quick-selection presets, search filtering, and random picker work deterministically', () => {
+  const b2Spezial2First = filterTelcPrintExamSets(
+    TELC_PRINT_EXAM_CATALOG,
+    'B2',
+    'b2-spezial-2',
+    'Batata'
+  )[0];
+  assert.ok(b2Spezial2First, 'Should find B2 telc Spezial 2 topic 01 Batata');
+
+  const all = applyQuickSelectionPreset('all', b2Spezial2First);
+  const written = applyQuickSelectionPreset('written', b2Spezial2First);
+  const oral = applyQuickSelectionPreset('oral', b2Spezial2First);
+  const clear = applyQuickSelectionPreset('clear', b2Spezial2First);
+
+  assert.equal(all.length, 8);
+  assert.deepEqual(written, [
+    'lesen-1',
+    'lesen-2',
+    'lesen-3',
+    'sprachbausteine-1',
+    'sprachbausteine-2',
+  ]);
+  assert.deepEqual(oral, ['muendlich-1', 'muendlich-2', 'muendlich-3']);
+  assert.deepEqual(clear, []);
+
+  const b2List = getTelcPrintSetsByLevel('B2');
+  const randomPick = pickRandomTelcExamSet(b2List, b2List[0].id, () => 0.42);
+  assert.ok(randomPick);
+  assert.notEqual(randomPick.id, b2List[0].id);
+});
+
+test('student vs teacher print documents strictly separate answers and conditionally attach official telc oral checklist', () => {
+  const b2Model = filterTelcPrintExamSets(
+    TELC_PRINT_EXAM_CATALOG,
+    'B2',
+    'modellpruefung',
+    ''
+  )[0];
+  assert.ok(b2Model);
+
+  // 1. Written + Oral on Student sheet -> NO oralRubric, respects includeSpeakingHelp=false
+  const studentMixed = buildTelcExamPrintDocument(
+    b2Model,
+    ['lesen-1', 'sprachbausteine-1', 'muendlich-2'],
+    'student',
+    false
+  );
+  assert.equal(studentMixed.isTeacherSheet, false);
+  assert.equal(studentMixed.oralRubric, null);
+  assert.equal(studentMixed.includeSpeakingHelpOnStudentSheet, false);
+  assert.equal(studentMixed.headerLeftRed, 'GOGERMANY · DOZENT-STUDIO (PROF. KHALID)');
+  assert.equal(studentMixed.headerRightNavy, 'TELC DEUTSCH B2 · MODELLPRÜFUNG');
+  assert.equal(studentMixed.modules.length, 3);
+  assert.ok(studentMixed.estimatedPages >= 2);
+
+  // 2. Written ONLY on Teacher sheet -> NO oralRubric
+  const teacherWrittenOnly = buildTelcExamPrintDocument(
+    b2Model,
+    ['lesen-1', 'lesen-2', 'sprachbausteine-1'],
+    'teacher',
+    false
+  );
+  assert.equal(teacherWrittenOnly.isTeacherSheet, true);
+  assert.equal(hasAnyOralModuleSelected(teacherWrittenOnly.selectedModuleIds), false);
+  assert.equal(teacherWrittenOnly.oralRubric, null);
+
+  // 3. At least 1 Mündlich module on Teacher sheet -> AUTOMATICALLY attaches official telc oral checklist
+  const teacherWithOral = buildTelcExamPrintDocument(
+    b2Model,
+    ['lesen-1', 'muendlich-2', 'muendlich-3'],
+    'teacher',
+    false
+  );
+  assert.equal(teacherWithOral.isTeacherSheet, true);
+  assert.ok(teacherWithOral.oralRubric !== null, 'Teacher sheet with oral module must include telc oral checklist');
+  assert.equal(teacherWithOral.oralRubric.examinerName, 'Prof. Khalid');
+  assert.equal(teacherWithOral.oralRubric.level, 'B2');
+  assert.equal(teacherWithOral.oralRubric.maxTotalPoints, 75);
+  assert.equal(teacherWithOral.oralRubric.passThresholdPoints, 45);
+  assert.equal(teacherWithOral.oralRubric.gradeLegend.length, 4);
+  assert.equal(teacherWithOral.oralRubric.taskRows.length, 3);
+  assert.equal(teacherWithOral.oralRubric.languageRows.length, 4);
+  assert.equal(teacherWithOral.oralRubric.taskRows[0].selectedForExam, false);
+  assert.equal(teacherWithOral.oralRubric.taskRows[1].selectedForExam, true);
+  assert.equal(teacherWithOral.oralRubric.taskRows[2].selectedForExam, true);
+
+  // 4. A1 rubric uses 15 max points / 9 pass threshold
+  const a1Rubric = buildTelcOralRubricModel('A1', 'Start Deutsch 1', ['muendlich-1']);
+  assert.equal(a1Rubric.maxTotalPoints, 15);
+  assert.equal(a1Rubric.passThresholdPoints, 9);
+
+  // 5. Empty selection estimates 0 pages
+  assert.equal(estimateTelcPrintPages(b2Model, [], false, 'student'), 0);
+});
