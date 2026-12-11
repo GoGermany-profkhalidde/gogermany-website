@@ -12,8 +12,8 @@ import {
   splitParagraphWithEvidenceHighlights,
 } from './telcA2OfficialLogic';
 
-test('all 10 official telc Deutsch A2 sets follow exact official format (60 pts, 70+15 min, exact Wegweiser themes)', () => {
-  assert.equal(TELC_A2_OFFICIAL_SETS.length, 10);
+test('all 15 official telc Deutsch A2 sets follow exact official format (60 pts, 70+15 min, exact Wegweiser themes)', () => {
+  assert.equal(TELC_A2_OFFICIAL_SETS.length, 15);
 
   const expectedThemes = [
     'Kulturzentrum',
@@ -26,6 +26,11 @@ test('all 10 official telc Deutsch A2 sets follow exact official format (60 pts,
     'Hotel & Wellness-Resort',
     'Universität & Campus-Zentrum',
     'Flughafen & Terminal 1',
+    'Stadtbibliothek & Medienhaus',
+    'Möbelhaus & Wohnwelt',
+    'Museum & Kunsthalle',
+    'Arbeitsagentur & Berufszentrum',
+    'Naturpark & Umweltzentrum',
   ];
 
   TELC_A2_OFFICIAL_SETS.forEach((set, idx) => {
@@ -112,15 +117,15 @@ test('all 10 official telc Deutsch A2 sets follow exact official format (60 pts,
   });
 });
 
-test('access gating allows Set 01 free for guests and locks Set 02–10 until approved login', () => {
+test('access gating allows Set 01 free for guests and locks Set 02–15 until approved login', () => {
   assert.equal(canOpenTelcA2OfficialSet(1, false, false), true);
-  for (let n = 2; n <= 10; n++) {
+  for (let n = 2; n <= 15; n++) {
     assert.equal(canOpenTelcA2OfficialSet(n, false, false), false, `Set ${n} must be locked for guests`);
   }
 
   assert.equal(canOpenTelcA2OfficialSet(2, true, false), true);
-  assert.equal(canOpenTelcA2OfficialSet(6, true, false), true);
-  assert.equal(canOpenTelcA2OfficialSet(10, false, true), true);
+  assert.equal(canOpenTelcA2OfficialSet(11, true, false), true);
+  assert.equal(canOpenTelcA2OfficialSet(15, false, true), true);
 });
 
 test('replay counter, gap normalization, evidence highlighting, and 60-point scoring work accurately', () => {
@@ -185,7 +190,7 @@ test('replay counter, gap normalization, evidence highlighting, and 60-point sco
   assert.equal(summary.passed, true);
   assert.equal(summary.gradeDe, 'Sehr gut');
 
-  // Verify perfect 60/60 scoring across ALL 10 official sets (Set 01–10)
+  // Verify perfect 60/60 scoring across ALL 15 official sets (Set 01–15)
   for (const examSet of TELC_A2_OFFICIAL_SETS) {
     const perfectSet = createEmptyTelcA2AnswerState();
     examSet.hoeren.teil1.items.forEach((it) => {

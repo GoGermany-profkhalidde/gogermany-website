@@ -8,6 +8,7 @@ import {
   X,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import { TELC_A2_OFFICIAL_SETS } from '../../data/telcA2OfficialCatalog';
 import { TELC_PRINT_EXAM_CATALOG } from '../../data/telcExamPrintCatalog';
 import type {
   TelcExamPrintDocumentModel,
@@ -51,7 +52,10 @@ const A2_SOURCE_FILTERS: Array<{
   label: string;
 }> = [
   { id: 'ALL', label: 'Alle A2-Quellen' },
-  { id: 'a2-official-start-deutsch-2', label: '⭐ Offizielle telc A2 Sets 01–10' },
+  {
+    id: 'a2-official-start-deutsch-2',
+    label: `⭐ Offizielle telc A2 Sets 01–${String(TELC_A2_OFFICIAL_SETS.length).padStart(2, '0')}`,
+  },
   { id: 'modellpruefung', label: 'Weitere A2-Übungssätze (4)' },
 ];
 
