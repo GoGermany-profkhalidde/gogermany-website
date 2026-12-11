@@ -109,7 +109,7 @@ export function B1TelcSpezialCard({
 
       <div className="mt-4 pt-3.5 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
         <span className="font-semibold text-slate-300">
-          Lesen Teil 1–3 · Sprachbausteine Teil 1–2 · Hören Teil 1–3 · Set 1 frei testbar
+          Lesen Teil 1 (24 Übungen) · Teil 1–3 · Sprachbausteine Teil 1–2 · Hören Teil 1–3 · Set 1 frei testbar
         </span>
         <span className="inline-flex items-center gap-1.5 font-extrabold text-[#FBBF24] group-hover:text-white transition-colors whitespace-nowrap">
           <span>B1 telc Spezial starten</span>

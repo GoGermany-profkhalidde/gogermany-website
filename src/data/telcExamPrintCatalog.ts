@@ -37,7 +37,9 @@ import type { TelcB2MuendlichT23Topic } from '../types/telcB2MuendlichT23';
 import { TELC_A2_OFFICIAL_SETS } from './telcA2OfficialCatalog';
 import type { TelcA2OfficialSet } from '../types/telcA2Official';
 import { B1_TELC_SPEZIAL_SETS } from './b1TelcSpezialCatalog';
+import { B1_LESEN_TEIL1_EXERCISES } from './b1LesenTeil1Catalog';
 import type { B1TelcSpezialSet } from '../types/b1TelcSpezial';
+import type { B1LesenTeil1Exercise } from '../types/b1LesenTeil1';
 import {
   B1_SPEZIAL_HEADING_KEYS,
   B1_SPEZIAL_WORDBANK_KEYS,
@@ -1180,10 +1182,69 @@ function adaptB1SpezialSetToPrintable(set: B1TelcSpezialSet): TelcPrintableExamS
   };
 }
 
+function adaptB1LesenTeil1ToPrintable(
+  exercise: B1LesenTeil1Exercise
+): TelcPrintableExamSet {
+  const headingMap = new Map(exercise.headings.map((h) => [h.key, h.text]));
+
+  const lesen1: PrintableLesenModule = {
+    kind: 'lesen',
+    moduleId: 'lesen-1',
+    partTitleDe: `Leseverstehen · Teil 1 (Globalverstehen · ${exercise.title})`,
+    instructionDe:
+      'Lesen Sie die fünf Texte (Text 1–5) und die zehn Überschriften (A–J). Welche Überschrift passt zu welchem Text? Jede Überschrift darf nur einmal verwendet werden.',
+    durationMinutes: exercise.recommendedMinutes,
+    questionLayout: 'matching-strip',
+    referenceList: exercise.headings.map((h) => ({
+      key: h.key,
+      text: h.text,
+    })),
+    texts: exercise.texts.map((t) => ({
+      label: `Text ${t.number}`,
+      paragraphs: [`[${t.number}] ${t.text}`],
+    })),
+    questions: exercise.texts.map((t) => ({
+      number: t.number,
+      prompt: `Text ${t.number}`,
+      options: exercise.headings.map((h) => ({
+        key: h.key,
+        label: h.text,
+      })),
+      correctKey: t.solution,
+      correctLabel: headingMap.get(t.solution) ?? t.solution,
+      evidenceQuote: t.evidenceQuote,
+      explanationDe: t.explanationDe,
+      explanationAr: t.explanationAr,
+    })),
+  };
+
+  const title = `📖 B1 Lesen Teil 1 · ${exercise.title}`;
+  return {
+    id: `print-${exercise.id}`,
+    level: 'B1',
+    sourceGroup: 'b1-lesen-teil-1',
+    sourceLabelDe: '📖 B1 telc Spezial · Lesen Teil 1 (24 Übungen)',
+    code: exercise.code,
+    title,
+    subtitleDe: `Lesen Teil 1 (5 Texte · 10 Überschriften A–J · inkl. Belegstellen & DE/AR-Begründung)`,
+    searchText: buildSearchText([
+      title,
+      exercise.code,
+      exercise.title,
+      'B1 Lesen Teil 1',
+      ...exercise.headings.map((h) => h.text),
+    ]),
+    modules: {
+      'lesen-1': lesen1,
+    },
+  };
+}
+
 function buildB1Sets(): TelcPrintableExamSet[] {
-  const result: TelcPrintableExamSet[] = B1_TELC_SPEZIAL_SETS.map(
-    adaptB1SpezialSetToPrintable
-  );
+  const result: TelcPrintableExamSet[] = [
+    ...B1_TELC_SPEZIAL_SETS.map(adaptB1SpezialSetToPrintable),
+    ...B1_LESEN_TEIL1_EXERCISES.map(adaptB1LesenTeil1ToPrintable),
+  ];
 
   const allL1 = [...MID_LESEN_SETS.teil1, ...MID_LESEN_EXTRA_SETS.teil1];
   const allL2 = [...MID_LESEN_SETS.teil2, ...MID_LESEN_EXTRA_SETS.teil2];
