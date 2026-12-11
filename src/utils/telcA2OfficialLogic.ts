@@ -26,7 +26,7 @@ export function createEmptyTelcA2AnswerState(): TelcA2OfficialAnswerState {
 }
 
 /**
- * Access gating: Set 01 is free for guests; Set 02–05 require approved login or admin.
+ * Access gating: Set 01 is free for guests; Set 02–20 require approved login or admin.
  */
 export function canOpenTelcA2OfficialSet(
   setNumber: number,
@@ -35,6 +35,23 @@ export function canOpenTelcA2OfficialSet(
 ): boolean {
   if (isAdmin || hasFullAccess) return true;
   return setNumber === 1;
+}
+
+/**
+ * Picks a random official telc Deutsch A2 set from the full collection (e.g. Set 01–20),
+ * avoiding immediate repetition of the currently active set when possible.
+ */
+export function pickRandomTelcA2OfficialSet(
+  sets: readonly TelcA2OfficialSet[],
+  excludeId: string | null = null,
+  rng: () => number = Math.random
+): TelcA2OfficialSet | null {
+  if (sets.length === 0) return null;
+  const pool =
+    excludeId && sets.length > 1 ? sets.filter((set) => set.id !== excludeId) : sets;
+  const normalized = Math.max(0, Math.min(0.999999, rng()));
+  const index = Math.floor(normalized * pool.length);
+  return pool[index] ?? pool[0] ?? null;
 }
 
 /**

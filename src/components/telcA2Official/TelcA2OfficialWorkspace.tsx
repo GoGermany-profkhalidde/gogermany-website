@@ -11,6 +11,7 @@ import {
   Pause,
   PenLine,
   Play,
+  Shuffle,
   Sparkles,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
@@ -23,6 +24,7 @@ import type {
 import {
   canOpenTelcA2OfficialSet,
   createEmptyTelcA2AnswerState,
+  pickRandomTelcA2OfficialSet,
   scoreTelcA2OfficialSet,
   stopGermanSpeech,
 } from '../../utils/telcA2OfficialLogic';
@@ -96,6 +98,13 @@ export function TelcA2OfficialWorkspace({
     setTimerRunning(false);
   };
 
+  const handlePickRandomSet = () => {
+    const picked = pickRandomTelcA2OfficialSet(TELC_A2_OFFICIAL_SETS, activeSet?.id ?? null);
+    if (picked) {
+      openSet(picked, activeSet ? activeSection : 'hoeren');
+    }
+  };
+
   const currentAnswerState: TelcA2OfficialAnswerState = useMemo(() => {
     if (!activeSet) return createEmptyTelcA2AnswerState();
     return answersBySet[activeSet.id] ?? createEmptyTelcA2AnswerState();
@@ -150,6 +159,25 @@ export function TelcA2OfficialWorkspace({
               Exaktes offizielles Format: <strong>70 Min. schriftlich</strong> (20 Min. Hören + 50 Min. Lesen &amp; Schreiben) + <strong>15 Min. mündlich</strong> · <strong>60 Punkte</strong> (je 15 Pkt.) · mit de-DE-Audio, Belegstellen-Markierung &amp; Erklärungen auf Deutsch &amp; Arabisch.
             </p>
           </div>
+
+          <button
+            type="button"
+            data-testid="telc-a2-official-random-btn"
+            onClick={handlePickRandomSet}
+            className="inline-flex shrink-0 items-center justify-center gap-2.5 rounded-xl bg-[#FBBF24] hover:bg-amber-300 px-4 py-3 text-left text-[#0B1426] shadow-xs transition-colors cursor-pointer self-start lg:self-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#162647]"
+          >
+            <Shuffle className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span className="flex flex-col leading-tight">
+              <span className="text-xs sm:text-sm font-black whitespace-nowrap">
+                🎲 Zufälliges Set
+              </span>
+              <span className="text-[11px] font-bold text-[#0B1426]/80 whitespace-nowrap">
+                Alle {TELC_A2_OFFICIAL_SETS.length} Modellprüfungen (Set 01–
+                {String(TELC_A2_OFFICIAL_SETS.length).padStart(2, '0')}) ·{' '}
+                <bdi dir="rtl">عشوائي</bdi>
+              </span>
+            </span>
+          </button>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
@@ -356,12 +384,21 @@ export function TelcA2OfficialWorkspace({
           </div>
         </div>
 
-        {/* Quick Set Switcher Bar (Set 01–05) */}
+        {/* Quick Set Switcher Bar (Set 01–20 + Zufälliges Set) */}
         <div className="px-5 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mr-1">
-              Prüfungssatz:
+              Prüfungssatz ({TELC_A2_OFFICIAL_SETS.length}):
             </span>
+            <button
+              type="button"
+              data-testid="telc-a2-official-runner-random-btn"
+              onClick={handlePickRandomSet}
+              className="inline-flex items-center gap-1 rounded-lg bg-[#FBBF24] hover:bg-amber-300 px-2.5 py-1 text-xs font-black text-[#0B1426] transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <Shuffle className="h-3 w-3" aria-hidden="true" />
+              <span>🎲 Zufälliges Set</span>
+            </button>
             {TELC_A2_OFFICIAL_SETS.map((set) => {
               const unlocked = canOpenTelcA2OfficialSet(set.setNumber, hasFullAccess, isAdmin);
               const isCurrent = set.id === activeSet.id;

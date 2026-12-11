@@ -159,7 +159,7 @@ test('student vs teacher print documents strictly separate answers and condition
   assert.equal(estimateTelcPrintPages(b2Model, [], false, 'student'), 0);
 });
 
-test('all 15 official telc Deutsch A2 (Start Deutsch 2) sets appear at top of Level A2 with all 11 modules and 15-point oral rubric', () => {
+test('all 20 official telc Deutsch A2 (Start Deutsch 2) sets appear at top of Level A2 with all 11 modules and 15-point oral rubric', () => {
   const a2All = getTelcPrintSetsByLevel('A2');
   const a2Official = filterTelcPrintExamSets(
     TELC_PRINT_EXAM_CATALOG,
@@ -174,10 +174,12 @@ test('all 15 official telc Deutsch A2 (Start Deutsch 2) sets appear at top of Le
     ''
   );
 
-  assert.equal(a2Official.length, 15, 'Must include all 15 official telc Deutsch A2 sets');
+  assert.equal(a2Official.length, 20, 'Must include all 20 official telc Deutsch A2 sets');
   assert.ok(a2Legacy.length >= 4, 'Must preserve existing A2 sets');
   assert.equal(a2All[0].id, a2Official[0].id, 'Official Set 01 should appear first in A2');
-  assert.equal(a2Official[14].code, 'A2-SET-15', 'Official Set 15 must be present with code A2-SET-15');
+  assert.equal(a2Official[19].code, 'A2-SET-20', 'Official Set 20 must be present with code A2-SET-20');
+  const randomA2Last = pickRandomTelcExamSet(a2Official, null, () => 0.99);
+  assert.equal(randomA2Last?.code, 'A2-SET-20', 'Random picker in Print Center must include Set 20');
 
   for (const set of a2Official) {
     const mods = getAvailableModulesForSet(set);

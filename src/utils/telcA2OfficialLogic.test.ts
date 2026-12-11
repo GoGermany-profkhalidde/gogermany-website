@@ -8,12 +8,13 @@ import {
   createEmptyTelcA2AnswerState,
   evaluateTelcA2WritingPart2,
   isAcceptedA2GapAnswer,
+  pickRandomTelcA2OfficialSet,
   scoreTelcA2OfficialSet,
   splitParagraphWithEvidenceHighlights,
 } from './telcA2OfficialLogic';
 
-test('all 15 official telc Deutsch A2 sets follow exact official format (60 pts, 70+15 min, exact Wegweiser themes)', () => {
-  assert.equal(TELC_A2_OFFICIAL_SETS.length, 15);
+test('all 20 official telc Deutsch A2 sets follow exact official format (60 pts, 70+15 min, exact Wegweiser themes)', () => {
+  assert.equal(TELC_A2_OFFICIAL_SETS.length, 20);
 
   const expectedThemes = [
     'Kulturzentrum',
@@ -31,6 +32,11 @@ test('all 15 official telc Deutsch A2 sets follow exact official format (60 pts,
     'Museum & Kunsthalle',
     'Arbeitsagentur & Berufszentrum',
     'Naturpark & Umweltzentrum',
+    'Technik- & Elektronikmarkt',
+    'Bank & Sparkasse',
+    'Familien- & Jugendzentrum',
+    'Markthalle & Genusszentrum',
+    'Musik- & Theaterhaus',
   ];
 
   TELC_A2_OFFICIAL_SETS.forEach((set, idx) => {
@@ -117,15 +123,28 @@ test('all 15 official telc Deutsch A2 sets follow exact official format (60 pts,
   });
 });
 
-test('access gating allows Set 01 free for guests and locks Set 02–15 until approved login', () => {
+test('access gating allows Set 01 free for guests and locks Set 02–20 until approved login; random picker covers all 20 sets', () => {
   assert.equal(canOpenTelcA2OfficialSet(1, false, false), true);
-  for (let n = 2; n <= 15; n++) {
+  for (let n = 2; n <= 20; n++) {
     assert.equal(canOpenTelcA2OfficialSet(n, false, false), false, `Set ${n} must be locked for guests`);
   }
 
   assert.equal(canOpenTelcA2OfficialSet(2, true, false), true);
-  assert.equal(canOpenTelcA2OfficialSet(11, true, false), true);
-  assert.equal(canOpenTelcA2OfficialSet(15, false, true), true);
+  assert.equal(canOpenTelcA2OfficialSet(16, true, false), true);
+  assert.equal(canOpenTelcA2OfficialSet(20, false, true), true);
+
+  // Random set picker reaches Set 20 and avoids repeating excluded active set
+  const pickFirst = pickRandomTelcA2OfficialSet(TELC_A2_OFFICIAL_SETS, null, () => 0);
+  const pickLast = pickRandomTelcA2OfficialSet(TELC_A2_OFFICIAL_SETS, null, () => 0.99);
+  assert.equal(pickFirst?.code, 'A2-SET-01');
+  assert.equal(pickLast?.code, 'A2-SET-20');
+
+  const pickExcluding1 = pickRandomTelcA2OfficialSet(
+    TELC_A2_OFFICIAL_SETS,
+    TELC_A2_OFFICIAL_SETS[0].id,
+    () => 0
+  );
+  assert.equal(pickExcluding1?.code, 'A2-SET-02');
 });
 
 test('replay counter, gap normalization, evidence highlighting, and 60-point scoring work accurately', () => {
@@ -190,7 +209,7 @@ test('replay counter, gap normalization, evidence highlighting, and 60-point sco
   assert.equal(summary.passed, true);
   assert.equal(summary.gradeDe, 'Sehr gut');
 
-  // Verify perfect 60/60 scoring across ALL 15 official sets (Set 01–15)
+  // Verify perfect 60/60 scoring across ALL 20 official sets (Set 01–20)
   for (const examSet of TELC_A2_OFFICIAL_SETS) {
     const perfectSet = createEmptyTelcA2AnswerState();
     examSet.hoeren.teil1.items.forEach((it) => {
