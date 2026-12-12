@@ -1,6 +1,7 @@
 import { createPortal } from 'react-dom';
 import type { GrammarPrintMode, GrammarTopic } from '../../types/dozentenGrammarStudio';
 import { buildGrammarPrintSheetModel } from '../../utils/dozentenGrammarLogic';
+import { LOGO_SRC } from '../BrandLogo';
 
 interface GrammarA4PrintPortalProps {
   topic: GrammarTopic;
@@ -21,21 +22,31 @@ export function GrammarA4PrintPortal({ topic, mode }: GrammarA4PrintPortalProps)
       className="hidden"
     >
       <div className="gg-grammar-a4-page">
-        {/* Centered typographic GoGermany Watermark */}
-        <div className="gg-grammar-watermark">
-          <div className="gg-grammar-wm-brand">
-            <span className="gg-grammar-wm-go">{model.watermarkBrandPrefix}</span>
-            <span className="gg-grammar-wm-germany">{model.watermarkBrandSuffix}</span>
-          </div>
-          <div className="gg-grammar-wm-sub">{model.watermarkSubtitle}</div>
-          <div className="gg-grammar-wm-domain">{model.watermarkDomain}</div>
+        {/* Centered GoGermany Logo Filigran repeated automatically on every printed DIN-A4 page */}
+        <div className="gg-grammar-watermark" data-testid="grammar-print-watermark-logo">
+          <img
+            src={LOGO_SRC}
+            alt=""
+            aria-hidden="true"
+            className="gg-grammar-wm-logo-img"
+          />
         </div>
 
-        {/* Sheet Header */}
+        {/* Sheet Header with Logo Ganz Oben */}
         <div className="gg-grammar-a4-content">
           <header className="gg-grammar-a4-header">
-            <div className="gg-grammar-a4-eyebrow">{model.headerEyebrow}</div>
-            <h1 className="gg-grammar-a4-title">{model.titleLine}</h1>
+            <div className="gg-grammar-a4-brand-row">
+              <img
+                src={LOGO_SRC}
+                alt="GoGermany Logo — Prof. Khalid"
+                data-testid="grammar-print-top-logo"
+                className="gg-grammar-a4-logo"
+              />
+              <div className="gg-grammar-a4-brand-text">
+                <div className="gg-grammar-a4-eyebrow">{model.headerEyebrow}</div>
+                <h1 className="gg-grammar-a4-title">{model.titleLine}</h1>
+              </div>
+            </div>
             <div className="gg-grammar-a4-meta">
               <span>Name: __________________________________</span>
               <span>Kurs: ______________</span>

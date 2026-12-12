@@ -200,13 +200,36 @@ body.gg-admin-unprotected [role="tab"] {
   margin-bottom: 18px;
 }
 
+.gg-telc-header-brand-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 10px;
+}
+
+.gg-telc-header-logo {
+  width: 58px;
+  height: 58px;
+  border-radius: 9999px;
+  object-fit: cover;
+  flex-shrink: 0;
+  border: 2px solid #b45309;
+  -webkit-print-color-adjust: exact !important;
+  print-color-adjust: exact !important;
+}
+
+.gg-telc-header-brand-text {
+  flex: 1;
+  min-width: 0;
+}
+
 .gg-telc-header-top {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: 8px;
-  margin-bottom: 6px;
+  margin-bottom: 4px;
 }
 
 .gg-telc-eyebrow-red {
@@ -342,7 +365,7 @@ body.gg-admin-unprotected [role="tab"] {
   border: 1px solid #cbd5e1;
   border-radius: 6px;
   padding: 10px 12px;
-  background: #f8fafc;
+  background: transparent;
 }
 
 .gg-telc-box-heading {
@@ -379,7 +402,7 @@ body.gg-admin-unprotected [role="tab"] {
   border: 1px solid #cbd5e1;
   border-radius: 6px;
   padding: 10px 14px;
-  background: #ffffff;
+  background: transparent;
 }
 
 .gg-telc-text-header {
@@ -948,12 +971,18 @@ body.gg-admin-unprotected [role="tab"] {
     margin: 14mm 15mm;
   }
 
+  html {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+
   body:not(.gg-admin-unprotected):not(.gg-printing-worksheet):not(.gg-printing-personal-worksheet):not(.gg-printing-dozenten-grammar):not(.gg-printing-dozenten-telc-exam) {
     display: none !important;
   }
 
   body.gg-printing-dozenten-grammar {
     display: block !important;
+    min-height: 100vh !important;
     background: #ffffff !important;
     color: #0f172a !important;
     margin: 0 !important;
@@ -969,7 +998,7 @@ body.gg-admin-unprotected [role="tab"] {
   body.gg-printing-dozenten-grammar #gg-dozenten-grammar-print-root {
     display: block !important;
     width: 100% !important;
-    background: #ffffff !important;
+    background: transparent !important;
     color: #0f172a !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
@@ -989,43 +1018,25 @@ body.gg-admin-unprotected [role="tab"] {
     position: fixed;
     top: 50%;
     left: 50%;
-    transform: translate(-50%, -50%) rotate(-28deg);
-    text-align: center;
+    transform: translate(-50%, -50%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
     pointer-events: none;
     z-index: 0;
     opacity: 0.085;
-    width: 100%;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
   }
 
-  body.gg-printing-dozenten-grammar .gg-grammar-wm-brand {
-    font-size: 56pt;
-    font-weight: 900;
-    letter-spacing: 0.08em;
-    line-height: 1;
-  }
-
-  body.gg-printing-dozenten-grammar .gg-grammar-wm-go {
-    color: #dc2626;
-  }
-
-  body.gg-printing-dozenten-grammar .gg-grammar-wm-germany {
-    color: #0f172a;
-  }
-
-  body.gg-printing-dozenten-grammar .gg-grammar-wm-sub {
-    margin-top: 6pt;
-    font-size: 15pt;
-    font-weight: 700;
-    color: #334155;
-  }
-
-  body.gg-printing-dozenten-grammar .gg-grammar-wm-domain {
-    margin-top: 3pt;
-    font-size: 13pt;
-    font-weight: 800;
-    color: #dc2626;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
+  body.gg-printing-dozenten-grammar .gg-grammar-wm-logo-img {
+    width: 320px;
+    height: 320px;
+    border-radius: 9999px;
+    object-fit: cover;
+    display: block;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
   }
 
   body.gg-printing-dozenten-grammar .gg-grammar-a4-content {
@@ -1042,6 +1053,29 @@ body.gg-admin-unprotected [role="tab"] {
     margin-bottom: 10pt;
   }
 
+  body.gg-printing-dozenten-grammar .gg-grammar-a4-brand-row {
+    display: flex;
+    align-items: center;
+    gap: 10pt;
+    margin-bottom: 6pt;
+  }
+
+  body.gg-printing-dozenten-grammar .gg-grammar-a4-logo {
+    width: 44pt;
+    height: 44pt;
+    border-radius: 9999px;
+    object-fit: cover;
+    flex-shrink: 0;
+    border: 1.5pt solid #b45309;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  body.gg-printing-dozenten-grammar .gg-grammar-a4-brand-text {
+    flex: 1;
+    min-width: 0;
+  }
+
   body.gg-printing-dozenten-grammar .gg-grammar-a4-eyebrow {
     font-size: 7.5pt;
     font-weight: 800;
@@ -1051,7 +1085,7 @@ body.gg-admin-unprotected [role="tab"] {
   }
 
   body.gg-printing-dozenten-grammar .gg-grammar-a4-title {
-    margin: 3pt 0 7pt;
+    margin: 2pt 0 0;
     font-size: 13.5pt;
     font-weight: 900;
     color: #0f172a;
@@ -1173,6 +1207,7 @@ body.gg-admin-unprotected [role="tab"] {
 
   body.gg-printing-worksheet {
     display: block !important;
+    min-height: 100vh !important;
     background: #ffffff !important;
     color: #000000 !important;
     margin: 0 !important;
@@ -1195,7 +1230,7 @@ body.gg-admin-unprotected [role="tab"] {
     display: block !important;
     width: 100% !important;
     max-width: none !important;
-    background: #ffffff !important;
+    background: transparent !important;
     color: #000000 !important;
     box-shadow: none !important;
     border: none !important;
@@ -1208,6 +1243,29 @@ body.gg-admin-unprotected [role="tab"] {
     image-rendering: auto;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
+  }
+
+  body.gg-printing-worksheet .gg-worksheet-watermark {
+    position: fixed !important;
+    top: 50% !important;
+    left: 50% !important;
+    transform: translate(-50%, -50%) !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    pointer-events: none !important;
+    z-index: 0 !important;
+    opacity: 0.085 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  body.gg-printing-worksheet .gg-worksheet-wm-logo-img {
+    width: 320px !important;
+    height: 320px !important;
+    border-radius: 9999px !important;
+    object-fit: cover !important;
+    display: block !important;
   }
 
   .gg-print-avoid-break {
@@ -1243,6 +1301,7 @@ body.gg-admin-unprotected [role="tab"] {
   /* Dedicated DIN-A4 Print Styles for telc A1-B2 Exam Print Center */
   body.gg-printing-dozenten-telc-exam {
     display: block !important;
+    min-height: 100vh !important;
     background: #ffffff !important;
     color: #0f172a !important;
     margin: 0 !important;
@@ -1258,7 +1317,7 @@ body.gg-admin-unprotected [role="tab"] {
   body.gg-printing-dozenten-telc-exam #gg-dozenten-telc-exam-print-root {
     display: block !important;
     width: 100% !important;
-    background: #ffffff !important;
+    background: transparent !important;
     color: #0f172a !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
@@ -1268,34 +1327,34 @@ body.gg-admin-unprotected [role="tab"] {
     position: fixed;
     top: 50%;
     left: 50%;
-    transform: translate(-50%, -50%) rotate(-28deg);
-    text-align: center;
+    transform: translate(-50%, -50%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
     pointer-events: none;
     z-index: 0;
-    opacity: 0.075;
-    width: 100%;
+    opacity: 0.1;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
   }
 
-  body.gg-printing-dozenten-telc-exam .gg-telc-wm-brand {
-    font-size: 52pt;
-    font-weight: 900;
-    letter-spacing: 0.08em;
-    line-height: 1;
+  body.gg-printing-dozenten-telc-exam .gg-telc-wm-logo-img {
+    width: 340px;
+    height: 340px;
+    border-radius: 9999px;
+    object-fit: cover;
+    display: block;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
   }
 
-  body.gg-printing-dozenten-telc-exam .gg-telc-wm-go {
-    color: #dc2626;
-  }
-
-  body.gg-printing-dozenten-telc-exam .gg-telc-wm-germany {
-    color: #0f1b33;
-  }
-
-  body.gg-printing-dozenten-telc-exam .gg-telc-wm-sub {
-    margin-top: 6pt;
-    font-size: 13pt;
-    font-weight: 700;
-    color: #334155;
+  body.gg-printing-dozenten-telc-exam .gg-telc-box,
+  body.gg-printing-dozenten-telc-exam .gg-telc-text-card,
+  body.gg-printing-dozenten-telc-exam .gg-telc-answer-strip,
+  body.gg-printing-dozenten-telc-exam .gg-telc-ad-card,
+  body.gg-printing-dozenten-telc-exam .gg-telc-task-card,
+  body.gg-printing-dozenten-telc-exam .gg-telc-table td {
+    background: transparent !important;
   }
 
   body.gg-printing-dozenten-telc-exam .gg-telc-print-content {

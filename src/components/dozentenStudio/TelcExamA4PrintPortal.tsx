@@ -1,5 +1,6 @@
 import { createPortal } from 'react-dom';
 import type { TelcExamPrintDocumentModel } from '../../types/telcExamPrintCenter';
+import { LOGO_SRC } from '../BrandLogo';
 import { TelcExamSheetRenderer } from './TelcExamSheetRenderer';
 
 interface TelcExamA4PrintPortalProps {
@@ -20,15 +21,14 @@ export function TelcExamA4PrintPortal({ doc }: TelcExamA4PrintPortalProps) {
       aria-hidden="true"
       className="hidden"
     >
-      {/* Centered subtle typographic GoGermany Watermark repeated cleanly on every printed DIN-A4 page */}
-      <div className="gg-telc-watermark">
-        <div className="gg-telc-wm-brand">
-          <span className="gg-telc-wm-go">GO</span>
-          <span className="gg-telc-wm-germany">GERMANY</span>
-        </div>
-        <div className="gg-telc-wm-sub">
-          {doc.watermarkLine2} · {doc.watermarkDomain}
-        </div>
+      {/* Centered GoGermany Logo Filigran repeated automatically on every printed DIN-A4 page */}
+      <div className="gg-telc-watermark" data-testid="telc-print-watermark-logo">
+        <img
+          src={LOGO_SRC}
+          alt=""
+          aria-hidden="true"
+          className="gg-telc-wm-logo-img"
+        />
       </div>
 
       <div className="gg-telc-print-content">

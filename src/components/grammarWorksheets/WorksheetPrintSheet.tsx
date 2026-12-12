@@ -8,6 +8,7 @@ import {
   buildBlankWorksheetSentence,
   buildSolvedSentence,
 } from '../../utils/grammarWorksheetEngine';
+import { LOGO_SRC } from '../BrandLogo';
 
 interface WorksheetPrintSheetProps {
   mode: GrammarPrintMode;
@@ -24,16 +25,40 @@ export const WorksheetPrintSheet: React.FC<WorksheetPrintSheetProps> = ({
     <div
       data-testid="gg-a4-print-sheet"
       data-print-mode={mode}
-      className="hidden gg-print-sheet bg-white text-black font-sans text-[11pt] leading-snug"
+      className="hidden gg-print-sheet relative bg-white text-black font-sans text-[11pt] leading-snug"
     >
-      {/* Official DIN A4 Worksheet Header */}
+      {/* Centered GoGermany Logo Filigran repeated on every printed DIN-A4 page */}
+      <div className="gg-worksheet-watermark" aria-hidden="true" data-testid="worksheet-print-watermark-logo">
+        <img
+          src={LOGO_SRC}
+          alt=""
+          className="gg-worksheet-wm-logo-img"
+        />
+      </div>
+
+      {/* Main Content above Filigran */}
+      <div className="relative z-10">
+      {/* Official DIN A4 Worksheet Header with Logo Ganz Oben */}
       <header className="border-b-2 border-black pb-2.5 mb-4">
-        <div className="flex items-baseline justify-between gap-4 text-[10pt] font-bold">
-          <span>
-            {mode === 'solutions'
-              ? `LEHRER-LÖSUNGSBLATT · GoGermany.eu – Deutsch lernen mit Prof. Khalid | Niveau ${topic.level}`
-              : 'GoGermany.eu – Deutsch lernen mit Prof. Khalid | Name: ____________ | Datum: ________'}
-          </span>
+        <div className="flex items-center gap-3">
+          <img
+            src={LOGO_SRC}
+            alt="GoGermany Logo — Prof. Khalid"
+            data-testid="worksheet-print-top-logo"
+            className="h-[52px] w-[52px] shrink-0 rounded-full object-cover border-2 border-[#b45309]"
+          />
+          <div className="flex-1 min-w-0">
+            <div className="text-[8.5pt] font-extrabold uppercase tracking-wider text-[#b45309]">
+              GOGERMANY.EU · DEUTSCH LERNEN MIT PROF. KHALID
+            </div>
+            <div className="flex flex-wrap items-baseline justify-between gap-3 text-[10pt] font-bold mt-0.5">
+              <span>
+                {mode === 'solutions'
+                  ? `LEHRER-LÖSUNGSBLATT · Niveau ${topic.level}`
+                  : 'Name: ________________________   |   Datum: ______________'}
+              </span>
+            </div>
+          </div>
         </div>
       </header>
 
@@ -251,6 +276,7 @@ export const WorksheetPrintSheet: React.FC<WorksheetPrintSheetProps> = ({
             : 'DIN A4 Arbeitsblatt · Zum Ausdrucken & Abheften'}
         </span>
       </footer>
+      </div>
     </div>
   );
 };

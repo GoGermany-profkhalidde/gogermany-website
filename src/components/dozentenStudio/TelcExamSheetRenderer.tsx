@@ -8,6 +8,7 @@ import type {
   TelcExamPrintDocumentModel,
   TelcOralRubricModel,
 } from '../../types/telcExamPrintCenter';
+import { LOGO_SRC } from '../BrandLogo';
 
 interface TelcExamSheetRendererProps {
   doc: TelcExamPrintDocumentModel;
@@ -957,25 +958,50 @@ export function TelcExamSheetRenderer({ doc, variant }: TelcExamSheetRendererPro
     <div
       className={
         variant === 'preview'
-          ? 'gg-telc-preview-sheet bg-white border border-slate-200 rounded-xl shadow-xs p-5 sm:p-8 text-slate-900'
+          ? 'gg-telc-preview-sheet relative overflow-hidden bg-white border border-slate-200 rounded-xl shadow-xs p-5 sm:p-8 text-slate-900'
           : 'gg-telc-print-sheet'
       }
       data-sheet-mode={doc.mode}
       data-sheet-level={doc.level}
     >
-      {/* Official GoGermany Dozent-Studio Header (Page 1) */}
-      <header className="gg-telc-header">
-        <div className="gg-telc-header-top">
-          <span className="gg-telc-eyebrow-red">{doc.headerLeftRed}</span>
-          <span className="gg-telc-eyebrow-navy">{doc.headerRightNavy}</span>
+      {/* Centered GoGermany Logo Filigran in Preview Mode (Print mode uses fixed page-centered watermark in portal) */}
+      {variant === 'preview' && (
+        <div
+          aria-hidden="true"
+          data-testid="telc-sheet-preview-watermark"
+          className="pointer-events-none select-none absolute inset-0 z-0 flex items-center justify-center overflow-hidden"
+        >
+          <img
+            src={LOGO_SRC}
+            alt=""
+            className="h-[300px] w-[300px] rounded-full object-cover opacity-[0.075]"
+          />
         </div>
+      )}
 
-        <h1 className="gg-telc-main-title">{doc.examTitle}</h1>
-        <p className="gg-telc-main-sub">
-          {doc.isTeacherSheet
-            ? `Separater Dozenten-Lösungsschlüssel für ${doc.modules.length} ausgewählte Module · ${doc.sourceLabelDe}`
-            : doc.examSubtitle}
-        </p>
+      {/* Official GoGermany Dozent-Studio Header (Logo Ganz Oben) */}
+      <header className="gg-telc-header relative z-10">
+        <div className="gg-telc-header-brand-row">
+          <img
+            src={LOGO_SRC}
+            alt="GoGermany Logo — Prof. Khalid"
+            data-testid="telc-sheet-top-logo"
+            className="gg-telc-header-logo"
+          />
+          <div className="gg-telc-header-brand-text">
+            <div className="gg-telc-header-top">
+              <span className="gg-telc-eyebrow-red">{doc.headerLeftRed}</span>
+              <span className="gg-telc-eyebrow-navy">{doc.headerRightNavy}</span>
+            </div>
+
+            <h1 className="gg-telc-main-title">{doc.examTitle}</h1>
+            <p className="gg-telc-main-sub">
+              {doc.isTeacherSheet
+                ? `Separater Dozenten-Lösungsschlüssel für ${doc.modules.length} ausgewählte Module · ${doc.sourceLabelDe}`
+                : doc.examSubtitle}
+            </p>
+          </div>
+        </div>
 
         {/* Three-part bordered Student Name / Course / Date Frame */}
         {!doc.isTeacherSheet ? (
@@ -1014,7 +1040,7 @@ export function TelcExamSheetRenderer({ doc, variant }: TelcExamSheetRendererPro
       </header>
 
       {/* Body Modules */}
-      <div className="gg-telc-body">
+      <div className="gg-telc-body relative z-10">
         {doc.modules.map((mod) => {
           if (doc.isTeacherSheet) {
             return <TeacherModuleSolutionSection key={mod.moduleId} mod={mod} />;
@@ -1047,7 +1073,7 @@ export function TelcExamSheetRenderer({ doc, variant }: TelcExamSheetRendererPro
       </div>
 
       {/* Footer */}
-      <footer className="gg-telc-footer">
+      <footer className="gg-telc-footer relative z-10">
         <span>{doc.footerLeft}</span>
         <span>{doc.footerRight}</span>
       </footer>
