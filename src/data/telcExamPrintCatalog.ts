@@ -38,8 +38,10 @@ import { TELC_A2_OFFICIAL_SETS } from './telcA2OfficialCatalog';
 import type { TelcA2OfficialSet } from '../types/telcA2Official';
 import { B1_TELC_SPEZIAL_SETS } from './b1TelcSpezialCatalog';
 import { B1_LESEN_TEIL1_EXERCISES } from './b1LesenTeil1Catalog';
+import { B1_LESEN_TEIL2_EXERCISES } from './b1LesenTeil2Catalog';
 import type { B1TelcSpezialSet } from '../types/b1TelcSpezial';
 import type { B1LesenTeil1Exercise } from '../types/b1LesenTeil1';
+import type { B1LesenTeil2Exercise } from '../types/b1LesenTeil2';
 import {
   B1_SPEZIAL_HEADING_KEYS,
   B1_SPEZIAL_WORDBANK_KEYS,
@@ -1240,10 +1242,69 @@ function adaptB1LesenTeil1ToPrintable(
   };
 }
 
+function adaptB1LesenTeil2ToPrintable(
+  exercise: B1LesenTeil2Exercise
+): TelcPrintableExamSet {
+  const lesen2: PrintableLesenModule = {
+    kind: 'lesen',
+    moduleId: 'lesen-2',
+    partTitleDe: `Leseverstehen · Teil 2 (Detailverstehen · ${exercise.title})`,
+    instructionDe:
+      'Lesen Sie den folgenden Text und lösen Sie die Aufgaben 6 bis 10. Entscheiden Sie, welche Lösung (A, B oder C) richtig ist.',
+    durationMinutes: exercise.recommendedMinutes,
+    questionLayout: 'mc-list',
+    texts: [
+      {
+        label: 'Lesetext',
+        title: exercise.articleSubtitle
+          ? `${exercise.articleTitle} — ${exercise.articleSubtitle}`
+          : exercise.articleTitle,
+        paragraphs: exercise.paragraphs.map((p, idx) => `[${idx + 1}] ${p}`),
+      },
+    ],
+    questions: exercise.questions.map((q) => ({
+      number: q.number,
+      prompt: q.prompt,
+      options: (['A', 'B', 'C'] as const).map((key) => ({
+        key,
+        label: q.options[key],
+      })),
+      correctKey: q.solution,
+      correctLabel: q.options[q.solution],
+      evidenceQuote: q.evidenceQuote,
+      explanationDe: q.explanationDe,
+      explanationAr: q.explanationAr,
+    })),
+  };
+
+  const title = `📰 B1 Lesen Teil 2 · ${exercise.title}: ${exercise.articleTitle}`;
+  return {
+    id: `print-${exercise.id}`,
+    level: 'B1',
+    sourceGroup: 'b1-lesen-teil-2',
+    sourceLabelDe: '📰 B1 telc Spezial · Lesen Teil 2 (23 Übungen)',
+    code: exercise.code,
+    title,
+    subtitleDe: `Lesen Teil 2 (Aufgaben 6–10 · A/B/C · inkl. Belegstellen & DE/AR-Begründung)`,
+    searchText: buildSearchText([
+      title,
+      exercise.code,
+      exercise.title,
+      exercise.articleTitle,
+      exercise.articleSubtitle,
+      'B1 Lesen Teil 2',
+    ]),
+    modules: {
+      'lesen-2': lesen2,
+    },
+  };
+}
+
 function buildB1Sets(): TelcPrintableExamSet[] {
   const result: TelcPrintableExamSet[] = [
     ...B1_TELC_SPEZIAL_SETS.map(adaptB1SpezialSetToPrintable),
     ...B1_LESEN_TEIL1_EXERCISES.map(adaptB1LesenTeil1ToPrintable),
+    ...B1_LESEN_TEIL2_EXERCISES.map(adaptB1LesenTeil2ToPrintable),
   ];
 
   const allL1 = [...MID_LESEN_SETS.teil1, ...MID_LESEN_EXTRA_SETS.teil1];
