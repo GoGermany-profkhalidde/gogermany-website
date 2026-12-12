@@ -40,7 +40,7 @@ export function B2TelcSpezialCard({
                 تحضير خاص لامتحان telc B2 · الأجزاء 1–4 كاملة
               </p>
               <p className="text-xs text-slate-300 leading-relaxed">
-                Lesen 1–3 · Sprachbausteine 1–2 · Hören 1–3 im offiziellen Split-Screen · Set 1 kostenlos testen
+                Lesen 1–3 · Sprachbausteine 1–2 · Hören 1–3 · Schreiben (63 Beschwerden) · Set 1 kostenlos testen
               </p>
             </div>
           </div>
@@ -82,18 +82,18 @@ export function B2TelcSpezialCard({
               </span>
               <span className="inline-flex items-center gap-1 text-xs font-extrabold text-[#FBBF24]">
                 <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Teil 1–4 · {totalSets} Prüfungssets (Komplett)</span>
+                <span>Teil 1–4 · {totalSets} Prüfungssets + 63 Schreiben-Themen</span>
               </span>
             </div>
             <p
               dir="rtl"
               className="text-sm sm:text-base font-bold text-[#FDE68A] leading-snug text-left"
             >
-              تحضير خاص لامتحان telc B2 · الأجزاء 1–4 كاملة مع التصحيح الفوري والصوت
+              تحضير خاص لامتحان telc B2 · الأجزاء 1–4 كاملة + 63 موضوع كتابة شكوى مع تصحيح AI والصوت
             </p>
             <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
               Offizielles telc-B2-Format im Split-Screen mit Absatznummern [1], [2], [3],
-              Wort-Markieren, Timer, grüner Auswertung, Zufalls-Set &amp; deutschem Hörverstehen-Audio.
+              Wort-Markieren, Timer, grüner Auswertung, Schreiben-Werkbank &amp; deutschem Hörverstehen-Audio.
             </p>
           </div>
         </div>
@@ -108,7 +108,7 @@ export function B2TelcSpezialCard({
 
       <div className="mt-4 pt-3.5 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
         <span className="font-semibold text-slate-300">
-          Lesen Teil 1–3 · Sprachbausteine Teil 1–2 · Hören Teil 1–3 · Set 1 frei testbar
+          Lesen 1–3 · Sprachbausteine 1–2 · Hören 1–3 · Schreiben (63 Beschwerden) · Set 1 frei testbar
         </span>
         <span className="inline-flex items-center gap-1.5 font-extrabold text-[#FBBF24] group-hover:text-white transition-colors whitespace-nowrap">
           <span>B2 telc Spezial starten</span>

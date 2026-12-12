@@ -85,11 +85,11 @@ export const TELC_PRINT_MODULES_META: readonly TelcPrintModuleMeta[] = [
   },
   {
     id: 'schreiben-2',
-    labelDe: 'Schreiben – Brief / E-Mail',
+    labelDe: 'Schreiben – Brief / E-Mail / Beschwerde',
     shortLabelDe: 'Schreiben',
     group: 'schreiben',
-    allowedLevels: ['A2', 'B1'],
-    noteDe: 'A2 & B1 Spezial',
+    allowedLevels: ['A2', 'B1', 'B2'],
+    noteDe: 'A2, B1 & B2 Spezial',
   },
   {
     id: 'muendlich-1',

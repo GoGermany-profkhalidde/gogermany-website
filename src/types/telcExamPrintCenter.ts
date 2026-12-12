@@ -28,7 +28,8 @@ export type TelcPrintSourceGroup =
   | 'modellpruefung'
   | 'b2-spezial-1'
   | 'b2-spezial-2'
-  | 'b2-muendlich-54';
+  | 'b2-muendlich-54'
+  | 'b2-schreiben-63';
 
 export type TelcQuickPreset = 'all' | 'written' | 'oral' | 'clear';
 
@@ -117,6 +118,7 @@ export interface PrintableSchreibenModule {
   partTitleDe: string;
   instructionDe: string;
   situationDe: string;
+  wordTargetLabelDe?: string;
   formTitle?: string;
   staticFields?: Array<{ label: string; value: string }>;
   questions?: PrintableQuestionItem[];

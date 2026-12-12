@@ -14,6 +14,7 @@ import { B1_LESEN_TEIL3_TOTAL } from '../../data/b1LesenTeil3Catalog';
 import { B1_SPRECHEN_TEIL2_TOTAL } from '../../data/b1SprechenTeil2Catalog';
 import { B1_SPRECHEN_TEIL3_TOTAL } from '../../data/b1SprechenTeil3Catalog';
 import { B1_TELC_SPEZIAL_SETS } from '../../data/b1TelcSpezialCatalog';
+import { B2_SCHREIBEN_TOTAL } from '../../data/b2SchreibenCatalog';
 import { TELC_A2_OFFICIAL_SETS } from '../../data/telcA2OfficialCatalog';
 import { TELC_PRINT_EXAM_CATALOG } from '../../data/telcExamPrintCatalog';
 import type {
@@ -49,6 +50,7 @@ const B2_SOURCE_FILTERS: Array<{
   { id: 'ALL', label: 'Alle B2-Quellen' },
   { id: 'b2-spezial-2', label: '⭐ B2 telc Spezial 2 (71)' },
   { id: 'b2-spezial-1', label: '⭐ B2 telc Spezial 1 (21)' },
+  { id: 'b2-schreiben-63', label: `✍️ B2 Schreiben (${B2_SCHREIBEN_TOTAL} Beschwerden)` },
   { id: 'b2-muendlich-54', label: '🗣️ B2 Mündlich (54)' },
   { id: 'modellpruefung', label: 'Modellprüfungen (4)' },
 ];

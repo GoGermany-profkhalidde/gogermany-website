@@ -1,3 +1,4 @@
+import { B2_SCHREIBEN_TOPICS } from './b2SchreibenCatalog';
 import { B2_TELC_SPEZIAL2_ALL_TOPICS } from './b2TelcSpezial2Data';
 import {
   B2_TELC_SPEZIAL_LESEN1_SETS,
@@ -6,6 +7,7 @@ import {
   B2_TELC_SPEZIAL_SB1_SETS,
   B2_TELC_SPEZIAL_SB2_SETS,
 } from './b2TelcSpezialTeil1';
+import { formatModelLetterFullText } from '../utils/b2SchreibenLogic';
 import { TELC_B2_MUENDLICH_T23_ALL_TOPICS } from './telcB2MuendlichT23Data';
 import {
   BASIC_LESEN_SETS,
@@ -1693,6 +1695,65 @@ function buildB2Sets(): TelcPrintableExamSet[] {
       ]),
       modules: {
         ...oralParts,
+      },
+    });
+  });
+
+  // 3b. ✍️ Alle 63 B2 Schreiben-Themen (Schriftlicher Ausdruck · Beschwerdebriefe PDF 01–63)
+  B2_SCHREIBEN_TOPICS.forEach((topic) => {
+    const num = String(topic.topicNumber).padStart(2, '0');
+    const title = `✍️ B2 Schreiben · Thema ${num}: ${topic.title}`;
+    const fullSituation = [
+      `${topic.offerTitle}`,
+      ...topic.offerLinesDe,
+      '',
+      topic.situationPromptDe,
+    ].join('\n');
+
+    result.push({
+      id: `b2-schreiben63-${topic.id}`,
+      level: 'B2',
+      sourceGroup: 'b2-schreiben-63',
+      sourceLabelDe: '✍️ B2 Schreiben (63 Beschwerden)',
+      code: `SCH-${num}`,
+      title,
+      subtitleDe: `Schriftlicher Ausdruck, Aufgabe B · ${topic.categoryTagDe} · 150–180 Wörter (PDF S. ${topic.pdfPage})`,
+      searchText: buildSearchText([
+        title,
+        num,
+        topic.code,
+        topic.title,
+        topic.offerTitle,
+        topic.categoryTagDe,
+        'B2 Schreiben Beschwerde',
+      ]),
+      modules: {
+        'schreiben-2': {
+          kind: 'schreiben',
+          moduleId: 'schreiben-2',
+          partTitleDe: `Schriftlicher Ausdruck, Aufgabe B · Thema ${num}: ${topic.title}`,
+          instructionDe:
+            'Lesen Sie das Angebot und die Situation aufmerksam. Schreiben Sie eine formelle Beschwerde (150–180 Wörter, ca. 30 Minuten) mit Betreff, Anrede, Einleitung, Hauptteil und Schlussformel.',
+          wordTargetLabelDe: '150–180 Wörter · 30 Min.',
+          formTitle: topic.offerTitle,
+          situationDe: fullSituation,
+          contentPoints: topic.guidePoints.map((gp) => ({
+            de: `${gp.number}. ${gp.textDe}`,
+            ar: `${gp.labelAr}: ${gp.textAr}`,
+          })),
+          redemittel: [
+            ...topic.guidePoints.map((gp) => ({
+              de: `Punkt ${gp.number} (Antwortidee): ${gp.sampleIdeaDe}`,
+              ar: gp.labelAr,
+            })),
+            {
+              de: `Satzbaustein: ${topic.satzbausteinDe}`,
+              ar: `${topic.satzbausteinLabelAr} · ${topic.tippAr}`,
+            },
+          ],
+          modelSolutionDe: formatModelLetterFullText(topic),
+          modelSolutionAr: topic.situationAr,
+        },
       },
     });
   });

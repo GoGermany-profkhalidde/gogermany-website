@@ -1,8 +1,12 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { ThinkingLevel, Type } from '@google/genai';
+import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
 import { AssistantApiError, createGeminiClient, resolveGeminiApiKey } from './aiAssistant.ts';
+import type {
+  B2SchreibenAiEvaluation,
+  B2SchreibenCriterionResult,
+} from '../src/types/b2Schreiben.ts';
 import type {
   ExamProvider,
   PrepLevel,
@@ -776,6 +780,262 @@ export async function synthesizeLessonAudio(
     throw mapGeminiError(
       err,
       'Die natürliche Hördatei konnte gerade nicht erzeugt werden. Die Browser-Stimme steht als Alternative bereit.'
+    );
+  }
+}
+
+/* ============================================================================
+ * 5. Official telc B2 Schriftlicher Ausdruck AI Correction (gemini-4-hydrogen)
+ * ============================================================================ */
+
+export interface EvaluateB2SchreibenInput {
+  topicId: string;
+  topicTitle: string;
+  offerTitle: string;
+  situationPromptDe: string;
+  guidePoints: string[];
+  studentText: string;
+}
+
+const B2_SCHREIBEN_CRITERIA_DEFS: ReadonlyArray<{
+  id: B2SchreibenCriterionResult['id'];
+  labelDe: string;
+  labelAr: string;
+  maxScore: number;
+}> = [
+  {
+    id: 'aufgabenbewaeltigung',
+    labelDe: 'Aufgabenbewältigung (Inhalt & Leitpunkte)',
+    labelAr: 'إنجاز المهمة وتغطية النقاط',
+    maxScore: 15,
+  },
+  {
+    id: 'kommunikative_gestaltung',
+    labelDe: 'Kommunikative Gestaltung (Aufbau, Betreff, Register)',
+    labelAr: 'التنظيم النصي والأسلوب الرسمي',
+    maxScore: 10,
+  },
+  {
+    id: 'korrektheit',
+    labelDe: 'Korrektheit (Grammatik & Rechtschreibung)',
+    labelAr: 'الدقة النحوية والإملائية',
+    maxScore: 10,
+  },
+  {
+    id: 'wortschatz',
+    labelDe: 'Wortschatz & B2-Ausdruck',
+    labelAr: 'المفردات والتعبير بمستوى B2',
+    maxScore: 10,
+  },
+];
+
+function scoreToTelcGrade(score: number, maxScore: number): 'A' | 'B' | 'C' | 'D' {
+  const ratio = maxScore > 0 ? score / maxScore : 0;
+  if (ratio >= 0.85) return 'A';
+  if (ratio >= 0.65) return 'B';
+  if (ratio >= 0.4) return 'C';
+  return 'D';
+}
+
+export async function evaluateB2SchreibenWithAi(
+  input: EvaluateB2SchreibenInput
+): Promise<B2SchreibenAiEvaluation> {
+  const apiKey = requireGeminiKey();
+  const ai = new GoogleGenAI({
+    apiKey,
+    httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+  });
+
+  const wordCount = countWords(input.studentText);
+  const targetMinWords = 150;
+  const targetMaxWords = 180;
+
+  const hasBetreff =
+    /betreff\s*:/i.test(input.studentText) ||
+    /^[^\n]{6,95}\n\s*\n\s*(sehr geehrte|guten tag)/im.test(input.studentText);
+  const hasAnrede = /(sehr geehrte|geehrter|guten tag|hallo)/i.test(input.studentText);
+  const hasGrussformel =
+    /(mit freundlichen grüßen|mit freundlichem gruß|freundliche grüße|hochachtungsvoll)/i.test(
+      input.studentText
+    );
+
+  const systemInstruction = `Du bist ein offizieller telc-Deutsch-B2-Prüfer bei GoGermany – Deutsch lernen mit Prof. Khalid.
+Bewerte den eingereichten Beschwerdebrief (telc B2 Schriftlicher Ausdruck, Aufgabe B) fair, präzise und motivierend nach den 4 offiziellen telc-B2-Kriterien (insgesamt 45 Punkte):
+1. aufgabenbewaeltigung (0–15 Punkte): Wurden die geforderten Leitpunkte (mind. 3 Punkte bzw. 2 Punkte + eigener Aspekt) vollständig, logisch und überzeugend behandelt?
+2. kommunikative_gestaltung (0–10 Punkte): Passendes formelles Register (Sie), klarer Aufbau (Einleitung, Hauptteil, Schluss), Konnektoren, Betreff, Anrede und Grußformel.
+3. korrektheit (0–10 Punkte): Grammatik (Satzbau, Verbposition, Kasus, Zeitformen, Konjunktiv/Passiv) und Rechtschreibung/Zeichensetzung.
+4. wortschatz (0–10 Punkte): Angemessener, differenzierter B2-Wortschatz für eine formelle Beschwerde.
+
+Wichtige Regeln:
+- Prüfe Wortanzahl (Ziel: 150–180 Wörter; aktuell: ${wordCount} Wörter). Bei deutlich zu kurzen Texten (< 100 Wörter) oder Themenverfehlung gib entsprechend niedrige Punkte.
+- Nenne konkrete Fehler direkt aus dem Schülertext (original -> corrected) mit klarer, knapper Erklärung auf Deutsch UND natürlichem Arabisch.
+- Schreibe eine flüssige, verbesserte B2-Version des Schülerbriefs (improvedVersionDe, ca. 155–175 Wörter, mit Betreff, Anrede, klaren Absätzen und Schlussformel), die die eigenen Ideen des Teilnehmers aufgreift.
+- Alle Kommentare, Tipps und die Gesamtbewertung müssen auf Deutsch UND natürlichem Arabisch vorliegen.`;
+
+  const prompt = `Thema: ${input.topicTitle} (${input.offerTitle})
+Situation: ${input.situationPromptDe}
+Leitpunkte:
+${input.guidePoints.map((pt, idx) => `${idx + 1}. ${pt}`).join('\n')}
+
+Eingereichte Wortanzahl: ${wordCount} Wörter (Ziel: ${targetMinWords}–${targetMaxWords} Wörter)
+
+--- SCHÜLERBRIEF ---
+${input.studentText}
+--- ENDE SCHÜLERBRIEF ---`;
+
+  try {
+    const response = await ai.models.generateContent({
+      model: 'gemini-4-hydrogen',
+      contents: prompt,
+      config: {
+        systemInstruction,
+        responseMimeType: 'application/json',
+        responseSchema: {
+          type: Type.OBJECT,
+          properties: {
+            criteria: {
+              type: Type.ARRAY,
+              items: {
+                type: Type.OBJECT,
+                properties: {
+                  id: { type: Type.STRING },
+                  score: { type: Type.NUMBER },
+                  commentDe: { type: Type.STRING },
+                  commentAr: { type: Type.STRING },
+                },
+                required: ['id', 'score', 'commentDe', 'commentAr'],
+              },
+            },
+            corrections: {
+              type: Type.ARRAY,
+              items: {
+                type: Type.OBJECT,
+                properties: {
+                  original: { type: Type.STRING },
+                  corrected: { type: Type.STRING },
+                  category: { type: Type.STRING },
+                  explanationDe: { type: Type.STRING },
+                  explanationAr: { type: Type.STRING },
+                },
+                required: ['original', 'corrected', 'category', 'explanationDe', 'explanationAr'],
+              },
+            },
+            tipsDe: { type: Type.ARRAY, items: { type: Type.STRING } },
+            tipsAr: { type: Type.ARRAY, items: { type: Type.STRING } },
+            summaryDe: { type: Type.STRING },
+            summaryAr: { type: Type.STRING },
+            improvedVersionDe: { type: Type.STRING },
+          },
+          required: [
+            'criteria',
+            'corrections',
+            'tipsDe',
+            'tipsAr',
+            'summaryDe',
+            'summaryAr',
+            'improvedVersionDe',
+          ],
+        },
+      },
+    });
+
+    const parsed = JSON.parse((response.text ?? '{}').trim()) as {
+      criteria?: Array<{ id?: string; score?: number; commentDe?: string; commentAr?: string }>;
+      corrections?: Array<{
+        original?: string;
+        corrected?: string;
+        category?: string;
+        explanationDe?: string;
+        explanationAr?: string;
+      }>;
+      tipsDe?: string[];
+      tipsAr?: string[];
+      summaryDe?: string;
+      summaryAr?: string;
+      improvedVersionDe?: string;
+    };
+
+    const incoming = new Map(
+      (parsed.criteria ?? []).map((c) => [String(c.id || '').toLowerCase(), c])
+    );
+
+    const criteria: B2SchreibenCriterionResult[] = B2_SCHREIBEN_CRITERIA_DEFS.map((def) => {
+      const hit = incoming.get(def.id);
+      const rawScore = typeof hit?.score === 'number' && Number.isFinite(hit.score) ? hit.score : 0;
+      const clamped = Math.max(0, Math.min(def.maxScore, Math.round(rawScore * 2) / 2));
+      return {
+        id: def.id,
+        labelDe: def.labelDe,
+        labelAr: def.labelAr,
+        grade: scoreToTelcGrade(clamped, def.maxScore),
+        score: clamped,
+        maxScore: def.maxScore,
+        commentDe: String(hit?.commentDe || 'Bewertet nach telc-B2-Kriterien.').slice(0, 420),
+        commentAr: String(hit?.commentAr || 'تم التقييم وفق معايير telc B2.').slice(0, 420),
+      };
+    });
+
+    const maxScore = 45;
+    const totalScore = Math.round(criteria.reduce((sum, c) => sum + c.score, 0) * 2) / 2;
+    const percentage = Math.round((totalScore / maxScore) * 100);
+    const passed = percentage >= 60;
+
+    const levelBandDe =
+      percentage >= 85
+        ? 'Starkes B2-Niveau · Sehr gut bestanden'
+        : percentage >= 70
+          ? 'Solides B2-Niveau · Gut bestanden'
+          : percentage >= 60
+            ? 'B2-Bestanden-Bereich · Noch kleine Optimierungen'
+            : 'Noch unter B2-Bestehensgrenze · Gezielt nachbessern';
+
+    const levelBandAr =
+      percentage >= 85
+        ? 'مستوى B2 قوي · نجاح ممتاز'
+        : percentage >= 70
+          ? 'مستوى B2 جيد جدًا · ناجح'
+          : percentage >= 60
+            ? 'ضمن حد النجاح في B2 · تحسينات بسيطة مطلوبة'
+            : 'أقل من حد النجاح في B2 · يحتاج إلى مراجعة مركّزة';
+
+    return {
+      id: `b2sch_${crypto.randomUUID().replaceAll('-', '').slice(0, 12)}`,
+      topicId: input.topicId,
+      submittedAt: new Date().toISOString(),
+      wordCount,
+      targetMinWords,
+      targetMaxWords,
+      totalScore,
+      maxScore,
+      percentage,
+      passed,
+      levelBandDe,
+      levelBandAr,
+      formalCheck: {
+        hasBetreff,
+        hasAnrede,
+        hasGrussformel,
+        wordCountInRange: wordCount >= targetMinWords && wordCount <= targetMaxWords + 30,
+      },
+      criteria,
+      corrections: (parsed.corrections ?? []).slice(0, 12).map((c) => ({
+        original: String(c.original ?? '').slice(0, 220),
+        corrected: String(c.corrected ?? '').slice(0, 220),
+        category: String(c.category ?? 'Grammatik').slice(0, 60),
+        explanationDe: String(c.explanationDe ?? '').slice(0, 320),
+        explanationAr: String(c.explanationAr ?? '').slice(0, 320),
+      })),
+      tipsDe: (parsed.tipsDe ?? []).slice(0, 5).map((t) => String(t).slice(0, 260)),
+      tipsAr: (parsed.tipsAr ?? []).slice(0, 5).map((t) => String(t).slice(0, 260)),
+      summaryDe: String(parsed.summaryDe ?? '').slice(0, 700),
+      summaryAr: String(parsed.summaryAr ?? '').slice(0, 700),
+      improvedVersionDe: String(parsed.improvedVersionDe ?? input.studentText).slice(0, 5000),
+    };
+  } catch (err) {
+    console.error('[GoGermany B2 Schreiben AI] Evaluation failed:', err);
+    throw mapGeminiError(
+      err,
+      'Die telc-B2-Schreibkorrektur konnte gerade nicht abgeschlossen werden. Bitte versuchen Sie es erneut.'
     );
   }
 }

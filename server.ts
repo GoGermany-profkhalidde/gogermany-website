@@ -45,6 +45,7 @@ import {
   translateSelectedGermanText,
 } from './server/selectionTranslateService.ts';
 import {
+  evaluateB2SchreibenWithAi,
   evaluateSpeakingSessionWithAi,
   evaluateWritingWithAi,
   runSpeakingExaminerTurn,
@@ -1254,6 +1255,56 @@ async function createApp(): Promise<http.Server> {
       }
       res.status(502).json({
         error: 'Die KI-Textkorrektur ist kurzzeitig nicht erreichbar.',
+      });
+    }
+  });
+
+  // Official telc B2 Schriftlicher Ausdruck AI Correction (63 Beschwerdethemen)
+  app.post('/api/ai/evaluate-b2-schreiben', async (req, res) => {
+    const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+    const limit = aiExamRateLimiter.check(clientIp);
+    if (!limit.allowed) {
+      res.setHeader('Retry-After', String(limit.retryAfterSeconds));
+      res.status(429).json({
+        error: `Zu viele Korrekturanfragen. Bitte warten Sie ${limit.retryAfterSeconds} Sekunden.`,
+      });
+      return;
+    }
+
+    const body = req.body ?? {};
+    const studentText = typeof body.studentText === 'string' ? body.studentText.trim() : '';
+    if (studentText.length < 25) {
+      res.status(400).json({
+        error: 'Bitte schreiben Sie mindestens ein paar Sätze (mind. 25 Zeichen) für die KI-Korrektur.',
+      });
+      return;
+    }
+    if (studentText.length > 8000) {
+      res.status(400).json({
+        error: 'Der Text ist zu lang (maximal 8.000 Zeichen).',
+      });
+      return;
+    }
+
+    try {
+      const evaluation = await evaluateB2SchreibenWithAi({
+        topicId: String(body.topicId || 'b2-sch-01').slice(0, 60),
+        topicTitle: String(body.topicTitle || 'telc B2 Beschwerdebrief').slice(0, 160),
+        offerTitle: String(body.offerTitle || '').slice(0, 160),
+        situationPromptDe: String(body.situationPromptDe || '').slice(0, 1200),
+        guidePoints: Array.isArray(body.guidePoints)
+          ? body.guidePoints.slice(0, 6).map((p: unknown) => String(p).slice(0, 260))
+          : [],
+        studentText,
+      });
+      res.json({ evaluation });
+    } catch (err) {
+      if (err instanceof AssistantApiError) {
+        res.status(err.status).json({ error: err.message });
+        return;
+      }
+      res.status(502).json({
+        error: 'Die telc-B2-Schreibkorrektur ist kurzzeitig nicht erreichbar.',
       });
     }
   });

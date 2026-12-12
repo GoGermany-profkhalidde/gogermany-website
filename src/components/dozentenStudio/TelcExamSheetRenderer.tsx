@@ -137,12 +137,15 @@ function StudentHoerenSection({ mod }: { mod: PrintableHoerenModule }) {
 }
 
 function StudentSchreibenSection({ mod }: { mod: PrintableSchreibenModule }) {
+  const isB2Complaint = Boolean(mod.wordTargetLabelDe?.includes('150'));
   return (
     <section className="gg-telc-section gg-telc-avoid-break">
       <div className="gg-telc-section-bar">
         <h2 className="gg-telc-section-title">{mod.partTitleDe}</h2>
         <span className="gg-telc-section-meta">
-          {mod.moduleId === 'schreiben-1' ? 'Formular (16–20)' : '30–40 Wörter'}
+          {mod.moduleId === 'schreiben-1'
+            ? 'Formular (16–20)'
+            : mod.wordTargetLabelDe ?? '30–40 Wörter'}
         </span>
       </div>
       <p className="gg-telc-instruction">{mod.instructionDe}</p>
@@ -152,7 +155,7 @@ function StudentSchreibenSection({ mod }: { mod: PrintableSchreibenModule }) {
           <span className="gg-telc-text-label">Situation</span>
           {mod.formTitle ? <span className="gg-telc-text-title">{mod.formTitle}</span> : null}
         </div>
-        <p className="gg-telc-paragraph">{mod.situationDe}</p>
+        <p className="gg-telc-paragraph whitespace-pre-line">{mod.situationDe}</p>
       </div>
 
       {/* Schreiben Teil 1: Formular mit 5 leeren Feldern */}
@@ -186,13 +189,15 @@ function StudentSchreibenSection({ mod }: { mod: PrintableSchreibenModule }) {
         </div>
       )}
 
-      {/* Schreiben Teil 2: Kurze Mitteilung (A2: 3 Punkte) oder Brief/E-Mail (B1: 4 Leitpunkte) */}
+      {/* Schreiben Teil 2: Kurze Mitteilung (A2), Brief/E-Mail (B1), Beschwerdebrief (B2: 150–180 Wörter) */}
       {mod.moduleId === 'schreiben-2' && (
         <div className="gg-telc-box gg-telc-avoid-break">
           <div className="gg-telc-box-heading">
-            {(mod.contentPoints?.length ?? 0) >= 4
-              ? 'Schreiben Sie zu allen 4 Leitpunkten (ca. 120–150 Wörter, Anrede und Gruß nicht vergessen):'
-              : 'Schreiben Sie zu allen 3 Punkten (ca. 30–40 Wörter, Anrede und Gruß nicht vergessen):'}
+            {isB2Complaint
+              ? 'Behandeln Sie drei der folgenden Punkte oder zwei Punkte + einen weiteren Aspekt (150–180 Wörter, Betreff, Anrede & Grußformel):'
+              : (mod.contentPoints?.length ?? 0) >= 4
+                ? 'Schreiben Sie zu allen 4 Leitpunkten (ca. 120–150 Wörter, Anrede und Gruß nicht vergessen):'
+                : 'Schreiben Sie zu allen 3 Punkten (ca. 30–40 Wörter, Anrede und Gruß nicht vergessen):'}
           </div>
           {mod.contentPoints && mod.contentPoints.length > 0 && (
             <ul className="gg-telc-guiding-list mb-3">
@@ -202,7 +207,9 @@ function StudentSchreibenSection({ mod }: { mod: PrintableSchreibenModule }) {
             </ul>
           )}
           <div className="space-y-4 pt-2">
-            {Array.from({ length: (mod.contentPoints?.length ?? 0) >= 4 ? 12 : 8 }).map((_, idx) => (
+            {Array.from({
+              length: isB2Complaint ? 16 : (mod.contentPoints?.length ?? 0) >= 4 ? 12 : 8,
+            }).map((_, idx) => (
               <div key={idx} className="gg-telc-write-line" />
             ))}
           </div>
@@ -605,7 +612,10 @@ function TeacherModuleSolutionSection({ mod }: { mod: PrintableExamModule }) {
           <div className="gg-telc-solution-oral-box space-y-3">
             {mod.contentPoints && mod.contentPoints.length > 0 && (
               <div className="gg-telc-help-group">
-                <strong>Bewertungskriterien (alle 3 Leitpunkte + Anrede &amp; Gruß):</strong>
+                <strong>
+                  Bewertungskriterien (alle {mod.contentPoints.length} Leitpunkte + Betreff, Anrede
+                  &amp; Gruß):
+                </strong>
                 <ul>
                   {mod.contentPoints.map((pt, idx) => (
                     <li key={idx}>
@@ -613,6 +623,24 @@ function TeacherModuleSolutionSection({ mod }: { mod: PrintableExamModule }) {
                       {pt.ar ? (
                         <span dir="rtl" lang="ar" className="block text-[11px] text-slate-600">
                           {pt.ar}
+                        </span>
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {mod.redemittel && mod.redemittel.length > 0 && (
+              <div className="gg-telc-help-group">
+                <strong>Antwortideen &amp; Satzbausteine (Dozenten-Leitfaden):</strong>
+                <ul>
+                  {mod.redemittel.map((rm, idx) => (
+                    <li key={idx}>
+                      {rm.de}
+                      {rm.ar ? (
+                        <span dir="rtl" lang="ar" className="block text-[11px] text-slate-600">
+                          {rm.ar}
                         </span>
                       ) : null}
                     </li>
