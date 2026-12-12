@@ -5,6 +5,7 @@ import {
   Award,
   BookOpen,
   CheckCircle2,
+  ClipboardList,
   FileText,
   Headphones,
   Lock,
@@ -26,6 +27,10 @@ import {
   B1_LESEN_TEIL2_TOTAL,
 } from '../../data/b1LesenTeil2Catalog';
 import {
+  B1_LESEN_TEIL3_EXERCISES,
+  B1_LESEN_TEIL3_TOTAL,
+} from '../../data/b1LesenTeil3Catalog';
+import {
   B1_TELC_SPEZIAL_SETS,
   B1_TELC_SPEZIAL_TARGET_TOTAL,
 } from '../../data/b1TelcSpezialCatalog';
@@ -39,6 +44,11 @@ import type {
   B1LesenTeil2Exercise,
   B1LesenTeil2ProgressMap,
 } from '../../types/b1LesenTeil2';
+import type {
+  B1LesenTeil3EvalResult,
+  B1LesenTeil3Exercise,
+  B1LesenTeil3ProgressMap,
+} from '../../types/b1LesenTeil3';
 import type {
   B1SpezialFullEval,
   B1SpezialProgressMap,
@@ -58,6 +68,12 @@ import {
   saveB1LesenTeil2Progress,
 } from '../../utils/b1LesenTeil2Logic';
 import {
+  isB1LesenTeil3Unlocked,
+  loadB1LesenTeil3Progress,
+  pickRandomB1LesenTeil3,
+  saveB1LesenTeil3Progress,
+} from '../../utils/b1LesenTeil3Logic';
+import {
   isB1TelcSpezialSetUnlocked,
   loadB1SpezialProgress,
   pickRandomB1TelcSpezialSet,
@@ -65,6 +81,7 @@ import {
 } from '../../utils/b1TelcSpezialLogic';
 import { B1LesenTeil1Runner } from './B1LesenTeil1Runner';
 import { B1LesenTeil2Runner } from './B1LesenTeil2Runner';
+import { B1LesenTeil3Runner } from './B1LesenTeil3Runner';
 import { B1TelcSpezialRunner } from './B1TelcSpezialRunner';
 
 export interface B1TelcSpezialWorkspaceProps {
@@ -74,7 +91,11 @@ export interface B1TelcSpezialWorkspaceProps {
   onRequestUnlock: (areaLabel: string) => void;
 }
 
-type B1WorkspaceSection = 'komplettsets' | 'lesen-teil-1' | 'lesen-teil-2';
+type B1WorkspaceSection =
+  | 'komplettsets'
+  | 'lesen-teil-1'
+  | 'lesen-teil-2'
+  | 'lesen-teil-3';
 
 export function B1TelcSpezialWorkspace({
   hasFullAccess,
@@ -113,6 +134,16 @@ export function B1TelcSpezialWorkspace({
   const [lesen2ProgressMap, setLesen2ProgressMap] =
     useState<B1LesenTeil2ProgressMap>(() => loadB1LesenTeil2Progress());
 
+  // Lesen Teil 3 (21 Übungen aus B1 lesen teil 3.pdf)
+  const [activeLesen3Exercise, setActiveLesen3Exercise] =
+    useState<B1LesenTeil3Exercise | null>(null);
+  const [lastRandomLesen3Id, setLastRandomLesen3Id] = useState<string | null>(
+    null
+  );
+  const [lesen3Search, setLesen3Search] = useState('');
+  const [lesen3ProgressMap, setLesen3ProgressMap] =
+    useState<B1LesenTeil3ProgressMap>(() => loadB1LesenTeil3Progress());
+
   const availableCount = B1_TELC_SPEZIAL_SETS.length;
   const remainingCount = Math.max(
     0,
@@ -136,6 +167,13 @@ export function B1TelcSpezialWorkspace({
       B1_LESEN_TEIL2_EXERCISES.filter((e) => lesen2ProgressMap[e.id]?.passed)
         .length,
     [lesen2ProgressMap]
+  );
+
+  const completedLesen3Count = useMemo(
+    () =>
+      B1_LESEN_TEIL3_EXERCISES.filter((e) => lesen3ProgressMap[e.id]?.passed)
+        .length,
+    [lesen3ProgressMap]
   );
 
   const filteredLesen1Exercises = useMemo(() => {
@@ -172,6 +210,23 @@ export function B1TelcSpezialWorkspace({
     });
   }, [lesen2Search]);
 
+  const filteredLesen3Exercises = useMemo(() => {
+    const q = lesen3Search.trim().toLowerCase();
+    if (!q) return B1_LESEN_TEIL3_EXERCISES;
+    return B1_LESEN_TEIL3_EXERCISES.filter((ex) => {
+      const hay = [
+        ex.code,
+        ex.title,
+        ex.shortName,
+        ex.themeSummary,
+        String(ex.exerciseNumber),
+      ]
+        .join(' ')
+        .toLowerCase();
+      return hay.includes(q);
+    });
+  }, [lesen3Search]);
+
   const handleOpenSet = (
     setItem: B1TelcSpezialSet,
     startTab: B1SpezialTabId = 'lesen-1'
@@ -189,6 +244,7 @@ export function B1TelcSpezialWorkspace({
     }
     setActiveLesen1Exercise(null);
     setActiveLesen2Exercise(null);
+    setActiveLesen3Exercise(null);
     setInitialTab(startTab);
     setActiveSet(setItem);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -223,6 +279,7 @@ export function B1TelcSpezialWorkspace({
     }
     setActiveSet(null);
     setActiveLesen2Exercise(null);
+    setActiveLesen3Exercise(null);
     setActiveLesen1Exercise(exercise);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -259,6 +316,7 @@ export function B1TelcSpezialWorkspace({
     }
     setActiveSet(null);
     setActiveLesen1Exercise(null);
+    setActiveLesen3Exercise(null);
     setActiveLesen2Exercise(exercise);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -280,6 +338,63 @@ export function B1TelcSpezialWorkspace({
     const next = saveB1LesenTeil2Progress(exerciseId, result);
     setLesen2ProgressMap(next);
   };
+
+  const handleOpenLesen3Exercise = (exercise: B1LesenTeil3Exercise) => {
+    const unlocked = isB1LesenTeil3Unlocked(
+      exercise.exerciseNumber,
+      hasFullAccess,
+      isAdmin
+    );
+    if (!unlocked) {
+      onRequestUnlock(
+        `⭐ B1 telc Spezial · Lesen Teil 3 · ${exercise.title} (Freigabe nach Bestätigung)`
+      );
+      return;
+    }
+    setActiveSet(null);
+    setActiveLesen1Exercise(null);
+    setActiveLesen2Exercise(null);
+    setActiveLesen3Exercise(exercise);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handlePickRandomLesen3 = () => {
+    const picked = pickRandomB1LesenTeil3(
+      B1_LESEN_TEIL3_EXERCISES,
+      activeLesen3Exercise?.id ?? lastRandomLesen3Id
+    );
+    if (!picked) return;
+    setLastRandomLesen3Id(picked.id);
+    handleOpenLesen3Exercise(picked);
+  };
+
+  const handleLesen3Evaluated = (
+    exerciseId: string,
+    result: B1LesenTeil3EvalResult
+  ) => {
+    const next = saveB1LesenTeil3Progress(exerciseId, result);
+    setLesen3ProgressMap(next);
+  };
+
+  if (activeLesen3Exercise) {
+    return (
+      <B1LesenTeil3Runner
+        exercise={activeLesen3Exercise}
+        hasFullAccess={hasFullAccess}
+        isAdmin={isAdmin}
+        onBack={() => {
+          setActiveLesen3Exercise(null);
+          setActiveSection('lesen-teil-3');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+        onSelectExercise={handleOpenLesen3Exercise}
+        onPickRandom={handlePickRandomLesen3}
+        onEvaluated={(res) =>
+          handleLesen3Evaluated(activeLesen3Exercise.id, res)
+        }
+      />
+    );
+  }
 
   if (activeLesen2Exercise) {
     return (
@@ -385,6 +500,16 @@ export function B1TelcSpezialWorkspace({
               Lesen Teil 2: {B1_LESEN_TEIL2_TOTAL} Übungen ({completedLesen2Count}/
               {B1_LESEN_TEIL2_TOTAL})
             </span>
+            <span aria-hidden="true" className="text-slate-500">
+              ·
+            </span>
+            <span
+              data-testid="b1-lesen3-total-counter"
+              className="text-sky-300 font-extrabold"
+            >
+              Lesen Teil 3: {B1_LESEN_TEIL3_TOTAL} Übungen ({completedLesen3Count}/
+              {B1_LESEN_TEIL3_TOTAL})
+            </span>
           </div>
         </div>
 
@@ -406,7 +531,7 @@ export function B1TelcSpezialWorkspace({
               dir="rtl"
               className="text-sm sm:text-base font-bold text-[#FDE68A] text-left"
             >
-              تحضير خاص لامتحان telc B1 · الأجزاء 1–4 كاملة مع 24 تمريناً لقراءة الجزء الأول و23 تمريناً لقراءة الجزء الثاني
+              تحضير خاص لامتحان telc B1 · الأجزاء 1–4 كاملة مع 24 تمريناً لقراءة الجزء الأول و23 تمريناً للجزء الثاني و21 تمريناً للجزء الثالث
             </p>
             <p className="text-xs sm:text-sm text-slate-300 max-w-3xl leading-relaxed">
               Offizielles telc-B1-Format im Split-Screen mit Absatznummern [1], [2], [3],
@@ -414,10 +539,14 @@ export function B1TelcSpezialWorkspace({
               DE/AR-Erklärungen, deutschem Vorlese- &amp; Hörverstehen-Audio sowie{' '}
               <strong className="text-white">
                 {B1_LESEN_TEIL1_TOTAL} Übungen für Lesen Teil 1
+              </strong>
+              ,{' '}
+              <strong className="text-white">
+                {B1_LESEN_TEIL2_TOTAL} Übungen für Lesen Teil 2
               </strong>{' '}
               und{' '}
               <strong className="text-white">
-                {B1_LESEN_TEIL2_TOTAL} Übungen für Lesen Teil 2
+                {B1_LESEN_TEIL3_TOTAL} Übungen für Lesen Teil 3
               </strong>
               .
             </p>
@@ -427,11 +556,13 @@ export function B1TelcSpezialWorkspace({
             type="button"
             data-testid="b1-spezial-random-set-btn"
             onClick={
-              activeSection === 'lesen-teil-2'
-                ? handlePickRandomLesen2
-                : activeSection === 'lesen-teil-1'
-                  ? handlePickRandomLesen1
-                  : handlePickRandomSet
+              activeSection === 'lesen-teil-3'
+                ? handlePickRandomLesen3
+                : activeSection === 'lesen-teil-2'
+                  ? handlePickRandomLesen2
+                  : activeSection === 'lesen-teil-1'
+                    ? handlePickRandomLesen1
+                    : handlePickRandomSet
             }
             className="inline-flex shrink-0 items-center justify-center gap-2.5 rounded-xl bg-[#FBBF24] hover:bg-amber-300 px-4 py-3 text-left text-[#0B1426] shadow-sm transition-colors cursor-pointer self-start lg:self-end focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
           >
@@ -441,22 +572,24 @@ export function B1TelcSpezialWorkspace({
                 🎲 Zufälliges Set
               </span>
               <span className="text-[11px] font-bold text-[#0B1426]/80 whitespace-nowrap">
-                {activeSection === 'lesen-teil-2'
-                  ? `Lesen T2 · 01–${B1_LESEN_TEIL2_TOTAL}`
-                  : activeSection === 'lesen-teil-1'
-                    ? `Lesen T1 · 01–${B1_LESEN_TEIL1_TOTAL}`
-                    : `Set 01–${String(availableCount).padStart(2, '0')}`}{' '}
+                {activeSection === 'lesen-teil-3'
+                  ? `Lesen T3 · 01–${B1_LESEN_TEIL3_TOTAL}`
+                  : activeSection === 'lesen-teil-2'
+                    ? `Lesen T2 · 01–${B1_LESEN_TEIL2_TOTAL}`
+                    : activeSection === 'lesen-teil-1'
+                      ? `Lesen T1 · 01–${B1_LESEN_TEIL1_TOTAL}`
+                      : `Set 01–${String(availableCount).padStart(2, '0')}`}{' '}
                 · <bdi dir="rtl">اختبار عشوائي</bdi>
               </span>
             </span>
           </button>
         </div>
 
-        {/* WORKSPACE SECTION TABS: KOMPLETTSETS vs. LESEN TEIL 1 (24) vs. LESEN TEIL 2 (23) */}
+        {/* WORKSPACE SECTION TABS: KOMPLETTSETS vs. LESEN T1 (24) vs. LESEN T2 (23) vs. LESEN T3 (21) */}
         <div
           role="tablist"
           aria-label="B1 telc Spezial Bereiche"
-          className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1"
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 pt-1"
         >
           <button
             type="button"
@@ -464,15 +597,15 @@ export function B1TelcSpezialWorkspace({
             data-testid="b1-spezial-section-komplettsets"
             aria-selected={activeSection === 'komplettsets'}
             onClick={() => setActiveSection('komplettsets')}
-            className={`rounded-xl border p-3.5 text-left transition-all cursor-pointer flex items-center justify-between gap-3 ${
+            className={`rounded-xl border p-3 text-left transition-all cursor-pointer flex items-center justify-between gap-2.5 ${
               activeSection === 'komplettsets'
                 ? 'border-[#FBBF24] bg-[#FBBF24]/15 text-white shadow-xs'
                 : 'border-white/15 bg-white/[0.05] text-slate-200 hover:bg-white/10'
             }`}
           >
-            <div className="flex items-center gap-3 min-w-0">
+            <div className="flex items-center gap-2.5 min-w-0">
               <span
-                className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
+                className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
                   activeSection === 'komplettsets'
                     ? 'bg-[#FBBF24] text-[#0B1426]'
                     : 'bg-white/10 text-[#FBBF24]'
@@ -481,16 +614,16 @@ export function B1TelcSpezialWorkspace({
                 <Award className="h-4 w-4" aria-hidden="true" />
               </span>
               <div className="min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-sm font-black text-white">
-                    Komplettsets · T1–4
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span className="text-xs sm:text-sm font-black text-white">
+                    Komplettsets
                   </span>
                   <span className="rounded-md bg-white/15 px-1.5 py-0.5 text-[10px] font-black text-[#FBBF24] tabular-nums">
                     {availableCount}/{B1_TELC_SPEZIAL_TARGET_TOTAL}
                   </span>
                 </div>
                 <p className="text-[11px] text-slate-300 truncate">
-                  Alle 4 Teile ({completedCount}/{availableCount} bestanden)
+                  Teil 1–4 ({completedCount}/{availableCount})
                 </p>
               </div>
             </div>
@@ -502,15 +635,15 @@ export function B1TelcSpezialWorkspace({
             data-testid="b1-spezial-section-lesen-teil-1"
             aria-selected={activeSection === 'lesen-teil-1'}
             onClick={() => setActiveSection('lesen-teil-1')}
-            className={`rounded-xl border p-3.5 text-left transition-all cursor-pointer flex items-center justify-between gap-3 ${
+            className={`rounded-xl border p-3 text-left transition-all cursor-pointer flex items-center justify-between gap-2.5 ${
               activeSection === 'lesen-teil-1'
                 ? 'border-[#FBBF24] bg-[#FBBF24]/15 text-white shadow-xs'
                 : 'border-white/15 bg-white/[0.05] text-slate-200 hover:bg-white/10'
             }`}
           >
-            <div className="flex items-center gap-3 min-w-0">
+            <div className="flex items-center gap-2.5 min-w-0">
               <span
-                className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
+                className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
                   activeSection === 'lesen-teil-1'
                     ? 'bg-[#FBBF24] text-[#0B1426]'
                     : 'bg-white/10 text-[#FBBF24]'
@@ -519,19 +652,19 @@ export function B1TelcSpezialWorkspace({
                 <BookOpen className="h-4 w-4" aria-hidden="true" />
               </span>
               <div className="min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-sm font-black text-white">
-                    📖 Lesen Teil 1
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span className="text-xs sm:text-sm font-black text-white">
+                    📖 Lesen T1
                   </span>
                   <span
                     data-testid="b1-lesen1-tab-badge"
-                    className="rounded-md bg-[#FBBF24] px-2 py-0.5 text-[10px] font-black text-[#0B1426] tabular-nums"
+                    className="rounded-md bg-[#FBBF24] px-1.5 py-0.5 text-[10px] font-black text-[#0B1426] tabular-nums"
                   >
                     {B1_LESEN_TEIL1_TOTAL} Übungen
                   </span>
                 </div>
                 <p className="text-[11px] text-slate-300 truncate">
-                  01 Eva – 24 Miroslav 2 · 5 Texte (A–J)
+                  01 Eva – 24 Miroslav 2
                 </p>
               </div>
             </div>
@@ -543,15 +676,15 @@ export function B1TelcSpezialWorkspace({
             data-testid="b1-spezial-section-lesen-teil-2"
             aria-selected={activeSection === 'lesen-teil-2'}
             onClick={() => setActiveSection('lesen-teil-2')}
-            className={`rounded-xl border p-3.5 text-left transition-all cursor-pointer flex items-center justify-between gap-3 ${
+            className={`rounded-xl border p-3 text-left transition-all cursor-pointer flex items-center justify-between gap-2.5 ${
               activeSection === 'lesen-teil-2'
                 ? 'border-[#FBBF24] bg-[#FBBF24]/15 text-white shadow-xs'
                 : 'border-white/15 bg-white/[0.05] text-slate-200 hover:bg-white/10'
             }`}
           >
-            <div className="flex items-center gap-3 min-w-0">
+            <div className="flex items-center gap-2.5 min-w-0">
               <span
-                className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
+                className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
                   activeSection === 'lesen-teil-2'
                     ? 'bg-[#FBBF24] text-[#0B1426]'
                     : 'bg-white/10 text-[#FBBF24]'
@@ -560,19 +693,60 @@ export function B1TelcSpezialWorkspace({
                 <FileText className="h-4 w-4" aria-hidden="true" />
               </span>
               <div className="min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-sm font-black text-white">
-                    📰 Lesen Teil 2
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span className="text-xs sm:text-sm font-black text-white">
+                    📰 Lesen T2
                   </span>
                   <span
                     data-testid="b1-lesen2-tab-badge"
-                    className="rounded-md bg-[#FBBF24] px-2 py-0.5 text-[10px] font-black text-[#0B1426] tabular-nums"
+                    className="rounded-md bg-[#FBBF24] px-1.5 py-0.5 text-[10px] font-black text-[#0B1426] tabular-nums"
                   >
                     {B1_LESEN_TEIL2_TOTAL} Übungen
                   </span>
                 </div>
                 <p className="text-[11px] text-slate-300 truncate">
-                  01 Petra – 23 Sonnenhalde · Aufgaben 6–10
+                  01 Petra – 23 Sonnenhalde
+                </p>
+              </div>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            data-testid="b1-spezial-section-lesen-teil-3"
+            aria-selected={activeSection === 'lesen-teil-3'}
+            onClick={() => setActiveSection('lesen-teil-3')}
+            className={`rounded-xl border p-3 text-left transition-all cursor-pointer flex items-center justify-between gap-2.5 ${
+              activeSection === 'lesen-teil-3'
+                ? 'border-[#FBBF24] bg-[#FBBF24]/15 text-white shadow-xs'
+                : 'border-white/15 bg-white/[0.05] text-slate-200 hover:bg-white/10'
+            }`}
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span
+                className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
+                  activeSection === 'lesen-teil-3'
+                    ? 'bg-[#FBBF24] text-[#0B1426]'
+                    : 'bg-white/10 text-[#FBBF24]'
+                }`}
+              >
+                <ClipboardList className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span className="text-xs sm:text-sm font-black text-white">
+                    📋 Lesen T3
+                  </span>
+                  <span
+                    data-testid="b1-lesen3-tab-badge"
+                    className="rounded-md bg-[#FBBF24] px-1.5 py-0.5 text-[10px] font-black text-[#0B1426] tabular-nums"
+                  >
+                    {B1_LESEN_TEIL3_TOTAL} Übungen
+                  </span>
+                </div>
+                <p className="text-[11px] text-slate-300 truncate">
+                  01 Petra – 21 Viktor · 1–12/X
                 </p>
               </div>
             </div>
@@ -580,11 +754,11 @@ export function B1TelcSpezialWorkspace({
         </div>
 
         {/* OFFICIAL STRUCTURE STRIP */}
-        <div className="grid grid-cols-2 sm:grid-cols-6 gap-2 pt-1 text-[11px]">
+        <div className="grid grid-cols-2 sm:grid-cols-7 gap-2 pt-1 text-[11px]">
           <button
             type="button"
             onClick={() => setActiveSection('lesen-teil-1')}
-            className="rounded-xl border border-[#FBBF24]/35 bg-[#FBBF24]/10 hover:bg-[#FBBF24]/20 px-3 py-2 flex items-center gap-2 text-left transition-colors cursor-pointer"
+            className="rounded-xl border border-[#FBBF24]/35 bg-[#FBBF24]/10 hover:bg-[#FBBF24]/20 px-2.5 py-2 flex items-center gap-1.5 text-left transition-colors cursor-pointer"
           >
             <BookOpen
               className="h-3.5 w-3.5 text-[#FBBF24] shrink-0"
@@ -597,7 +771,7 @@ export function B1TelcSpezialWorkspace({
           <button
             type="button"
             onClick={() => setActiveSection('lesen-teil-2')}
-            className="rounded-xl border border-[#FBBF24]/35 bg-[#FBBF24]/10 hover:bg-[#FBBF24]/20 px-3 py-2 flex items-center gap-2 text-left transition-colors cursor-pointer"
+            className="rounded-xl border border-[#FBBF24]/35 bg-[#FBBF24]/10 hover:bg-[#FBBF24]/20 px-2.5 py-2 flex items-center gap-1.5 text-left transition-colors cursor-pointer"
           >
             <FileText
               className="h-3.5 w-3.5 text-[#FBBF24] shrink-0"
@@ -607,7 +781,20 @@ export function B1TelcSpezialWorkspace({
               <strong className="text-white">Lesen T2</strong> · {B1_LESEN_TEIL2_TOTAL}
             </span>
           </button>
-          <div className="rounded-xl border border-white/10 bg-white/[0.05] px-3 py-2 flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setActiveSection('lesen-teil-3')}
+            className="rounded-xl border border-[#FBBF24]/35 bg-[#FBBF24]/10 hover:bg-[#FBBF24]/20 px-2.5 py-2 flex items-center gap-1.5 text-left transition-colors cursor-pointer"
+          >
+            <ClipboardList
+              className="h-3.5 w-3.5 text-[#FBBF24] shrink-0"
+              aria-hidden="true"
+            />
+            <span>
+              <strong className="text-white">Lesen T3</strong> · {B1_LESEN_TEIL3_TOTAL}
+            </span>
+          </button>
+          <div className="rounded-xl border border-white/10 bg-white/[0.05] px-2.5 py-2 flex items-center gap-1.5">
             <Puzzle
               className="h-3.5 w-3.5 text-[#FBBF24] shrink-0"
               aria-hidden="true"
@@ -616,16 +803,16 @@ export function B1TelcSpezialWorkspace({
               <strong className="text-white">SB T1–2</strong> · 21–40
             </span>
           </div>
-          <div className="rounded-xl border border-white/10 bg-white/[0.05] px-3 py-2 flex items-center gap-2">
+          <div className="rounded-xl border border-white/10 bg-white/[0.05] px-2.5 py-2 flex items-center gap-1.5">
             <Headphones
               className="h-3.5 w-3.5 text-[#FBBF24] shrink-0"
               aria-hidden="true"
             />
             <span>
-              <strong className="text-white">Hören T1–3</strong> · de-DE
+              <strong className="text-white">Hören</strong> · T1–3
             </span>
           </div>
-          <div className="rounded-xl border border-white/10 bg-white/[0.05] px-3 py-2 flex items-center gap-2">
+          <div className="rounded-xl border border-white/10 bg-white/[0.05] px-2.5 py-2 flex items-center gap-1.5">
             <PenTool
               className="h-3.5 w-3.5 text-[#FBBF24] shrink-0"
               aria-hidden="true"
@@ -634,7 +821,7 @@ export function B1TelcSpezialWorkspace({
               <strong className="text-white">Schreiben</strong> · 4 Pkt.
             </span>
           </div>
-          <div className="rounded-xl border border-white/10 bg-white/[0.05] px-3 py-2 flex items-center gap-2">
+          <div className="rounded-xl border border-white/10 bg-white/[0.05] px-2.5 py-2 flex items-center gap-1.5">
             <MessageSquare
               className="h-3.5 w-3.5 text-[#FBBF24] shrink-0"
               aria-hidden="true"
@@ -651,7 +838,13 @@ export function B1TelcSpezialWorkspace({
             className="rounded-xl border border-[#FBBF24]/40 bg-[#FBBF24]/10 px-4 py-3 text-xs sm:text-sm text-[#FEF3C7] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
           >
             <span>
-              {activeSection === 'lesen-teil-2' ? (
+              {activeSection === 'lesen-teil-3' ? (
+                <>
+                  <strong>Übung 01 (Petra)</strong> ist komplett kostenlos für Gäste
+                  testbar. <strong>Ab Übung 02 (Eva 1)</strong> greift die
+                  Freischaltung nach Anmeldung &amp; Bestätigung durch Prof. Khalid.
+                </>
+              ) : activeSection === 'lesen-teil-2' ? (
                 <>
                   <strong>Übung 01 (Petra)</strong> ist komplett kostenlos für Gäste
                   testbar. <strong>Ab Übung 02 (Alicia)</strong> greift die
@@ -675,11 +868,13 @@ export function B1TelcSpezialWorkspace({
               type="button"
               onClick={() =>
                 onRequestUnlock(
-                  activeSection === 'lesen-teil-2'
-                    ? '⭐ B1 telc Spezial · Lesen Teil 2 (Übung 02–23)'
-                    : activeSection === 'lesen-teil-1'
-                      ? '⭐ B1 telc Spezial · Lesen Teil 1 (Übung 02–24)'
-                      : '⭐ B1 telc Spezial · Vollzugang (Set 02–20)'
+                  activeSection === 'lesen-teil-3'
+                    ? '⭐ B1 telc Spezial · Lesen Teil 3 (Übung 02–21)'
+                    : activeSection === 'lesen-teil-2'
+                      ? '⭐ B1 telc Spezial · Lesen Teil 2 (Übung 02–23)'
+                      : activeSection === 'lesen-teil-1'
+                        ? '⭐ B1 telc Spezial · Lesen Teil 1 (Übung 02–24)'
+                        : '⭐ B1 telc Spezial · Vollzugang (Set 02–20)'
                 )
               }
               className="shrink-0 rounded-lg bg-[#FBBF24] hover:bg-amber-300 px-3.5 py-1.5 text-xs font-black text-[#0B1426] transition-colors cursor-pointer"
@@ -690,8 +885,166 @@ export function B1TelcSpezialWorkspace({
         )}
       </header>
 
-      {/* SECTION 3: LESEN TEIL 2 — ALL 23 ORIGINAL EXERCISES */}
-      {activeSection === 'lesen-teil-2' ? (
+      {/* SECTION 4: LESEN TEIL 3 — ALL 21 ORIGINAL EXERCISES */}
+      {activeSection === 'lesen-teil-3' ? (
+        <div data-testid="b1-lesen-teil3-section" className="space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+            <div>
+              <h2 className="font-display text-lg sm:text-xl font-extrabold text-[#162647]">
+                B1 Lesen Teil 3 · Alle {B1_LESEN_TEIL3_TOTAL} Übungen (01 Petra – 21 Viktor)
+              </h2>
+              <p className="text-xs text-slate-600">
+                Jede Übung enthält 12 Anzeigen (1–12) im Kartenraster mit Suche,
+                Wort-Markieren &amp; Audio (de-DE) sowie 10 Situationen (Aufgaben
+                11–20 · Auswahl 1–12 oder X) mit farbiger Markierung &amp;
+                DE/AR-Begründung.
+              </p>
+            </div>
+
+            <div className="relative w-full sm:w-64 shrink-0">
+              <Search
+                className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                aria-hidden="true"
+              />
+              <input
+                type="search"
+                data-testid="b1-lesen3-search-input"
+                value={lesen3Search}
+                onChange={(e) => setLesen3Search(e.target.value)}
+                aria-label="B1 Lesen Teil 3 Übung suchen"
+                placeholder="Übung suchen (z. B. Petra, Viktor, 14)..."
+                className="w-full pl-8 pr-7 py-2 rounded-xl border border-slate-300 bg-white text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#0F1B33]"
+              />
+              {lesen3Search && (
+                <button
+                  type="button"
+                  onClick={() => setLesen3Search('')}
+                  aria-label="Suchfeld leeren"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 p-0.5 cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" aria-hidden="true" />
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div
+            data-testid="b1-lesen3-grid"
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"
+          >
+            {filteredLesen3Exercises.map((ex) => {
+              const unlocked = isB1LesenTeil3Unlocked(
+                ex.exerciseNumber,
+                hasFullAccess,
+                isAdmin
+              );
+              const prog = lesen3ProgressMap[ex.id];
+
+              return (
+                <div
+                  key={ex.id}
+                  data-testid={`b1-lesen3-card-${ex.exerciseNumber}`}
+                  className={`relative overflow-hidden rounded-2xl border p-4 flex flex-col justify-between gap-3.5 transition-all ${
+                    unlocked
+                      ? 'border-slate-200 bg-white shadow-xs hover:border-[#0F1B33]/50 hover:shadow-md'
+                      : 'border-slate-200 bg-slate-50/90 hover:border-amber-300'
+                  }`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`absolute inset-x-0 top-0 h-1.5 ${
+                      ex.isFreeForGuests
+                        ? 'bg-emerald-600'
+                        : unlocked
+                          ? 'bg-[#0F1B33]'
+                          : 'bg-amber-400'
+                    }`}
+                  />
+
+                  <div className="space-y-2 pt-0.5">
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <span className="text-[11px] font-black uppercase tracking-wide text-[#C81E1E]">
+                        {ex.code}
+                        {ex.isModifiedVersion ? ' · MOD' : ''}
+                      </span>
+
+                      <div className="flex items-center gap-1">
+                        {prog && (
+                          <span
+                            className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-black ${
+                              prog.passed
+                                ? 'bg-emerald-100 text-emerald-800'
+                                : 'bg-amber-100 text-amber-900'
+                            }`}
+                          >
+                            <CheckCircle2
+                              className="h-3 w-3"
+                              aria-hidden="true"
+                            />
+                            <span>{prog.bestCorrect}/10</span>
+                          </span>
+                        )}
+
+                        {ex.isFreeForGuests ? (
+                          <span className="rounded-md bg-emerald-100 px-2 py-0.5 text-[10px] font-black uppercase text-emerald-800">
+                            Gratis
+                          </span>
+                        ) : !unlocked ? (
+                          <span className="inline-flex items-center gap-1 rounded-md bg-amber-100 px-1.5 py-0.5 text-[10px] font-black text-amber-900">
+                            <Lock className="h-2.5 w-2.5" aria-hidden="true" />
+                            <span>Freigabe</span>
+                          </span>
+                        ) : (
+                          <span className="rounded-md bg-blue-100 px-2 py-0.5 text-[10px] font-black uppercase text-[#162647]">
+                            Aktiv
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="space-y-0.5">
+                      <h3 className="font-display text-base font-extrabold text-[#162647] leading-snug">
+                        {ex.title}
+                      </h3>
+                      <p className="text-xs font-semibold text-slate-700 line-clamp-2">
+                        {ex.themeSummary}
+                      </p>
+                    </div>
+
+                    <p className="text-[11px] text-slate-500 leading-relaxed">
+                      12 Anzeigen (1–12) · Aufgaben 11–20 (1–12 / X) · 🔊 Audio
+                      (de-DE) &amp; DE/AR-Erklärungen
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    data-testid={`b1-lesen3-open-btn-${ex.exerciseNumber}`}
+                    onClick={() => handleOpenLesen3Exercise(ex)}
+                    className={`w-full h-9 inline-flex items-center justify-center gap-1.5 rounded-xl text-xs font-extrabold transition-colors cursor-pointer ${
+                      unlocked
+                        ? 'bg-[#0F1B33] hover:bg-[#C81E1E] text-white'
+                        : 'bg-white border border-amber-300 text-amber-900 hover:bg-amber-50'
+                    }`}
+                  >
+                    {unlocked ? (
+                      <>
+                        <span>Übung starten</span>
+                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      </>
+                    ) : (
+                      <>
+                        <Lock className="h-3 w-3" aria-hidden="true" />
+                        <span>Anmelden &amp; freischalten</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      ) : activeSection === 'lesen-teil-2' ? (
         <div
           data-testid="b1-lesen-teil2-section"
           className="space-y-4"

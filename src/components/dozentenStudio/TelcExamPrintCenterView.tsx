@@ -10,6 +10,7 @@ import {
 import { useEffect, useMemo, useState } from 'react';
 import { B1_LESEN_TEIL1_TOTAL } from '../../data/b1LesenTeil1Catalog';
 import { B1_LESEN_TEIL2_TOTAL } from '../../data/b1LesenTeil2Catalog';
+import { B1_LESEN_TEIL3_TOTAL } from '../../data/b1LesenTeil3Catalog';
 import { B1_TELC_SPEZIAL_SETS } from '../../data/b1TelcSpezialCatalog';
 import { TELC_A2_OFFICIAL_SETS } from '../../data/telcA2OfficialCatalog';
 import { TELC_PRINT_EXAM_CATALOG } from '../../data/telcExamPrintCatalog';
@@ -78,6 +79,10 @@ const B1_SOURCE_FILTERS: Array<{
   {
     id: 'b1-lesen-teil-2',
     label: `📰 B1 Lesen Teil 2 (${B1_LESEN_TEIL2_TOTAL} Übungen)`,
+  },
+  {
+    id: 'b1-lesen-teil-3',
+    label: `📋 B1 Lesen Teil 3 (${B1_LESEN_TEIL3_TOTAL} Übungen)`,
   },
   { id: 'modellpruefung', label: 'Weitere B1-Modelltests' },
 ];

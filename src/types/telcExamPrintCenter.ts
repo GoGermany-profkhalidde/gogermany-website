@@ -22,6 +22,7 @@ export type TelcPrintSourceGroup =
   | 'b1-spezial'
   | 'b1-lesen-teil-1'
   | 'b1-lesen-teil-2'
+  | 'b1-lesen-teil-3'
   | 'modellpruefung'
   | 'b2-spezial-1'
   | 'b2-spezial-2'

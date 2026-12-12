@@ -39,9 +39,11 @@ import type { TelcA2OfficialSet } from '../types/telcA2Official';
 import { B1_TELC_SPEZIAL_SETS } from './b1TelcSpezialCatalog';
 import { B1_LESEN_TEIL1_EXERCISES } from './b1LesenTeil1Catalog';
 import { B1_LESEN_TEIL2_EXERCISES } from './b1LesenTeil2Catalog';
+import { B1_LESEN_TEIL3_EXERCISES } from './b1LesenTeil3Catalog';
 import type { B1TelcSpezialSet } from '../types/b1TelcSpezial';
 import type { B1LesenTeil1Exercise } from '../types/b1LesenTeil1';
 import type { B1LesenTeil2Exercise } from '../types/b1LesenTeil2';
+import type { B1LesenTeil3Exercise } from '../types/b1LesenTeil3';
 import {
   B1_SPEZIAL_HEADING_KEYS,
   B1_SPEZIAL_WORDBANK_KEYS,
@@ -1300,11 +1302,78 @@ function adaptB1LesenTeil2ToPrintable(
   };
 }
 
+function adaptB1LesenTeil3ToPrintable(
+  exercise: B1LesenTeil3Exercise
+): TelcPrintableExamSet {
+  const lesen3: PrintableLesenModule = {
+    kind: 'lesen',
+    moduleId: 'lesen-3',
+    partTitleDe: `Leseverstehen · Teil 3 (Selektives Verstehen · ${exercise.title})`,
+    instructionDe:
+      'Lesen Sie zuerst die zehn Situationen (11–20) und dann die zwölf Anzeigen (1–12). Welche Anzeige passt zu welcher Situation? Gibt es keine passende Anzeige, markieren Sie X.',
+    durationMinutes: exercise.recommendedMinutes,
+    questionLayout: 'matching-strip',
+    referenceList: exercise.ads.map((ad) => ({
+      key: ad.number,
+      title: ad.title,
+      text: ad.body,
+    })),
+    texts: [],
+    questions: exercise.situations.map((s) => {
+      const matched = exercise.ads.find((ad) => ad.number === s.solution);
+      return {
+        number: s.number,
+        prompt: s.text,
+        options: [
+          ...exercise.ads.map((ad) => ({
+            key: ad.number,
+            label: `Anzeige ${ad.number}: ${ad.title}`,
+          })),
+          { key: 'X', label: 'Keine passende Anzeige (X)' },
+        ],
+        correctKey: s.solution,
+        correctLabel:
+          s.solution === 'X'
+            ? 'Keine passende Anzeige (X)'
+            : matched
+              ? `Anzeige ${matched.number}: ${matched.title}`
+              : `Anzeige ${s.solution}`,
+        explanationDe: s.explanationDe,
+        explanationAr: s.explanationAr,
+      };
+    }),
+  };
+
+  const title = `📋 B1 Lesen Teil 3 · ${exercise.title}: ${exercise.themeSummary}`;
+  return {
+    id: `print-${exercise.id}`,
+    level: 'B1',
+    sourceGroup: 'b1-lesen-teil-3',
+    sourceLabelDe: '📋 B1 telc Spezial · Lesen Teil 3 (21 Übungen)',
+    code: exercise.code,
+    title,
+    subtitleDe:
+      'Lesen Teil 3 (12 Anzeigen · Aufgaben 11–20 · 1–12 / X · inkl. DE/AR-Begründung)',
+    searchText: buildSearchText([
+      title,
+      exercise.code,
+      exercise.title,
+      exercise.shortName,
+      exercise.themeSummary,
+      'B1 Lesen Teil 3',
+    ]),
+    modules: {
+      'lesen-3': lesen3,
+    },
+  };
+}
+
 function buildB1Sets(): TelcPrintableExamSet[] {
   const result: TelcPrintableExamSet[] = [
     ...B1_TELC_SPEZIAL_SETS.map(adaptB1SpezialSetToPrintable),
     ...B1_LESEN_TEIL1_EXERCISES.map(adaptB1LesenTeil1ToPrintable),
     ...B1_LESEN_TEIL2_EXERCISES.map(adaptB1LesenTeil2ToPrintable),
+    ...B1_LESEN_TEIL3_EXERCISES.map(adaptB1LesenTeil3ToPrintable),
   ];
 
   const allL1 = [...MID_LESEN_SETS.teil1, ...MID_LESEN_EXTRA_SETS.teil1];
