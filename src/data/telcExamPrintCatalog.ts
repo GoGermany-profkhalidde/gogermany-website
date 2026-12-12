@@ -40,10 +40,19 @@ import { B1_TELC_SPEZIAL_SETS } from './b1TelcSpezialCatalog';
 import { B1_LESEN_TEIL1_EXERCISES } from './b1LesenTeil1Catalog';
 import { B1_LESEN_TEIL2_EXERCISES } from './b1LesenTeil2Catalog';
 import { B1_LESEN_TEIL3_EXERCISES } from './b1LesenTeil3Catalog';
+import { B1_SPRECHEN_TEIL2_TOPICS } from './b1SprechenTeil2Catalog';
+import { B1_SPRECHEN_TEIL3_TASKS } from './b1SprechenTeil3Catalog';
 import type { B1TelcSpezialSet } from '../types/b1TelcSpezial';
 import type { B1LesenTeil1Exercise } from '../types/b1LesenTeil1';
 import type { B1LesenTeil2Exercise } from '../types/b1LesenTeil2';
 import type { B1LesenTeil3Exercise } from '../types/b1LesenTeil3';
+import type { B1SprechenTeil2Topic } from '../types/b1SprechenTeil2';
+import type { B1SprechenTeil3Task } from '../types/b1SprechenTeil3';
+import {
+  B1_SPRECHEN_TEIL2_INSTRUCTION_DE,
+  getB1SprechenTeil2CategoryMeta,
+} from '../utils/b1SprechenTeil2Logic';
+import { getB1SprechenTeil3CategoryMeta } from '../utils/b1SprechenTeil3Logic';
 import {
   B1_SPEZIAL_HEADING_KEYS,
   B1_SPEZIAL_WORDBANK_KEYS,
@@ -1368,12 +1377,175 @@ function adaptB1LesenTeil3ToPrintable(
   };
 }
 
+function adaptB1SprechenTeil2ToPrintable(
+  topic: B1SprechenTeil2Topic
+): TelcPrintableExamSet {
+  const catMeta = getB1SprechenTeil2CategoryMeta(topic.categoryId);
+  const numPadded = String(topic.topicNumber).padStart(2, '0');
+
+  const muendlich2: PrintableMuendlichModule = {
+    kind: 'muendlich',
+    moduleId: 'muendlich-2',
+    partNumber: 2,
+    partTitleDe: `Mündliche Prüfung · Teil 2 (Über ein Thema sprechen · ${numPadded} ${topic.title})`,
+    instructionDe: B1_SPRECHEN_TEIL2_INSTRUCTION_DE,
+    topicTitleDe: `${numPadded} · ${topic.title} (${catMeta.labelDe})`,
+    articleParagraphs: [
+      `Person A: „${topic.personA}“`,
+      `Person B: „${topic.personB}“`,
+    ],
+    promptDe: B1_SPRECHEN_TEIL2_INSTRUCTION_DE,
+    guidingQuestions: [
+      'Berichten Sie Ihrem Partner / Ihrer Partnerin kurz über die Aussagen von Person A und Person B.',
+      'Sagen Sie Ihre eigene Meinung zum Thema und begründen Sie diese mit persönlichen Erfahrungen.',
+      'Stellen Sie Rückfragen an Ihren Partner / Ihre Partnerin und reagieren Sie auf seine / ihre Argumente.',
+    ],
+    proArguments: topic.proPersonA.map((item) => ({
+      de: item.de,
+      ar: item.ar,
+    })),
+    contraArguments: topic.contraPersonB.map((item) => ({
+      de: item.de,
+      ar: item.ar,
+    })),
+    solutionIdeas: topic.opinionSamples.map((item) => ({
+      de: item.de,
+      ar: item.ar,
+    })),
+    redemittel: topic.partnerQuestions.map((item) => ({
+      de: item.tagDe ? `[${item.tagDe}] ${item.de}` : item.de,
+      ar: item.ar,
+    })),
+    sampleDialogue: [
+      {
+        speaker: 'Teilnehmer/in A',
+        text: topic.opinionSamples[0].de,
+      },
+      {
+        speaker: 'Teilnehmer/in B',
+        text: topic.partnerQuestions[0].de,
+      },
+      {
+        speaker: 'Teilnehmer/in A',
+        text: topic.opinionSamples[1].de,
+      },
+      {
+        speaker: 'Teilnehmer/in B',
+        text: topic.partnerQuestions[1].de,
+      },
+    ],
+    modelApproachDe: `Muster-Redemittel & Eigene Meinung: ${topic.opinionSamples
+      .map((s) => `„${s.de}“`)
+      .join(' ')} | Partnerfragen & Reaktion: ${topic.partnerQuestions
+      .map((q) => `„${q.de}“`)
+      .join(' ')}`,
+  };
+
+  const title = `🗣️ B1 Sprechen Teil 2 · ${numPadded} ${topic.title}`;
+  return {
+    id: `print-${topic.id}`,
+    level: 'B1',
+    sourceGroup: 'b1-sprechen-teil-2',
+    sourceLabelDe: '🗣️ B1 telc Spezial · Sprechen Teil 2 (62 Gesprächsthemen)',
+    code: topic.code,
+    title,
+    subtitleDe: `${catMeta.labelDe} · Person A & B, 2×2-Kartenraster (DE/AR) & offizieller B1-Mündlich-Bewertungsbogen`,
+    searchText: buildSearchText([
+      title,
+      topic.code,
+      numPadded,
+      topic.title,
+      catMeta.labelDe,
+      catMeta.labelAr,
+      'B1 Sprechen Teil 2',
+      'Mündlich',
+    ]),
+    modules: {
+      'muendlich-2': muendlich2,
+    },
+  };
+}
+
+function adaptB1SprechenTeil3ToPrintable(
+  task: B1SprechenTeil3Task
+): TelcPrintableExamSet {
+  const catMeta = getB1SprechenTeil3CategoryMeta(task.categoryId);
+  const numPadded = String(task.taskNumber).padStart(2, '0');
+  const trainingLabel = task.isTraining ? ' [Training]' : '';
+
+  const muendlich3: PrintableMuendlichModule = {
+    kind: 'muendlich',
+    moduleId: 'muendlich-3',
+    partNumber: 3,
+    partTitleDe: `Mündliche Prüfung – Teil 3: Gemeinsam etwas planen (${task.code}${trainingLabel})`,
+    instructionDe:
+      'Aufgabenstellung: Planen Sie gemeinsam mit Ihrer Gesprächspartnerin / Ihrem Gesprächspartner das Vorhaben anhand aller Planungspunkte, tauschen Sie Vorschläge und Alternativen aus und einigen Sie sich zum Schluss.',
+    topicTitleDe: `${numPadded} · ${task.title}${trainingLabel} (${catMeta.labelDe})`,
+    articleParagraphs: [
+      task.aufgabeDe,
+      `Arabische Zusammenfassung (AR): ${task.summaryAr}`,
+    ],
+    promptDe: task.aufgabeDe,
+    guidingQuestions: task.planungspunkte,
+    redemittel: [
+      ...task.vorschlaege.map((v) => ({ de: `💡 ${v.de}`, ar: v.ar })),
+      ...task.zustimmen.map((z) => ({ de: `👍 ${z.de}`, ar: z.ar })),
+    ],
+    proArguments: task.vorschlaege.map((v) => ({ de: v.de, ar: v.ar })),
+    contraArguments: task.widersprechen.map((w) => ({ de: w.de, ar: w.ar })),
+    solutionIdeas: task.einigung.map((e) => ({ de: e.de, ar: e.ar })),
+    sampleDialogue: [
+      { speaker: 'Teilnehmer/in A', text: task.vorschlaege[0].de },
+      { speaker: 'Teilnehmer/in B', text: task.zustimmen[0].de },
+      { speaker: 'Teilnehmer/in A', text: task.widersprechen[0].de },
+      { speaker: 'Teilnehmer/in B', text: task.einigung[0].de },
+      { speaker: 'Teilnehmer/in A', text: task.einigung[1].de },
+    ],
+    modelApproachDe: `Vorschläge: ${task.vorschlaege
+      .map((v) => `„${v.de}“`)
+      .join(' ')} | Alternativen: ${task.widersprechen
+      .map((w) => `„${w.de}“`)
+      .join(' ')} | Einigung: ${task.einigung
+      .map((e) => `„${e.de}“`)
+      .join(' ')}`,
+  };
+
+  const title = `🤝 B1 Sprechen Teil 3 · ${numPadded} ${task.title}${trainingLabel}`;
+  return {
+    id: `print-${task.id}`,
+    level: 'B1',
+    sourceGroup: 'b1-sprechen-teil-3',
+    sourceLabelDe: '🤝 B1 telc Spezial · Sprechen Teil 3 (55 Aufgaben)',
+    code: task.code,
+    title,
+    subtitleDe: `${catMeta.labelDe} · Original-Aufgabe, Planungspunkte, 2×2-Planungshilfe (DE/AR) & offizieller B1-Mündlich-Bewertungsbogen`,
+    searchText: buildSearchText([
+      title,
+      task.code,
+      numPadded,
+      task.title,
+      catMeta.labelDe,
+      catMeta.labelAr,
+      task.isTraining ? 'Training Trainingsfassung' : '',
+      'B1 Sprechen Teil 3',
+      'Gemeinsam etwas planen',
+      'Mündlich',
+      ...task.planungspunkte,
+    ]),
+    modules: {
+      'muendlich-3': muendlich3,
+    },
+  };
+}
+
 function buildB1Sets(): TelcPrintableExamSet[] {
   const result: TelcPrintableExamSet[] = [
     ...B1_TELC_SPEZIAL_SETS.map(adaptB1SpezialSetToPrintable),
     ...B1_LESEN_TEIL1_EXERCISES.map(adaptB1LesenTeil1ToPrintable),
     ...B1_LESEN_TEIL2_EXERCISES.map(adaptB1LesenTeil2ToPrintable),
     ...B1_LESEN_TEIL3_EXERCISES.map(adaptB1LesenTeil3ToPrintable),
+    ...B1_SPRECHEN_TEIL2_TOPICS.map(adaptB1SprechenTeil2ToPrintable),
+    ...B1_SPRECHEN_TEIL3_TASKS.map(adaptB1SprechenTeil3ToPrintable),
   ];
 
   const allL1 = [...MID_LESEN_SETS.teil1, ...MID_LESEN_EXTRA_SETS.teil1];

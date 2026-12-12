@@ -31,6 +31,14 @@ import {
   B1_LESEN_TEIL3_TOTAL,
 } from '../../data/b1LesenTeil3Catalog';
 import {
+  B1_SPRECHEN_TEIL2_TOPICS,
+  B1_SPRECHEN_TEIL2_TOTAL,
+} from '../../data/b1SprechenTeil2Catalog';
+import {
+  B1_SPRECHEN_TEIL3_TASKS,
+  B1_SPRECHEN_TEIL3_TOTAL,
+} from '../../data/b1SprechenTeil3Catalog';
+import {
   B1_TELC_SPEZIAL_SETS,
   B1_TELC_SPEZIAL_TARGET_TOTAL,
 } from '../../data/b1TelcSpezialCatalog';
@@ -79,9 +87,41 @@ import {
   pickRandomB1TelcSpezialSet,
   saveB1SpezialProgress,
 } from '../../utils/b1TelcSpezialLogic';
+import type {
+  B1SprechenTeil2CategoryId,
+  B1SprechenTeil2ProgressMap,
+  B1SprechenTeil2Topic,
+} from '../../types/b1SprechenTeil2';
+import {
+  B1_SPRECHEN_TEIL2_CATEGORIES,
+  filterB1SprechenTeil2Topics,
+  getB1SprechenTeil2CategoryCounts,
+  getB1SprechenTeil2CategoryMeta,
+  isB1SprechenTeil2Unlocked,
+  loadB1SprechenTeil2Progress,
+  pickRandomB1SprechenTeil2Topic,
+  toggleB1SprechenTeil2Practiced,
+} from '../../utils/b1SprechenTeil2Logic';
+import type {
+  B1SprechenTeil3CategoryId,
+  B1SprechenTeil3ProgressMap,
+  B1SprechenTeil3Task,
+} from '../../types/b1SprechenTeil3';
+import {
+  B1_SPRECHEN_TEIL3_CATEGORIES,
+  filterB1SprechenTeil3Tasks,
+  getB1SprechenTeil3CategoryCounts,
+  getB1SprechenTeil3CategoryMeta,
+  isB1SprechenTeil3Unlocked,
+  loadB1SprechenTeil3Progress,
+  pickRandomB1SprechenTeil3Task,
+  toggleB1SprechenTeil3Practiced,
+} from '../../utils/b1SprechenTeil3Logic';
 import { B1LesenTeil1Runner } from './B1LesenTeil1Runner';
 import { B1LesenTeil2Runner } from './B1LesenTeil2Runner';
 import { B1LesenTeil3Runner } from './B1LesenTeil3Runner';
+import { B1SprechenTeil2Runner } from './B1SprechenTeil2Runner';
+import { B1SprechenTeil3Runner } from './B1SprechenTeil3Runner';
 import { B1TelcSpezialRunner } from './B1TelcSpezialRunner';
 
 export interface B1TelcSpezialWorkspaceProps {
@@ -95,7 +135,9 @@ type B1WorkspaceSection =
   | 'komplettsets'
   | 'lesen-teil-1'
   | 'lesen-teil-2'
-  | 'lesen-teil-3';
+  | 'lesen-teil-3'
+  | 'sprechen-teil-2'
+  | 'sprechen-teil-3';
 
 export function B1TelcSpezialWorkspace({
   hasFullAccess,
@@ -144,6 +186,32 @@ export function B1TelcSpezialWorkspace({
   const [lesen3ProgressMap, setLesen3ProgressMap] =
     useState<B1LesenTeil3ProgressMap>(() => loadB1LesenTeil3Progress());
 
+  // Sprechen Teil 2 (62 Gesprächsthemen aus B1 sprechen teil 2.pdf)
+  const [activeSprechen2Topic, setActiveSprechen2Topic] =
+    useState<B1SprechenTeil2Topic | null>(null);
+  const [lastRandomSprechen2Id, setLastRandomSprechen2Id] = useState<
+    string | null
+  >(null);
+  const [sprechen2Category, setSprechen2Category] = useState<
+    'ALL' | B1SprechenTeil2CategoryId
+  >('ALL');
+  const [sprechen2Search, setSprechen2Search] = useState('');
+  const [sprechen2ProgressMap, setSprechen2ProgressMap] =
+    useState<B1SprechenTeil2ProgressMap>(() => loadB1SprechenTeil2Progress());
+
+  // Sprechen Teil 3 (55 Aufgaben aus B1 sprechen teil 3.pdf)
+  const [activeSprechen3Task, setActiveSprechen3Task] =
+    useState<B1SprechenTeil3Task | null>(null);
+  const [lastRandomSprechen3Id, setLastRandomSprechen3Id] = useState<
+    string | null
+  >(null);
+  const [sprechen3Category, setSprechen3Category] = useState<
+    'ALL' | B1SprechenTeil3CategoryId
+  >('ALL');
+  const [sprechen3Search, setSprechen3Search] = useState('');
+  const [sprechen3ProgressMap, setSprechen3ProgressMap] =
+    useState<B1SprechenTeil3ProgressMap>(() => loadB1SprechenTeil3Progress());
+
   const availableCount = B1_TELC_SPEZIAL_SETS.length;
   const remainingCount = Math.max(
     0,
@@ -174,6 +242,52 @@ export function B1TelcSpezialWorkspace({
       B1_LESEN_TEIL3_EXERCISES.filter((e) => lesen3ProgressMap[e.id]?.passed)
         .length,
     [lesen3ProgressMap]
+  );
+
+  const practicedSprechen2Count = useMemo(
+    () =>
+      B1_SPRECHEN_TEIL2_TOPICS.filter(
+        (t) => sprechen2ProgressMap[t.id]?.practiced
+      ).length,
+    [sprechen2ProgressMap]
+  );
+
+  const sprechen2CategoryCounts = useMemo(
+    () => getB1SprechenTeil2CategoryCounts(B1_SPRECHEN_TEIL2_TOPICS),
+    []
+  );
+
+  const filteredSprechen2Topics = useMemo(
+    () =>
+      filterB1SprechenTeil2Topics(
+        B1_SPRECHEN_TEIL2_TOPICS,
+        sprechen2Category,
+        sprechen2Search
+      ),
+    [sprechen2Category, sprechen2Search]
+  );
+
+  const practicedSprechen3Count = useMemo(
+    () =>
+      B1_SPRECHEN_TEIL3_TASKS.filter(
+        (t) => sprechen3ProgressMap[t.id]?.practiced
+      ).length,
+    [sprechen3ProgressMap]
+  );
+
+  const sprechen3CategoryCounts = useMemo(
+    () => getB1SprechenTeil3CategoryCounts(B1_SPRECHEN_TEIL3_TASKS),
+    []
+  );
+
+  const filteredSprechen3Tasks = useMemo(
+    () =>
+      filterB1SprechenTeil3Tasks(
+        B1_SPRECHEN_TEIL3_TASKS,
+        sprechen3Category,
+        sprechen3Search
+      ),
+    [sprechen3Category, sprechen3Search]
   );
 
   const filteredLesen1Exercises = useMemo(() => {
@@ -245,6 +359,8 @@ export function B1TelcSpezialWorkspace({
     setActiveLesen1Exercise(null);
     setActiveLesen2Exercise(null);
     setActiveLesen3Exercise(null);
+    setActiveSprechen2Topic(null);
+    setActiveSprechen3Task(null);
     setInitialTab(startTab);
     setActiveSet(setItem);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -280,6 +396,8 @@ export function B1TelcSpezialWorkspace({
     setActiveSet(null);
     setActiveLesen2Exercise(null);
     setActiveLesen3Exercise(null);
+    setActiveSprechen2Topic(null);
+    setActiveSprechen3Task(null);
     setActiveLesen1Exercise(exercise);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -317,6 +435,8 @@ export function B1TelcSpezialWorkspace({
     setActiveSet(null);
     setActiveLesen1Exercise(null);
     setActiveLesen3Exercise(null);
+    setActiveSprechen2Topic(null);
+    setActiveSprechen3Task(null);
     setActiveLesen2Exercise(exercise);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -354,6 +474,8 @@ export function B1TelcSpezialWorkspace({
     setActiveSet(null);
     setActiveLesen1Exercise(null);
     setActiveLesen2Exercise(null);
+    setActiveSprechen2Topic(null);
+    setActiveSprechen3Task(null);
     setActiveLesen3Exercise(exercise);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -375,6 +497,128 @@ export function B1TelcSpezialWorkspace({
     const next = saveB1LesenTeil3Progress(exerciseId, result);
     setLesen3ProgressMap(next);
   };
+
+  const handleOpenSprechen2Topic = (topic: B1SprechenTeil2Topic) => {
+    const unlocked = isB1SprechenTeil2Unlocked(
+      topic.topicNumber,
+      hasFullAccess,
+      isAdmin
+    );
+    if (!unlocked) {
+      onRequestUnlock(
+        `⭐ B1 telc Spezial · Sprechen Teil 2 · ${String(topic.topicNumber).padStart(2, '0')} ${topic.title} (Freigabe nach Bestätigung)`
+      );
+      return;
+    }
+    setActiveSet(null);
+    setActiveLesen1Exercise(null);
+    setActiveLesen2Exercise(null);
+    setActiveLesen3Exercise(null);
+    setActiveSprechen3Task(null);
+    setActiveSprechen2Topic(topic);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handlePickRandomSprechen2 = () => {
+    const pool =
+      filteredSprechen2Topics.length > 0
+        ? filteredSprechen2Topics
+        : B1_SPRECHEN_TEIL2_TOPICS;
+    const picked = pickRandomB1SprechenTeil2Topic(
+      pool,
+      activeSprechen2Topic?.id ?? lastRandomSprechen2Id
+    );
+    if (!picked) return;
+    setLastRandomSprechen2Id(picked.id);
+    handleOpenSprechen2Topic(picked);
+  };
+
+  const handleToggleSprechen2Practiced = (topicId: string) => {
+    const next = toggleB1SprechenTeil2Practiced(topicId);
+    setSprechen2ProgressMap(next);
+  };
+
+  const handleOpenSprechen3Task = (task: B1SprechenTeil3Task) => {
+    const unlocked = isB1SprechenTeil3Unlocked(
+      task.taskNumber,
+      hasFullAccess,
+      isAdmin
+    );
+    if (!unlocked) {
+      onRequestUnlock(
+        `⭐ B1 telc Spezial · Sprechen Teil 3 · ${String(task.taskNumber).padStart(2, '0')} ${task.title} (Freigabe nach Bestätigung)`
+      );
+      return;
+    }
+    setActiveSet(null);
+    setActiveLesen1Exercise(null);
+    setActiveLesen2Exercise(null);
+    setActiveLesen3Exercise(null);
+    setActiveSprechen2Topic(null);
+    setActiveSprechen3Task(task);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handlePickRandomSprechen3 = () => {
+    const pool =
+      filteredSprechen3Tasks.length > 0
+        ? filteredSprechen3Tasks
+        : B1_SPRECHEN_TEIL3_TASKS;
+    const picked = pickRandomB1SprechenTeil3Task(
+      pool,
+      activeSprechen3Task?.id ?? lastRandomSprechen3Id
+    );
+    if (!picked) return;
+    setLastRandomSprechen3Id(picked.id);
+    handleOpenSprechen3Task(picked);
+  };
+
+  const handleToggleSprechen3Practiced = (taskId: string) => {
+    const next = toggleB1SprechenTeil3Practiced(taskId);
+    setSprechen3ProgressMap(next);
+  };
+
+  if (activeSprechen3Task) {
+    return (
+      <B1SprechenTeil3Runner
+        task={activeSprechen3Task}
+        isPracticed={Boolean(
+          sprechen3ProgressMap[activeSprechen3Task.id]?.practiced
+        )}
+        hasFullAccess={hasFullAccess}
+        isAdmin={isAdmin}
+        onBack={() => {
+          setActiveSprechen3Task(null);
+          setActiveSection('sprechen-teil-3');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+        onSelectTask={handleOpenSprechen3Task}
+        onPickRandom={handlePickRandomSprechen3}
+        onTogglePracticed={handleToggleSprechen3Practiced}
+      />
+    );
+  }
+
+  if (activeSprechen2Topic) {
+    return (
+      <B1SprechenTeil2Runner
+        topic={activeSprechen2Topic}
+        isPracticed={Boolean(
+          sprechen2ProgressMap[activeSprechen2Topic.id]?.practiced
+        )}
+        hasFullAccess={hasFullAccess}
+        isAdmin={isAdmin}
+        onBack={() => {
+          setActiveSprechen2Topic(null);
+          setActiveSection('sprechen-teil-2');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+        onSelectTopic={handleOpenSprechen2Topic}
+        onPickRandom={handlePickRandomSprechen2}
+        onTogglePracticed={handleToggleSprechen2Practiced}
+      />
+    );
+  }
 
   if (activeLesen3Exercise) {
     return (
@@ -510,6 +754,26 @@ export function B1TelcSpezialWorkspace({
               Lesen Teil 3: {B1_LESEN_TEIL3_TOTAL} Übungen ({completedLesen3Count}/
               {B1_LESEN_TEIL3_TOTAL})
             </span>
+            <span aria-hidden="true" className="text-slate-500">
+              ·
+            </span>
+            <span
+              data-testid="b1-sprechen2-total-counter"
+              className="text-rose-300 font-extrabold"
+            >
+              Sprechen Teil 2: {B1_SPRECHEN_TEIL2_TOTAL} Gesprächsthemen (
+              {practicedSprechen2Count}/{B1_SPRECHEN_TEIL2_TOTAL})
+            </span>
+            <span aria-hidden="true" className="text-slate-500">
+              ·
+            </span>
+            <span
+              data-testid="b1-sprechen3-total-counter"
+              className="text-amber-200 font-extrabold"
+            >
+              Sprechen Teil 3: {B1_SPRECHEN_TEIL3_TOTAL} Aufgaben (
+              {practicedSprechen3Count}/{B1_SPRECHEN_TEIL3_TOTAL})
+            </span>
           </div>
         </div>
 
@@ -531,22 +795,22 @@ export function B1TelcSpezialWorkspace({
               dir="rtl"
               className="text-sm sm:text-base font-bold text-[#FDE68A] text-left"
             >
-              تحضير خاص لامتحان telc B1 · الأجزاء 1–4 كاملة مع 24 تمريناً لقراءة الجزء الأول و23 تمريناً للجزء الثاني و21 تمريناً للجزء الثالث
+              تحضير خاص لامتحان telc B1 · القراءة (24 + 23 + 21) والمحادثة الجزء الثاني (62 موضوعاً) والجزء الثالث (55 مهمة تخطيط) مع الصوت والشرح بالعربية
             </p>
             <p className="text-xs sm:text-sm text-slate-300 max-w-3xl leading-relaxed">
               Offizielles telc-B1-Format im Split-Screen mit Absatznummern [1], [2], [3],
-              Wort-Markieren, Timer, grüner Sofort-Auswertung mit Belegstellen,
-              DE/AR-Erklärungen, deutschem Vorlese- &amp; Hörverstehen-Audio sowie{' '}
+              Wort-Markieren, Timer, grüner Sofort-Auswertung, deutschem Vorlese- &amp;
+              Hörverstehen-Audio sowie{' '}
               <strong className="text-white">
-                {B1_LESEN_TEIL1_TOTAL} Übungen für Lesen Teil 1
+                Lesen T1–3 ({B1_LESEN_TEIL1_TOTAL}/{B1_LESEN_TEIL2_TOTAL}/{B1_LESEN_TEIL3_TOTAL})
               </strong>
               ,{' '}
               <strong className="text-white">
-                {B1_LESEN_TEIL2_TOTAL} Übungen für Lesen Teil 2
+                Sprechen T2 ({B1_SPRECHEN_TEIL2_TOTAL})
               </strong>{' '}
               und{' '}
               <strong className="text-white">
-                {B1_LESEN_TEIL3_TOTAL} Übungen für Lesen Teil 3
+                Sprechen T3 ({B1_SPRECHEN_TEIL3_TOTAL} Aufgaben)
               </strong>
               .
             </p>
@@ -556,40 +820,52 @@ export function B1TelcSpezialWorkspace({
             type="button"
             data-testid="b1-spezial-random-set-btn"
             onClick={
-              activeSection === 'lesen-teil-3'
-                ? handlePickRandomLesen3
-                : activeSection === 'lesen-teil-2'
-                  ? handlePickRandomLesen2
-                  : activeSection === 'lesen-teil-1'
-                    ? handlePickRandomLesen1
-                    : handlePickRandomSet
+              activeSection === 'sprechen-teil-3'
+                ? handlePickRandomSprechen3
+                : activeSection === 'sprechen-teil-2'
+                  ? handlePickRandomSprechen2
+                  : activeSection === 'lesen-teil-3'
+                    ? handlePickRandomLesen3
+                    : activeSection === 'lesen-teil-2'
+                      ? handlePickRandomLesen2
+                      : activeSection === 'lesen-teil-1'
+                        ? handlePickRandomLesen1
+                        : handlePickRandomSet
             }
             className="inline-flex shrink-0 items-center justify-center gap-2.5 rounded-xl bg-[#FBBF24] hover:bg-amber-300 px-4 py-3 text-left text-[#0B1426] shadow-sm transition-colors cursor-pointer self-start lg:self-end focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
           >
             <Shuffle className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span className="flex flex-col leading-tight">
               <span className="text-xs sm:text-sm font-black whitespace-nowrap">
-                🎲 Zufälliges Set
+                {activeSection === 'sprechen-teil-3'
+                  ? '🎲 Zufällige Aufgabe'
+                  : activeSection === 'sprechen-teil-2'
+                    ? '🎲 Zufälliges Thema'
+                    : '🎲 Zufälliges Set'}
               </span>
               <span className="text-[11px] font-bold text-[#0B1426]/80 whitespace-nowrap">
-                {activeSection === 'lesen-teil-3'
-                  ? `Lesen T3 · 01–${B1_LESEN_TEIL3_TOTAL}`
-                  : activeSection === 'lesen-teil-2'
-                    ? `Lesen T2 · 01–${B1_LESEN_TEIL2_TOTAL}`
-                    : activeSection === 'lesen-teil-1'
-                      ? `Lesen T1 · 01–${B1_LESEN_TEIL1_TOTAL}`
-                      : `Set 01–${String(availableCount).padStart(2, '0')}`}{' '}
-                · <bdi dir="rtl">اختبار عشوائي</bdi>
+                {activeSection === 'sprechen-teil-3'
+                  ? `Sprechen T3 · 01–${B1_SPRECHEN_TEIL3_TOTAL}`
+                  : activeSection === 'sprechen-teil-2'
+                    ? `Sprechen T2 · 01–${B1_SPRECHEN_TEIL2_TOTAL}`
+                    : activeSection === 'lesen-teil-3'
+                      ? `Lesen T3 · 01–${B1_LESEN_TEIL3_TOTAL}`
+                      : activeSection === 'lesen-teil-2'
+                        ? `Lesen T2 · 01–${B1_LESEN_TEIL2_TOTAL}`
+                        : activeSection === 'lesen-teil-1'
+                          ? `Lesen T1 · 01–${B1_LESEN_TEIL1_TOTAL}`
+                          : `Set 01–${String(availableCount).padStart(2, '0')}`}{' '}
+                · <bdi dir="rtl">اختيار عشوائي</bdi>
               </span>
             </span>
           </button>
         </div>
 
-        {/* WORKSPACE SECTION TABS: KOMPLETTSETS vs. LESEN T1 (24) vs. LESEN T2 (23) vs. LESEN T3 (21) */}
+        {/* WORKSPACE SECTION TABS: 2 CRISP ROWS OF 3 TABS */}
         <div
           role="tablist"
           aria-label="B1 telc Spezial Bereiche"
-          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 pt-1"
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 pt-1"
         >
           <button
             type="button"
@@ -751,10 +1027,92 @@ export function B1TelcSpezialWorkspace({
               </div>
             </div>
           </button>
+
+          <button
+            type="button"
+            role="tab"
+            data-testid="b1-spezial-section-sprechen-teil-2"
+            aria-selected={activeSection === 'sprechen-teil-2'}
+            onClick={() => setActiveSection('sprechen-teil-2')}
+            className={`rounded-xl border p-3 text-left transition-all cursor-pointer flex items-center justify-between gap-2.5 ${
+              activeSection === 'sprechen-teil-2'
+                ? 'border-[#FBBF24] bg-[#FBBF24]/15 text-white shadow-xs'
+                : 'border-white/15 bg-white/[0.05] text-slate-200 hover:bg-white/10'
+            }`}
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span
+                className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
+                  activeSection === 'sprechen-teil-2'
+                    ? 'bg-[#FBBF24] text-[#0B1426]'
+                    : 'bg-white/10 text-[#FBBF24]'
+                }`}
+              >
+                <MessageSquare className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span className="text-xs sm:text-sm font-black text-white">
+                    🗣️ Sprechen T2
+                  </span>
+                  <span
+                    data-testid="b1-sprechen2-tab-badge"
+                    className="rounded-md bg-[#FBBF24] px-1.5 py-0.5 text-[10px] font-black text-[#0B1426] tabular-nums"
+                  >
+                    {B1_SPRECHEN_TEIL2_TOTAL} Themen
+                  </span>
+                </div>
+                <p className="text-[11px] text-slate-300 truncate">
+                  01 Smartphone – 62 Zukunft
+                </p>
+              </div>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            data-testid="b1-spezial-section-sprechen-teil-3"
+            aria-selected={activeSection === 'sprechen-teil-3'}
+            onClick={() => setActiveSection('sprechen-teil-3')}
+            className={`rounded-xl border p-3 text-left transition-all cursor-pointer flex items-center justify-between gap-2.5 ${
+              activeSection === 'sprechen-teil-3'
+                ? 'border-[#FBBF24] bg-[#FBBF24]/15 text-white shadow-xs'
+                : 'border-white/15 bg-white/[0.05] text-slate-200 hover:bg-white/10'
+            }`}
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span
+                className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
+                  activeSection === 'sprechen-teil-3'
+                    ? 'bg-[#FBBF24] text-[#0B1426]'
+                    : 'bg-white/10 text-[#FBBF24]'
+                }`}
+              >
+                <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span className="text-xs sm:text-sm font-black text-white">
+                    🤝 Sprechen T3
+                  </span>
+                  <span
+                    data-testid="b1-sprechen3-tab-badge"
+                    className="rounded-md bg-[#FBBF24] px-1.5 py-0.5 text-[10px] font-black text-[#0B1426] tabular-nums"
+                  >
+                    {B1_SPRECHEN_TEIL3_TOTAL} Aufgaben
+                  </span>
+                </div>
+                <p className="text-[11px] text-slate-300 truncate">
+                  01 Familientreffen – 55 Flughafen
+                </p>
+              </div>
+            </div>
+          </button>
         </div>
 
         {/* OFFICIAL STRUCTURE STRIP */}
-        <div className="grid grid-cols-2 sm:grid-cols-7 gap-2 pt-1 text-[11px]">
+        <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px]">
           <button
             type="button"
             onClick={() => setActiveSection('lesen-teil-1')}
@@ -764,7 +1122,7 @@ export function B1TelcSpezialWorkspace({
               className="h-3.5 w-3.5 text-[#FBBF24] shrink-0"
               aria-hidden="true"
             />
-            <span>
+            <span className="whitespace-nowrap">
               <strong className="text-white">Lesen T1</strong> · {B1_LESEN_TEIL1_TOTAL}
             </span>
           </button>
@@ -777,7 +1135,7 @@ export function B1TelcSpezialWorkspace({
               className="h-3.5 w-3.5 text-[#FBBF24] shrink-0"
               aria-hidden="true"
             />
-            <span>
+            <span className="whitespace-nowrap">
               <strong className="text-white">Lesen T2</strong> · {B1_LESEN_TEIL2_TOTAL}
             </span>
           </button>
@@ -790,7 +1148,7 @@ export function B1TelcSpezialWorkspace({
               className="h-3.5 w-3.5 text-[#FBBF24] shrink-0"
               aria-hidden="true"
             />
-            <span>
+            <span className="whitespace-nowrap">
               <strong className="text-white">Lesen T3</strong> · {B1_LESEN_TEIL3_TOTAL}
             </span>
           </button>
@@ -799,8 +1157,8 @@ export function B1TelcSpezialWorkspace({
               className="h-3.5 w-3.5 text-[#FBBF24] shrink-0"
               aria-hidden="true"
             />
-            <span>
-              <strong className="text-white">SB T1–2</strong> · 21–40
+            <span className="whitespace-nowrap">
+              <strong className="text-white">SB</strong> · 21–40
             </span>
           </div>
           <div className="rounded-xl border border-white/10 bg-white/[0.05] px-2.5 py-2 flex items-center gap-1.5">
@@ -808,7 +1166,7 @@ export function B1TelcSpezialWorkspace({
               className="h-3.5 w-3.5 text-[#FBBF24] shrink-0"
               aria-hidden="true"
             />
-            <span>
+            <span className="whitespace-nowrap">
               <strong className="text-white">Hören</strong> · T1–3
             </span>
           </div>
@@ -817,19 +1175,38 @@ export function B1TelcSpezialWorkspace({
               className="h-3.5 w-3.5 text-[#FBBF24] shrink-0"
               aria-hidden="true"
             />
-            <span>
-              <strong className="text-white">Schreiben</strong> · 4 Pkt.
+            <span className="whitespace-nowrap">
+              <strong className="text-white">Schreiben</strong>
             </span>
           </div>
-          <div className="rounded-xl border border-white/10 bg-white/[0.05] px-2.5 py-2 flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setActiveSection('sprechen-teil-2')}
+            className="rounded-xl border border-[#FBBF24]/35 bg-[#FBBF24]/10 hover:bg-[#FBBF24]/20 px-2.5 py-2 flex items-center gap-1.5 text-left transition-colors cursor-pointer"
+          >
             <MessageSquare
               className="h-3.5 w-3.5 text-[#FBBF24] shrink-0"
               aria-hidden="true"
             />
-            <span>
-              <strong className="text-white">Sprechen</strong> · T1–3
+            <span className="whitespace-nowrap">
+              <strong className="text-white">Sprechen T2</strong> ·{' '}
+              {B1_SPRECHEN_TEIL2_TOTAL}
             </span>
-          </div>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveSection('sprechen-teil-3')}
+            className="rounded-xl border border-[#FBBF24]/35 bg-[#FBBF24]/10 hover:bg-[#FBBF24]/20 px-2.5 py-2 flex items-center gap-1.5 text-left transition-colors cursor-pointer"
+          >
+            <CheckCircle2
+              className="h-3.5 w-3.5 text-[#FBBF24] shrink-0"
+              aria-hidden="true"
+            />
+            <span className="whitespace-nowrap">
+              <strong className="text-white">Sprechen T3</strong> ·{' '}
+              {B1_SPRECHEN_TEIL3_TOTAL}
+            </span>
+          </button>
         </div>
 
         {!hasFullAccess && !isAdmin && (
@@ -838,7 +1215,23 @@ export function B1TelcSpezialWorkspace({
             className="rounded-xl border border-[#FBBF24]/40 bg-[#FBBF24]/10 px-4 py-3 text-xs sm:text-sm text-[#FEF3C7] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
           >
             <span>
-              {activeSection === 'lesen-teil-3' ? (
+              {activeSection === 'sprechen-teil-3' ? (
+                <>
+                  <strong>
+                    Aufgabe 01 (Nachbarin bei großem Familientreffen helfen)
+                  </strong>{' '}
+                  ist komplett kostenlos für Gäste testbar.{' '}
+                  <strong>Ab Aufgabe 02</strong> greift die Freischaltung nach
+                  Anmeldung &amp; Bestätigung durch Prof. Khalid.
+                </>
+              ) : activeSection === 'sprechen-teil-2' ? (
+                <>
+                  <strong>Thema 01 (Smartphone)</strong> ist komplett kostenlos
+                  für Gäste testbar. <strong>Ab Thema 02</strong> greift die
+                  Freischaltung nach Anmeldung &amp; Bestätigung durch Prof.
+                  Khalid.
+                </>
+              ) : activeSection === 'lesen-teil-3' ? (
                 <>
                   <strong>Übung 01 (Petra)</strong> ist komplett kostenlos für Gäste
                   testbar. <strong>Ab Übung 02 (Eva 1)</strong> greift die
@@ -868,13 +1261,17 @@ export function B1TelcSpezialWorkspace({
               type="button"
               onClick={() =>
                 onRequestUnlock(
-                  activeSection === 'lesen-teil-3'
-                    ? '⭐ B1 telc Spezial · Lesen Teil 3 (Übung 02–21)'
-                    : activeSection === 'lesen-teil-2'
-                      ? '⭐ B1 telc Spezial · Lesen Teil 2 (Übung 02–23)'
-                      : activeSection === 'lesen-teil-1'
-                        ? '⭐ B1 telc Spezial · Lesen Teil 1 (Übung 02–24)'
-                        : '⭐ B1 telc Spezial · Vollzugang (Set 02–20)'
+                  activeSection === 'sprechen-teil-3'
+                    ? '⭐ B1 telc Spezial · Sprechen Teil 3 (Aufgabe 02–55)'
+                    : activeSection === 'sprechen-teil-2'
+                      ? '⭐ B1 telc Spezial · Sprechen Teil 2 (Thema 02–62)'
+                      : activeSection === 'lesen-teil-3'
+                        ? '⭐ B1 telc Spezial · Lesen Teil 3 (Übung 02–21)'
+                        : activeSection === 'lesen-teil-2'
+                          ? '⭐ B1 telc Spezial · Lesen Teil 2 (Übung 02–23)'
+                          : activeSection === 'lesen-teil-1'
+                            ? '⭐ B1 telc Spezial · Lesen Teil 1 (Übung 02–24)'
+                            : '⭐ B1 telc Spezial · Vollzugang (Set 02–20)'
                 )
               }
               className="shrink-0 rounded-lg bg-[#FBBF24] hover:bg-amber-300 px-3.5 py-1.5 text-xs font-black text-[#0B1426] transition-colors cursor-pointer"
@@ -885,8 +1282,486 @@ export function B1TelcSpezialWorkspace({
         )}
       </header>
 
-      {/* SECTION 4: LESEN TEIL 3 — ALL 21 ORIGINAL EXERCISES */}
-      {activeSection === 'lesen-teil-3' ? (
+      {/* SECTION 6: SPRECHEN TEIL 3 — ALL 55 PLANNING TASKS */}
+      {activeSection === 'sprechen-teil-3' ? (
+        <div data-testid="b1-sprechen-teil3-section" className="space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+            <div>
+              <h2 className="font-display text-lg sm:text-xl font-extrabold text-[#162647]">
+                B1 Sprechen Teil 3 · Alle {B1_SPRECHEN_TEIL3_TOTAL} Aufgaben
+                (01 Familientreffen – 55 Flughafen)
+              </h2>
+              <p className="text-xs text-slate-600">
+                Jede Aufgabe enthält den deutschen Originaltext mit
+                Vorlese-Audio (de-DE), die ein-/ausblendbare Arabisch/Darija-Zusammenfassung,
+                alle Planungspunkte zum Abhaken sowie das 2×2-Planungsraster mit Audio.
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
+              <div className="relative flex-1 sm:w-72">
+                <Search
+                  className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                  aria-hidden="true"
+                />
+                <input
+                  type="search"
+                  data-testid="b1-sprechen3-search-input"
+                  value={sprechen3Search}
+                  onChange={(e) => setSprechen3Search(e.target.value)}
+                  aria-label="B1 Sprechen Teil 3 Aufgabe suchen"
+                  placeholder="Aufgabe suchen (z. B. Sommerfest, Berlin)..."
+                  className="w-full pl-8 pr-7 py-2 rounded-xl border border-slate-300 bg-white text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#0F1B33]"
+                />
+                {sprechen3Search && (
+                  <button
+                    type="button"
+                    onClick={() => setSprechen3Search('')}
+                    aria-label="Suchfeld leeren"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 p-0.5 cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+
+              <button
+                type="button"
+                data-testid="b1-sprechen3-random-btn"
+                onClick={handlePickRandomSprechen3}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-[#0F1B33] hover:bg-[#162647] px-3.5 py-2 text-xs font-extrabold text-white transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <Shuffle
+                  className="h-3.5 w-3.5 text-[#FBBF24]"
+                  aria-hidden="true"
+                />
+                <span>🎲 Zufällige Aufgabe</span>
+              </button>
+            </div>
+          </div>
+
+          {/* CATEGORY FILTER BAR (ALL 14 PDF GROUPS) */}
+          <div
+            data-testid="b1-sprechen3-category-bar"
+            role="group"
+            aria-label="Themenkategorien für B1 Sprechen Teil 3"
+            className="flex flex-wrap gap-2"
+          >
+            <button
+              type="button"
+              data-testid="b1-sprechen3-cat-ALL"
+              aria-pressed={sprechen3Category === 'ALL'}
+              onClick={() => setSprechen3Category('ALL')}
+              className={`rounded-xl border px-3 py-1.5 text-xs font-extrabold transition-colors cursor-pointer ${
+                sprechen3Category === 'ALL'
+                  ? 'border-[#0F1B33] bg-[#0F1B33] text-[#FBBF24]'
+                  : 'border-slate-200 bg-white text-slate-700 hover:border-slate-400'
+              }`}
+            >
+              Alle Aufgaben ({B1_SPRECHEN_TEIL3_TOTAL})
+            </button>
+            {B1_SPRECHEN_TEIL3_CATEGORIES.map((cat) => {
+              const active = sprechen3Category === cat.id;
+              const count = sprechen3CategoryCounts[cat.id] ?? 0;
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  data-testid={`b1-sprechen3-cat-${cat.id}`}
+                  aria-pressed={active}
+                  onClick={() => setSprechen3Category(cat.id)}
+                  className={`rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
+                    active
+                      ? 'border-[#0F1B33] bg-[#0F1B33] text-[#FBBF24]'
+                      : 'border-slate-200 bg-white text-slate-700 hover:border-slate-400'
+                  }`}
+                >
+                  <span>{cat.labelDe}</span>{' '}
+                  <span className="opacity-75 tabular-nums">({count})</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {filteredSprechen3Tasks.length === 0 ? (
+            <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center space-y-2">
+              <p className="text-sm font-bold text-slate-700">
+                Keine Aufgabe für „{sprechen3Search}“ gefunden.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setSprechen3Search('');
+                  setSprechen3Category('ALL');
+                }}
+                className="inline-flex items-center gap-1 rounded-xl bg-[#0F1B33] px-3.5 py-2 text-xs font-extrabold text-white cursor-pointer"
+              >
+                Filter zurücksetzen
+              </button>
+            </div>
+          ) : (
+            <div
+              data-testid="b1-sprechen3-grid"
+              className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"
+            >
+              {filteredSprechen3Tasks.map((task) => {
+                const unlocked = isB1SprechenTeil3Unlocked(
+                  task.taskNumber,
+                  hasFullAccess,
+                  isAdmin
+                );
+                const practiced = Boolean(
+                  sprechen3ProgressMap[task.id]?.practiced
+                );
+                const catMeta = getB1SprechenTeil3CategoryMeta(task.categoryId);
+                const numPadded = String(task.taskNumber).padStart(2, '0');
+                return (
+                  <article
+                    key={task.id}
+                    data-testid={`b1-sprechen3-card-${task.taskNumber}`}
+                    className={`relative overflow-hidden rounded-2xl border p-4 flex flex-col justify-between gap-3.5 transition-all ${
+                      unlocked
+                        ? 'border-slate-200 bg-white shadow-xs hover:border-[#0F1B33]/50 hover:shadow-md'
+                        : 'border-slate-200 bg-slate-50/90 hover:border-amber-300'
+                    }`}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={`absolute inset-x-0 top-0 h-1.5 ${
+                        task.isFreeForGuests
+                          ? 'bg-emerald-600'
+                          : unlocked
+                            ? 'bg-[#0F1B33]'
+                            : 'bg-amber-400'
+                      }`}
+                    />
+
+                    <div className="space-y-2 pt-0.5">
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className="text-[11px] font-black uppercase tracking-wide text-[#C81E1E]">
+                            {task.code}
+                          </span>
+                          {task.isTraining && (
+                            <span
+                              data-testid={`b1-sprechen3-training-badge-${task.taskNumber}`}
+                              className="rounded-md border border-indigo-200 bg-indigo-50 px-1.5 py-0.5 text-[10px] font-black text-indigo-800"
+                            >
+                              Training
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="flex items-center gap-1">
+                          {practiced && (
+                            <span className="inline-flex items-center gap-1 rounded-md bg-emerald-100 px-1.5 py-0.5 text-[10px] font-black text-emerald-800">
+                              <CheckCircle2
+                                className="h-3 w-3"
+                                aria-hidden="true"
+                              />
+                              <span>Geübt</span>
+                            </span>
+                          )}
+
+                          {task.isFreeForGuests ? (
+                            <span className="rounded-md bg-emerald-100 px-2 py-0.5 text-[10px] font-black uppercase text-emerald-800">
+                              Gratis
+                            </span>
+                          ) : !unlocked ? (
+                            <span className="inline-flex items-center gap-1 rounded-md bg-amber-100 px-1.5 py-0.5 text-[10px] font-black text-amber-900">
+                              <Lock
+                                className="h-2.5 w-2.5"
+                                aria-hidden="true"
+                              />
+                              <span>Freigabe</span>
+                            </span>
+                          ) : (
+                            <span className="rounded-md bg-blue-100 px-2 py-0.5 text-[10px] font-black uppercase text-[#162647]">
+                              Aktiv
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      <h3 className="font-display text-base font-extrabold text-[#162647] leading-snug">
+                        {numPadded} · {task.title}
+                      </h3>
+
+                      <p className="text-[11px] font-semibold text-slate-600">
+                        {catMeta.labelDe}
+                      </p>
+
+                      <p className="text-[11px] text-slate-500 leading-relaxed line-clamp-2">
+                        {task.planungspunkte.length} Planungspunkte ·
+                        2×2-Planungshilfe (DE/AR · Audio)
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      data-testid={`b1-sprechen3-open-btn-${task.taskNumber}`}
+                      onClick={() => handleOpenSprechen3Task(task)}
+                      className={`w-full inline-flex items-center justify-center gap-1.5 rounded-xl px-3.5 py-2.5 text-xs font-extrabold transition-colors cursor-pointer ${
+                        unlocked
+                          ? 'bg-[#0F1B33] hover:bg-[#162647] text-white'
+                          : 'border border-amber-400 bg-amber-50 hover:bg-amber-100 text-amber-950'
+                      }`}
+                    >
+                      {unlocked ? (
+                        <>
+                          <span>Aufgabe öffnen</span>
+                          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                        </>
+                      ) : (
+                        <>
+                          <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Anmelden &amp; freischalten</span>
+                        </>
+                      )}
+                    </button>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      ) : activeSection === 'sprechen-teil-2' ? (
+        <div data-testid="b1-sprechen-teil2-section" className="space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+            <div>
+              <h2 className="font-display text-lg sm:text-xl font-extrabold text-[#162647]">
+                B1 Sprechen Teil 2 · Alle {B1_SPRECHEN_TEIL2_TOTAL}{' '}
+                Gesprächsthemen (01 Smartphone – 62 Zukunftspläne)
+              </h2>
+              <p className="text-xs text-slate-600">
+                Jedes Thema enthält beide Original-Statements (Person A &amp;
+                Person B) mit Vorlese-Audio (de-DE) sowie das universelle
+                2×2-Kartenraster auf Deutsch &amp; Arabisch (Pro, Contra, Eigene
+                Meinung mit Audio &amp; Partnerfragen mit Audio).
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
+              <div className="relative flex-1 sm:w-72">
+                <Search
+                  className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                  aria-hidden="true"
+                />
+                <input
+                  type="search"
+                  data-testid="b1-sprechen2-search-input"
+                  value={sprechen2Search}
+                  onChange={(e) => setSprechen2Search(e.target.value)}
+                  aria-label="B1 Sprechen Teil 2 Thema suchen"
+                  placeholder="Thema suchen (z. B. Handy, Urlaub)..."
+                  className="w-full pl-8 pr-7 py-2 rounded-xl border border-slate-300 bg-white text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#0F1B33]"
+                />
+                {sprechen2Search && (
+                  <button
+                    type="button"
+                    onClick={() => setSprechen2Search('')}
+                    aria-label="Suchfeld leeren"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 p-0.5 cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+
+              <button
+                type="button"
+                data-testid="b1-sprechen2-random-btn"
+                onClick={handlePickRandomSprechen2}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-[#0F1B33] hover:bg-[#C81E1E] px-3 py-2 text-xs font-extrabold text-white transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <Shuffle className="h-3.5 w-3.5 text-[#FBBF24]" aria-hidden="true" />
+                <span>🎲 Zufälliges Thema</span>
+              </button>
+            </div>
+          </div>
+
+          {/* CATEGORY FILTER BAR */}
+          <div
+            data-testid="b1-sprechen2-category-bar"
+            role="group"
+            aria-label="Themenbereiche filtern"
+            className="flex flex-wrap gap-1.5 rounded-2xl border border-slate-200 bg-slate-50/80 p-3"
+          >
+            <button
+              type="button"
+              data-testid="b1-sprechen2-cat-ALL"
+              aria-pressed={sprechen2Category === 'ALL'}
+              onClick={() => setSprechen2Category('ALL')}
+              className={`rounded-lg px-2.5 py-1.5 text-xs font-extrabold transition-colors cursor-pointer ${
+                sprechen2Category === 'ALL'
+                  ? 'bg-[#0F1B33] text-[#FBBF24] shadow-xs'
+                  : 'bg-white border border-slate-200 text-slate-700 hover:border-[#0F1B33]/40'
+              }`}
+            >
+              Alle Themen ({B1_SPRECHEN_TEIL2_TOTAL})
+            </button>
+            {B1_SPRECHEN_TEIL2_CATEGORIES.map((cat) => {
+              const count = sprechen2CategoryCounts[cat.id] ?? 0;
+              const active = sprechen2Category === cat.id;
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  data-testid={`b1-sprechen2-cat-${cat.id}`}
+                  aria-pressed={active}
+                  onClick={() => setSprechen2Category(cat.id)}
+                  className={`rounded-lg px-2.5 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
+                    active
+                      ? 'bg-[#0F1B33] text-[#FBBF24] shadow-xs'
+                      : 'bg-white border border-slate-200 text-slate-700 hover:border-[#0F1B33]/40'
+                  }`}
+                >
+                  {cat.labelDe}{' '}
+                  <span
+                    className={`ml-0.5 text-[11px] tabular-nums ${
+                      active ? 'text-amber-200' : 'text-slate-400'
+                    }`}
+                  >
+                    ({count})
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* 62 SPEAKING TOPIC CARDS */}
+          {filteredSprechen2Topics.length === 0 ? (
+            <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center space-y-2">
+              <p className="text-sm font-bold text-slate-700">
+                Keine passenden Gesprächsthemen gefunden.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setSprechen2Category('ALL');
+                  setSprechen2Search('');
+                }}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#0F1B33] px-3.5 py-2 text-xs font-extrabold text-white cursor-pointer"
+              >
+                Filter zurücksetzen
+              </button>
+            </div>
+          ) : (
+            <div
+              data-testid="b1-sprechen2-grid"
+              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"
+            >
+              {filteredSprechen2Topics.map((topic) => {
+                const unlocked = isB1SprechenTeil2Unlocked(
+                  topic.topicNumber,
+                  hasFullAccess,
+                  isAdmin
+                );
+                const practiced = Boolean(
+                  sprechen2ProgressMap[topic.id]?.practiced
+                );
+                const catMeta = getB1SprechenTeil2CategoryMeta(topic.categoryId);
+                const numPadded = String(topic.topicNumber).padStart(2, '0');
+
+                return (
+                  <div
+                    key={topic.id}
+                    data-testid={`b1-sprechen2-card-${topic.topicNumber}`}
+                    className={`relative overflow-hidden rounded-2xl border p-4 flex flex-col justify-between gap-3.5 transition-all ${
+                      unlocked
+                        ? 'border-slate-200 bg-white shadow-xs hover:border-[#0F1B33]/50 hover:shadow-md'
+                        : 'border-slate-200 bg-slate-50/90 hover:border-amber-300'
+                    }`}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={`absolute inset-x-0 top-0 h-1.5 ${
+                        topic.isFreeForGuests
+                          ? 'bg-emerald-600'
+                          : unlocked
+                            ? 'bg-[#0F1B33]'
+                            : 'bg-amber-400'
+                      }`}
+                    />
+
+                    <div className="space-y-2 pt-0.5">
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <span className="text-[11px] font-black uppercase tracking-wide text-[#C81E1E]">
+                          {topic.code}
+                        </span>
+
+                        <div className="flex items-center gap-1">
+                          {practiced && (
+                            <span className="inline-flex items-center gap-1 rounded-md bg-emerald-100 px-1.5 py-0.5 text-[10px] font-black text-emerald-800">
+                              <CheckCircle2
+                                className="h-3 w-3"
+                                aria-hidden="true"
+                              />
+                              <span>Geübt</span>
+                            </span>
+                          )}
+
+                          {topic.isFreeForGuests ? (
+                            <span className="rounded-md bg-emerald-100 px-2 py-0.5 text-[10px] font-black uppercase text-emerald-800">
+                              Gratis
+                            </span>
+                          ) : !unlocked ? (
+                            <span className="inline-flex items-center gap-1 rounded-md bg-amber-100 px-1.5 py-0.5 text-[10px] font-black text-amber-900">
+                              <Lock className="h-2.5 w-2.5" aria-hidden="true" />
+                              <span>Freigabe</span>
+                            </span>
+                          ) : (
+                            <span className="rounded-md bg-blue-100 px-2 py-0.5 text-[10px] font-black uppercase text-[#162647]">
+                              Aktiv
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="space-y-1">
+                        <h3 className="font-display text-base font-extrabold text-[#162647] leading-snug">
+                          {numPadded} · {topic.title}
+                        </h3>
+                        <p className="text-[11px] font-bold text-slate-600">
+                          {catMeta.labelDe}
+                        </p>
+                      </div>
+
+                      <p className="text-[11px] text-slate-500 leading-relaxed line-clamp-2">
+                        Person A &amp; B · 2×2-Kartenraster (Pro/Contra, Meinung
+                        &amp; Partnerfragen · DE/AR · Audio)
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      data-testid={`b1-sprechen2-open-btn-${topic.topicNumber}`}
+                      onClick={() => handleOpenSprechen2Topic(topic)}
+                      className={`w-full h-9 inline-flex items-center justify-center gap-1.5 rounded-xl text-xs font-extrabold transition-colors cursor-pointer ${
+                        unlocked
+                          ? 'bg-[#0F1B33] hover:bg-[#C81E1E] text-white'
+                          : 'bg-white border border-amber-300 text-amber-900 hover:bg-amber-50'
+                      }`}
+                    >
+                      {unlocked ? (
+                        <>
+                          <span>Thema üben</span>
+                          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                        </>
+                      ) : (
+                        <>
+                          <Lock className="h-3 w-3" aria-hidden="true" />
+                          <span>Anmelden &amp; freischalten</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      ) : activeSection === 'lesen-teil-3' ? (
         <div data-testid="b1-lesen-teil3-section" className="space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
             <div>
