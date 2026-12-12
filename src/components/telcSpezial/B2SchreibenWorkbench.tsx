@@ -293,9 +293,21 @@ export function B2SchreibenWorkbench({
               >
                 B2 · SCHREIBEN
               </span>
-              <span className={`text-xs font-semibold tabular-nums ${mutedText}`}>
-                {String(topic.topicNumber).padStart(2, '0')} / {totalTopics}
-              </span>
+              <button
+                type="button"
+                onClick={onBack}
+                data-testid="b2-sch-all-topics-btn"
+                title="Alle 63 Beschwerdethemen anzeigen"
+                className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold tabular-nums border transition-colors cursor-pointer ${
+                  isDark
+                    ? 'border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700'
+                    : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                }`}
+              >
+                <span>
+                  {String(topic.topicNumber).padStart(2, '0')} / {totalTopics} · Alle Themen
+                </span>
+              </button>
             </div>
           </div>
         </div>

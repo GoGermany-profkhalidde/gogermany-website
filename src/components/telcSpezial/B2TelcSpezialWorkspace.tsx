@@ -66,6 +66,7 @@ export interface B2TelcSpezialWorkspaceProps {
   hasFullAccess: boolean;
   isAdmin?: boolean;
   initialPart?: B2SpezialWorkspaceTab;
+  initialAutoOpenSchreiben?: boolean;
   onBack: () => void;
   onRequestUnlock: (areaLabel: string) => void;
 }
@@ -83,6 +84,7 @@ export function B2TelcSpezialWorkspace({
   hasFullAccess,
   isAdmin = false,
   initialPart = 'lesen-1',
+  initialAutoOpenSchreiben = false,
   onBack,
   onRequestUnlock,
 }: B2TelcSpezialWorkspaceProps) {
@@ -97,7 +99,11 @@ export function B2TelcSpezialWorkspace({
   );
 
   // B2 Schreiben (63 Beschwerdethemen) state
-  const [activeSchreibenTopic, setActiveSchreibenTopic] = useState<B2SchreibenTopic | null>(null);
+  const [activeSchreibenTopic, setActiveSchreibenTopic] = useState<B2SchreibenTopic | null>(() =>
+    initialPart === 'schreiben' && initialAutoOpenSchreiben
+      ? (B2_SCHREIBEN_TOPICS[0] ?? null)
+      : null
+  );
   const [schreibenGroupFilter, setSchreibenGroupFilter] = useState<'all' | B2SchreibenGroup>('all');
   const [schreibenSearch, setSchreibenSearch] = useState('');
   const [showWerkstatt, setShowWerkstatt] = useState(false);
@@ -447,13 +453,19 @@ export function B2TelcSpezialWorkspace({
           })}
         </div>
 
-        {/* Dedicated Prominent Tab: Schreiben (Schriftlicher Ausdruck · 63 Beschwerden) */}
+        {/* Dedicated Prominent Tab: ✍️ Schreiben · Schriftlicher Ausdruck (63) */}
         <button
           type="button"
           role="tab"
           aria-selected={isSchreibenTab}
           data-testid="b2-spezial-part-tab-schreiben"
-          onClick={() => setSelectedPart('schreiben')}
+          onClick={() => {
+            setSelectedPart('schreiben');
+            if (B2_SCHREIBEN_TOPICS[0]) {
+              setActiveSchreibenTopic(B2_SCHREIBEN_TOPICS[0]);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+          }}
           className={`w-full flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3.5 text-left transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
             isSchreibenTab
               ? 'border-emerald-700 bg-emerald-700 text-white shadow-sm'
@@ -473,7 +485,7 @@ export function B2TelcSpezialWorkspace({
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-sm font-black">
-                  Schreiben (Schriftlicher Ausdruck) · 63 Beschwerdethemen
+                  ✍️ Schreiben · Schriftlicher Ausdruck ({B2_SCHREIBEN_TOTAL})
                 </span>
                 <span
                   className={`px-2 py-0.5 rounded-full text-[11px] font-extrabold ${

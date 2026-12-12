@@ -57,6 +57,7 @@ import { TelcThemenTrainerPanel } from '../telcB2Official/TelcThemenTrainerPanel
 import { TelcLevelUnifiedWorkspace } from '../telcLevels/TelcLevelUnifiedWorkspace';
 import { B1TelcSpezialCard } from '../telcSpezial/B1TelcSpezialCard';
 import { B2TelcSpezialCard } from '../telcSpezial/B2TelcSpezialCard';
+import { B2SchreibenSpezialCard } from '../telcSpezial/B2SchreibenSpezialCard';
 import { B2TelcSpezial2Card } from '../telcSpezial/B2TelcSpezial2Card';
 import { SkillLibraryView } from './SkillLibraryView';
 
@@ -107,6 +108,7 @@ interface ExamWorkspaceHubProps {
   onOpenFullExamCenter: () => void;
   onOpenB1TelcSpezial?: () => void;
   onOpenB2TelcSpezial?: () => void;
+  onOpenB2SchreibenSpezial?: () => void;
   onOpenB2TelcSpezial2?: () => void;
 }
 
@@ -226,6 +228,7 @@ export function ExamWorkspaceHub({
   onOpenFullExamCenter,
   onOpenB1TelcSpezial,
   onOpenB2TelcSpezial,
+  onOpenB2SchreibenSpezial,
   onOpenB2TelcSpezial2,
 }: ExamWorkspaceHubProps) {
   const providerLabel = getProviderShortName(provider);
@@ -453,13 +456,20 @@ export function ExamWorkspaceHub({
       onStartMixedTelcB2Schreiben &&
       onUnlockTelcB2SchreibenTask ? (
         <div className="space-y-5">
-          {(onOpenB2TelcSpezial || onOpenB2TelcSpezial2) && (
+          {(onOpenB2TelcSpezial || onOpenB2SchreibenSpezial || onOpenB2TelcSpezial2) && (
             <div className="space-y-3">
               {onOpenB2TelcSpezial && (
                 <B2TelcSpezialCard
                   variant="compact"
                   testId="telc-b2-workspace-spezial-card"
                   onOpen={onOpenB2TelcSpezial}
+                />
+              )}
+              {onOpenB2SchreibenSpezial && (
+                <B2SchreibenSpezialCard
+                  variant="compact"
+                  testId="telc-b2-workspace-schreiben-card"
+                  onOpen={onOpenB2SchreibenSpezial}
                 />
               )}
               {onOpenB2TelcSpezial2 && (

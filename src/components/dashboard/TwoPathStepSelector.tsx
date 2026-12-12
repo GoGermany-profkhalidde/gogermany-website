@@ -10,6 +10,7 @@ import type { LiveCefrLevel } from '../../types/liveAiGenerator';
 import { LIVE_LEVEL_METADATA } from '../../utils/liveAiPromptLogic';
 import { B1TelcSpezialCard } from '../telcSpezial/B1TelcSpezialCard';
 import { B2TelcSpezialCard } from '../telcSpezial/B2TelcSpezialCard';
+import { B2SchreibenSpezialCard } from '../telcSpezial/B2SchreibenSpezialCard';
 import { B2TelcSpezial2Card } from '../telcSpezial/B2TelcSpezial2Card';
 
 interface LevelStepProps {
@@ -18,6 +19,7 @@ interface LevelStepProps {
   onSelectLevel: (level: LiveCefrLevel) => void;
   onOpenB1TelcSpezial?: () => void;
   onOpenB2TelcSpezial?: () => void;
+  onOpenB2SchreibenSpezial?: () => void;
   onOpenB2TelcSpezial2?: () => void;
 }
 
@@ -27,6 +29,7 @@ export function TwoPathLevelSelector({
   onSelectLevel,
   onOpenB1TelcSpezial,
   onOpenB2TelcSpezial,
+  onOpenB2SchreibenSpezial,
   onOpenB2TelcSpezial2,
 }: LevelStepProps) {
   const isExam = mode === 'exam';
@@ -108,7 +111,11 @@ export function TwoPathLevelSelector({
         ))}
       </div>
 
-      {isExam && (onOpenB1TelcSpezial || onOpenB2TelcSpezial || onOpenB2TelcSpezial2) && (
+      {isExam &&
+        (onOpenB1TelcSpezial ||
+          onOpenB2TelcSpezial ||
+          onOpenB2SchreibenSpezial ||
+          onOpenB2TelcSpezial2) && (
         <div className="space-y-3 pt-1">
           {onOpenB1TelcSpezial && (
             <B1TelcSpezialCard
@@ -122,6 +129,13 @@ export function TwoPathLevelSelector({
               variant="prominent"
               testId="exam-level-b2-spezial-card"
               onOpen={onOpenB2TelcSpezial}
+            />
+          )}
+          {onOpenB2SchreibenSpezial && (
+            <B2SchreibenSpezialCard
+              variant="prominent"
+              testId="exam-level-b2-schreiben-card"
+              onOpen={onOpenB2SchreibenSpezial}
             />
           )}
           {onOpenB2TelcSpezial2 && (
@@ -144,6 +158,7 @@ interface ProviderStepProps {
   onSelectProvider: (provider: ExamCenterProvider) => void;
   onOpenB1TelcSpezial?: () => void;
   onOpenB2TelcSpezial?: () => void;
+  onOpenB2SchreibenSpezial?: () => void;
   onOpenB2TelcSpezial2?: () => void;
 }
 
@@ -186,6 +201,7 @@ export function TwoPathExamProviderSelector({
   onSelectProvider,
   onOpenB1TelcSpezial,
   onOpenB2TelcSpezial,
+  onOpenB2SchreibenSpezial,
   onOpenB2TelcSpezial2,
 }: ProviderStepProps) {
   return (
@@ -307,7 +323,10 @@ export function TwoPathExamProviderSelector({
         })}
       </div>
 
-      {(onOpenB1TelcSpezial || onOpenB2TelcSpezial || onOpenB2TelcSpezial2) && (
+      {(onOpenB1TelcSpezial ||
+        onOpenB2TelcSpezial ||
+        onOpenB2SchreibenSpezial ||
+        onOpenB2TelcSpezial2) && (
         <div className="space-y-3 pt-1">
           {onOpenB1TelcSpezial && (
             <B1TelcSpezialCard
@@ -321,6 +340,13 @@ export function TwoPathExamProviderSelector({
               variant="prominent"
               testId="exam-provider-b2-spezial-card"
               onOpen={onOpenB2TelcSpezial}
+            />
+          )}
+          {onOpenB2SchreibenSpezial && (
+            <B2SchreibenSpezialCard
+              variant="prominent"
+              testId="exam-provider-b2-schreiben-card"
+              onOpen={onOpenB2SchreibenSpezial}
             />
           )}
           {onOpenB2TelcSpezial2 && (

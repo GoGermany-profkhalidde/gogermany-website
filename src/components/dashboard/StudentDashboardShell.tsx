@@ -258,6 +258,7 @@ export function StudentDashboardShell({
     useState<ActiveTelcB2AlleTeileExercise | null>(null);
   const [activeB1TelcSpezial, setActiveB1TelcSpezial] = useState<boolean>(false);
   const [activeB2TelcSpezial, setActiveB2TelcSpezial] = useState<boolean>(false);
+  const [b2SpezialInitialMode, setB2SpezialInitialMode] = useState<'default' | 'schreiben'>('default');
   const [activeB2TelcSpezial2, setActiveB2TelcSpezial2] = useState<boolean>(false);
 
   const [hangmanModalLevel, setHangmanModalLevel] = useState<EntryHubLevel | null>(
@@ -501,6 +502,7 @@ export function StudentDashboardShell({
     setActiveTelcB2AlleTeile(null);
     setActiveB1TelcSpezial(false);
     setActiveB2TelcSpezial(false);
+    setB2SpezialInitialMode('default');
     setActiveB2TelcSpezial2(false);
     setNavState({ step: 'home' });
     onSelectHubLevel(null);
@@ -1354,10 +1356,14 @@ export function StudentDashboardShell({
             />
           ) : activeB2TelcSpezial ? (
             <B2TelcSpezialWorkspace
+              key={b2SpezialInitialMode}
               hasFullAccess={hasFullSkillAccess}
               isAdmin={isAdmin}
+              initialPart={b2SpezialInitialMode === 'schreiben' ? 'schreiben' : 'lesen-1'}
+              initialAutoOpenSchreiben={b2SpezialInitialMode === 'schreiben'}
               onBack={() => {
                 setActiveB2TelcSpezial(false);
+                setB2SpezialInitialMode('default');
                 scrollTop();
               }}
               onRequestUnlock={(areaLabel) => requestProtectedAccess(areaLabel)}
@@ -1454,6 +1460,14 @@ export function StudentDashboardShell({
               onOpenB2TelcSpezial={() => {
                 setActiveB1TelcSpezial(false);
                 setActiveB2TelcSpezial2(false);
+                setB2SpezialInitialMode('default');
+                setActiveB2TelcSpezial(true);
+                scrollTop();
+              }}
+              onOpenB2SchreibenSpezial={() => {
+                setActiveB1TelcSpezial(false);
+                setActiveB2TelcSpezial2(false);
+                setB2SpezialInitialMode('schreiben');
                 setActiveB2TelcSpezial(true);
                 scrollTop();
               }}
@@ -1491,6 +1505,14 @@ export function StudentDashboardShell({
               onOpenB2TelcSpezial={() => {
                 setActiveB1TelcSpezial(false);
                 setActiveB2TelcSpezial2(false);
+                setB2SpezialInitialMode('default');
+                setActiveB2TelcSpezial(true);
+                scrollTop();
+              }}
+              onOpenB2SchreibenSpezial={() => {
+                setActiveB1TelcSpezial(false);
+                setActiveB2TelcSpezial2(false);
+                setB2SpezialInitialMode('schreiben');
                 setActiveB2TelcSpezial(true);
                 scrollTop();
               }}
@@ -1631,6 +1653,14 @@ export function StudentDashboardShell({
               onOpenB2TelcSpezial={() => {
                 setActiveB1TelcSpezial(false);
                 setActiveB2TelcSpezial2(false);
+                setB2SpezialInitialMode('default');
+                setActiveB2TelcSpezial(true);
+                scrollTop();
+              }}
+              onOpenB2SchreibenSpezial={() => {
+                setActiveB1TelcSpezial(false);
+                setActiveB2TelcSpezial2(false);
+                setB2SpezialInitialMode('schreiben');
                 setActiveB2TelcSpezial(true);
                 scrollTop();
               }}
