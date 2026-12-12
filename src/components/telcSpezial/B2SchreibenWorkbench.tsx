@@ -26,6 +26,7 @@ import {
   X,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { LOGO_SRC } from '../BrandLogo';
 import type { B2SchreibenAiEvaluation, B2SchreibenTopic } from '../../types/b2Schreiben';
 import {
   B2_SCHREIBEN_SATZBAUSTEINE,
@@ -278,6 +279,13 @@ export function B2SchreibenWorkbench({
           >
             <ArrowLeft className="w-4 h-4" />
           </button>
+
+          <img
+            src={LOGO_SRC}
+            alt="GoGermany – Deutsch lernen mit Prof. Khalid"
+            data-testid="b2-sch-top-logo"
+            className="w-9 h-9 rounded-full object-cover ring-2 ring-[#b45309] shrink-0"
+          />
 
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">

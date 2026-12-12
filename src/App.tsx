@@ -62,6 +62,7 @@ import {
 import { PrivacyConsentNotice } from './components/PrivacyConsentNotice';
 import { SelectionTranslatePopover } from './components/translate/SelectionTranslatePopover';
 import { ContentProtectionGuard } from './components/protection/ContentProtectionGuard';
+import { GlobalLogoWatermarkLayer } from './components/GlobalLogoWatermarkLayer';
 import type { TelcArchivePartId } from './types/telcArchive';
 import type { TelcHubTab } from './types/telcSimulator';
 import { shouldBypassContentProtection } from './utils/contentProtectionLogic';
@@ -1877,6 +1878,7 @@ export default function App() {
 
   return (
     <ContactProvider>
+      <GlobalLogoWatermarkLayer hideOnScreen={route.view === 'admin'} />
       <NotificationPopover
         open={notifOpen}
         notifications={notifications}

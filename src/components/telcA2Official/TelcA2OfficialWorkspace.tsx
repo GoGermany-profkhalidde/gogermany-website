@@ -15,6 +15,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import { LOGO_SRC } from '../BrandLogo';
 import { TELC_A2_OFFICIAL_SETS } from '../../data/telcA2OfficialCatalog';
 import type {
   TelcA2OfficialAnswerState,
@@ -135,7 +136,14 @@ export function TelcA2OfficialWorkspace({
         className="rounded-2xl border-2 border-[#C81E1E]/25 bg-white p-5 sm:p-6 shadow-[0_6px_24px_rgba(15,27,51,0.06)] space-y-5"
       >
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-100 pb-4">
-          <div className="space-y-1.5">
+          <div className="flex items-start gap-3.5 min-w-0">
+            <img
+              src={LOGO_SRC}
+              alt="GoGermany – Deutsch lernen mit Prof. Khalid"
+              data-testid="telc-a2-overview-top-logo"
+              className="h-12 w-12 rounded-full object-cover ring-2 ring-[#b45309] shadow-xs shrink-0 mt-0.5"
+            />
+            <div className="space-y-1.5 min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#C81E1E] px-2.5 py-1 text-[11px] font-black uppercase tracking-wide text-white">
                 <Award className="h-3.5 w-3.5" aria-hidden="true" />
@@ -158,6 +166,7 @@ export function TelcA2OfficialWorkspace({
             <p className="text-xs sm:text-sm text-slate-600">
               Exaktes offizielles Format: <strong>70 Min. schriftlich</strong> (20 Min. Hören + 50 Min. Lesen &amp; Schreiben) + <strong>15 Min. mündlich</strong> · <strong>60 Punkte</strong> (je 15 Pkt.) · mit de-DE-Audio, Belegstellen-Markierung &amp; Erklärungen auf Deutsch &amp; Arabisch.
             </p>
+            </div>
           </div>
 
           <button
@@ -335,6 +344,12 @@ export function TelcA2OfficialWorkspace({
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Übersicht</span>
             </button>
+            <img
+              src={LOGO_SRC}
+              alt="GoGermany – Deutsch lernen mit Prof. Khalid"
+              data-testid="telc-a2-runner-top-logo"
+              className="h-10 w-10 rounded-full object-cover ring-2 ring-[#FBBF24] shrink-0"
+            />
             <div className="min-w-0">
               <div className="text-[11px] font-black uppercase tracking-wider text-[#FBBF24]">
                 telc Deutsch A2 (Start Deutsch 2) · {activeSet.code}

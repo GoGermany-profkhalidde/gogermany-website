@@ -7,6 +7,7 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
+import { LOGO_SRC } from '../BrandLogo';
 
 /* ========================================================================== *
  * 1. FULL-WIDTH ROUNDED COLORED HEADER BANNER                                *
@@ -54,7 +55,14 @@ export function ExerciseHeaderBanner({
       className={`rounded-2xl border px-5 py-4 sm:px-7 sm:py-5 text-white shadow-sm ${BANNER_TONE_CLASSES[tone]}`}
     >
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
-        <div className="min-w-0 flex-1 space-y-1">
+        <div className="flex items-start sm:items-center gap-3.5 min-w-0 flex-1">
+          <img
+            src={LOGO_SRC}
+            alt="GoGermany – Deutsch lernen mit Prof. Khalid"
+            data-testid="exercise-banner-top-logo"
+            className="h-11 w-11 sm:h-12 sm:w-12 rounded-full object-cover ring-2 ring-[#FBBF24] shadow-xs shrink-0"
+          />
+          <div className="min-w-0 flex-1 space-y-1">
           {eyebrow && (
             <p
               className={`text-[11px] font-extrabold uppercase tracking-[0.14em] ${
@@ -83,6 +91,7 @@ export function ExerciseHeaderBanner({
               {subtitleAr}
             </p>
           )}
+          </div>
         </div>
 
         {rightSlot && (

@@ -1376,7 +1376,148 @@ body.gg-admin-unprotected [role="tab"] {
     break-after: avoid;
     page-break-after: avoid;
   }
+
+  /* Universal @media print: Prof. Khalid's logo ganz oben & als Filigran in der Mitte
+     on any exercise, lesson, or sheet printed directly (suppressed when dedicated DIN-A4 portals are active) */
+  body.gg-admin-unprotected:not(.gg-printing-dozenten-telc-exam):not(.gg-printing-dozenten-grammar):not(.gg-printing-worksheet):not(.gg-printing-personal-worksheet) {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+
+  body.gg-admin-unprotected:not(.gg-printing-dozenten-telc-exam):not(.gg-printing-dozenten-grammar):not(.gg-printing-worksheet):not(.gg-printing-personal-worksheet) .gg-no-print,
+  body.gg-admin-unprotected:not(.gg-printing-dozenten-telc-exam):not(.gg-printing-dozenten-grammar):not(.gg-printing-worksheet):not(.gg-printing-personal-worksheet) header.sticky.top-0,
+  body.gg-admin-unprotected:not(.gg-printing-dozenten-telc-exam):not(.gg-printing-dozenten-grammar):not(.gg-printing-worksheet):not(.gg-printing-personal-worksheet) footer[data-testid="site-footer"] {
+    display: none !important;
+  }
+
+  body.gg-admin-unprotected:not(.gg-printing-dozenten-telc-exam):not(.gg-printing-dozenten-grammar):not(.gg-printing-worksheet):not(.gg-printing-personal-worksheet) .gg-global-print-top-header {
+    display: flex !important;
+    align-items: center !important;
+    gap: 14px !important;
+    padding: 0 0 10px 0 !important;
+    margin: 0 0 14px 0 !important;
+    border-bottom: 2px solid #0f1b33 !important;
+    background: #ffffff !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  body.gg-admin-unprotected:not(.gg-printing-dozenten-telc-exam):not(.gg-printing-dozenten-grammar):not(.gg-printing-worksheet):not(.gg-printing-personal-worksheet) .gg-global-print-top-logo {
+    width: 56px !important;
+    height: 56px !important;
+    border-radius: 9999px !important;
+    object-fit: cover !important;
+    border: 2px solid #b45309 !important;
+    flex-shrink: 0 !important;
+    display: block !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  body.gg-admin-unprotected:not(.gg-printing-dozenten-telc-exam):not(.gg-printing-dozenten-grammar):not(.gg-printing-worksheet):not(.gg-printing-personal-worksheet) .gg-global-print-top-brand {
+    font-size: 11px !important;
+    font-weight: 900 !important;
+    letter-spacing: 0.08em !important;
+    color: #dc2626 !important;
+    text-transform: uppercase !important;
+  }
+
+  body.gg-admin-unprotected:not(.gg-printing-dozenten-telc-exam):not(.gg-printing-dozenten-grammar):not(.gg-printing-worksheet):not(.gg-printing-personal-worksheet) .gg-global-print-top-sub {
+    font-size: 11px !important;
+    font-weight: 600 !important;
+    color: #334155 !important;
+    margin-top: 2px !important;
+  }
+
+  body.gg-admin-unprotected:not(.gg-printing-dozenten-telc-exam):not(.gg-printing-dozenten-grammar):not(.gg-printing-worksheet):not(.gg-printing-personal-worksheet) .gg-global-logo-watermark {
+    display: flex !important;
+    position: fixed !important;
+    top: 50% !important;
+    left: 50% !important;
+    transform: translate(-50%, -50%) !important;
+    align-items: center !important;
+    justify-content: center !important;
+    pointer-events: none !important;
+    user-select: none !important;
+    z-index: 9998 !important;
+    opacity: 0.1 !important;
+    mix-blend-mode: multiply !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  body.gg-admin-unprotected:not(.gg-printing-dozenten-telc-exam):not(.gg-printing-dozenten-grammar):not(.gg-printing-worksheet):not(.gg-printing-personal-worksheet) .gg-global-logo-watermark-img {
+    width: 340px !important;
+    height: 340px !important;
+    border-radius: 9999px !important;
+    object-fit: cover !important;
+    display: block !important;
+  }
+
+  body.gg-printing-dozenten-telc-exam .gg-global-logo-watermark,
+  body.gg-printing-dozenten-telc-exam .gg-global-print-top-header,
+  body.gg-printing-dozenten-grammar .gg-global-logo-watermark,
+  body.gg-printing-dozenten-grammar .gg-global-print-top-header,
+  body.gg-printing-worksheet .gg-global-logo-watermark,
+  body.gg-printing-worksheet .gg-global-print-top-header,
+  body.gg-printing-personal-worksheet .gg-global-logo-watermark,
+  body.gg-printing-personal-worksheet .gg-global-print-top-header {
+    display: none !important;
+  }
 }
+
+/* Global On-Screen Centered Logo Filigran across all exercises, sheets & lessons */
+.gg-global-print-top-header {
+  display: none;
+}
+
+.gg-global-logo-watermark {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  z-index: 15;
+  opacity: 0.055;
+}
+
+.gg-global-logo-watermark-img {
+  width: 300px;
+  height: 300px;
+  border-radius: 9999px;
+  object-fit: cover;
+  display: block;
+}
+
+@media (min-width: 640px) {
+  .gg-global-logo-watermark-img {
+    width: 360px;
+    height: 360px;
+  }
+}
+
+.gg-global-logo-watermark-print-only {
+  display: none;
+}
+
+/* Keep the landing hero clean; show the logo Filigran on all exercises, sheets, lessons & studios */
+body:has([data-testid="two-path-home"]) .gg-global-logo-watermark {
+  display: none;
+}
+
+/* Never duplicate watermark on screen when a dedicated A4 print portal class is active */
+body.gg-printing-dozenten-telc-exam .gg-global-logo-watermark,
+body.gg-printing-dozenten-grammar .gg-global-logo-watermark,
+body.gg-printing-worksheet .gg-global-logo-watermark,
+body.gg-printing-personal-worksheet .gg-global-logo-watermark {
+  display: none;
+}
+
 
 
 

@@ -11,6 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { LOGO_SRC } from '../BrandLogo';
 import { DOZENTEN_GRAMMAR_TOPICS } from '../../data/dozentenGrammarData';
 import type { UserProfile } from '../../types/account';
 import type {
@@ -333,10 +334,13 @@ export function DozentenStudioScreen({
 
             <div className="h-5 w-px bg-slate-200 hidden sm:block shrink-0" aria-hidden="true" />
 
-            <div className="flex items-center gap-2 min-w-0">
-              <div className="w-8 h-8 rounded-lg bg-red-600 text-white font-black text-xs flex items-center justify-center shrink-0 tracking-tight">
-                GG
-              </div>
+            <div className="flex items-center gap-2.5 min-w-0">
+              <img
+                src={LOGO_SRC}
+                alt="GoGermany – Deutsch lernen mit Prof. Khalid"
+                data-testid="dozenten-studio-top-logo"
+                className="w-9 h-9 rounded-full object-cover ring-2 ring-[#b45309] shrink-0"
+              />
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
                   <span className="text-sm sm:text-[15px] font-extrabold text-slate-900 tracking-tight truncate">
