@@ -27,7 +27,7 @@ import { UserProfileModal } from './components/UserProfileModal';
 import { FreemiumUnlockModal } from './components/FreemiumUnlockModal';
 import { WelcomeIntroOverlay } from './components/WelcomeIntroOverlay';
 import { isDirectUrlAllowedForUser } from './utils/freemiumAccessLogic';
-import { INTRO_REPLAY_EVENT } from './utils/welcomeIntroLogic';
+import { INTRO_REPLAY_EVENT, resolveIntroVideoSrc } from './utils/welcomeIntroLogic';
 import { loadCachedWelcomeVideoUrl } from './utils/welcomeVideoService';
 import { FirstLoginWelcomeModal } from './components/FirstLoginWelcomeModal';
 import { WelcomeScreen } from './components/WelcomeScreen';
@@ -2710,7 +2710,7 @@ export default function App() {
 
       <WelcomeIntroOverlay
         open={introOverlayOpen}
-        customVideoUrl={loadCachedWelcomeVideoUrl()}
+        videoSrc={resolveIntroVideoSrc(loadCachedWelcomeVideoUrl())}
         onClose={() => setIntroOverlayOpen(false)}
       />
 
