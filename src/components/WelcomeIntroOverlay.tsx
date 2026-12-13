@@ -1,45 +1,59 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowRight, Sparkles, Volume2, VolumeX } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowRight, Upload, Volume2, VolumeX } from 'lucide-react';
 import {
-  DEFAULT_INTRO_VIDEO_SRC,
-  INTRO_DURATION_MS,
-  INTRO_DURATION_SECONDS,
+  DEFAULT_INTRO_VIDEO_FILENAME,
   INTRO_FADEOUT_MS,
+  loadLocalIntroVideoBlob,
   markIntroSeenInSession,
+  resolveIntroVideoSources,
+  saveLocalIntroVideoBlob,
 } from '../utils/welcomeIntroLogic';
-import { LOGO_SRC } from './BrandLogo';
 
 export interface WelcomeIntroOverlayProps {
   open: boolean;
-  videoSrc?: string;
+  /** Optional custom HTTPS MP4/WebM URL configured by the admin */
+  customVideoUrl?: string | null;
+  /** True when explicitly triggered via "🎬 Intro abspielen" rather than automatic startup */
+  manualReplay?: boolean;
   onClose: () => void;
 }
 
 export function WelcomeIntroOverlay({
   open,
-  videoSrc = DEFAULT_INTRO_VIDEO_SRC,
+  customVideoUrl,
+  manualReplay = false,
   onClose,
 }: WelcomeIntroOverlayProps) {
   const [isFadingOut, setIsFadingOut] = useState(false);
   const [isMuted, setIsMuted] = useState(true);
-  const [videoState, setVideoState] = useState<'checking' | 'ready' | 'fallback'>('checking');
-  const [progressPct, setProgressPct] = useState(0);
-  const [secondsRemaining, setSecondsRemaining] = useState(INTRO_DURATION_SECONDS);
+  const [localBlobUrl, setLocalBlobUrl] = useState<string | null>(null);
+  const [blobChecked, setBlobChecked] = useState(false);
+  const [sourceIndex, setSourceIndex] = useState(0);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
-  const videoStateRef = useRef<'checking' | 'ready' | 'fallback'>('checking');
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const onCloseRef = useRef(onClose);
   const closingRef = useRef(false);
   const fadeTimerRef = useRef<number | null>(null);
-  const maxDurationTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     onCloseRef.current = onClose;
   }, [onClose]);
 
-  useEffect(() => {
-    videoStateRef.current = videoState;
-  }, [videoState]);
+  const baseSources = useMemo(
+    () => resolveIntroVideoSources(customVideoUrl),
+    [customVideoUrl]
+  );
+
+  const candidateSources = useMemo(() => {
+    if (localBlobUrl) {
+      return [localBlobUrl, ...baseSources];
+    }
+    return baseSources;
+  }, [localBlobUrl, baseSources]);
+
+  const activeSrc = candidateSources[sourceIndex] ?? null;
 
   const beginSmoothClose = useCallback(() => {
     if (closingRef.current) return;
@@ -55,11 +69,6 @@ export function WelcomeIntroOverlay({
       }
     }
 
-    if (maxDurationTimerRef.current !== null) {
-      window.clearTimeout(maxDurationTimerRef.current);
-      maxDurationTimerRef.current = null;
-    }
-
     if (fadeTimerRef.current !== null) {
       window.clearTimeout(fadeTimerRef.current);
     }
@@ -70,84 +79,43 @@ export function WelcomeIntroOverlay({
     }, INTRO_FADEOUT_MS);
   }, []);
 
-  // Probe whether the configured video file actually exists as a video stream
+  // Load any locally selected MP4 from IndexedDB when opening
   useEffect(() => {
     if (!open) return;
     let cancelled = false;
-    setVideoState('checking');
-    videoStateRef.current = 'checking';
+    let createdUrl: string | null = null;
 
-    const probeVideo = async () => {
-      try {
-        const res = await fetch(videoSrc, { method: 'HEAD' });
-        const contentType = (res.headers.get('content-type') || '').toLowerCase();
-        const isVideoResponse =
-          res.ok &&
-          (contentType.startsWith('video/') ||
-            contentType === 'application/octet-stream');
-        if (!cancelled) {
-          const nextState = isVideoResponse ? 'ready' : 'fallback';
-          videoStateRef.current = nextState;
-          setVideoState(nextState);
-        }
-      } catch {
-        // Cross-origin URLs without CORS HEAD support can still load in <video>
-        if (!cancelled) {
-          const nextState = videoSrc.startsWith('https://') ? 'ready' : 'fallback';
-          videoStateRef.current = nextState;
-          setVideoState(nextState);
-        }
+    setBlobChecked(false);
+    setSourceIndex(0);
+    setLoadFailed(false);
+
+    void loadLocalIntroVideoBlob().then((blob) => {
+      if (cancelled) return;
+      if (blob) {
+        createdUrl = URL.createObjectURL(blob);
+        setLocalBlobUrl(createdUrl);
+      } else {
+        setLocalBlobUrl(null);
       }
-    };
+      setBlobChecked(true);
+    });
 
-    void probeVideo();
     return () => {
       cancelled = true;
+      if (createdUrl) {
+        URL.revokeObjectURL(createdUrl);
+      }
     };
-  }, [open, videoSrc]);
+  }, [open]);
 
-  // Reset timers & keyboard listener strictly when `open` or `videoSrc` changes
+  // Reset state & bind Escape shortcut on open
   useEffect(() => {
     if (!open) return;
 
     closingRef.current = false;
     setIsFadingOut(false);
     setIsMuted(true);
-    setProgressPct(0);
-    setSecondsRemaining(INTRO_DURATION_SECONDS);
     markIntroSeenInSession();
-
-    const startedAt = Date.now();
-
-    // Smooth progress ticker + hard 10-second auto-close fallback
-    const progressInterval = window.setInterval(() => {
-      if (closingRef.current) return;
-      const videoEl = videoRef.current;
-      if (
-        videoEl &&
-        videoStateRef.current === 'ready' &&
-        Number.isFinite(videoEl.duration) &&
-        videoEl.duration > 0 &&
-        !videoEl.paused
-      ) {
-        const effectiveDuration = Math.min(videoEl.duration, INTRO_DURATION_SECONDS);
-        const pct = Math.min(100, (videoEl.currentTime / effectiveDuration) * 100);
-        const remaining = Math.max(0, Math.ceil(effectiveDuration - videoEl.currentTime));
-        setProgressPct(pct);
-        setSecondsRemaining(remaining);
-        return;
-      }
-
-      const elapsed = Date.now() - startedAt;
-      const pct = Math.min(100, (elapsed / INTRO_DURATION_MS) * 100);
-      const remaining = Math.max(0, Math.ceil((INTRO_DURATION_MS - elapsed) / 1000));
-      setProgressPct(pct);
-      setSecondsRemaining(remaining);
-    }, 100);
-
-    maxDurationTimerRef.current = window.setTimeout(() => {
-      beginSmoothClose();
-    }, INTRO_DURATION_MS);
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
@@ -157,24 +125,25 @@ export function WelcomeIntroOverlay({
     window.addEventListener('keydown', handleKeyDown);
 
     return () => {
-      window.clearInterval(progressInterval);
       window.removeEventListener('keydown', handleKeyDown);
-      if (maxDurationTimerRef.current !== null) {
-        window.clearTimeout(maxDurationTimerRef.current);
-        maxDurationTimerRef.current = null;
-      }
       if (fadeTimerRef.current !== null) {
         window.clearTimeout(fadeTimerRef.current);
         fadeTimerRef.current = null;
       }
     };
-  }, [open, videoSrc, beginSmoothClose]);
+  }, [open, beginSmoothClose]);
 
-  // Sync mute state directly to the HTMLVideoElement
+  // Keep HTMLVideoElement muted state synced & trigger autoplay reliably
   useEffect(() => {
-    if (!open || !videoRef.current) return;
-    videoRef.current.muted = isMuted;
-  }, [open, isMuted, videoState]);
+    if (!open || !blobChecked || loadFailed || !videoRef.current) return;
+    const videoEl = videoRef.current;
+    videoEl.muted = isMuted;
+    if (videoEl.paused) {
+      void videoEl.play().catch(() => {
+        // Browser autoplay policy fallback — user can click Ton an / play
+      });
+    }
+  }, [open, blobChecked, loadFailed, activeSrc, isMuted]);
 
   if (!open) return null;
 
@@ -191,13 +160,49 @@ export function WelcomeIntroOverlay({
     });
   };
 
+  const handleVideoError = () => {
+    if (sourceIndex + 1 < candidateSources.length) {
+      setSourceIndex((prev) => prev + 1);
+      return;
+    }
+    setLoadFailed(true);
+    // On automatic startup, never trap visitors on a missing-file screen — close cleanly
+    if (!manualReplay) {
+      beginSmoothClose();
+    }
+  };
+
+  const handleSelectLocalMp4 = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    try {
+      await saveLocalIntroVideoBlob(file);
+      const url = URL.createObjectURL(file);
+      setLocalBlobUrl((prev) => {
+        if (prev) URL.revokeObjectURL(prev);
+        return url;
+      });
+      setSourceIndex(0);
+      setLoadFailed(false);
+    } catch {
+      // Ignore storage error and still play in current session
+      const url = URL.createObjectURL(file);
+      setLocalBlobUrl((prev) => {
+        if (prev) URL.revokeObjectURL(prev);
+        return url;
+      });
+      setSourceIndex(0);
+      setLoadFailed(false);
+    }
+  };
+
   return (
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="GoGermany Willkommens-Intro"
+      aria-label="GoGermany Willkommens-Video"
       data-testid="welcome-intro-overlay"
-      className={`gg-no-print fixed inset-0 z-[150] flex items-center justify-center bg-[#060B18]/88 p-4 sm:p-6 backdrop-blur-md transition-opacity duration-[450ms] ${
+      className={`gg-no-print fixed inset-0 z-[150] flex items-center justify-center bg-black/85 p-3 sm:p-6 backdrop-blur-sm transition-opacity duration-[400ms] ${
         isFadingOut ? 'opacity-0 pointer-events-none' : 'opacity-100'
       }`}
       onClick={(e) => {
@@ -206,151 +211,99 @@ export function WelcomeIntroOverlay({
         }
       }}
     >
+      {/* Top-Right Controls: Sound Toggle + Skip */}
+      <div className="fixed top-4 right-4 sm:top-6 sm:right-6 z-20 flex items-center gap-2">
+        {!loadFailed && (
+          <button
+            type="button"
+            data-testid="intro-mute-toggle-btn"
+            onClick={toggleMute}
+            aria-pressed={!isMuted}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-black/70 hover:bg-black/90 px-3.5 py-2 text-xs font-bold text-white backdrop-blur-md transition-colors cursor-pointer"
+          >
+            {isMuted ? (
+              <>
+                <Volume2 className="h-3.5 w-3.5 text-[#FBBF24]" aria-hidden="true" />
+                <span>Ton an</span>
+              </>
+            ) : (
+              <>
+                <VolumeX className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
+                <span>Ton aus</span>
+              </>
+            )}
+          </button>
+        )}
+
+        <button
+          type="button"
+          data-testid="intro-skip-btn"
+          onClick={beginSmoothClose}
+          className="inline-flex items-center gap-1.5 rounded-xl bg-[#FBBF24] hover:bg-amber-300 px-4 py-2 text-xs font-black text-[#0B1426] shadow-lg transition-colors cursor-pointer"
+        >
+          <span>Überspringen</span>
+          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+        </button>
+      </div>
+
+      {/* Centered Real HTML5 Video Container (No fake banner, no artificial background) */}
       <div
-        className={`relative w-full max-w-[820px] overflow-hidden rounded-2xl border border-[#FBBF24]/45 bg-gradient-to-b from-[#0B1426] via-[#0F1B33] to-[#081020] text-white shadow-[0_32px_90px_rgba(0,0,0,0.75)] transition-transform duration-[450ms] ${
+        className={`relative flex w-full max-w-[960px] items-center justify-center transition-transform duration-[400ms] ${
           isFadingOut ? 'scale-[0.97]' : 'scale-100'
         }`}
       >
-        {/* Top Accent Strip */}
-        <div
-          aria-hidden="true"
-          className="h-1 w-full bg-gradient-to-r from-[#C81E1E] via-[#FBBF24] to-[#10B981]"
-        />
-
-        {/* Header Row: GoGermany Brand + Sound Toggle + Skip */}
-        <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-white/10 bg-[#081020]/90 px-4 py-3 sm:px-5">
-          <div className="flex items-center gap-3 min-w-0">
-            <img
-              src={LOGO_SRC}
-              alt="GoGermany – Prof. Khalid"
-              className="h-9 w-9 rounded-full object-cover ring-2 ring-[#FBBF24] shadow-sm shrink-0"
+        {!loadFailed && blobChecked && activeSrc ? (
+          <video
+            key={activeSrc}
+            ref={videoRef}
+            src={activeSrc}
+            data-testid="welcome-intro-video"
+            autoPlay
+            muted={isMuted}
+            playsInline
+            preload="auto"
+            onEnded={beginSmoothClose}
+            onError={handleVideoError}
+            className="max-h-[84vh] w-auto max-w-full rounded-2xl bg-black shadow-[0_24px_80px_rgba(0,0,0,0.8)] ring-1 ring-white/15 object-contain"
+          />
+        ) : loadFailed && manualReplay ? (
+          <div
+            data-testid="welcome-intro-missing-notice"
+            className="w-full max-w-md rounded-2xl border border-white/15 bg-neutral-950/95 p-6 text-center text-white shadow-2xl space-y-4"
+          >
+            <p className="text-sm font-bold text-white">
+              Videodatei nicht gefunden
+            </p>
+            <p className="text-xs text-neutral-300 leading-relaxed">
+              Lege <span className="font-mono text-[#FBBF24]">public/{DEFAULT_INTRO_VIDEO_FILENAME}</span> im Projekt ab oder wähle deine MP4-Datei hier direkt aus:
+            </p>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="video/mp4,video/webm,video/quicktime"
+              onChange={handleSelectLocalMp4}
+              className="hidden"
             />
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <span className="font-display text-sm sm:text-base font-extrabold tracking-tight text-white truncate">
-                  GOGERMANY
-                </span>
-                <span className="inline-flex items-center rounded-md border border-amber-400/35 bg-amber-400/15 px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-[#FBBF24] tabular-nums">
-                  0:{String(secondsRemaining).padStart(2, '0')}
-                </span>
-              </div>
-              <p className="text-[11px] font-medium text-slate-300 truncate">
-                Willkommen bei Deutsch lernen mit Prof. Khalid
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 shrink-0">
-            {videoState === 'ready' && (
+            <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
               <button
                 type="button"
-                data-testid="intro-mute-toggle-btn"
-                onClick={toggleMute}
-                aria-pressed={!isMuted}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.07] hover:bg-white/15 px-3 py-2 text-xs font-bold text-slate-100 transition-colors cursor-pointer"
+                data-testid="intro-upload-mp4-btn"
+                onClick={() => fileInputRef.current?.click()}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#FBBF24] hover:bg-amber-300 px-4 py-2 text-xs font-black text-neutral-950 transition-colors cursor-pointer"
               >
-                {isMuted ? (
-                  <>
-                    <Volume2 className="h-3.5 w-3.5 text-[#FBBF24]" aria-hidden="true" />
-                    <span>Ton an</span>
-                  </>
-                ) : (
-                  <>
-                    <VolumeX className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
-                    <span>Ton aus</span>
-                  </>
-                )}
+                <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>MP4-Datei auswählen</span>
               </button>
-            )}
-
-            <button
-              type="button"
-              data-testid="intro-skip-btn"
-              onClick={beginSmoothClose}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#FBBF24] hover:bg-amber-300 px-3.5 py-2 text-xs font-black text-[#0B1426] shadow-xs transition-colors cursor-pointer"
-            >
-              <span>Überspringen</span>
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
-          </div>
-        </div>
-
-        {/* 16:9 Video / Brand Intro Stage */}
-        <div className="relative aspect-video w-full bg-[#081020] overflow-hidden">
-          {videoState === 'ready' ? (
-            <video
-              ref={videoRef}
-              src={videoSrc}
-              data-testid="welcome-intro-video"
-              autoPlay
-              muted={isMuted}
-              playsInline
-              preload="auto"
-              onEnded={beginSmoothClose}
-              onError={() => {
-                videoStateRef.current = 'fallback';
-                setVideoState('fallback');
-              }}
-              className="h-full w-full object-contain bg-black"
-            />
-          ) : (
-            <div
-              data-testid="welcome-intro-fallback-stage"
-              className="relative flex h-full w-full flex-col items-center justify-center overflow-hidden bg-gradient-to-br from-[#0B1426] via-[#13254A] to-[#081020] px-6 py-8 text-center"
-            >
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute -top-24 -left-24 h-64 w-64 rounded-full bg-[#FBBF24]/12 blur-3xl"
-              />
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute -bottom-24 -right-24 h-64 w-64 rounded-full bg-emerald-500/12 blur-3xl"
-              />
-
-              <div className="relative z-10 flex flex-col items-center gap-4 max-w-lg">
-                <div className="relative">
-                  <img
-                    src={LOGO_SRC}
-                    alt="GoGermany – Prof. Khalid"
-                    className="h-24 w-24 sm:h-28 sm:w-28 rounded-full object-cover ring-4 ring-[#FBBF24]/85 shadow-[0_0_40px_rgba(251,191,36,0.3)]"
-                  />
-                  <span className="absolute -bottom-1 -right-1 inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#FBBF24] text-[#0B1426] shadow-md">
-                    <Sparkles className="h-4 w-4" aria-hidden="true" />
-                  </span>
-                </div>
-
-                <div className="space-y-1.5">
-                  <p className="text-[11px] font-black uppercase tracking-[0.2em] text-[#FBBF24]">
-                    gogermany.eu · Willkommen
-                  </p>
-                  <h2 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
-                    Deutsch lernen mit Prof. Khalid
-                  </h2>
-                  <p dir="rtl" lang="ar" className="text-sm sm:text-base font-bold text-[#FDE68A]">
-                    مرحباً بكم في منصة GoGermany للتحضير لامتحانات B1 و B2
-                  </p>
-                </div>
-
-                <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                  ⭐ B1 telc Spezial · ⭐ B2 telc MASTERCLASS · ⭐ B2 Spezial Training
-                </p>
-              </div>
+              <button
+                type="button"
+                onClick={beginSmoothClose}
+                className="inline-flex items-center rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 px-4 py-2 text-xs font-bold text-neutral-200 transition-colors cursor-pointer"
+              >
+                Schließen
+              </button>
             </div>
-          )}
-        </div>
-
-        {/* Bottom 10-Second Progress Bar */}
-        <div className="bg-[#081020] px-4 py-2.5 sm:px-5 flex items-center justify-between gap-3">
-          <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/10">
-            <div
-              className="h-full rounded-full bg-gradient-to-r from-[#FBBF24] via-amber-400 to-emerald-400 transition-[width] duration-100 ease-linear"
-              style={{ width: `${Math.min(100, Math.max(0, progressPct))}%` }}
-            />
           </div>
-          <span className="text-[11px] font-semibold text-slate-400 whitespace-nowrap tabular-nums">
-            Schließt automatisch in {secondsRemaining}s
-          </span>
-        </div>
+        ) : null}
       </div>
     </div>
   );

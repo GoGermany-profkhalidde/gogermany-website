@@ -32,7 +32,6 @@ import {
   INTRO_REPLAY_EVENT,
   INTRO_SETTINGS_CHANGED_EVENT,
   loadIntroEnabled,
-  resolveIntroVideoSrc,
   shouldAutoPlayWelcomeIntro,
 } from './utils/welcomeIntroLogic';
 import { loadCachedWelcomeVideoUrl } from './utils/welcomeVideoService';
@@ -451,6 +450,7 @@ export default function App() {
   const [vipPortalOpen, setVipPortalOpen] = useState(false);
   const [approvalModalArea, setApprovalModalArea] = useState<string | null>(null);
   const [introEnabled, setIntroEnabled] = useState<boolean>(() => loadIntroEnabled());
+  const [introManualReplay, setIntroManualReplay] = useState(false);
   const [introOverlayOpen, setIntroOverlayOpen] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
     const params = new URLSearchParams(window.location.search);
@@ -465,6 +465,7 @@ export default function App() {
 
   useEffect(() => {
     const handleReplayIntro = () => {
+      setIntroManualReplay(true);
       setIntroOverlayOpen(true);
     };
     const handleIntroSettingsChanged = () => {
@@ -2736,8 +2737,12 @@ export default function App() {
 
       <WelcomeIntroOverlay
         open={introOverlayOpen}
-        videoSrc={resolveIntroVideoSrc(loadCachedWelcomeVideoUrl())}
-        onClose={() => setIntroOverlayOpen(false)}
+        customVideoUrl={loadCachedWelcomeVideoUrl()}
+        manualReplay={introManualReplay}
+        onClose={() => {
+          setIntroOverlayOpen(false);
+          setIntroManualReplay(false);
+        }}
       />
 
       <div className="gg-no-print">
