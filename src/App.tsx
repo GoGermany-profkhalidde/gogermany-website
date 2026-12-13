@@ -24,7 +24,8 @@ import { NotificationPopover } from './components/NotificationPopover';
 import { ProviderSelectionScreen } from './components/ProviderSelectionScreen';
 import { ProviderWorkspaceScreen } from './components/ProviderWorkspaceScreen';
 import { UserProfileModal } from './components/UserProfileModal';
-import { ApprovalPendingModal } from './components/ApprovalPendingModal';
+import { FreemiumUnlockModal } from './components/FreemiumUnlockModal';
+import { isDirectUrlAllowedForUser } from './utils/freemiumAccessLogic';
 import { FirstLoginWelcomeModal } from './components/FirstLoginWelcomeModal';
 import { WelcomeScreen } from './components/WelcomeScreen';
 import {
@@ -349,33 +350,16 @@ function getInitialRequestedLevel(): ExamLevel | null {
 function getInitialView(): ViewState {
   if (typeof window !== 'undefined') {
     const params = new URLSearchParams(window.location.search);
-    // Deutsch-Lernzentrum & Prüfungszentrum A1–C2 sind für Gäste gesperrt
-    // und dürfen nicht per URL-Parameter umgangen werden.
-    if (params.get('view') === 'deutschland-center') {
-      const sectionParam = params.get('section')?.toLowerCase() || null;
-      return {
-        view: 'deutschland-center',
-        initialSection: isDeutschlandSectionId(sectionParam)
-          ? sectionParam
-          : 'news',
-      };
+    // Direkter URL-Zugriff auf gesperrte Sets, Dozenten-Studio, Admin oder
+    // geschützte Vollzugangsbereiche ist für Gäste strikt blockiert.
+    const urlGuard = isDirectUrlAllowedForUser(params, null);
+    if (!urlGuard.allowed) {
+      return { view: 'welcome' };
     }
     if (params.get('view') === 'pronunciation-trainer') {
       return {
         view: 'pronunciation-trainer',
         initialCategory: 'a1-grundlagen',
-      };
-    }
-    if (params.get('view') === 'ausbildung-marokko') {
-      return { view: 'ausbildung-marokko' };
-    }
-    if (params.get('view') === 'career-studio') {
-      const toolParam = params.get('tool');
-      const initialView: CareerStudioView =
-        toolParam === 'cv' || toolParam === 'cover-letter' ? toolParam : 'home';
-      return {
-        view: 'career-studio',
-        initialView,
       };
     }
   }
@@ -1212,11 +1196,39 @@ export default function App() {
   );
   const hasApprovedAccess = hasFullApprovedPlatformAccess(currentUser);
 
-  const handleRequestProtectedAccess = (areaLabel?: string) => {
-    if (!currentUser) {
-      openAuthModal('login', buildLockedAreaPrompt(areaLabel));
+  const directUrlGuardCheckedRef = useRef(false);
+
+  // Block direct URL bypass attempts to locked sets or Dozenten-Studio for guests/unapproved users
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (isDozentUser) {
+      setApprovalModalArea(null);
       return;
     }
+    if (directUrlGuardCheckedRef.current) return;
+    const params = new URLSearchParams(window.location.search);
+    const guard = isDirectUrlAllowedForUser(params, currentUser);
+    if (!guard.allowed) {
+      directUrlGuardCheckedRef.current = true;
+      setApprovalModalArea(guard.blockedAreaLabel || 'GoGermany Vollzugang');
+      if (
+        route.view === 'dozenten-studio' ||
+        route.view === 'admin' ||
+        route.view === 'career-studio' ||
+        route.view === 'ausbildung-marokko' ||
+        route.view === 'deutschland-center'
+      ) {
+        setRoute({ view: 'welcome' });
+      }
+      try {
+        window.history.replaceState({}, document.title, window.location.pathname);
+      } catch {
+        // Ignore history restrictions in sandboxed contexts
+      }
+    }
+  }, [currentUser, isDozentUser, route.view]);
+
+  const handleRequestProtectedAccess = (areaLabel?: string) => {
     setApprovalModalArea(areaLabel || 'GoGermany Vollzugang');
   };
 
@@ -1970,6 +1982,8 @@ export default function App() {
         (grammarVocabAccess.allowed ? (
           <GrammarVocabHubScreen
             initialTab={route.initialTab}
+            canPrint={isDozentUser}
+            onRequestUnlock={handleRequestProtectedAccess}
             onBackHome={() => setRoute({ view: 'welcome' })}
           />
         ) : (
@@ -2070,6 +2084,7 @@ export default function App() {
         (careerStudioAccess.allowed ? (
           <BewerbungsStudioScreen
             initialView={route.initialView ?? 'home'}
+            canPrint={isDozentUser || hasApprovedAccess}
             prefill={{
               ...(currentUser
                 ? { fullName: currentUser.fullName, email: currentUser.email }
@@ -2611,11 +2626,15 @@ export default function App() {
         onOpenLegalDocument={openLegalDocument}
       />
 
-      <ApprovalPendingModal
+      <FreemiumUnlockModal
         open={Boolean(approvalModalArea)}
         user={currentUser}
         areaLabel={approvalModalArea}
         onClose={() => setApprovalModalArea(null)}
+        onOpenAuth={() =>
+          openAuthModal('register', buildLockedAreaPrompt(approvalModalArea ?? undefined))
+        }
+        onBackToFreeSet={() => setApprovalModalArea(null)}
       />
 
       <FirstLoginWelcomeModal

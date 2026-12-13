@@ -28,6 +28,7 @@ import {
   isB2SchreibenTopicUnlocked,
   pickRandomB2SchreibenTopic,
 } from '../../utils/b2SchreibenLogic';
+import { canUseRandomSetButton } from '../../utils/freemiumAccessLogic';
 
 export interface B2SchreibenCatalogPanelProps {
   hasFullAccess: boolean;
@@ -52,12 +53,14 @@ export function B2SchreibenCatalogPanel({
   );
 
   const handlePickRandom = () => {
-    const pool =
-      hasFullAccess || isAdmin
-        ? filteredTopics.length > 0
-          ? filteredTopics
-          : B2_SCHREIBEN_TOPICS
-        : B2_SCHREIBEN_TOPICS;
+    if (!canUseRandomSetButton(hasFullAccess, isAdmin)) {
+      const lockedTarget = B2_SCHREIBEN_TOPICS[1] ?? B2_SCHREIBEN_TOPICS[0];
+      if (lockedTarget) {
+        onOpenTopic(lockedTarget);
+      }
+      return;
+    }
+    const pool = filteredTopics.length > 0 ? filteredTopics : B2_SCHREIBEN_TOPICS;
     const picked = pickRandomB2SchreibenTopic(pool, progress.lastTopicId ?? undefined);
     if (picked) {
       onOpenTopic(picked);
@@ -236,9 +239,9 @@ export function B2SchreibenCatalogPanel({
                       <span className="font-bold text-blue-600">Entwurf</span>
                     ) : null
                   ) : (
-                    <span className="inline-flex items-center gap-1 font-extrabold text-amber-700">
-                      <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-                      Gesperrt
+                    <span className="inline-flex items-center gap-1 rounded-md border border-amber-300/80 bg-amber-50 px-2 py-0.5 text-[11px] font-extrabold text-amber-800">
+                      <Lock className="h-3 w-3" aria-hidden="true" />
+                      Vollzugang
                     </span>
                   )}
                 </div>

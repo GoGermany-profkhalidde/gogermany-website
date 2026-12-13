@@ -57,6 +57,10 @@ import {
   pickRandomB2TelcSpezialSet,
   saveB2TelcSpezialProgress,
 } from '../../utils/b2TelcSpezialLogic';
+import {
+  canUseRandomSetButton,
+  isIndexLockedByFlags,
+} from '../../utils/freemiumAccessLogic';
 import { B2SchreibenWorkbench } from './B2SchreibenWorkbench';
 import { B2TelcSpezialRunner } from './B2TelcSpezialRunner';
 
@@ -143,14 +147,16 @@ export function B2TelcSpezialWorkspace({
 
   const handleOpenSet = (setItem: B2TelcSpezialSet) => {
     const targetPartMeta = getB2TelcSpezialPartMeta(setItem.part);
-    const unlocked = isB2TelcSpezialSetUnlocked(
-      setItem.setNumber,
-      hasFullAccess,
-      isAdmin
-    );
-    if (!unlocked) {
+    const locked =
+      isIndexLockedByFlags(
+        'b2-spezial-training',
+        setItem.setNumber - 1,
+        hasFullAccess,
+        isAdmin
+      ) || !isB2TelcSpezialSetUnlocked(setItem.setNumber, hasFullAccess, isAdmin);
+    if (locked) {
       onRequestUnlock(
-        `${setItem.collectionLabel} · ${targetPartMeta.labelDe} · Set ${setItem.setNumber}`
+        `⭐ B2 Spezial Training · ${targetPartMeta.labelDe} · Set ${setItem.setNumber}`
       );
       return;
     }
@@ -159,10 +165,16 @@ export function B2TelcSpezialWorkspace({
   };
 
   const handleOpenSchreibenTopic = (topic: B2SchreibenTopic) => {
-    const unlocked = isB2SchreibenTopicUnlocked(topic.topicNumber, hasFullAccess, isAdmin);
-    if (!unlocked) {
+    const locked =
+      isIndexLockedByFlags(
+        'b2-masterclass-schreiben',
+        topic.topicNumber - 1,
+        hasFullAccess,
+        isAdmin
+      ) || !isB2SchreibenTopicUnlocked(topic.topicNumber, hasFullAccess, isAdmin);
+    if (locked) {
       onRequestUnlock(
-        `B2 telc Spezial · Schreiben · Thema ${String(topic.topicNumber).padStart(2, '0')} (${topic.title})`
+        `⭐ B2 Spezial Training · Schreiben · Thema ${String(topic.topicNumber).padStart(2, '0')} (${topic.title})`
       );
       return;
     }
@@ -196,11 +208,13 @@ export function B2TelcSpezialWorkspace({
   };
 
   const handlePickRandomSchreiben = () => {
+    if (!canUseRandomSetButton(hasFullAccess, isAdmin)) {
+      onRequestUnlock('⭐ B2 Spezial Training · Schreiben · 🎲 Zufälliges Thema (ab Thema 02)');
+      return;
+    }
     const pool =
-      hasFullAccess || isAdmin
-        ? filteredSchreibenTopics.length > 0
-          ? filteredSchreibenTopics
-          : B2_SCHREIBEN_TOPICS
+      filteredSchreibenTopics.length > 0
+        ? filteredSchreibenTopics
         : B2_SCHREIBEN_TOPICS;
     const picked = pickRandomB2SchreibenTopic(pool, activeSchreibenTopic?.id);
     if (picked) {
@@ -209,6 +223,10 @@ export function B2TelcSpezialWorkspace({
   };
 
   const handlePickRandomSet = () => {
+    if (!canUseRandomSetButton(hasFullAccess, isAdmin)) {
+      onRequestUnlock('⭐ B2 Spezial Training · 🎲 Zufälliges Set (ab Set 02)');
+      return;
+    }
     const picked = pickRandomB2TelcSpezialSet(B2_TELC_SPEZIAL_ALL_SETS, {
       excludeId: lastRandomSetId,
       progressMap,
@@ -696,9 +714,9 @@ export function B2TelcSpezialWorkspace({
                           <span className="font-bold text-blue-600">Entwurf</span>
                         ) : null
                       ) : (
-                        <span className="inline-flex items-center gap-1 font-extrabold text-amber-700">
-                          <Lock className="h-3.5 w-3.5" />
-                          Gesperrt
+                        <span className="inline-flex items-center gap-1 rounded-md border border-amber-300/80 bg-amber-50 px-2 py-0.5 text-[11px] font-extrabold text-amber-800">
+                          <Lock className="h-3 w-3" />
+                          Vollzugang
                         </span>
                       )}
                     </div>
@@ -849,9 +867,9 @@ export function B2TelcSpezialWorkspace({
                           </span>
                         ) : null
                       ) : (
-                        <span className="inline-flex items-center gap-1 font-extrabold text-amber-700">
-                          <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-                          Gesperrt
+                        <span className="inline-flex items-center gap-1 rounded-md border border-amber-300/80 bg-amber-50 px-2 py-0.5 text-[11px] font-extrabold text-amber-800">
+                          <Lock className="h-3 w-3" aria-hidden="true" />
+                          Vollzugang
                         </span>
                       )}
                     </div>

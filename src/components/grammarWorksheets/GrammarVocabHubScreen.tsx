@@ -24,6 +24,8 @@ import { WorksheetPrintSheet } from './WorksheetPrintSheet';
 interface GrammarVocabHubScreenProps {
   onBackHome: () => void;
   initialTab?: GrammarVocabTabId;
+  canPrint?: boolean;
+  onRequestUnlock?: (areaLabel?: string) => void;
 }
 
 const LEVEL_TABS: { id: GrammarVocabTabId; label: string; shortDesc: string }[] = [
@@ -46,6 +48,8 @@ const LEVEL_TABS: { id: GrammarVocabTabId; label: string; shortDesc: string }[] 
 export const GrammarVocabHubScreen: React.FC<GrammarVocabHubScreenProps> = ({
   onBackHome,
   initialTab = 'generator',
+  canPrint = false,
+  onRequestUnlock,
 }) => {
   const [activeTab, setActiveTab] = useState<GrammarVocabTabId>(initialTab);
   const [selectedB2TopicId, setSelectedB2TopicId] = useState<string>(
@@ -105,6 +109,10 @@ export const GrammarVocabHubScreen: React.FC<GrammarVocabHubScreenProps> = ({
     topicObj?: GrammarWorksheetTopic,
     vocabObj?: ThematicVocabList
   ) => {
+    if (!canPrint) {
+      onRequestUnlock?.('DIN A4 PDF-Druck (nur im Dozenten-Studio)');
+      return;
+    }
     setPrintMode(mode);
     if (topicObj) setPrintTopic(topicObj);
     if (vocabObj) setPrintVocabList(vocabObj);
@@ -148,10 +156,12 @@ export const GrammarVocabHubScreen: React.FC<GrammarVocabHubScreenProps> = ({
               </div>
             </div>
 
-            <span className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400/30 bg-amber-400/15 px-3 py-1.5 text-xs font-extrabold text-[#FBBF24]">
-              <Printer className="w-3.5 h-3.5" />
-              DIN A4 PDF
-            </span>
+            {canPrint && (
+              <span className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400/30 bg-amber-400/15 px-3 py-1.5 text-xs font-extrabold text-[#FBBF24]">
+                <Printer className="w-3.5 h-3.5" />
+                DIN A4 PDF
+              </span>
+            )}
           </div>
         </header>
 

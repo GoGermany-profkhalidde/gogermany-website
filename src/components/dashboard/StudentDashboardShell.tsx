@@ -51,7 +51,7 @@ import {
 import { BrandLogo } from '../BrandLogo';
 import { FooterVisitorBar } from '../FooterVisitorBar';
 import { OnboardingVideoModal } from '../OnboardingVideoModal';
-import { ApprovalPendingModal } from '../ApprovalPendingModal';
+import { FreemiumUnlockModal } from '../FreemiumUnlockModal';
 import { QuickStartTestView } from '../levelHub/QuickStartTestView';
 import { StudyPlanHangmanModal } from '../levelHub/StudyPlanHangmanModal';
 import { emitLiveActivity } from '../../utils/liveMonitoringClient';
@@ -292,10 +292,6 @@ export function StudentDashboardShell({
   const firstName = currentUser?.fullName?.trim().split(/\s+/)[0] ?? null;
 
   const requestProtectedAccess = (areaLabel?: string) => {
-    if (!currentUser) {
-      onOpenLogin(buildLockedAreaPrompt(areaLabel));
-      return;
-    }
     setApprovalModalArea(areaLabel || 'GoGermany Vollzugang');
   };
 
@@ -891,11 +887,13 @@ export function StudentDashboardShell({
         onClose={() => setOnboardingOpen(false)}
       />
 
-      <ApprovalPendingModal
+      <FreemiumUnlockModal
         open={Boolean(approvalModalArea)}
         user={currentUser}
         areaLabel={approvalModalArea}
         onClose={() => setApprovalModalArea(null)}
+        onOpenAuth={() => onOpenLogin(buildLockedAreaPrompt(approvalModalArea ?? undefined))}
+        onBackToFreeSet={() => setApprovalModalArea(null)}
       />
     </>
   );

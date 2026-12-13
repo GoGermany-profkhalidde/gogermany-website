@@ -68,6 +68,10 @@ import {
   pickRandomSpezial2MasterCategory,
   pickRandomTelcB2MuendlichT23Topic,
 } from '../../utils/telcB2MuendlichT23Logic';
+import {
+  canUseRandomSetButton,
+  isIndexLockedByFlags,
+} from '../../utils/freemiumAccessLogic';
 import { TelcB2MuendlichT23Section } from '../telcB2Official/TelcB2MuendlichT23Section';
 import { B2SchreibenCatalogPanel } from './B2SchreibenCatalogPanel';
 import { B2SchreibenWorkbench } from './B2SchreibenWorkbench';
@@ -273,13 +277,15 @@ export function B2TelcSpezial2Workspace({
   );
 
   const handleOpenTopic = (topic: B2TelcSpezial2Topic) => {
-    const unlocked = isB2TelcSpezial2TopicUnlocked(
-      topic.topicNumber,
-      hasFullAccess,
-      isAdmin
-    );
-    if (!unlocked) {
-      onRequestUnlock(`B2 telc Spezial 2 · ${topic.title}`);
+    const locked =
+      isIndexLockedByFlags(
+        'b2-masterclass-lesen-sb',
+        topic.topicNumber - 1,
+        hasFullAccess,
+        isAdmin
+      ) || !isB2TelcSpezial2TopicUnlocked(topic.topicNumber, hasFullAccess, isAdmin);
+    if (locked) {
+      onRequestUnlock(`⭐ B2 telc MASTERCLASS · ${topic.title}`);
       return;
     }
     setActiveTopic(topic);
@@ -287,6 +293,10 @@ export function B2TelcSpezial2Workspace({
   };
 
   const handlePickRandomTopic = () => {
+    if (!canUseRandomSetButton(hasFullAccess, isAdmin)) {
+      onRequestUnlock('⭐ B2 telc MASTERCLASS · 🎲 Zufälliges Set (ab Thema 02)');
+      return;
+    }
     const picked = pickRandomB2TelcSpezial2Topic(B2_TELC_SPEZIAL2_ALL_TOPICS, {
       excludeId: lastRandomTopicId,
     });
@@ -301,14 +311,16 @@ export function B2TelcSpezial2Workspace({
   };
 
   const handleOpenHoerenTopic = (topic: B2TelcSpezial2HoerenTopic) => {
-    const unlocked = isB2TelcSpezial2HoerenUnlocked(
-      topic.topicNumber,
-      hasFullAccess,
-      isAdmin
-    );
-    if (!unlocked) {
+    const locked =
+      isIndexLockedByFlags(
+        'b2-masterclass-hoeren',
+        topic.topicNumber - 1,
+        hasFullAccess,
+        isAdmin
+      ) || !isB2TelcSpezial2HoerenUnlocked(topic.topicNumber, hasFullAccess, isAdmin);
+    if (locked) {
       onRequestUnlock(
-        `B2 telc Spezial 2 · Hören Teil ${topic.part} · ${topic.title}`
+        `⭐ B2 telc MASTERCLASS · Hören Teil ${topic.part} · ${topic.title}`
       );
       return;
     }
@@ -317,6 +329,10 @@ export function B2TelcSpezial2Workspace({
   };
 
   const handlePickRandomAllHoerenTopic = () => {
+    if (!canUseRandomSetButton(hasFullAccess, isAdmin)) {
+      onRequestUnlock('⭐ B2 telc MASTERCLASS · Hören · 🎲 Zufälliges Set (ab Thema 02)');
+      return;
+    }
     const picked = pickRandomB2TelcSpezial2HoerenTopic(
       B2_TELC_SPEZIAL2_HOEREN_COMPLETE_ALL_TOPICS,
       { excludeId: lastRandomHoerenId }
@@ -330,6 +346,10 @@ export function B2TelcSpezial2Workspace({
   };
 
   const handlePickRandomMuendlichTopic = () => {
+    if (!canUseRandomSetButton(hasFullAccess, isAdmin)) {
+      onRequestUnlock('⭐ B2 telc MASTERCLASS · Mündlich · 🎲 Zufälliges Thema (ab Thema 02)');
+      return;
+    }
     const picked = pickRandomTelcB2MuendlichT23Topic(
       TELC_B2_MUENDLICH_T23_ALL_TOPICS,
       hasFullAccess,
@@ -344,6 +364,10 @@ export function B2TelcSpezial2Workspace({
   };
 
   const handlePickRandomCompleteSet = () => {
+    if (!canUseRandomSetButton(hasFullAccess, isAdmin)) {
+      onRequestUnlock('⭐ B2 telc MASTERCLASS · 🎲 Zufälliges Set (ab Thema 02)');
+      return;
+    }
     const category = pickRandomSpezial2MasterCategory(
       B2_TELC_SPEZIAL2_ALL_TOPICS.length,
       B2_TELC_SPEZIAL2_HOEREN_COMPLETE_ALL_TOPICS.length,
@@ -364,14 +388,16 @@ export function B2TelcSpezial2Workspace({
   };
 
   const handleOpenSchreibenTopic = (topic: B2SchreibenTopic) => {
-    const unlocked = isB2SchreibenTopicUnlocked(
-      topic.topicNumber,
-      hasFullAccess,
-      isAdmin
-    );
-    if (!unlocked) {
+    const locked =
+      isIndexLockedByFlags(
+        'b2-masterclass-schreiben',
+        topic.topicNumber - 1,
+        hasFullAccess,
+        isAdmin
+      ) || !isB2SchreibenTopicUnlocked(topic.topicNumber, hasFullAccess, isAdmin);
+    if (locked) {
       onRequestUnlock(
-        `B2 telc Spezial 2 · Schreiben · Thema ${String(topic.topicNumber).padStart(2, '0')} (${topic.title})`
+        `⭐ B2 telc MASTERCLASS · Schreiben · Thema ${String(topic.topicNumber).padStart(2, '0')} (${topic.title})`
       );
       return;
     }
@@ -406,6 +432,10 @@ export function B2TelcSpezial2Workspace({
   };
 
   const handlePickRandomSchreibenTopic = () => {
+    if (!canUseRandomSetButton(hasFullAccess, isAdmin)) {
+      onRequestUnlock('⭐ B2 telc MASTERCLASS · Schreiben · 🎲 Zufälliges Thema (ab Thema 02)');
+      return;
+    }
     const picked = pickRandomB2SchreibenTopic(
       B2_SCHREIBEN_TOPICS,
       activeSchreibenTopic?.id ?? schreibenProgress.lastTopicId ?? undefined
@@ -1140,9 +1170,9 @@ export function B2TelcSpezial2Workspace({
                           </span>
                         ) : null
                       ) : (
-                        <span className="inline-flex items-center gap-1 font-extrabold text-amber-700">
-                          <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-                          Gesperrt
+                        <span className="inline-flex items-center gap-1 rounded-md border border-amber-300/80 bg-amber-50 px-2 py-0.5 text-[11px] font-extrabold text-amber-800">
+                          <Lock className="h-3 w-3" aria-hidden="true" />
+                          Vollzugang
                         </span>
                       )}
                     </div>
@@ -1341,9 +1371,9 @@ export function B2TelcSpezial2Workspace({
                           </span>
                         ) : null
                       ) : (
-                        <span className="inline-flex items-center gap-1 font-extrabold text-amber-700">
-                          <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-                          Gesperrt
+                        <span className="inline-flex items-center gap-1 rounded-md border border-amber-300/80 bg-amber-50 px-2 py-0.5 text-[11px] font-extrabold text-amber-800">
+                          <Lock className="h-3 w-3" aria-hidden="true" />
+                          Vollzugang
                         </span>
                       )}
                     </div>
@@ -1504,9 +1534,9 @@ export function B2TelcSpezial2Workspace({
                           </span>
                         ) : null
                       ) : (
-                        <span className="inline-flex items-center gap-1 font-extrabold text-amber-700">
-                          <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-                          Gesperrt
+                        <span className="inline-flex items-center gap-1 rounded-md border border-amber-300/80 bg-amber-50 px-2 py-0.5 text-[11px] font-extrabold text-amber-800">
+                          <Lock className="h-3 w-3" aria-hidden="true" />
+                          Vollzugang
                         </span>
                       )}
                     </div>
@@ -1658,9 +1688,9 @@ export function B2TelcSpezial2Workspace({
                           </span>
                         ) : null
                       ) : (
-                        <span className="inline-flex items-center gap-1 font-extrabold text-amber-700">
-                          <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-                          Gesperrt
+                        <span className="inline-flex items-center gap-1 rounded-md border border-amber-300/80 bg-amber-50 px-2 py-0.5 text-[11px] font-extrabold text-amber-800">
+                          <Lock className="h-3 w-3" aria-hidden="true" />
+                          Vollzugang
                         </span>
                       )}
                     </div>

@@ -29,6 +29,10 @@ import {
   scoreTelcA2OfficialSet,
   stopGermanSpeech,
 } from '../../utils/telcA2OfficialLogic';
+import {
+  canUseRandomSetButton,
+  isIndexLockedByFlags,
+} from '../../utils/freemiumAccessLogic';
 import { TelcA2HoerenSection } from './TelcA2HoerenSection';
 import { TelcA2LesenSection } from './TelcA2LesenSection';
 import { TelcA2SchreibenSection } from './TelcA2SchreibenSection';
@@ -88,7 +92,10 @@ export function TelcA2OfficialWorkspace({
   }, [activeSet?.id, activeSection]);
 
   const openSet = (set: TelcA2OfficialSet, targetSection: TelcA2OfficialSectionId = 'hoeren') => {
-    if (!canOpenTelcA2OfficialSet(set.setNumber, hasFullAccess, isAdmin)) {
+    const locked =
+      isIndexLockedByFlags('telc-a2', set.setNumber - 1, hasFullAccess, isAdmin) ||
+      !canOpenTelcA2OfficialSet(set.setNumber, hasFullAccess, isAdmin);
+    if (locked) {
       onRequestUnlock(`telc Deutsch A2 (Start Deutsch 2) · ${set.titleDe}`);
       return;
     }
@@ -100,6 +107,10 @@ export function TelcA2OfficialWorkspace({
   };
 
   const handlePickRandomSet = () => {
+    if (!canUseRandomSetButton(hasFullAccess, isAdmin)) {
+      onRequestUnlock('telc Deutsch A2 · 🎲 Zufälliges Set (ab Set 02)');
+      return;
+    }
     const picked = pickRandomTelcA2OfficialSet(TELC_A2_OFFICIAL_SETS, activeSet?.id ?? null);
     if (picked) {
       openSet(picked, activeSet ? activeSection : 'hoeren');
@@ -225,7 +236,7 @@ export function TelcA2OfficialWorkspace({
                     ) : !unlocked ? (
                       <span className="inline-flex items-center gap-1 rounded-lg bg-amber-100 px-2 py-0.5 text-[10px] font-black text-amber-900">
                         <Lock className="h-3 w-3" aria-hidden="true" />
-                        <span>Freigabe nach Bestätigung</span>
+                        <span>Vollzugang</span>
                       </span>
                     ) : (
                       <span className="rounded-lg bg-blue-100 px-2 py-0.5 text-[10px] font-black uppercase text-[#162647]">

@@ -123,6 +123,10 @@ import { B1LesenTeil3Runner } from './B1LesenTeil3Runner';
 import { B1SprechenTeil2Runner } from './B1SprechenTeil2Runner';
 import { B1SprechenTeil3Runner } from './B1SprechenTeil3Runner';
 import { B1TelcSpezialRunner } from './B1TelcSpezialRunner';
+import {
+  canUseRandomSetButton,
+  isIndexLockedByFlags,
+} from '../../utils/freemiumAccessLogic';
 
 export interface B1TelcSpezialWorkspaceProps {
   hasFullAccess: boolean;
@@ -345,14 +349,16 @@ export function B1TelcSpezialWorkspace({
     setItem: B1TelcSpezialSet,
     startTab: B1SpezialTabId = 'lesen-1'
   ) => {
-    const unlocked = isB1TelcSpezialSetUnlocked(
-      setItem.setNumber,
-      hasFullAccess,
-      isAdmin
-    );
-    if (!unlocked) {
+    const locked =
+      isIndexLockedByFlags(
+        'b1-telc-spezial',
+        setItem.setNumber - 1,
+        hasFullAccess,
+        isAdmin
+      ) || !isB1TelcSpezialSetUnlocked(setItem.setNumber, hasFullAccess, isAdmin);
+    if (locked) {
       onRequestUnlock(
-        `⭐ B1 telc Spezial · ${setItem.titleDe} (Freigabe nach Bestätigung)`
+        `⭐ B1 telc Spezial · ${setItem.titleDe}`
       );
       return;
     }
@@ -367,6 +373,10 @@ export function B1TelcSpezialWorkspace({
   };
 
   const handlePickRandomSet = () => {
+    if (!canUseRandomSetButton(hasFullAccess, isAdmin)) {
+      onRequestUnlock('⭐ B1 telc Spezial · 🎲 Zufälliges Set (ab Set 02)');
+      return;
+    }
     const picked = pickRandomB1TelcSpezialSet(
       B1_TELC_SPEZIAL_SETS,
       activeSet?.id ?? lastRandomId
@@ -382,15 +392,15 @@ export function B1TelcSpezialWorkspace({
   };
 
   const handleOpenLesen1Exercise = (exercise: B1LesenTeil1Exercise) => {
-    const unlocked = isB1LesenTeil1Unlocked(
-      exercise.exerciseNumber,
-      hasFullAccess,
-      isAdmin
-    );
-    if (!unlocked) {
-      onRequestUnlock(
-        `⭐ B1 telc Spezial · Lesen Teil 1 · ${exercise.title} (Freigabe nach Bestätigung)`
-      );
+    const locked =
+      isIndexLockedByFlags(
+        'b1-lesen-t1',
+        exercise.exerciseNumber - 1,
+        hasFullAccess,
+        isAdmin
+      ) || !isB1LesenTeil1Unlocked(exercise.exerciseNumber, hasFullAccess, isAdmin);
+    if (locked) {
+      onRequestUnlock(`⭐ B1 telc Spezial · Lesen Teil 1 · ${exercise.title}`);
       return;
     }
     setActiveSet(null);
@@ -403,6 +413,10 @@ export function B1TelcSpezialWorkspace({
   };
 
   const handlePickRandomLesen1 = () => {
+    if (!canUseRandomSetButton(hasFullAccess, isAdmin)) {
+      onRequestUnlock('⭐ B1 telc Spezial · Lesen Teil 1 · 🎲 Zufälliges Set (ab Übung 02)');
+      return;
+    }
     const picked = pickRandomB1LesenTeil1(
       B1_LESEN_TEIL1_EXERCISES,
       activeLesen1Exercise?.id ?? lastRandomLesen1Id
@@ -421,15 +435,15 @@ export function B1TelcSpezialWorkspace({
   };
 
   const handleOpenLesen2Exercise = (exercise: B1LesenTeil2Exercise) => {
-    const unlocked = isB1LesenTeil2Unlocked(
-      exercise.exerciseNumber,
-      hasFullAccess,
-      isAdmin
-    );
-    if (!unlocked) {
-      onRequestUnlock(
-        `⭐ B1 telc Spezial · Lesen Teil 2 · ${exercise.title} (Freigabe nach Bestätigung)`
-      );
+    const locked =
+      isIndexLockedByFlags(
+        'b1-lesen-t2',
+        exercise.exerciseNumber - 1,
+        hasFullAccess,
+        isAdmin
+      ) || !isB1LesenTeil2Unlocked(exercise.exerciseNumber, hasFullAccess, isAdmin);
+    if (locked) {
+      onRequestUnlock(`⭐ B1 telc Spezial · Lesen Teil 2 · ${exercise.title}`);
       return;
     }
     setActiveSet(null);
@@ -442,6 +456,10 @@ export function B1TelcSpezialWorkspace({
   };
 
   const handlePickRandomLesen2 = () => {
+    if (!canUseRandomSetButton(hasFullAccess, isAdmin)) {
+      onRequestUnlock('⭐ B1 telc Spezial · Lesen Teil 2 · 🎲 Zufälliges Set (ab Übung 02)');
+      return;
+    }
     const picked = pickRandomB1LesenTeil2(
       B1_LESEN_TEIL2_EXERCISES,
       activeLesen2Exercise?.id ?? lastRandomLesen2Id
@@ -460,15 +478,15 @@ export function B1TelcSpezialWorkspace({
   };
 
   const handleOpenLesen3Exercise = (exercise: B1LesenTeil3Exercise) => {
-    const unlocked = isB1LesenTeil3Unlocked(
-      exercise.exerciseNumber,
-      hasFullAccess,
-      isAdmin
-    );
-    if (!unlocked) {
-      onRequestUnlock(
-        `⭐ B1 telc Spezial · Lesen Teil 3 · ${exercise.title} (Freigabe nach Bestätigung)`
-      );
+    const locked =
+      isIndexLockedByFlags(
+        'b1-lesen-t3',
+        exercise.exerciseNumber - 1,
+        hasFullAccess,
+        isAdmin
+      ) || !isB1LesenTeil3Unlocked(exercise.exerciseNumber, hasFullAccess, isAdmin);
+    if (locked) {
+      onRequestUnlock(`⭐ B1 telc Spezial · Lesen Teil 3 · ${exercise.title}`);
       return;
     }
     setActiveSet(null);
@@ -481,6 +499,10 @@ export function B1TelcSpezialWorkspace({
   };
 
   const handlePickRandomLesen3 = () => {
+    if (!canUseRandomSetButton(hasFullAccess, isAdmin)) {
+      onRequestUnlock('⭐ B1 telc Spezial · Lesen Teil 3 · 🎲 Zufälliges Set (ab Übung 02)');
+      return;
+    }
     const picked = pickRandomB1LesenTeil3(
       B1_LESEN_TEIL3_EXERCISES,
       activeLesen3Exercise?.id ?? lastRandomLesen3Id
@@ -520,6 +542,10 @@ export function B1TelcSpezialWorkspace({
   };
 
   const handlePickRandomSprechen2 = () => {
+    if (!canUseRandomSetButton(hasFullAccess, isAdmin)) {
+      onRequestUnlock('⭐ B1 telc Spezial · Sprechen Teil 2 · 🎲 Zufälliges Thema (ab Thema 02)');
+      return;
+    }
     const pool =
       filteredSprechen2Topics.length > 0
         ? filteredSprechen2Topics
@@ -539,14 +565,16 @@ export function B1TelcSpezialWorkspace({
   };
 
   const handleOpenSprechen3Task = (task: B1SprechenTeil3Task) => {
-    const unlocked = isB1SprechenTeil3Unlocked(
-      task.taskNumber,
-      hasFullAccess,
-      isAdmin
-    );
-    if (!unlocked) {
+    const locked =
+      isIndexLockedByFlags(
+        'b1-sprechen-t3',
+        task.taskNumber - 1,
+        hasFullAccess,
+        isAdmin
+      ) || !isB1SprechenTeil3Unlocked(task.taskNumber, hasFullAccess, isAdmin);
+    if (locked) {
       onRequestUnlock(
-        `⭐ B1 telc Spezial · Sprechen Teil 3 · ${String(task.taskNumber).padStart(2, '0')} ${task.title} (Freigabe nach Bestätigung)`
+        `⭐ B1 telc Spezial · Sprechen Teil 3 · ${String(task.taskNumber).padStart(2, '0')} ${task.title}`
       );
       return;
     }
@@ -560,6 +588,10 @@ export function B1TelcSpezialWorkspace({
   };
 
   const handlePickRandomSprechen3 = () => {
+    if (!canUseRandomSetButton(hasFullAccess, isAdmin)) {
+      onRequestUnlock('⭐ B1 telc Spezial · Sprechen Teil 3 · 🎲 Zufällige Aufgabe (ab Aufgabe 02)');
+      return;
+    }
     const pool =
       filteredSprechen3Tasks.length > 0
         ? filteredSprechen3Tasks
@@ -1473,7 +1505,7 @@ export function B1TelcSpezialWorkspace({
                                 className="h-2.5 w-2.5"
                                 aria-hidden="true"
                               />
-                              <span>Freigabe</span>
+                              <span>Vollzugang</span>
                             </span>
                           ) : (
                             <span className="rounded-md bg-blue-100 px-2 py-0.5 text-[10px] font-black uppercase text-[#162647]">
@@ -1708,7 +1740,7 @@ export function B1TelcSpezialWorkspace({
                           ) : !unlocked ? (
                             <span className="inline-flex items-center gap-1 rounded-md bg-amber-100 px-1.5 py-0.5 text-[10px] font-black text-amber-900">
                               <Lock className="h-2.5 w-2.5" aria-hidden="true" />
-                              <span>Freigabe</span>
+                              <span>Vollzugang</span>
                             </span>
                           ) : (
                             <span className="rounded-md bg-blue-100 px-2 py-0.5 text-[10px] font-black uppercase text-[#162647]">
@@ -1867,7 +1899,7 @@ export function B1TelcSpezialWorkspace({
                         ) : !unlocked ? (
                           <span className="inline-flex items-center gap-1 rounded-md bg-amber-100 px-1.5 py-0.5 text-[10px] font-black text-amber-900">
                             <Lock className="h-2.5 w-2.5" aria-hidden="true" />
-                            <span>Freigabe</span>
+                            <span>Vollzugang</span>
                           </span>
                         ) : (
                           <span className="rounded-md bg-blue-100 px-2 py-0.5 text-[10px] font-black uppercase text-[#162647]">
@@ -2026,7 +2058,7 @@ export function B1TelcSpezialWorkspace({
                         ) : !unlocked ? (
                           <span className="inline-flex items-center gap-1 rounded-md bg-amber-100 px-1.5 py-0.5 text-[10px] font-black text-amber-900">
                             <Lock className="h-2.5 w-2.5" aria-hidden="true" />
-                            <span>Freigabe</span>
+                            <span>Vollzugang</span>
                           </span>
                         ) : (
                           <span className="rounded-md bg-blue-100 px-2 py-0.5 text-[10px] font-black uppercase text-[#162647]">
@@ -2186,7 +2218,7 @@ export function B1TelcSpezialWorkspace({
                         ) : !unlocked ? (
                           <span className="inline-flex items-center gap-1 rounded-md bg-amber-100 px-1.5 py-0.5 text-[10px] font-black text-amber-900">
                             <Lock className="h-2.5 w-2.5" aria-hidden="true" />
-                            <span>Freigabe</span>
+                            <span>Vollzugang</span>
                           </span>
                         ) : (
                           <span className="rounded-md bg-blue-100 px-2 py-0.5 text-[10px] font-black uppercase text-[#162647]">
@@ -2325,7 +2357,7 @@ export function B1TelcSpezialWorkspace({
                         ) : !unlocked ? (
                           <span className="inline-flex items-center gap-1 rounded-lg bg-amber-100 px-2 py-0.5 text-[10px] font-black text-amber-900">
                             <Lock className="h-3 w-3" aria-hidden="true" />
-                            <span>Freigabe nach Bestätigung</span>
+                            <span>Vollzugang</span>
                           </span>
                         ) : (
                           <span className="rounded-lg bg-blue-100 px-2 py-0.5 text-[10px] font-black uppercase text-[#162647]">

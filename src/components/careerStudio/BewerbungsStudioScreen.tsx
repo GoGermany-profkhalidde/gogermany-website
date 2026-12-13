@@ -35,6 +35,7 @@ import { TemplateAndPresetBar } from './TemplateAndPresetBar';
 interface BewerbungsStudioScreenProps {
   onBackHome: () => void;
   initialView?: CareerStudioView;
+  canPrint?: boolean;
   prefill?: {
     fullName?: string;
     email?: string;
@@ -49,6 +50,7 @@ type ActivePrintDocument = 'cv' | 'cover-letter';
 export const BewerbungsStudioScreen: React.FC<BewerbungsStudioScreenProps> = ({
   onBackHome,
   initialView = 'home',
+  canPrint = false,
   prefill,
 }) => {
   const [activeView, setActiveView] = useState<CareerStudioView>(initialView);
@@ -133,6 +135,7 @@ export const BewerbungsStudioScreen: React.FC<BewerbungsStudioScreenProps> = ({
   }, []);
 
   const triggerDinA4Print = (doc: ActivePrintDocument) => {
+    if (!canPrint) return;
     setPrintTarget(doc);
     window.requestAnimationFrame(() => {
       window.requestAnimationFrame(() => {

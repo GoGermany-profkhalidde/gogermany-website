@@ -34,6 +34,7 @@ import {
   TELC_B2_MUENDLICH_T2_INSTRUCTION_AR,
 } from '../../utils/telcB2MuendlichT23Logic';
 import { formatCountdownSeconds } from '../../utils/unifiedExamTrainingLogic';
+import { canUseRandomSetButton } from '../../utils/freemiumAccessLogic';
 
 export interface TelcB2MuendlichT23SectionProps {
   hasFullAccess: boolean;
@@ -154,6 +155,10 @@ export function TelcB2MuendlichT23Section({
   };
 
   const handlePickRandom = () => {
+    if (!canUseRandomSetButton(hasFullAccess, isAdmin)) {
+      onRequestUnlock?.('TELC B2 · Sprechen Teil 2 & 3 · 🎲 Zufälliges Thema (ab Thema 02)');
+      return;
+    }
     const picked = pickRandomTelcB2MuendlichT23Topic(
       TELC_B2_MUENDLICH_T23_ALL_TOPICS,
       hasFullAccess,
@@ -329,7 +334,7 @@ export function TelcB2MuendlichT23Section({
                       ) : (
                         <span className="inline-flex items-center gap-1 rounded-lg bg-amber-100 px-2 py-0.5 text-[10px] font-black text-amber-900 whitespace-nowrap">
                           <Lock className="h-3 w-3 shrink-0" aria-hidden="true" />
-                          <span>Freigabe nach Bestätigung</span>
+                          <span>Vollzugang</span>
                         </span>
                       )}
                     </div>
