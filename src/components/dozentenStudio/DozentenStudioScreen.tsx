@@ -30,6 +30,13 @@ import {
   stopGermanGrammarSpeech,
 } from '../../utils/dozentenGrammarLogic';
 import { canAccessDozentenStudio } from '../../utils/dozentenStudioLogic';
+import {
+  clearIntroSeenInSession,
+  dispatchReplayWelcomeIntro,
+  INTRO_SETTINGS_CHANGED_EVENT,
+  loadIntroEnabled,
+  saveIntroEnabled,
+} from '../../utils/welcomeIntroLogic';
 import type { TelcExamPrintDocumentModel } from '../../types/telcExamPrintCenter';
 import { GrammarA4PrintPortal } from './GrammarA4PrintPortal';
 import { GrammarDiktateReadingView } from './GrammarDiktateReadingView';
@@ -89,6 +96,22 @@ export function DozentenStudioScreen({
     loadCompletedGrammarTopics()
   );
   const [mobileTreeOpen, setMobileTreeOpen] = useState(false);
+  const [introEnabled, setIntroEnabled] = useState<boolean>(() => loadIntroEnabled());
+
+  useEffect(() => {
+    const syncIntro = () => setIntroEnabled(loadIntroEnabled());
+    window.addEventListener(INTRO_SETTINGS_CHANGED_EVENT, syncIntro);
+    return () => window.removeEventListener(INTRO_SETTINGS_CHANGED_EVENT, syncIntro);
+  }, []);
+
+  const handleToggleIntroEnabled = () => {
+    const next = !introEnabled;
+    saveIntroEnabled(next);
+    setIntroEnabled(next);
+    if (next) {
+      clearIntroSeenInSession();
+    }
+  };
 
   const allGroups = useMemo(
     () => groupGrammarTopicsByCategory(DOZENTEN_GRAMMAR_TOPICS),
@@ -358,40 +381,87 @@ export function DozentenStudioScreen({
           </div>
 
           {/* Right Action Controls (Grammar tabs only; telc Print Center has its own dedicated DIN-A4 print actions) */}
-          {activeTab !== 'telc-druck' && (
-            <div className="flex flex-wrap items-center gap-1.5 w-full xl:w-auto max-w-full">
+          <div className="flex flex-wrap items-center gap-1.5 w-full xl:w-auto max-w-full">
+            {/* Willkommens-Video Toggle (jederzeit im Dozenten-Studio ein-/ausschaltbar) */}
+            <div
+              data-testid="dozenten-intro-control-bar"
+              className="inline-flex items-center gap-2 rounded-lg border border-amber-300/80 bg-amber-50/70 px-2.5 py-1 text-[11px] font-bold text-slate-800 shrink-0"
+            >
               <button
                 type="button"
-                onClick={() => setShowArabic((prev) => !prev)}
-                aria-pressed={showArabic}
-                className={`inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-lg border text-[11px] sm:text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                  showArabic
-                    ? 'bg-emerald-700 border-emerald-700 text-white'
-                    : 'bg-white border-slate-300 text-slate-800 hover:bg-slate-50'
-                }`}
+                role="switch"
+                aria-checked={introEnabled}
+                data-testid="dozenten-intro-toggle-btn"
+                onClick={handleToggleIntroEnabled}
+                title="Willkommens-Video beim Öffnen der Startseite aktivieren oder deaktivieren"
+                className="inline-flex items-center gap-1.5 cursor-pointer"
               >
-                🌍 Arabisch (AR){showArabic ? ': AN' : ''}
+                <span
+                  aria-hidden="true"
+                  className={`relative inline-flex h-4 w-7 items-center rounded-full transition-colors ${
+                    introEnabled ? 'bg-emerald-600' : 'bg-slate-300'
+                  }`}
+                >
+                  <span
+                    className={`inline-block h-3 w-3 transform rounded-full bg-white shadow-xs transition-transform ${
+                      introEnabled ? 'translate-x-3.5' : 'translate-x-0.5'
+                    }`}
+                  />
+                </span>
+                <span className="whitespace-nowrap">
+                  Willkommens-Video:{' '}
+                  <strong className={introEnabled ? 'text-emerald-700' : 'text-slate-500'}>
+                    {introEnabled ? 'Aktiv' : 'Aus'}
+                  </strong>
+                </span>
               </button>
-
+              <span aria-hidden="true" className="h-3.5 w-px bg-amber-300/80" />
               <button
                 type="button"
-                onClick={() => handlePrintTopic(selectedTopic, 'exercises')}
-                className="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-[11px] sm:text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                title={`Übungsblatt (30 Aufgaben ohne Lösungen) für „${selectedTopic.title}“ als DIN-A4 PDF drucken`}
+                data-testid="dozenten-intro-replay-btn"
+                onClick={dispatchReplayWelcomeIntro}
+                className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-extrabold text-[#0B1426] hover:bg-amber-200/70 transition-colors cursor-pointer whitespace-nowrap"
+                title="Willkommens-Intro jetzt sofort testen"
               >
-                📝 Übungen (PDF)
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handlePrintTopic(selectedTopic, 'solutions')}
-                className="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-lg border border-emerald-700 bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] sm:text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                title={`Separates Lösungsblatt (alle 30 Lösungen) für „${selectedTopic.title}“ als DIN-A4 PDF drucken`}
-              >
-                🔑 Lösungen (PDF)
+                🎬 Intro abspielen
               </button>
             </div>
-          )}
+
+            {activeTab !== 'telc-druck' && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setShowArabic((prev) => !prev)}
+                  aria-pressed={showArabic}
+                  className={`inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-lg border text-[11px] sm:text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    showArabic
+                      ? 'bg-emerald-700 border-emerald-700 text-white'
+                      : 'bg-white border-slate-300 text-slate-800 hover:bg-slate-50'
+                  }`}
+                >
+                  🌍 Arabisch (AR){showArabic ? ': AN' : ''}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handlePrintTopic(selectedTopic, 'exercises')}
+                  className="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-[11px] sm:text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  title={`Übungsblatt (30 Aufgaben ohne Lösungen) für „${selectedTopic.title}“ als DIN-A4 PDF drucken`}
+                >
+                  📝 Übungen (PDF)
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handlePrintTopic(selectedTopic, 'solutions')}
+                  className="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-lg border border-emerald-700 bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] sm:text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  title={`Separates Lösungsblatt (alle 30 Lösungen) für „${selectedTopic.title}“ als DIN-A4 PDF drucken`}
+                >
+                  🔑 Lösungen (PDF)
+                </button>
+              </>
+            )}
+          </div>
         </div>
 
         {/* Row 2: 5 Main Tabs + Level Filter + Realtime Search */}

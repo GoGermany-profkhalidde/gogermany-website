@@ -10,6 +10,7 @@ import {
   resolveTelegramHref,
 } from '../utils/contactConfig';
 import { InstagramIcon, TelegramIcon, TikTokIcon, WhatsAppIcon } from './contact/SocialIcons';
+import { dispatchReplayWelcomeIntro } from '../utils/welcomeIntroLogic';
 
 interface FooterVisitorBarProps {
   variant?: 'dark' | 'light';
@@ -248,6 +249,20 @@ export function FooterVisitorBar({
                 </span>
               </span>
             </div>
+
+            <button
+              type="button"
+              onClick={dispatchReplayWelcomeIntro}
+              data-testid="footer-replay-intro-btn"
+              title="Willkommens-Intro erneut abspielen"
+              className={
+                isDark
+                  ? 'inline-flex items-center gap-1.5 rounded-xl border border-[#FBBF24]/35 bg-[#FBBF24]/10 px-3 py-2 text-xs font-bold text-[#FBBF24] transition-colors hover:border-[#FBBF24]/70 hover:bg-[#FBBF24]/20 cursor-pointer'
+                  : 'inline-flex items-center gap-1.5 rounded-xl border border-amber-300/80 bg-amber-50 px-3 py-2 text-xs font-bold text-[#162647] transition-colors hover:border-amber-400 hover:bg-amber-100 cursor-pointer'
+              }
+            >
+              <span>🎬 Intro abspielen</span>
+            </button>
 
             <button
               type="button"

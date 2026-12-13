@@ -25,7 +25,17 @@ import { ProviderSelectionScreen } from './components/ProviderSelectionScreen';
 import { ProviderWorkspaceScreen } from './components/ProviderWorkspaceScreen';
 import { UserProfileModal } from './components/UserProfileModal';
 import { FreemiumUnlockModal } from './components/FreemiumUnlockModal';
+import { WelcomeIntroOverlay } from './components/WelcomeIntroOverlay';
 import { isDirectUrlAllowedForUser } from './utils/freemiumAccessLogic';
+import {
+  hasSeenIntroInSession,
+  INTRO_REPLAY_EVENT,
+  INTRO_SETTINGS_CHANGED_EVENT,
+  loadIntroEnabled,
+  resolveIntroVideoSrc,
+  shouldAutoPlayWelcomeIntro,
+} from './utils/welcomeIntroLogic';
+import { loadCachedWelcomeVideoUrl } from './utils/welcomeVideoService';
 import { FirstLoginWelcomeModal } from './components/FirstLoginWelcomeModal';
 import { WelcomeScreen } from './components/WelcomeScreen';
 import {
@@ -440,6 +450,37 @@ export default function App() {
   const [selectedHubLevel, setSelectedHubLevel] = useState<EntryHubLevel | null>(null);
   const [vipPortalOpen, setVipPortalOpen] = useState(false);
   const [approvalModalArea, setApprovalModalArea] = useState<string | null>(null);
+  const [introEnabled, setIntroEnabled] = useState<boolean>(() => loadIntroEnabled());
+  const [introOverlayOpen, setIntroOverlayOpen] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    const params = new URLSearchParams(window.location.search);
+    const urlGuard = isDirectUrlAllowedForUser(params, null);
+    return shouldAutoPlayWelcomeIntro({
+      enabled: loadIntroEnabled(),
+      alreadySeenInSession: hasSeenIntroInSession(),
+      isOnStartPage: getInitialView().view === 'welcome',
+      hasBlockingModal: !urlGuard.allowed,
+    });
+  });
+
+  useEffect(() => {
+    const handleReplayIntro = () => {
+      setIntroOverlayOpen(true);
+    };
+    const handleIntroSettingsChanged = () => {
+      setIntroEnabled(loadIntroEnabled());
+    };
+    window.addEventListener(INTRO_REPLAY_EVENT, handleReplayIntro);
+    window.addEventListener(INTRO_SETTINGS_CHANGED_EVENT, handleIntroSettingsChanged);
+    return () => {
+      window.removeEventListener(INTRO_REPLAY_EVENT, handleReplayIntro);
+      window.removeEventListener(INTRO_SETTINGS_CHANGED_EVENT, handleIntroSettingsChanged);
+    };
+  }, []);
+
+  // Keep introEnabled state synced if toggled
+  void introEnabled;
+
   const [grammarVocabSettings, setGrammarVocabSettings] = useState<GrammarVocabAccessSettings>(
     DEFAULT_GRAMMAR_VOCAB_ACCESS_SETTINGS
   );
@@ -2691,6 +2732,12 @@ export default function App() {
         onVipStatusChanged={(nextStatus) =>
           setCurrentUser((prev) => (prev ? { ...prev, vipStatus: nextStatus } : null))
         }
+      />
+
+      <WelcomeIntroOverlay
+        open={introOverlayOpen}
+        videoSrc={resolveIntroVideoSrc(loadCachedWelcomeVideoUrl())}
+        onClose={() => setIntroOverlayOpen(false)}
       />
 
       <div className="gg-no-print">
