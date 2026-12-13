@@ -25,6 +25,7 @@ import { ProviderSelectionScreen } from './components/ProviderSelectionScreen';
 import { ProviderWorkspaceScreen } from './components/ProviderWorkspaceScreen';
 import { UserProfileModal } from './components/UserProfileModal';
 import { FreemiumUnlockModal } from './components/FreemiumUnlockModal';
+import { IntroVideoModal } from './components/IntroVideoModal';
 import { isDirectUrlAllowedForUser } from './utils/freemiumAccessLogic';
 import { FirstLoginWelcomeModal } from './components/FirstLoginWelcomeModal';
 import { WelcomeScreen } from './components/WelcomeScreen';
@@ -440,6 +441,7 @@ export default function App() {
   const [selectedHubLevel, setSelectedHubLevel] = useState<EntryHubLevel | null>(null);
   const [vipPortalOpen, setVipPortalOpen] = useState(false);
   const [approvalModalArea, setApprovalModalArea] = useState<string | null>(null);
+  const [isIntroOpen, setIsIntroOpen] = useState<boolean>(true);
 
   const [grammarVocabSettings, setGrammarVocabSettings] = useState<GrammarVocabAccessSettings>(
     DEFAULT_GRAMMAR_VOCAB_ACCESS_SETTINGS
@@ -2692,6 +2694,11 @@ export default function App() {
         onVipStatusChanged={(nextStatus) =>
           setCurrentUser((prev) => (prev ? { ...prev, vipStatus: nextStatus } : null))
         }
+      />
+
+      <IntroVideoModal
+        isOpen={isIntroOpen}
+        onClose={() => setIsIntroOpen(false)}
       />
 
       <div className="gg-no-print">
