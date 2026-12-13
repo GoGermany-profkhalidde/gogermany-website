@@ -30,13 +30,7 @@ import {
   stopGermanGrammarSpeech,
 } from '../../utils/dozentenGrammarLogic';
 import { canAccessDozentenStudio } from '../../utils/dozentenStudioLogic';
-import {
-  clearIntroSeenInSession,
-  dispatchReplayWelcomeIntro,
-  INTRO_SETTINGS_CHANGED_EVENT,
-  loadIntroEnabled,
-  saveIntroEnabled,
-} from '../../utils/welcomeIntroLogic';
+import { dispatchReplayWelcomeIntro } from '../../utils/welcomeIntroLogic';
 import type { TelcExamPrintDocumentModel } from '../../types/telcExamPrintCenter';
 import { GrammarA4PrintPortal } from './GrammarA4PrintPortal';
 import { GrammarDiktateReadingView } from './GrammarDiktateReadingView';
@@ -96,22 +90,6 @@ export function DozentenStudioScreen({
     loadCompletedGrammarTopics()
   );
   const [mobileTreeOpen, setMobileTreeOpen] = useState(false);
-  const [introEnabled, setIntroEnabled] = useState<boolean>(() => loadIntroEnabled());
-
-  useEffect(() => {
-    const syncIntro = () => setIntroEnabled(loadIntroEnabled());
-    window.addEventListener(INTRO_SETTINGS_CHANGED_EVENT, syncIntro);
-    return () => window.removeEventListener(INTRO_SETTINGS_CHANGED_EVENT, syncIntro);
-  }, []);
-
-  const handleToggleIntroEnabled = () => {
-    const next = !introEnabled;
-    saveIntroEnabled(next);
-    setIntroEnabled(next);
-    if (next) {
-      clearIntroSeenInSession();
-    }
-  };
 
   const allGroups = useMemo(
     () => groupGrammarTopicsByCategory(DOZENTEN_GRAMMAR_TOPICS),
@@ -382,50 +360,15 @@ export function DozentenStudioScreen({
 
           {/* Right Action Controls (Grammar tabs only; telc Print Center has its own dedicated DIN-A4 print actions) */}
           <div className="flex flex-wrap items-center gap-1.5 w-full xl:w-auto max-w-full">
-            {/* Willkommens-Video Toggle (jederzeit im Dozenten-Studio ein-/ausschaltbar) */}
-            <div
-              data-testid="dozenten-intro-control-bar"
-              className="inline-flex items-center gap-2 rounded-lg border border-amber-300/80 bg-amber-50/70 px-2.5 py-1 text-[11px] font-bold text-slate-800 shrink-0"
+            <button
+              type="button"
+              data-testid="dozenten-intro-replay-btn"
+              onClick={dispatchReplayWelcomeIntro}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300/80 bg-amber-50/80 hover:bg-amber-100 px-2.5 py-1.5 text-[11px] font-extrabold text-[#0B1426] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              title="Willkommens-Intro jetzt sofort abspielen"
             >
-              <button
-                type="button"
-                role="switch"
-                aria-checked={introEnabled}
-                data-testid="dozenten-intro-toggle-btn"
-                onClick={handleToggleIntroEnabled}
-                title="Willkommens-Video beim Öffnen der Startseite aktivieren oder deaktivieren"
-                className="inline-flex items-center gap-1.5 cursor-pointer"
-              >
-                <span
-                  aria-hidden="true"
-                  className={`relative inline-flex h-4 w-7 items-center rounded-full transition-colors ${
-                    introEnabled ? 'bg-emerald-600' : 'bg-slate-300'
-                  }`}
-                >
-                  <span
-                    className={`inline-block h-3 w-3 transform rounded-full bg-white shadow-xs transition-transform ${
-                      introEnabled ? 'translate-x-3.5' : 'translate-x-0.5'
-                    }`}
-                  />
-                </span>
-                <span className="whitespace-nowrap">
-                  Willkommens-Video:{' '}
-                  <strong className={introEnabled ? 'text-emerald-700' : 'text-slate-500'}>
-                    {introEnabled ? 'Aktiv' : 'Aus'}
-                  </strong>
-                </span>
-              </button>
-              <span aria-hidden="true" className="h-3.5 w-px bg-amber-300/80" />
-              <button
-                type="button"
-                data-testid="dozenten-intro-replay-btn"
-                onClick={dispatchReplayWelcomeIntro}
-                className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-extrabold text-[#0B1426] hover:bg-amber-200/70 transition-colors cursor-pointer whitespace-nowrap"
-                title="Willkommens-Intro jetzt sofort testen"
-              >
-                🎬 Intro abspielen
-              </button>
-            </div>
+              🎬 Intro abspielen
+            </button>
 
             {activeTab !== 'telc-druck' && (
               <>

@@ -27,13 +27,7 @@ import { UserProfileModal } from './components/UserProfileModal';
 import { FreemiumUnlockModal } from './components/FreemiumUnlockModal';
 import { WelcomeIntroOverlay } from './components/WelcomeIntroOverlay';
 import { isDirectUrlAllowedForUser } from './utils/freemiumAccessLogic';
-import {
-  hasSeenIntroInSession,
-  INTRO_REPLAY_EVENT,
-  INTRO_SETTINGS_CHANGED_EVENT,
-  loadIntroEnabled,
-  shouldAutoPlayWelcomeIntro,
-} from './utils/welcomeIntroLogic';
+import { INTRO_REPLAY_EVENT } from './utils/welcomeIntroLogic';
 import { loadCachedWelcomeVideoUrl } from './utils/welcomeVideoService';
 import { FirstLoginWelcomeModal } from './components/FirstLoginWelcomeModal';
 import { WelcomeScreen } from './components/WelcomeScreen';
@@ -449,38 +443,17 @@ export default function App() {
   const [selectedHubLevel, setSelectedHubLevel] = useState<EntryHubLevel | null>(null);
   const [vipPortalOpen, setVipPortalOpen] = useState(false);
   const [approvalModalArea, setApprovalModalArea] = useState<string | null>(null);
-  const [introEnabled, setIntroEnabled] = useState<boolean>(() => loadIntroEnabled());
-  const [introManualReplay, setIntroManualReplay] = useState(false);
-  const [introOverlayOpen, setIntroOverlayOpen] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return false;
-    const params = new URLSearchParams(window.location.search);
-    const urlGuard = isDirectUrlAllowedForUser(params, null);
-    return shouldAutoPlayWelcomeIntro({
-      enabled: loadIntroEnabled(),
-      alreadySeenInSession: hasSeenIntroInSession(),
-      isOnStartPage: getInitialView().view === 'welcome',
-      hasBlockingModal: !urlGuard.allowed,
-    });
-  });
+  const [introOverlayOpen, setIntroOverlayOpen] = useState<boolean>(true);
 
   useEffect(() => {
     const handleReplayIntro = () => {
-      setIntroManualReplay(true);
       setIntroOverlayOpen(true);
     };
-    const handleIntroSettingsChanged = () => {
-      setIntroEnabled(loadIntroEnabled());
-    };
     window.addEventListener(INTRO_REPLAY_EVENT, handleReplayIntro);
-    window.addEventListener(INTRO_SETTINGS_CHANGED_EVENT, handleIntroSettingsChanged);
     return () => {
       window.removeEventListener(INTRO_REPLAY_EVENT, handleReplayIntro);
-      window.removeEventListener(INTRO_SETTINGS_CHANGED_EVENT, handleIntroSettingsChanged);
     };
   }, []);
-
-  // Keep introEnabled state synced if toggled
-  void introEnabled;
 
   const [grammarVocabSettings, setGrammarVocabSettings] = useState<GrammarVocabAccessSettings>(
     DEFAULT_GRAMMAR_VOCAB_ACCESS_SETTINGS
@@ -2738,12 +2711,7 @@ export default function App() {
       <WelcomeIntroOverlay
         open={introOverlayOpen}
         customVideoUrl={loadCachedWelcomeVideoUrl()}
-        manualReplay={introManualReplay}
-        isAdmin={isDozentUser}
-        onClose={() => {
-          setIntroOverlayOpen(false);
-          setIntroManualReplay(false);
-        }}
+        onClose={() => setIntroOverlayOpen(false)}
       />
 
       <div className="gg-no-print">

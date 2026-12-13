@@ -1,11 +1,9 @@
-export const INTRO_SESSION_SEEN_KEY = 'gogermany_intro_seen';
-export const INTRO_ENABLED_STORAGE_KEY = 'gogermany_intro_enabled_v1';
 export const INTRO_REPLAY_EVENT = 'gogermany:replay-welcome-intro';
-export const INTRO_SETTINGS_CHANGED_EVENT = 'gogermany:welcome-intro-settings-changed';
 
 export const DEFAULT_INTRO_VIDEO_FILENAME = 'intro.mp4';
 export const DEFAULT_INTRO_VIDEO_SRC = '/intro.mp4';
 export const WHATSAPP_INTRO_VIDEO_FILENAME = 'WhatsApp Video 2026-12-12 at 23.18.38.mp4';
+
 export const FALLBACK_INTRO_VIDEO_SOURCES: readonly string[] = [
   DEFAULT_INTRO_VIDEO_SRC,
   `/${encodeURIComponent(WHATSAPP_INTRO_VIDEO_FILENAME)}`,
@@ -13,45 +11,19 @@ export const FALLBACK_INTRO_VIDEO_SOURCES: readonly string[] = [
   '/video_1.mp4',
 ];
 
+export const INTRO_FALLBACK_TIMEOUT_MS = 12_000;
+export const INTRO_MAX_TIMEOUT_MS = 120_000;
 export const INTRO_FADEOUT_MS = 400;
 
 const DIRECT_VIDEO_FILE_REGEX = /\.(mp4|webm|m4v|mov)(\?|#|$)/i;
 
-export interface StorageLike {
-  getItem(key: string): string | null;
-  setItem(key: string, value: string): void;
-  removeItem(key: string): void;
-}
-
-export interface AutoPlayIntroCheckInput {
-  enabled: boolean;
-  alreadySeenInSession: boolean;
-  isOnStartPage: boolean;
-  hasBlockingModal?: boolean;
-}
-
-/**
- * Pure decision predicate for auto-showing the welcome intro video overlay.
- */
-export function shouldAutoPlayWelcomeIntro({
-  enabled,
-  alreadySeenInSession,
-  isOnStartPage,
-  hasBlockingModal = false,
-}: AutoPlayIntroCheckInput): boolean {
-  if (!enabled) return false;
-  if (alreadySeenInSession) return false;
-  if (!isOnStartPage) return false;
-  if (hasBlockingModal) return false;
-  return true;
-}
-
 /**
  * Returns the ordered list of safe video sources to try in the HTML5 <video> element:
  * 1) Optional Admin-configured HTTPS direct MP4/WebM/MOV URL
- * 2) /WhatsApp%20Video%202026-12-12%20at%2023.18.38.mp4
- * 3) /assets/aistudio/WhatsApp%20Video%202026-12-12%20at%2023.18.38.mp4
- * 4) /video_1.mp4
+ * 2) /intro.mp4
+ * 3) /WhatsApp%20Video%202026-12-12%20at%2023.18.38.mp4
+ * 4) /assets/aistudio/WhatsApp%20Video%202026-12-12%20at%2023.18.38.mp4
+ * 5) /video_1.mp4
  */
 export function resolveIntroVideoSources(customUrl?: string | null): string[] {
   const sources: string[] = [];
@@ -80,75 +52,21 @@ export function resolveIntroVideoSrc(customUrl?: string | null): string {
   return resolveIntroVideoSources(customUrl)[0] ?? DEFAULT_INTRO_VIDEO_SRC;
 }
 
-export function hasSeenIntroInSession(storage?: StorageLike | null): boolean {
-  try {
-    const store =
-      storage ?? (typeof window !== 'undefined' ? window.sessionStorage : null);
-    if (!store) return false;
-    return store.getItem(INTRO_SESSION_SEEN_KEY) === '1';
-  } catch {
-    return false;
-  }
-}
-
-export function markIntroSeenInSession(storage?: StorageLike | null): void {
-  try {
-    const store =
-      storage ?? (typeof window !== 'undefined' ? window.sessionStorage : null);
-    if (!store) return;
-    store.setItem(INTRO_SESSION_SEEN_KEY, '1');
-  } catch {
-    // Ignore storage quota / privacy mode failures
-  }
-}
-
-export function clearIntroSeenInSession(storage?: StorageLike | null): void {
-  try {
-    const store =
-      storage ?? (typeof window !== 'undefined' ? window.sessionStorage : null);
-    if (!store) return;
-    store.removeItem(INTRO_SESSION_SEEN_KEY);
-  } catch {
-    // Ignore storage failures
-  }
-}
-
 /**
- * Reads the Dozenten-Studio toggle state ("Willkommens-Video beim Öffnen aktivieren/deaktivieren").
- * Enabled by default so new visitors see the welcome intro unless disabled by Prof. Khalid.
+ * Computes the safety fallback auto-close timeout in milliseconds so the overlay
+ * NEVER hangs if the video cannot load or stalls, while avoiding cutting off a
+ * slightly longer valid video prematurely.
  */
-export function loadIntroEnabled(storage?: StorageLike | null): boolean {
-  try {
-    const store =
-      storage ?? (typeof window !== 'undefined' ? window.localStorage : null);
-    if (!store) return true;
-    const raw = store.getItem(INTRO_ENABLED_STORAGE_KEY);
-    if (raw === null) return true;
-    return raw !== '0' && raw !== 'false';
-  } catch {
-    return true;
+export function computeIntroFallbackTimeoutMs(videoDurationSeconds?: number | null): number {
+  if (
+    typeof videoDurationSeconds !== 'number' ||
+    !Number.isFinite(videoDurationSeconds) ||
+    videoDurationSeconds <= 0
+  ) {
+    return INTRO_FALLBACK_TIMEOUT_MS;
   }
-}
-
-export function saveIntroEnabled(
-  enabled: boolean,
-  storage?: StorageLike | null
-): boolean {
-  try {
-    const store =
-      storage ?? (typeof window !== 'undefined' ? window.localStorage : null);
-    if (store) {
-      store.setItem(INTRO_ENABLED_STORAGE_KEY, enabled ? '1' : '0');
-    }
-    if (typeof window !== 'undefined') {
-      window.dispatchEvent(
-        new CustomEvent(INTRO_SETTINGS_CHANGED_EVENT, { detail: { enabled } })
-      );
-    }
-  } catch {
-    // Ignore storage failures
-  }
-  return enabled;
+  const paddedMs = Math.ceil(videoDurationSeconds * 1000) + 2_000;
+  return Math.min(INTRO_MAX_TIMEOUT_MS, Math.max(INTRO_FALLBACK_TIMEOUT_MS, paddedMs));
 }
 
 export function dispatchReplayWelcomeIntro(): void {
@@ -156,7 +74,7 @@ export function dispatchReplayWelcomeIntro(): void {
   window.dispatchEvent(new CustomEvent(INTRO_REPLAY_EVENT));
 }
 
-// Optional IndexedDB storage for a local MP4 file chosen directly in the browser (e.g. Dozenten-Studio)
+// Optional IndexedDB storage for a local MP4 file chosen directly in the browser
 const INTRO_IDB_NAME = 'gogermany_intro_video_db';
 const INTRO_IDB_STORE = 'videos';
 const INTRO_IDB_KEY = 'welcome_intro_mp4';
@@ -193,9 +111,6 @@ export async function saveLocalIntroVideoBlob(file: Blob): Promise<void> {
       reject(tx.error ?? new Error('Failed to store video'));
     };
   });
-  if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent(INTRO_SETTINGS_CHANGED_EVENT));
-  }
 }
 
 export async function loadLocalIntroVideoBlob(): Promise<Blob | null> {

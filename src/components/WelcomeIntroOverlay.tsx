@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, Upload, Volume2, VolumeX } from 'lucide-react';
+import { ArrowRight, Upload } from 'lucide-react';
 import {
+  computeIntroFallbackTimeoutMs,
   DEFAULT_INTRO_VIDEO_FILENAME,
   INTRO_FADEOUT_MS,
+  INTRO_FALLBACK_TIMEOUT_MS,
   loadLocalIntroVideoBlob,
-  markIntroSeenInSession,
   resolveIntroVideoSources,
   saveLocalIntroVideoBlob,
 } from '../utils/welcomeIntroLogic';
@@ -13,18 +14,12 @@ export interface WelcomeIntroOverlayProps {
   open: boolean;
   /** Optional custom HTTPS MP4/WebM URL configured by the admin */
   customVideoUrl?: string | null;
-  /** True when explicitly triggered via "🎬 Intro abspielen" rather than automatic startup */
-  manualReplay?: boolean;
-  /** True when Prof. Khalid (Admin) is logged in so the upload/path hint is shown if no MP4 exists yet */
-  isAdmin?: boolean;
   onClose: () => void;
 }
 
 export function WelcomeIntroOverlay({
   open,
   customVideoUrl,
-  manualReplay = false,
-  isAdmin = false,
   onClose,
 }: WelcomeIntroOverlayProps) {
   const [isFadingOut, setIsFadingOut] = useState(false);
@@ -39,6 +34,7 @@ export function WelcomeIntroOverlay({
   const onCloseRef = useRef(onClose);
   const closingRef = useRef(false);
   const fadeTimerRef = useRef<number | null>(null);
+  const fallbackTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     onCloseRef.current = onClose;
@@ -58,10 +54,17 @@ export function WelcomeIntroOverlay({
 
   const activeSrc = candidateSources[sourceIndex] ?? null;
 
+  const clearFallbackTimer = useCallback(() => {
+    if (fallbackTimerRef.current !== null) {
+      window.clearTimeout(fallbackTimerRef.current);
+      fallbackTimerRef.current = null;
+    }
+  }, []);
+
   const beginSmoothClose = useCallback(() => {
     if (closingRef.current) return;
     closingRef.current = true;
-    markIntroSeenInSession();
+    clearFallbackTimer();
     setIsFadingOut(true);
 
     if (videoRef.current) {
@@ -80,7 +83,18 @@ export function WelcomeIntroOverlay({
       fadeTimerRef.current = null;
       onCloseRef.current();
     }, INTRO_FADEOUT_MS);
-  }, []);
+  }, [clearFallbackTimer]);
+
+  const scheduleFallbackTimer = useCallback(
+    (timeoutMs: number) => {
+      clearFallbackTimer();
+      fallbackTimerRef.current = window.setTimeout(() => {
+        fallbackTimerRef.current = null;
+        beginSmoothClose();
+      }, timeoutMs);
+    },
+    [beginSmoothClose, clearFallbackTimer]
+  );
 
   // Load any locally selected MP4 from IndexedDB when opening
   useEffect(() => {
@@ -111,14 +125,14 @@ export function WelcomeIntroOverlay({
     };
   }, [open]);
 
-  // Reset state & bind Escape shortcut on open
+  // Reset state, start 12-second safety fallback timer, and bind Escape shortcut on open
   useEffect(() => {
     if (!open) return;
 
     closingRef.current = false;
     setIsFadingOut(false);
     setIsMuted(true);
-    markIntroSeenInSession();
+    scheduleFallbackTimer(INTRO_FALLBACK_TIMEOUT_MS);
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
@@ -129,12 +143,13 @@ export function WelcomeIntroOverlay({
 
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
+      clearFallbackTimer();
       if (fadeTimerRef.current !== null) {
         window.clearTimeout(fadeTimerRef.current);
         fadeTimerRef.current = null;
       }
     };
-  }, [open, beginSmoothClose]);
+  }, [open, beginSmoothClose, clearFallbackTimer, scheduleFallbackTimer]);
 
   // Keep HTMLVideoElement muted state synced & trigger autoplay reliably
   useEffect(() => {
@@ -143,7 +158,7 @@ export function WelcomeIntroOverlay({
     videoEl.muted = isMuted;
     if (videoEl.paused) {
       void videoEl.play().catch(() => {
-        // Browser autoplay policy fallback — user can click Ton an / play
+        // Browser autoplay fallback
       });
     }
   }, [open, blobChecked, loadFailed, activeSrc, isMuted]);
@@ -163,7 +178,10 @@ export function WelcomeIntroOverlay({
     });
   };
 
-  const showMissingNotice = manualReplay || isAdmin;
+  const handleLoadedMetadata = () => {
+    const duration = videoRef.current?.duration;
+    scheduleFallbackTimer(computeIntroFallbackTimeoutMs(duration));
+  };
 
   const handleVideoError = () => {
     if (sourceIndex + 1 < candidateSources.length) {
@@ -171,10 +189,6 @@ export function WelcomeIntroOverlay({
       return;
     }
     setLoadFailed(true);
-    // On automatic startup for regular visitors, never show a fake banner or broken screen — close cleanly
-    if (!showMissingNotice) {
-      beginSmoothClose();
-    }
   };
 
   const handleSelectLocalMp4 = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -182,23 +196,17 @@ export function WelcomeIntroOverlay({
     if (!file) return;
     try {
       await saveLocalIntroVideoBlob(file);
-      const url = URL.createObjectURL(file);
-      setLocalBlobUrl((prev) => {
-        if (prev) URL.revokeObjectURL(prev);
-        return url;
-      });
-      setSourceIndex(0);
-      setLoadFailed(false);
     } catch {
       // Ignore storage error and still play in current session
-      const url = URL.createObjectURL(file);
-      setLocalBlobUrl((prev) => {
-        if (prev) URL.revokeObjectURL(prev);
-        return url;
-      });
-      setSourceIndex(0);
-      setLoadFailed(false);
     }
+    const url = URL.createObjectURL(file);
+    setLocalBlobUrl((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return url;
+    });
+    setSourceIndex(0);
+    setLoadFailed(false);
+    scheduleFallbackTimer(INTRO_FALLBACK_TIMEOUT_MS);
   };
 
   return (
@@ -207,7 +215,7 @@ export function WelcomeIntroOverlay({
       aria-modal="true"
       aria-label="GoGermany Willkommens-Video"
       data-testid="welcome-intro-overlay"
-      className={`gg-no-print fixed inset-0 z-[150] flex items-center justify-center bg-black/85 p-3 sm:p-6 backdrop-blur-sm transition-opacity duration-[400ms] ${
+      className={`gg-no-print fixed inset-0 z-50 flex items-center justify-center bg-black/88 p-3 sm:p-6 backdrop-blur-sm transition-opacity duration-[400ms] ${
         isFadingOut ? 'opacity-0 pointer-events-none' : 'opacity-100'
       }`}
       onClick={(e) => {
@@ -218,27 +226,15 @@ export function WelcomeIntroOverlay({
     >
       {/* Top-Right Controls: Sound Toggle + Skip */}
       <div className="fixed top-4 right-4 sm:top-6 sm:right-6 z-20 flex items-center gap-2">
-        {!loadFailed && (
-          <button
-            type="button"
-            data-testid="intro-mute-toggle-btn"
-            onClick={toggleMute}
-            aria-pressed={!isMuted}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-black/70 hover:bg-black/90 px-3.5 py-2 text-xs font-bold text-white backdrop-blur-md transition-colors cursor-pointer"
-          >
-            {isMuted ? (
-              <>
-                <Volume2 className="h-3.5 w-3.5 text-[#FBBF24]" aria-hidden="true" />
-                <span>Ton an</span>
-              </>
-            ) : (
-              <>
-                <VolumeX className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
-                <span>Ton aus</span>
-              </>
-            )}
-          </button>
-        )}
+        <button
+          type="button"
+          data-testid="intro-mute-toggle-btn"
+          onClick={toggleMute}
+          aria-pressed={!isMuted}
+          className="inline-flex items-center gap-1.5 rounded-xl border border-white/25 bg-black/75 hover:bg-black/95 px-3.5 py-2 text-xs font-bold text-white backdrop-blur-md transition-colors cursor-pointer"
+        >
+          <span>{isMuted ? '🔊 Ton an' : '🔇 Ton aus'}</span>
+        </button>
 
         <button
           type="button"
@@ -251,7 +247,7 @@ export function WelcomeIntroOverlay({
         </button>
       </div>
 
-      {/* Centered Real HTML5 Video Container (No fake banner, no artificial background) */}
+      {/* Centered Real HTML5 Video Container (No fake banner) */}
       <div
         className={`relative flex w-full max-w-[960px] items-center justify-center transition-transform duration-[400ms] ${
           isFadingOut ? 'scale-[0.97]' : 'scale-100'
@@ -268,11 +264,12 @@ export function WelcomeIntroOverlay({
             playsInline
             controls={false}
             preload="auto"
+            onLoadedMetadata={handleLoadedMetadata}
             onEnded={beginSmoothClose}
             onError={handleVideoError}
-            className="max-h-[84vh] w-auto max-w-full rounded-2xl bg-black shadow-[0_24px_80px_rgba(0,0,0,0.8)] ring-1 ring-white/15 object-contain"
+            className="max-h-[84vh] w-auto max-w-full rounded-2xl bg-black shadow-[0_24px_80px_rgba(0,0,0,0.85)] ring-1 ring-white/15 object-contain"
           />
-        ) : loadFailed && showMissingNotice ? (
+        ) : loadFailed ? (
           <div
             data-testid="welcome-intro-missing-notice"
             className="w-full max-w-md rounded-2xl border border-white/15 bg-neutral-950/95 p-6 text-center text-white shadow-2xl space-y-4"
@@ -281,7 +278,7 @@ export function WelcomeIntroOverlay({
               Noch keine MP4-Datei im Projekt hinterlegt
             </p>
             <p className="text-xs text-neutral-300 leading-relaxed">
-              Lege deine Datei als <span className="font-mono text-[#FBBF24]">public/{DEFAULT_INTRO_VIDEO_FILENAME}</span> ab oder wähle deine MP4-Datei jetzt direkt aus:
+              Lege deine Videodatei als <span className="font-mono text-[#FBBF24]">public/{DEFAULT_INTRO_VIDEO_FILENAME}</span> ab oder wähle deine MP4-Datei jetzt direkt aus:
             </p>
             <input
               ref={fileInputRef}
@@ -305,7 +302,7 @@ export function WelcomeIntroOverlay({
                 onClick={beginSmoothClose}
                 className="inline-flex items-center rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 px-4 py-2 text-xs font-bold text-neutral-200 transition-colors cursor-pointer"
               >
-                Schließen
+                Weiter zu gogermany.eu
               </button>
             </div>
           </div>
