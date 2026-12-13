@@ -2739,6 +2739,7 @@ export default function App() {
         open={introOverlayOpen}
         customVideoUrl={loadCachedWelcomeVideoUrl()}
         manualReplay={introManualReplay}
+        isAdmin={isDozentUser}
         onClose={() => {
           setIntroOverlayOpen(false);
           setIntroManualReplay(false);

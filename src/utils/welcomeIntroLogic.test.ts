@@ -101,12 +101,9 @@ test('Dozenten-Studio intro enabled toggle defaults to true and persists false/t
   assert.equal(loadIntroEnabled(storage), true);
 });
 
-test('resolveIntroVideoSrc defaults to WhatsApp Video 2026-12-12 at 23.18.38.mp4 and accepts only safe HTTPS video URLs', () => {
-  assert.equal(DEFAULT_INTRO_VIDEO_FILENAME, 'WhatsApp Video 2026-12-12 at 23.18.38.mp4');
-  assert.equal(
-    DEFAULT_INTRO_VIDEO_SRC,
-    '/WhatsApp%20Video%202026-12-12%20at%2023.18.38.mp4'
-  );
+test('resolveIntroVideoSrc defaults to /intro.mp4 and accepts only safe HTTPS video URLs', () => {
+  assert.equal(DEFAULT_INTRO_VIDEO_FILENAME, 'intro.mp4');
+  assert.equal(DEFAULT_INTRO_VIDEO_SRC, '/intro.mp4');
   assert.equal(resolveIntroVideoSrc(null), DEFAULT_INTRO_VIDEO_SRC);
   assert.equal(resolveIntroVideoSrc(''), DEFAULT_INTRO_VIDEO_SRC);
   assert.equal(resolveIntroVideoSrc('javascript:alert(1)'), DEFAULT_INTRO_VIDEO_SRC);
@@ -122,6 +119,7 @@ test('resolveIntroVideoSrc defaults to WhatsApp Video 2026-12-12 at 23.18.38.mp4
 
   const fallbackChain = resolveIntroVideoSources(null);
   assert.deepEqual(fallbackChain, [
+    '/intro.mp4',
     '/WhatsApp%20Video%202026-12-12%20at%2023.18.38.mp4',
     '/assets/aistudio/WhatsApp%20Video%202026-12-12%20at%2023.18.38.mp4',
     '/video_1.mp4',

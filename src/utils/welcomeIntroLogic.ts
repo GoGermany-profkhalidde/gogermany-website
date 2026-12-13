@@ -3,11 +3,13 @@ export const INTRO_ENABLED_STORAGE_KEY = 'gogermany_intro_enabled_v1';
 export const INTRO_REPLAY_EVENT = 'gogermany:replay-welcome-intro';
 export const INTRO_SETTINGS_CHANGED_EVENT = 'gogermany:welcome-intro-settings-changed';
 
-export const DEFAULT_INTRO_VIDEO_FILENAME = 'WhatsApp Video 2026-12-12 at 23.18.38.mp4';
-export const DEFAULT_INTRO_VIDEO_SRC = `/${encodeURIComponent(DEFAULT_INTRO_VIDEO_FILENAME)}`;
+export const DEFAULT_INTRO_VIDEO_FILENAME = 'intro.mp4';
+export const DEFAULT_INTRO_VIDEO_SRC = '/intro.mp4';
+export const WHATSAPP_INTRO_VIDEO_FILENAME = 'WhatsApp Video 2026-12-12 at 23.18.38.mp4';
 export const FALLBACK_INTRO_VIDEO_SOURCES: readonly string[] = [
   DEFAULT_INTRO_VIDEO_SRC,
-  `/assets/aistudio/${encodeURIComponent(DEFAULT_INTRO_VIDEO_FILENAME)}`,
+  `/${encodeURIComponent(WHATSAPP_INTRO_VIDEO_FILENAME)}`,
+  `/assets/aistudio/${encodeURIComponent(WHATSAPP_INTRO_VIDEO_FILENAME)}`,
   '/video_1.mp4',
 ];
 

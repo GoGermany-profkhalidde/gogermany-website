@@ -15,6 +15,8 @@ export interface WelcomeIntroOverlayProps {
   customVideoUrl?: string | null;
   /** True when explicitly triggered via "🎬 Intro abspielen" rather than automatic startup */
   manualReplay?: boolean;
+  /** True when Prof. Khalid (Admin) is logged in so the upload/path hint is shown if no MP4 exists yet */
+  isAdmin?: boolean;
   onClose: () => void;
 }
 
@@ -22,6 +24,7 @@ export function WelcomeIntroOverlay({
   open,
   customVideoUrl,
   manualReplay = false,
+  isAdmin = false,
   onClose,
 }: WelcomeIntroOverlayProps) {
   const [isFadingOut, setIsFadingOut] = useState(false);
@@ -160,14 +163,16 @@ export function WelcomeIntroOverlay({
     });
   };
 
+  const showMissingNotice = manualReplay || isAdmin;
+
   const handleVideoError = () => {
     if (sourceIndex + 1 < candidateSources.length) {
       setSourceIndex((prev) => prev + 1);
       return;
     }
     setLoadFailed(true);
-    // On automatic startup, never trap visitors on a missing-file screen — close cleanly
-    if (!manualReplay) {
+    // On automatic startup for regular visitors, never show a fake banner or broken screen — close cleanly
+    if (!showMissingNotice) {
       beginSmoothClose();
     }
   };
@@ -261,21 +266,22 @@ export function WelcomeIntroOverlay({
             autoPlay
             muted={isMuted}
             playsInline
+            controls={false}
             preload="auto"
             onEnded={beginSmoothClose}
             onError={handleVideoError}
             className="max-h-[84vh] w-auto max-w-full rounded-2xl bg-black shadow-[0_24px_80px_rgba(0,0,0,0.8)] ring-1 ring-white/15 object-contain"
           />
-        ) : loadFailed && manualReplay ? (
+        ) : loadFailed && showMissingNotice ? (
           <div
             data-testid="welcome-intro-missing-notice"
             className="w-full max-w-md rounded-2xl border border-white/15 bg-neutral-950/95 p-6 text-center text-white shadow-2xl space-y-4"
           >
             <p className="text-sm font-bold text-white">
-              Videodatei nicht gefunden
+              Noch keine MP4-Datei im Projekt hinterlegt
             </p>
             <p className="text-xs text-neutral-300 leading-relaxed">
-              Lege <span className="font-mono text-[#FBBF24]">public/{DEFAULT_INTRO_VIDEO_FILENAME}</span> im Projekt ab oder wähle deine MP4-Datei hier direkt aus:
+              Lege deine Datei als <span className="font-mono text-[#FBBF24]">public/{DEFAULT_INTRO_VIDEO_FILENAME}</span> ab oder wähle deine MP4-Datei jetzt direkt aus:
             </p>
             <input
               ref={fileInputRef}
