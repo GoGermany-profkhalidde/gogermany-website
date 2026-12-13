@@ -30,23 +30,23 @@ export function B2TelcSpezialCard({
             <div className="min-w-0 space-y-0.5">
               <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
                 <h2 className="font-display text-lg sm:text-xl font-black tracking-tight text-white">
-                  ⭐ B2 telc Spezial
+                  ⭐ B2 Spezial Training
                 </h2>
                 <span className="text-xs font-extrabold text-[#FBBF24]">
                   · Teil 1–4 ({totalSets} Sets · Komplett)
                 </span>
               </div>
               <p dir="rtl" className="text-sm font-bold text-[#FDE68A] text-left">
-                تحضير خاص لامتحان telc B2 · الأجزاء 1–4 كاملة
+                تدريب خاص لامتحان telc B2 · الأجزاء 1–4 كاملة
               </p>
               <p className="text-xs text-slate-300 leading-relaxed">
-                Lesen 1–3 · Sprachbausteine 1–2 · Hören 1–3 · Schreiben (63 Beschwerden) · Set 1 kostenlos testen
+                Lesen 1–3 · Sprachbausteine 1–2 · Hören 1–3 · Set 1 kostenlos testen
               </p>
             </div>
           </div>
 
           <span className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#FBBF24] px-4 py-2.5 text-xs sm:text-sm font-black text-[#0B1426] group-hover:bg-amber-300 transition-colors whitespace-nowrap self-start sm:self-center">
-            <span>Jetzt öffnen</span>
+            <span>B2 Spezial Training starten</span>
             <ArrowRight
               className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
               aria-hidden="true"
@@ -78,22 +78,22 @@ export function B2TelcSpezialCard({
           <div className="space-y-1.5 min-w-0">
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
               <span className="font-display text-xl sm:text-2xl font-black tracking-tight text-white">
-                ⭐ B2 telc Spezial
+                ⭐ B2 Spezial Training
               </span>
               <span className="inline-flex items-center gap-1 text-xs font-extrabold text-[#FBBF24]">
                 <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Teil 1–4 · {totalSets} Prüfungssets + 63 Schreiben-Themen</span>
+                <span>Teil 1–4 · {totalSets} Prüfungssets</span>
               </span>
             </div>
             <p
               dir="rtl"
               className="text-sm sm:text-base font-bold text-[#FDE68A] leading-snug text-left"
             >
-              تحضير خاص لامتحان telc B2 · الأجزاء 1–4 كاملة + 63 موضوع كتابة شكوى مع تصحيح AI والصوت
+              تدريب خاص لامتحان telc B2 · الأجزاء 1–4 كاملة مع التصحيح الفوري والصوت
             </p>
             <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
               Offizielles telc-B2-Format im Split-Screen mit Absatznummern [1], [2], [3],
-              Wort-Markieren, Timer, grüner Auswertung, Schreiben-Werkbank &amp; deutschem Hörverstehen-Audio.
+              Wort-Markieren, Timer, grüner Auswertung, Zufalls-Set &amp; deutschem Hörverstehen-Audio.
             </p>
           </div>
         </div>
@@ -108,10 +108,10 @@ export function B2TelcSpezialCard({
 
       <div className="mt-4 pt-3.5 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
         <span className="font-semibold text-slate-300">
-          Lesen 1–3 · Sprachbausteine 1–2 · Hören 1–3 · Schreiben (63 Beschwerden) · Set 1 frei testbar
+          Lesen Teil 1–3 · Sprachbausteine Teil 1–2 · Hören Teil 1–3 · Set 1 frei testbar
         </span>
         <span className="inline-flex items-center gap-1.5 font-extrabold text-[#FBBF24] group-hover:text-white transition-colors whitespace-nowrap">
-          <span>B2 telc Spezial starten</span>
+          <span>B2 Spezial Training starten</span>
           <ArrowRight
             className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5"
             aria-hidden="true"

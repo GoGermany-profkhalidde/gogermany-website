@@ -331,7 +331,7 @@ export function B2TelcSpezialWorkspace({
                 <Star className="h-5 w-5 fill-[#FBBF24]" aria-hidden="true" />
               </span>
               <h1 className="font-display text-2xl sm:text-3xl font-black tracking-tight text-white">
-                B2 telc Spezial – Teil 1–4
+                B2 Spezial Training – Teil 1–4
               </h1>
             </div>
             <p

@@ -8,11 +8,16 @@ import {
   Lock,
   Megaphone,
   Mic,
+  PenLine,
   Search,
   Shuffle,
   Star,
   Volume2,
 } from 'lucide-react';
+import {
+  B2_SCHREIBEN_TOPICS,
+  B2_SCHREIBEN_TOTAL,
+} from '../../data/b2SchreibenCatalog';
 import { B2_TELC_SPEZIAL2_ALL_TOPICS } from '../../data/b2TelcSpezial2Data';
 import {
   B2_TELC_SPEZIAL2_HOEREN_ALL_TOPICS,
@@ -21,6 +26,10 @@ import {
   B2_TELC_SPEZIAL2_HOEREN_TEIL3_ALL_TOPICS,
 } from '../../data/b2TelcSpezial2HoerenData';
 import { TELC_B2_MUENDLICH_T23_ALL_TOPICS } from '../../data/telcB2MuendlichT23Data';
+import type {
+  B2SchreibenProgressMap,
+  B2SchreibenTopic,
+} from '../../types/b2Schreiben';
 import type {
   B2TelcSpezialEvalResult,
   B2TelcSpezialProgressMap,
@@ -50,17 +59,25 @@ import {
   SPEZIAL2_HOEREN_ORIGINAL_MP3_LIMIT,
 } from '../../utils/b2TelcSpezial2HoerenLogic';
 import {
+  isB2SchreibenTopicUnlocked,
+  loadB2SchreibenProgress,
+  pickRandomB2SchreibenTopic,
+  saveB2SchreibenProgress,
+} from '../../utils/b2SchreibenLogic';
+import {
   pickRandomSpezial2MasterCategory,
   pickRandomTelcB2MuendlichT23Topic,
 } from '../../utils/telcB2MuendlichT23Logic';
 import { TelcB2MuendlichT23Section } from '../telcB2Official/TelcB2MuendlichT23Section';
+import { B2SchreibenCatalogPanel } from './B2SchreibenCatalogPanel';
+import { B2SchreibenWorkbench } from './B2SchreibenWorkbench';
 import { B2TelcSpezial2HoerenRunner } from './B2TelcSpezial2HoerenRunner';
 import { B2TelcSpezial2TopicRunner } from './B2TelcSpezial2TopicRunner';
 
 export interface B2TelcSpezial2WorkspaceProps {
   hasFullAccess: boolean;
   isAdmin?: boolean;
-  initialSection?: 'lesen-sb' | 'hoeren' | 'hoeren2' | 'hoeren3' | 'muendlich';
+  initialSection?: 'lesen-sb' | 'hoeren' | 'hoeren2' | 'hoeren3' | 'muendlich' | 'schreiben';
   onBack: () => void;
   onRequestUnlock: (areaLabel: string) => void;
 }
@@ -70,7 +87,8 @@ type Spezial2Section =
   | 'hoeren'
   | 'hoeren2'
   | 'hoeren3'
-  | 'muendlich';
+  | 'muendlich'
+  | 'schreiben';
 type HoerenAudioFilter = 'all' | 'mp3' | 'tts';
 
 export function B2TelcSpezial2Workspace({
@@ -113,6 +131,14 @@ export function B2TelcSpezial2Workspace({
   const [lastRandomMuendlichId, setLastRandomMuendlichId] = useState<string | null>(
     null
   );
+
+  // Schreiben · Schriftlicher Ausdruck (63 Beschwerdethemen im Split-Screen)
+  const [activeSchreibenTopic, setActiveSchreibenTopic] =
+    useState<B2SchreibenTopic | null>(() =>
+      initialSection === 'schreiben' ? (B2_SCHREIBEN_TOPICS[0] ?? null) : null
+    );
+  const [schreibenProgress, setSchreibenProgress] =
+    useState<B2SchreibenProgressMap>(() => loadB2SchreibenProgress());
 
   const summary = useMemo(
     () => getB2TelcSpezial2Summary(B2_TELC_SPEZIAL2_ALL_TOPICS),
@@ -182,6 +208,7 @@ export function B2TelcSpezial2Workspace({
 
   const totalAllHoerenTopics = B2_TELC_SPEZIAL2_HOEREN_COMPLETE_ALL_TOPICS.length;
   const totalMuendlichTopics = TELC_B2_MUENDLICH_T23_ALL_TOPICS.length;
+  const totalSchreibenTopics = B2_SCHREIBEN_TOTAL;
 
   const filteredTopics = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -336,6 +363,90 @@ export function B2TelcSpezial2Workspace({
     setHoerenProgressMap(updated);
   };
 
+  const handleOpenSchreibenTopic = (topic: B2SchreibenTopic) => {
+    const unlocked = isB2SchreibenTopicUnlocked(
+      topic.topicNumber,
+      hasFullAccess,
+      isAdmin
+    );
+    if (!unlocked) {
+      onRequestUnlock(
+        `B2 telc Spezial 2 · Schreiben · Thema ${String(topic.topicNumber).padStart(2, '0')} (${topic.title})`
+      );
+      return;
+    }
+    setActiveSection('schreiben');
+    setActiveSchreibenTopic(topic);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleChangeSchreibenDraft = (topicId: string, nextText: string) => {
+    setSchreibenProgress((prev) => {
+      const next: B2SchreibenProgressMap = {
+        ...prev,
+        drafts: { ...prev.drafts, [topicId]: nextText },
+        lastTopicId: topicId,
+      };
+      saveB2SchreibenProgress(next);
+      return next;
+    });
+  };
+
+  const handleMarkSchreibenCompleted = (topicId: string) => {
+    setSchreibenProgress((prev) => {
+      if (prev.completedIds.includes(topicId)) return prev;
+      const next: B2SchreibenProgressMap = {
+        ...prev,
+        completedIds: [...prev.completedIds, topicId],
+        lastTopicId: topicId,
+      };
+      saveB2SchreibenProgress(next);
+      return next;
+    });
+  };
+
+  const handlePickRandomSchreibenTopic = () => {
+    const picked = pickRandomB2SchreibenTopic(
+      B2_SCHREIBEN_TOPICS,
+      activeSchreibenTopic?.id ?? schreibenProgress.lastTopicId ?? undefined
+    );
+    if (picked) {
+      handleOpenSchreibenTopic(picked);
+    }
+  };
+
+  if (activeSchreibenTopic) {
+    const currentIdx = B2_SCHREIBEN_TOPICS.findIndex(
+      (t) => t.id === activeSchreibenTopic.id
+    );
+    return (
+      <section className="mx-auto max-w-7xl">
+        <B2SchreibenWorkbench
+          topic={activeSchreibenTopic}
+          totalTopics={totalSchreibenTopics}
+          draftText={schreibenProgress.drafts[activeSchreibenTopic.id] ?? ''}
+          onChangeDraft={(nextText) =>
+            handleChangeSchreibenDraft(activeSchreibenTopic.id, nextText)
+          }
+          onMarkCompleted={handleMarkSchreibenCompleted}
+          onBack={() => {
+            setActiveSchreibenTopic(null);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+          hasPrev={currentIdx > 0}
+          hasNext={currentIdx >= 0 && currentIdx + 1 < B2_SCHREIBEN_TOPICS.length}
+          onNavigateTopic={(dir) => {
+            const targetIdx = dir === 'prev' ? currentIdx - 1 : currentIdx + 1;
+            const target = B2_SCHREIBEN_TOPICS[targetIdx];
+            if (target) {
+              handleOpenSchreibenTopic(target);
+            }
+          }}
+        />
+      </section>
+    );
+  }
+
   if (activeTopic) {
     return (
       <B2TelcSpezial2TopicRunner
@@ -407,13 +518,13 @@ export function B2TelcSpezial2Workspace({
             className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-bold text-slate-300 tabular-nums"
           >
             <span className="text-white font-extrabold">
-              {summary.totalTopics} Lese-/SB + {totalAllHoerenTopics} Hören + {totalMuendlichTopics} Mündlich · Komplett
+              {summary.totalTopics} Lese-/SB + {totalAllHoerenTopics} Hören + {totalMuendlichTopics} Mündlich + {totalSchreibenTopics} Schreiben
             </span>
             <span aria-hidden="true" className="text-slate-500">
               ·
             </span>
             <span>
-              Hören: T1 ({totalHoerenTopics}) · T2 ({totalHoeren2Topics}) · T3 ({totalHoeren3Topics}) · Mündlich: T2 &amp; T3 ({totalMuendlichTopics})
+              Hören: T1 ({totalHoerenTopics}) · T2 ({totalHoeren2Topics}) · T3 ({totalHoeren3Topics}) · Mündlich ({totalMuendlichTopics}) · Schreiben ({totalSchreibenTopics})
             </span>
             <span aria-hidden="true" className="text-slate-500">
               ·
@@ -427,7 +538,9 @@ export function B2TelcSpezial2Workspace({
                     ? `${hoeren2PassedCount}/${totalHoeren2Topics} Teil 2 bestanden`
                     : activeSection === 'hoeren3'
                       ? `${hoeren3PassedCount}/${totalHoeren3Topics} Teil 3 bestanden`
-                      : `${totalMuendlichTopics} Themen-Sets · Thema 01 kostenlos`}
+                      : activeSection === 'schreiben'
+                        ? `${schreibenProgress.completedIds.length}/${totalSchreibenTopics} Schreiben bearbeitet`
+                        : `${totalMuendlichTopics} Themen-Sets · Thema 01 kostenlos`}
             </span>
           </div>
         </div>
@@ -446,22 +559,26 @@ export function B2TelcSpezial2Workspace({
                   <span className="text-lg leading-none" aria-hidden="true">
                     🗣️
                   </span>
+                ) : activeSection === 'schreiben' ? (
+                  <PenLine className="h-5 w-5" aria-hidden="true" />
                 ) : (
                   <Star className="h-5 w-5 fill-[#FBBF24]" aria-hidden="true" />
                 )}
               </span>
               <h1 className="font-display text-xl sm:text-2xl lg:text-[26px] font-black tracking-tight text-white leading-tight">
                 {activeSection === 'hoeren'
-                  ? `B2 telc Spezial 2 · Hören Teil 1 (${totalHoerenTopics} Themen)`
+                  ? `B2 telc MASTERCLASS · Hören Teil 1 (${totalHoerenTopics} Themen)`
                   : activeSection === 'hoeren2'
-                    ? `B2 telc Spezial 2 · Hören Teil 2 (${totalHoeren2Topics} Interviews)`
+                    ? `B2 telc MASTERCLASS · Hören Teil 2 (${totalHoeren2Topics} Interviews)`
                     : activeSection === 'hoeren3'
-                      ? `B2 telc Spezial 2 · Hören Teil 3 (${totalHoeren3Topics} Durchsagen)`
+                      ? `B2 telc MASTERCLASS · Hören Teil 3 (${totalHoeren3Topics} Durchsagen)`
                       : activeSection === 'muendlich'
-                        ? `B2 telc Spezial 2 · Mündlich T2 & T3 (${totalMuendlichTopics} Themen)`
-                        : isComplete
-                          ? `B2 telc Spezial 2 · ${summary.totalTopics} Lese-/SB + ${totalAllHoerenTopics} Hören + ${totalMuendlichTopics} Mündlich`
-                          : `B2 telc Spezial 2 – Teil ${batchRange}`}
+                        ? `B2 telc MASTERCLASS · Mündlich T2 & T3 (${totalMuendlichTopics} Themen)`
+                        : activeSection === 'schreiben'
+                          ? `B2 telc MASTERCLASS · Schreiben (${totalSchreibenTopics} Beschwerdethemen)`
+                          : isComplete
+                            ? `⭐ B2 telc MASTERCLASS · Lesen/SB (${summary.totalTopics}) · Hören (${totalAllHoerenTopics}) · Mündlich (${totalMuendlichTopics}) · Schreiben (${totalSchreibenTopics})`
+                            : `B2 telc MASTERCLASS – Teil ${batchRange}`}
               </h1>
             </div>
             {activeSection === 'hoeren' ? (
@@ -531,23 +648,37 @@ export function B2TelcSpezial2Workspace({
                   und Teil 3 (Problemlösung) inkl. klappbarer Pro-/Contra-Argumente, Redemittel &amp; Lösungsvorschläge auf Deutsch und Arabisch.
                 </p>
               </>
+            ) : activeSection === 'schreiben' ? (
+              <>
+                <p
+                  dir="rtl"
+                  className="text-sm sm:text-base font-bold text-[#FDE68A] text-left"
+                >
+                  قسم التعبير الكتابي (<bdi dir="ltr">Schriftlicher Ausdruck</bdi>) لامتحان <bdi dir="ltr">telc B2</bdi> · جميع مواضيع الشكوى الـ{' '}
+                  <bdi dir="ltr">{totalSchreibenTopics}</bdi> مع ورشة الجمل الجاهزة والتصحيح الفوري AI والحل النموذجي
+                </p>
+                <p className="text-xs sm:text-sm text-slate-300 max-w-3xl leading-relaxed">
+                  Alle {totalSchreibenTopics} offiziellen B2-Beschwerdebriefe (01 Abenteuer „TIKKI TAKKA“ bis 63) im Split-Screen
+                  mit SITUATION &amp; AUFGABE, Übersetzung, Schreibwerkstatt-Satzbausteinen, Umlaut-Leiste, 30-Min.-Timer,
+                  Wortzähler (150–180 Wörter), KI-Korrektur &amp; Musterlösung.
+                </p>
+              </>
             ) : (
               <>
                 <p
                   dir="rtl"
                   className="text-sm sm:text-base font-bold text-[#FDE68A] text-left"
                 >
-                  تحضير خاص 2 لامتحان <bdi dir="ltr">telc B2</bdi> · المواضيع الأصلية (
-                  <bdi dir="ltr">
-                    {firstTopicTitle} – {lastTopicTitle}
-                  </bdi>
-                  ) + <bdi dir="ltr">{totalAllHoerenTopics}</bdi> تمرين استماع +{' '}
-                  <bdi dir="ltr">{totalMuendlichTopics}</bdi> موضوع محادثة (الجزء 2 و3) مع الشرح بالعربية والألمانية
+                  ماستركلاس <bdi dir="ltr">B2 telc</bdi> · التحضير الشامل (الكل في واحد) —{' '}
+                  <bdi dir="ltr">{summary.totalTopics}</bdi> قراءة وقواعد +{' '}
+                  <bdi dir="ltr">{totalAllHoerenTopics}</bdi> استماع +{' '}
+                  <bdi dir="ltr">{totalMuendlichTopics}</bdi> محادثة +{' '}
+                  <bdi dir="ltr">{totalSchreibenTopics}</bdi> كتابة شكوى
                 </p>
                 <p className="text-xs sm:text-sm text-slate-300 max-w-3xl leading-relaxed">
                   Lesen Teil 1–3 &amp; Sprachbausteine 1–2 ({summary.totalTopics} Themen) im bewährten Split-Screen, die komplette
-                  Hörverstehen-Sammlung (Teil 1–3 · {totalAllHoerenTopics} Übungen) sowie alle {totalMuendlichTopics} Mündlich-Themen
-                  (Teil 2 Diskussion &amp; Teil 3 Problemlösung) mit Vorlesefunktion und DE/AR-Hilfe.
+                  Hörverstehen-Sammlung (Teil 1–3 · {totalAllHoerenTopics} Übungen), alle {totalMuendlichTopics} Mündlich-Themen
+                  sowie {totalSchreibenTopics} B2-Schreiben-Beschwerden mit KI-Korrektur &amp; Musterlösung.
                 </p>
               </>
             )}
@@ -564,14 +695,18 @@ export function B2TelcSpezial2Workspace({
                     ? 'b2-spezial2-hoeren3-random-btn'
                     : activeSection === 'muendlich'
                       ? 'b2-spezial2-muendlich-random-btn'
-                      : 'b2-spezial2-random-topic-btn'
+                      : activeSection === 'schreiben'
+                        ? 'b2-spezial2-schreiben-random-btn'
+                        : 'b2-spezial2-random-topic-btn'
             }
             onClick={
               activeSection === 'lesen-sb'
                 ? handlePickRandomCompleteSet
                 : activeSection === 'muendlich'
                   ? handlePickRandomMuendlichTopic
-                  : handlePickRandomAllHoerenTopic
+                  : activeSection === 'schreiben'
+                    ? handlePickRandomSchreibenTopic
+                    : handlePickRandomAllHoerenTopic
             }
             className="inline-flex shrink-0 items-center justify-center gap-2.5 rounded-xl bg-[#FBBF24] hover:bg-amber-300 px-4 py-3 text-left text-[#0B1426] shadow-sm transition-colors cursor-pointer self-start lg:self-end focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
           >
@@ -591,6 +726,11 @@ export function B2TelcSpezial2Workspace({
                     Alle {totalMuendlichTopics} Mündlich-Themen (T2 &amp; T3) ·{' '}
                     <bdi dir="rtl">عشوائي</bdi>
                   </>
+                ) : activeSection === 'schreiben' ? (
+                  <>
+                    Alle {totalSchreibenTopics} Schreiben-Themen ·{' '}
+                    <bdi dir="rtl">عشوائي</bdi>
+                  </>
                 ) : (
                   <>
                     Alle {totalAllHoerenTopics} Hör-Übungen (Teil 1–3) ·{' '}
@@ -602,11 +742,11 @@ export function B2TelcSpezial2Workspace({
           </button>
         </div>
 
-        {/* FOLDER SECTION SWITCHER: LESEN & SB (71) · HÖREN T1 (62) · T2 (73) · T3 (56) · MÜNDLICH T2 & T3 (54) */}
+        {/* FOLDER SECTION SWITCHER: LESEN & SB (71) · HÖREN T1 (62) · T2 (73) · T3 (56) · MÜNDLICH T2 & T3 (54) · SCHREIBEN (63) */}
         <nav
           aria-label="Bereiche in B2 telc Spezial 2"
           role="tablist"
-          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 pt-1"
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-2 pt-1"
         >
           <button
             type="button"
@@ -809,6 +949,55 @@ export function B2TelcSpezial2Workspace({
               {totalMuendlichTopics}
             </span>
           </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeSection === 'schreiben'}
+            data-testid="b2-spezial2-tab-schreiben"
+            onClick={() => {
+              setActiveSection('schreiben');
+              const firstTopic = B2_SCHREIBEN_TOPICS[0];
+              if (firstTopic) {
+                setActiveSchreibenTopic(firstTopic);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }
+            }}
+            className={`flex items-center justify-between gap-1.5 rounded-xl border px-2.5 py-2.5 text-left transition-all cursor-pointer ${
+              activeSection === 'schreiben'
+                ? 'border-emerald-400 bg-emerald-500 text-white shadow-sm'
+                : 'border-emerald-400/45 bg-emerald-500/15 text-white hover:border-emerald-400 hover:bg-emerald-500/25'
+            }`}
+          >
+            <span className="flex items-center gap-1.5 min-w-0">
+              <span className="text-sm leading-none shrink-0" aria-hidden="true">
+                ✍️
+              </span>
+              <span className="flex flex-col min-w-0">
+                <span className="text-xs font-black leading-tight">
+                  Schreiben ({totalSchreibenTopics})
+                </span>
+                <span
+                  className={`text-[10.5px] font-bold leading-snug ${
+                    activeSection === 'schreiben'
+                      ? 'text-emerald-50'
+                      : 'text-emerald-200'
+                  }`}
+                >
+                  Beschwerden · Split-Screen
+                </span>
+              </span>
+            </span>
+            <span
+              className={`rounded-lg px-1.5 py-0.5 text-xs font-black tabular-nums shrink-0 ${
+                activeSection === 'schreiben'
+                  ? 'bg-emerald-950 text-emerald-200'
+                  : 'bg-emerald-950/60 text-emerald-300'
+              }`}
+            >
+              {totalSchreibenTopics}
+            </span>
+          </button>
         </nav>
 
         {!hasFullAccess && !isAdmin && (
@@ -837,6 +1026,11 @@ export function B2TelcSpezial2Workspace({
                   <strong>01 Wie entwickelt sich das Rauchen in Deutschland?</strong> ist für Gäste frei testbar.{' '}
                   <strong>Ab Thema 02</strong> greift die Freischaltung nach Anmeldung &amp; Bestätigung durch Prof. Khalid.
                 </>
+              ) : activeSection === 'schreiben' ? (
+                <>
+                  <strong>01 Abenteuer „TIKKI TAKKA“</strong> ist für Gäste frei testbar.{' '}
+                  <strong>Ab Thema 02</strong> greift die Freischaltung nach Anmeldung &amp; Bestätigung durch Prof. Khalid.
+                </>
               ) : (
                 <>
                   <strong>01 Batata</strong> ist mit allen 5 Prüfungsteilen kostenlos für Gäste testbar.{' '}
@@ -856,7 +1050,9 @@ export function B2TelcSpezial2Workspace({
                         ? 'B2 telc Spezial 2 · Hören Teil 3 – Vollzugang ab Thema 02'
                         : activeSection === 'muendlich'
                           ? 'B2 telc Spezial 2 · Mündlich T2 & T3 – Vollzugang ab Thema 02'
-                          : 'B2 telc Spezial 2 – Vollzugang ab 02 Benzin'
+                          : activeSection === 'schreiben'
+                            ? 'B2 telc Spezial 2 · Schreiben – Vollzugang ab Thema 02'
+                            : 'B2 telc Spezial 2 – Vollzugang ab 02 Benzin'
                 )
               }
               className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[#FBBF24] hover:bg-amber-300 px-3 py-1.5 text-xs font-black text-[#0B1426] transition-colors cursor-pointer self-start sm:self-auto"
@@ -1550,6 +1746,18 @@ export function B2TelcSpezial2Workspace({
           isAdmin={isAdmin}
           onRequestUnlock={onRequestUnlock}
           externalTopicSelection={muendlichExternalSelection}
+        />
+      )}
+
+      {/* ==================================================================== */}
+      {/* TAB F: SCHREIBEN · SCHRIFTLICHER AUSDRUCK (ALL 63 BESCHWERDEN)       */}
+      {/* ==================================================================== */}
+      {activeSection === 'schreiben' && (
+        <B2SchreibenCatalogPanel
+          hasFullAccess={hasFullAccess}
+          isAdmin={isAdmin}
+          progress={schreibenProgress}
+          onOpenTopic={handleOpenSchreibenTopic}
         />
       )}
     </section>

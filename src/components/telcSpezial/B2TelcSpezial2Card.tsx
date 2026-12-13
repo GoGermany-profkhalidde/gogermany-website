@@ -1,4 +1,5 @@
 import { ArrowRight, BookOpenCheck, Sparkles } from 'lucide-react';
+import { B2_SCHREIBEN_TOTAL } from '../../data/b2SchreibenCatalog';
 import { B2_TELC_SPEZIAL2_ALL_TOPICS } from '../../data/b2TelcSpezial2Data';
 import {
   B2_TELC_SPEZIAL2_HOEREN_ALL_TOPICS,
@@ -26,16 +27,11 @@ export function B2TelcSpezial2Card({
   const hoeren3Count = B2_TELC_SPEZIAL2_HOEREN_TEIL3_ALL_TOPICS.length;
   const totalHoerenCount = B2_TELC_SPEZIAL2_HOEREN_COMPLETE_ALL_TOPICS.length;
   const muendlichCount = TELC_B2_MUENDLICH_T23_ALL_TOPICS.length;
+  const schreibenCount = B2_SCHREIBEN_TOTAL;
   const firstTopicTitle = B2_TELC_SPEZIAL2_ALL_TOPICS[0]?.title ?? '01 Batata';
   const lastTopicTitle =
     B2_TELC_SPEZIAL2_ALL_TOPICS[B2_TELC_SPEZIAL2_ALL_TOPICS.length - 1]?.title ??
     firstTopicTitle;
-  const batchRange =
-    summary.importedBatches.length <= 1
-      ? `${summary.importedBatches[0] ?? 1}`
-      : `${summary.importedBatches[0]}–${summary.importedBatches[summary.importedBatches.length - 1]}`;
-  const isComplete = summary.importedBatches.length >= 6;
-  const batchLabel = isComplete ? 'Komplett' : `Teil ${batchRange} von 6`;
 
   if (variant === 'compact') {
     return (
@@ -53,26 +49,23 @@ export function B2TelcSpezial2Card({
             <div className="min-w-0 space-y-0.5">
               <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
                 <h2 className="font-display text-lg sm:text-xl font-black tracking-tight text-white">
-                  ⭐ B2 telc Spezial 2
+                  ⭐ B2 telc MASTERCLASS
                 </h2>
                 <span className="text-xs font-extrabold text-[#FBBF24]">
-                  · {summary.totalTopics} Lese-/SB + {totalHoerenCount} Hören + {muendlichCount} Mündlich · {batchLabel}
+                  · Lesen/SB ({summary.totalTopics}) · Hören ({totalHoerenCount}) · Mündlich ({muendlichCount}) · Schreiben ({schreibenCount})
                 </span>
               </div>
               <p dir="rtl" className="text-sm font-bold text-[#FDE68A] text-left">
-                تحضير خاص 2 لامتحان <bdi dir="ltr">telc B2</bdi> ·{' '}
-                <bdi dir="ltr">{summary.totalTopics}</bdi> قراءة وقواعد +{' '}
-                <bdi dir="ltr">{totalHoerenCount}</bdi> استماع +{' '}
-                <bdi dir="ltr">{muendlichCount}</bdi> موضوع محادثة (الجزء 2 و3)
+                ماستركلاس <bdi dir="ltr">B2 telc</bdi> · التحضير الشامل (الكل في واحد)
               </p>
               <p className="text-xs text-slate-300 leading-relaxed">
-                Lesen 1–3 &amp; Sprachbausteine 1–2 ({firstTopicTitle} – {lastTopicTitle}) + Hören Teil 1 ({hoerenCount}, inkl. 29 MP3s), Teil 2 ({hoeren2Count}) &amp; Teil 3 ({hoeren3Count}) + Mündlich T2 &amp; T3 ({muendlichCount})
+                Lesen/SB ({summary.totalTopics}) · Hören ({totalHoerenCount}) · Mündlich ({muendlichCount}) · Schreiben ({schreibenCount})
               </p>
             </div>
           </div>
 
           <span className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#FBBF24] px-4 py-2.5 text-xs sm:text-sm font-black text-[#0B1426] group-hover:bg-amber-300 transition-colors whitespace-nowrap self-start sm:self-center">
-            <span>Jetzt öffnen</span>
+            <span>B2 telc MASTERCLASS öffnen</span>
             <ArrowRight
               className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
               aria-hidden="true"
@@ -104,12 +97,12 @@ export function B2TelcSpezial2Card({
           <div className="space-y-1.5 min-w-0">
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
               <span className="font-display text-xl sm:text-2xl font-black tracking-tight text-white">
-                ⭐ B2 telc Spezial 2
+                ⭐ B2 telc MASTERCLASS
               </span>
               <span className="inline-flex items-center gap-1 text-xs font-extrabold text-[#FBBF24]">
                 <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>
-                  {summary.totalTopics} Lese-/SB + {totalHoerenCount} Hören + {muendlichCount} Mündlich · {batchLabel}
+                  All-in-One · {summary.totalTopics + totalHoerenCount + muendlichCount + schreibenCount} Prüfungsmodule
                 </span>
               </span>
             </div>
@@ -117,11 +110,11 @@ export function B2TelcSpezial2Card({
               dir="rtl"
               className="text-sm sm:text-base font-bold text-[#FDE68A] leading-snug text-left"
             >
-              تحضير خاص 2 لامتحان <bdi dir="ltr">telc B2</bdi> · القراءة والقواعد ({summary.totalTopics}) + الاستماع ({totalHoerenCount}: الجزء 1–3) + المحادثة ({muendlichCount}: الجزء 2 و3) مع الشرح بالعربية
+              ماستركلاس <bdi dir="ltr">B2 telc</bdi> · التحضير الشامل (الكل في واحد)
             </p>
             <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
               Lesen Teil 1–3 &amp; Sprachbausteine 1–2 ({firstTopicTitle} bis {lastTopicTitle}), Hören Teil 1
-              (01–{hoerenCount} mit 29 Original-MP3s), Teil 2 (01–{hoeren2Count}) &amp; Teil 3 (01–{hoeren3Count}) sowie Mündlich Teil 2 &amp; Teil 3 (01–{muendlichCount}) inkl. DE/AR-Hilfe.
+              (01–{hoerenCount} mit 29 Original-MP3s), Teil 2 (01–{hoeren2Count}) &amp; Teil 3 (01–{hoeren3Count}), Mündlich Teil 2 &amp; Teil 3 (01–{muendlichCount}) sowie Schreiben ({schreibenCount} Beschwerdebriefe im Split-Screen mit KI-Korrektur &amp; Musterlösung).
             </p>
           </div>
         </div>
@@ -136,10 +129,10 @@ export function B2TelcSpezial2Card({
 
       <div className="mt-4 pt-3.5 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
         <span className="font-semibold text-slate-300">
-          Lesen &amp; SB ({summary.totalTopics}) · Hören T1 ({hoerenCount}) · T2 ({hoeren2Count}) · T3 ({hoeren3Count}) · Mündlich T2 &amp; T3 ({muendlichCount}) · Thema 01 kostenlos
+          Lesen/SB ({summary.totalTopics}) · Hören ({totalHoerenCount}) · Mündlich ({muendlichCount}) · Schreiben ({schreibenCount})
         </span>
         <span className="inline-flex items-center gap-1.5 font-extrabold text-[#FBBF24] group-hover:text-white transition-colors whitespace-nowrap">
-          <span>B2 telc Spezial 2 öffnen</span>
+          <span>B2 telc MASTERCLASS öffnen</span>
           <ArrowRight
             className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5"
             aria-hidden="true"
