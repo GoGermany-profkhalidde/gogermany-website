@@ -51,9 +51,14 @@ import {
   stopGermanGrammarSpeech,
 } from '../../utils/dozentenGrammarLogic';
 
+import type { PdfExportResult } from '../../utils/dozentenPdfExporter';
+
 interface DailyVocabStudioViewProps {
   legacyAdminToken?: string | null;
-  onPrintDailyVocab: (vocabSet: DailyVocabSet, mode: DailyVocabPrintMode) => void;
+  onPrintDailyVocab: (
+    vocabSet: DailyVocabSet,
+    mode: DailyVocabPrintMode
+  ) => Promise<PdfExportResult> | void;
 }
 
 const LEVEL_BADGE_COLORS: Record<DailyVocabLevel, string> = {
@@ -129,6 +134,8 @@ export function DailyVocabStudioView({
   const [statusToast, setStatusToast] = useState<string | null>(null);
   const [speakingKey, setSpeakingKey] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [pdfExportingMode, setPdfExportingMode] =
+    useState<DailyVocabPrintMode | null>(null);
 
   const todayGerman = useMemo(() => formatGermanDate(new Date()), []);
   const nextDayNumber = useMemo(() => computeNextDayNumber(savedSets), [savedSets]);
@@ -314,6 +321,33 @@ export function DailyVocabStudioView({
     [flashToast]
   );
 
+  const handleExportPdf = useCallback(
+    async (vocabSet: DailyVocabSet, mode: DailyVocabPrintMode) => {
+      if (pdfExportingMode !== null) return;
+      setPdfExportingMode(mode);
+      setErrorMsg(null);
+      try {
+        const result = await onPrintDailyVocab(vocabSet, mode);
+        if (result && result.filename) {
+          flashToast(
+            result.method === 'pdf-download'
+              ? `✅ DIN-A4 PDF „${result.filename}“ heruntergeladen.`
+              : `Druckansicht für „${result.filename}“ geöffnet.`
+          );
+        }
+      } catch (err) {
+        const msg =
+          err instanceof Error
+            ? err.message
+            : 'PDF konnte nicht erstellt werden. Bitte erneut versuchen.';
+        setErrorMsg(msg);
+      } finally {
+        setPdfExportingMode(null);
+      }
+    },
+    [flashToast, onPrintDailyVocab, pdfExportingMode]
+  );
+
   const activeDayLabel = buildDaySetLabel(activeSet.dayNumber, activeSet.dateLabel);
 
   return (
@@ -482,29 +516,75 @@ export function DailyVocabStudioView({
           </div>
         </div>
 
-        {/* Row 2: Print Actions + Save/History + Share + View Switch */}
+        {/* Row 2: Direct DIN-A4 PDF Downloads + Save/History + Share + View Switch */}
         <div className="flex flex-wrap items-center justify-between gap-2.5 pt-2 border-t border-slate-100">
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               data-testid="daily-vocab-print-study-btn"
-              onClick={() => onPrintDailyVocab(activeSet, 'study')}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold transition-colors cursor-pointer"
+              disabled={pdfExportingMode !== null}
+              onClick={() => handleExportPdf(activeSet, 'study')}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 disabled:opacity-60 text-white text-xs font-extrabold transition-colors cursor-pointer disabled:cursor-wait"
+              title={
+                isActiveSetA1
+                  ? 'A1-Anfänger-Lernblatt (15 Wörter mit farbigen Artikeln & Arabisch) als DIN-A4 PDF herunterladen'
+                  : 'Schüler-Lernblatt (15 Wörter mit Erklärung, Beispiel & Arabisch) als DIN-A4 PDF herunterladen'
+              }
             >
-              {isActiveSetA1
-                ? '🖨️ A1-Anfänger-Lernblatt (DIN A4) drucken'
-                : '🖨️ Schüler-Lernblatt (DIN A4) drucken'}
+              {pdfExportingMode === 'study' ? (
+                <>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                  PDF wird erstellt…
+                </>
+              ) : isActiveSetA1 ? (
+                '📄 A1-Lernblatt (PDF)'
+              ) : (
+                '📄 Lernblatt (PDF)'
+              )}
             </button>
 
             <button
               type="button"
-              data-testid="daily-vocab-print-worksheet-btn"
-              onClick={() => onPrintDailyVocab(activeSet, 'worksheet-with-solutions')}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold transition-colors cursor-pointer"
+              data-testid="daily-vocab-pdf-exercises-btn"
+              disabled={pdfExportingMode !== null}
+              onClick={() => handleExportPdf(activeSet, 'exercises')}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-60 text-slate-900 text-xs font-extrabold transition-colors cursor-pointer disabled:cursor-wait"
+              title={
+                isActiveSetA1
+                  ? 'Separates A1-Schüler-Übungsblatt (Artikel + Zuordnung, ohne Lösungen) als DIN-A4 PDF herunterladen'
+                  : 'Separates Schüler-Übungsblatt (15 Lückensätze + Wort-Box, ohne Lösungen) als DIN-A4 PDF herunterladen'
+              }
             >
-              {isActiveSetA1
-                ? '📝 A1-Übungsblatt (Artikel + Zuordnung) + separates Lösungsblatt drucken'
-                : '📝 Schüler-Übungsblatt (ohne Lösungen) + separates Lösungsblatt drucken'}
+              {pdfExportingMode === 'exercises' ? (
+                <>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-red-600" aria-hidden="true" />
+                  PDF wird erstellt…
+                </>
+              ) : (
+                '📝 Übungen (PDF)'
+              )}
+            </button>
+
+            <button
+              type="button"
+              data-testid="daily-vocab-pdf-solutions-btn"
+              disabled={pdfExportingMode !== null}
+              onClick={() => handleExportPdf(activeSet, 'solutions')}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 text-white text-xs font-extrabold transition-colors cursor-pointer disabled:cursor-wait"
+              title={
+                isActiveSetA1
+                  ? 'Separates A1-Dozenten-Lösungsblatt (alle Lösungen zu Artikel & Zuordnung) als DIN-A4 PDF herunterladen'
+                  : 'Separates Dozenten-Lösungsblatt (alle 15 Lösungen) als DIN-A4 PDF herunterladen'
+              }
+            >
+              {pdfExportingMode === 'solutions' ? (
+                <>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                  PDF wird erstellt…
+                </>
+              ) : (
+                '🔑 Lösungen (PDF)'
+              )}
             </button>
 
             <button
@@ -781,10 +861,27 @@ export function DailyVocabStudioView({
                       </button>
                       <button
                         type="button"
-                        onClick={() => onPrintDailyVocab(set, 'study')}
-                        className="px-2 py-1 rounded-md bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 text-[11px] font-bold cursor-pointer"
+                        disabled={pdfExportingMode !== null}
+                        onClick={() => handleExportPdf(set, 'study')}
+                        className="px-2 py-1 rounded-md bg-white hover:bg-slate-100 disabled:opacity-60 border border-slate-300 text-slate-700 text-[11px] font-bold cursor-pointer"
                       >
-                        Lernblatt
+                        Lernblatt (PDF)
+                      </button>
+                      <button
+                        type="button"
+                        disabled={pdfExportingMode !== null}
+                        onClick={() => handleExportPdf(set, 'exercises')}
+                        className="px-2 py-1 rounded-md bg-white hover:bg-slate-100 disabled:opacity-60 border border-slate-300 text-slate-700 text-[11px] font-bold cursor-pointer"
+                      >
+                        Übungen
+                      </button>
+                      <button
+                        type="button"
+                        disabled={pdfExportingMode !== null}
+                        onClick={() => handleExportPdf(set, 'solutions')}
+                        className="px-2 py-1 rounded-md bg-emerald-50 hover:bg-emerald-100 disabled:opacity-60 border border-emerald-200 text-emerald-800 text-[11px] font-bold cursor-pointer"
+                      >
+                        Lösungen
                       </button>
                       <a
                         href={buildWhatsAppShareUrl(set)}

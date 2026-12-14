@@ -6,6 +6,7 @@ import {
   ChevronRight,
   Home,
   ListTree,
+  Loader2,
   Lock,
   Search,
   X,
@@ -30,6 +31,11 @@ import {
   stopGermanGrammarSpeech,
 } from '../../utils/dozentenGrammarLogic';
 import { canAccessDozentenStudio } from '../../utils/dozentenStudioLogic';
+import {
+  exportDailyVocabPdf,
+  exportGrammarTopicPdf,
+  type PdfExportResult,
+} from '../../utils/dozentenPdfExporter';
 import type { TelcExamPrintDocumentModel } from '../../types/telcExamPrintCenter';
 import type { DailyVocabPrintMode, DailyVocabSet } from '../../types/dailyVocab';
 import { DailyVocabA4PrintPortal } from './DailyVocabA4PrintPortal';
@@ -131,9 +137,13 @@ export function DozentenStudioScreen({
     vocabSet: null,
     mode: 'study',
   });
+  const [grammarPdfExporting, setGrammarPdfExporting] =
+    useState<GrammarPrintMode | null>(null);
+  const [pdfNotice, setPdfNotice] = useState<string | null>(null);
 
   const activeUmlautTargetRef = useRef<ActiveUmlautTarget | null>(null);
   const printTimeoutRef = useRef<number | null>(null);
+  const pdfNoticeTimeoutRef = useRef<number | null>(null);
 
   const filteredTopics = useMemo(
     () => filterGrammarTopics(DOZENTEN_GRAMMAR_TOPICS, levelFilter, searchQuery),
@@ -163,6 +173,9 @@ export function DozentenStudioScreen({
     return () => {
       if (printTimeoutRef.current !== null) {
         window.clearTimeout(printTimeoutRef.current);
+      }
+      if (pdfNoticeTimeoutRef.current !== null) {
+        window.clearTimeout(pdfNoticeTimeoutRef.current);
       }
       document.body.classList.remove('gg-printing-dozenten-grammar');
       document.body.classList.remove('gg-printing-dozenten-telc-exam');
@@ -236,31 +249,38 @@ export function DozentenStudioScreen({
     });
   }, []);
 
+  const showPdfToast = useCallback((message: string) => {
+    setPdfNotice(message);
+    if (pdfNoticeTimeoutRef.current !== null) {
+      window.clearTimeout(pdfNoticeTimeoutRef.current);
+    }
+    pdfNoticeTimeoutRef.current = window.setTimeout(() => {
+      setPdfNotice((curr) => (curr === message ? null : curr));
+      pdfNoticeTimeoutRef.current = null;
+    }, 4500);
+  }, []);
+
   const handlePrintTopic = useCallback(
-    (topic: GrammarTopic, mode: GrammarPrintMode) => {
+    async (topic: GrammarTopic, mode: GrammarPrintMode) => {
       setPrintState({ topic, mode });
-
-      const cleanup = () => {
-        document.body.classList.remove('gg-printing-dozenten-grammar');
-        window.removeEventListener('afterprint', cleanup);
-        if (printTimeoutRef.current !== null) {
-          window.clearTimeout(printTimeoutRef.current);
-          printTimeoutRef.current = null;
-        }
-      };
-
-      window.requestAnimationFrame(() => {
-        window.requestAnimationFrame(() => {
-          document.body.classList.remove('gg-printing-dozenten-telc-exam');
-          document.body.classList.remove('gg-printing-dozenten-daily-vocab');
-          document.body.classList.add('gg-printing-dozenten-grammar');
-          window.addEventListener('afterprint', cleanup, { once: true });
-          printTimeoutRef.current = window.setTimeout(cleanup, 3000);
-          window.print();
-        });
-      });
+      setGrammarPdfExporting(mode);
+      try {
+        const result = await exportGrammarTopicPdf(topic, mode);
+        showPdfToast(
+          result.method === 'pdf-download'
+            ? `DIN-A4 PDF „${result.filename}“ (${result.pageCount} Seiten) heruntergeladen.`
+            : `Druckansicht für „${result.filename}“ geöffnet.`
+        );
+      } catch (err) {
+        console.error('Grammatik PDF-Export fehlgeschlagen:', err);
+        showPdfToast(
+          'PDF konnte nicht direkt erstellt werden — bitte erneut versuchen.'
+        );
+      } finally {
+        setGrammarPdfExporting(null);
+      }
     },
-    []
+    [showPdfToast]
   );
 
   const handlePrintTelcExam = useCallback((doc: TelcExamPrintDocumentModel) => {
@@ -288,28 +308,12 @@ export function DozentenStudioScreen({
   }, []);
 
   const handlePrintDailyVocab = useCallback(
-    (vocabSet: DailyVocabSet, mode: DailyVocabPrintMode) => {
+    async (
+      vocabSet: DailyVocabSet,
+      mode: DailyVocabPrintMode
+    ): Promise<PdfExportResult> => {
       setDailyVocabPrintState({ vocabSet, mode });
-
-      const cleanup = () => {
-        document.body.classList.remove('gg-printing-dozenten-daily-vocab');
-        window.removeEventListener('afterprint', cleanup);
-        if (printTimeoutRef.current !== null) {
-          window.clearTimeout(printTimeoutRef.current);
-          printTimeoutRef.current = null;
-        }
-      };
-
-      window.requestAnimationFrame(() => {
-        window.requestAnimationFrame(() => {
-          document.body.classList.remove('gg-printing-dozenten-grammar');
-          document.body.classList.remove('gg-printing-dozenten-telc-exam');
-          document.body.classList.add('gg-printing-dozenten-daily-vocab');
-          window.addEventListener('afterprint', cleanup, { once: true });
-          printTimeoutRef.current = window.setTimeout(cleanup, 3000);
-          window.print();
-        });
-      });
+      return exportDailyVocabPdf(vocabSet, mode);
     },
     []
   );
@@ -418,20 +422,38 @@ export function DozentenStudioScreen({
 
                 <button
                   type="button"
+                  data-testid="grammar-header-pdf-exercises-btn"
+                  disabled={grammarPdfExporting !== null}
                   onClick={() => handlePrintTopic(selectedTopic, 'exercises')}
-                  className="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-[11px] sm:text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                  title={`Übungsblatt (30 Aufgaben ohne Lösungen) für „${selectedTopic.title}“ als DIN-A4 PDF drucken`}
+                  className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-60 text-slate-800 text-[11px] sm:text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:cursor-wait"
+                  title={`Übungsblatt (30 Aufgaben ohne Lösungen) für „${selectedTopic.title}“ als DIN-A4 PDF herunterladen`}
                 >
-                  📝 Übungen (PDF)
+                  {grammarPdfExporting === 'exercises' ? (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin text-red-600" aria-hidden="true" />
+                      PDF wird erstellt…
+                    </>
+                  ) : (
+                    '📝 Übungen (PDF)'
+                  )}
                 </button>
 
                 <button
                   type="button"
+                  data-testid="grammar-header-pdf-solutions-btn"
+                  disabled={grammarPdfExporting !== null}
                   onClick={() => handlePrintTopic(selectedTopic, 'solutions')}
-                  className="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-lg border border-emerald-700 bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] sm:text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                  title={`Separates Lösungsblatt (alle 30 Lösungen) für „${selectedTopic.title}“ als DIN-A4 PDF drucken`}
+                  className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg border border-emerald-700 bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 text-white text-[11px] sm:text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:cursor-wait"
+                  title={`Separates Lösungsblatt (alle 30 Lösungen) für „${selectedTopic.title}“ als DIN-A4 PDF herunterladen`}
                 >
-                  🔑 Lösungen (PDF)
+                  {grammarPdfExporting === 'solutions' ? (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                      PDF wird erstellt…
+                    </>
+                  ) : (
+                    '🔑 Lösungen (PDF)'
+                  )}
                 </button>
               </>
             )}
@@ -530,6 +552,23 @@ export function DozentenStudioScreen({
 
       {/* Main Content Layout: Full-width for telc Print Center / Daily Vocabulary or Collapsible Left Topic Tree + Right Content Stage */}
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 pt-5">
+        {pdfNotice && activeTab !== 'wortschatz-taeglich' && (
+          <div
+            role="status"
+            data-testid="grammar-pdf-status-toast"
+            className="mb-4 flex items-center justify-between gap-2 px-4 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-bold shadow-xs"
+          >
+            <span>✅ {pdfNotice}</span>
+            <button
+              type="button"
+              onClick={() => setPdfNotice(null)}
+              aria-label="Hinweis schließen"
+              className="text-emerald-700 hover:text-emerald-950 cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" aria-hidden="true" />
+            </button>
+          </div>
+        )}
         {activeTab === 'telc-druck' ? (
           <main className="w-full">
             <TelcExamPrintCenterView onPrintTelcExam={handlePrintTelcExam} />
@@ -714,6 +753,7 @@ export function DozentenStudioScreen({
                 isCompleted={Boolean(completedTopics[selectedTopic.id])}
                 onMarkCompleted={handleMarkCompleted}
                 onPrintTopic={handlePrintTopic}
+                pdfExportingMode={grammarPdfExporting}
                 onFocusUmlautTarget={handleFocusUmlautTarget}
               />
             )}

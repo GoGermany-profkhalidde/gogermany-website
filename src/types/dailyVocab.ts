@@ -24,7 +24,11 @@ export type DailyVocabPartOfSpeech = 'Nomen' | 'Verb' | 'Adjektiv' | 'Ausdruck';
 
 export type DailyVocabArticle = 'der' | 'die' | 'das' | null;
 
-export type DailyVocabPrintMode = 'study' | 'worksheet-with-solutions';
+export type DailyVocabPrintMode =
+  | 'study'
+  | 'exercises'
+  | 'solutions'
+  | 'worksheet-with-solutions';
 
 export interface DailyVocabItem {
   /** 1..15 */

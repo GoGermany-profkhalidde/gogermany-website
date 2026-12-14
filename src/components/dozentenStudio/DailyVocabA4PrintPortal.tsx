@@ -173,293 +173,301 @@ export function DailyVocabA4PrintPortal({ vocabSet, mode }: DailyVocabA4PrintPor
       ) : isA1 && a1Worksheet ? (
         <>
           {/* A1 SEITE 1: GANZ LEICHTES SCHÜLER-ÜBUNGSBLATT (ARTIKEL + ZUORDNUNG, OHNE LÖSUNGEN) */}
-          <div
-            className="gg-dv-a4-page"
-            data-testid="daily-vocab-worksheet-page"
-            data-a1-worksheet="true"
-          >
-            <div className="gg-dv-a4-content">
-              <header className="gg-dv-a4-header">
-                <div className="gg-dv-a4-brand-row">
-                  <img
-                    src={LOGO_SRC}
-                    alt="GoGermany Logo — Prof. Khalid"
-                    data-testid="daily-vocab-worksheet-top-logo"
-                    className="gg-dv-a4-logo"
-                  />
-                  <div className="gg-dv-a4-brand-text">
-                    <div className="gg-dv-a4-eyebrow">
-                      GOGERMANY · A1-ANFÄNGER-ÜBUNGSBLATT (OHNE LÖSUNGEN) · GOGERMANY.EU
-                    </div>
-                    <h1 className="gg-dv-a4-title" data-testid="daily-vocab-worksheet-title">
-                      A1 · Wortschatz für Anfänger (15 Wörter)
-                    </h1>
-                    <div className="gg-dv-a4-submeta">
-                      <span>{daySetLabel}</span>
-                      <span>Thema: {vocabSet.topicLabel}</span>
+          {(mode === 'exercises' || mode === 'worksheet-with-solutions') && (
+            <div
+              className="gg-dv-a4-page"
+              data-testid="daily-vocab-worksheet-page"
+              data-a1-worksheet="true"
+            >
+              <div className="gg-dv-a4-content">
+                <header className="gg-dv-a4-header">
+                  <div className="gg-dv-a4-brand-row">
+                    <img
+                      src={LOGO_SRC}
+                      alt="GoGermany Logo — Prof. Khalid"
+                      data-testid="daily-vocab-worksheet-top-logo"
+                      className="gg-dv-a4-logo"
+                    />
+                    <div className="gg-dv-a4-brand-text">
+                      <div className="gg-dv-a4-eyebrow">
+                        GOGERMANY · A1-ANFÄNGER-ÜBUNGSBLATT (OHNE LÖSUNGEN) · GOGERMANY.EU
+                      </div>
+                      <h1 className="gg-dv-a4-title" data-testid="daily-vocab-worksheet-title">
+                        A1 · Wortschatz für Anfänger (15 Wörter)
+                      </h1>
+                      <div className="gg-dv-a4-submeta">
+                        <span>{daySetLabel}</span>
+                        <span>Thema: {vocabSet.topicLabel}</span>
+                      </div>
                     </div>
                   </div>
-                </div>
-                <div className="gg-dv-a4-student-fields">
-                  <span>Name: ____________________________________</span>
-                  <span>Kurs: ______________</span>
-                  <span>Datum: ______________</span>
-                </div>
-              </header>
+                  <div className="gg-dv-a4-student-fields">
+                    <span>Name: ____________________________________</span>
+                    <span>Kurs: ______________</span>
+                    <span>Datum: ______________</span>
+                  </div>
+                </header>
 
-              {/* A1 Aufgabe 1: Artikel einsetzen (der / die / das) */}
-              {a1Worksheet.articleItems.length > 0 && (
+                {/* A1 Aufgabe 1: Artikel einsetzen (der / die / das) */}
+                {a1Worksheet.articleItems.length > 0 && (
+                  <section
+                    className="gg-dv-a1-section"
+                    data-testid="a1-worksheet-article-section"
+                  >
+                    <h2 className="gg-dv-a1-section-title">
+                      Aufgabe 1 · Artikel einsetzen: Schreibe „der“, „die“ oder „das“ in die Lücke.
+                    </h2>
+                    <div className="gg-dv-a1-article-grid">
+                      {a1Worksheet.articleItems.map((entry) => (
+                        <div key={entry.number} className="gg-dv-a1-article-row">
+                          <span className="gg-dv-a1-num">{entry.number}.</span>
+                          <span className="gg-dv-a1-art-blank">&nbsp;</span>
+                          <span className="gg-dv-a1-noun">{entry.nounWithoutArticle}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </section>
+                )}
+
+                {/* A1 Aufgabe 2: Wort zuordnen (1-15 ↔ A-O) */}
                 <section
                   className="gg-dv-a1-section"
-                  data-testid="a1-worksheet-article-section"
+                  data-testid="a1-worksheet-matching-section"
                 >
                   <h2 className="gg-dv-a1-section-title">
-                    Aufgabe 1 · Artikel einsetzen: Schreibe „der“, „die“ oder „das“ in die Lücke.
+                    Aufgabe 2 · Wort zuordnen: Schreibe den passenden Buchstaben (A–O) in das Kästchen [ &nbsp; ].
                   </h2>
-                  <div className="gg-dv-a1-article-grid">
-                    {a1Worksheet.articleItems.map((entry) => (
-                      <div key={entry.number} className="gg-dv-a1-article-row">
-                        <span className="gg-dv-a1-num">{entry.number}.</span>
-                        <span className="gg-dv-a1-art-blank">&nbsp;</span>
-                        <span className="gg-dv-a1-noun">{entry.nounWithoutArticle}</span>
-                      </div>
-                    ))}
+                  <div className="gg-dv-a1-match-columns">
+                    <ol className="gg-dv-a1-match-list">
+                      {a1Worksheet.matchingRows.map((row) => (
+                        <li key={row.number} className="gg-dv-a1-match-item">
+                          <span className="gg-dv-a1-num">{row.number}.</span>
+                          <span className="gg-dv-a1-match-word">{row.word}</span>
+                          <span className="gg-dv-a1-box">&nbsp;</span>
+                        </li>
+                      ))}
+                    </ol>
+                    <ul className="gg-dv-a1-match-list">
+                      {a1Worksheet.matchingOptions.map((opt) => (
+                        <li key={opt.letter} className="gg-dv-a1-option-item">
+                          <span className="gg-dv-a1-letter">{opt.letter})</span>
+                          <span className="gg-dv-a1-opt-de">{opt.explanationDe}</span>
+                          <span className="gg-dv-a1-opt-ar" dir="rtl" lang="ar">
+                            {opt.arabic}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
                   </div>
                 </section>
-              )}
 
-              {/* A1 Aufgabe 2: Wort zuordnen (1-15 ↔ A-O) */}
-              <section
-                className="gg-dv-a1-section"
-                data-testid="a1-worksheet-matching-section"
-              >
-                <h2 className="gg-dv-a1-section-title">
-                  Aufgabe 2 · Wort zuordnen: Schreibe den passenden Buchstaben (A–O) in das Kästchen [ &nbsp; ].
-                </h2>
-                <div className="gg-dv-a1-match-columns">
-                  <ol className="gg-dv-a1-match-list">
+                <footer className="gg-dv-a4-footer">
+                  <span>GoGermany – Deutsch lernen mit Prof. Khalid · gogermany.eu</span>
+                  <span>A1-Anfänger-Übungsblatt (ohne Lösungen)</span>
+                </footer>
+              </div>
+            </div>
+          )}
+
+          {/* A1 SEITE 2: SEPARATES LÖSUNGSBLATT FÜR DEN DOZENTEN */}
+          {(mode === 'solutions' || mode === 'worksheet-with-solutions') && (
+            <div
+              className={`gg-dv-a4-page${mode === 'worksheet-with-solutions' ? ' gg-dv-break-before' : ''}`}
+              data-testid="daily-vocab-solutions-page"
+            >
+              <div className="gg-dv-a4-content">
+                <header className="gg-dv-a4-header">
+                  <div className="gg-dv-a4-brand-row">
+                    <img
+                      src={LOGO_SRC}
+                      alt="GoGermany Logo — Prof. Khalid"
+                      data-testid="daily-vocab-solutions-top-logo"
+                      className="gg-dv-a4-logo"
+                    />
+                    <div className="gg-dv-a4-brand-text">
+                      <div className="gg-dv-a4-eyebrow">
+                        GOGERMANY · DOZENTEN-LÖSUNGSBLATT (A1-ANFÄNGER) · GOGERMANY.EU
+                      </div>
+                      <h1 className="gg-dv-a4-title">
+                        Lösungen: A1 · Wortschatz für Anfänger (15 Wörter)
+                      </h1>
+                      <div className="gg-dv-a4-submeta">
+                        <span>{daySetLabel}</span>
+                        <span>Thema: {vocabSet.topicLabel}</span>
+                      </div>
+                    </div>
+                  </div>
+                </header>
+
+                {a1Worksheet.articleItems.length > 0 && (
+                  <section className="gg-dv-a1-section">
+                    <h2 className="gg-dv-a1-section-title">
+                      Lösungen · Aufgabe 1 (Artikel: der / die / das)
+                    </h2>
+                    <div className="gg-dv-a1-article-grid">
+                      {a1Worksheet.articleItems.map((entry) => (
+                        <div key={entry.number} className="gg-dv-a1-article-row">
+                          <span className="gg-dv-a1-num">{entry.number}.</span>
+                          <span className={`gg-dv-art-pill gg-dv-art-${entry.article} gg-dv-sol`}>
+                            {entry.article}
+                          </span>
+                          <span className="gg-dv-a1-noun">{entry.nounWithoutArticle}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </section>
+                )}
+
+                <section className="gg-dv-a1-section">
+                  <h2 className="gg-dv-a1-section-title">
+                    Lösungen · Aufgabe 2 (Wort zuordnen · 1–15)
+                  </h2>
+                  <ol className="gg-dv-cloze-list">
                     {a1Worksheet.matchingRows.map((row) => (
-                      <li key={row.number} className="gg-dv-a1-match-item">
-                        <span className="gg-dv-a1-num">{row.number}.</span>
-                        <span className="gg-dv-a1-match-word">{row.word}</span>
-                        <span className="gg-dv-a1-box">&nbsp;</span>
+                      <li key={row.number} className="gg-dv-cloze-row">
+                        <span className="gg-dv-cloze-num">{row.number}.</span>
+                        <span className="gg-dv-cloze-text">
+                          <strong>{row.word}</strong> →{' '}
+                          <span className="gg-dv-sol">{row.correctLetter}</span>{' '}
+                          <span className="gg-dv-sol-meta">
+                            ({row.explanationDe} —{' '}
+                            <span dir="rtl" lang="ar">
+                              {row.correctArabic}
+                            </span>
+                            )
+                          </span>
+                        </span>
                       </li>
                     ))}
                   </ol>
-                  <ul className="gg-dv-a1-match-list">
-                    {a1Worksheet.matchingOptions.map((opt) => (
-                      <li key={opt.letter} className="gg-dv-a1-option-item">
-                        <span className="gg-dv-a1-letter">{opt.letter})</span>
-                        <span className="gg-dv-a1-opt-de">{opt.explanationDe}</span>
-                        <span className="gg-dv-a1-opt-ar" dir="rtl" lang="ar">
-                          {opt.arabic}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              </section>
+                </section>
 
-              <footer className="gg-dv-a4-footer">
-                <span>GoGermany – Deutsch lernen mit Prof. Khalid · gogermany.eu</span>
-                <span>Seite 1 · A1-Anfänger-Übungsblatt (ohne Lösungen)</span>
-              </footer>
+                <footer className="gg-dv-a4-footer">
+                  <span>GoGermany – Deutsch lernen mit Prof. Khalid · gogermany.eu</span>
+                  <span>Separates Lösungsblatt (A1-Anfänger)</span>
+                </footer>
+              </div>
             </div>
-          </div>
-
-          {/* A1 SEITE 2: SEPARATES LÖSUNGSBLATT FÜR DEN DOZENTEN */}
-          <div
-            className="gg-dv-a4-page gg-dv-break-before"
-            data-testid="daily-vocab-solutions-page"
-          >
-            <div className="gg-dv-a4-content">
-              <header className="gg-dv-a4-header">
-                <div className="gg-dv-a4-brand-row">
-                  <img
-                    src={LOGO_SRC}
-                    alt="GoGermany Logo — Prof. Khalid"
-                    data-testid="daily-vocab-solutions-top-logo"
-                    className="gg-dv-a4-logo"
-                  />
-                  <div className="gg-dv-a4-brand-text">
-                    <div className="gg-dv-a4-eyebrow">
-                      GOGERMANY · DOZENTEN-LÖSUNGSBLATT (A1-ANFÄNGER) · GOGERMANY.EU
-                    </div>
-                    <h1 className="gg-dv-a4-title">
-                      Lösungen: A1 · Wortschatz für Anfänger (15 Wörter)
-                    </h1>
-                    <div className="gg-dv-a4-submeta">
-                      <span>{daySetLabel}</span>
-                      <span>Thema: {vocabSet.topicLabel}</span>
+          )}
+        </>
+      ) : (
+        <>
+          {/* A2-C2 SEITE 1: SCHÜLER-ÜBUNGSBLATT (OHNE LÖSUNGEN) */}
+          {(mode === 'exercises' || mode === 'worksheet-with-solutions') && (
+            <div className="gg-dv-a4-page" data-testid="daily-vocab-worksheet-page">
+              <div className="gg-dv-a4-content">
+                <header className="gg-dv-a4-header">
+                  <div className="gg-dv-a4-brand-row">
+                    <img
+                      src={LOGO_SRC}
+                      alt="GoGermany Logo — Prof. Khalid"
+                      data-testid="daily-vocab-worksheet-top-logo"
+                      className="gg-dv-a4-logo"
+                    />
+                    <div className="gg-dv-a4-brand-text">
+                      <div className="gg-dv-a4-eyebrow">
+                        GOGERMANY · SCHÜLER-ÜBUNGSBLATT (OHNE LÖSUNGEN) · GOGERMANY.EU
+                      </div>
+                      <h1 className="gg-dv-a4-title">
+                        Wortschatz-Übung – Niveau {vocabSet.level} · {vocabSet.topicLabel}
+                      </h1>
+                      <div className="gg-dv-a4-submeta">
+                        <span>{daySetLabel}</span>
+                        <span>15 Lückensätze · Bitte passend einsetzen</span>
+                      </div>
                     </div>
                   </div>
-                </div>
-              </header>
+                  <div className="gg-dv-a4-student-fields">
+                    <span>Name: ____________________________________</span>
+                    <span>Kurs: ______________</span>
+                    <span>Datum: ______________</span>
+                  </div>
+                </header>
 
-              {a1Worksheet.articleItems.length > 0 && (
-                <section className="gg-dv-a1-section">
-                  <h2 className="gg-dv-a1-section-title">
-                    Lösungen · Aufgabe 1 (Artikel: der / die / das)
-                  </h2>
-                  <div className="gg-dv-a1-article-grid">
-                    {a1Worksheet.articleItems.map((entry) => (
-                      <div key={entry.number} className="gg-dv-a1-article-row">
-                        <span className="gg-dv-a1-num">{entry.number}.</span>
-                        <span className={`gg-dv-art-pill gg-dv-art-${entry.article} gg-dv-sol`}>
-                          {entry.article}
-                        </span>
-                        <span className="gg-dv-a1-noun">{entry.nounWithoutArticle}</span>
-                      </div>
+                <section className="gg-dv-wordbank-box">
+                  <div className="gg-dv-wordbank-title">
+                    Wort-Box (Wähle das passende Wort – jedes Wort wird genau einmal eingesetzt):
+                  </div>
+                  <div className="gg-dv-wordbank-items">
+                    {wordBank.map((word, idx) => (
+                      <span key={`${word}-${idx}`} className="gg-dv-wordbank-chip">
+                        {word}
+                      </span>
                     ))}
                   </div>
                 </section>
-              )}
 
-              <section className="gg-dv-a1-section">
-                <h2 className="gg-dv-a1-section-title">
-                  Lösungen · Aufgabe 2 (Wort zuordnen · 1–15)
-                </h2>
                 <ol className="gg-dv-cloze-list">
-                  {a1Worksheet.matchingRows.map((row) => (
-                    <li key={row.number} className="gg-dv-cloze-row">
-                      <span className="gg-dv-cloze-num">{row.number}.</span>
+                  {vocabSet.items.map((item) => (
+                    <li key={item.index} className="gg-dv-cloze-row">
+                      <span className="gg-dv-cloze-num">{item.index}.</span>
                       <span className="gg-dv-cloze-text">
-                        <strong>{row.word}</strong> →{' '}
-                        <span className="gg-dv-sol">{row.correctLetter}</span>{' '}
+                        {renderClozeParts(item.clozeSentence)}
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+
+                <footer className="gg-dv-a4-footer">
+                  <span>GoGermany – Deutsch lernen mit Prof. Khalid · gogermany.eu</span>
+                  <span>Schüler-Übungsblatt (ohne Lösungen) · Niveau {vocabSet.level}</span>
+                </footer>
+              </div>
+            </div>
+          )}
+
+          {/* A2-C2 SEITE 2: SEPARATES LÖSUNGSBLATT FÜR DEN DOZENTEN */}
+          {(mode === 'solutions' || mode === 'worksheet-with-solutions') && (
+            <div
+              className={`gg-dv-a4-page${mode === 'worksheet-with-solutions' ? ' gg-dv-break-before' : ''}`}
+              data-testid="daily-vocab-solutions-page"
+            >
+              <div className="gg-dv-a4-content">
+                <header className="gg-dv-a4-header">
+                  <div className="gg-dv-a4-brand-row">
+                    <img
+                      src={LOGO_SRC}
+                      alt="GoGermany Logo — Prof. Khalid"
+                      data-testid="daily-vocab-solutions-top-logo"
+                      className="gg-dv-a4-logo"
+                    />
+                    <div className="gg-dv-a4-brand-text">
+                      <div className="gg-dv-a4-eyebrow">
+                        GOGERMANY · DOZENTEN-LÖSUNGSBLATT · GOGERMANY.EU
+                      </div>
+                      <h1 className="gg-dv-a4-title">
+                        Lösungen: Täglicher Wortschatz – Niveau {vocabSet.level} · {vocabSet.topicLabel}
+                      </h1>
+                      <div className="gg-dv-a4-submeta">
+                        <span>{daySetLabel}</span>
+                        <span>Separates Lösungsblatt für den Dozenten (15 Lösungen)</span>
+                      </div>
+                    </div>
+                  </div>
+                </header>
+
+                <ol className="gg-dv-cloze-list">
+                  {vocabSet.items.map((item) => (
+                    <li key={item.index} className="gg-dv-cloze-row">
+                      <span className="gg-dv-cloze-num">{item.index}.</span>
+                      <span className="gg-dv-cloze-text">
+                        {renderClozeParts(item.clozeSentence, item.clozeAnswer)}
                         <span className="gg-dv-sol-meta">
-                          ({row.explanationDe} —{' '}
-                          <span dir="rtl" lang="ar">
-                            {row.correctArabic}
-                          </span>
-                          )
+                          {' '}
+                          ({item.word} — <span dir="rtl" lang="ar">{item.arabic}</span>)
                         </span>
                       </span>
                     </li>
                   ))}
                 </ol>
-              </section>
 
-              <footer className="gg-dv-a4-footer">
-                <span>GoGermany – Deutsch lernen mit Prof. Khalid · gogermany.eu</span>
-                <span>Seite 2 · Separates Lösungsblatt (A1-Anfänger)</span>
-              </footer>
+                <footer className="gg-dv-a4-footer">
+                  <span>GoGermany – Deutsch lernen mit Prof. Khalid · gogermany.eu</span>
+                  <span>Separates Lösungsblatt · Niveau {vocabSet.level}</span>
+                </footer>
+              </div>
             </div>
-          </div>
-        </>
-      ) : (
-        <>
-          {/* A2-C2 SEITE 1: SCHÜLER-ÜBUNGSBLATT (OHNE LÖSUNGEN) */}
-          <div className="gg-dv-a4-page" data-testid="daily-vocab-worksheet-page">
-            <div className="gg-dv-a4-content">
-              <header className="gg-dv-a4-header">
-                <div className="gg-dv-a4-brand-row">
-                  <img
-                    src={LOGO_SRC}
-                    alt="GoGermany Logo — Prof. Khalid"
-                    data-testid="daily-vocab-worksheet-top-logo"
-                    className="gg-dv-a4-logo"
-                  />
-                  <div className="gg-dv-a4-brand-text">
-                    <div className="gg-dv-a4-eyebrow">
-                      GOGERMANY · SCHÜLER-ÜBUNGSBLATT (OHNE LÖSUNGEN) · GOGERMANY.EU
-                    </div>
-                    <h1 className="gg-dv-a4-title">
-                      Wortschatz-Übung – Niveau {vocabSet.level} · {vocabSet.topicLabel}
-                    </h1>
-                    <div className="gg-dv-a4-submeta">
-                      <span>{daySetLabel}</span>
-                      <span>15 Lückensätze · Bitte passend einsetzen</span>
-                    </div>
-                  </div>
-                </div>
-                <div className="gg-dv-a4-student-fields">
-                  <span>Name: ____________________________________</span>
-                  <span>Kurs: ______________</span>
-                  <span>Datum: ______________</span>
-                </div>
-              </header>
-
-              <section className="gg-dv-wordbank-box">
-                <div className="gg-dv-wordbank-title">
-                  Wort-Box (Wähle das passende Wort – jedes Wort wird genau einmal eingesetzt):
-                </div>
-                <div className="gg-dv-wordbank-items">
-                  {wordBank.map((word, idx) => (
-                    <span key={`${word}-${idx}`} className="gg-dv-wordbank-chip">
-                      {word}
-                    </span>
-                  ))}
-                </div>
-              </section>
-
-              <ol className="gg-dv-cloze-list">
-                {vocabSet.items.map((item) => (
-                  <li key={item.index} className="gg-dv-cloze-row">
-                    <span className="gg-dv-cloze-num">{item.index}.</span>
-                    <span className="gg-dv-cloze-text">
-                      {renderClozeParts(item.clozeSentence)}
-                    </span>
-                  </li>
-                ))}
-              </ol>
-
-              <footer className="gg-dv-a4-footer">
-                <span>GoGermany – Deutsch lernen mit Prof. Khalid · gogermany.eu</span>
-                <span>Seite 1 · Schüler-Übungsblatt (ohne Lösungen) · Niveau {vocabSet.level}</span>
-              </footer>
-            </div>
-          </div>
-
-          {/* A2-C2 SEITE 2: SEPARATES LÖSUNGSBLATT FÜR DEN DOZENTEN (STRIKTER SEITENUMBRUCH) */}
-          <div
-            className="gg-dv-a4-page gg-dv-break-before"
-            data-testid="daily-vocab-solutions-page"
-          >
-            <div className="gg-dv-a4-content">
-              <header className="gg-dv-a4-header">
-                <div className="gg-dv-a4-brand-row">
-                  <img
-                    src={LOGO_SRC}
-                    alt="GoGermany Logo — Prof. Khalid"
-                    data-testid="daily-vocab-solutions-top-logo"
-                    className="gg-dv-a4-logo"
-                  />
-                  <div className="gg-dv-a4-brand-text">
-                    <div className="gg-dv-a4-eyebrow">
-                      GOGERMANY · DOZENTEN-LÖSUNGSBLATT · GOGERMANY.EU
-                    </div>
-                    <h1 className="gg-dv-a4-title">
-                      Lösungen: Täglicher Wortschatz – Niveau {vocabSet.level} · {vocabSet.topicLabel}
-                    </h1>
-                    <div className="gg-dv-a4-submeta">
-                      <span>{daySetLabel}</span>
-                      <span>Separates Lösungsblatt für den Dozenten (15 Lösungen)</span>
-                    </div>
-                  </div>
-                </div>
-              </header>
-
-              <ol className="gg-dv-cloze-list">
-                {vocabSet.items.map((item) => (
-                  <li key={item.index} className="gg-dv-cloze-row">
-                    <span className="gg-dv-cloze-num">{item.index}.</span>
-                    <span className="gg-dv-cloze-text">
-                      {renderClozeParts(item.clozeSentence, item.clozeAnswer)}
-                      <span className="gg-dv-sol-meta">
-                        {' '}
-                        ({item.word} — <span dir="rtl" lang="ar">{item.arabic}</span>)
-                      </span>
-                    </span>
-                  </li>
-                ))}
-              </ol>
-
-              <footer className="gg-dv-a4-footer">
-                <span>GoGermany – Deutsch lernen mit Prof. Khalid · gogermany.eu</span>
-                <span>Seite 2 · Separates Lösungsblatt · Niveau {vocabSet.level}</span>
-              </footer>
-            </div>
-          </div>
+          )}
         </>
       )}
     </div>,

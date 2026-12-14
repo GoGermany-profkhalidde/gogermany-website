@@ -2,6 +2,7 @@ import {
   AlertTriangle,
   BookOpen,
   CheckCircle2,
+  Loader2,
   PenLine,
   RotateCcw,
   Volume2,
@@ -35,6 +36,7 @@ interface GrammarTopicArticleViewProps {
   isCompleted: boolean;
   onMarkCompleted: (topicId: string) => void;
   onPrintTopic: (topic: GrammarTopic, mode: GrammarPrintMode) => void;
+  pdfExportingMode?: GrammarPrintMode | null;
   onFocusUmlautTarget: (target: ActiveUmlautTarget) => void;
 }
 
@@ -96,6 +98,7 @@ export function GrammarTopicArticleView({
   isCompleted,
   onMarkCompleted,
   onPrintTopic,
+  pdfExportingMode = null,
   onFocusUmlautTarget,
 }: GrammarTopicArticleViewProps) {
   const [clozeValues, setClozeValues] = useState<string[]>(() =>
@@ -260,19 +263,37 @@ export function GrammarTopicArticleView({
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
+              data-testid="grammar-article-pdf-exercises-btn"
+              disabled={pdfExportingMode !== null}
               onClick={() => onPrintTopic(topic, 'exercises')}
-              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600"
-              title={`Nur die ${totalTasks} Übungsaufgaben ohne Lösungen als DIN-A4 PDF drucken`}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-60 text-slate-800 text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:cursor-wait focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600"
+              title={`Nur die ${totalTasks} Übungsaufgaben ohne Lösungen als DIN-A4 PDF herunterladen`}
             >
-              📝 Übungen (PDF)
+              {pdfExportingMode === 'exercises' ? (
+                <>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-red-600" aria-hidden="true" />
+                  PDF wird erstellt…
+                </>
+              ) : (
+                '📝 Übungen (PDF)'
+              )}
             </button>
             <button
               type="button"
+              data-testid="grammar-article-pdf-solutions-btn"
+              disabled={pdfExportingMode !== null}
               onClick={() => onPrintTopic(topic, 'solutions')}
-              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-emerald-700 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
-              title={`Nur das separate Lösungsblatt (alle ${totalTasks} Lösungen) als DIN-A4 PDF drucken`}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-emerald-700 bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 text-white text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:cursor-wait focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+              title={`Nur das separate Lösungsblatt (alle ${totalTasks} Lösungen) als DIN-A4 PDF herunterladen`}
             >
-              🔑 Lösungen (PDF)
+              {pdfExportingMode === 'solutions' ? (
+                <>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                  PDF wird erstellt…
+                </>
+              ) : (
+                '🔑 Lösungen (PDF)'
+              )}
             </button>
           </div>
         </div>
