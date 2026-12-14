@@ -1,0 +1,1053 @@
+import {
+  AlertTriangle,
+  BookMarked,
+  Calendar,
+  Check,
+  Copy,
+  LayoutGrid,
+  Loader2,
+  RefreshCw,
+  Send,
+  Table2,
+  Trash2,
+  Volume2,
+  X,
+} from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import type {
+  DailyVocabArticle,
+  DailyVocabItem,
+  DailyVocabLevel,
+  DailyVocabPrintMode,
+  DailyVocabSet,
+  DailyVocabTopicId,
+} from '../../types/dailyVocab';
+import {
+  buildDaySetLabel,
+  buildStarterA1VocabSet,
+  buildStarterDailyVocabSet,
+  buildTelegramShareUrl,
+  buildWhatsAppShareText,
+  buildWhatsAppShareUrl,
+  computeNextDayNumber,
+  createRandomVocabSeed,
+  DAILY_VOCAB_LEVELS,
+  formatGermanDate,
+  formatIsoDate,
+  getDefaultTopicForVocabLevel,
+  getTopicsForVocabLevel,
+  loadSavedDailyVocabSets,
+  loadUsedVocabWords,
+  mergeUsedVocabWords,
+  persistDailyVocabSets,
+  persistUsedVocabWords,
+  removeDailyVocabSet,
+  resolveDailyVocabTopicLabel,
+  splitGermanArticlePrefix,
+  upsertDailyVocabSet,
+} from '../../utils/dailyVocabLogic';
+import {
+  speakGermanGrammarText,
+  stopGermanGrammarSpeech,
+} from '../../utils/dozentenGrammarLogic';
+import { resolveAdminBearerToken } from '../../utils/dozentenStudioStorage';
+import { resolveSelectionTranslateApiUrl } from '../../utils/selectionTranslateLogic';
+
+interface DailyVocabStudioViewProps {
+  legacyAdminToken?: string | null;
+  onPrintDailyVocab: (vocabSet: DailyVocabSet, mode: DailyVocabPrintMode) => void;
+}
+
+const LEVEL_BADGE_COLORS: Record<DailyVocabLevel, string> = {
+  A1: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+  A2: 'bg-teal-50 text-teal-800 border-teal-200',
+  B1: 'bg-sky-50 text-sky-800 border-sky-200',
+  B2: 'bg-indigo-50 text-indigo-800 border-indigo-200',
+  C1: 'bg-purple-50 text-purple-800 border-purple-200',
+  C2: 'bg-rose-50 text-rose-800 border-rose-200',
+};
+
+const POS_BADGE_COLORS: Record<DailyVocabItem['partOfSpeech'], string> = {
+  Nomen: 'bg-blue-50 text-blue-800 border-blue-200',
+  Verb: 'bg-amber-50 text-amber-800 border-amber-200',
+  Adjektiv: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+  Ausdruck: 'bg-slate-100 text-slate-700 border-slate-200',
+};
+
+const ARTICLE_BADGE_STYLES: Record<Exclude<DailyVocabArticle, null>, string> = {
+  der: 'bg-blue-50 text-blue-800 border-blue-200',
+  die: 'bg-rose-50 text-rose-800 border-rose-200',
+  das: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+};
+
+function renderFormattedWord(item: DailyVocabItem, highlightArticles: boolean) {
+  if (!highlightArticles) {
+    return <span>{item.word}</span>;
+  }
+  const { article, rest } = splitGermanArticlePrefix(item.word, item.partOfSpeech);
+  if (!article) {
+    return <span>{item.word}</span>;
+  }
+  return (
+    <span className="inline-flex flex-wrap items-baseline gap-1.5">
+      <span
+        data-testid={`a1-article-badge-${article}`}
+        className={`inline-flex items-center px-1.5 py-0.5 rounded border text-[11px] font-extrabold leading-none ${ARTICLE_BADGE_STYLES[article]}`}
+      >
+        {article}
+      </span>
+      <span>{rest}</span>
+    </span>
+  );
+}
+
+export function DailyVocabStudioView({
+  legacyAdminToken,
+  onPrintDailyVocab,
+}: DailyVocabStudioViewProps) {
+  const [savedSets, setSavedSets] = useState<DailyVocabSet[]>(() =>
+    loadSavedDailyVocabSets()
+  );
+  const [usedWords, setUsedWords] = useState<string[]>(() => loadUsedVocabWords());
+
+  const [activeSet, setActiveSet] = useState<DailyVocabSet>(() => {
+    const existing = loadSavedDailyVocabSets();
+    return existing[0] ?? buildStarterDailyVocabSet();
+  });
+
+  const [selectedLevel, setSelectedLevel] = useState<DailyVocabLevel>(
+    () => activeSet.level
+  );
+  const [selectedTopicId, setSelectedTopicId] = useState<DailyVocabTopicId>(
+    () => activeSet.topicId
+  );
+  const [customTopic, setCustomTopic] = useState('');
+  const [viewMode, setViewMode] = useState<'table' | 'cards'>('table');
+  const [historyOpen, setHistoryOpen] = useState(false);
+
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [statusToast, setStatusToast] = useState<string | null>(null);
+  const [speakingKey, setSpeakingKey] = useState<string | null>(null);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  const todayGerman = useMemo(() => formatGermanDate(new Date()), []);
+  const nextDayNumber = useMemo(() => computeNextDayNumber(savedSets), [savedSets]);
+
+  const availableTopics = useMemo(
+    () => getTopicsForVocabLevel(selectedLevel),
+    [selectedLevel]
+  );
+
+  const isA1ControlMode = selectedLevel === 'A1';
+  const isActiveSetA1 = activeSet.level === 'A1';
+
+  const isCurrentSetSaved = useMemo(
+    () => savedSets.some((s) => s.id === activeSet.id),
+    [savedSets, activeSet.id]
+  );
+
+  useEffect(() => {
+    return () => {
+      stopGermanGrammarSpeech();
+    };
+  }, []);
+
+  const flashToast = useCallback((msg: string) => {
+    setStatusToast(msg);
+    window.setTimeout(() => {
+      setStatusToast((prev) => (prev === msg ? null : prev));
+    }, 3200);
+  }, []);
+
+  const handleSelectLevel = useCallback(
+    (lvl: DailyVocabLevel) => {
+      setSelectedLevel(lvl);
+      const nextTopics = getTopicsForVocabLevel(lvl);
+      const currentTopicValid = nextTopics.some((t) => t.id === selectedTopicId);
+      if (!currentTopicValid) {
+        setSelectedTopicId(getDefaultTopicForVocabLevel(lvl));
+      }
+
+      if (lvl === 'A1' && activeSet.level !== 'A1') {
+        const savedA1 = savedSets.find((s) => s.level === 'A1');
+        setActiveSet(savedA1 ?? buildStarterA1VocabSet());
+      } else if (lvl !== 'A1' && activeSet.level === 'A1' && activeSet.source === 'starter') {
+        const savedMatching =
+          savedSets.find((s) => s.level === lvl) ??
+          savedSets.find((s) => s.level !== 'A1');
+        setActiveSet(savedMatching ?? buildStarterDailyVocabSet());
+      }
+    },
+    [activeSet.level, activeSet.source, savedSets, selectedTopicId]
+  );
+
+  const handleSpeak = useCallback(
+    (key: string, text: string) => {
+      if (speakingKey === key) {
+        stopGermanGrammarSpeech();
+        setSpeakingKey(null);
+        return;
+      }
+      setSpeakingKey(key);
+      const ok = speakGermanGrammarText(text, () => {
+        setSpeakingKey((curr) => (curr === key ? null : curr));
+      });
+      if (!ok) {
+        setSpeakingKey(null);
+      }
+    },
+    [speakingKey]
+  );
+
+  const handleGenerateNewSet = useCallback(async () => {
+    setErrorMsg(null);
+    setIsGenerating(true);
+    stopGermanGrammarSpeech();
+    setSpeakingKey(null);
+
+    try {
+      const token = await resolveAdminBearerToken(legacyAdminToken);
+      if (!token) {
+        throw new Error(
+          'Bitte melde dich zuerst als Prof. Khalid (Admin) an, um neue KI-Wortschatz-Sets zu generieren.'
+        );
+      }
+
+      const now = new Date();
+      const dateLabel = formatGermanDate(now);
+      const dateIso = formatIsoDate(now);
+      const seed = createRandomVocabSeed();
+      const topicLabel = resolveDailyVocabTopicLabel(selectedTopicId, customTopic);
+      const dayNumber = computeNextDayNumber(savedSets);
+
+      const endpoint = resolveSelectionTranslateApiUrl(
+        '/api/admin/dozenten-studio/daily-vocab'
+      );
+
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          level: selectedLevel,
+          topicId: selectedTopicId,
+          topicLabel,
+          customTopic: selectedTopicId === 'eigenes-thema' ? customTopic.trim() : '',
+          excludeWords: usedWords.slice(0, 250),
+          seed,
+          dayNumber,
+          dateLabel,
+        }),
+      });
+
+      const rawText = await response.text();
+      let parsed: Record<string, unknown> | null = null;
+      try {
+        parsed = JSON.parse(rawText.trim()) as Record<string, unknown>;
+      } catch {
+        parsed = null;
+      }
+
+      if (!response.ok || !parsed || typeof parsed.error === 'string') {
+        const msg =
+          typeof parsed?.error === 'string'
+            ? parsed.error
+            : `Fehler beim Generieren (Status ${response.status}).`;
+        throw new Error(msg);
+      }
+
+      const items = Array.isArray(parsed.items)
+        ? (parsed.items as DailyVocabItem[])
+        : [];
+      if (items.length === 0) {
+        throw new Error(
+          'Die KI hat keine Wörter zurückgegeben. Bitte klicke erneut auf „15 neue Wörter generieren“.'
+        );
+      }
+
+      const newSet: DailyVocabSet = {
+        id: `dv-${dateIso}-${seed}`,
+        dayNumber,
+        dateIso,
+        dateLabel,
+        level: selectedLevel,
+        topicId: selectedTopicId,
+        topicLabel,
+        seed,
+        source: 'gemini',
+        createdAt: now.toISOString(),
+        items,
+      };
+
+      const nextUsed = mergeUsedVocabWords(usedWords, items);
+      persistUsedVocabWords(nextUsed);
+      setUsedWords(nextUsed);
+
+      const nextHistory = upsertDailyVocabSet(savedSets, newSet);
+      persistDailyVocabSets(nextHistory);
+      setSavedSets(nextHistory);
+      setActiveSet(newSet);
+      flashToast(
+        `Neues Set (${buildDaySetLabel(dayNumber, dateLabel)} · ${selectedLevel}) generiert & im Verlauf gespeichert.`
+      );
+    } catch (err) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : 'Unbekannter Fehler beim Generieren der 15 Wörter.';
+      setErrorMsg(msg);
+    } finally {
+      setIsGenerating(false);
+    }
+  }, [
+    customTopic,
+    flashToast,
+    legacyAdminToken,
+    savedSets,
+    selectedLevel,
+    selectedTopicId,
+    usedWords,
+  ]);
+
+  const handleSaveActiveSet = useCallback(() => {
+    const nextHistory = upsertDailyVocabSet(savedSets, activeSet);
+    persistDailyVocabSets(nextHistory);
+    setSavedSets(nextHistory);
+
+    const nextUsed = mergeUsedVocabWords(usedWords, activeSet.items);
+    persistUsedVocabWords(nextUsed);
+    setUsedWords(nextUsed);
+
+    flashToast(
+      `Set „${buildDaySetLabel(activeSet.dayNumber, activeSet.dateLabel)}“ wurde im Verlauf gespeichert.`
+    );
+  }, [activeSet, flashToast, savedSets, usedWords]);
+
+  const handleDeleteSavedSet = useCallback(
+    (setId: string) => {
+      const nextHistory = removeDailyVocabSet(savedSets, setId);
+      persistDailyVocabSets(nextHistory);
+      setSavedSets(nextHistory);
+      flashToast('Gespeichertes Set wurde aus dem Verlauf entfernt.');
+    },
+    [flashToast, savedSets]
+  );
+
+  const handleResetUsedWords = useCallback(() => {
+    persistUsedVocabWords([]);
+    setUsedWords([]);
+    flashToast('Wort-Wiederholungssperre wurde zurückgesetzt.');
+  }, [flashToast]);
+
+  const handleCopyShareText = useCallback(
+    async (set: DailyVocabSet) => {
+      const text = buildWhatsAppShareText(set);
+      try {
+        await navigator.clipboard.writeText(text);
+        setCopiedId(set.id);
+        flashToast('Wortschatz-Text für WhatsApp/Telegram in die Zwischenablage kopiert.');
+        window.setTimeout(() => {
+          setCopiedId((curr) => (curr === set.id ? null : curr));
+        }, 2200);
+      } catch {
+        flashToast('Kopieren fehlgeschlagen — bitte nutze den direkten WhatsApp- oder Telegram-Link.');
+      }
+    },
+    [flashToast]
+  );
+
+  const activeDayLabel = buildDaySetLabel(activeSet.dayNumber, activeSet.dateLabel);
+
+  return (
+    <div className="space-y-5" data-testid="daily-vocab-studio-view">
+      {/* Top Control Bar */}
+      <section className="bg-white border border-slate-200 rounded-2xl shadow-xs p-4 sm:p-5 space-y-4">
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 border-b border-slate-100 pb-3.5">
+          <div>
+            <div className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-red-700 mb-1">
+              <BookMarked className="w-4 h-4" aria-hidden="true" />
+              GoGermany Dozenten-Studio · Täglicher Wortschatz
+            </div>
+            <h1 className="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight">
+              📚 Täglicher Wortschatz (15 Wörter · A1–C2)
+            </h1>
+            <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
+              Täglich 15 neue, nicht wiederholte Wörter inkl. Artikel/Plural, Verbformen, Gegenteilen, Arabisch (RTL), Audio (de-DE) &amp; GoGermany DIN-A4-Druck.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <span
+              data-testid="daily-vocab-today-badge"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-extrabold tabular-nums"
+            >
+              <Calendar className="w-3.5 h-3.5 text-amber-400" aria-hidden="true" />
+              {buildDaySetLabel(nextDayNumber, todayGerman)}
+            </span>
+            <span className="inline-flex items-center px-2.5 py-1.5 rounded-lg bg-slate-100 border border-slate-200 text-[11px] font-bold text-slate-700 tabular-nums">
+              {usedWords.length} genutzte Wörter gemerkt
+            </span>
+          </div>
+        </div>
+
+        {/* Dedicated A1-Anfänger-Modus Banner when Level A1 is selected */}
+        {isA1ControlMode && (
+          <div
+            data-testid="daily-vocab-a1-mode-banner"
+            className="rounded-xl border border-emerald-200 bg-emerald-50/70 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5"
+          >
+            <div className="space-y-0.5">
+              <div className="text-xs font-extrabold text-emerald-900">
+                🌱 A1-Anfänger-Modus aktiv · Ganz leichte Alltagswörter &amp; kurze Präsens-Sätze (5–8 Wörter)
+              </div>
+              <p className="text-[11px] text-emerald-800">
+                Keine schweren Grammatikbegriffe: Nomen mit farbigem Artikel + Plural, Verben als{' '}
+                <span className="font-bold">Infinitiv · ich ... / er ...</span>, 2–4 Wörter Hilfe &amp; leichtes A1-Übungsblatt (Artikel + Zuordnung).
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5 shrink-0 text-[11px] font-extrabold">
+              <span className="px-2 py-0.5 rounded border bg-blue-50 text-blue-800 border-blue-200">
+                der (maskulin)
+              </span>
+              <span className="px-2 py-0.5 rounded border bg-rose-50 text-rose-800 border-rose-200">
+                die (feminin)
+              </span>
+              <span className="px-2 py-0.5 rounded border bg-emerald-50 text-emerald-800 border-emerald-300">
+                das (neutral)
+              </span>
+            </div>
+          </div>
+        )}
+
+        {/* Row 1: Level Selector (A1-C2) + Topic Selector + Generate CTA */}
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-3.5 items-end">
+          {/* Level Buttons A1-C2 */}
+          <div className="xl:col-span-4 space-y-1.5">
+            <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-600">
+              1. Niveau-Auswahl (A1–C2)
+            </label>
+            <div
+              role="group"
+              aria-label="Niveau-Auswahl A1 bis C2"
+              className="grid grid-cols-6 gap-1.5"
+            >
+              {DAILY_VOCAB_LEVELS.map((lvl) => {
+                const active = selectedLevel === lvl;
+                return (
+                  <button
+                    key={lvl}
+                    type="button"
+                    aria-pressed={active}
+                    data-testid={`daily-vocab-level-${lvl}`}
+                    onClick={() => handleSelectLevel(lvl)}
+                    className={`py-2 rounded-lg text-xs font-extrabold border transition-all cursor-pointer ${
+                      active
+                        ? lvl === 'A1'
+                          ? 'bg-emerald-700 border-emerald-700 text-white shadow-xs'
+                          : 'bg-red-600 border-red-600 text-white shadow-xs'
+                        : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100 hover:text-slate-900'
+                    }`}
+                  >
+                    {lvl}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Topic Selector + Optional Custom Input */}
+          <div className="xl:col-span-5 space-y-1.5">
+            <label
+              htmlFor="daily-vocab-topic-select"
+              className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-600"
+            >
+              {isA1ControlMode
+                ? '2. A1-Anfänger-Thema wählen'
+                : '2. Themen-Auswahl (optional)'}
+            </label>
+            <div className="flex flex-col sm:flex-row gap-2">
+              <select
+                id="daily-vocab-topic-select"
+                data-testid="daily-vocab-topic-select"
+                value={selectedTopicId}
+                onChange={(e) => setSelectedTopicId(e.target.value as DailyVocabTopicId)}
+                className="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm font-semibold text-slate-900 focus:outline-none focus:border-red-600"
+              >
+                {availableTopics.map((topic) => (
+                  <option key={topic.id} value={topic.id}>
+                    {topic.label}
+                  </option>
+                ))}
+              </select>
+
+              {selectedTopicId === 'eigenes-thema' && (
+                <input
+                  type="text"
+                  data-testid="daily-vocab-custom-topic-input"
+                  value={customTopic}
+                  onChange={(e) => setCustomTopic(e.target.value)}
+                  maxLength={120}
+                  placeholder={
+                    isA1ControlMode
+                      ? 'z. B. Farben & Kleidung, Mein Tag...'
+                      : 'z. B. Pflege & Krankenhaus, Bewerbung...'
+                  }
+                  aria-label="Eigenes Thema eingeben"
+                  className="flex-1 rounded-lg border border-red-300 bg-red-50/40 px-3 py-2 text-xs sm:text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-red-600 focus:bg-white"
+                />
+              )}
+            </div>
+          </div>
+
+          {/* Primary Generate Button */}
+          <div className="xl:col-span-3">
+            <button
+              type="button"
+              data-testid="daily-vocab-generate-btn"
+              disabled={isGenerating}
+              onClick={handleGenerateNewSet}
+              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 disabled:bg-red-400 text-white text-xs sm:text-sm font-extrabold shadow-sm transition-colors cursor-pointer disabled:cursor-wait"
+            >
+              {isGenerating ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                  15 Wörter werden generiert...
+                </>
+              ) : (
+                <span>
+                  {isA1ControlMode
+                    ? '✨ 15 neue A1-Wörter generieren'
+                    : '✨ 15 neue Wörter generieren'}
+                </span>
+              )}
+            </button>
+          </div>
+        </div>
+
+        {/* Row 2: Print Actions + Save/History + Share + View Switch */}
+        <div className="flex flex-wrap items-center justify-between gap-2.5 pt-2 border-t border-slate-100">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              data-testid="daily-vocab-print-study-btn"
+              onClick={() => onPrintDailyVocab(activeSet, 'study')}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold transition-colors cursor-pointer"
+            >
+              {isActiveSetA1
+                ? '🖨️ A1-Anfänger-Lernblatt (DIN A4) drucken'
+                : '🖨️ Schüler-Lernblatt (DIN A4) drucken'}
+            </button>
+
+            <button
+              type="button"
+              data-testid="daily-vocab-print-worksheet-btn"
+              onClick={() => onPrintDailyVocab(activeSet, 'worksheet-with-solutions')}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold transition-colors cursor-pointer"
+            >
+              {isActiveSetA1
+                ? '📝 A1-Übungsblatt (Artikel + Zuordnung) + separates Lösungsblatt drucken'
+                : '📝 Schüler-Übungsblatt (ohne Lösungen) + separates Lösungsblatt drucken'}
+            </button>
+
+            <button
+              type="button"
+              data-testid="daily-vocab-save-btn"
+              onClick={handleSaveActiveSet}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-bold transition-colors cursor-pointer"
+            >
+              {isCurrentSetSaved ? '✅ Gespeichert' : '💾 Set speichern'}
+            </button>
+
+            <button
+              type="button"
+              data-testid="daily-vocab-history-toggle-btn"
+              aria-expanded={historyOpen}
+              onClick={() => setHistoryOpen((prev) => !prev)}
+              className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border text-xs font-bold transition-colors cursor-pointer ${
+                historyOpen
+                  ? 'bg-amber-50 border-amber-400 text-amber-900'
+                  : 'bg-white border-slate-300 text-slate-800 hover:bg-slate-50'
+              }`}
+            >
+              💾 Verlauf ({savedSets.length})
+            </button>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Quick WhatsApp / Telegram / Copy Share */}
+            <a
+              href={buildWhatsAppShareUrl(activeSet)}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-testid="daily-vocab-whatsapp-link"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-bold transition-colors"
+              title="Aktuelles 15-Wörter-Set direkt per WhatsApp an deine Klasse teilen"
+            >
+              <Send className="w-3.5 h-3.5" aria-hidden="true" />
+              WhatsApp
+            </a>
+
+            <a
+              href={buildTelegramShareUrl(activeSet)}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-testid="daily-vocab-telegram-link"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-800 text-xs font-bold transition-colors"
+              title="Aktuelles 15-Wörter-Set direkt per Telegram teilen"
+            >
+              <Send className="w-3.5 h-3.5" aria-hidden="true" />
+              Telegram
+            </a>
+
+            <button
+              type="button"
+              onClick={() => handleCopyShareText(activeSet)}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-bold transition-colors cursor-pointer"
+              title="Formatierten Text kopieren"
+            >
+              {copiedId === activeSet.id ? (
+                <Check className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
+              ) : (
+                <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+              )}
+              {copiedId === activeSet.id ? 'Kopiert' : 'Kopieren'}
+            </button>
+
+            {/* Table / Cards View Toggle */}
+            <div
+              role="group"
+              aria-label="Ansicht wechseln"
+              className="inline-flex items-center bg-slate-100 border border-slate-200 rounded-lg p-0.5"
+            >
+              <button
+                type="button"
+                aria-pressed={viewMode === 'table'}
+                data-testid="daily-vocab-view-table-btn"
+                onClick={() => setViewMode('table')}
+                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-bold transition-colors cursor-pointer ${
+                  viewMode === 'table'
+                    ? 'bg-white text-slate-900 shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <Table2 className="w-3.5 h-3.5" aria-hidden="true" />
+                Tabelle
+              </button>
+              <button
+                type="button"
+                aria-pressed={viewMode === 'cards'}
+                data-testid="daily-vocab-view-cards-btn"
+                onClick={() => setViewMode('cards')}
+                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-bold transition-colors cursor-pointer ${
+                  viewMode === 'cards'
+                    ? 'bg-white text-slate-900 shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <LayoutGrid className="w-3.5 h-3.5" aria-hidden="true" />
+                Karten
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Status Toast or Error Banner */}
+        {statusToast && (
+          <div
+            role="status"
+            className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-bold"
+          >
+            <span>{statusToast}</span>
+            <button
+              type="button"
+              onClick={() => setStatusToast(null)}
+              aria-label="Meldung schließen"
+              className="text-emerald-700 hover:text-emerald-950 cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" aria-hidden="true" />
+            </button>
+          </div>
+        )}
+
+        {errorMsg && (
+          <div
+            role="alert"
+            data-testid="daily-vocab-error-banner"
+            className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-red-50 border border-red-200 text-red-900 text-xs font-bold"
+          >
+            <span className="inline-flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4 text-red-600 shrink-0" aria-hidden="true" />
+              {errorMsg}
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleGenerateNewSet}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-bold cursor-pointer"
+              >
+                <RefreshCw className="w-3 h-3" aria-hidden="true" />
+                Erneut versuchen
+              </button>
+              <button
+                type="button"
+                onClick={() => setErrorMsg(null)}
+                aria-label="Fehlermeldung schließen"
+                className="text-red-700 hover:text-red-950 cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+        )}
+      </section>
+
+      {/* Collapsible Saved History Drawer */}
+      {historyOpen && (
+        <section
+          data-testid="daily-vocab-history-panel"
+          className="bg-white border border-amber-200 rounded-2xl shadow-xs p-4 sm:p-5 space-y-3"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+            <div>
+              <h2 className="text-sm font-extrabold text-slate-900">
+                💾 Gespeicherte Tages-Sets &amp; Verlauf ({savedSets.length})
+              </h2>
+              <p className="text-xs text-slate-500">
+                Öffne frühere Tages-Sets erneut, drucke sie als DIN-A4 oder teile sie direkt per WhatsApp/Telegram.
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              {usedWords.length > 0 && (
+                <button
+                  type="button"
+                  onClick={handleResetUsedWords}
+                  className="text-[11px] font-bold text-slate-500 hover:text-red-700 underline underline-offset-2 cursor-pointer"
+                >
+                  Wort-Sperre zurücksetzen ({usedWords.length})
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setHistoryOpen(false)}
+                className="p-1 rounded-lg hover:bg-slate-100 text-slate-500 cursor-pointer"
+                aria-label="Verlauf schließen"
+              >
+                <X className="w-4 h-4" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+
+          {savedSets.length === 0 ? (
+            <div className="py-6 text-center text-xs text-slate-500">
+              Noch keine Tages-Sets gespeichert. Klicke auf „✨ 15 neue Wörter generieren“ oder „💾 Set speichern“.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+              {savedSets.map((set) => {
+                const isSelected = set.id === activeSet.id;
+                const label = buildDaySetLabel(set.dayNumber, set.dateLabel);
+                return (
+                  <div
+                    key={set.id}
+                    className={`rounded-xl border p-3 flex flex-col justify-between gap-2.5 ${
+                      isSelected
+                        ? 'border-red-300 bg-red-50/40'
+                        : 'border-slate-200 bg-slate-50/50'
+                    }`}
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-extrabold text-slate-900">
+                          {label}
+                        </span>
+                        <span
+                          className={`px-2 py-0.5 rounded border text-[10px] font-extrabold ${LEVEL_BADGE_COLORS[set.level]}`}
+                        >
+                          {set.level === 'A1' ? 'A1 Anfänger' : set.level}
+                        </span>
+                      </div>
+                      <p className="text-xs font-semibold text-slate-600 mt-1 truncate">
+                        Thema: {set.topicLabel}
+                      </p>
+                      <p className="text-[11px] text-slate-500 mt-0.5 truncate">
+                        {set.items.slice(0, 3).map((x) => x.baseLemma).join(', ')} … ({set.items.length} Wörter)
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-200/70">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setActiveSet(set);
+                          setSelectedLevel(set.level);
+                          setSelectedTopicId(set.topicId);
+                          flashToast(`Set „${label}“ geladen.`);
+                        }}
+                        className="px-2.5 py-1 rounded-md bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold cursor-pointer"
+                      >
+                        Öffnen
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onPrintDailyVocab(set, 'study')}
+                        className="px-2 py-1 rounded-md bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 text-[11px] font-bold cursor-pointer"
+                      >
+                        Lernblatt
+                      </button>
+                      <a
+                        href={buildWhatsAppShareUrl(set)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-2 py-1 rounded-md bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-[11px] font-bold"
+                      >
+                        WA
+                      </a>
+                      <a
+                        href={buildTelegramShareUrl(set)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-2 py-1 rounded-md bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-800 text-[11px] font-bold"
+                      >
+                        TG
+                      </a>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteSavedSet(set.id)}
+                        aria-label={`Set ${label} löschen`}
+                        className="ml-auto p-1 rounded-md text-slate-400 hover:text-red-600 hover:bg-red-50 cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* Active Set Header Banner */}
+      <section className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
+        <div className="px-4 sm:px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <span
+              className={`px-2.5 py-1 rounded-lg border text-xs font-extrabold ${LEVEL_BADGE_COLORS[activeSet.level]}`}
+            >
+              {isActiveSetA1 ? 'A1 · Anfänger-Modus' : `Niveau ${activeSet.level}`}
+            </span>
+            <h2 className="text-sm sm:text-base font-extrabold text-slate-900">
+              {isActiveSetA1
+                ? `A1 · Wortschatz für Anfänger (15 Wörter) · ${activeSet.topicLabel}`
+                : `${activeDayLabel} · ${activeSet.topicLabel}`}
+            </h2>
+            {activeSet.source === 'starter' ? (
+              <span className="px-2 py-0.5 rounded bg-amber-100 border border-amber-300 text-amber-900 text-[11px] font-bold">
+                {isActiveSetA1
+                  ? 'A1-Beispiel-Set · Klicke oben auf „✨ 15 neue A1-Wörter generieren“'
+                  : 'Beispiel-Set · Klicke oben auf „✨ 15 neue Wörter generieren“'}
+              </span>
+            ) : (
+              <span className="px-2 py-0.5 rounded bg-emerald-100 border border-emerald-300 text-emerald-900 text-[11px] font-bold">
+                KI-Tages-Set · 15 frische Wörter
+              </span>
+            )}
+          </div>
+          <span className="text-xs font-bold text-slate-500 tabular-nums">
+            {activeSet.items.length} Einträge · Audio (de-DE)
+          </span>
+        </div>
+
+        {/* TABLE VIEW */}
+        {viewMode === 'table' ? (
+          <div className="overflow-x-auto" data-testid="daily-vocab-table-view">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="bg-slate-900 text-white text-[11px] uppercase tracking-wider">
+                  <th className="py-3 px-3 font-extrabold w-12 text-center">Nr.</th>
+                  <th className="py-3 px-3 font-extrabold min-w-[220px]">
+                    {isActiveSetA1
+                      ? 'Wort (der / die / das + Plural · ich / er)'
+                      : 'Wort (Artikel/Plural · Formen · Gegenteil)'}
+                  </th>
+                  <th className="py-3 px-3 font-extrabold min-w-[180px]">
+                    {isActiveSetA1 ? 'Einfache Hilfe (Deutsch)' : 'Deutsche Erklärung'}
+                  </th>
+                  <th className="py-3 px-3 font-extrabold min-w-[240px]">
+                    {isActiveSetA1 ? 'Kurzer A1-Beispielsatz' : 'Beispielsatz auf Deutsch'}
+                  </th>
+                  <th
+                    className="py-3 px-3 font-extrabold min-w-[140px] text-right"
+                    dir="rtl"
+                    lang="ar"
+                  >
+                    الترجمة العربية
+                  </th>
+                  <th className="py-3 px-3 font-extrabold w-28 text-center">Audio</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200 text-xs sm:text-[13px]">
+                {activeSet.items.map((item) => {
+                  const wordSpeakKey = `w-${activeSet.id}-${item.index}`;
+                  const exSpeakKey = `ex-${activeSet.id}-${item.index}`;
+                  return (
+                    <tr
+                      key={item.index}
+                      data-testid={`daily-vocab-row-${item.index}`}
+                      className="hover:bg-slate-50/90 transition-colors align-top"
+                    >
+                      <td className="py-3 px-3 text-center font-extrabold text-slate-500 tabular-nums">
+                        {item.index}.
+                      </td>
+                      <td className="py-3 px-3">
+                        <div className="font-extrabold text-slate-900 leading-snug">
+                          {renderFormattedWord(item, isActiveSetA1)}
+                        </div>
+                        <span
+                          className={`inline-flex mt-1 px-1.5 py-0.5 rounded border text-[10px] font-bold ${POS_BADGE_COLORS[item.partOfSpeech]}`}
+                        >
+                          {item.partOfSpeech}
+                        </span>
+                      </td>
+                      <td className="py-3 px-3 text-slate-700 leading-relaxed font-medium">
+                        {item.explanationDe}
+                      </td>
+                      <td className="py-3 px-3 text-slate-800 leading-relaxed">
+                        {item.exampleDe}
+                      </td>
+                      <td
+                        className="py-3 px-3 text-right font-bold text-emerald-900 text-sm leading-relaxed"
+                        dir="rtl"
+                        lang="ar"
+                      >
+                        {item.arabic}
+                      </td>
+                      <td className="py-3 px-3">
+                        <div className="flex flex-col items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => handleSpeak(wordSpeakKey, item.word)}
+                            aria-label={`Wort ${item.word} vorlesen`}
+                            className={`w-full inline-flex items-center justify-center gap-1 px-2 py-1 rounded-md border text-[11px] font-bold transition-colors cursor-pointer ${
+                              speakingKey === wordSpeakKey
+                                ? 'bg-red-600 border-red-600 text-white'
+                                : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-100'
+                            }`}
+                          >
+                            <Volume2 className="w-3 h-3" aria-hidden="true" />
+                            Wort
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleSpeak(exSpeakKey, item.exampleDe)}
+                            aria-label={`Beispielsatz ${item.index} vorlesen`}
+                            className={`w-full inline-flex items-center justify-center gap-1 px-2 py-1 rounded-md border text-[11px] font-bold transition-colors cursor-pointer ${
+                              speakingKey === exSpeakKey
+                                ? 'bg-red-600 border-red-600 text-white'
+                                : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-100'
+                            }`}
+                          >
+                            <Volume2 className="w-3 h-3" aria-hidden="true" />
+                            Satz
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          /* CARDS VIEW */
+          <div
+            className="p-4 sm:p-5 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"
+            data-testid="daily-vocab-cards-view"
+          >
+            {activeSet.items.map((item) => {
+              const wordSpeakKey = `cw-${activeSet.id}-${item.index}`;
+              const exSpeakKey = `cex-${activeSet.id}-${item.index}`;
+              return (
+                <article
+                  key={item.index}
+                  data-testid={`daily-vocab-card-${item.index}`}
+                  className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs flex flex-col justify-between gap-3 hover:border-slate-300 transition-colors"
+                >
+                  <div className="space-y-2.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <span className="w-6 h-6 rounded-md bg-slate-900 text-white text-xs font-extrabold flex items-center justify-center tabular-nums shrink-0">
+                          {item.index}
+                        </span>
+                        <span
+                          className={`px-2 py-0.5 rounded border text-[10px] font-extrabold ${POS_BADGE_COLORS[item.partOfSpeech]}`}
+                        >
+                          {item.partOfSpeech}
+                        </span>
+                      </div>
+                      <span
+                        className="text-sm font-extrabold text-emerald-800 text-right"
+                        dir="rtl"
+                        lang="ar"
+                      >
+                        {item.arabic}
+                      </span>
+                    </div>
+
+                    <h3 className="text-base font-extrabold text-slate-900 leading-snug">
+                      {renderFormattedWord(item, isActiveSetA1)}
+                    </h3>
+
+                    <p className="text-xs text-slate-600 leading-relaxed">
+                      <span className="font-bold text-slate-800">
+                        {isActiveSetA1 ? 'Einfache Hilfe: ' : 'Erklärung: '}
+                      </span>
+                      {item.explanationDe}
+                    </p>
+
+                    <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-100 text-xs text-slate-800 leading-relaxed">
+                      <span className="font-bold text-red-700">Beispiel: </span>
+                      {item.exampleDe}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 pt-2 border-t border-slate-100">
+                    <button
+                      type="button"
+                      onClick={() => handleSpeak(wordSpeakKey, item.word)}
+                      className={`flex-1 inline-flex items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-lg border text-xs font-bold transition-colors cursor-pointer ${
+                        speakingKey === wordSpeakKey
+                          ? 'bg-red-600 border-red-600 text-white'
+                          : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50'
+                      }`}
+                    >
+                      <Volume2 className="w-3.5 h-3.5" aria-hidden="true" />
+                      Wort
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleSpeak(exSpeakKey, item.exampleDe)}
+                      className={`flex-1 inline-flex items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-lg border text-xs font-bold transition-colors cursor-pointer ${
+                        speakingKey === exSpeakKey
+                          ? 'bg-red-600 border-red-600 text-white'
+                          : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50'
+                      }`}
+                    >
+                      <Volume2 className="w-3.5 h-3.5" aria-hidden="true" />
+                      Beispielsatz
+                    </button>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}

@@ -7,7 +7,8 @@ export type GrammarStudioMainTab =
   | 'uebungen'
   | 'diktate'
   | 'glossar'
-  | 'telc-druck';
+  | 'telc-druck'
+  | 'wortschatz-taeglich';
 
 export type VerbListTabKey =
   | 'starkeVerben'

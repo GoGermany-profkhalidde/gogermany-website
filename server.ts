@@ -58,6 +58,7 @@ import {
   generateExtraBilingualExercises,
   simulateTopicDialogueWithAi,
 } from './server/learningCenterAi.ts';
+import { generateDailyVocabWithAi } from './server/dailyVocabAi.ts';
 import {
   evaluateExamCenterSpeaking,
   evaluateExamCenterWriting,
@@ -1869,6 +1870,77 @@ async function createApp(): Promise<http.Server> {
           : body.mode === 'exam-part'
             ? `Prüfungsteil konnte nicht generiert werden (${technicalError}).`
             : 'Die Unterrichts-Lektion konnte gerade nicht generiert werden.';
+      const errorCode =
+        err instanceof AssistantApiError ? err.errorCode || 'UPSTREAM_ERROR' : 'UPSTREAM_ERROR';
+      if (!res.writableEnded) {
+        res.end(JSON.stringify({ error: errMsg, technicalError, errorCode }));
+      }
+    }
+  });
+
+  // Admin-only Dozenten-Studio Daily Vocabulary (15 words, A1–C2) Gemini Endpoint
+  app.post('/api/admin/dozenten-studio/daily-vocab', async (req, res) => {
+    const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+    const limit = aiExamRateLimiter.check(`dozenten-daily-vocab:${clientIp}`);
+    if (!limit.allowed) {
+      res.status(429).json({
+        error: `Zu viele Anfragen. Bitte warte ${limit.retryAfterSeconds} Sekunden.`,
+      });
+      return;
+    }
+
+    const token = extractBearerToken(req);
+    if (!token) {
+      res.status(401).json({ error: 'Admin-Anmeldung erforderlich.' });
+      return;
+    }
+    let isAuthorizedAdmin = false;
+    try {
+      const fb = await verifyFirebaseIdToken(token);
+      if (fb?.isDozentEmail) isAuthorizedAdmin = true;
+    } catch {
+      // Fall through to legacy HMAC token check
+    }
+    if (!isAuthorizedAdmin) {
+      const legacy = verifyToken(token, SESSION_SECRET);
+      if (legacy?.role === 'admin') isAuthorizedAdmin = true;
+    }
+    if (!isAuthorizedAdmin) {
+      res.status(403).json({ error: 'Nur für Prof. Khalid (Admin) erlaubt.' });
+      return;
+    }
+
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+
+    req.setTimeout(0);
+    res.setTimeout(0);
+    res.status(200);
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('X-Accel-Buffering', 'no');
+    res.flushHeaders();
+    res.write(' ');
+
+    const keepAliveTimer = setInterval(() => {
+      if (!res.writableEnded) {
+        res.write(' ');
+      }
+    }, 8_000);
+
+    try {
+      const result = await generateDailyVocabWithAi(body);
+      clearInterval(keepAliveTimer);
+      if (!res.writableEnded) {
+        res.end(JSON.stringify(result));
+      }
+    } catch (err) {
+      clearInterval(keepAliveTimer);
+      const technicalError =
+        err instanceof Error ? err.message : String(err ?? 'Unbekannter Fehler');
+      const errMsg =
+        err instanceof AssistantApiError
+          ? err.message
+          : 'Die 15 täglichen Wörter konnten gerade nicht generiert werden.';
       const errorCode =
         err instanceof AssistantApiError ? err.errorCode || 'UPSTREAM_ERROR' : 'UPSTREAM_ERROR';
       if (!res.writableEnded) {

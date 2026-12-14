@@ -1,0 +1,723 @@
+import type {
+  A1ArticleExerciseItem,
+  A1BeginnerWorksheetModel,
+  A1MatchingOption,
+  A1MatchingRow,
+  DailyVocabArticle,
+  DailyVocabItem,
+  DailyVocabLevel,
+  DailyVocabPartOfSpeech,
+  DailyVocabSet,
+  DailyVocabTopicId,
+} from '../types/dailyVocab';
+
+export const DAILY_VOCAB_HISTORY_STORAGE_KEY = 'gogermany_dozenten_daily_vocab_history_v1';
+export const DAILY_VOCAB_USED_WORDS_STORAGE_KEY = 'gogermany_dozenten_daily_vocab_used_v1';
+
+export const DAILY_VOCAB_LEVELS: readonly DailyVocabLevel[] = [
+  'A1',
+  'A2',
+  'B1',
+  'B2',
+  'C1',
+  'C2',
+] as const;
+
+export interface DailyVocabTopicOption {
+  id: DailyVocabTopicId;
+  label: string;
+}
+
+export const DAILY_VOCAB_TOPICS: readonly DailyVocabTopicOption[] = [
+  { id: 'zufaellig', label: 'Zufällig (Alltag/Prüfung)' },
+  { id: 'alltag-familie', label: 'Alltag & Familie' },
+  { id: 'arbeit-ausbildung', label: 'Arbeit & Ausbildung' },
+  { id: 'wohnen-stadt', label: 'Wohnen & Stadt' },
+  { id: 'gesundheit', label: 'Gesundheit' },
+  { id: 'reisen-verkehr', label: 'Reisen & Verkehr' },
+  { id: 'einkaufen-geld', label: 'Einkaufen & Geld' },
+  { id: 'umwelt-medien', label: 'Umwelt & Medien' },
+  { id: 'politik-gesellschaft', label: 'Politik & Gesellschaft' },
+  { id: 'eigenes-thema', label: 'Eigenes Thema eingeben...' },
+] as const;
+
+export const A1_BEGINNER_TOPICS: readonly DailyVocabTopicOption[] = [
+  { id: 'a1-zufaellig', label: 'Zufällig (A1 Alltag)' },
+  { id: 'a1-begruessung-vorstellung', label: 'Begrüßung & Vorstellung' },
+  { id: 'a1-familie-freunde', label: 'Familie & Freunde' },
+  { id: 'a1-alltag-zuhause', label: 'Alltag & Zuhause' },
+  { id: 'a1-essen-trinken', label: 'Essen & Trinken' },
+  { id: 'a1-einkaufen-preise', label: 'Einkaufen & Preise' },
+  { id: 'a1-uhrzeit-tage', label: 'Uhrzeit & Tage' },
+  { id: 'a1-unterwegs-orte', label: 'Unterwegs & Orte' },
+  { id: 'eigenes-thema', label: 'Eigenes Thema eingeben...' },
+] as const;
+
+export function getTopicsForVocabLevel(
+  level: DailyVocabLevel
+): readonly DailyVocabTopicOption[] {
+  return level === 'A1' ? A1_BEGINNER_TOPICS : DAILY_VOCAB_TOPICS;
+}
+
+export function getDefaultTopicForVocabLevel(level: DailyVocabLevel): DailyVocabTopicId {
+  return level === 'A1' ? 'a1-zufaellig' : 'zufaellig';
+}
+
+export function detectGermanNounArticle(
+  word: string,
+  partOfSpeech?: DailyVocabPartOfSpeech
+): DailyVocabArticle {
+  if (partOfSpeech && partOfSpeech !== 'Nomen') return null;
+  const trimmed = word.trim();
+  const match = trimmed.match(/^(der|die|das)\s+/i);
+  if (!match) return null;
+  const lower = match[1].toLowerCase();
+  if (lower === 'der' || lower === 'die' || lower === 'das') {
+    return lower;
+  }
+  return null;
+}
+
+export function splitGermanArticlePrefix(
+  word: string,
+  partOfSpeech?: DailyVocabPartOfSpeech
+): { article: DailyVocabArticle; rest: string } {
+  const article = detectGermanNounArticle(word, partOfSpeech);
+  if (!article) {
+    return { article: null, rest: word.trim() };
+  }
+  const rest = word.trim().replace(/^(der|die|das)\s+/i, '');
+  return { article, rest };
+}
+
+export function formatGermanDate(date: Date = new Date()): string {
+  const day = String(date.getDate()).padStart(2, '0');
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const year = date.getFullYear();
+  return `${day}.${month}.${year}`;
+}
+
+export function formatIsoDate(date: Date = new Date()): string {
+  const day = String(date.getDate()).padStart(2, '0');
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const year = date.getFullYear();
+  return `${year}-${month}-${day}`;
+}
+
+export function buildDaySetLabel(dayNumber: number, dateLabel: string): string {
+  const safeDay = Math.max(1, Math.floor(dayNumber));
+  const padded = String(safeDay).padStart(2, '0');
+  return `Tag ${padded} · ${dateLabel}`;
+}
+
+export function computeNextDayNumber(savedSets: readonly DailyVocabSet[]): number {
+  if (savedSets.length === 0) return 1;
+  const maxDay = savedSets.reduce((acc, s) => Math.max(acc, s.dayNumber || 0), 0);
+  return maxDay + 1;
+}
+
+export function resolveDailyVocabTopicLabel(
+  topicId: DailyVocabTopicId,
+  customTopic: string
+): string {
+  if (topicId === 'eigenes-thema') {
+    const trimmed = customTopic.trim();
+    return trimmed || 'Eigenes Thema (Alltag/Prüfung)';
+  }
+  const allTopics = [...A1_BEGINNER_TOPICS, ...DAILY_VOCAB_TOPICS];
+  return (
+    allTopics.find((t) => t.id === topicId)?.label ??
+    'Zufällig (Alltag/Prüfung)'
+  );
+}
+
+export function normalizeLemmaKey(raw: string): string {
+  return raw
+    .trim()
+    .toLowerCase()
+    .replace(/^(der|die|das)\s+/i, '')
+    .replace(/[,–↔·(].*$/, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export function mergeUsedVocabWords(
+  existingWords: readonly string[],
+  newItems: readonly Pick<DailyVocabItem, 'baseLemma' | 'word'>[],
+  maxStored = 400
+): string[] {
+  const seen = new Set<string>();
+  const merged: string[] = [];
+
+  // Put newest words first so the exclusion window always protects recent days
+  for (const item of newItems) {
+    const candidate = (item.baseLemma || item.word || '').trim();
+    const key = normalizeLemmaKey(candidate);
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    merged.push(candidate);
+  }
+
+  for (const word of existingWords) {
+    const cleaned = word.trim();
+    const key = normalizeLemmaKey(cleaned);
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    merged.push(cleaned);
+    if (merged.length >= maxStored) break;
+  }
+
+  return merged.slice(0, maxStored);
+}
+
+function seededShuffle<T>(source: readonly T[], seed: number): T[] {
+  const list = [...source];
+  let state = (Math.abs(Math.floor(seed)) || 1337) % 2147483647;
+  const nextRand = () => {
+    state = (state * 48271) % 2147483647;
+    return (state - 1) / 2147483646;
+  };
+  for (let i = list.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(nextRand() * (i + 1));
+    const tmp = list[i];
+    list[i] = list[j];
+    list[j] = tmp;
+  }
+  return list;
+}
+
+/** Deterministic seeded Fisher-Yates shuffle for the student worksheet word bank */
+export function buildClozeWordBank(
+  items: readonly DailyVocabItem[],
+  seed: number
+): string[] {
+  const list = items.map((item) => item.clozeAnswer.trim()).filter(Boolean);
+  return seededShuffle(list, seed);
+}
+
+/**
+ * Builds the easy A1 Beginner Worksheet & separate Teacher Solution Sheet model:
+ * - Aufgabe 1: Artikel einsetzen (der / die / das) for all nouns in the 15-word set
+ * - Aufgabe 2: Wort zuordnen (1–15 German words matched to shuffled A–O hints + Arabic)
+ */
+export function buildA1BeginnerWorksheetModel(
+  vocabSet: DailyVocabSet
+): A1BeginnerWorksheetModel {
+  const articleItems: A1ArticleExerciseItem[] = [];
+  for (const item of vocabSet.items) {
+    const { article, rest } = splitGermanArticlePrefix(item.word, item.partOfSpeech);
+    if (article && rest) {
+      articleItems.push({
+        number: articleItems.length + 1,
+        article,
+        nounWithoutArticle: rest,
+        fullWord: item.word,
+        arabic: item.arabic,
+      });
+    }
+  }
+
+  const letters = 'ABCDEFGHIJKLMNO'.split('');
+  const indexed = vocabSet.items.map((item, idx) => ({ item, origIdx: idx }));
+  const shuffled = seededShuffle(indexed, vocabSet.seed + 7919);
+
+  const origIdxToLetter = new Map<number, string>();
+  const matchingOptions: A1MatchingOption[] = shuffled.map((entry, pos) => {
+    const letter = letters[pos] ?? String(pos + 1);
+    origIdxToLetter.set(entry.origIdx, letter);
+    return {
+      letter,
+      explanationDe: entry.item.explanationDe,
+      arabic: entry.item.arabic,
+    };
+  });
+
+  const matchingRows: A1MatchingRow[] = vocabSet.items.map((item, idx) => {
+    const split = splitGermanArticlePrefix(item.word, item.partOfSpeech);
+    const worksheetWord =
+      split.article && split.rest ? split.rest : item.word;
+    return {
+      number: item.index,
+      word: worksheetWord,
+      explanationDe: item.explanationDe,
+      correctLetter: origIdxToLetter.get(idx) ?? 'A',
+      correctArabic: item.arabic,
+    };
+  });
+
+  return {
+    articleItems,
+    matchingRows,
+    matchingOptions,
+  };
+}
+
+export function createRandomVocabSeed(): number {
+  return Math.floor(Date.now() % 1_000_000) * 1000 + Math.floor(Math.random() * 999) + 1;
+}
+
+export function buildWhatsAppShareText(set: DailyVocabSet): string {
+  const title =
+    set.level === 'A1'
+      ? `📚 GoGermany – A1 · Wortschatz für Anfänger (15 Wörter)`
+      : `📚 GoGermany – Täglicher Wortschatz (${set.level})`;
+  const header = `${title}\n📅 ${buildDaySetLabel(set.dayNumber, set.dateLabel)} · Thema: ${set.topicLabel}\n`;
+  const lines = set.items.map(
+    (item) =>
+      `${item.index}. *${item.word}* — ${item.arabic}\n   ↳ ${item.explanationDe}\n   💬 ${item.exampleDe}`
+  );
+  const footer = `\n🎓 Deutsch lernen mit Prof. Khalid · gogermany.eu`;
+  return `${header}\n${lines.join('\n')}\n${footer}`;
+}
+
+export function buildWhatsAppShareUrl(set: DailyVocabSet): string {
+  const text = buildWhatsAppShareText(set);
+  return `https://wa.me/?text=${encodeURIComponent(text)}`;
+}
+
+export function buildTelegramShareUrl(set: DailyVocabSet): string {
+  const text = buildWhatsAppShareText(set);
+  return `https://t.me/share/url?url=${encodeURIComponent('https://gogermany.eu')}&text=${encodeURIComponent(text)}`;
+}
+
+export function loadSavedDailyVocabSets(): DailyVocabSet[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.localStorage.getItem(DAILY_VOCAB_HISTORY_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (entry): entry is DailyVocabSet =>
+        Boolean(entry && typeof entry === 'object' && Array.isArray(entry.items) && entry.items.length > 0)
+    );
+  } catch {
+    return [];
+  }
+}
+
+export function persistDailyVocabSets(sets: DailyVocabSet[]): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(
+      DAILY_VOCAB_HISTORY_STORAGE_KEY,
+      JSON.stringify(sets.slice(0, 60))
+    );
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export function upsertDailyVocabSet(
+  existing: readonly DailyVocabSet[],
+  setToSave: DailyVocabSet
+): DailyVocabSet[] {
+  const filtered = existing.filter((s) => s.id !== setToSave.id);
+  return [setToSave, ...filtered].slice(0, 60);
+}
+
+export function removeDailyVocabSet(
+  existing: readonly DailyVocabSet[],
+  setId: string
+): DailyVocabSet[] {
+  return existing.filter((s) => s.id !== setId);
+}
+
+export function loadUsedVocabWords(): string[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.localStorage.getItem(DAILY_VOCAB_USED_WORDS_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((w): w is string => typeof w === 'string' && w.trim().length > 0);
+  } catch {
+    return [];
+  }
+}
+
+export function persistUsedVocabWords(words: readonly string[]): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(
+      DAILY_VOCAB_USED_WORDS_STORAGE_KEY,
+      JSON.stringify(words.slice(0, 400))
+    );
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export function buildStarterA1VocabSet(date: Date = new Date()): DailyVocabSet {
+  const dateLabel = formatGermanDate(date);
+  const dateIso = formatIsoDate(date);
+
+  const items: DailyVocabItem[] = [
+    {
+      index: 1,
+      word: 'der Tisch, die Tische',
+      baseLemma: 'Tisch',
+      partOfSpeech: 'Nomen',
+      explanationDe: 'Möbel im Zimmer',
+      exampleDe: 'Der Tisch steht in der Küche.',
+      arabic: 'الطاولة',
+      clozeSentence: 'Der neue _____ steht in der Küche.',
+      clozeAnswer: 'Tisch',
+    },
+    {
+      index: 2,
+      word: 'die Lampe, die Lampen',
+      baseLemma: 'Lampe',
+      partOfSpeech: 'Nomen',
+      explanationDe: 'macht Licht an',
+      exampleDe: 'Die Lampe leuchtet sehr hell.',
+      arabic: 'المصباح',
+      clozeSentence: 'Abends mache ich die _____ an.',
+      clozeAnswer: 'Lampe',
+    },
+    {
+      index: 3,
+      word: 'das Brot, die Brote',
+      baseLemma: 'Brot',
+      partOfSpeech: 'Nomen',
+      explanationDe: 'Essen am Morgen',
+      exampleDe: 'Ich esse morgens gern frisches Brot.',
+      arabic: 'الخبز',
+      clozeSentence: 'Wir kaufen jeden Morgen frisches _____.',
+      clozeAnswer: 'Brot',
+    },
+    {
+      index: 4,
+      word: 'kaufen · ich kaufe / er kauft',
+      baseLemma: 'kaufen',
+      partOfSpeech: 'Verb',
+      explanationDe: 'im Laden bezahlen',
+      exampleDe: 'Er kauft heute Obst im Supermarkt.',
+      arabic: 'يشتري',
+      clozeSentence: 'Ich _____ heute Äpfel und Milch.',
+      clozeAnswer: 'kaufe',
+    },
+    {
+      index: 5,
+      word: 'der Apfel, die Äpfel',
+      baseLemma: 'Apfel',
+      partOfSpeech: 'Nomen',
+      explanationDe: 'süßes Obst',
+      exampleDe: 'Der rote Apfel schmeckt sehr gut.',
+      arabic: 'التفاحة',
+      clozeSentence: 'Am Nachmittag esse ich einen _____.',
+      clozeAnswer: 'Apfel',
+    },
+    {
+      index: 6,
+      word: 'die Tasche, die Taschen',
+      baseLemma: 'Tasche',
+      partOfSpeech: 'Nomen',
+      explanationDe: 'für Bücher & Geld',
+      exampleDe: 'Meine Tasche ist heute sehr schwer.',
+      arabic: 'الحقيبة',
+      clozeSentence: 'Mein Handy liegt in meiner _____.',
+      clozeAnswer: 'Tasche',
+    },
+    {
+      index: 7,
+      word: 'das Wasser (nur Sg.)',
+      baseLemma: 'Wasser',
+      partOfSpeech: 'Nomen',
+      explanationDe: 'kaltes Getränk',
+      exampleDe: 'Ich trinke jeden Tag viel Wasser.',
+      arabic: 'الماء',
+      clozeSentence: 'Bitte ein Glas _____ ohne Gas.',
+      clozeAnswer: 'Wasser',
+    },
+    {
+      index: 8,
+      word: 'wohnen · ich wohne / er wohnt',
+      baseLemma: 'wohnen',
+      partOfSpeech: 'Verb',
+      explanationDe: 'Zuhause leben',
+      exampleDe: 'Meine Familie wohnt jetzt in Köln.',
+      arabic: 'يسكن',
+      clozeSentence: 'Ich _____ in einer kleinen Wohnung.',
+      clozeAnswer: 'wohne',
+    },
+    {
+      index: 9,
+      word: 'der Freund, die Freunde',
+      baseLemma: 'Freund',
+      partOfSpeech: 'Nomen',
+      explanationDe: 'guter Mensch',
+      exampleDe: 'Mein Freund lernt auch Deutsch.',
+      arabic: 'الصديق',
+      clozeSentence: 'Am Samstag besuche ich meinen _____.',
+      clozeAnswer: 'Freund',
+    },
+    {
+      index: 10,
+      word: 'die Uhr, die Uhren',
+      baseLemma: 'Uhr',
+      partOfSpeech: 'Nomen',
+      explanationDe: 'zeigt die Zeit',
+      exampleDe: 'Die Uhr zeigt genau acht Uhr.',
+      arabic: 'الساعة',
+      clozeSentence: 'Wie spät ist es auf deiner _____?',
+      clozeAnswer: 'Uhr',
+    },
+    {
+      index: 11,
+      word: 'das Buch, die Bücher',
+      baseLemma: 'Buch',
+      partOfSpeech: 'Nomen',
+      explanationDe: 'Text zum Lesen',
+      exampleDe: 'Ich lese abends ein leichtes Buch.',
+      arabic: 'الكتاب',
+      clozeSentence: 'Im Kurs brauche ich mein _____.',
+      clozeAnswer: 'Buch',
+    },
+    {
+      index: 12,
+      word: 'lernen · ich lerne / er lernt',
+      baseLemma: 'lernen',
+      partOfSpeech: 'Verb',
+      explanationDe: 'Neues üben',
+      exampleDe: 'Wir lernen jeden Tag fünfzehn Wörter.',
+      arabic: 'يتعلم',
+      clozeSentence: 'Abends _____ ich neue deutsche Wörter.',
+      clozeAnswer: 'lerne',
+    },
+    {
+      index: 13,
+      word: 'trinken · ich trinke / er trinkt',
+      baseLemma: 'trinken',
+      partOfSpeech: 'Verb',
+      explanationDe: 'Tee oder Kaffee',
+      exampleDe: 'Er trinkt morgens eine Tasse Kaffee.',
+      arabic: 'يشرب',
+      clozeSentence: 'Morgens _____ ich gern warmen Tee.',
+      clozeAnswer: 'trinke',
+    },
+    {
+      index: 14,
+      word: 'groß ↔ klein',
+      baseLemma: 'groß',
+      partOfSpeech: 'Adjektiv',
+      explanationDe: 'nicht klein',
+      exampleDe: 'Unser Zimmer ist hell und groß.',
+      arabic: 'كبير ↔ صغير',
+      clozeSentence: 'Die neue Schule ist sehr _____.',
+      clozeAnswer: 'groß',
+    },
+    {
+      index: 15,
+      word: 'kalt ↔ warm',
+      baseLemma: 'kalt',
+      partOfSpeech: 'Adjektiv',
+      explanationDe: 'wie im Winter',
+      exampleDe: 'Heute ist das Wetter sehr kalt.',
+      arabic: 'بارد ↔ دافئ',
+      clozeSentence: 'Im Winter ist es draußen _____.',
+      clozeAnswer: 'kalt',
+    },
+  ];
+
+  return {
+    id: `starter-a1-${dateIso}`,
+    dayNumber: 1,
+    dateIso,
+    dateLabel,
+    level: 'A1',
+    topicId: 'a1-zufaellig',
+    topicLabel: 'Zufällig (A1 Alltag)',
+    seed: 10120261,
+    source: 'starter',
+    createdAt: date.toISOString(),
+    items,
+  };
+}
+
+export function buildStarterDailyVocabSet(date: Date = new Date()): DailyVocabSet {
+  const dateLabel = formatGermanDate(date);
+  const dateIso = formatIsoDate(date);
+
+  const items: DailyVocabItem[] = [
+    {
+      index: 1,
+      word: 'der Termin, die Termine',
+      baseLemma: 'Termin',
+      partOfSpeech: 'Nomen',
+      explanationDe: 'Ein fest vereinbarter Zeitpunkt für ein Treffen oder einen Besuch.',
+      exampleDe: 'Ich muss leider meinen Termin beim Zahnarzt auf nächste Woche verschieben.',
+      arabic: 'الموعد',
+      clozeSentence: 'Haben Sie am Dienstagvormittag noch einen freien _____ für mich?',
+      clozeAnswer: 'Termin',
+    },
+    {
+      index: 2,
+      word: 'bewerben – bewarb – hat beworben',
+      baseLemma: 'bewerben',
+      partOfSpeech: 'Verb',
+      explanationDe: 'Offiziell Interesse an einer Arbeitsstelle oder Ausbildung zeigen.',
+      exampleDe: 'Nach dem B1-Kurs möchte ich mich um eine Ausbildung als Mechatroniker bewerben.',
+      arabic: 'يتقدم بطلب (لوظيفة)',
+      clozeSentence: 'Viele junge Menschen _____ sich jedes Jahr um diese beliebte Stelle.',
+      clozeAnswer: 'bewerben',
+    },
+    {
+      index: 3,
+      word: 'zuverlässig ↔ unzuverlässig',
+      baseLemma: 'zuverlässig',
+      partOfSpeech: 'Adjektiv',
+      explanationDe: 'Man kann sich auf diese Person oder Sache immer verlassen.',
+      exampleDe: 'Unsere neue Kollegin ist sehr zuverlässig und erledigt alle Aufgaben pünktlich.',
+      arabic: 'موثوق / يُعتمد عليه',
+      clozeSentence: 'Für diese Aufgabe suchen wir einen sehr _____ Mitarbeiter.',
+      clozeAnswer: 'zuverlässigen',
+    },
+    {
+      index: 4,
+      word: 'die Erfahrung, die Erfahrungen',
+      baseLemma: 'Erfahrung',
+      partOfSpeech: 'Nomen',
+      explanationDe: 'Wissen und Können, das man durch Praxis im Alltag oder Beruf gewinnt.',
+      exampleDe: 'Ich habe bereits drei Jahre Erfahrung in der Gastronomie gesammelt.',
+      arabic: 'الخبرة / التجربة',
+      clozeSentence: 'Im Vorstellungsgespräch fragte der Chef nach meiner beruflichen _____.',
+      clozeAnswer: 'Erfahrung',
+    },
+    {
+      index: 5,
+      word: 'vereinbaren – vereinbarte – hat vereinbart',
+      baseLemma: 'vereinbaren',
+      partOfSpeech: 'Verb',
+      explanationDe: 'Gemeinsam mit jemandem etwas absprechen und festlegen.',
+      exampleDe: 'Können wir für morgen Nachmittag ein kurzes Gespräch vereinbaren?',
+      arabic: 'يتفق على / يحدد موعداً',
+      clozeSentence: 'Bitte rufen Sie in der Praxis an, um einen neuen Termin zu _____.',
+      clozeAnswer: 'vereinbaren',
+    },
+    {
+      index: 6,
+      word: 'die Rechnung, die Rechnungen',
+      baseLemma: 'Rechnung',
+      partOfSpeech: 'Nomen',
+      explanationDe: 'Ein schriftliches Dokument mit dem Betrag, den man bezahlen muss.',
+      exampleDe: 'Bitte überweisen Sie die Rechnung innerhalb von vierzehn Tagen.',
+      arabic: 'الفاتورة',
+      clozeSentence: 'Nach dem Abendessen im Restaurant bitten wir den Kellner um die _____.',
+      clozeAnswer: 'Rechnung',
+    },
+    {
+      index: 7,
+      word: 'pünktlich ↔ unpünktlich',
+      baseLemma: 'pünktlich',
+      partOfSpeech: 'Adjektiv',
+      explanationDe: 'Genau zur vereinbarten Zeit ankommen oder fertig sein.',
+      exampleDe: 'In Deutschland ist es im Beruf sehr wichtig, immer pünktlich zu erscheinen.',
+      arabic: 'دقيق في المواعيد',
+      clozeSentence: 'Trotz des starken Regens kam der Zug heute ausnahmsweise _____ an.',
+      clozeAnswer: 'pünktlich',
+    },
+    {
+      index: 8,
+      word: 'die Verspätung, die Verspätungen',
+      baseLemma: 'Verspätung',
+      partOfSpeech: 'Nomen',
+      explanationDe: 'Wenn jemand oder ein Verkehrsmittel später ankommt als geplant.',
+      exampleDe: 'Wegen einer Baustelle hat der Regionalzug zwanzig Minuten Verspätung.',
+      arabic: 'التأخير',
+      clozeSentence: 'Entschuldigen Sie bitte meine _____, die Autobahn war komplett gesperrt.',
+      clozeAnswer: 'Verspätung',
+    },
+    {
+      index: 9,
+      word: 'entscheiden – entschied – hat entschieden',
+      baseLemma: 'entscheiden',
+      partOfSpeech: 'Verb',
+      explanationDe: 'Aus mehreren Möglichkeiten eine feste Wahl treffen.',
+      exampleDe: 'Wir haben uns schließlich für die kleinere, aber hellere Wohnung entschieden.',
+      arabic: 'يقرر',
+      clozeSentence: 'Nach langem Überlegen musste er sich für einen Beruf _____.',
+      clozeAnswer: 'entscheiden',
+    },
+    {
+      index: 10,
+      word: 'die Voraussetzung, die Voraussetzungen',
+      baseLemma: 'Voraussetzung',
+      partOfSpeech: 'Nomen',
+      explanationDe: 'Eine Bedingung, die erfüllt sein muss, damit etwas möglich wird.',
+      exampleDe: 'Gute Deutschkenntnisse sind eine wichtige Voraussetzung für das Studium.',
+      arabic: 'الشرط الأساسي / المتطلب',
+      clozeSentence: 'Ein Führerschein ist eine notwendige _____ für diesen Lieferjob.',
+      clozeAnswer: 'Voraussetzung',
+    },
+    {
+      index: 11,
+      word: 'geduldig ↔ ungeduldig',
+      baseLemma: 'geduldig',
+      partOfSpeech: 'Adjektiv',
+      explanationDe: 'Ruhig warten können, ohne nervös oder ärgerlich zu werden.',
+      exampleDe: 'Die Lehrerin erklärt jede schwierige Grammatikregel sehr geduldig.',
+      arabic: 'صبور',
+      clozeSentence: 'Im Wartezimmer blieben die Patienten trotz langer Wartezeit ganz _____.',
+      clozeAnswer: 'geduldig',
+    },
+    {
+      index: 12,
+      word: 'unterstützen – unterstützte – hat unterstützt',
+      baseLemma: 'unterstützen',
+      partOfSpeech: 'Verb',
+      explanationDe: 'Jemandem aktiv helfen, ein Ziel zu erreichen.',
+      exampleDe: 'Meine Familie unterstützt mich während meiner gesamten Prüfungsvorbereitung.',
+      arabic: 'يدعم / يساند',
+      clozeSentence: 'Gute Freunde _____ sich gegenseitig in schwierigen Situationen.',
+      clozeAnswer: 'unterstützen',
+    },
+    {
+      index: 13,
+      word: 'die Bescheinigung, die Bescheinigungen',
+      baseLemma: 'Bescheinigung',
+      partOfSpeech: 'Nomen',
+      explanationDe: 'Ein offizielles Papier, das eine Tatsache schriftlich bestätigt.',
+      exampleDe: 'Für den Arbeitgeber brauche ich eine ärztliche Bescheinigung.',
+      arabic: 'الشهادة / الإثبات الرسمي',
+      clozeSentence: 'Am Ende des Sprachkurses erhalten alle Teilnehmer eine offizielle _____.',
+      clozeAnswer: 'Bescheinigung',
+    },
+    {
+      index: 14,
+      word: 'verantwortlich ↔ unverantwortlich',
+      baseLemma: 'verantwortlich',
+      partOfSpeech: 'Adjektiv',
+      explanationDe: 'Für eine Aufgabe oder deren Folgen zuständig sein.',
+      exampleDe: 'Frau Becker ist in unserer Firma für die Ausbildung der neuen Mitarbeiter verantwortlich.',
+      arabic: 'مسؤول',
+      clozeSentence: 'Wer ist in diesem Büro für die Bestellung von Papier _____?',
+      clozeAnswer: 'verantwortlich',
+    },
+    {
+      index: 15,
+      word: 'teilnehmen – nahm teil – hat teilgenommen',
+      baseLemma: 'teilnehmen',
+      partOfSpeech: 'Verb',
+      explanationDe: 'Bei einer Veranstaltung, einem Kurs oder einer Prüfung aktiv mitmachen.',
+      exampleDe: 'Möchtest du nächste Woche am kostenlosen Probeunterricht teilnehmen?',
+      arabic: 'يشارك في',
+      clozeSentence: 'Fast alle Schüler wollen am gemeinsamen Ausflug nach Berlin _____.',
+      clozeAnswer: 'teilnehmen',
+    },
+  ];
+
+  return {
+    id: `starter-${dateIso}`,
+    dayNumber: 1,
+    dateIso,
+    dateLabel,
+    level: 'B1',
+    topicId: 'zufaellig',
+    topicLabel: 'Zufällig (Alltag/Prüfung)',
+    seed: 1012026,
+    source: 'starter',
+    createdAt: date.toISOString(),
+    items,
+  };
+}

@@ -1,0 +1,201 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {
+  A1_BEGINNER_TOPICS,
+  buildA1BeginnerWorksheetModel,
+  buildClozeWordBank,
+  buildDaySetLabel,
+  buildStarterA1VocabSet,
+  buildStarterDailyVocabSet,
+  buildTelegramShareUrl,
+  buildWhatsAppShareText,
+  buildWhatsAppShareUrl,
+  computeNextDayNumber,
+  detectGermanNounArticle,
+  formatGermanDate,
+  getDefaultTopicForVocabLevel,
+  getTopicsForVocabLevel,
+  mergeUsedVocabWords,
+  normalizeLemmaKey,
+  removeDailyVocabSet,
+  resolveDailyVocabTopicLabel,
+  splitGermanArticlePrefix,
+  upsertDailyVocabSet,
+} from './dailyVocabLogic.ts';
+
+test('formatGermanDate and buildDaySetLabel produce GoGermany German date format', () => {
+  const sampleDate = new Date(2026, 11, 14); // 14.12.2026
+  const formatted = formatGermanDate(sampleDate);
+  assert.equal(formatted, '14.12.2026');
+  assert.equal(buildDaySetLabel(1, formatted), 'Tag 01 · 14.12.2026');
+  assert.equal(buildDaySetLabel(12, formatted), 'Tag 12 · 14.12.2026');
+});
+
+test('starter daily vocab set has exactly 15 unique entries with cloze blanks and Arabic translations', () => {
+  const set = buildStarterDailyVocabSet(new Date(2026, 11, 14));
+  assert.equal(set.items.length, 15);
+  const seen = new Set<string>();
+  for (let i = 0; i < set.items.length; i += 1) {
+    const item = set.items[i];
+    assert.equal(item.index, i + 1);
+    assert.ok(item.word.length > 0);
+    assert.ok(item.explanationDe.length > 0);
+    assert.ok(item.exampleDe.length > 0);
+    assert.ok(item.arabic.length > 0);
+    assert.ok(item.clozeSentence.includes('_____'));
+    assert.ok(item.clozeAnswer.length > 0);
+    const key = normalizeLemmaKey(item.baseLemma);
+    assert.equal(seen.has(key), false);
+    seen.add(key);
+  }
+});
+
+test('A1 beginner starter set uses easy 2-4 word explanations, short Präsens sentences, der/die/das nouns, and ich/er verbs', () => {
+  const set = buildStarterA1VocabSet(new Date(2026, 11, 14));
+  assert.equal(set.level, 'A1');
+  assert.equal(set.items.length, 15);
+
+  const articlesSeen = new Set<string>();
+  let verbCount = 0;
+  for (const item of set.items) {
+    const helpWordCount = item.explanationDe.trim().split(/\s+/).length;
+    assert.ok(helpWordCount >= 2 && helpWordCount <= 4, `Expected 2-4 words in "${item.explanationDe}"`);
+    const sentenceWordCount = item.exampleDe.trim().split(/\s+/).length;
+    assert.ok(sentenceWordCount >= 4 && sentenceWordCount <= 9, `Expected short sentence "${item.exampleDe}"`);
+    if (item.partOfSpeech === 'Nomen') {
+      const art = detectGermanNounArticle(item.word, item.partOfSpeech);
+      assert.ok(art === 'der' || art === 'die' || art === 'das');
+      articlesSeen.add(art);
+    }
+    if (item.partOfSpeech === 'Verb') {
+      verbCount += 1;
+      assert.ok(item.word.includes('ich ') && item.word.includes('er '));
+    }
+  }
+  assert.deepEqual([...articlesSeen].sort(), ['das', 'der', 'die']);
+  assert.ok(verbCount >= 4);
+});
+
+test('detectGermanNounArticle and splitGermanArticlePrefix color-code der/die/das nouns only', () => {
+  assert.deepEqual(splitGermanArticlePrefix('der Tisch, die Tische', 'Nomen'), {
+    article: 'der',
+    rest: 'Tisch, die Tische',
+  });
+  assert.deepEqual(splitGermanArticlePrefix('die Lampe, die Lampen', 'Nomen'), {
+    article: 'die',
+    rest: 'Lampe, die Lampen',
+  });
+  assert.deepEqual(splitGermanArticlePrefix('das Brot, die Brote', 'Nomen'), {
+    article: 'das',
+    rest: 'Brot, die Brote',
+  });
+  assert.equal(detectGermanNounArticle('kaufen · ich kaufe / er kauft', 'Verb'), null);
+});
+
+test('getTopicsForVocabLevel returns dedicated A1 beginner topics for A1 and standard topics for A2-C2', () => {
+  const a1Topics = getTopicsForVocabLevel('A1');
+  assert.equal(a1Topics, A1_BEGINNER_TOPICS);
+  assert.equal(getDefaultTopicForVocabLevel('A1'), 'a1-zufaellig');
+  assert.ok(a1Topics.some((t) => t.label === 'Begrüßung & Vorstellung'));
+  assert.ok(a1Topics.some((t) => t.label === 'Essen & Trinken'));
+  assert.ok(a1Topics.some((t) => t.label === 'Uhrzeit & Tage'));
+
+  const b1Topics = getTopicsForVocabLevel('B1');
+  assert.equal(getDefaultTopicForVocabLevel('B1'), 'zufaellig');
+  assert.ok(b1Topics.some((t) => t.label === 'Arbeit & Ausbildung'));
+});
+
+test('buildA1BeginnerWorksheetModel creates article fill-in items and 15 deterministic shuffled matching pairs', () => {
+  const set = buildStarterA1VocabSet(new Date(2026, 11, 14));
+  const modelA = buildA1BeginnerWorksheetModel(set);
+  const modelB = buildA1BeginnerWorksheetModel(set);
+
+  assert.deepEqual(modelA, modelB);
+  assert.equal(modelA.articleItems.length, 9);
+  for (const item of modelA.articleItems) {
+    assert.ok(['der', 'die', 'das'].includes(item.article));
+    assert.equal(/^(der|die|das)\s+/i.test(item.nounWithoutArticle), false);
+  }
+  assert.equal(modelA.matchingRows.length, 15);
+  assert.equal(modelA.matchingOptions.length, 15);
+  for (const row of modelA.matchingRows) {
+    assert.equal(
+      /^(der|die|das)\s+/i.test(row.word),
+      false,
+      `Aufgabe 2 row "${row.word}" must not spoil singular article for Aufgabe 1`
+    );
+    const matched = modelA.matchingOptions.find((o) => o.letter === row.correctLetter);
+    assert.ok(matched);
+    assert.equal(matched.arabic, row.correctArabic);
+  }
+});
+
+test('mergeUsedVocabWords deduplicates across articles, plurals, and case while keeping newest first', () => {
+  const existing = ['der Termin, die Termine', 'bewerben', 'Geduld'];
+  const merged = mergeUsedVocabWords(existing, [
+    { baseLemma: 'Termin', word: 'der Termin, die Termine' },
+    { baseLemma: 'pünktlich', word: 'pünktlich ↔ unpünktlich' },
+  ]);
+
+  assert.equal(merged.length, 4);
+  assert.equal(merged[0], 'Termin');
+  assert.equal(merged[1], 'pünktlich');
+  assert.equal(merged.includes('bewerben'), true);
+  assert.equal(merged.includes('Geduld'), true);
+});
+
+test('buildClozeWordBank returns all 15 cloze answers deterministically shuffled by seed', () => {
+  const set = buildStarterDailyVocabSet(new Date(2026, 11, 14));
+  const bankA = buildClozeWordBank(set.items, 4242);
+  const bankB = buildClozeWordBank(set.items, 4242);
+  const bankC = buildClozeWordBank(set.items, 9999);
+
+  assert.equal(bankA.length, 15);
+  assert.deepEqual(bankA, bankB);
+  assert.notDeepEqual(bankA, bankC);
+  assert.deepEqual([...bankA].sort(), set.items.map((x) => x.clozeAnswer).sort());
+});
+
+test('resolveDailyVocabTopicLabel handles preset, A1 beginner, and custom topic cleanly', () => {
+  assert.equal(resolveDailyVocabTopicLabel('arbeit-ausbildung', ''), 'Arbeit & Ausbildung');
+  assert.equal(resolveDailyVocabTopicLabel('a1-essen-trinken', ''), 'Essen & Trinken');
+  assert.equal(
+    resolveDailyVocabTopicLabel('eigenes-thema', '  Pflege & Krankenhaus  '),
+    'Pflege & Krankenhaus'
+  );
+  assert.equal(
+    resolveDailyVocabTopicLabel('eigenes-thema', '   '),
+    'Eigenes Thema (Alltag/Prüfung)'
+  );
+});
+
+test('history upsert, remove, and computeNextDayNumber maintain ordered sets', () => {
+  const s1 = { ...buildStarterDailyVocabSet(new Date(2026, 11, 14)), id: 'set-1', dayNumber: 1 };
+  const s2 = { ...s1, id: 'set-2', dayNumber: 2 };
+  let history = upsertDailyVocabSet([], s1);
+  history = upsertDailyVocabSet(history, s2);
+  assert.equal(history.length, 2);
+  assert.equal(history[0].id, 'set-2');
+  assert.equal(computeNextDayNumber(history), 3);
+
+  const afterRemove = removeDailyVocabSet(history, 'set-2');
+  assert.equal(afterRemove.length, 1);
+  assert.equal(afterRemove[0].id, 'set-1');
+});
+
+test('WhatsApp and Telegram share builders include level, date, 15 words, and gogermany.eu', () => {
+  const set = buildStarterDailyVocabSet(new Date(2026, 11, 14));
+  const text = buildWhatsAppShareText(set);
+  assert.ok(text.includes('Täglicher Wortschatz (B1)'));
+  assert.ok(text.includes('Tag 01 · 14.12.2026'));
+  assert.ok(text.includes('1. *der Termin, die Termine*'));
+  assert.ok(text.includes('15. *teilnehmen – nahm teil – hat teilgenommen*'));
+  assert.ok(text.includes('gogermany.eu'));
+
+  const a1Set = buildStarterA1VocabSet(new Date(2026, 11, 14));
+  const a1Text = buildWhatsAppShareText(a1Set);
+  assert.ok(a1Text.includes('A1 · Wortschatz für Anfänger (15 Wörter)'));
+
+  assert.ok(buildWhatsAppShareUrl(set).startsWith('https://wa.me/?text='));
+  assert.ok(buildTelegramShareUrl(set).startsWith('https://t.me/share/url?url='));
+});

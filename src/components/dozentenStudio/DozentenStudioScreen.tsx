@@ -31,6 +31,9 @@ import {
 } from '../../utils/dozentenGrammarLogic';
 import { canAccessDozentenStudio } from '../../utils/dozentenStudioLogic';
 import type { TelcExamPrintDocumentModel } from '../../types/telcExamPrintCenter';
+import type { DailyVocabPrintMode, DailyVocabSet } from '../../types/dailyVocab';
+import { DailyVocabA4PrintPortal } from './DailyVocabA4PrintPortal';
+import { DailyVocabStudioView } from './DailyVocabStudioView';
 import { GrammarA4PrintPortal } from './GrammarA4PrintPortal';
 import { GrammarDiktateReadingView } from './GrammarDiktateReadingView';
 import { GrammarExercisesHubView } from './GrammarExercisesHubView';
@@ -58,6 +61,7 @@ const MAIN_TABS: Array<{ id: GrammarStudioMainTab; label: string }> = [
   { id: 'diktate', label: '4. Diktate, C-Test & Lesen' },
   { id: 'glossar', label: '5. Grammatik-Glossar (A–Z)' },
   { id: 'telc-druck', label: '🖨️ telc-Prüfungen drucken (A1–B2)' },
+  { id: 'wortschatz-taeglich', label: '📚 Täglicher Wortschatz (15 Wörter · A1–C2)' },
 ];
 
 const LEVEL_FILTERS: Array<{ value: GrammarLevelFilter; label: string }> = [
@@ -73,6 +77,7 @@ const UMLAUT_KEYS = ['ä', 'ö', 'ü', 'ß', 'Ä', 'Ö', 'Ü'] as const;
 
 export function DozentenStudioScreen({
   currentUser,
+  legacyAdminToken,
   onBackAdmin,
   onBackHome,
 }: DozentenStudioScreenProps) {
@@ -119,6 +124,13 @@ export function DozentenStudioScreen({
     mode: 'exercises',
   }));
   const [telcPrintDoc, setTelcPrintDoc] = useState<TelcExamPrintDocumentModel | null>(null);
+  const [dailyVocabPrintState, setDailyVocabPrintState] = useState<{
+    vocabSet: DailyVocabSet | null;
+    mode: DailyVocabPrintMode;
+  }>({
+    vocabSet: null,
+    mode: 'study',
+  });
 
   const activeUmlautTargetRef = useRef<ActiveUmlautTarget | null>(null);
   const printTimeoutRef = useRef<number | null>(null);
@@ -154,6 +166,7 @@ export function DozentenStudioScreen({
       }
       document.body.classList.remove('gg-printing-dozenten-grammar');
       document.body.classList.remove('gg-printing-dozenten-telc-exam');
+      document.body.classList.remove('gg-printing-dozenten-daily-vocab');
       stopGermanGrammarSpeech();
     };
   }, []);
@@ -239,6 +252,7 @@ export function DozentenStudioScreen({
       window.requestAnimationFrame(() => {
         window.requestAnimationFrame(() => {
           document.body.classList.remove('gg-printing-dozenten-telc-exam');
+          document.body.classList.remove('gg-printing-dozenten-daily-vocab');
           document.body.classList.add('gg-printing-dozenten-grammar');
           window.addEventListener('afterprint', cleanup, { once: true });
           printTimeoutRef.current = window.setTimeout(cleanup, 3000);
@@ -264,6 +278,7 @@ export function DozentenStudioScreen({
     window.requestAnimationFrame(() => {
       window.requestAnimationFrame(() => {
         document.body.classList.remove('gg-printing-dozenten-grammar');
+        document.body.classList.remove('gg-printing-dozenten-daily-vocab');
         document.body.classList.add('gg-printing-dozenten-telc-exam');
         window.addEventListener('afterprint', cleanup, { once: true });
         printTimeoutRef.current = window.setTimeout(cleanup, 3000);
@@ -271,6 +286,33 @@ export function DozentenStudioScreen({
       });
     });
   }, []);
+
+  const handlePrintDailyVocab = useCallback(
+    (vocabSet: DailyVocabSet, mode: DailyVocabPrintMode) => {
+      setDailyVocabPrintState({ vocabSet, mode });
+
+      const cleanup = () => {
+        document.body.classList.remove('gg-printing-dozenten-daily-vocab');
+        window.removeEventListener('afterprint', cleanup);
+        if (printTimeoutRef.current !== null) {
+          window.clearTimeout(printTimeoutRef.current);
+          printTimeoutRef.current = null;
+        }
+      };
+
+      window.requestAnimationFrame(() => {
+        window.requestAnimationFrame(() => {
+          document.body.classList.remove('gg-printing-dozenten-grammar');
+          document.body.classList.remove('gg-printing-dozenten-telc-exam');
+          document.body.classList.add('gg-printing-dozenten-daily-vocab');
+          window.addEventListener('afterprint', cleanup, { once: true });
+          printTimeoutRef.current = window.setTimeout(cleanup, 3000);
+          window.print();
+        });
+      });
+    },
+    []
+  );
 
   if (!hasAccess) {
     return (
@@ -357,9 +399,9 @@ export function DozentenStudioScreen({
             </div>
           </div>
 
-          {/* Right Action Controls (Grammar tabs only; telc Print Center has its own dedicated DIN-A4 print actions) */}
+          {/* Right Action Controls (Grammar tabs only; telc Print Center & Daily Vocab have their own dedicated DIN-A4 print actions) */}
           <div className="flex flex-wrap items-center gap-1.5 w-full xl:w-auto max-w-full">
-            {activeTab !== 'telc-druck' && (
+            {activeTab !== 'telc-druck' && activeTab !== 'wortschatz-taeglich' && (
               <>
                 <button
                   type="button"
@@ -402,7 +444,7 @@ export function DozentenStudioScreen({
             <nav
               role="tablist"
               aria-label="Dozenten-Studio Bereiche"
-              className="flex items-center gap-1.5 overflow-x-auto pb-0.5 xl:pb-0"
+              className="flex flex-wrap items-center gap-1.5"
             >
               {MAIN_TABS.map((tab) => {
                 const isActive = activeTab === tab.id;
@@ -428,8 +470,8 @@ export function DozentenStudioScreen({
               })}
             </nav>
 
-            {/* Level Filter + Realtime Search (Grammar tabs only; Print Center has its own A1-B2 configurator) */}
-            {activeTab !== 'telc-druck' && (
+            {/* Level Filter + Realtime Search (Grammar tabs only; Print Center & Daily Vocab have their own configurators) */}
+            {activeTab !== 'telc-druck' && activeTab !== 'wortschatz-taeglich' && (
               <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full xl:w-auto shrink-0">
                 <div
                   role="group"
@@ -486,11 +528,18 @@ export function DozentenStudioScreen({
         </div>
       </header>
 
-      {/* Main Content Layout: Full-width for telc Print Center or Collapsible Left Topic Tree + Right Content Stage */}
+      {/* Main Content Layout: Full-width for telc Print Center / Daily Vocabulary or Collapsible Left Topic Tree + Right Content Stage */}
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 pt-5">
         {activeTab === 'telc-druck' ? (
           <main className="w-full">
             <TelcExamPrintCenterView onPrintTelcExam={handlePrintTelcExam} />
+          </main>
+        ) : activeTab === 'wortschatz-taeglich' ? (
+          <main className="w-full">
+            <DailyVocabStudioView
+              legacyAdminToken={legacyAdminToken}
+              onPrintDailyVocab={handlePrintDailyVocab}
+            />
           </main>
         ) : (
           <>
@@ -702,7 +751,7 @@ export function DozentenStudioScreen({
       </div>
 
       {/* Floating Bottom-Right German Umlaut Bar (Grammar tabs) */}
-      {activeTab !== 'telc-druck' && (
+      {activeTab !== 'telc-druck' && activeTab !== 'wortschatz-taeglich' && (
         <div
           role="toolbar"
           aria-label="Deutsche Sonderzeichen einfügen"
@@ -732,6 +781,12 @@ export function DozentenStudioScreen({
 
       {/* Separate DIN-A4 Print Sheet Portal (telc A1-B2 Exam & Teacher Solution Sheet + Oral Checklist) */}
       <TelcExamA4PrintPortal doc={telcPrintDoc} />
+
+      {/* Separate DIN-A4 Print Sheet Portal (Täglicher Wortschatz: Lernblatt & Übungsblatt + Lösungsblatt) */}
+      <DailyVocabA4PrintPortal
+        vocabSet={dailyVocabPrintState.vocabSet}
+        mode={dailyVocabPrintState.mode}
+      />
     </div>
   );
 }
