@@ -199,3 +199,54 @@ test('WhatsApp and Telegram share builders include level, date, 15 words, and go
   assert.ok(buildWhatsAppShareUrl(set).startsWith('https://wa.me/?text='));
   assert.ok(buildTelegramShareUrl(set).startsWith('https://t.me/share/url?url='));
 });
+
+test('buildOfflineFallbackDailyVocabSet returns 15 valid unique words for every level A1–C2 and alternates A1 sets', async () => {
+  const { buildOfflineFallbackDailyVocabSet } = await import(
+    '../data/dailyVocabOfflineSets.ts'
+  );
+  const levels = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'] as const;
+  for (const level of levels) {
+    const set = buildOfflineFallbackDailyVocabSet({
+      level,
+      topicId: level === 'A1' ? 'a1-zufaellig' : 'zufaellig',
+      topicLabel: 'Test-Thema',
+      dayNumber: 2,
+      seed: 12345,
+      date: new Date(2026, 11, 14),
+    });
+    assert.equal(set.source, 'offline');
+    assert.equal(set.level, level);
+    assert.equal(set.items.length, 15);
+    const seen = new Set<string>();
+    for (const item of set.items) {
+      assert.ok(item.word.length > 0);
+      assert.ok(item.explanationDe.length > 0);
+      assert.ok(item.exampleDe.length > 0);
+      assert.ok(item.arabic.length > 0);
+      assert.ok(item.clozeSentence.includes('_____'));
+      const key = normalizeLemmaKey(item.baseLemma);
+      assert.equal(seen.has(key), false);
+      seen.add(key);
+    }
+  }
+
+  // Verify A1 alternates cleanly to second beginner set when primary words are already used
+  const a1First = buildOfflineFallbackDailyVocabSet({
+    level: 'A1',
+    topicId: 'a1-zufaellig',
+    topicLabel: 'Alltag',
+    dayNumber: 1,
+    seed: 1,
+  });
+  const a1Second = buildOfflineFallbackDailyVocabSet({
+    level: 'A1',
+    topicId: 'a1-zufaellig',
+    topicLabel: 'Alltag',
+    dayNumber: 2,
+    seed: 2,
+    usedWords: a1First.items.map((x) => x.baseLemma),
+  });
+  assert.notEqual(a1First.items[0].baseLemma, a1Second.items[0].baseLemma);
+  assert.equal(a1Second.items.length, 15);
+});
+

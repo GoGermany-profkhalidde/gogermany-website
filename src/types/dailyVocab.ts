@@ -59,7 +59,7 @@ export interface DailyVocabSet {
   topicId: DailyVocabTopicId;
   topicLabel: string;
   seed: number;
-  source: 'gemini' | 'starter';
+  source: 'gemini' | 'starter' | 'offline';
   createdAt: string;
   items: DailyVocabItem[];
 }
