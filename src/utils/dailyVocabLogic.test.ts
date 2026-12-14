@@ -250,3 +250,36 @@ test('buildOfflineFallbackDailyVocabSet returns 15 valid unique words for every 
   assert.equal(a1Second.items.length, 15);
 });
 
+test('formatDailyVocabDiagnosticTag maps API errors to clear short technical labels', async () => {
+  const { formatDailyVocabDiagnosticTag } = await import('./dailyVocabLogic');
+  assert.equal(
+    formatDailyVocabDiagnosticTag({ httpStatus: 401, errorCode: 'API_KEY_MISSING' }),
+    '401 Key fehlt'
+  );
+  assert.equal(
+    formatDailyVocabDiagnosticTag({ httpStatus: 404, errorCode: 'MODEL_NOT_FOUND' }),
+    '404 Modellname'
+  );
+  assert.equal(
+    formatDailyVocabDiagnosticTag({ httpStatus: 404, isHtml: true }),
+    '404 Endpunkt fehlt'
+  );
+  assert.equal(
+    formatDailyVocabDiagnosticTag({ httpStatus: 429, errorCode: 'RATE_LIMITED' }),
+    '429 Limit'
+  );
+  assert.equal(
+    formatDailyVocabDiagnosticTag({ httpStatus: 503, errorCode: 'SERVICE_UNAVAILABLE' }),
+    '503 Modell überlastet'
+  );
+  assert.equal(
+    formatDailyVocabDiagnosticTag({ isNetwork: true, rawMessage: 'NetworkError when attempting to fetch resource.' }),
+    'CORS/Timeout'
+  );
+  assert.equal(
+    formatDailyVocabDiagnosticTag({ isTimeout: true }),
+    'CORS/Timeout'
+  );
+});
+
+

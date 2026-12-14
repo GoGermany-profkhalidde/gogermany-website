@@ -5,17 +5,25 @@ import type {
   DailyVocabSet,
 } from '../types/dailyVocab';
 import { buildOfflineFallbackDailyVocabSet } from '../data/dailyVocabOfflineSets';
-import { formatGermanDate, formatIsoDate } from './dailyVocabLogic';
+import {
+  formatDailyVocabDiagnosticTag,
+  formatGermanDate,
+  formatIsoDate,
+  type DailyVocabDiagnosticInput,
+} from './dailyVocabLogic';
 import { resolveApiUrl } from './apiClient';
 import { resolveAdminBearerToken } from './dozentenStudioStorage';
 import { resolveSelectionTranslateApiUrl } from './selectionTranslateLogic';
 
-export const DAILY_VOCAB_FETCH_TIMEOUT_MS = 15_000;
+export { formatDailyVocabDiagnosticTag, type DailyVocabDiagnosticInput };
+
+export const DAILY_VOCAB_FETCH_TIMEOUT_MS = 28_000;
 
 export interface DailyVocabRequestOutcome {
   vocabSet: DailyVocabSet;
   isOfflineFallback: boolean;
   notice?: string;
+  diagnosticTag?: string;
 }
 
 const VALID_POS = new Set<DailyVocabPartOfSpeech>([
@@ -199,7 +207,7 @@ export async function fetchWithTimeout(
     });
   } catch (err) {
     if (err instanceof DOMException && err.name === 'AbortError') {
-      throw new Error(`Zeitüberschreitung nach ${Math.round(timeoutMs / 1000)} Sekunden.`);
+      throw new Error(`Timeout nach ${Math.round(timeoutMs / 1000)}s`);
     }
     throw err;
   } finally {
@@ -208,10 +216,10 @@ export async function fetchWithTimeout(
 }
 
 function buildOrderedEndpointCandidates(path: string): string[] {
-  const primary = resolveSelectionTranslateApiUrl(path);
   const local = resolveApiUrl(path);
+  const remote = resolveSelectionTranslateApiUrl(path);
   const list: string[] = [];
-  for (const url of [local, primary]) {
+  for (const url of [local, remote]) {
     if (url && !list.includes(url)) {
       list.push(url);
     }
@@ -219,25 +227,54 @@ function buildOrderedEndpointCandidates(path: string): string[] {
   return list;
 }
 
+function parseServerErrorDiagnostic(
+  httpStatus: number,
+  rawText: string,
+  contentType: string
+): DailyVocabDiagnosticInput {
+  if (isHtmlPayload(rawText, contentType)) {
+    return { httpStatus, isHtml: true };
+  }
+  try {
+    const parsed = JSON.parse(rawText.trim()) as Record<string, unknown>;
+    const reportedStatus =
+      typeof parsed.httpStatus === 'number' ? parsed.httpStatus : httpStatus;
+    const errorCode =
+      typeof parsed.errorCode === 'string' ? parsed.errorCode : undefined;
+    const rawMessage = [
+      typeof parsed.error === 'string' ? parsed.error : '',
+      typeof parsed.technicalError === 'string' ? parsed.technicalError : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
+    return {
+      httpStatus: reportedStatus,
+      errorCode,
+      rawMessage,
+    };
+  } catch {
+    return {
+      httpStatus,
+      rawMessage: rawText.slice(0, 160),
+    };
+  }
+}
+
 export function classifyVocabFetchError(err: unknown): string {
   const raw = err instanceof Error ? err.message : String(err ?? '');
-  if (/AbortError|Zeitüberschreitung|timeout/i.test(raw)) {
-    return 'Zeitüberschreitung bei der KI-Verbindung (15s)';
-  }
-  if (/NetworkError|Failed to fetch|Load failed|fetch/i.test(raw)) {
-    return 'Netzwerkverbindung zur KI kurzzeitig nicht erreichbar';
-  }
-  if (/API-Schlüssel|API_KEY/i.test(raw)) {
-    return 'KI-Schlüssel auf dem Server nicht verfügbar';
-  }
-  return raw.slice(0, 140) || 'KI-Server vorübergehend nicht erreichbar';
+  return formatDailyVocabDiagnosticTag({
+    isTimeout: /AbortError|Timeout|Zeitüberschreitung/i.test(raw),
+    isNetwork: /NetworkError|Failed to fetch|Load failed|fetch/i.test(raw),
+    rawMessage: raw,
+  });
 }
 
 /**
- * Failsafe 3-Tier Daily Vocabulary Generator:
- * 1. Dedicated `/api/admin/dozenten-studio/daily-vocab` (same-origin + Cloud Run fallback, 15s timeout)
- * 2. Already-live GoGermany Gemini assistant route (`/api/ai-assistant`, 15s timeout)
- * 3. Built-in curated 15-word offline set for A1 (Anfänger-Modus) through C2 with explicit Offline-Modus notice
+ * Failsafe Multi-Tier Daily Vocabulary Generator:
+ * 1. Direct `/api/ai/daily-vocab` (identical pattern to working KI-Korrektur `/api/ai/evaluate-b2-schreiben`)
+ * 2. Admin-authenticated `/api/admin/dozenten-studio/daily-vocab` (if Bearer token exists)
+ * 3. Existing GoGermany Gemini Assistant endpoint (`/api/ai-assistant`)
+ * 4. Curated 15-word Offline Fallback Set (A1 Anfänger-Modus through C2) with clear technical diagnosis tag
  */
 export async function requestGenerateDailyVocab(
   req: DailyVocabGenerateRequest,
@@ -254,7 +291,24 @@ export async function requestGenerateDailyVocab(
     token = '';
   }
 
-  let lastReason = '';
+  let primaryDiagnostic: DailyVocabDiagnosticInput | null = null;
+  const recordDiagnostic = (diag: DailyVocabDiagnosticInput) => {
+    // Prefer specific API diagnostics (401/404 model/429/503) over generic fallback 404/HTML
+    if (!primaryDiagnostic) {
+      primaryDiagnostic = diag;
+      return;
+    }
+    const existingTag = formatDailyVocabDiagnosticTag(primaryDiagnostic);
+    const nextTag = formatDailyVocabDiagnosticTag(diag);
+    const isSpecific = (tag: string) =>
+      tag === '401 Key fehlt' ||
+      tag === '404 Modellname' ||
+      tag === '429 Limit' ||
+      tag === '503 Modell überlastet';
+    if (!isSpecific(existingTag) && isSpecific(nextTag)) {
+      primaryDiagnostic = diag;
+    }
+  };
 
   const buildHeaders = (withAuth: boolean): Record<string, string> => {
     const headers: Record<string, string> = {
@@ -267,12 +321,66 @@ export async function requestGenerateDailyVocab(
     return headers;
   };
 
-  // TIER 1: Dedicated /api/admin/dozenten-studio/daily-vocab
+  const makeSuccess = (items: DailyVocabItem[]): DailyVocabRequestOutcome => ({
+    vocabSet: {
+      id: `dv-${dateIso}-${req.seed}`,
+      dayNumber: req.dayNumber,
+      dateIso,
+      dateLabel,
+      level: req.level,
+      topicId: req.topicId,
+      topicLabel: req.topicLabel,
+      seed: req.seed,
+      source: 'gemini',
+      createdAt: now.toISOString(),
+      items,
+    },
+    isOfflineFallback: false,
+  });
+
+  // TIER 1: Direct /api/ai/daily-vocab (same fast pattern as working KI-Korrektur)
+  const tier1Urls = buildOrderedEndpointCandidates('/api/ai/daily-vocab');
+  for (const url of tier1Urls) {
+    try {
+      const response = await fetchWithTimeout(
+        url,
+        {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: buildHeaders(Boolean(token)),
+          body: JSON.stringify(req),
+        },
+        DAILY_VOCAB_FETCH_TIMEOUT_MS
+      );
+      const contentType = response.headers.get('content-type') || '';
+      const rawText = await response.text();
+      if (response.ok && !isHtmlPayload(rawText, contentType)) {
+        const items = extractDailyVocabItemsFromRawText(rawText);
+        if (items) {
+          return makeSuccess(items);
+        }
+      }
+      recordDiagnostic(parseServerErrorDiagnostic(response.status, rawText, contentType));
+      // If server returned definitive auth/quota error on primary host, no need to spam other tiers
+      if (response.status === 401 || response.status === 429) {
+        break;
+      }
+    } catch (err) {
+      const rawMsg = err instanceof Error ? err.message : String(err ?? '');
+      recordDiagnostic({
+        isTimeout: /AbortError|Timeout/i.test(rawMsg),
+        isNetwork: true,
+        rawMessage: rawMsg,
+      });
+    }
+  }
+
+  // TIER 2: Admin route /api/admin/dozenten-studio/daily-vocab (only if Bearer token present)
   if (token) {
-    const tier1Urls = buildOrderedEndpointCandidates(
+    const tier2Urls = buildOrderedEndpointCandidates(
       '/api/admin/dozenten-studio/daily-vocab'
     );
-    for (const url of tier1Urls) {
+    for (const url of tier2Urls) {
       try {
         const response = await fetchWithTimeout(
           url,
@@ -284,100 +392,70 @@ export async function requestGenerateDailyVocab(
           },
           DAILY_VOCAB_FETCH_TIMEOUT_MS
         );
-
         const contentType = response.headers.get('content-type') || '';
         const rawText = await response.text();
         if (response.ok && !isHtmlPayload(rawText, contentType)) {
           const items = extractDailyVocabItemsFromRawText(rawText);
           if (items) {
-            return {
-              vocabSet: {
-                id: `dv-${dateIso}-${req.seed}`,
-                dayNumber: req.dayNumber,
-                dateIso,
-                dateLabel,
-                level: req.level,
-                topicId: req.topicId,
-                topicLabel: req.topicLabel,
-                seed: req.seed,
-                source: 'gemini',
-                createdAt: now.toISOString(),
-                items,
-              },
-              isOfflineFallback: false,
-            };
+            return makeSuccess(items);
           }
-          try {
-            const errObj = JSON.parse(rawText.trim()) as Record<string, unknown>;
-            if (typeof errObj.error === 'string') {
-              lastReason = errObj.error;
-            }
-          } catch {
-            // ignore parse error
-          }
-        } else {
-          lastReason = `Status ${response.status}`;
         }
+        recordDiagnostic(parseServerErrorDiagnostic(response.status, rawText, contentType));
       } catch (err) {
-        lastReason = classifyVocabFetchError(err);
+        const rawMsg = err instanceof Error ? err.message : String(err ?? '');
+        recordDiagnostic({
+          isTimeout: /AbortError|Timeout/i.test(rawMsg),
+          isNetwork: true,
+          rawMessage: rawMsg,
+        });
       }
     }
-  } else {
-    lastReason = 'Keine aktive Admin-Sitzung für Live-KI gefunden';
   }
 
-  // TIER 2: Existing working GoGermany Gemini Assistant endpoint (/api/ai-assistant)
-  const tier2Urls = buildOrderedEndpointCandidates('/api/ai-assistant');
-  const compactPrompt = buildAssistantFallbackVocabPrompt(req);
-  for (const url of tier2Urls) {
-    try {
-      const response = await fetchWithTimeout(
-        url,
-        {
-          method: 'POST',
-          credentials: 'same-origin',
-          headers: buildHeaders(Boolean(token)),
-          body: JSON.stringify({
-            messages: [{ role: 'user', text: compactPrompt }],
-            context: {
-              level: req.level,
-              category: 'dozenten-studio',
-              exerciseTitle: `Täglicher Wortschatz ${req.level}: ${req.topicLabel}`,
-            },
-          }),
-        },
-        DAILY_VOCAB_FETCH_TIMEOUT_MS
-      );
-
-      const contentType = response.headers.get('content-type') || '';
-      const rawText = await response.text();
-      if (response.ok && !isHtmlPayload(rawText, contentType)) {
-        const items = extractDailyVocabItemsFromRawText(rawText);
-        if (items) {
-          return {
-            vocabSet: {
-              id: `dv-${dateIso}-${req.seed}`,
-              dayNumber: req.dayNumber,
-              dateIso,
-              dateLabel,
-              level: req.level,
-              topicId: req.topicId,
-              topicLabel: req.topicLabel,
-              seed: req.seed,
-              source: 'gemini',
-              createdAt: now.toISOString(),
-              items,
-            },
-            isOfflineFallback: false,
-          };
+  // TIER 3: Existing working GoGermany Gemini Assistant endpoint (/api/ai-assistant)
+  if (token) {
+    const tier3Urls = buildOrderedEndpointCandidates('/api/ai-assistant');
+    const compactPrompt = buildAssistantFallbackVocabPrompt(req);
+    for (const url of tier3Urls) {
+      try {
+        const response = await fetchWithTimeout(
+          url,
+          {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: buildHeaders(true),
+            body: JSON.stringify({
+              messages: [{ role: 'user', text: compactPrompt }],
+              context: {
+                level: req.level,
+                category: 'dozenten-studio',
+                exerciseTitle: `Täglicher Wortschatz ${req.level}: ${req.topicLabel}`,
+              },
+            }),
+          },
+          DAILY_VOCAB_FETCH_TIMEOUT_MS
+        );
+        const contentType = response.headers.get('content-type') || '';
+        const rawText = await response.text();
+        if (response.ok && !isHtmlPayload(rawText, contentType)) {
+          const items = extractDailyVocabItemsFromRawText(rawText);
+          if (items) {
+            return makeSuccess(items);
+          }
         }
+        recordDiagnostic(parseServerErrorDiagnostic(response.status, rawText, contentType));
+      } catch (err) {
+        const rawMsg = err instanceof Error ? err.message : String(err ?? '');
+        recordDiagnostic({
+          isTimeout: /AbortError|Timeout/i.test(rawMsg),
+          isNetwork: true,
+          rawMessage: rawMsg,
+        });
       }
-    } catch (err) {
-      lastReason = lastReason || classifyVocabFetchError(err);
     }
   }
 
-  // TIER 3: Curated 15-word Offline Fallback Set (A1 Anfänger-Modus through C2)
+  // TIER 4: Curated 15-word Offline Fallback Set (A1 Anfänger-Modus through C2)
   const offlineSet = buildOfflineFallbackDailyVocabSet({
     level: req.level,
     topicId: req.topicId,
@@ -388,11 +466,14 @@ export async function requestGenerateDailyVocab(
     date: now,
   });
 
+  const diagnosticTag = primaryDiagnostic
+    ? formatDailyVocabDiagnosticTag(primaryDiagnostic)
+    : 'CORS/Timeout';
+
   return {
     vocabSet: offlineSet,
     isOfflineFallback: true,
-    notice: lastReason
-      ? `Offline-Modus aktiv – vorgefertigtes Set geladen (${lastReason}).`
-      : 'Offline-Modus aktiv – vorgefertigtes Set geladen.',
+    diagnosticTag,
+    notice: `Offline-Modus aktiv – vorgefertigtes Set geladen (${diagnosticTag}).`,
   };
 }

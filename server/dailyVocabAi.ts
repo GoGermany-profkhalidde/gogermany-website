@@ -35,7 +35,40 @@ const VALID_POS = new Set<ServerDailyVocabPartOfSpeech>([
   'Ausdruck',
 ]);
 
-const DAILY_VOCAB_MODEL = 'gemini-4-hydrogen';
+interface DailyVocabModelCandidate {
+  model: string;
+  thinkingLevel?: ThinkingLevel;
+}
+
+const DEPRECATED_MODEL_RE = /gemini-1\.5|gemini-pro\b|gemini-2\.0|gemini-2\.5-flash$/i;
+
+function getDailyVocabModelCandidates(): DailyVocabModelCandidate[] {
+  const list: DailyVocabModelCandidate[] = [];
+  const rawCustom = (process.env.GEMINI_MODEL || '').trim();
+  const customMatch = rawCustom.match(/^(?:models\/)?(gemini-[a-z0-9][a-z0-9._-]{2,60})$/i);
+  if (customMatch?.[1] && !DEPRECATED_MODEL_RE.test(customMatch[1])) {
+    list.push({ model: customMatch[1] });
+  }
+  const defaults: DailyVocabModelCandidate[] = [
+    { model: 'gemini-3.5-flash-lite', thinkingLevel: ThinkingLevel.MINIMAL },
+    { model: 'gemini-4-hydrogen', thinkingLevel: ThinkingLevel.LOW },
+    { model: 'gemini-3.1-flash-lite', thinkingLevel: ThinkingLevel.MINIMAL },
+  ];
+  for (const spec of defaults) {
+    if (!list.some((existing) => existing.model === spec.model)) {
+      list.push(spec);
+    }
+  }
+  return list;
+}
+
+function extractGeminiErrorStatus(err: unknown): number | undefined {
+  if (!err || typeof err !== 'object') return undefined;
+  const e = err as Record<string, unknown>;
+  if (typeof e.status === 'number') return e.status;
+  if (typeof e.code === 'number') return e.code;
+  return undefined;
+}
 
 const DAILY_VOCAB_RESPONSE_SCHEMA: Schema = {
   type: Type.OBJECT,
@@ -138,11 +171,22 @@ function sanitizeExcludeWords(raw: unknown): string[] {
 function parseJsonPayload(rawText: string): { items?: unknown[] } {
   const trimmed = rawText.trim();
   const fenced = trimmed.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
-  const parsed = JSON.parse(fenced);
-  if (!parsed || typeof parsed !== 'object') {
-    throw new Error('Antwort der KI enthielt kein gültiges JSON-Objekt.');
+  try {
+    const parsed = JSON.parse(fenced);
+    if (parsed && typeof parsed === 'object') {
+      return parsed as { items?: unknown[] };
+    }
+  } catch {
+    const start = fenced.indexOf('{');
+    const end = fenced.lastIndexOf('}');
+    if (start >= 0 && end > start) {
+      const parsed = JSON.parse(fenced.slice(start, end + 1));
+      if (parsed && typeof parsed === 'object') {
+        return parsed as { items?: unknown[] };
+      }
+    }
   }
-  return parsed as { items?: unknown[] };
+  throw new Error('Antwort der KI enthielt kein gültiges JSON-Objekt.');
 }
 
 function ensureClozeBlank(clozeSentence: string, clozeAnswer: string, fallbackExample: string): string {
@@ -163,8 +207,8 @@ export async function generateDailyVocabWithAi(rawBody: unknown): Promise<Server
   const apiKey = resolveGeminiApiKey();
   if (!apiKey) {
     throw new AssistantApiError(
-      503,
-      'Der Gemini API-Schlüssel ist auf dem Server nicht konfiguriert.',
+      401,
+      'Der Gemini API-Schlüssel ist auf dem Server nicht konfiguriert (GEMINI_API_KEY fehlt).',
       'API_KEY_MISSING'
     );
   }
@@ -236,106 +280,160 @@ VORGABEN:
 Gib ausschließlich das JSON-Objekt gemäß Schema mit genau 15 Einträgen in "items" zurück.`;
 
   const ai = createGeminiClient(apiKey);
+  const candidates = getDailyVocabModelCandidates();
+  let lastError: unknown;
+  let lastStatus: number | undefined;
+  let lastModel = candidates[0]?.model || 'gemini-3.5-flash-lite';
 
-  try {
-    const response = await ai.models.generateContent({
-      model: DAILY_VOCAB_MODEL,
-      contents: prompt,
-      config: {
+  for (const candidate of candidates) {
+    lastModel = candidate.model;
+    try {
+      const config: {
+        seed: number;
+        responseMimeType: string;
+        responseSchema: Schema;
+        abortSignal: AbortSignal;
+        thinkingConfig?: { thinkingLevel: ThinkingLevel };
+      } = {
         seed: rawSeed,
-        thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
         responseMimeType: 'application/json',
         responseSchema: DAILY_VOCAB_RESPONSE_SCHEMA,
-      },
-    });
+        abortSignal: AbortSignal.timeout(20_000),
+      };
+      if (candidate.thinkingLevel) {
+        config.thinkingConfig = { thinkingLevel: candidate.thinkingLevel };
+      }
 
-    const rawText = response.text || '';
-    if (!rawText.trim()) {
-      throw new AssistantApiError(
-        502,
-        'Die KI hat eine leere Antwort zurückgegeben. Bitte erneut versuchen.',
-        'EMPTY_RESPONSE'
-      );
-    }
-
-    const parsed = parseJsonPayload(rawText);
-    const rawItems = Array.isArray(parsed.items) ? parsed.items : [];
-    const seenKeys = new Set<string>();
-    const items: ServerDailyVocabItem[] = [];
-
-    for (const entry of rawItems) {
-      if (!entry || typeof entry !== 'object') continue;
-      const rec = entry as Record<string, unknown>;
-      const word = sanitizeText(rec.word, 160);
-      const baseLemma = sanitizeText(rec.baseLemma, 90) || word.split(/[,–↔]/)[0].trim();
-      const explanationDe = sanitizeText(rec.explanationDe, 240);
-      const exampleDe = sanitizeText(rec.exampleDe, 280);
-      const arabic = sanitizeText(rec.arabic, 160);
-      const clozeAnswer = sanitizeText(rec.clozeAnswer, 80) || baseLemma;
-      const clozeSentence = ensureClozeBlank(
-        sanitizeText(rec.clozeSentence, 280),
-        clozeAnswer,
-        exampleDe
-      );
-      const partOfSpeech = normalizePartOfSpeech(rec.partOfSpeech);
-
-      if (!word || !explanationDe || !exampleDe || !arabic) continue;
-      const dedupeKey = baseLemma.toLowerCase();
-      if (seenKeys.has(dedupeKey)) continue;
-      seenKeys.add(dedupeKey);
-
-      items.push({
-        index: items.length + 1,
-        word,
-        baseLemma,
-        partOfSpeech,
-        explanationDe,
-        exampleDe,
-        arabic,
-        clozeSentence,
-        clozeAnswer,
+      const response = await ai.models.generateContent({
+        model: candidate.model,
+        contents: prompt,
+        config,
       });
 
-      if (items.length === 15) break;
-    }
+      const rawText = response.text || '';
+      if (!rawText.trim()) {
+        lastError = new Error(`Leere Antwort von Modell ${candidate.model}`);
+        continue;
+      }
 
-    if (items.length < 10) {
-      throw new AssistantApiError(
-        502,
-        `Die KI hat nur ${items.length} gültige Wörter geliefert. Bitte klicke erneut auf „15 neue Wörter generieren“.`,
-        'INCOMPLETE_SET'
-      );
-    }
+      const parsed = parseJsonPayload(rawText);
+      const rawItems = Array.isArray(parsed.items) ? parsed.items : [];
+      const seenKeys = new Set<string>();
+      const items: ServerDailyVocabItem[] = [];
 
-    return {
-      level,
-      topicLabel,
-      seed: rawSeed,
-      items,
-    };
-  } catch (err) {
-    if (err instanceof AssistantApiError) {
-      throw err;
-    }
-    const msg = err instanceof Error ? err.message : String(err ?? 'Unbekannter Fehler');
-    if (/429|RESOURCE_EXHAUSTED|quota/i.test(msg)) {
-      throw new AssistantApiError(
-        429,
-        'Das KI-Kontingent ist kurzzeitig ausgelastet (429). Bitte in wenigen Sekunden erneut versuchen.',
-        'RATE_LIMITED'
+      for (const entry of rawItems) {
+        if (!entry || typeof entry !== 'object') continue;
+        const rec = entry as Record<string, unknown>;
+        const word = sanitizeText(rec.word, 160);
+        const baseLemma = sanitizeText(rec.baseLemma, 90) || word.split(/[,–↔·]/)[0].trim();
+        const explanationDe = sanitizeText(rec.explanationDe, 240);
+        const exampleDe = sanitizeText(rec.exampleDe, 280);
+        const arabic = sanitizeText(rec.arabic, 160);
+        const clozeAnswer = sanitizeText(rec.clozeAnswer, 80) || baseLemma;
+        const clozeSentence = ensureClozeBlank(
+          sanitizeText(rec.clozeSentence, 280),
+          clozeAnswer,
+          exampleDe
+        );
+        const partOfSpeech = normalizePartOfSpeech(rec.partOfSpeech);
+
+        if (!word || !explanationDe || !exampleDe || !arabic) continue;
+        const dedupeKey = baseLemma.toLowerCase();
+        if (seenKeys.has(dedupeKey)) continue;
+        seenKeys.add(dedupeKey);
+
+        items.push({
+          index: items.length + 1,
+          word,
+          baseLemma,
+          partOfSpeech,
+          explanationDe,
+          exampleDe,
+          arabic,
+          clozeSentence,
+          clozeAnswer,
+        });
+
+        if (items.length === 15) break;
+      }
+
+      if (items.length >= 10) {
+        return {
+          level,
+          topicLabel,
+          seed: rawSeed,
+          items,
+        };
+      }
+
+      lastError = new Error(
+        `Modell ${candidate.model} lieferte nur ${items.length} gültige Wörter.`
+      );
+    } catch (err) {
+      if (err instanceof AssistantApiError) {
+        throw err;
+      }
+      lastError = err;
+      const status = extractGeminiErrorStatus(err);
+      lastStatus = status;
+      const msg = err instanceof Error ? err.message : String(err ?? 'Unbekannter Fehler');
+
+      // Immediate fail on invalid API key (no point trying other models with bad key)
+      if (
+        status === 401 ||
+        status === 403 ||
+        /API_KEY_INVALID|API key not valid|PERMISSION_DENIED|UNAUTHENTICATED/i.test(msg)
+      ) {
+        throw new AssistantApiError(
+          401,
+          'Gemini API-Schlüssel ungültig oder nicht autorisiert (401).',
+          'AUTH_ERROR'
+        );
+      }
+
+      // Immediate fail on quota exhaustion (429)
+      if (status === 429 || /RESOURCE_EXHAUSTED|quota/i.test(msg)) {
+        throw new AssistantApiError(
+          429,
+          'Das KI-Kontingent ist kurzzeitig ausgelastet (429).',
+          'RATE_LIMITED'
+        );
+      }
+
+      // On 404 (model unavailable), 503 (high demand), 400 (thinking config), or timeout: try next model!
+      console.warn(
+        `[GoGermany DailyVocab] Model ${candidate.model} failed (${status ?? 'err'}), trying next fallback:`,
+        msg.slice(0, 180)
       );
     }
-    if (/API_KEY|PERMISSION_DENIED|401|403/i.test(msg)) {
-      throw new AssistantApiError(
-        502,
-        'Gemini API-Zugriff fehlgeschlagen. Bitte prüfe den Server-API-Schlüssel.',
-        'AUTH_ERROR'
-      );
-    }
+  }
+
+  const finalMsg =
+    lastError instanceof Error ? lastError.message : String(lastError ?? 'Unbekannter Fehler');
+  if (lastStatus === 404 || /NOT_FOUND|not found|is no longer available/i.test(finalMsg)) {
     throw new AssistantApiError(
-      502,
-      `Täglicher Wortschatz konnte nicht generiert werden (${msg}).`,
-      'UPSTREAM_ERROR'
+      404,
+      `KI-Modell ${lastModel} nicht verfügbar (404).`,
+      'MODEL_NOT_FOUND'
     );
   }
+  if (lastStatus === 503 || /UNAVAILABLE|high demand|overloaded/i.test(finalMsg)) {
+    throw new AssistantApiError(
+      503,
+      'KI-Modell kurzzeitig überlastet (503).',
+      'SERVICE_UNAVAILABLE'
+    );
+  }
+  if (/AbortError|TimeoutError|timed out|timeout/i.test(finalMsg)) {
+    throw new AssistantApiError(
+      504,
+      'KI-Zeitüberschreitung (Timeout).',
+      'TIMEOUT'
+    );
+  }
+  throw new AssistantApiError(
+    502,
+    `Täglicher Wortschatz konnte nicht generiert werden (${finalMsg.slice(0, 140)}).`,
+    'UPSTREAM_ERROR'
+  );
 }

@@ -721,3 +721,87 @@ export function buildStarterDailyVocabSet(date: Date = new Date()): DailyVocabSe
     items,
   };
 }
+
+export interface DailyVocabDiagnosticInput {
+  httpStatus?: number;
+  errorCode?: string;
+  rawMessage?: string;
+  isHtml?: boolean;
+  isTimeout?: boolean;
+  isNetwork?: boolean;
+}
+
+/**
+ * Produces a concise technical diagnostic tag for the amber Offline-Modus banner
+ * so Prof. Khalid immediately sees why live AI fell back (e.g. `401 Key fehlt`,
+ * `404 Modellname`, `429 Limit`, `503 Modell überlastet`, `CORS/Timeout`).
+ */
+export function formatDailyVocabDiagnosticTag(input: DailyVocabDiagnosticInput): string {
+  const code = (input.errorCode || '').toUpperCase();
+  const msg = (input.rawMessage || '').trim();
+  const status = input.httpStatus;
+
+  if (
+    input.isTimeout ||
+    code === 'TIMEOUT' ||
+    /AbortError|TimeoutError|Zeitüberschreitung|timeout/i.test(msg)
+  ) {
+    return 'CORS/Timeout';
+  }
+  if (
+    input.isNetwork ||
+    /NetworkError|Failed to fetch|Load failed|ERR_FAILED|CORS/i.test(msg)
+  ) {
+    return 'CORS/Timeout';
+  }
+  if (
+    code === 'API_KEY_MISSING' ||
+    code === 'MISSING_API_KEY' ||
+    code === 'AUTH_ERROR' ||
+    /API_KEY|API-Schlüssel|GEMINI_API_KEY|Key fehlt|PERMISSION_DENIED|UNAUTHENTICATED/i.test(msg)
+  ) {
+    return '401 Key fehlt';
+  }
+  if (
+    code === 'ADMIN_AUTH_REQUIRED' ||
+    code === 'ADMIN_FORBIDDEN' ||
+    status === 401 ||
+    status === 403
+  ) {
+    return status === 403 ? '403 Zugriff' : '401 Key fehlt';
+  }
+  if (
+    code === 'MODEL_NOT_FOUND' ||
+    /Modell|model.*not found|is no longer available|NOT_FOUND/i.test(msg)
+  ) {
+    return '404 Modellname';
+  }
+  if (input.isHtml || status === 404 || status === 405) {
+    return '404 Endpunkt fehlt';
+  }
+  if (
+    status === 429 ||
+    code === 'RATE_LIMITED' ||
+    /429|RESOURCE_EXHAUSTED|Kontingent|Limit|quota/i.test(msg)
+  ) {
+    return '429 Limit';
+  }
+  if (
+    status === 503 ||
+    code === 'SERVICE_UNAVAILABLE' ||
+    /503|UNAVAILABLE|high demand|überlastet/i.test(msg)
+  ) {
+    return '503 Modell überlastet';
+  }
+  if (status === 504) {
+    return 'CORS/Timeout';
+  }
+  if (status && status >= 500) {
+    return `${status} KI-Server`;
+  }
+  if (status && status >= 400) {
+    return `${status} Anfrage`;
+  }
+  return 'CORS/Timeout';
+}
+

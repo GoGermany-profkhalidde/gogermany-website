@@ -1878,20 +1878,65 @@ async function createApp(): Promise<http.Server> {
     }
   });
 
+  // Direct Daily Vocabulary (15 words, A1–C2) Gemini Endpoint — modeled identically to working KI-Korrektur (/api/ai/evaluate-b2-schreiben)
+  app.post('/api/ai/daily-vocab', async (req, res) => {
+    const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+    const limit = aiExamRateLimiter.check(`daily-vocab:${clientIp}`);
+    if (!limit.allowed) {
+      res.setHeader('Retry-After', String(limit.retryAfterSeconds));
+      res.status(429).json({
+        error: `Zu viele Anfragen. Bitte warte ${limit.retryAfterSeconds} Sekunden.`,
+        errorCode: 'RATE_LIMITED',
+        httpStatus: 429,
+      });
+      return;
+    }
+
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    try {
+      const result = await generateDailyVocabWithAi(body);
+      res.json(result);
+    } catch (err) {
+      if (err instanceof AssistantApiError) {
+        res.status(err.status).json({
+          error: err.message,
+          errorCode: err.errorCode || 'UPSTREAM_ERROR',
+          httpStatus: err.status,
+        });
+        return;
+      }
+      const technicalError =
+        err instanceof Error ? err.message : String(err ?? 'Unbekannter Fehler');
+      res.status(502).json({
+        error: 'Die 15 täglichen Wörter konnten gerade nicht generiert werden.',
+        technicalError,
+        errorCode: 'UPSTREAM_ERROR',
+        httpStatus: 502,
+      });
+    }
+  });
+
   // Admin-only Dozenten-Studio Daily Vocabulary (15 words, A1–C2) Gemini Endpoint
   app.post('/api/admin/dozenten-studio/daily-vocab', async (req, res) => {
     const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
     const limit = aiExamRateLimiter.check(`dozenten-daily-vocab:${clientIp}`);
     if (!limit.allowed) {
+      res.setHeader('Retry-After', String(limit.retryAfterSeconds));
       res.status(429).json({
         error: `Zu viele Anfragen. Bitte warte ${limit.retryAfterSeconds} Sekunden.`,
+        errorCode: 'RATE_LIMITED',
+        httpStatus: 429,
       });
       return;
     }
 
     const token = extractBearerToken(req);
     if (!token) {
-      res.status(401).json({ error: 'Admin-Anmeldung erforderlich.' });
+      res.status(401).json({
+        error: 'Admin-Anmeldung erforderlich.',
+        errorCode: 'ADMIN_AUTH_REQUIRED',
+        httpStatus: 401,
+      });
       return;
     }
     let isAuthorizedAdmin = false;
@@ -1906,46 +1951,35 @@ async function createApp(): Promise<http.Server> {
       if (legacy?.role === 'admin') isAuthorizedAdmin = true;
     }
     if (!isAuthorizedAdmin) {
-      res.status(403).json({ error: 'Nur für Prof. Khalid (Admin) erlaubt.' });
+      res.status(403).json({
+        error: 'Nur für Prof. Khalid (Admin) erlaubt.',
+        errorCode: 'ADMIN_FORBIDDEN',
+        httpStatus: 403,
+      });
       return;
     }
 
     const body = req.body && typeof req.body === 'object' ? req.body : {};
-
-    req.setTimeout(0);
-    res.setTimeout(0);
-    res.status(200);
-    res.setHeader('Content-Type', 'application/json; charset=utf-8');
-    res.setHeader('Cache-Control', 'no-store');
-    res.setHeader('X-Accel-Buffering', 'no');
-    res.flushHeaders();
-    res.write(' ');
-
-    const keepAliveTimer = setInterval(() => {
-      if (!res.writableEnded) {
-        res.write(' ');
-      }
-    }, 8_000);
-
     try {
       const result = await generateDailyVocabWithAi(body);
-      clearInterval(keepAliveTimer);
-      if (!res.writableEnded) {
-        res.end(JSON.stringify(result));
-      }
+      res.json(result);
     } catch (err) {
-      clearInterval(keepAliveTimer);
+      if (err instanceof AssistantApiError) {
+        res.status(err.status).json({
+          error: err.message,
+          errorCode: err.errorCode || 'UPSTREAM_ERROR',
+          httpStatus: err.status,
+        });
+        return;
+      }
       const technicalError =
         err instanceof Error ? err.message : String(err ?? 'Unbekannter Fehler');
-      const errMsg =
-        err instanceof AssistantApiError
-          ? err.message
-          : 'Die 15 täglichen Wörter konnten gerade nicht generiert werden.';
-      const errorCode =
-        err instanceof AssistantApiError ? err.errorCode || 'UPSTREAM_ERROR' : 'UPSTREAM_ERROR';
-      if (!res.writableEnded) {
-        res.end(JSON.stringify({ error: errMsg, technicalError, errorCode }));
-      }
+      res.status(502).json({
+        error: 'Die 15 täglichen Wörter konnten gerade nicht generiert werden.',
+        technicalError,
+        errorCode: 'UPSTREAM_ERROR',
+        httpStatus: 502,
+      });
     }
   });
 

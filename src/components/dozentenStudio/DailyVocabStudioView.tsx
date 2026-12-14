@@ -201,6 +201,7 @@ export function DailyVocabStudioView({
 
   const handleGenerateNewSet = useCallback(async () => {
     setErrorMsg(null);
+    setStatusToast(null);
     setOfflineNotice(null);
     setIsGenerating(true);
     stopGermanGrammarSpeech();
