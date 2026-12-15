@@ -31,34 +31,63 @@ test('isDozentEmail and resolveFirebaseUserRole enforce allowlist case-insensiti
   assert.equal(resolveFirebaseUserRole('teilnehmer@gmail.com'), 'teilnehmer');
 });
 
-test('mapFirebaseAuthError returns German messages and triggers redirect fallback on popup-blocked', () => {
+test('mapFirebaseAuthError returns German messages, concrete error codes, and triggers redirect fallback on popup/browser restrictions', () => {
   const cancelled = mapFirebaseAuthError({ code: 'auth/popup-closed-by-user' });
-  assert.equal(cancelled.message, 'Anmeldung abgebrochen.');
+  assert.match(cancelled.message, /Anmeldung abgebrochen/i);
+  assert.equal(cancelled.code, 'auth/popup-closed-by-user');
   assert.equal(cancelled.shouldFallbackToRedirect, false);
+  assert.equal(cancelled.canOfferManualRedirect, true);
 
   const blocked = mapFirebaseAuthError({ code: 'auth/popup-blocked' });
-  assert.match(blocked.message, /Popup wurde blockiert/i);
+  assert.match(blocked.message, /Popup wurde vom Browser blockiert/i);
+  assert.equal(blocked.code, 'auth/popup-blocked');
   assert.equal(blocked.shouldFallbackToRedirect, true);
+
+  const unsupportedEnv = mapFirebaseAuthError({
+    code: 'auth/operation-not-supported-in-this-environment',
+  });
+  assert.equal(unsupportedEnv.code, 'auth/operation-not-supported-in-this-environment');
+  assert.equal(unsupportedEnv.shouldFallbackToRedirect, true);
+
+  const webStorage = mapFirebaseAuthError({ code: 'auth/web-storage-unsupported' });
+  assert.equal(webStorage.shouldFallbackToRedirect, true);
+
+  const internalErr = mapFirebaseAuthError({ code: 'auth/internal-error' });
+  assert.equal(internalErr.code, 'auth/internal-error');
+  assert.equal(internalErr.shouldFallbackToRedirect, true);
 
   const network = mapFirebaseAuthError({ code: 'auth/network-request-failed' });
   assert.match(network.message, /Netzwerkfehler/i);
+  assert.equal(network.code, 'auth/network-request-failed');
   assert.equal(network.shouldFallbackToRedirect, false);
+  assert.equal(network.canOfferManualRedirect, true);
 
   const unauthorizedWithHost = mapFirebaseAuthError(
     { code: 'auth/unauthorized-domain' },
     'gogermany.eu'
   );
   assert.match(unauthorizedWithHost.message, /gogermany\.eu/i);
+  assert.equal(unauthorizedWithHost.code, 'auth/unauthorized-domain');
   assert.equal(unauthorizedWithHost.unauthorizedDomain, 'gogermany.eu');
   assert.equal(unauthorizedWithHost.shouldFallbackToRedirect, false);
+  assert.equal(unauthorizedWithHost.canOfferManualRedirect, false);
 
   const unauthorizedNoHost = mapFirebaseAuthError({ code: 'auth/unauthorized-domain' }, '');
   assert.match(unauthorizedNoHost.message, /autorisierte Domain/i);
   assert.equal(unauthorizedNoHost.unauthorizedDomain, undefined);
 
+  const extractedFromMessage = mapFirebaseAuthError(
+    new Error('Firebase: Error (auth/unauthorized-domain).'),
+    'gogermany.eu'
+  );
+  assert.equal(extractedFromMessage.code, 'auth/unauthorized-domain');
+  assert.equal(extractedFromMessage.unauthorizedDomain, 'gogermany.eu');
+
   const unknown = mapFirebaseAuthError(new Error('unexpected'));
   assert.match(unknown.message, /Google/i);
+  assert.equal(unknown.code, 'auth/unknown');
   assert.equal(unknown.shouldFallbackToRedirect, false);
+  assert.equal(unknown.canOfferManualRedirect, true);
 });
 
 test('sanitizePhotoUrl blocks non-https schemes and sanitizeUserName bounds length', () => {

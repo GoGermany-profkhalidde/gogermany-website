@@ -1,5 +1,4 @@
 import {
-  getRedirectResult,
   onAuthStateChanged,
   signInWithPopup,
   signInWithRedirect,
@@ -32,6 +31,7 @@ import {
   isFirestoreQuotaError,
   markFirestoreQuotaExhausted,
 } from '../utils/firestoreQuotaGuard';
+import { mapFirebaseAuthError } from '../utils/firebaseAuthHelpers';
 
 const CONTACT_FETCHED_SESSION_KEY = 'gogermany_contact_fetched_v1';
 
@@ -55,23 +55,8 @@ const ContactContext = createContext<ContactContextValue | null>(null);
 const CONTACT_DOC_REF = () => doc(db, 'site_settings', 'contact');
 
 function mapAuthErrorToGerman(err: unknown): string {
-  const code =
-    typeof err === 'object' && err !== null && 'code' in err
-      ? String((err as { code?: unknown }).code)
-      : '';
-  switch (code) {
-    case 'auth/popup-closed-by-user':
-    case 'auth/cancelled-popup-request':
-      return 'Anmeldung abgebrochen.';
-    case 'auth/popup-blocked':
-      return 'Popup wurde blockiert. Weiterleitung wird versucht …';
-    case 'auth/unauthorized-domain':
-      return 'Diese Domain ist in Firebase Authentication noch nicht als autorisierte Domain freigegeben.';
-    case 'auth/network-request-failed':
-      return 'Netzwerkfehler bei der Anmeldung. Bitte überprüfe deine Internetverbindung.';
-    default:
-      return 'Google-Anmeldung derzeit nicht möglich. Du kannst Änderungen stattdessen lokal speichern.';
-  }
+  const mapped = mapFirebaseAuthError(err);
+  return `${mapped.message} (${mapped.code})`;
 }
 
 export function ContactProvider({ children }: { children: ReactNode }) {
@@ -84,8 +69,8 @@ export function ContactProvider({ children }: { children: ReactNode }) {
   const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(null);
 
   // Watch Firebase Auth state so Prof. Khalid is automatically recognized if signed in
+  // (redirect results are exclusively handled by App.tsx to prevent double-consumption races)
   useEffect(() => {
-    void getRedirectResult(auth).catch(() => {});
     const unsub = onAuthStateChanged(auth, (user) => {
       setFirebaseUser(user);
     });
@@ -156,11 +141,8 @@ export function ContactProvider({ children }: { children: ReactNode }) {
       }
       return { ok: true };
     } catch (err) {
-      const code =
-        typeof err === 'object' && err !== null && 'code' in err
-          ? String((err as { code?: unknown }).code)
-          : '';
-      if (code === 'auth/popup-blocked') {
+      const mapped = mapFirebaseAuthError(err);
+      if (mapped.shouldFallbackToRedirect) {
         try {
           await signInWithRedirect(auth, googleProvider);
           return { ok: true };

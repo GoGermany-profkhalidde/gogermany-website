@@ -145,35 +145,78 @@ export interface MappedAuthError {
   code: string;
   message: string;
   shouldFallbackToRedirect: boolean;
+  canOfferManualRedirect: boolean;
   unauthorizedDomain?: string;
+}
+
+function extractFirebaseAuthErrorCode(error: unknown): string {
+  if (
+    typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    typeof (error as { code?: unknown }).code === 'string' &&
+    (error as { code: string }).code.trim().length > 0
+  ) {
+    return (error as { code: string }).code.trim();
+  }
+  const rawMessage =
+    error instanceof Error
+      ? error.message
+      : typeof error === 'string'
+        ? error
+        : '';
+  const match = rawMessage.match(/auth\/[a-z0-9-]+/i);
+  if (match) {
+    return match[0].toLowerCase();
+  }
+  return 'auth/unknown';
 }
 
 export function mapFirebaseAuthError(
   error: unknown,
   currentHostname?: string
 ): MappedAuthError {
-  const code =
-    typeof error === 'object' &&
-    error !== null &&
-    'code' in error &&
-    typeof (error as { code?: unknown }).code === 'string'
-      ? (error as { code: string }).code
-      : 'auth/unknown';
+  const code = extractFirebaseAuthErrorCode(error);
 
   switch (code) {
     case 'auth/popup-closed-by-user':
+      return {
+        code,
+        message: 'Anmeldung abgebrochen – das Google-Fenster wurde geschlossen.',
+        shouldFallbackToRedirect: false,
+        canOfferManualRedirect: true,
+      };
     case 'auth/cancelled-popup-request':
       return {
         code,
-        message: 'Anmeldung abgebrochen.',
+        message: 'Anmeldung abgebrochen – ein vorheriges Google-Popup war noch offen.',
         shouldFallbackToRedirect: false,
+        canOfferManualRedirect: true,
       };
     case 'auth/popup-blocked':
       return {
         code,
         message:
-          'Popup wurde blockiert, bitte erlaube Popups. Du wirst direkt zur Google-Anmeldung weitergeleitet...',
+          'Popup wurde vom Browser blockiert. Du wirst direkt zur Google-Anmeldung weitergeleitet...',
         shouldFallbackToRedirect: true,
+        canOfferManualRedirect: true,
+      };
+    case 'auth/operation-not-supported-in-this-environment':
+    case 'auth/web-storage-unsupported':
+      return {
+        code,
+        message:
+          'Dein Browser unterstützt das Google-Popup hier nicht direkt. Weiterleitung zur Google-Anmeldung wird gestartet...',
+        shouldFallbackToRedirect: true,
+        canOfferManualRedirect: true,
+      };
+    case 'auth/internal-error':
+      return {
+        code,
+        message:
+          'Das Google-Popup wurde vom Browser eingeschränkt. Weiterleitung zur Google-Anmeldung wird versucht...',
+        shouldFallbackToRedirect: true,
+        canOfferManualRedirect: true,
       };
     case 'auth/network-request-failed':
       return {
@@ -181,6 +224,7 @@ export function mapFirebaseAuthError(
         message:
           'Netzwerkfehler bei der Google-Anmeldung. Bitte prüfe deine Internetverbindung.',
         shouldFallbackToRedirect: false,
+        canOfferManualRedirect: true,
       };
     case 'auth/unauthorized-domain': {
       const resolvedHostname = (
@@ -193,6 +237,7 @@ export function mapFirebaseAuthError(
           ? `Die Domain „${resolvedHostname}“ ist in Firebase Authentication noch nicht als autorisierte Domain freigegeben.`
           : 'Diese Domain ist in Firebase Authentication noch nicht als autorisierte Domain freigegeben.',
         shouldFallbackToRedirect: false,
+        canOfferManualRedirect: false,
         unauthorizedDomain: resolvedHostname || undefined,
       };
     }
@@ -202,6 +247,7 @@ export function mapFirebaseAuthError(
         message:
           'Google-Anmeldung ist in der Firebase Console noch nicht aktiviert.',
         shouldFallbackToRedirect: false,
+        canOfferManualRedirect: false,
       };
     case 'auth/account-exists-with-different-credential':
       return {
@@ -209,6 +255,7 @@ export function mapFirebaseAuthError(
         message:
           'Für diese E-Mail-Adresse existiert bereits ein Konto mit einer anderen Anmeldemethode.',
         shouldFallbackToRedirect: false,
+        canOfferManualRedirect: false,
       };
     case 'auth/user-disabled':
       return {
@@ -216,13 +263,33 @@ export function mapFirebaseAuthError(
         message:
           'Dieses Konto wurde deaktiviert. Bitte wende dich an Prof. Khalid.',
         shouldFallbackToRedirect: false,
+        canOfferManualRedirect: false,
+      };
+    case 'auth/too-many-requests':
+      return {
+        code,
+        message:
+          'Zu viele Anmeldeversuche in kurzer Zeit. Bitte warte kurz und versuche es erneut.',
+        shouldFallbackToRedirect: false,
+        canOfferManualRedirect: false,
+      };
+    case 'auth/invalid-api-key':
+    case 'auth/app-not-authorized':
+    case 'auth/auth-domain-config-required':
+      return {
+        code,
+        message:
+          'Die Firebase-Konfiguration für Google-Login ist unvollständig oder ungültig.',
+        shouldFallbackToRedirect: false,
+        canOfferManualRedirect: false,
       };
     default:
       return {
         code,
         message:
-          'Die Anmeldung mit Google konnte nicht abgeschlossen werden. Bitte versuche es erneut.',
+          'Die Anmeldung mit Google konnte nicht abgeschlossen werden. Bitte versuche es erneut oder nutze die direkte Weiterleitung.',
         shouldFallbackToRedirect: false,
+        canOfferManualRedirect: true,
       };
   }
 }

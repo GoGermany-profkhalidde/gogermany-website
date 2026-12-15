@@ -13,6 +13,7 @@ import {
 import { AdminFolderScreen, type AdminFolderTab } from './components/AdminFolderScreen';
 import {
   AuthModal,
+  PENDING_ADMIN_LOGIN_STORAGE_KEY,
   PENDING_AUTH_MODE_STORAGE_KEY,
   PENDING_REG_PREFS_STORAGE_KEY,
   type AuthModalMode,
@@ -201,6 +202,7 @@ import {
 } from './utils/learningCenterFirestore';
 
 import {
+  isDozentEmail,
   mapFirebaseAuthError,
   type RegistrationPreferences,
 } from './utils/firebaseAuthHelpers';
@@ -382,6 +384,9 @@ export default function App() {
   const [authModalMode, setAuthModalMode] = useState<AuthModalMode>('login');
   const [authAccessPrompt, setAuthAccessPrompt] = useState<string | null>(null);
   const [authInitialError, setAuthInitialError] = useState<string | null>(null);
+  const [authInitialErrorCode, setAuthInitialErrorCode] = useState<string | null>(null);
+  const [authInitialUnauthorizedDomain, setAuthInitialUnauthorizedDomain] = useState<string | null>(null);
+  const [authInitialAdminView, setAuthInitialAdminView] = useState<boolean>(false);
   const [authStatusNotice, setAuthStatusNotice] = useState<AuthStatusNotice | null>(null);
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [accountToast, setAccountToast] = useState<string | null>(null);
@@ -832,7 +837,10 @@ export default function App() {
     };
   }, []);
 
-  const applyAuthenticatedSession = (session: HydratedFirebaseSession) => {
+  const applyAuthenticatedSession = (
+    session: HydratedFirebaseSession,
+    options?: { openAdmin?: boolean }
+  ) => {
     hydratedUidRef.current = session.user.id;
     setCurrentUser(session.user);
     setProgressMap(session.progressMap);
@@ -855,6 +863,17 @@ export default function App() {
       setUiLang(session.user.uiLanguage);
     }
     setLiveMonitoringUserLabel(session.user.fullName);
+
+    const isSessionAdmin =
+      session.user.role === 'admin' ||
+      session.user.firebaseRole === 'dozent' ||
+      isDozentEmail(session.user.email);
+    if (options?.openAdmin && isSessionAdmin) {
+      setIsIntroOpen(false);
+      setAuthModalOpen(false);
+      setRoute({ view: 'admin' });
+    }
+
     if (!isFirestoreQuotaCircuitOpen()) {
       void trackLiveMonitoringEvent({
         kind: session.isNewAccount ? 'register' : 'login',
@@ -908,30 +927,65 @@ export default function App() {
       }
     };
 
+    const consumePendingAdminLoginFlag = (): boolean => {
+      try {
+        const raw = sessionStorage.getItem(PENDING_ADMIN_LOGIN_STORAGE_KEY);
+        if (!raw) return false;
+        sessionStorage.removeItem(PENDING_ADMIN_LOGIN_STORAGE_KEY);
+        return raw === '1';
+      } catch {
+        return false;
+      }
+    };
+
     void authPersistenceReady
       .then(() => getRedirectResult(auth))
       .then(async (result) => {
         if (!active || !result?.user) return;
+        const wasPendingAdminLogin = consumePendingAdminLoginFlag();
         authActionInFlightRef.current = true;
         try {
           const pendingPrefs = readPendingRegPrefs();
           const savedMode = readPendingAuthMode() ?? (pendingPrefs ? 'register' : 'login');
-          const authResult = await authenticateFirestoreUserWithApproval(result.user, {
-            mode: savedMode,
-            localProgressMap: progressMapRef.current,
-            registrationPrefs: pendingPrefs,
-          });
+          let approvedSession: HydratedFirebaseSession | null = null;
+          let blockedOutcome: AuthStatusNotice | null = null;
+
+          try {
+            const authResult = await authenticateFirestoreUserWithApproval(result.user, {
+              mode: savedMode,
+              localProgressMap: progressMapRef.current,
+              registrationPrefs: pendingPrefs,
+            });
+            if (authResult.outcome === 'approved') {
+              approvedSession = authResult.session;
+            } else {
+              blockedOutcome = {
+                reason: authResult.outcome,
+                email: authResult.email,
+              };
+            }
+          } catch (firestoreErr) {
+            if (isFirestoreQuotaError(firestoreErr) || isDozentEmail(result.user.email)) {
+              approvedSession = buildLocalFallbackSession(result.user, {
+                localProgressMap: progressMapRef.current,
+              });
+            } else {
+              throw firestoreErr;
+            }
+          }
+
           if (!active) return;
-          if (authResult.outcome === 'approved') {
-            applyAuthenticatedSession(authResult.session);
-          } else {
+          if (approvedSession) {
+            const shouldOpenAdmin =
+              wasPendingAdminLogin || isDozentEmail(approvedSession.user.email);
+            applyAuthenticatedSession(approvedSession, { openAdmin: shouldOpenAdmin });
+          } else if (blockedOutcome) {
             await signOut(auth).catch(() => {});
             setCurrentUser(null);
-            setAuthStatusNotice({
-              reason: authResult.outcome,
-              email: authResult.email,
-            });
+            setAuthStatusNotice(blockedOutcome);
+            setAuthInitialAdminView(wasPendingAdminLogin);
             setAuthModalMode(savedMode);
+            setIsIntroOpen(false);
             setAuthModalOpen(true);
           }
         } finally {
@@ -940,10 +994,15 @@ export default function App() {
       })
       .catch((err) => {
         if (!active) return;
+        const wasPendingAdminLogin = consumePendingAdminLoginFlag();
         // Never surface Firestore quota errors as a modal alert; local fallback handles access silently
         if (isFirestoreQuotaError(err)) return;
         const mapped = mapFirebaseAuthError(err);
         setAuthInitialError(mapped.message);
+        setAuthInitialErrorCode(mapped.code);
+        setAuthInitialUnauthorizedDomain(mapped.unauthorizedDomain ?? null);
+        setAuthInitialAdminView(wasPendingAdminLogin);
+        setIsIntroOpen(false);
         setAuthModalOpen(true);
       });
 
@@ -968,7 +1027,9 @@ export default function App() {
         .then(async (authResult) => {
           if (!active) return;
           if (authResult.outcome === 'approved') {
-            applyAuthenticatedSession(authResult.session);
+            const shouldOpenAdmin =
+              isDozentEmail(authResult.session.user.email) && consumePendingAdminLoginFlag();
+            applyAuthenticatedSession(authResult.session, { openAdmin: shouldOpenAdmin });
           } else if (
             authResult.outcome === 'paused' ||
             authResult.outcome === 'rejected' ||
@@ -988,7 +1049,9 @@ export default function App() {
           const fallbackSession = buildLocalFallbackSession(firebaseUser, {
             localProgressMap: progressMapRef.current,
           });
-          applyAuthenticatedSession(fallbackSession);
+          const shouldOpenAdmin =
+            isDozentEmail(fallbackSession.user.email) && consumePendingAdminLoginFlag();
+          applyAuthenticatedSession(fallbackSession, { openAdmin: shouldOpenAdmin });
         });
     });
 
@@ -1075,6 +1138,9 @@ export default function App() {
 
   const openAuthModal = (mode: AuthModalMode, accessPrompt?: string | null) => {
     setAuthInitialError(null);
+    setAuthInitialErrorCode(null);
+    setAuthInitialUnauthorizedDomain(null);
+    setAuthInitialAdminView(false);
     setAuthStatusNotice(null);
     setAuthAccessPrompt(accessPrompt ?? null);
     setAuthModalMode(mode);
@@ -2595,10 +2661,13 @@ export default function App() {
       <AuthModal
         open={authModalOpen}
         initialMode={authModalMode}
+        initialAdminView={authInitialAdminView}
         lang={uiLang}
         defaultProvider={preferredProvider}
         accessPrompt={authAccessPrompt}
         initialError={authInitialError}
+        initialErrorCode={authInitialErrorCode}
+        initialUnauthorizedDomain={authInitialUnauthorizedDomain}
         initialStatusNotice={authStatusNotice}
         localProgressMap={progressMap}
         onAuthFlowStart={() => {
@@ -2609,6 +2678,10 @@ export default function App() {
         }}
         onClose={() => {
           setAuthModalOpen(false);
+          setAuthInitialError(null);
+          setAuthInitialErrorCode(null);
+          setAuthInitialUnauthorizedDomain(null);
+          setAuthInitialAdminView(false);
           setAuthStatusNotice(null);
           setAuthAccessPrompt(null);
         }}

@@ -70,6 +70,7 @@ type StudentAuthTab = 'pin' | 'email';
 
 export const PENDING_REG_PREFS_STORAGE_KEY = 'gogermany-pending-reg-prefs-v1';
 export const PENDING_AUTH_MODE_STORAGE_KEY = 'gogermany-pending-auth-mode-v1';
+export const PENDING_ADMIN_LOGIN_STORAGE_KEY = 'gogermany-pending-admin-login-v1';
 
 export interface AuthStatusNotice {
   reason: BlockedAuthReason;
@@ -80,16 +81,22 @@ export interface AuthStatusNotice {
 interface AuthModalProps {
   open: boolean;
   initialMode?: AuthModalMode;
+  initialAdminView?: boolean;
   lang?: UiLanguage;
   defaultProvider?: ExamProvider;
   accessPrompt?: string | null;
   initialError?: string | null;
+  initialErrorCode?: string | null;
+  initialUnauthorizedDomain?: string | null;
   initialStatusNotice?: AuthStatusNotice | null;
   localProgressMap: Record<string, ExerciseProgress>;
   onAuthFlowStart?: () => void;
   onAuthFlowEnd?: () => void;
   onClose: () => void;
-  onAuthenticated: (session: HydratedFirebaseSession) => void;
+  onAuthenticated: (
+    session: HydratedFirebaseSession,
+    options?: { openAdmin?: boolean }
+  ) => void;
   onOpenLegalDocument?: (tab: LegalDocumentTab) => void;
 }
 
@@ -131,10 +138,13 @@ function getFirebaseErrorCode(err: unknown): string {
 export function AuthModal({
   open,
   initialMode = 'login',
+  initialAdminView = false,
   lang = 'de',
   defaultProvider = 'telc',
   accessPrompt,
   initialError,
+  initialErrorCode = null,
+  initialUnauthorizedDomain = null,
   initialStatusNotice = null,
   localProgressMap,
   onAuthFlowStart,
@@ -143,7 +153,7 @@ export function AuthModal({
   onAuthenticated,
   onOpenLegalDocument,
 }: AuthModalProps) {
-  const [adminViewOpen, setAdminViewOpen] = useState(false);
+  const [adminViewOpen, setAdminViewOpen] = useState(initialAdminView);
   const [studentTab, setStudentTab] = useState<StudentAuthTab>('pin');
   const [emailSubMode, setEmailSubMode] = useState<AuthModalMode>(initialMode);
 
@@ -172,6 +182,8 @@ export function AuthModal({
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [googleErrorCode, setGoogleErrorCode] = useState<string | null>(null);
+  const [offerManualRedirect, setOfferManualRedirect] = useState(false);
   const [trilingualError, setTrilingualError] = useState<TrilingualErrorMessage | null>(null);
   const [technicalDetail, setTechnicalDetail] = useState<string | null>(null);
   const [suggestSwitchToLogin, setSuggestSwitchToLogin] = useState(false);
@@ -192,6 +204,8 @@ export function AuthModal({
 
   const clearFeedback = () => {
     setError(null);
+    setGoogleErrorCode(null);
+    setOfferManualRedirect(false);
     setTrilingualError(null);
     setTechnicalDetail(null);
     setSuggestSwitchToLogin(false);
@@ -205,17 +219,19 @@ export function AuthModal({
 
   useEffect(() => {
     if (!open) return;
-    setAdminViewOpen(false);
+    setAdminViewOpen(initialAdminView);
     setEmailSubMode(initialMode);
     setQuickValidationError(null);
     setError(initialError || null);
+    setGoogleErrorCode(initialErrorCode || null);
+    setOfferManualRedirect(Boolean(initialError && !initialUnauthorizedDomain));
     setTrilingualError(null);
     setTechnicalDetail(null);
     setSuggestSwitchToLogin(false);
     setSuggestSwitchToRegister(false);
     setProviderDisabledError(false);
     setStatusNotice(initialStatusNotice || null);
-    setUnauthorizedDomain(null);
+    setUnauthorizedDomain(initialUnauthorizedDomain || null);
     setCopiedDomain(false);
     setShowAdminPassword(false);
     setShowEmailPassword(false);
@@ -223,7 +239,15 @@ export function AuthModal({
     setStudentPin('');
     setLoading(false);
     setGoogleLoading(false);
-  }, [open, initialMode, initialError, initialStatusNotice]);
+  }, [
+    open,
+    initialMode,
+    initialAdminView,
+    initialError,
+    initialErrorCode,
+    initialUnauthorizedDomain,
+    initialStatusNotice,
+  ]);
 
   useEffect(() => {
     if (!open) return;
@@ -581,26 +605,48 @@ export function AuthModal({
         validation.password
       );
 
-      const result = await authenticateFirestoreUserWithApproval(credential.user, {
-        mode: 'login',
-        localProgressMap,
-      });
+      let sessionToApply: HydratedFirebaseSession | null = null;
+      let blockedOutcome: AuthStatusNotice | null = null;
 
-      if (result.outcome === 'approved') {
-        onAuthenticated(result.session);
+      try {
+        const result = await authenticateFirestoreUserWithApproval(credential.user, {
+          mode: 'login',
+          localProgressMap,
+        });
+        if (result.outcome === 'approved') {
+          sessionToApply = result.session;
+        } else {
+          blockedOutcome = {
+            reason: result.outcome,
+            email: validation.loginIdentifier,
+          };
+        }
+      } catch (firestoreErr) {
+        if (isFirestoreQuotaError(firestoreErr) || isDozentEmail(credential.user.email)) {
+          sessionToApply = buildLocalFallbackSession(credential.user, { localProgressMap });
+        } else {
+          throw firestoreErr;
+        }
+      }
+
+      if (sessionToApply) {
+        onAuthenticated(sessionToApply, {
+          openAdmin: isDozentEmail(sessionToApply.user.email),
+        });
         onClose();
         return;
       }
 
-      await signOut(auth).catch(() => {});
-      setStatusNotice({
-        reason: result.outcome,
-        email: validation.loginIdentifier,
-      });
+      if (blockedOutcome) {
+        await signOut(auth).catch(() => {});
+        setStatusNotice(blockedOutcome);
+      }
     } catch (err) {
       if (isFirestoreQuotaError(err)) {
         if (auth.currentUser) {
-          onAuthenticated(buildLocalFallbackSession(auth.currentUser, { localProgressMap }));
+          onAuthenticated(buildLocalFallbackSession(auth.currentUser, { localProgressMap }), {
+            openAdmin: isDozentEmail(auth.currentUser.email),
+          });
         }
         onClose();
         return;
@@ -616,64 +662,132 @@ export function AuthModal({
   };
 
   /**
-   * Prof. Khalid Secure Google Admin Login
+   * Starts the Google Redirect flow and marks pending Admin login in sessionStorage
+   * so App.tsx opens the Admin area directly upon return.
+   */
+  const startGoogleAdminRedirect = async () => {
+    try {
+      sessionStorage.setItem(PENDING_AUTH_MODE_STORAGE_KEY, 'login');
+      sessionStorage.setItem(PENDING_ADMIN_LOGIN_STORAGE_KEY, '1');
+      sessionStorage.removeItem(PENDING_REG_PREFS_STORAGE_KEY);
+    } catch {
+      // ignore storage failures
+    }
+    await signInWithRedirect(auth, googleProvider);
+  };
+
+  const handleGoogleAdminRedirectFallback = async () => {
+    clearFeedback();
+    setGoogleLoading(true);
+    onAuthFlowStart?.();
+    try {
+      await startGoogleAdminRedirect();
+    } catch (redirectErr) {
+      const mappedRedirect = mapFirebaseAuthError(redirectErr);
+      setError(mappedRedirect.message);
+      setGoogleErrorCode(mappedRedirect.code);
+      setOfferManualRedirect(false);
+      if (mappedRedirect.unauthorizedDomain) {
+        setUnauthorizedDomain(mappedRedirect.unauthorizedDomain);
+      }
+      onAuthFlowEnd?.();
+      setGoogleLoading(false);
+    }
+  };
+
+  /**
+   * Prof. Khalid Secure Google Admin Login (Popup first to preserve user gesture,
+   * automatic Redirect fallback on popup/browser restrictions, isolated Firestore hydration)
    */
   const handleGoogleAdminLogin = async () => {
     clearFeedback();
     setGoogleLoading(true);
     onAuthFlowStart?.();
 
+    // Step 1: Invoke signInWithPopup immediately inside the click gesture (no prior await!)
+    // so Safari/Chrome/Firefox do not lose user activation and block the popup.
+    let signedInUser = null;
     try {
-      await authPersistenceReady;
       const credential = await signInWithPopup(auth, googleProvider);
-      const result = await authenticateFirestoreUserWithApproval(credential.user, {
-        mode: 'login',
-        localProgressMap,
-      });
-
-      if (result.outcome === 'approved') {
-        onAuthenticated(result.session);
-        onClose();
-        return;
-      }
-
-      await signOut(auth).catch(() => {});
-      setStatusNotice({
-        reason: result.outcome,
-        email: result.email,
-      });
-    } catch (err) {
-      if (isFirestoreQuotaError(err)) {
-        if (auth.currentUser) {
-          onAuthenticated(buildLocalFallbackSession(auth.currentUser, { localProgressMap }));
-        }
-        onClose();
-        return;
-      }
-      const mapped = mapFirebaseAuthError(err);
-      setError(mapped.message);
-      if (mapped.unauthorizedDomain) {
-        setUnauthorizedDomain(mapped.unauthorizedDomain);
-      }
+      signedInUser = credential.user;
+    } catch (popupErr) {
+      const mapped = mapFirebaseAuthError(popupErr);
 
       if (mapped.shouldFallbackToRedirect) {
+        setError(mapped.message);
+        setGoogleErrorCode(mapped.code);
         try {
-          try {
-            sessionStorage.setItem(PENDING_AUTH_MODE_STORAGE_KEY, 'login');
-            sessionStorage.removeItem(PENDING_REG_PREFS_STORAGE_KEY);
-          } catch {
-            // ignore storage failures
-          }
-          await signInWithRedirect(auth, googleProvider);
+          await startGoogleAdminRedirect();
           return;
         } catch (redirectErr) {
           const mappedRedirect = mapFirebaseAuthError(redirectErr);
           setError(mappedRedirect.message);
+          setGoogleErrorCode(mappedRedirect.code);
+          setOfferManualRedirect(false);
           if (mappedRedirect.unauthorizedDomain) {
             setUnauthorizedDomain(mappedRedirect.unauthorizedDomain);
           }
+          onAuthFlowEnd?.();
+          setGoogleLoading(false);
+          return;
         }
       }
+
+      setError(mapped.message);
+      setGoogleErrorCode(mapped.code);
+      setOfferManualRedirect(mapped.canOfferManualRedirect);
+      if (mapped.unauthorizedDomain) {
+        setUnauthorizedDomain(mapped.unauthorizedDomain);
+      }
+      onAuthFlowEnd?.();
+      setGoogleLoading(false);
+      return;
+    }
+
+    // Step 2: Google Auth succeeded — hydrate Firestore profile cleanly without ever
+    // misreporting a transient Firestore error as a Google login failure.
+    try {
+      let sessionToApply: HydratedFirebaseSession | null = null;
+      let blockedOutcome: AuthStatusNotice | null = null;
+
+      try {
+        const result = await authenticateFirestoreUserWithApproval(signedInUser, {
+          mode: 'login',
+          localProgressMap,
+        });
+        if (result.outcome === 'approved') {
+          sessionToApply = result.session;
+        } else {
+          blockedOutcome = {
+            reason: result.outcome,
+            email: result.email,
+          };
+        }
+      } catch (firestoreErr) {
+        if (isFirestoreQuotaError(firestoreErr) || isDozentEmail(signedInUser.email)) {
+          sessionToApply = buildLocalFallbackSession(signedInUser, { localProgressMap });
+        } else {
+          throw firestoreErr;
+        }
+      }
+
+      if (sessionToApply) {
+        onAuthenticated(sessionToApply, {
+          openAdmin: isDozentEmail(sessionToApply.user.email),
+        });
+        onClose();
+        return;
+      }
+
+      if (blockedOutcome) {
+        await signOut(auth).catch(() => {});
+        setStatusNotice(blockedOutcome);
+      }
+    } catch (err) {
+      const mapped = mapFirebaseAuthError(err);
+      setError(mapped.message);
+      setGoogleErrorCode(mapped.code);
+      setOfferManualRedirect(mapped.canOfferManualRedirect);
     } finally {
       onAuthFlowEnd?.();
       setGoogleLoading(false);
@@ -1363,9 +1477,30 @@ export function AuthModal({
             {error && (
               <div
                 role="alert"
+                data-testid="admin-google-error-alert"
                 className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-[#C81E1E]"
               >
                 <p>{error}</p>
+                {googleErrorCode && (
+                  <p
+                    data-testid="admin-google-error-code"
+                    className="mt-1 font-mono text-[11px] font-semibold text-red-900/80"
+                  >
+                    Fehlercode: {googleErrorCode}
+                  </p>
+                )}
+                {offerManualRedirect && !unauthorizedDomain && (
+                  <button
+                    type="button"
+                    data-testid="google-redirect-fallback-btn"
+                    onClick={handleGoogleAdminRedirectFallback}
+                    disabled={busy}
+                    className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-[#0B1426]/20 bg-white px-3 py-1.5 text-[11px] font-bold text-[#0B1426] hover:bg-slate-50 disabled:opacity-60 cursor-pointer"
+                  >
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Direkt per Weiterleitung (Redirect) mit Google anmelden</span>
+                  </button>
+                )}
                 {unauthorizedDomain && (
                   <div className="mt-2.5 space-y-2 border-t border-red-200/80 pt-2.5 font-normal text-slate-700">
                     <p className="leading-relaxed">
