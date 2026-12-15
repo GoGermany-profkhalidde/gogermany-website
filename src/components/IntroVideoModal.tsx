@@ -7,6 +7,7 @@ import {
   INTRO_STALL_DISMISS_MS,
   INTRO_STARTUP_WATCHDOG_MS,
   INTRO_VIDEO_SRC,
+  markIntroVideoSeen,
   resolveNextIntroVideoSrc,
 } from '../utils/introVideoLogic';
 
@@ -36,6 +37,7 @@ class IntroVideoErrorBoundary extends Component<IntroBoundaryProps, IntroBoundar
   }
 
   componentDidCatch(_error: Error, _info: ErrorInfo): void {
+    markIntroVideoSeen();
     try {
       this.props.onErrorClose();
     } catch {
@@ -112,6 +114,7 @@ function IntroVideoModalInner({ isOpen, onClose }: IntroVideoModalProps) {
   const closeImmediately = useCallback(() => {
     if (closingRef.current) return;
     closingRef.current = true;
+    markIntroVideoSeen();
     clearAllTimers();
     pauseVideoSafely();
     try {
@@ -124,6 +127,7 @@ function IntroVideoModalInner({ isOpen, onClose }: IntroVideoModalProps) {
   const beginSmoothClose = useCallback(() => {
     if (closingRef.current) return;
     closingRef.current = true;
+    markIntroVideoSeen();
     clearAllTimers();
     setIsFadingOut(true);
     pauseVideoSafely();
@@ -208,6 +212,7 @@ function IntroVideoModalInner({ isOpen, onClose }: IntroVideoModalProps) {
       try {
         videoEl.muted = false;
         await videoEl.play();
+        markIntroVideoSeen();
         if (!cancelled) {
           setShowSoundButton(false);
         }
@@ -217,6 +222,7 @@ function IntroVideoModalInner({ isOpen, onClose }: IntroVideoModalProps) {
           videoEl.muted = true;
           setShowSoundButton(true);
           await videoEl.play();
+          markIntroVideoSeen();
         } catch {
           // Both unmuted AND muted playback failed (e.g. broken media or strict browser block):
           // try fallback once or dismiss immediately so the page is NEVER blocked
@@ -272,6 +278,9 @@ function IntroVideoModalInner({ isOpen, onClose }: IntroVideoModalProps) {
   const handlePlayingOrProgress = () => {
     const el = videoRef.current;
     if (el && (el.currentTime > 0 || !el.paused)) {
+      if (!hasPlayedFrameRef.current) {
+        markIntroVideoSeen();
+      }
       hasPlayedFrameRef.current = true;
       if (startupWatchdogRef.current !== null) {
         window.clearTimeout(startupWatchdogRef.current);

@@ -27,6 +27,10 @@ import { ProviderWorkspaceScreen } from './components/ProviderWorkspaceScreen';
 import { UserProfileModal } from './components/UserProfileModal';
 import { FreemiumUnlockModal } from './components/FreemiumUnlockModal';
 import { IntroVideoModal } from './components/IntroVideoModal';
+import {
+  markIntroVideoSeen,
+  shouldShowIntroVideoOnLoad,
+} from './utils/introVideoLogic';
 import { isDirectUrlAllowedForUser } from './utils/freemiumAccessLogic';
 import { FirstLoginWelcomeModal } from './components/FirstLoginWelcomeModal';
 import { WelcomeScreen } from './components/WelcomeScreen';
@@ -446,7 +450,7 @@ export default function App() {
   const [selectedHubLevel, setSelectedHubLevel] = useState<EntryHubLevel | null>(null);
   const [vipPortalOpen, setVipPortalOpen] = useState(false);
   const [approvalModalArea, setApprovalModalArea] = useState<string | null>(null);
-  const [isIntroOpen, setIsIntroOpen] = useState<boolean>(true);
+  const [isIntroOpen, setIsIntroOpen] = useState<boolean>(() => shouldShowIntroVideoOnLoad());
 
   const [grammarVocabSettings, setGrammarVocabSettings] = useState<GrammarVocabAccessSettings>(
     DEFAULT_GRAMMAR_VOCAB_ACCESS_SETTINGS
@@ -2771,7 +2775,10 @@ export default function App() {
 
       <IntroVideoModal
         isOpen={isIntroOpen}
-        onClose={() => setIsIntroOpen(false)}
+        onClose={() => {
+          markIntroVideoSeen();
+          setIsIntroOpen(false);
+        }}
       />
 
       <div className="gg-no-print">
