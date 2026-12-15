@@ -68,6 +68,11 @@ import {
 import { formatDisplayContactForStudent } from '../utils/studentLoginHelpers';
 import { resolveAdminStudentNotificationState } from '../utils/approvalNotificationLogic';
 import {
+  buildAdminStudentDiffPatch,
+  formatAdminFirestoreError,
+  normalizeStudentPinInput,
+} from '../utils/adminStudentUpdateLogic';
+import {
   ALL_CEFR_LEVELS,
   deleteFirestoreStudentByDozent,
   exportFirestoreStudentsForDozent,
@@ -172,6 +177,7 @@ export function AdminFolderScreen({
 
   // Editable form state
   const [editName, setEditName] = useState('');
+  const [editPin, setEditPin] = useState('');
   const [editLevel, setEditLevel] = useState<LanguageLevelCode>('A1');
   const [editStatus, setEditStatus] = useState<AccountStatus>('active');
   const [editAllowedLevels, setEditAllowedLevels] = useState<LanguageLevelCode[]>([]);
@@ -179,6 +185,8 @@ export function AdminFolderScreen({
   const [editAllowExamCenter, setEditAllowExamCenter] = useState<boolean>(false);
   const [editAllowGrammarVocab, setEditAllowGrammarVocab] = useState<boolean>(false);
   const [editAllowCareerStudio, setEditAllowCareerStudio] = useState<boolean>(false);
+  const [editApprovalNotificationUnread, setEditApprovalNotificationUnread] =
+    useState<boolean>(false);
   const [editNotes, setEditNotes] = useState('');
   const [editProgress, setEditProgress] = useState<Record<string, ExerciseProgress>>({});
 
@@ -209,15 +217,12 @@ export function AdminFolderScreen({
         setSelectedId(list[0].id);
       }
     } catch (err) {
-      if (isFirestoreQuotaError(err)) {
-        setError(LIVE_MONITORING_PAUSED_MESSAGE);
-      } else {
-        setError(
-          err instanceof Error
-            ? err.message
-            : 'Teilnehmerliste konnte nicht aus Firestore geladen werden.'
-        );
-      }
+      setError(
+        formatAdminFirestoreError(
+          err,
+          'Teilnehmerliste konnte nicht aus Firestore geladen werden.'
+        )
+      );
     } finally {
       setLoadingList(false);
     }
@@ -267,6 +272,7 @@ export function AdminFolderScreen({
         setDetail(student);
         if (student) {
           setEditName(student.fullName);
+          setEditPin(student.studentPin ?? '');
           setEditLevel(student.targetLevel);
           setEditStatus(student.status);
           setEditAllowedLevels(student.allowedLevels ?? []);
@@ -282,21 +288,19 @@ export function AdminFolderScreen({
           );
           setEditAllowGrammarVocab(student.allowGrammarVocab === true && student.status === 'active');
           setEditAllowCareerStudio(student.allowCareerStudio === true && student.status === 'active');
+          setEditApprovalNotificationUnread(student.approvalNotificationUnread === true);
           setEditNotes(student.notes);
           setEditProgress(student.progressMap);
         }
       })
       .catch((err) => {
         if (!cancelled) {
-          if (isFirestoreQuotaError(err)) {
-            setError(LIVE_MONITORING_PAUSED_MESSAGE);
-          } else {
-            setError(
-              err instanceof Error
-                ? err.message
-                : 'Teilnehmerakte konnte nicht geladen werden.'
-            );
-          }
+          setError(
+            formatAdminFirestoreError(
+              err,
+              'Teilnehmerakte konnte nicht aus Firestore geladen werden.'
+            )
+          );
         }
       })
       .finally(() => {
@@ -347,38 +351,68 @@ export function AdminFolderScreen({
 
   const handleSave = async () => {
     if (!detail) return;
-    setSaving(true);
     setError(null);
     setFeedback(null);
+
+    const diff = buildAdminStudentDiffPatch(detail, {
+      fullName: editName,
+      studentPin: editPin,
+      targetLevel: editLevel,
+      status: editStatus,
+      allowedLevels: editAllowedLevels,
+      allowLearningCenter: editAllowLearningCenter,
+      allowExamCenter: editAllowExamCenter,
+      allowGrammarVocab: editAllowGrammarVocab,
+      allowCareerStudio: editAllowCareerStudio,
+      approvalNotificationUnread: editApprovalNotificationUnread,
+      notes: editNotes,
+      progressMap: editProgress,
+    });
+
+    if (diff.validationError) {
+      setError(diff.validationError);
+      return;
+    }
+
+    if (!diff.hasChanges) {
+      setFeedback('Keine neuen Änderungen erkannt – die Teilnehmerakte ist bereits aktuell.');
+      return;
+    }
+
+    setSaving(true);
     try {
-      const isActivating = editStatus === 'active';
-      const updated = await updateFirestoreStudentByDozent(detail.id, {
-        fullName: editName,
-        targetLevel: editLevel,
-        status: editStatus,
-        previousStatus: detail.status,
-        allowedLevels: isActivating ? editAllowedLevels : [],
-        allowLearningCenter: isActivating ? editAllowLearningCenter : false,
-        allowExamCenter: isActivating ? editAllowExamCenter : false,
-        allowGrammarVocab: isActivating ? editAllowGrammarVocab : false,
-        allowCareerStudio: isActivating ? editAllowCareerStudio : false,
-        notes: editNotes,
-        progressMap: editProgress,
-      });
+      const updated = await updateFirestoreStudentByDozent(detail.id, diff.patch);
       if (updated) {
         setDetail(updated);
+        setEditName(updated.fullName);
+        setEditPin(updated.studentPin ?? '');
+        setEditLevel(updated.targetLevel);
         setEditStatus(updated.status);
         setEditAllowedLevels(updated.allowedLevels ?? []);
-        setEditAllowLearningCenter(Boolean(updated.allowLearningCenter));
-        setEditAllowExamCenter(Boolean(updated.allowExamCenter));
-        setEditAllowGrammarVocab(Boolean(updated.allowGrammarVocab));
-        setEditAllowCareerStudio(Boolean(updated.allowCareerStudio));
+        setEditAllowLearningCenter(
+          typeof updated.allowLearningCenter === 'boolean'
+            ? updated.allowLearningCenter
+            : updated.status === 'active'
+        );
+        setEditAllowExamCenter(
+          typeof updated.allowExamCenter === 'boolean'
+            ? updated.allowExamCenter
+            : updated.status === 'active'
+        );
+        setEditAllowGrammarVocab(updated.allowGrammarVocab === true && updated.status === 'active');
+        setEditAllowCareerStudio(updated.allowCareerStudio === true && updated.status === 'active');
+        setEditApprovalNotificationUnread(updated.approvalNotificationUnread === true);
+        setEditNotes(updated.notes);
+        setEditProgress(updated.progressMap);
       }
-      setFeedback('Teilnehmerakte, Zentren- & Sprachniveau-Freigaben in Firestore gespeichert.');
+      setFeedback('Bearbeitete Felder der Teilnehmerakte wurden sicher in Firestore gespeichert.');
       await loadList();
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : 'Speichern fehlgeschlagen.'
+        formatAdminFirestoreError(
+          err,
+          'Die Teilnehmerakte konnte nicht gespeichert werden. Bitte versuche es erneut.'
+        )
       );
     } finally {
       setSaving(false);
@@ -419,6 +453,7 @@ export function AdminFolderScreen({
         setEditAllowExamCenter(Boolean(updated.allowExamCenter));
         setEditAllowGrammarVocab(Boolean(updated.allowGrammarVocab));
         setEditAllowCareerStudio(Boolean(updated.allowCareerStudio));
+        setEditApprovalNotificationUnread(updated.approvalNotificationUnread === true);
       }
       setFeedback(
         nextStatus === 'active'
@@ -432,7 +467,10 @@ export function AdminFolderScreen({
       await loadList();
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : 'Status konnte nicht aktualisiert werden.'
+        formatAdminFirestoreError(
+          err,
+          'Kontostatus konnte nicht aktualisiert werden. Bitte versuche es erneut.'
+        )
       );
     } finally {
       setSaving(false);
@@ -452,6 +490,8 @@ export function AdminFolderScreen({
         setEditAllowLearningCenter(false);
         setEditAllowExamCenter(false);
         setEditAllowGrammarVocab(false);
+        setEditAllowCareerStudio(false);
+        setEditApprovalNotificationUnread(false);
       }
       setConfirmDelete(false);
       setFeedback(
@@ -460,7 +500,10 @@ export function AdminFolderScreen({
       await loadList();
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : 'Archivieren fehlgeschlagen.'
+        formatAdminFirestoreError(
+          err,
+          'Teilnehmerakte konnte nicht archiviert werden. Bitte versuche es erneut.'
+        )
       );
     } finally {
       setSaving(false);
@@ -481,7 +524,10 @@ export function AdminFolderScreen({
       setFeedback('Teilnehmerakte endgültig aus Firestore entfernt.');
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : 'Löschen fehlgeschlagen.'
+        formatAdminFirestoreError(
+          err,
+          'Teilnehmerakte konnte nicht gelöscht werden. Bitte versuche es erneut.'
+        )
       );
     } finally {
       setSaving(false);
@@ -505,9 +551,10 @@ export function AdminFolderScreen({
       await loadList();
     } catch (err) {
       setError(
-        err instanceof Error
-          ? err.message
-          : 'Wiederherstellen der gelöschten Benutzer fehlgeschlagen.'
+        formatAdminFirestoreError(
+          err,
+          'Wiederherstellen der gelöschten Benutzer fehlgeschlagen.'
+        )
       );
     } finally {
       setRestoring(false);
@@ -546,9 +593,10 @@ export function AdminFolderScreen({
       await loadList();
     } catch (err) {
       setError(
-        err instanceof Error
-          ? err.message
-          : 'Backup-Datei konnte nicht verarbeitet werden.'
+        formatAdminFirestoreError(
+          err,
+          'Backup-Datei konnte nicht verarbeitet werden.'
+        )
       );
     } finally {
       setRestoring(false);
@@ -593,7 +641,10 @@ export function AdminFolderScreen({
       setSelectedId(uid);
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : 'Manuelle Wiederherstellung fehlgeschlagen.'
+        formatAdminFirestoreError(
+          err,
+          'Manuelle Wiederherstellung fehlgeschlagen.'
+        )
       );
     } finally {
       setRestoring(false);
@@ -621,7 +672,7 @@ export function AdminFolderScreen({
       link.remove();
       URL.revokeObjectURL(url);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Export fehlgeschlagen.');
+      setError(formatAdminFirestoreError(err, 'Export fehlgeschlagen.'));
     }
   };
 
@@ -661,7 +712,9 @@ export function AdminFolderScreen({
       setConfirmClearLog(false);
       setFeedback('Aktivitätsprotokoll wurde geleert (Gesamtzähler bleibt erhalten).');
     } catch (err) {
-      setError((err as Error).message);
+      setError(
+        formatAdminFirestoreError(err, 'Aktivitätsprotokoll konnte nicht geleert werden.')
+      );
     } finally {
       setSaving(false);
     }
@@ -1899,7 +1952,7 @@ export function AdminFolderScreen({
                           <div
                             data-testid="admin-inapp-notification-badge"
                             className={`flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-xs ${
-                              detailNotifState.isApproved && !detailNotifState.isUnread
+                              detailNotifState.isApproved && !editApprovalNotificationUnread
                                 ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
                                 : 'border-amber-200 bg-amber-50 text-amber-950'
                             }`}
@@ -1907,7 +1960,7 @@ export function AdminFolderScreen({
                             <div className="flex items-center gap-2 font-semibold">
                               <Bell
                                 className={`h-3.5 w-3.5 shrink-0 ${
-                                  detailNotifState.isApproved && !detailNotifState.isUnread
+                                  detailNotifState.isApproved && !editApprovalNotificationUnread
                                     ? 'text-emerald-600'
                                     : 'text-amber-600'
                                 }`}
@@ -1915,13 +1968,34 @@ export function AdminFolderScreen({
                               />
                               <span>{detailNotifState.badgeLabel}</span>
                             </div>
-                            <span className="text-[11px] font-medium opacity-85">
-                              {detailNotifState.isApproved
-                                ? detailNotifState.isUnread
-                                  ? 'Freigeschaltet · erscheint beim nächsten Login'
-                                  : 'Vom Schüler bestätigt ✓'
-                                : 'Kein Telefon/E-Mail hinterlegt · automatische Meldung nach Freischaltung'}
-                            </span>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="text-[11px] font-medium opacity-85">
+                                {detailNotifState.isApproved
+                                  ? editApprovalNotificationUnread
+                                    ? 'Freigeschaltet · erscheint beim nächsten Login'
+                                    : 'Vom Schüler bestätigt ✓'
+                                  : 'Kein Telefon/E-Mail hinterlegt · automatische Meldung nach Freischaltung'}
+                              </span>
+                              {editStatus === 'active' && (
+                                <button
+                                  type="button"
+                                  data-testid="admin-toggle-inapp-notification"
+                                  aria-pressed={editApprovalNotificationUnread}
+                                  onClick={() =>
+                                    setEditApprovalNotificationUnread((prev) => !prev)
+                                  }
+                                  className={`rounded-md border px-2 py-1 text-[11px] font-bold transition-colors cursor-pointer ${
+                                    editApprovalNotificationUnread
+                                      ? 'border-amber-400 bg-amber-600 text-white hover:bg-amber-700'
+                                      : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100'
+                                  }`}
+                                >
+                                  {editApprovalNotificationUnread
+                                    ? 'Meldung aktiv (ausblenden)'
+                                    : 'Erneut beim Login anzeigen'}
+                                </button>
+                              )}
+                            </div>
                           </div>
                         )}
                       </div>
@@ -2192,7 +2266,7 @@ export function AdminFolderScreen({
                   </div>
 
                   {/* Editable Profile Fields */}
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                     <div>
                       <label
                         htmlFor="edit-student-name"
@@ -2206,6 +2280,26 @@ export function AdminFolderScreen({
                         value={editName}
                         onChange={(e) => setEditName(e.target.value)}
                         className="mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 focus:border-[#162647] focus:bg-white focus:outline-none"
+                      />
+                    </div>
+
+                    <div>
+                      <label
+                        htmlFor="edit-student-pin"
+                        className="block text-xs font-semibold text-slate-700"
+                      >
+                        Geheimcode (6-stelliger PIN)
+                      </label>
+                      <input
+                        id="edit-student-pin"
+                        data-testid="admin-edit-student-pin-input"
+                        type="text"
+                        inputMode="numeric"
+                        maxLength={6}
+                        value={editPin}
+                        onChange={(e) => setEditPin(normalizeStudentPinInput(e.target.value))}
+                        placeholder="6 Ziffern (optional)"
+                        className="mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 font-mono text-sm tracking-widest text-slate-900 focus:border-[#162647] focus:bg-white focus:outline-none"
                       />
                     </div>
 

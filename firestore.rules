@@ -201,6 +201,32 @@ service cloud.firestore {
         && isOptionalListOfMaps(data, 'assignments', 50);
     }
 
+    // Standalone Validation Blueprint for verified lecturer partial updates on /users/{uid}.
+    // Strictly validates every modified lecturer-editable field (type, size, regex/enum) and server timestamp,
+    // without failing on unrelated untouched legacy fields in existing participant dossiers.
+    function isValidDozentUserUpdate(data, prev) {
+      return data.updatedAt is timestamp
+        && data.updatedAt == request.time
+        && (!('name' in data) || (data.name is string && data.name.size() >= 1 && data.name.size() <= 120) || ('name' in prev && data.name == prev.name))
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 40) || ('phone' in prev && data.phone == prev.phone))
+        && (!('loginIdentifier' in data) || (data.loginIdentifier is string && data.loginIdentifier.size() <= 120) || ('loginIdentifier' in prev && data.loginIdentifier == prev.loginIdentifier))
+        && (!('studentPin' in data) || (data.studentPin is string && data.studentPin.size() == 6 && data.studentPin.matches('^[0-9]{6}$')) || ('studentPin' in prev && data.studentPin == prev.studentPin))
+        && (!('targetLevel' in data) || data.targetLevel in ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'] || ('targetLevel' in prev && data.targetLevel == prev.targetLevel))
+        && (!('status' in data) || data.status in ['pending', 'active', 'paused', 'rejected', 'deleted'])
+        && (isValidAllowedLevels(data) || ('allowedLevels' in prev && data.allowedLevels == prev.allowedLevels))
+        && (!('allowLearningCenter' in data) || data.allowLearningCenter is bool)
+        && (!('allowExamCenter' in data) || data.allowExamCenter is bool)
+        && (!('allowGrammarVocab' in data) || data.allowGrammarVocab is bool)
+        && (!('allowCareerStudio' in data) || data.allowCareerStudio is bool)
+        && (!('vipStatus' in data) || data.vipStatus in ['none', 'pending', 'approved', 'rejected'])
+        && (!('isApproved' in data) || data.isApproved is bool)
+        && (!('approvalNotificationUnread' in data) || data.approvalNotificationUnread is bool)
+        && (!('approvedAt' in data) || data.approvedAt == request.time || ('approvedAt' in prev && data.approvedAt == prev.approvedAt))
+        && (isOptionalString(data, 'notes', 4000) || ('notes' in prev && data.notes == prev.notes))
+        && (isOptionalMap(data, 'progressMap', 600) || ('progressMap' in prev && data.progressMap == prev.progressMap))
+        && (isOptionalListOfMaps(data, 'assignments', 50) || ('assignments' in prev && data.assignments == prev.assignments));
+    }
+
     function isValidPendingLearnerFlags(data) {
       return data.role == 'teilnehmer'
         && data.status == 'pending'
@@ -254,7 +280,40 @@ service cloud.firestore {
         );
 
       // Action-Based Updates: begins with validation helper, enforces immutable fields, approval status & strict affectedKeys
-      allow update: if isSignedInAccount()
+      allow update: if (
+        // Action 3 (Tier 1 Lecturer): Verified allowlisted lecturer updates ONLY allowlisted participant fields
+        // (PIN, levels, exam/center access, status, in-app notification, notes, progress, assignments)
+        // and can never overwrite immutable fields (uid, email, role, createdAt) or inject shadow keys.
+        isDozent()
+        && isValidId(uid)
+        && isValidDozentUserUpdate(request.resource.data, resource.data)
+        && (!('uid' in resource.data) || request.resource.data.uid == resource.data.uid)
+        && (!('email' in resource.data) || request.resource.data.email == resource.data.email)
+        && (!('role' in resource.data) || request.resource.data.role == resource.data.role)
+        && (!('createdAt' in resource.data) || request.resource.data.createdAt == resource.data.createdAt)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'name',
+          'phone',
+          'loginIdentifier',
+          'studentPin',
+          'targetLevel',
+          'status',
+          'allowedLevels',
+          'allowLearningCenter',
+          'allowExamCenter',
+          'allowGrammarVocab',
+          'allowCareerStudio',
+          'vipStatus',
+          'isApproved',
+          'approvalNotificationUnread',
+          'approvedAt',
+          'notes',
+          'progressMap',
+          'assignments',
+          'updatedAt'
+        ])
+      ) || (
+        isSignedInAccount()
         && isValidId(uid)
         && isValidUser(request.resource.data, uid)
         && request.resource.data.uid == resource.data.uid
@@ -331,34 +390,8 @@ service cloud.firestore {
               'loginCount'
             ])
           )
-          // Action 3: Lecturer approves/restores/pauses/rejects/soft-deletes student accounts, toggles allowedLevels, center access, VIP status, approval notification flags, and updates notes/progress/assignments
-          || (
-            isDozent()
-            && request.resource.data.role == resource.data.role
-            && (!('approvedAt' in request.resource.data) || request.resource.data.approvedAt == request.time || ('approvedAt' in resource.data && request.resource.data.approvedAt == resource.data.approvedAt))
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-              'name',
-              'phone',
-              'loginIdentifier',
-              'studentPin',
-              'targetLevel',
-              'status',
-              'allowedLevels',
-              'allowLearningCenter',
-              'allowExamCenter',
-              'allowGrammarVocab',
-              'allowCareerStudio',
-              'vipStatus',
-              'isApproved',
-              'approvalNotificationUnread',
-              'approvedAt',
-              'notes',
-              'progressMap',
-              'assignments',
-              'updatedAt'
-            ])
-          )
-        );
+        )
+      );
 
       // Allowlisted lecturers may delete student accounts (never self), and non-admin learners may permanently delete their own account (App Store / Play Store self-deletion compliance)
       allow delete: if (isDozent() && isValidId(uid) && !isOwner(uid))

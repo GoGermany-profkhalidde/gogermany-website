@@ -22,6 +22,7 @@ import {
   uploadAdminAudio,
 } from '../../utils/apiClient';
 import { updateFirestoreStudentByDozent } from '../../utils/firebaseUserService';
+import { formatAdminFirestoreError } from '../../utils/adminStudentUpdateLogic';
 import type { StudentRecord } from '../../types/account';
 import type {
   CustomLessonRecord,
@@ -781,10 +782,12 @@ export const AdminStudentAssignmentsCard: React.FC<{
   const [instructions, setInstructions] = useState('');
   const [dueDate, setDueDate] = useState('');
   const [saving, setSaving] = useState(false);
+  const [assignError, setAssignError] = useState<string | null>(null);
 
   const handleAssign = async () => {
     if (title.trim().length < 2) return;
     setSaving(true);
+    setAssignError(null);
     try {
       const nextAssignment: StudentAssignment = {
         id: `asgn_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
@@ -807,18 +810,29 @@ export const AdminStudentAssignmentsCard: React.FC<{
       setTitle('');
       setInstructions('');
       setDueDate('');
+    } catch (err) {
+      setAssignError(
+        formatAdminFirestoreError(err, 'Aufgabe konnte nicht in Firestore gespeichert werden.')
+      );
     } finally {
       setSaving(false);
     }
   };
 
   const handleRemove = async (assignmentId: string) => {
-    const nextAssignments = (student.assignments ?? []).filter((a) => a.id !== assignmentId);
-    const updated = await updateFirestoreStudentByDozent(student.id, {
-      assignments: nextAssignments,
-    });
-    if (updated) {
-      onStudentUpdated(updated);
+    setAssignError(null);
+    try {
+      const nextAssignments = (student.assignments ?? []).filter((a) => a.id !== assignmentId);
+      const updated = await updateFirestoreStudentByDozent(student.id, {
+        assignments: nextAssignments,
+      });
+      if (updated) {
+        onStudentUpdated(updated);
+      }
+    } catch (err) {
+      setAssignError(
+        formatAdminFirestoreError(err, 'Aufgabe konnte nicht entfernt werden.')
+      );
     }
   };
 
@@ -906,6 +920,15 @@ export const AdminStudentAssignmentsCard: React.FC<{
           placeholder="Hinweis von Prof. Khalid (optional)..."
           className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs"
         />
+
+        {assignError && (
+          <div
+            role="alert"
+            className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-[#C81E1E]"
+          >
+            {assignError}
+          </div>
+        )}
 
         <button
           type="button"

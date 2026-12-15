@@ -78,6 +78,11 @@ import {
   type RestorableStudentCandidate,
 } from './firebaseAuthHelpers';
 import { shouldTriggerApprovalNotificationOnAdminUpdate } from './approvalNotificationLogic';
+import {
+  buildDozentFirestoreUpdatePayload,
+  isValidFirestoreUserId,
+  type DozentStudentPatchInput,
+} from './adminStudentUpdateLogic';
 
 export interface HydratedFirebaseSession {
   user: UserProfile;
@@ -650,24 +655,15 @@ export async function fetchFirestoreStudentDetail(uid: string): Promise<StudentR
 
 export async function updateFirestoreStudentByDozent(
   uid: string,
-  patch: {
-    fullName?: string;
-    targetLevel?: LanguageLevelCode;
-    status?: AccountStatus;
-    previousStatus?: AccountStatus;
-    allowedLevels?: LanguageLevelCode[];
-    allowLearningCenter?: boolean;
-    allowExamCenter?: boolean;
-    allowGrammarVocab?: boolean;
-    allowCareerStudio?: boolean;
-    vipStatus?: VipStatus;
-    notes?: string;
-    progressMap?: Record<string, ExerciseProgress>;
-    assignments?: StudentAssignment[];
-  }
+  patch: DozentStudentPatchInput
 ): Promise<StudentRecord | null> {
-  const userPath = `users/${uid}`;
-  const userRef = doc(db, 'users', uid);
+  const targetUserId = uid.trim();
+  if (!isValidFirestoreUserId(targetUserId)) {
+    throw new Error('Ungültige Teilnehmer-ID. Bitte lade die Teilnehmerliste neu.');
+  }
+
+  const userPath = `users/${targetUserId}`;
+  const userRef = doc(db, 'users', targetUserId);
 
   let resolvedPreviousStatus: AccountStatus | null = patch.previousStatus ?? null;
   if (patch.status && resolvedPreviousStatus === null) {
@@ -682,60 +678,15 @@ export async function updateFirestoreStudentByDozent(
     }
   }
 
-  const updatePayload: Record<string, unknown> = {
-    updatedAt: serverTimestamp(),
-  };
+  const updatePayload = buildDozentFirestoreUpdatePayload(patch, {
+    resolvedPreviousStatus,
+    timestampValue: serverTimestamp(),
+  });
 
-  if (typeof patch.fullName === 'string' && patch.fullName.trim().length > 0) {
-    updatePayload.name = patch.fullName.trim().slice(0, 120);
-  }
-  if (patch.targetLevel) {
-    updatePayload.targetLevel = patch.targetLevel;
-  }
-  if (patch.status) {
-    updatePayload.status = patch.status;
-    if (patch.status === 'active') {
-      updatePayload.isApproved = true;
-      if (
-        shouldTriggerApprovalNotificationOnAdminUpdate({
-          previousStatus: resolvedPreviousStatus,
-          nextStatus: patch.status,
-        })
-      ) {
-        updatePayload.approvalNotificationUnread = true;
-        updatePayload.approvedAt = serverTimestamp();
-      }
-    } else {
-      updatePayload.isApproved = false;
-      updatePayload.approvalNotificationUnread = false;
-    }
-  }
-  if (Array.isArray(patch.allowedLevels)) {
-    updatePayload.allowedLevels = sanitizeAllowedLevels(patch.allowedLevels);
-  }
-  if (typeof patch.allowLearningCenter === 'boolean') {
-    updatePayload.allowLearningCenter = patch.allowLearningCenter;
-  }
-  if (typeof patch.allowExamCenter === 'boolean') {
-    updatePayload.allowExamCenter = patch.allowExamCenter;
-  }
-  if (typeof patch.allowGrammarVocab === 'boolean') {
-    updatePayload.allowGrammarVocab = patch.allowGrammarVocab;
-  }
-  if (typeof patch.allowCareerStudio === 'boolean') {
-    updatePayload.allowCareerStudio = patch.allowCareerStudio;
-  }
-  if (patch.vipStatus) {
-    updatePayload.vipStatus = patch.vipStatus;
-  }
-  if (typeof patch.notes === 'string') {
-    updatePayload.notes = patch.notes.slice(0, 4000);
-  }
-  if (patch.progressMap) {
-    updatePayload.progressMap = capRecordEntries(patch.progressMap, 600);
-  }
-  if (patch.assignments) {
-    updatePayload.assignments = patch.assignments.slice(0, 50);
+  // Only write to Firestore if at least one editable field besides `updatedAt` is present
+  const editableKeys = Object.keys(updatePayload).filter((key) => key !== 'updatedAt');
+  if (editableKeys.length === 0) {
+    return fetchFirestoreStudentDetail(targetUserId);
   }
 
   try {
@@ -744,7 +695,7 @@ export async function updateFirestoreStudentByDozent(
     handleFirestoreError(error, OperationType.UPDATE, userPath);
   }
 
-  return fetchFirestoreStudentDetail(uid);
+  return fetchFirestoreStudentDetail(targetUserId);
 }
 
 /**

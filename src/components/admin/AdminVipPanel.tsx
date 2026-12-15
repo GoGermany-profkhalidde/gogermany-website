@@ -30,6 +30,7 @@ import {
   updateVipRequestStatusByAdmin,
 } from '../../utils/vipFirestoreService';
 import { buildVipWhatsAppUrl } from '../../utils/vipHelpers';
+import { formatAdminFirestoreError } from '../../utils/adminStudentUpdateLogic';
 
 interface AdminVipPanelProps {
   students: StudentSummary[];
@@ -125,7 +126,7 @@ export function AdminVipPanel({ students, onRefreshStudents }: AdminVipPanelProp
       onRefreshStudents?.();
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : 'Status konnte nicht aktualisiert werden.'
+        formatAdminFirestoreError(err, 'Status konnte nicht aktualisiert werden.')
       );
     } finally {
       setBusyId(null);
@@ -143,7 +144,9 @@ export function AdminVipPanel({ students, onRefreshStudents }: AdminVipPanelProp
       });
       setToast(`Notiz für ${req.fullName} gespeichert.`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Notiz konnte nicht gespeichert werden.');
+      setError(
+        formatAdminFirestoreError(err, 'Notiz konnte nicht gespeichert werden.')
+      );
     } finally {
       setBusyId(null);
     }
@@ -156,7 +159,9 @@ export function AdminVipPanel({ students, onRefreshStudents }: AdminVipPanelProp
       await deleteVipRequestByAdmin(req.id);
       setToast(`VIP-Anfrage von ${req.fullName} wurde entfernt.`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Anfrage konnte nicht gelöscht werden.');
+      setError(
+        formatAdminFirestoreError(err, 'Anfrage konnte nicht gelöscht werden.')
+      );
     } finally {
       setBusyId(null);
     }
@@ -185,7 +190,9 @@ export function AdminVipPanel({ students, onRefreshStudents }: AdminVipPanelProp
       });
       setToast(`Korrektur für ${sub.studentName} wurde gespeichert und ist sofort sichtbar.`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Korrektur konnte nicht gespeichert werden.');
+      setError(
+        formatAdminFirestoreError(err, 'Korrektur konnte nicht gespeichert werden.')
+      );
     } finally {
       setBusyId(null);
     }
@@ -197,7 +204,9 @@ export function AdminVipPanel({ students, onRefreshStudents }: AdminVipPanelProp
       await deleteVipSubmissionByAdmin(sub.id);
       setToast('Eingereichter Text wurde gelöscht.');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Text konnte nicht gelöscht werden.');
+      setError(
+        formatAdminFirestoreError(err, 'Text konnte nicht gelöscht werden.')
+      );
     } finally {
       setBusyId(null);
     }
