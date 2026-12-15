@@ -250,8 +250,10 @@ test('buildOfflineFallbackDailyVocabSet returns 15 valid unique words for every 
   assert.equal(a1Second.items.length, 15);
 });
 
-test('formatDailyVocabDiagnosticTag maps API errors to clear short technical labels', async () => {
-  const { formatDailyVocabDiagnosticTag } = await import('./dailyVocabLogic');
+test('formatDailyVocabDiagnosticTag maps API errors to precise short technical labels', async () => {
+  const { formatDailyVocabDiagnosticTag, normalizeDailyVocabItemFormatting } = await import(
+    './dailyVocabLogic'
+  );
   assert.equal(
     formatDailyVocabDiagnosticTag({ httpStatus: 401, errorCode: 'API_KEY_MISSING' }),
     '401 Key fehlt'
@@ -273,13 +275,36 @@ test('formatDailyVocabDiagnosticTag maps API errors to clear short technical lab
     '503 Modell überlastet'
   );
   assert.equal(
+    formatDailyVocabDiagnosticTag({ httpStatus: 504 }),
+    '504 Timeout'
+  );
+  assert.equal(
+    formatDailyVocabDiagnosticTag({ isInvalidJson: true }),
+    'Ungültige KI-Antwort (JSON)'
+  );
+  assert.equal(
     formatDailyVocabDiagnosticTag({ isNetwork: true, rawMessage: 'NetworkError when attempting to fetch resource.' }),
-    'CORS/Timeout'
+    'NetworkError / CORS'
   );
   assert.equal(
     formatDailyVocabDiagnosticTag({ isTimeout: true }),
-    'CORS/Timeout'
+    'Timeout (Zeitüberschreitung)'
   );
+
+  // Verify A1 normalization lowercases leading capitalized noun articles and trims hint period
+  const normalizedA1 = normalizeDailyVocabItemFormatting(
+    {
+      word: 'Der Apfel, die Äpfel',
+      partOfSpeech: 'Nomen',
+      explanationDe: 'Rotes Obst.',
+      exampleDe: 'Ich esse einen Apfel.',
+    },
+    'A1'
+  );
+  assert.equal(normalizedA1.word, 'der Apfel, die Äpfel');
+  assert.equal(normalizedA1.explanationDe, 'Rotes Obst');
+  assert.equal(detectGermanNounArticle(normalizedA1.word, 'Nomen'), 'der');
 });
+
 
 

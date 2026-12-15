@@ -303,6 +303,53 @@ function capRecordEntries<T>(
   return Object.fromEntries(Object.entries(input).slice(0, maxEntries));
 }
 
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  if (typeof value !== 'object' || value === null) return false;
+  const proto = Object.getPrototypeOf(value);
+  return proto === Object.prototype || proto === null;
+}
+
+/**
+ * Recursively strips `undefined` (and `NaN`) values from plain objects and arrays
+ * before passing payloads to Firestore `setDoc` / `updateDoc`.
+ * Preserves non-plain instances such as Firestore `FieldValue` sentinels
+ * (`serverTimestamp()`, `deleteField()`, etc.) and `Date` objects untouched.
+ */
+export function stripUndefinedDeep<T>(value: T): T {
+  if (value === null || value === undefined) {
+    return value;
+  }
+  if (Array.isArray(value)) {
+    let changed = false;
+    const cleaned: unknown[] = [];
+    for (const item of value) {
+      if (item === undefined || (typeof item === 'number' && Number.isNaN(item))) {
+        changed = true;
+        continue;
+      }
+      const nextItem = stripUndefinedDeep(item);
+      if (nextItem !== item) changed = true;
+      cleaned.push(nextItem);
+    }
+    return (changed ? cleaned : value) as unknown as T;
+  }
+  if (isPlainObject(value)) {
+    let changed = false;
+    const cleaned: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value)) {
+      if (v === undefined || (typeof v === 'number' && Number.isNaN(v))) {
+        changed = true;
+        continue;
+      }
+      const nextVal = stripUndefinedDeep(v);
+      if (nextVal !== v) changed = true;
+      cleaned[k] = nextVal;
+    }
+    return (changed ? cleaned : value) as T;
+  }
+  return value;
+}
+
 /**
  * Builds the exact Firestore `updateDoc` payload for a lecturer update on `users/{uid}`.
  * Enforces a strict field allowlist so protected or unknown keys (`uid`, `email`, `role`,
@@ -413,11 +460,12 @@ export function buildDozentFirestoreUpdatePayload(
     rawPayload.assignments = patch.assignments.slice(0, 50);
   }
 
-  // Final strict allowlist pass — guarantees no protected/shadow key can ever slip through
+  // Final strict allowlist + deep undefined strip — guarantees no protected key or
+  // nested `undefined` value (e.g. optional assignment fields) can ever reach Firestore
   const safePayload: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(rawPayload)) {
     if (DOZENT_EDITABLE_FIELD_SET.has(key) && value !== undefined) {
-      safePayload[key] = value;
+      safePayload[key] = stripUndefinedDeep(value);
     }
   }
   return safePayload;
@@ -520,6 +568,14 @@ export function formatAdminFirestoreError(
 
   if (combined.includes('not-found') || combined.includes('no document to update')) {
     return 'Diese Teilnehmerakte wurde in Firestore nicht mehr gefunden. Bitte aktualisiere die Teilnehmerliste.';
+  }
+
+  if (
+    combined.includes('invalid-argument') ||
+    combined.includes('unsupported field value') ||
+    combined.includes('called with invalid data')
+  ) {
+    return 'Einige Felder der Teilnehmerakte enthielten ungültige oder unvollständige Werte und konnten nicht gespeichert werden. Bitte prüfe die Eingaben und versuche es erneut.';
   }
 
   if (structured || rawMessage.trim().startsWith('{')) {

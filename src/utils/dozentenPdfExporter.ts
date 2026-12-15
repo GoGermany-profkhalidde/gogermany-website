@@ -18,36 +18,38 @@ const A4_WIDTH_PX = 794;
 const A4_WIDTH_MM = 210;
 const A4_HEIGHT_MM = 297;
 
-let cachedLogoDataUrlPromise: Promise<string> | null = null;
+let cachedLogoDataUrl: string | null = null;
 
 /**
- * Resolves the GoGermany Prof. Khalid logo into an inline Data URL once and caches it.
- * Guarantees crisp rendering inside html2canvas without cross-origin or race issues.
+ * Resolves the GoGermany Prof. Khalid logo into an inline Data URL and caches it once valid.
+ * Retries automatically if an earlier attempt failed so header & watermark logos always render
+ * crisply inside html2canvas without cross-origin or taint issues.
  */
-function resolveLogoDataUrl(): Promise<string> {
-  if (typeof window === 'undefined') return Promise.resolve('');
-  if (cachedLogoDataUrlPromise) return cachedLogoDataUrlPromise;
+async function resolveLogoDataUrl(): Promise<string> {
+  if (typeof window === 'undefined') return '';
+  if (cachedLogoDataUrl) return cachedLogoDataUrl;
 
-  cachedLogoDataUrlPromise = (async () => {
-    const absoluteUrl = new URL(LOGO_SRC, window.location.origin).href;
-    try {
-      const response = await fetch(absoluteUrl, { credentials: 'same-origin' });
-      if (!response.ok) return absoluteUrl;
-      const blob = await response.blob();
-      return await new Promise<string>((resolve) => {
-        const reader = new FileReader();
-        reader.onloadend = () => {
-          resolve(typeof reader.result === 'string' ? reader.result : absoluteUrl);
-        };
-        reader.onerror = () => resolve(absoluteUrl);
-        reader.readAsDataURL(blob);
-      });
-    } catch {
-      return absoluteUrl;
+  const absoluteUrl = new URL(LOGO_SRC, window.location.origin).href;
+  try {
+    const response = await fetch(absoluteUrl, { credentials: 'same-origin' });
+    if (!response.ok) return absoluteUrl;
+    const blob = await response.blob();
+    const dataUrl = await new Promise<string>((resolve) => {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        resolve(typeof reader.result === 'string' ? reader.result : '');
+      };
+      reader.onerror = () => resolve('');
+      reader.readAsDataURL(blob);
+    });
+    if (dataUrl.startsWith('data:image/')) {
+      cachedLogoDataUrl = dataUrl;
+      return dataUrl;
     }
-  })();
-
-  return cachedLogoDataUrlPromise;
+    return absoluteUrl;
+  } catch {
+    return absoluteUrl;
+  }
 }
 
 async function waitForIframeAssets(doc: Document): Promise<void> {
@@ -100,7 +102,7 @@ function triggerBlobDownload(blob: Blob, filename: string): void {
     } catch {
       // Ignore revoke errors
     }
-  }, 15_000);
+  }, 20_000);
 }
 
 async function renderStandaloneHtmlToPdf(
@@ -120,7 +122,8 @@ async function renderStandaloneHtmlToPdf(
   iframe.style.width = `${A4_WIDTH_PX}px`;
   iframe.style.height = '1200px';
   iframe.style.border = '0';
-  iframe.style.opacity = '0';
+  iframe.style.opacity = '0.01';
+  iframe.style.zIndex = '-1';
   iframe.style.pointerEvents = 'none';
   iframe.style.background = '#ffffff';
   document.body.appendChild(iframe);
@@ -151,6 +154,9 @@ async function renderStandaloneHtmlToPdf(
       ]);
       const html2canvas = html2canvasModule.default;
 
+      const isCompactMobile = window.innerWidth <= 768;
+      const captureScale = isCompactMobile ? 1.75 : 2;
+
       const pdf = new jsPDF({
         orientation: 'portrait',
         unit: 'mm',
@@ -164,7 +170,7 @@ async function renderStandaloneHtmlToPdf(
         iframe.style.height = `${captureHeight + 40}px`;
 
         const canvas = await html2canvas(pageEl, {
-          scale: 2,
+          scale: captureScale,
           useCORS: true,
           allowTaint: false,
           backgroundColor: '#ffffff',
@@ -172,6 +178,8 @@ async function renderStandaloneHtmlToPdf(
           height: captureHeight,
           windowWidth: A4_WIDTH_PX,
           windowHeight: captureHeight,
+          scrollX: 0,
+          scrollY: 0,
           logging: false,
         });
 

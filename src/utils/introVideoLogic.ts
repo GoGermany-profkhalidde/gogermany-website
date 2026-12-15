@@ -4,6 +4,8 @@ export const INTRO_VIDEO_FALLBACK_SRC =
 
 export const INTRO_SAFETY_TIMEOUT_MS = 15_000;
 export const INTRO_MAX_TIMEOUT_MS = 60_000;
+export const INTRO_STARTUP_WATCHDOG_MS = 4_500;
+export const INTRO_STALL_DISMISS_MS = 3_000;
 export const INTRO_FADEOUT_MS = 400;
 
 /**

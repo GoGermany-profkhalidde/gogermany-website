@@ -127,23 +127,34 @@ const SHARED_A4_PDF_CSS = `
 
   .gg-pdf-watermark {
     position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
     pointer-events: none;
     z-index: 0;
-    opacity: 0.065;
+    opacity: 0.085;
     display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
+    gap: 10px;
   }
 
   .gg-pdf-watermark img {
-    width: 340px;
-    height: 340px;
+    width: 310px;
+    height: 310px;
     border-radius: 9999px;
     object-fit: cover;
     display: block;
+  }
+
+  .gg-pdf-watermark-text {
+    font-size: 16px;
+    font-weight: 900;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: #0f1b33;
   }
 
   .gg-pdf-inner {
@@ -647,8 +658,8 @@ function wrapStandaloneA4Document(title: string, pagesHtml: string): string {
 }
 
 function renderWatermarkHtml(logoSrc: string): string {
-  if (!logoSrc) return '';
-  return `<div class="gg-pdf-watermark" aria-hidden="true"><img src="${escapePdfHtml(logoSrc)}" alt="" /></div>`;
+  const logoImg = logoSrc ? `<img src="${escapePdfHtml(logoSrc)}" alt="" />` : '';
+  return `<div class="gg-pdf-watermark" aria-hidden="true">${logoImg}<span class="gg-pdf-watermark-text">GoGermany · gogermany.eu</span></div>`;
 }
 
 function renderStudentFieldsBarHtml(): string {

@@ -81,6 +81,7 @@ import { shouldTriggerApprovalNotificationOnAdminUpdate } from './approvalNotifi
 import {
   buildDozentFirestoreUpdatePayload,
   isValidFirestoreUserId,
+  stripUndefinedDeep,
   type DozentStudentPatchInput,
 } from './adminStudentUpdateLogic';
 
@@ -273,7 +274,7 @@ export async function authenticateFirestoreUserWithApproval(
     };
 
     try {
-      await setDoc(userRef, pendingDoc);
+      await setDoc(userRef, stripUndefinedDeep(pendingDoc));
     } catch (error) {
       if (isFirestoreQuotaError(error)) {
         markFirestoreQuotaExhausted();
@@ -344,7 +345,7 @@ export async function authenticateFirestoreUserWithApproval(
     };
 
     try {
-      await setDoc(userRef, newDozentDoc);
+      await setDoc(userRef, stripUndefinedDeep(newDozentDoc));
     } catch (error) {
       if (isFirestoreQuotaError(error)) {
         markFirestoreQuotaExhausted();
@@ -428,7 +429,7 @@ export async function authenticateFirestoreUserWithApproval(
   // Only write login metadata on explicit login or role promotion — avoid redundant writes on session-restore
   if (mode !== 'session-restore' || shouldPromoteToDozent) {
     try {
-      await updateDoc(userRef, updatePayload);
+      await updateDoc(userRef, stripUndefinedDeep(updatePayload));
     } catch (error) {
       if (isFirestoreQuotaError(error)) {
         markFirestoreQuotaExhausted();
@@ -504,7 +505,7 @@ export async function updateFirestoreOwnProfile(
   }
 
   try {
-    await updateDoc(userRef, payload);
+    await updateDoc(userRef, stripUndefinedDeep(payload));
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, userPath);
   }
@@ -602,7 +603,7 @@ export async function syncFirestoreUserProgress(
   }
 
   try {
-    await updateDoc(userRef, payload);
+    await updateDoc(userRef, stripUndefinedDeep(payload));
   } catch (error) {
     if (isFirestoreQuotaError(error)) {
       markFirestoreQuotaExhausted();
@@ -690,7 +691,7 @@ export async function updateFirestoreStudentByDozent(
   }
 
   try {
-    await updateDoc(userRef, updatePayload);
+    await updateDoc(userRef, stripUndefinedDeep(updatePayload));
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, userPath);
   }
@@ -799,7 +800,7 @@ export async function restoreHardDeletedStudentToPendingByDozent(
   };
 
   try {
-    await setDoc(userRef, restoredDoc);
+    await setDoc(userRef, stripUndefinedDeep(restoredDoc));
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, userPath);
   }

@@ -7,6 +7,7 @@ import {
   formatAdminFirestoreError,
   isValidFirestoreUserId,
   normalizeStudentPinInput,
+  stripUndefinedDeep,
   validateStudentPinDraft,
   type AdminStudentEditDraft,
 } from './adminStudentUpdateLogic';
@@ -261,3 +262,69 @@ test('UID and PIN helpers validate strictly', () => {
   assert.equal(validateStudentPinDraft('').valid, true);
   assert.equal(validateStudentPinDraft('12345').valid, false);
 });
+
+test('stripUndefinedDeep removes nested undefined & NaN while preserving Firestore FieldValue sentinels', () => {
+  class MockFieldValue {
+    readonly _methodName = 'serverTimestamp';
+  }
+  const sentinel = new MockFieldValue();
+  const sampleDate = new Date('2026-12-15T10:00:00.000Z');
+
+  const cleaned = stripUndefinedDeep({
+    name: 'Amina',
+    optional: undefined,
+    brokenNumber: Number.NaN,
+    updatedAt: sentinel,
+    createdDate: sampleDate,
+    assignments: [
+      {
+        id: 'asgn_1',
+        title: 'Brief schreiben',
+        dueDate: undefined,
+        meta: { nestedUndef: undefined, kept: 5 },
+      },
+      undefined,
+    ],
+  });
+
+  assert.equal('optional' in cleaned, false);
+  assert.equal('brokenNumber' in cleaned, false);
+  assert.equal(cleaned.updatedAt, sentinel);
+  assert.equal(cleaned.createdDate, sampleDate);
+  assert.equal(cleaned.assignments.length, 1);
+  assert.equal('dueDate' in cleaned.assignments[0]!, false);
+  assert.deepEqual(cleaned.assignments[0]!.meta, { kept: 5 });
+});
+
+test('buildDozentFirestoreUpdatePayload strips nested undefined inside assignments and formats invalid-argument errors cleanly', () => {
+  const payload = buildDozentFirestoreUpdatePayload(
+    {
+      assignments: [
+        {
+          id: 'asgn_99',
+          title: 'B2 Brief',
+          level: 'B2',
+          provider: 'telc',
+          module: 'schreiben',
+          instructions: 'Bitte 150 Wörter schreiben.',
+          dueDate: undefined,
+          status: 'open',
+          assignedAt: '2026-12-15T10:00:00.000Z',
+        },
+      ],
+    },
+    { resolvedPreviousStatus: 'active', timestampValue: 'TS' }
+  );
+
+  const assignments = payload.assignments as Array<Record<string, unknown>>;
+  assert.equal(assignments.length, 1);
+  assert.equal('dueDate' in assignments[0], false);
+
+  const invalidArgErr = new Error(
+    'Function updateDoc() called with invalid data. Unsupported field value: undefined (found in field assignments)'
+  );
+  const formatted = formatAdminFirestoreError(invalidArgErr);
+  assert.ok(formatted.includes('ungültige oder unvollständige Werte'));
+  assert.equal(formatted.includes('Unsupported field value'), false);
+});
+

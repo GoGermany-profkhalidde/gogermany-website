@@ -789,6 +789,7 @@ export const AdminStudentAssignmentsCard: React.FC<{
     setSaving(true);
     setAssignError(null);
     try {
+      const trimmedDueDate = dueDate.trim();
       const nextAssignment: StudentAssignment = {
         id: `asgn_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
         title: title.trim(),
@@ -796,7 +797,7 @@ export const AdminStudentAssignmentsCard: React.FC<{
         provider,
         module,
         instructions: instructions.trim(),
-        dueDate: dueDate || undefined,
+        ...(trimmedDueDate ? { dueDate: trimmedDueDate } : {}),
         status: 'open',
         assignedAt: new Date().toISOString(),
       };

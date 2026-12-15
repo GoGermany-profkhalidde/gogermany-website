@@ -51,8 +51,8 @@ function getDailyVocabModelCandidates(): DailyVocabModelCandidate[] {
   }
   const defaults: DailyVocabModelCandidate[] = [
     { model: 'gemini-3.5-flash-lite', thinkingLevel: ThinkingLevel.MINIMAL },
-    { model: 'gemini-4-hydrogen', thinkingLevel: ThinkingLevel.LOW },
     { model: 'gemini-3.1-flash-lite', thinkingLevel: ThinkingLevel.MINIMAL },
+    { model: 'gemini-4-hydrogen', thinkingLevel: ThinkingLevel.MINIMAL },
   ];
   for (const spec of defaults) {
     if (!list.some((existing) => existing.model === spec.model)) {
@@ -69,6 +69,65 @@ function extractGeminiErrorStatus(err: unknown): number | undefined {
   if (typeof e.code === 'number') return e.code;
   return undefined;
 }
+
+const DAILY_VOCAB_A1_RESPONSE_SCHEMA: Schema = {
+  type: Type.OBJECT,
+  properties: {
+    items: {
+      type: Type.ARRAY,
+      description: 'Genau 15 ganz leichte A1-Anfänger-Alltagswörter auf Deutsch.',
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          word: {
+            type: Type.STRING,
+            description:
+              'Exaktes A1-Format: bei Nomen IMMER Artikel (der/die/das kleingeschrieben) + Plural (z. B. "der Tisch, die Tische"), bei Verben IMMER Infinitiv + Präsens "ich ... / er ..." (z. B. "kaufen · ich kaufe / er kauft"), bei Adjektiven mit Gegenteil (z. B. "groß ↔ klein").',
+          },
+          baseLemma: {
+            type: Type.STRING,
+            description: 'Grundform des Wortes ohne Artikel oder Zusatz (z. B. "Tisch", "kaufen", "groß").',
+          },
+          partOfSpeech: {
+            type: Type.STRING,
+            enum: ['Nomen', 'Verb', 'Adjektiv', 'Ausdruck'],
+          },
+          explanationDe: {
+            type: Type.STRING,
+            description: 'Einfache deutsche Hilfe aus NUR 2 bis 4 ganz leichten Wörtern (z. B. "Möbel im Zimmer" oder "Essen am Morgen").',
+          },
+          exampleDe: {
+            type: Type.STRING,
+            description: 'Kurzer A1-Beispielsatz im Präsens mit ca. 5 bis 8 einfachen Wörtern (ohne verschachtelte Nebensätze).',
+          },
+          arabic: {
+            type: Type.STRING,
+            description: 'Klare, präzise arabische Übersetzung auf modernem Hocharabisch.',
+          },
+          clozeSentence: {
+            type: Type.STRING,
+            description: 'Kurzer, leichter A1-Lückensatz im Präsens (5–8 Wörter) mit genau einer Lücke "_____".',
+          },
+          clozeAnswer: {
+            type: Type.STRING,
+            description: 'Exaktes leichtes Wort für die Lücke "_____" im clozeSentence.',
+          },
+        },
+        required: [
+          'word',
+          'baseLemma',
+          'partOfSpeech',
+          'explanationDe',
+          'exampleDe',
+          'arabic',
+          'clozeSentence',
+          'clozeAnswer',
+        ],
+      },
+    },
+  },
+  required: ['items'],
+};
 
 const DAILY_VOCAB_RESPONSE_SCHEMA: Schema = {
   type: Type.OBJECT,
@@ -297,8 +356,9 @@ Gib ausschließlich das JSON-Objekt gemäß Schema mit genau 15 Einträgen in "i
       } = {
         seed: rawSeed,
         responseMimeType: 'application/json',
-        responseSchema: DAILY_VOCAB_RESPONSE_SCHEMA,
-        abortSignal: AbortSignal.timeout(20_000),
+        responseSchema:
+          level === 'A1' ? DAILY_VOCAB_A1_RESPONSE_SCHEMA : DAILY_VOCAB_RESPONSE_SCHEMA,
+        abortSignal: AbortSignal.timeout(18_000),
       };
       if (candidate.thinkingLevel) {
         config.thinkingConfig = { thinkingLevel: candidate.thinkingLevel };
@@ -324,9 +384,19 @@ Gib ausschließlich das JSON-Objekt gemäß Schema mit genau 15 Einträgen in "i
       for (const entry of rawItems) {
         if (!entry || typeof entry !== 'object') continue;
         const rec = entry as Record<string, unknown>;
-        const word = sanitizeText(rec.word, 160);
+        const partOfSpeech = normalizePartOfSpeech(rec.partOfSpeech);
+        let word = sanitizeText(rec.word, 160);
+        if (partOfSpeech === 'Nomen') {
+          word = word.replace(/^(Der|Die|Das)\s+/, (m) => m.toLowerCase());
+        }
         const baseLemma = sanitizeText(rec.baseLemma, 90) || word.split(/[,–↔·]/)[0].trim();
-        const explanationDe = sanitizeText(rec.explanationDe, 240);
+        let explanationDe = sanitizeText(rec.explanationDe, 240);
+        if (level === 'A1') {
+          const hintWords = explanationDe.split(/\s+/).filter(Boolean);
+          if (hintWords.length <= 5 && explanationDe.endsWith('.')) {
+            explanationDe = explanationDe.replace(/\.+$/, '').trim();
+          }
+        }
         const exampleDe = sanitizeText(rec.exampleDe, 280);
         const arabic = sanitizeText(rec.arabic, 160);
         const clozeAnswer = sanitizeText(rec.clozeAnswer, 80) || baseLemma;
@@ -335,7 +405,6 @@ Gib ausschließlich das JSON-Objekt gemäß Schema mit genau 15 Einträgen in "i
           clozeAnswer,
           exampleDe
         );
-        const partOfSpeech = normalizePartOfSpeech(rec.partOfSpeech);
 
         if (!word || !explanationDe || !exampleDe || !arabic) continue;
         const dedupeKey = baseLemma.toLowerCase();

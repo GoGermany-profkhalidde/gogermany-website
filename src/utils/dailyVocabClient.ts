@@ -1,6 +1,7 @@
 import type {
   DailyVocabGenerateRequest,
   DailyVocabItem,
+  DailyVocabLevel,
   DailyVocabPartOfSpeech,
   DailyVocabSet,
 } from '../types/dailyVocab';
@@ -9,6 +10,7 @@ import {
   formatDailyVocabDiagnosticTag,
   formatGermanDate,
   formatIsoDate,
+  normalizeDailyVocabItemFormatting,
   type DailyVocabDiagnosticInput,
 } from './dailyVocabLogic';
 import { resolveApiUrl } from './apiClient';
@@ -71,7 +73,10 @@ function ensureClozeSentence(
  * Extracts and normalizes up to 15 DailyVocabItems from either direct `/daily-vocab` JSON
  * or wrapped `/api/ai-assistant` JSON (`{ reply: "{ \"items\": [...] }" }`).
  */
-export function extractDailyVocabItemsFromRawText(rawText: string): DailyVocabItem[] | null {
+export function extractDailyVocabItemsFromRawText(
+  rawText: string,
+  level: DailyVocabLevel = 'B1'
+): DailyVocabItem[] | null {
   const trimmed = rawText.trim();
   if (!trimmed) return null;
 
@@ -126,11 +131,21 @@ export function extractDailyVocabItemsFromRawText(rawText: string): DailyVocabIt
   for (const entry of rawItems) {
     if (!entry || typeof entry !== 'object') continue;
     const obj = entry as Record<string, unknown>;
-    const word = sanitizeField(obj.word, 160);
+    const partOfSpeech = normalizePos(obj.partOfSpeech);
+    const formatted = normalizeDailyVocabItemFormatting(
+      {
+        word: sanitizeField(obj.word, 160),
+        partOfSpeech,
+        explanationDe: sanitizeField(obj.explanationDe, 240),
+        exampleDe: sanitizeField(obj.exampleDe, 280),
+      },
+      level
+    );
+    const word = formatted.word;
     const baseLemma =
       sanitizeField(obj.baseLemma, 90) || word.split(/[,–↔·]/)[0].trim();
-    const explanationDe = sanitizeField(obj.explanationDe, 240);
-    const exampleDe = sanitizeField(obj.exampleDe, 280);
+    const explanationDe = formatted.explanationDe;
+    const exampleDe = formatted.exampleDe;
     const arabic = sanitizeField(obj.arabic, 160);
     const clozeAnswer = sanitizeField(obj.clozeAnswer, 80) || baseLemma;
     const clozeSentence = ensureClozeSentence(
@@ -138,7 +153,6 @@ export function extractDailyVocabItemsFromRawText(rawText: string): DailyVocabIt
       clozeAnswer,
       exampleDe
     );
-    const partOfSpeech = normalizePos(obj.partOfSpeech);
 
     if (!word || !explanationDe || !exampleDe || !arabic) continue;
     const key = baseLemma.toLowerCase();
@@ -255,6 +269,7 @@ function parseServerErrorDiagnostic(
   } catch {
     return {
       httpStatus,
+      isInvalidJson: httpStatus >= 200 && httpStatus < 300,
       rawMessage: rawText.slice(0, 160),
     };
   }
@@ -269,12 +284,21 @@ export function classifyVocabFetchError(err: unknown): string {
   });
 }
 
+function isDefinitiveGeminiErrorTag(tag: string): boolean {
+  return (
+    tag === '401 Key fehlt' ||
+    tag === '404 Modellname' ||
+    tag === '429 Limit' ||
+    tag === '503 Modell überlastet'
+  );
+}
+
 /**
  * Failsafe Multi-Tier Daily Vocabulary Generator:
- * 1. Direct `/api/ai/daily-vocab` (identical pattern to working KI-Korrektur `/api/ai/evaluate-b2-schreiben`)
+ * 1. Direct `/api/ai/daily-vocab` (identical lightweight pattern to working KI-Korrektur `/api/ai/evaluate-b2-schreiben`)
  * 2. Admin-authenticated `/api/admin/dozenten-studio/daily-vocab` (if Bearer token exists)
  * 3. Existing GoGermany Gemini Assistant endpoint (`/api/ai-assistant`)
- * 4. Curated 15-word Offline Fallback Set (A1 Anfänger-Modus through C2) with clear technical diagnosis tag
+ * 4. Curated 15-word Offline Fallback Set (A1 Anfänger-Modus through C2) with exact technical diagnosis tag
  */
 export async function requestGenerateDailyVocab(
   req: DailyVocabGenerateRequest,
@@ -292,19 +316,26 @@ export async function requestGenerateDailyVocab(
   }
 
   let primaryDiagnostic: DailyVocabDiagnosticInput | null = null;
+  let definitiveStop = false;
+
   const recordDiagnostic = (diag: DailyVocabDiagnosticInput) => {
-    // Prefer specific API diagnostics (401/404 model/429/503) over generic fallback 404/HTML
+    const nextTag = formatDailyVocabDiagnosticTag(diag);
+    if (isDefinitiveGeminiErrorTag(nextTag)) {
+      primaryDiagnostic = diag;
+      definitiveStop = true;
+      return;
+    }
     if (!primaryDiagnostic) {
       primaryDiagnostic = diag;
       return;
     }
     const existingTag = formatDailyVocabDiagnosticTag(primaryDiagnostic);
-    const nextTag = formatDailyVocabDiagnosticTag(diag);
     const isSpecific = (tag: string) =>
-      tag === '401 Key fehlt' ||
-      tag === '404 Modellname' ||
-      tag === '429 Limit' ||
-      tag === '503 Modell überlastet';
+      isDefinitiveGeminiErrorTag(tag) ||
+      tag === 'Ungültige KI-Antwort (JSON)' ||
+      tag === '504 Timeout' ||
+      tag === 'Timeout (Zeitüberschreitung)' ||
+      tag.endsWith('KI-Server');
     if (!isSpecific(existingTag) && isSpecific(nextTag)) {
       primaryDiagnostic = diag;
     }
@@ -313,7 +344,6 @@ export async function requestGenerateDailyVocab(
   const buildHeaders = (withAuth: boolean): Record<string, string> => {
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
-      Accept: 'application/json',
     };
     if (withAuth && token) {
       headers.Authorization = `Bearer ${token}`;
@@ -338,7 +368,7 @@ export async function requestGenerateDailyVocab(
     isOfflineFallback: false,
   });
 
-  // TIER 1: Direct /api/ai/daily-vocab (same fast pattern as working KI-Korrektur)
+  // TIER 1: Direct /api/ai/daily-vocab (same fast, header-clean pattern as working KI-Korrektur)
   const tier1Urls = buildOrderedEndpointCandidates('/api/ai/daily-vocab');
   for (const url of tier1Urls) {
     try {
@@ -347,7 +377,7 @@ export async function requestGenerateDailyVocab(
         {
           method: 'POST',
           credentials: 'same-origin',
-          headers: buildHeaders(Boolean(token)),
+          headers: buildHeaders(false),
           body: JSON.stringify(req),
         },
         DAILY_VOCAB_FETCH_TIMEOUT_MS
@@ -355,28 +385,34 @@ export async function requestGenerateDailyVocab(
       const contentType = response.headers.get('content-type') || '';
       const rawText = await response.text();
       if (response.ok && !isHtmlPayload(rawText, contentType)) {
-        const items = extractDailyVocabItemsFromRawText(rawText);
+        const items = extractDailyVocabItemsFromRawText(rawText, req.level);
         if (items) {
           return makeSuccess(items);
         }
+        recordDiagnostic({
+          httpStatus: response.status,
+          errorCode: 'INVALID_JSON',
+          isInvalidJson: true,
+        });
+        continue;
       }
       recordDiagnostic(parseServerErrorDiagnostic(response.status, rawText, contentType));
-      // If server returned definitive auth/quota error on primary host, no need to spam other tiers
-      if (response.status === 401 || response.status === 429) {
+      if (definitiveStop) {
         break;
       }
     } catch (err) {
       const rawMsg = err instanceof Error ? err.message : String(err ?? '');
+      const isTimeout = /AbortError|Timeout/i.test(rawMsg);
       recordDiagnostic({
-        isTimeout: /AbortError|Timeout/i.test(rawMsg),
-        isNetwork: true,
+        isTimeout,
+        isNetwork: !isTimeout,
         rawMessage: rawMsg,
       });
     }
   }
 
-  // TIER 2: Admin route /api/admin/dozenten-studio/daily-vocab (only if Bearer token present)
-  if (token) {
+  // TIER 2: Admin route /api/admin/dozenten-studio/daily-vocab (only if Bearer token present & no definitive Gemini error)
+  if (token && !definitiveStop) {
     const tier2Urls = buildOrderedEndpointCandidates(
       '/api/admin/dozenten-studio/daily-vocab'
     );
@@ -395,17 +431,27 @@ export async function requestGenerateDailyVocab(
         const contentType = response.headers.get('content-type') || '';
         const rawText = await response.text();
         if (response.ok && !isHtmlPayload(rawText, contentType)) {
-          const items = extractDailyVocabItemsFromRawText(rawText);
+          const items = extractDailyVocabItemsFromRawText(rawText, req.level);
           if (items) {
             return makeSuccess(items);
           }
+          recordDiagnostic({
+            httpStatus: response.status,
+            errorCode: 'INVALID_JSON',
+            isInvalidJson: true,
+          });
+          continue;
         }
         recordDiagnostic(parseServerErrorDiagnostic(response.status, rawText, contentType));
+        if (definitiveStop) {
+          break;
+        }
       } catch (err) {
         const rawMsg = err instanceof Error ? err.message : String(err ?? '');
+        const isTimeout = /AbortError|Timeout/i.test(rawMsg);
         recordDiagnostic({
-          isTimeout: /AbortError|Timeout/i.test(rawMsg),
-          isNetwork: true,
+          isTimeout,
+          isNetwork: !isTimeout,
           rawMessage: rawMsg,
         });
       }
@@ -413,7 +459,7 @@ export async function requestGenerateDailyVocab(
   }
 
   // TIER 3: Existing working GoGermany Gemini Assistant endpoint (/api/ai-assistant)
-  if (token) {
+  if (token && !definitiveStop) {
     const tier3Urls = buildOrderedEndpointCandidates('/api/ai-assistant');
     const compactPrompt = buildAssistantFallbackVocabPrompt(req);
     for (const url of tier3Urls) {
@@ -438,17 +484,27 @@ export async function requestGenerateDailyVocab(
         const contentType = response.headers.get('content-type') || '';
         const rawText = await response.text();
         if (response.ok && !isHtmlPayload(rawText, contentType)) {
-          const items = extractDailyVocabItemsFromRawText(rawText);
+          const items = extractDailyVocabItemsFromRawText(rawText, req.level);
           if (items) {
             return makeSuccess(items);
           }
+          recordDiagnostic({
+            httpStatus: response.status,
+            errorCode: 'INVALID_JSON',
+            isInvalidJson: true,
+          });
+          continue;
         }
         recordDiagnostic(parseServerErrorDiagnostic(response.status, rawText, contentType));
+        if (definitiveStop) {
+          break;
+        }
       } catch (err) {
         const rawMsg = err instanceof Error ? err.message : String(err ?? '');
+        const isTimeout = /AbortError|Timeout/i.test(rawMsg);
         recordDiagnostic({
-          isTimeout: /AbortError|Timeout/i.test(rawMsg),
-          isNetwork: true,
+          isTimeout,
+          isNetwork: !isTimeout,
           rawMessage: rawMsg,
         });
       }
@@ -468,7 +524,7 @@ export async function requestGenerateDailyVocab(
 
   const diagnosticTag = primaryDiagnostic
     ? formatDailyVocabDiagnosticTag(primaryDiagnostic)
-    : 'CORS/Timeout';
+    : 'NetworkError / CORS';
 
   return {
     vocabSet: offlineSet,

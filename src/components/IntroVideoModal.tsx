@@ -4,6 +4,8 @@ import {
   computeIntroSafetyTimeoutMs,
   INTRO_FADEOUT_MS,
   INTRO_SAFETY_TIMEOUT_MS,
+  INTRO_STALL_DISMISS_MS,
+  INTRO_STARTUP_WATCHDOG_MS,
   INTRO_VIDEO_SRC,
   resolveNextIntroVideoSrc,
 } from '../utils/introVideoLogic';
@@ -57,26 +59,43 @@ function IntroVideoModalInner({ isOpen, onClose }: IntroVideoModalProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const onCloseRef = useRef(onClose);
   const closingRef = useRef(false);
+  const hasPlayedFrameRef = useRef(false);
   const fadeTimerRef = useRef<number | null>(null);
   const safetyTimerRef = useRef<number | null>(null);
+  const startupWatchdogRef = useRef<number | null>(null);
+  const stallTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     onCloseRef.current = onClose;
   }, [onClose]);
 
-  const clearSafetyTimer = useCallback(() => {
+  const clearAllTimers = useCallback(() => {
     if (safetyTimerRef.current !== null) {
       window.clearTimeout(safetyTimerRef.current);
       safetyTimerRef.current = null;
     }
+    if (startupWatchdogRef.current !== null) {
+      window.clearTimeout(startupWatchdogRef.current);
+      startupWatchdogRef.current = null;
+    }
+    if (stallTimerRef.current !== null) {
+      window.clearTimeout(stallTimerRef.current);
+      stallTimerRef.current = null;
+    }
+    if (fadeTimerRef.current !== null) {
+      window.clearTimeout(fadeTimerRef.current);
+      fadeTimerRef.current = null;
+    }
   }, []);
 
-  const beginSmoothClose = useCallback(() => {
-    if (closingRef.current) return;
-    closingRef.current = true;
-    clearSafetyTimer();
-    setIsFadingOut(true);
+  const clearStallTimer = useCallback(() => {
+    if (stallTimerRef.current !== null) {
+      window.clearTimeout(stallTimerRef.current);
+      stallTimerRef.current = null;
+    }
+  }, []);
 
+  const pauseVideoSafely = useCallback(() => {
     try {
       if (videoRef.current) {
         videoRef.current.pause();
@@ -84,10 +103,30 @@ function IntroVideoModalInner({ isOpen, onClose }: IntroVideoModalProps) {
     } catch {
       // Ignore media pause errors
     }
+  }, []);
 
-    if (fadeTimerRef.current !== null) {
-      window.clearTimeout(fadeTimerRef.current);
+  /**
+   * Instant non-blocking dismissal used when the video fails to load,
+   * fails both unmuted and muted play(), or stalls before any frame renders.
+   */
+  const closeImmediately = useCallback(() => {
+    if (closingRef.current) return;
+    closingRef.current = true;
+    clearAllTimers();
+    pauseVideoSafely();
+    try {
+      onCloseRef.current();
+    } catch {
+      // Ignore close callback errors
     }
+  }, [clearAllTimers, pauseVideoSafely]);
+
+  const beginSmoothClose = useCallback(() => {
+    if (closingRef.current) return;
+    closingRef.current = true;
+    clearAllTimers();
+    setIsFadingOut(true);
+    pauseVideoSafely();
 
     fadeTimerRef.current = window.setTimeout(() => {
       fadeTimerRef.current = null;
@@ -97,30 +136,72 @@ function IntroVideoModalInner({ isOpen, onClose }: IntroVideoModalProps) {
         // Ignore close callback errors
       }
     }, INTRO_FADEOUT_MS);
-  }, [clearSafetyTimer]);
+  }, [clearAllTimers, pauseVideoSafely]);
 
   const scheduleSafetyTimer = useCallback(
     (timeoutMs: number) => {
-      clearSafetyTimer();
+      if (safetyTimerRef.current !== null) {
+        window.clearTimeout(safetyTimerRef.current);
+        safetyTimerRef.current = null;
+      }
       safetyTimerRef.current = window.setTimeout(() => {
         safetyTimerRef.current = null;
         beginSmoothClose();
       }, timeoutMs);
     },
-    [beginSmoothClose, clearSafetyTimer]
+    [beginSmoothClose]
   );
 
-  // Start playback immediately on mount: attempt with sound first, then fall back to muted + "🔊 Ton an"
+  // Single overarching safety timer & Escape handler for the lifetime of the open modal
+  // (never resets to another 15s when switching to a fallback source)
   useEffect(() => {
     if (!isOpen) return;
 
     closingRef.current = false;
+    hasPlayedFrameRef.current = false;
     setIsFadingOut(false);
     setShowSoundButton(false);
     scheduleSafetyTimer(INTRO_SAFETY_TIMEOUT_MS);
 
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        beginSmoothClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      clearAllTimers();
+    };
+  }, [isOpen, beginSmoothClose, clearAllTimers, scheduleSafetyTimer]);
+
+  // Start playback whenever videoSrc mounts: try unmuted -> muted -> fallback or instant close
+  useEffect(() => {
+    if (!isOpen) return;
+
     let cancelled = false;
     const videoEl = videoRef.current;
+
+    if (startupWatchdogRef.current !== null) {
+      window.clearTimeout(startupWatchdogRef.current);
+      startupWatchdogRef.current = null;
+    }
+
+    // Fail-safe startup watchdog: if the video never begins playing within 4.5s, never hang the page
+    startupWatchdogRef.current = window.setTimeout(() => {
+      startupWatchdogRef.current = null;
+      if (cancelled || closingRef.current) return;
+      const el = videoRef.current;
+      if (!hasPlayedFrameRef.current && (!el || el.currentTime === 0)) {
+        const nextFallback = resolveNextIntroVideoSrc(videoSrc);
+        if (nextFallback) {
+          setVideoSrc(nextFallback);
+        } else {
+          closeImmediately();
+        }
+      }
+    }, INTRO_STARTUP_WATCHDOG_MS);
 
     const startPlayback = async () => {
       if (!videoEl || cancelled) return;
@@ -131,36 +212,36 @@ function IntroVideoModalInner({ isOpen, onClose }: IntroVideoModalProps) {
           setShowSoundButton(false);
         }
       } catch {
-        if (cancelled || !videoEl) return;
+        if (cancelled || !videoEl || closingRef.current) return;
         try {
           videoEl.muted = true;
           setShowSoundButton(true);
           await videoEl.play();
         } catch {
-          // If even muted play fails, safety timer / user click / skip still guarantees clean exit
+          // Both unmuted AND muted playback failed (e.g. broken media or strict browser block):
+          // try fallback once or dismiss immediately so the page is NEVER blocked
+          if (cancelled || closingRef.current) return;
+          const nextFallback = resolveNextIntroVideoSrc(videoSrc);
+          if (nextFallback) {
+            setVideoSrc(nextFallback);
+          } else {
+            closeImmediately();
+          }
         }
       }
     };
 
     void startPlayback();
 
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        beginSmoothClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-
     return () => {
       cancelled = true;
-      window.removeEventListener('keydown', handleKeyDown);
-      clearSafetyTimer();
-      if (fadeTimerRef.current !== null) {
-        window.clearTimeout(fadeTimerRef.current);
-        fadeTimerRef.current = null;
+      if (startupWatchdogRef.current !== null) {
+        window.clearTimeout(startupWatchdogRef.current);
+        startupWatchdogRef.current = null;
       }
+      clearStallTimer();
     };
-  }, [isOpen, videoSrc, beginSmoothClose, clearSafetyTimer, scheduleSafetyTimer]);
+  }, [isOpen, videoSrc, clearStallTimer, closeImmediately]);
 
   if (!isOpen) return null;
 
@@ -188,13 +269,46 @@ function IntroVideoModalInner({ isOpen, onClose }: IntroVideoModalProps) {
     }
   };
 
+  const handlePlayingOrProgress = () => {
+    const el = videoRef.current;
+    if (el && (el.currentTime > 0 || !el.paused)) {
+      hasPlayedFrameRef.current = true;
+      if (startupWatchdogRef.current !== null) {
+        window.clearTimeout(startupWatchdogRef.current);
+        startupWatchdogRef.current = null;
+      }
+      clearStallTimer();
+    }
+  };
+
+  const handleStalledOrAbort = () => {
+    if (closingRef.current || stallTimerRef.current !== null) return;
+    const stalledAt = videoRef.current?.currentTime ?? 0;
+    stallTimerRef.current = window.setTimeout(() => {
+      stallTimerRef.current = null;
+      if (closingRef.current) return;
+      const currentPos = videoRef.current?.currentTime ?? 0;
+      if (currentPos <= stalledAt) {
+        if (!hasPlayedFrameRef.current) {
+          closeImmediately();
+        } else {
+          beginSmoothClose();
+        }
+      }
+    }, INTRO_STALL_DISMISS_MS);
+  };
+
   const handleVideoError = () => {
     const nextFallback = resolveNextIntroVideoSrc(videoSrc);
     if (nextFallback) {
       setVideoSrc(nextFallback);
       return;
     }
-    beginSmoothClose();
+    if (!hasPlayedFrameRef.current) {
+      closeImmediately();
+    } else {
+      beginSmoothClose();
+    }
   };
 
   return (
@@ -242,6 +356,10 @@ function IntroVideoModalInner({ isOpen, onClose }: IntroVideoModalProps) {
           controls={false}
           onClick={enableSound}
           onLoadedMetadata={handleLoadedMetadata}
+          onPlaying={handlePlayingOrProgress}
+          onTimeUpdate={handlePlayingOrProgress}
+          onStalled={handleStalledOrAbort}
+          onAbort={handleStalledOrAbort}
           onEnded={beginSmoothClose}
           onError={handleVideoError}
           className="max-h-[86vh] w-auto max-w-full rounded-2xl bg-black shadow-[0_24px_80px_rgba(0,0,0,0.85)] ring-1 ring-white/15 object-contain cursor-pointer"

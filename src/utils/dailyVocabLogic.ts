@@ -722,6 +722,39 @@ export function buildStarterDailyVocabSet(date: Date = new Date()): DailyVocabSe
   };
 }
 
+/**
+ * Normalizes A1 beginner vocabulary fields cleanly:
+ * - Lowercases leading German noun articles ("Der Tisch, die Tische" -> "der Tisch, die Tische")
+ *   so color-coded article badges & A1 article worksheets always match.
+ * - Removes trailing period on short 2–4 word A1 hints ("Möbel im Zimmer." -> "Möbel im Zimmer").
+ */
+export function normalizeDailyVocabItemFormatting(
+  item: {
+    word: string;
+    partOfSpeech: DailyVocabPartOfSpeech;
+    explanationDe: string;
+    exampleDe: string;
+  },
+  level: DailyVocabLevel
+): { word: string; explanationDe: string; exampleDe: string } {
+  let word = item.word.replace(/\s+/g, ' ').trim();
+  let explanationDe = item.explanationDe.replace(/\s+/g, ' ').trim();
+  const exampleDe = item.exampleDe.replace(/\s+/g, ' ').trim();
+
+  if (item.partOfSpeech === 'Nomen') {
+    word = word.replace(/^(Der|Die|Das)\s+/, (m) => m.toLowerCase());
+  }
+
+  if (level === 'A1') {
+    const words = explanationDe.split(/\s+/).filter(Boolean);
+    if (words.length <= 5 && explanationDe.endsWith('.')) {
+      explanationDe = explanationDe.replace(/\.+$/, '').trim();
+    }
+  }
+
+  return { word, explanationDe, exampleDe };
+}
+
 export interface DailyVocabDiagnosticInput {
   httpStatus?: number;
   errorCode?: string;
@@ -729,31 +762,20 @@ export interface DailyVocabDiagnosticInput {
   isHtml?: boolean;
   isTimeout?: boolean;
   isNetwork?: boolean;
+  isInvalidJson?: boolean;
 }
 
 /**
- * Produces a concise technical diagnostic tag for the amber Offline-Modus banner
+ * Produces a concise, accurate technical diagnostic tag for the amber Offline-Modus banner
  * so Prof. Khalid immediately sees why live AI fell back (e.g. `401 Key fehlt`,
- * `404 Modellname`, `429 Limit`, `503 Modell überlastet`, `CORS/Timeout`).
+ * `404 Modellname`, `429 Limit`, `503 Modell überlastet`, `Timeout`, `NetworkError / CORS`,
+ * `Ungültige KI-Antwort`).
  */
 export function formatDailyVocabDiagnosticTag(input: DailyVocabDiagnosticInput): string {
   const code = (input.errorCode || '').toUpperCase();
   const msg = (input.rawMessage || '').trim();
   const status = input.httpStatus;
 
-  if (
-    input.isTimeout ||
-    code === 'TIMEOUT' ||
-    /AbortError|TimeoutError|Zeitüberschreitung|timeout/i.test(msg)
-  ) {
-    return 'CORS/Timeout';
-  }
-  if (
-    input.isNetwork ||
-    /NetworkError|Failed to fetch|Load failed|ERR_FAILED|CORS/i.test(msg)
-  ) {
-    return 'CORS/Timeout';
-  }
   if (
     code === 'API_KEY_MISSING' ||
     code === 'MISSING_API_KEY' ||
@@ -794,7 +816,23 @@ export function formatDailyVocabDiagnosticTag(input: DailyVocabDiagnosticInput):
     return '503 Modell überlastet';
   }
   if (status === 504) {
-    return 'CORS/Timeout';
+    return '504 Timeout';
+  }
+  if (
+    input.isTimeout ||
+    code === 'TIMEOUT' ||
+    /AbortError|TimeoutError|Zeitüberschreitung|timeout/i.test(msg)
+  ) {
+    return 'Timeout (Zeitüberschreitung)';
+  }
+  if (input.isInvalidJson || code === 'INVALID_JSON') {
+    return 'Ungültige KI-Antwort (JSON)';
+  }
+  if (
+    input.isNetwork ||
+    /NetworkError|Failed to fetch|Load failed|ERR_FAILED|CORS/i.test(msg)
+  ) {
+    return 'NetworkError / CORS';
   }
   if (status && status >= 500) {
     return `${status} KI-Server`;
@@ -802,6 +840,6 @@ export function formatDailyVocabDiagnosticTag(input: DailyVocabDiagnosticInput):
   if (status && status >= 400) {
     return `${status} Anfrage`;
   }
-  return 'CORS/Timeout';
+  return 'NetworkError / CORS';
 }
 
