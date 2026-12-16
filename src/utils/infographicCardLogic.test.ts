@@ -5,6 +5,8 @@ import {
   buildInfographicFilename,
   buildPresetInfographicCard,
   ensureLevelInSubtitle,
+  getDefaultTopicIdForLevel,
+  getTopicsForInfographicLevel,
   INFOGRAPHIC_FOOTER_LINE_1,
   INFOGRAPHIC_FOOTER_LINE_2,
   INFOGRAPHIC_LEVELS,
@@ -13,24 +15,68 @@ import {
   parseBoldSegments,
 } from './infographicCardLogic.ts';
 
-test('all 7 preset topics generate valid 2-column 5-item cards with 3 examples across A1–C1', () => {
-  const presetIds = INFOGRAPHIC_TOPICS.filter((t) => t.id !== 'custom').map((t) => t.id);
-  assert.equal(presetIds.length, 7);
+test('prefilled library contains exactly 25 unique topics (5 per level across A1–C1)', () => {
+  assert.equal(INFOGRAPHIC_LEVELS.length, 5);
+  assert.equal(INFOGRAPHIC_TOPICS.length, 25);
+
+  const seenIds = new Set<string>();
+  const seenTitles = new Set<string>();
 
   for (const level of INFOGRAPHIC_LEVELS) {
-    for (const topicId of presetIds) {
-      const card = buildPresetInfographicCard(level, topicId);
+    const levelTopics = getTopicsForInfographicLevel(level);
+    assert.equal(levelTopics.length, 5, `Level ${level} must have 5 prefilled topics`);
+    assert.equal(getDefaultTopicIdForLevel(level), levelTopics[0].id);
+
+    for (let i = 0; i < levelTopics.length; i += 1) {
+      const topic = levelTopics[i];
+      assert.equal(topic.order, i + 1);
+      assert.equal(topic.level, level);
+      assert.equal(seenIds.has(topic.id), false, `Duplicate topic id ${topic.id}`);
+      seenIds.add(topic.id);
+
+      const card = buildPresetInfographicCard(level, topic.id);
       assert.equal(card.level, level);
+      assert.equal(card.topicId, topic.id);
       assert.ok(card.title.length >= 6);
-      assert.ok(card.subtitle.includes(`(${level})`), `subtitle should include (${level})`);
-      assert.equal(card.leftColumn.items.length, 5);
-      assert.equal(card.rightColumn.items.length, 5);
-      assert.equal(card.examples.length, 3);
+      assert.equal(seenTitles.has(`${level}:${card.title}`), false);
+      seenTitles.add(`${level}:${card.title}`);
+      assert.ok(card.subtitle.includes(`(${level})`), `subtitle for ${topic.id} must contain (${level})`);
+      assert.equal(card.leftColumn.accent, 'blue');
+      assert.equal(card.rightColumn.accent, 'coral');
+      assert.equal(card.leftColumn.items.length, 5, `${topic.id} left column must have 5 entries`);
+      assert.equal(card.rightColumn.items.length, 5, `${topic.id} right column must have 5 entries`);
+      assert.equal(card.examples.length, 3, `${topic.id} must have 3 example sentences`);
+
       for (const entry of [...card.leftColumn.items, ...card.rightColumn.items]) {
-        assert.ok(entry.term.length > 0);
-        assert.ok(entry.explanation.length > 0);
+        assert.ok(entry.term.trim().length > 0);
+        assert.ok(entry.explanation.trim().length > 0);
+      }
+      for (const ex of card.examples) {
+        assert.ok(ex.trim().length >= 12);
       }
     }
+  }
+});
+
+test('flagship B2 & C1 prefilled cards contain Prof. Khalids key expressions', () => {
+  const b2Alltag = buildPresetInfographicCard('B2', 'b2-redewendungen-alltag');
+  const b2AlltagText = JSON.stringify(b2Alltag);
+  assert.ok(b2AlltagText.includes('Ich verstehe nur Bahnhof'));
+  assert.ok(b2AlltagText.includes('Schwein haben'));
+  assert.ok(b2AlltagText.includes('Daumen drücken'));
+  assert.ok(b2AlltagText.includes('ins Fettnäpfchen treten'));
+
+  const b2Beruf = buildPresetInfographicCard('B2', 'b2-redewendungen-beruf');
+  const b2BerufText = JSON.stringify(b2Beruf);
+  assert.ok(b2BerufText.includes('unter einen Hut bringen'));
+  assert.ok(b2BerufText.includes('in Kauf nehmen'));
+  assert.ok(b2BerufText.includes('zur Sprache bringen'));
+  assert.ok(b2BerufText.includes('Kompromiss eingehen'));
+
+  const c1Modal = buildPresetInfographicCard('C1', 'c1-modalpartikeln');
+  const c1ModalText = JSON.stringify(c1Modal);
+  for (const particle of ['ja', 'doch', 'eben', 'halt', 'mal']) {
+    assert.ok(c1ModalText.includes(particle), `C1 Modalpartikeln must include "${particle}"`);
   }
 });
 
@@ -42,6 +88,13 @@ test('custom topic preset builds a complete structured card', () => {
   assert.equal(card.leftColumn.items.length, 5);
   assert.equal(card.rightColumn.items.length, 5);
   assert.equal(card.examples.length, 3);
+});
+
+test('legacy topic IDs from earlier localStorage entries resolve cleanly without crashing', () => {
+  const card = buildPresetInfographicCard('B2', 'redewendungen');
+  assert.equal(card.topicId, 'b2-redewendungen-alltag');
+  assert.equal(card.leftColumn.items.length, 5);
+  assert.equal(card.rightColumn.items.length, 5);
 });
 
 test('normalizeInfographicCardPayload validates and normalizes AI JSON response', () => {
@@ -77,8 +130,8 @@ test('normalizeInfographicCardPayload validates and normalizes AI JSON response'
 
   const normalized = normalizeInfographicCardPayload(raw, {
     level: 'A2',
-    topicId: 'praepositionen-kasus',
-    topicLabel: 'Präpositionen & Kasus',
+    topicId: 'a2-wechselpraepositionen',
+    topicLabel: 'Wechselpräpositionen',
     seed: 12345,
     source: 'ai',
   });
@@ -99,12 +152,12 @@ test('buildInfographicFilename sanitizes German umlauts for PNG, JPG, and PDF', 
     'GoGermany_B2_Praepositionen_Groesse_Uebung_Infografik.png'
   );
   assert.equal(
-    buildInfographicFilename({ level: 'A1', title: 'Uhrzeit & Alltagswortschatz' }, 'jpg'),
-    'GoGermany_A1_Uhrzeit_Alltagswortschatz_Infografik.jpg'
+    buildInfographicFilename({ level: 'A1', title: 'Zahlen, Uhrzeit & Wochentage' }, 'jpg'),
+    'GoGermany_A1_Zahlen_Uhrzeit_Wochentage_Infografik.jpg'
   );
   assert.equal(
-    buildInfographicFilename({ level: 'C1', title: 'Redewendungen & Umgangssprache' }, 'pdf'),
-    'GoGermany_C1_Redewendungen_Umgangssprache_Infografik.pdf'
+    buildInfographicFilename({ level: 'C1', title: 'Modalpartikeln & Bedeutungsnuancen' }, 'pdf'),
+    'GoGermany_C1_Modalpartikeln_Bedeutungsnuancen_Infografik.pdf'
   );
 });
 
@@ -117,20 +170,20 @@ test('parseBoldSegments cleanly splits **bold** tokens without injecting HTML', 
   ]);
 });
 
-test('buildInfographicCardExportHtml outputs pure Hex/RGB poster with brand elements and zero UI buttons', () => {
-  const card = buildPresetInfographicCard('B2', 'redewendungen');
-  const html = buildInfographicCardExportHtml(card, 'data:image/jpeg;base64,AAAA');
-
-  assert.ok(html.includes('id="gg-infographic-card-root"'));
-  assert.ok(html.includes('#111827') && html.includes('#DC2626') && html.includes('#FACC15'));
-  assert.ok(html.includes('data:image/jpeg;base64,AAAA'));
-  assert.ok(html.includes('Beispiele im Satz:'));
-  assert.ok(html.includes(INFOGRAPHIC_FOOTER_LINE_1));
-  assert.ok(html.includes(INFOGRAPHIC_FOOTER_LINE_2));
-  assert.ok(html.includes('(B2)'));
-  assert.ok(html.includes('→'));
-  assert.equal(html.includes('oklch('), false, 'Export HTML must never include oklch()');
-  assert.equal(html.includes('<button'), false, 'Export HTML must never include UI buttons');
+test('buildInfographicCardExportHtml outputs pure Hex/RGB poster with brand elements and zero UI buttons for all 25 cards', () => {
+  for (const topic of INFOGRAPHIC_TOPICS) {
+    const card = buildPresetInfographicCard(topic.level, topic.id);
+    const html = buildInfographicCardExportHtml(card, 'data:image/jpeg;base64,AAAA');
+    assert.ok(html.includes('id="gg-infographic-card-root"'));
+    assert.ok(html.includes('#111827') && html.includes('#DC2626') && html.includes('#FACC15'));
+    assert.ok(html.includes('Beispiele im Satz:'));
+    assert.ok(html.includes(INFOGRAPHIC_FOOTER_LINE_1));
+    assert.ok(html.includes(INFOGRAPHIC_FOOTER_LINE_2));
+    assert.ok(html.includes(`(${topic.level})`));
+    assert.ok(html.includes('→'));
+    assert.equal(html.includes('oklch('), false);
+    assert.equal(html.includes('<button'), false);
+  }
 });
 
 test('ensureLevelInSubtitle avoids duplicating existing level badge', () => {

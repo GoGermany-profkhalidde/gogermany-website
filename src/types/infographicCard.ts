@@ -1,17 +1,43 @@
 export type InfographicLevel = 'A1' | 'A2' | 'B1' | 'B2' | 'C1';
 
-export type InfographicTopicId =
-  | 'redewendungen'
-  | 'praepositionen-kasus'
-  | 'konnektoren-satzbau'
-  | 'tekamolo'
-  | 'homonyme'
-  | 'verben-praepositionen'
-  | 'uhrzeit-alltag'
-  | 'custom';
+export type InfographicPresetTopicId =
+  // A1 (Anfänger)
+  | 'a1-verben-praesens'
+  | 'a1-artikel'
+  | 'a1-zahlen-uhrzeit-wochentage'
+  | 'a1-alltagswoerter'
+  | 'a1-hoefliche-fragen'
+  // A2 (Grundlagen erweitern)
+  | 'a2-dativ-akkusativ'
+  | 'a2-wechselpraepositionen'
+  | 'a2-perfekt'
+  | 'a2-trennbare-verben'
+  | 'a2-einkaufen-alltag'
+  // B1 (Mittelstufe & telc B1)
+  | 'b1-konnektoren-satzbau'
+  | 'b1-tekamolo'
+  | 'b1-verben-praepositionen'
+  | 'b1-relativsaetze-adjektive'
+  | 'b1-redewendungen-beruf'
+  // B2 (Prüfungsvorbereitung telc B2 / Goethe B2)
+  | 'b2-redewendungen-alltag'
+  | 'b2-redewendungen-beruf'
+  | 'b2-konjunktiv2'
+  | 'b2-passiv-fvg'
+  | 'b2-nominalisierung'
+  // C1 (Fortgeschritten)
+  | 'c1-wendungen-stilmittel'
+  | 'c1-partizipialattribute'
+  | 'c1-modalpartikeln'
+  | 'c1-fvg-praepositionale'
+  | 'c1-fach-akademisch';
+
+export type InfographicTopicId = InfographicPresetTopicId | 'custom' | (string & {});
 
 export interface InfographicTopicOption {
-  id: InfographicTopicId;
+  id: InfographicPresetTopicId;
+  level: InfographicLevel;
+  order: number;
   label: string;
   shortLabel: string;
   defaultSubtitleHint: string;

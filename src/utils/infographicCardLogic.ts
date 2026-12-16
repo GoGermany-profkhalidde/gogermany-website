@@ -1,6 +1,10 @@
 import {
   buildPresetInfographicCard,
+  getDefaultTopicIdForLevel,
+  getTopicsForInfographicLevel,
+  INFOGRAPHIC_LEVEL_LABELS,
   INFOGRAPHIC_LEVELS,
+  INFOGRAPHIC_LIBRARY_BY_LEVEL,
   INFOGRAPHIC_TOPICS,
 } from '../data/infographicCardPresets';
 import type {
@@ -17,7 +21,15 @@ const MAX_SAVED_CARDS = 24;
 export const INFOGRAPHIC_FOOTER_LINE_1 = 'GoGermany – Dein Weg nach Deutschland';
 export const INFOGRAPHIC_FOOTER_LINE_2 = 'www.gogermany.eu · Deutsch lernen mit Prof. Khalid';
 
-export { INFOGRAPHIC_LEVELS, INFOGRAPHIC_TOPICS, buildPresetInfographicCard };
+export {
+  INFOGRAPHIC_LEVELS,
+  INFOGRAPHIC_LEVEL_LABELS,
+  INFOGRAPHIC_LIBRARY_BY_LEVEL,
+  INFOGRAPHIC_TOPICS,
+  buildPresetInfographicCard,
+  getDefaultTopicIdForLevel,
+  getTopicsForInfographicLevel,
+};
 
 export interface FormattedTextSegment {
   text: string;
@@ -358,8 +370,8 @@ export function buildInfographicCardExportHtml(
     <!-- Two Colored Columns -->
     <table cellpadding="0" cellspacing="0" border="0" style="position:relative;z-index:1;width:100%;border-collapse:separate;border-spacing:0;margin-bottom:18px;">
       <tr>
-        <td style="width:48.8%;vertical-align:top;">
-          <div style="border-radius:16px;overflow:hidden;border:1.5px solid #BFDBFE;background:#EFF6FF;">
+        <td style="width:48.8%;vertical-align:top;height:1px;">
+          <div style="height:100%;border-radius:16px;overflow:hidden;border:1.5px solid #BFDBFE;background:#EFF6FF;">
             <div style="background:linear-gradient(135deg,#1D4ED8 0%,#2563EB 100%);color:#FFFFFF;padding:12px 14px;text-align:center;font-size:16px;font-weight:700;line-height:1.25;">
               ${safeLeftTitle}
             </div>
@@ -369,8 +381,8 @@ export function buildInfographicCardExportHtml(
           </div>
         </td>
         <td style="width:2.4%;"></td>
-        <td style="width:48.8%;vertical-align:top;">
-          <div style="border-radius:16px;overflow:hidden;border:1.5px solid #FECACA;background:#FEF2F2;">
+        <td style="width:48.8%;vertical-align:top;height:1px;">
+          <div style="height:100%;border-radius:16px;overflow:hidden;border:1.5px solid #FECACA;background:#FEF2F2;">
             <div style="background:linear-gradient(135deg,#DC2626 0%,#E11D48 100%);color:#FFFFFF;padding:12px 14px;text-align:center;font-size:16px;font-weight:700;line-height:1.25;">
               ${safeRightTitle}
             </div>

@@ -19,6 +19,7 @@ import type {
   InfographicCardData,
   InfographicExportFormat,
   InfographicLevel,
+  InfographicPresetTopicId,
   InfographicTopicId,
 } from '../../types/infographicCard';
 import { requestGenerateInfographicCard } from '../../utils/infographicCardClient';
@@ -29,8 +30,11 @@ import {
 import {
   buildPresetInfographicCard,
   ensureLevelInSubtitle,
+  getDefaultTopicIdForLevel,
+  getTopicsForInfographicLevel,
   INFOGRAPHIC_FOOTER_LINE_1,
   INFOGRAPHIC_FOOTER_LINE_2,
+  INFOGRAPHIC_LEVEL_LABELS,
   INFOGRAPHIC_LEVELS,
   INFOGRAPHIC_TOPICS,
   loadSavedInfographicCards,
@@ -62,19 +66,15 @@ export function InfographicCardStudioView() {
     loadSavedInfographicCards()
   );
 
-  const [card, setCard] = useState<InfographicCardData>(() => {
-    const existing = loadSavedInfographicCards();
-    return existing[0] ?? buildPresetInfographicCard('B2', 'redewendungen');
-  });
-
-  const [selectedLevel, setSelectedLevel] = useState<InfographicLevel>(
-    () => card.level
-  );
+  const [selectedLevel, setSelectedLevel] = useState<InfographicLevel>('B2');
   const [selectedTopicId, setSelectedTopicId] = useState<InfographicTopicId>(
-    () => card.topicId
+    'b2-redewendungen-alltag'
   );
-  const [customTopic, setCustomTopic] = useState<string>(() =>
-    card.topicId === 'custom' ? card.topicLabel : ''
+  const [customTopic, setCustomTopic] = useState<string>('');
+
+  // Start immediately with the flagship Redewendungen (B2) card without waiting
+  const [card, setCard] = useState<InfographicCardData>(() =>
+    buildPresetInfographicCard('B2', 'b2-redewendungen-alltag')
   );
 
   const [isGenerating, setIsGenerating] = useState(false);
@@ -84,6 +84,11 @@ export function InfographicCardStudioView() {
   const [statusToast, setStatusToast] = useState<string | null>(null);
   const [editorOpen, setEditorOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
+
+  const levelTopics = useMemo(
+    () => getTopicsForInfographicLevel(selectedLevel),
+    [selectedLevel]
+  );
 
   const isCurrentCardSaved = useMemo(
     () => savedCards.some((c) => c.id === card.id),
@@ -97,30 +102,28 @@ export function InfographicCardStudioView() {
     }, 4200);
   }, []);
 
-  const handleSelectLevel = useCallback(
-    (lvl: InfographicLevel) => {
-      setSelectedLevel(lvl);
-      if (card.source === 'template') {
-        const nextPreview = buildPresetInfographicCard(
-          lvl,
-          selectedTopicId,
-          customTopic
-        );
-        setCard(nextPreview);
-      }
-    },
-    [card.source, customTopic, selectedTopicId]
-  );
+  /**
+   * Instant level switch: immediately loads the first prefilled card for that level
+   * with zero loading delay.
+   */
+  const handleSelectLevel = useCallback((lvl: InfographicLevel) => {
+    const firstTopicId = getDefaultTopicIdForLevel(lvl);
+    setSelectedLevel(lvl);
+    setSelectedTopicId(firstTopicId);
+    setCustomTopic('');
+    setOfflineNotice(null);
+    setCard(buildPresetInfographicCard(lvl, firstTopicId));
+  }, []);
 
-  const handleSelectTopic = useCallback(
-    (topicId: InfographicTopicId) => {
+  /**
+   * Instant topic switch: immediately renders the selected prefilled card from the library.
+   */
+  const handleSelectPresetTopic = useCallback(
+    (topicId: InfographicPresetTopicId) => {
       setSelectedTopicId(topicId);
-      if (topicId !== 'custom') {
-        setCustomTopic('');
-        const nextPreview = buildPresetInfographicCard(selectedLevel, topicId);
-        setCard(nextPreview);
-        setOfflineNotice(null);
-      }
+      setCustomTopic('');
+      setOfflineNotice(null);
+      setCard(buildPresetInfographicCard(selectedLevel, topicId));
     },
     [selectedLevel]
   );
@@ -129,7 +132,8 @@ export function InfographicCardStudioView() {
     setIsGenerating(true);
     setOfflineNotice(null);
 
-    const effectiveTopicId: InfographicTopicId = customTopic.trim()
+    const trimmedCustom = customTopic.trim();
+    const effectiveTopicId: InfographicTopicId = trimmedCustom
       ? 'custom'
       : selectedTopicId;
 
@@ -137,7 +141,7 @@ export function InfographicCardStudioView() {
       const result = await requestGenerateInfographicCard({
         level: selectedLevel,
         topicId: effectiveTopicId,
-        customTopic: customTopic.trim() || undefined,
+        customTopic: trimmedCustom || undefined,
       });
 
       setCard(result.card);
@@ -163,7 +167,7 @@ export function InfographicCardStudioView() {
       const fallback = buildPresetInfographicCard(
         selectedLevel,
         effectiveTopicId,
-        customTopic.trim() || undefined
+        trimmedCustom || undefined
       );
       setCard(fallback);
       setOfflineNotice(
@@ -302,34 +306,44 @@ export function InfographicCardStudioView() {
         </div>
       )}
 
-      {/* Main Two-Zone Studio Workspace: Controls Left (380-420px) + Live Card Stage Right */}
-      <div className="grid grid-cols-1 lg:grid-cols-[400px_minmax(0,1fr)] gap-6 items-start">
-        {/* Left Control & Export Deck */}
+      {/* Main Two-Zone Studio Workspace: Prefilled Library & Controls Left + Live Card Stage & Export Bar Right */}
+      <div className="grid grid-cols-1 lg:grid-cols-[420px_minmax(0,1fr)] gap-6 items-start">
+        {/* Left Control & 25-Card Instant Library Deck */}
         <aside className="bg-white border border-slate-200 rounded-2xl shadow-xs p-5 space-y-5 lg:sticky lg:top-[118px]">
           <div className="border-b border-slate-100 pb-4">
-            <div className="flex items-center gap-2 mb-1">
-              <div className="flex w-8 h-1.5 rounded-full overflow-hidden shrink-0" aria-hidden="true">
-                <span className="flex-1 bg-slate-900" />
-                <span className="flex-1 bg-red-600" />
-                <span className="flex-1 bg-amber-400" />
+            <div className="flex items-center justify-between gap-2 mb-1">
+              <div className="flex items-center gap-2">
+                <div className="flex w-8 h-1.5 rounded-full overflow-hidden shrink-0" aria-hidden="true">
+                  <span className="flex-1 bg-slate-900" />
+                  <span className="flex-1 bg-red-600" />
+                  <span className="flex-1 bg-amber-400" />
+                </div>
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  Dozenten-Studio
+                </span>
               </div>
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                Dozenten-Studio
+              <span className="text-[11px] font-extrabold text-slate-600 tabular-nums">
+                {INFOGRAPHIC_TOPICS.length} fertige Karten
               </span>
             </div>
             <h1 className="text-lg font-extrabold text-slate-900 tracking-tight">
               Infografik-Karten-Generator
             </h1>
             <p className="text-xs text-slate-600 mt-1 leading-relaxed">
-              Vertikale Lernkarten (A1–C1) im GoGermany-Poster-Stil für Unterricht, TikTok, WhatsApp, Telegram &amp; DIN-A4-Druck.
+              Sofort fertige Lernkarten (A1–C1) ohne Wartezeit – plus eigenes Thema für Unterricht &amp; Social Media.
             </p>
           </div>
 
-          {/* 1. Niveau Selector */}
+          {/* 1. Niveau Selector (Instant Switch) */}
           <div className="space-y-2">
-            <label className="block text-xs font-extrabold text-slate-800">
-              1. Sprachniveau (GER)
-            </label>
+            <div className="flex items-center justify-between gap-2">
+              <label className="text-xs font-extrabold text-slate-800">
+                1. Sprachniveau wählen
+              </label>
+              <span className="text-[11px] font-semibold text-slate-500 truncate">
+                {INFOGRAPHIC_LEVEL_LABELS[selectedLevel]}
+              </span>
+            </div>
             <div
               role="group"
               aria-label="Sprachniveau auswählen"
@@ -357,147 +371,107 @@ export function InfographicCardStudioView() {
             </div>
           </div>
 
-          {/* 2. Topic Selector + Custom Input */}
-          <div className="space-y-2.5">
-            <label
-              htmlFor="infographic-topic-select"
-              className="block text-xs font-extrabold text-slate-800"
-            >
-              2. Lernthema wählen
-            </label>
-            <select
-              id="infographic-topic-select"
-              data-testid="infographic-topic-select"
-              value={selectedTopicId}
-              onChange={(e) => handleSelectTopic(e.target.value as InfographicTopicId)}
-              className="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-900 focus:outline-none focus:border-red-600 cursor-pointer"
-            >
-              {INFOGRAPHIC_TOPICS.map((topic) => (
-                <option key={topic.id} value={topic.id}>
-                  {topic.label}
-                </option>
-              ))}
-            </select>
+          {/* 2. Instant Prefilled 5-Card Topic Library for Selected Level */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-extrabold text-slate-800">
+                2. Fertige {selectedLevel}-Themen (sofort anzeigbar)
+              </span>
+              <span className="text-[11px] font-bold text-emerald-700">
+                5 Karten
+              </span>
+            </div>
 
-            <div>
-              <label
-                htmlFor="infographic-custom-topic"
-                className="block text-[11px] font-bold text-slate-600 mb-1"
-              >
-                Oder eigenes Lernthema frei eingeben:
-              </label>
-              <input
-                id="infographic-custom-topic"
-                data-testid="infographic-custom-topic-input"
-                type="text"
-                value={customTopic}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  setCustomTopic(val);
-                  if (val.trim()) {
-                    setSelectedTopicId('custom');
-                  }
-                }}
-                placeholder="z. B. Konjunktiv II im Beruf, Passiv, Arztbesuch..."
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-red-600"
-              />
+            <div
+              role="listbox"
+              aria-label={`Vorbefüllte ${selectedLevel}-Themen`}
+              data-testid="infographic-library-list"
+              className="space-y-1.5"
+            >
+              {levelTopics.map((topic) => {
+                const isSelected =
+                  selectedTopicId === topic.id && customTopic.trim().length === 0;
+                return (
+                  <button
+                    key={topic.id}
+                    type="button"
+                    role="option"
+                    aria-selected={isSelected}
+                    data-testid={`infographic-topic-${topic.id}`}
+                    onClick={() => handleSelectPresetTopic(topic.id)}
+                    className={`w-full flex items-start gap-2.5 px-3 py-2.5 rounded-xl border text-left transition-colors cursor-pointer ${
+                      isSelected
+                        ? 'bg-red-50 border-red-300 text-red-950 shadow-2xs'
+                        : 'bg-white border-slate-200 text-slate-800 hover:bg-slate-50 hover:border-slate-300'
+                    }`}
+                  >
+                    <span
+                      className={`w-5 h-5 rounded-md text-[11px] font-extrabold inline-flex items-center justify-center shrink-0 mt-0.5 tabular-nums ${
+                        isSelected
+                          ? 'bg-red-600 text-white'
+                          : 'bg-slate-100 text-slate-600'
+                      }`}
+                    >
+                      {topic.order}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-xs font-bold leading-snug">
+                        {topic.label}
+                      </span>
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
-          {/* 3. Generate CTA */}
-          <div className="space-y-2">
+          {/* 3. Custom Single Topic Input + Optional AI Regeneration */}
+          <div className="border-t border-slate-100 pt-4 space-y-2.5">
+            <label
+              htmlFor="infographic-custom-topic"
+              className="block text-xs font-extrabold text-slate-800"
+            >
+              3. Eigenes Thema eingeben (optional)
+            </label>
+            <input
+              id="infographic-custom-topic"
+              data-testid="infographic-custom-topic-input"
+              type="text"
+              value={customTopic}
+              onChange={(e) => {
+                const val = e.target.value;
+                setCustomTopic(val);
+                if (val.trim()) {
+                  setSelectedTopicId('custom');
+                }
+              }}
+              placeholder="z. B. Bewerbungsgespräch, Arztbesuch, Futur I & II..."
+              className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-red-600"
+            />
             <button
               type="button"
               data-testid="infographic-generate-btn"
               disabled={isGenerating}
               onClick={handleGenerate}
-              className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-red-600 hover:bg-red-700 disabled:opacity-65 text-white text-sm font-extrabold shadow-xs transition-colors cursor-pointer disabled:cursor-wait"
+              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 disabled:opacity-65 text-white text-xs font-extrabold shadow-xs transition-colors cursor-pointer disabled:cursor-wait"
             >
               {isGenerating ? (
                 <>
-                  <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
                   Karte wird generiert…
                 </>
               ) : (
                 <>
-                  <RefreshCw className="w-4 h-4" aria-hidden="true" />
-                  Karte generieren
+                  <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
+                  {customTopic.trim()
+                    ? 'Eigenes Thema als Karte generieren'
+                    : 'Frische KI-Variante generieren'}
                 </>
               )}
             </button>
           </div>
 
-          {/* 4. Direct Export Actions (PNG / JPG / DIN-A4 PDF) */}
-          <div className="border-t border-slate-100 pt-4 space-y-2.5">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-extrabold text-slate-800">
-                3. Direkt herunterladen
-              </span>
-              <span className="text-[11px] font-semibold text-slate-500">
-                Nur reine Lernkarte
-              </span>
-            </div>
-
-            <div className="grid grid-cols-1 gap-2">
-              <button
-                type="button"
-                data-testid="infographic-export-png-btn"
-                disabled={exportingFormat !== null}
-                onClick={() => handleExport('png')}
-                className="w-full inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-60 text-white text-xs font-extrabold transition-colors cursor-pointer disabled:cursor-wait"
-              >
-                {exportingFormat === 'png' ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-                    PNG wird erstellt…
-                  </>
-                ) : (
-                  <>
-                    <ImageIcon className="w-4 h-4" aria-hidden="true" />
-                    Als Bild speichern (PNG)
-                  </>
-                )}
-              </button>
-
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  data-testid="infographic-export-jpg-btn"
-                  disabled={exportingFormat !== null}
-                  onClick={() => handleExport('jpg')}
-                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-60 text-slate-800 text-xs font-extrabold transition-colors cursor-pointer disabled:cursor-wait"
-                >
-                  {exportingFormat === 'jpg' ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin text-red-600" aria-hidden="true" />
-                  ) : (
-                    <Download className="w-3.5 h-3.5 text-slate-600" aria-hidden="true" />
-                  )}
-                  Bild (JPG)
-                </button>
-
-                <button
-                  type="button"
-                  data-testid="infographic-export-pdf-btn"
-                  disabled={exportingFormat !== null}
-                  onClick={() => handleExport('pdf')}
-                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 text-white text-xs font-extrabold transition-colors cursor-pointer disabled:cursor-wait"
-                >
-                  {exportingFormat === 'pdf' ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
-                  ) : (
-                    <FileText className="w-3.5 h-3.5" aria-hidden="true" />
-                  )}
-                  PDF (DIN A4)
-                </button>
-              </div>
-            </div>
-
-            <p className="text-[11px] text-slate-500 leading-snug">
-              PNG/JPG ideal für TikTok, WhatsApp, Telegram &amp; Facebook · PDF (DIN A4) druckfertig für den Unterricht.
-            </p>
-          </div>
-
-          {/* 5. Optional Inline Text Editor & Saved Cards Accordion */}
+          {/* 4. Optional Inline Text Editor & Saved Cards Accordion */}
           <div className="border-t border-slate-100 pt-3 space-y-2">
             <div className="flex items-center gap-2">
               <button
@@ -697,6 +671,8 @@ export function InfographicCardStudioView() {
                               setSelectedTopicId(saved.topicId);
                               if (saved.topicId === 'custom') {
                                 setCustomTopic(saved.topicLabel);
+                              } else {
+                                setCustomTopic('');
                               }
                             }}
                             className="flex-1 text-left truncate font-bold cursor-pointer"
@@ -721,8 +697,9 @@ export function InfographicCardStudioView() {
           </div>
         </aside>
 
-        {/* Right Live Infographic Preview Stage (exact Redewendungen.jpeg vertical layout) */}
-        <div className="flex flex-col items-center justify-start">
+        {/* Right Live Infographic Preview Stage + Direct Export Bar Underneath */}
+        <div className="flex flex-col items-center justify-start gap-4">
+          {/* Pure Vertical Infographic Card Preview (exact Redewendungen.jpeg style) */}
           <div
             data-testid="infographic-card-preview"
             className="relative w-full max-w-[700px] rounded-[24px] border-2 border-slate-200 bg-gradient-to-b from-white via-slate-50 to-slate-100/95 shadow-md overflow-hidden px-5 sm:px-7 pt-6 pb-5 flex flex-col justify-between"
@@ -782,7 +759,7 @@ export function InfographicCardStudioView() {
                 <div className="bg-gradient-to-r from-blue-700 to-blue-600 text-white px-4 py-2.5 text-center text-[15px] font-extrabold tracking-tight">
                   {card.leftColumn.title}
                 </div>
-                <div className="p-3 space-y-2 flex-1 flex flex-col justify-between">
+                <div className="p-3 space-y-2 flex-1 flex flex-col">
                   {card.leftColumn.items.map((item, idx) => (
                     <div
                       key={idx}
@@ -808,7 +785,7 @@ export function InfographicCardStudioView() {
                 <div className="bg-gradient-to-r from-red-600 to-rose-600 text-white px-4 py-2.5 text-center text-[15px] font-extrabold tracking-tight">
                   {card.rightColumn.title}
                 </div>
-                <div className="p-3 space-y-2 flex-1 flex flex-col justify-between">
+                <div className="p-3 space-y-2 flex-1 flex flex-col">
                   {card.rightColumn.items.map((item, idx) => (
                     <div
                       key={idx}
@@ -879,6 +856,83 @@ export function InfographicCardStudioView() {
                 </div>
               </div>
             </footer>
+          </div>
+
+          {/* Dedicated Export Action Bar Directly Below the Card (strictly outside exported image/PDF) */}
+          <div
+            data-testid="infographic-export-bar"
+            className="w-full max-w-[700px] bg-white border border-slate-200 rounded-2xl shadow-xs p-4 flex flex-col gap-3"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-extrabold text-slate-900">
+                Diese Lernkarte direkt speichern &amp; teilen
+              </span>
+              <span className="text-[11px] font-semibold text-slate-500">
+                Exportiert nur die reine Infografik ohne Buttons
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <button
+                type="button"
+                data-testid="infographic-export-png-btn"
+                disabled={exportingFormat !== null}
+                onClick={() => handleExport('png')}
+                className="inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-60 text-white text-xs font-extrabold transition-colors cursor-pointer disabled:cursor-wait whitespace-nowrap"
+              >
+                {exportingFormat === 'png' ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                    PNG wird erstellt…
+                  </>
+                ) : (
+                  <>
+                    <ImageIcon className="w-4 h-4" aria-hidden="true" />
+                    Als Bild speichern (PNG)
+                  </>
+                )}
+              </button>
+
+              <button
+                type="button"
+                data-testid="infographic-export-jpg-btn"
+                disabled={exportingFormat !== null}
+                onClick={() => handleExport('jpg')}
+                className="inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-60 text-slate-900 text-xs font-extrabold transition-colors cursor-pointer disabled:cursor-wait whitespace-nowrap"
+              >
+                {exportingFormat === 'jpg' ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin text-red-600" aria-hidden="true" />
+                    JPG wird erstellt…
+                  </>
+                ) : (
+                  <>
+                    <Download className="w-4 h-4 text-slate-700" aria-hidden="true" />
+                    Als Bild speichern (JPG)
+                  </>
+                )}
+              </button>
+
+              <button
+                type="button"
+                data-testid="infographic-export-pdf-btn"
+                disabled={exportingFormat !== null}
+                onClick={() => handleExport('pdf')}
+                className="inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 text-white text-xs font-extrabold transition-colors cursor-pointer disabled:cursor-wait whitespace-nowrap"
+              >
+                {exportingFormat === 'pdf' ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                    PDF wird erstellt…
+                  </>
+                ) : (
+                  <>
+                    <FileText className="w-4 h-4" aria-hidden="true" />
+                    Als PDF speichern (DIN A4)
+                  </>
+                )}
+              </button>
+            </div>
           </div>
         </div>
       </div>
