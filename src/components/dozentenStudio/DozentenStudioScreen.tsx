@@ -50,6 +50,7 @@ import {
   type ActiveUmlautTarget,
 } from './GrammarTopicArticleView';
 import { GrammarVerbListsView } from './GrammarVerbListsView';
+import { InfographicCardStudioView } from './InfographicCardStudioView';
 import { TelcExamA4PrintPortal } from './TelcExamA4PrintPortal';
 import { TelcExamPrintCenterView } from './TelcExamPrintCenterView';
 
@@ -68,6 +69,7 @@ const MAIN_TABS: Array<{ id: GrammarStudioMainTab; label: string }> = [
   { id: 'glossar', label: '5. Grammatik-Glossar (A–Z)' },
   { id: 'telc-druck', label: '🖨️ telc-Prüfungen drucken (A1–B2)' },
   { id: 'wortschatz-taeglich', label: '📚 Täglicher Wortschatz (15 Wörter · A1–C2)' },
+  { id: 'infografik-karten', label: '🎨 Infografik-Karten (A1–C1)' },
 ];
 
 const LEVEL_FILTERS: Array<{ value: GrammarLevelFilter; label: string }> = [
@@ -405,7 +407,9 @@ export function DozentenStudioScreen({
 
           {/* Right Action Controls (Grammar tabs only; telc Print Center & Daily Vocab have their own dedicated DIN-A4 print actions) */}
           <div className="flex flex-wrap items-center gap-1.5 w-full xl:w-auto max-w-full">
-            {activeTab !== 'telc-druck' && activeTab !== 'wortschatz-taeglich' && (
+            {activeTab !== 'telc-druck' &&
+              activeTab !== 'wortschatz-taeglich' &&
+              activeTab !== 'infografik-karten' && (
               <>
                 <button
                   type="button"
@@ -492,8 +496,10 @@ export function DozentenStudioScreen({
               })}
             </nav>
 
-            {/* Level Filter + Realtime Search (Grammar tabs only; Print Center & Daily Vocab have their own configurators) */}
-            {activeTab !== 'telc-druck' && activeTab !== 'wortschatz-taeglich' && (
+            {/* Level Filter + Realtime Search (Grammar tabs only; Print Center, Daily Vocab & Infographic Studio have their own configurators) */}
+            {activeTab !== 'telc-druck' &&
+              activeTab !== 'wortschatz-taeglich' &&
+              activeTab !== 'infografik-karten' && (
               <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full xl:w-auto shrink-0">
                 <div
                   role="group"
@@ -552,7 +558,9 @@ export function DozentenStudioScreen({
 
       {/* Main Content Layout: Full-width for telc Print Center / Daily Vocabulary or Collapsible Left Topic Tree + Right Content Stage */}
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 pt-5">
-        {pdfNotice && activeTab !== 'wortschatz-taeglich' && (
+        {pdfNotice &&
+          activeTab !== 'wortschatz-taeglich' &&
+          activeTab !== 'infografik-karten' && (
           <div
             role="status"
             data-testid="grammar-pdf-status-toast"
@@ -579,6 +587,10 @@ export function DozentenStudioScreen({
               legacyAdminToken={legacyAdminToken}
               onPrintDailyVocab={handlePrintDailyVocab}
             />
+          </main>
+        ) : activeTab === 'infografik-karten' ? (
+          <main className="w-full">
+            <InfographicCardStudioView />
           </main>
         ) : (
           <>
@@ -791,7 +803,9 @@ export function DozentenStudioScreen({
       </div>
 
       {/* Floating Bottom-Right German Umlaut Bar (Grammar tabs) */}
-      {activeTab !== 'telc-druck' && activeTab !== 'wortschatz-taeglich' && (
+      {activeTab !== 'telc-druck' &&
+        activeTab !== 'wortschatz-taeglich' &&
+        activeTab !== 'infografik-karten' && (
         <div
           role="toolbar"
           aria-label="Deutsche Sonderzeichen einfügen"

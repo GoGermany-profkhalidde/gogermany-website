@@ -59,6 +59,7 @@ import {
   simulateTopicDialogueWithAi,
 } from './server/learningCenterAi.ts';
 import { generateDailyVocabWithAi } from './server/dailyVocabAi.ts';
+import { generateInfographicCardWithAi } from './server/infographicCardAi.ts';
 import {
   evaluateExamCenterSpeaking,
   evaluateExamCenterWriting,
@@ -1909,6 +1910,44 @@ async function createApp(): Promise<http.Server> {
         err instanceof Error ? err.message : String(err ?? 'Unbekannter Fehler');
       res.status(502).json({
         error: 'Die 15 täglichen Wörter konnten gerade nicht generiert werden.',
+        technicalError,
+        errorCode: 'UPSTREAM_ERROR',
+        httpStatus: 502,
+      });
+    }
+  });
+
+  // Infographic Learning Card Generator (Dozenten-Studio: A1–C1 vertical poster cards)
+  app.post('/api/ai/infographic-card', async (req, res) => {
+    const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+    const limit = aiExamRateLimiter.check(`infographic-card:${clientIp}`);
+    if (!limit.allowed) {
+      res.setHeader('Retry-After', String(limit.retryAfterSeconds));
+      res.status(429).json({
+        error: `Zu viele Anfragen. Bitte warte ${limit.retryAfterSeconds} Sekunden.`,
+        errorCode: 'RATE_LIMITED',
+        httpStatus: 429,
+      });
+      return;
+    }
+
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    try {
+      const result = await generateInfographicCardWithAi(body);
+      res.json(result);
+    } catch (err) {
+      if (err instanceof AssistantApiError) {
+        res.status(err.status).json({
+          error: err.message,
+          errorCode: err.errorCode || 'UPSTREAM_ERROR',
+          httpStatus: err.status,
+        });
+        return;
+      }
+      const technicalError =
+        err instanceof Error ? err.message : String(err ?? 'Unbekannter Fehler');
+      res.status(502).json({
+        error: 'Die Infografik-Karte konnte gerade nicht generiert werden.',
         technicalError,
         errorCode: 'UPSTREAM_ERROR',
         httpStatus: 502,

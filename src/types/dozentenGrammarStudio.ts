@@ -8,7 +8,8 @@ export type GrammarStudioMainTab =
   | 'diktate'
   | 'glossar'
   | 'telc-druck'
-  | 'wortschatz-taeglich';
+  | 'wortschatz-taeglich'
+  | 'infografik-karten';
 
 export type VerbListTabKey =
   | 'starkeVerben'
