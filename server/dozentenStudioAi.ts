@@ -17,6 +17,7 @@ import {
   sanitizeDozentenLesson,
   type DozentenFallbackMeta,
 } from '../src/utils/dozentenStudioLogic.ts';
+import { detectRequestedCaseScope } from '../src/utils/worksheetGrammarValidator.ts';
 import {
   AssistantApiError,
   createGeminiClient,
@@ -251,6 +252,15 @@ function buildSingleSheetPrompt(
   const customNotesBlock = req.customNotes
     ? `\nDOZENTEN-HINWEIS VON PROF. KHALID: ${req.customNotes}\n`
     : '';
+  const caseScope = detectRequestedCaseScope(null, `${req.topic} ${req.customNotes}`);
+  const strictCaseRuleBlock =
+    caseScope === 'akkusativ'
+      ? `\nSTRIKTE KASUS-REINHEIT (100 % REINER AKKUSATIV): Erstelle AUSSCHLIESSLICH reine Akkusativ-Sätze (nur Akkusativ-Verben wie besuchen, brauchen, suchen, fragen, anrufen, lesen, kaufen, treffen, kennen, nehmen, bezahlen, informieren, fotografieren, einladen, verstehen oder Akkusativ-Präpositionen durch/für/gegen/ohne/um). ES DARF KEIN EINZIGER DATIV-SATZ (z. B. helfen, danken, gefallen, gehören, erklären + Dativ) VORKOMMEN!\n`
+      : caseScope === 'dativ'
+        ? `\nSTRIKTE KASUS-REINHEIT (100 % REINER DATIV): Erstelle AUSSCHLIESSLICH reine Dativ-Sätze (nur Dativ-Verben wie helfen, danken, gefallen, gehören, schmecken, folgen, passen, gratulieren, antworten, vertrauen, zuhören, fehlen, wehtun, schaden, entsprechen oder Dativ-Präpositionen aus/bei/mit/nach/seit/von/zu). ES DARF KEIN EINZIGER REINER AKKUSATIV-SATZ VORKOMMEN!\n`
+        : caseScope === 'zwei-ergaenzungen'
+          ? `\nSTRIKTE VORGABE: Erstelle AUSSCHLIESSLICH Sätze mit Verben mit 2 Ergänzungen (Dativ + Akkusativ, z. B. geben, schenken, erklären, zeigen, schicken, erzählen, leihen, empfehlen, bringen).\n`
+          : '';
 
   const startStr = formatExerciseNumber(sheet.startNum);
   const endStr = formatExerciseNumber(sheet.endNum);
@@ -262,11 +272,11 @@ THEMA: ${req.topic}
 KATEGORIE: ${req.categoryLabel}
 NIVEAU: ${req.level}${focusBlock}
 BLATT: Blatt ${sheet.sheetNumber} von ${sheet.totalSheets} (${sheet.rangeLabel})
-DIDAKTISCHER FOKUS: ${sheet.didacticBrief}${listFocusBlock}${customNotesBlock}
+DIDAKTISCHER FOKUS: ${sheet.didacticBrief}${listFocusBlock}${customNotesBlock}${strictCaseRuleBlock}
 
 STRENGE REGELN FÜR DIE KI-INHALTE:
 1. KEINE EINLEITUNG, KEINE WIEDERHOLUNG DER FRAGE, KEIN MARKDOWN: Antworte AUSSCHLIESSLICH mit gültigem JSON!
-2. EXAKT 25 AUFGABEN: "questions" MUSS EXAKT 25 verschiedene, alltagsnahe, grammatikalisch präzise deutsche Lückentext-Sätze enthalten, zweistellig nummeriert von "${startStr}" bis "${endStr}".
+2. EXAKT 25 AUFGABEN: "questions" MUSS EXAKT 25 verschiedene, alltagsnahe, grammatikalisch präzise deutsche Lückentext-Sätze enthalten, zweistellig nummeriert von "${startStr}" bis "${endStr}". SCHREIBE NIEMALS eine Nummer (wie "1. " oder "01. ") an den Anfang von "text", da die Nummer bereits im Feld "num" steht!
 3. NUR EINE ARBEITSANWEISUNG: Schreibe genau EINE einzige gemeinsame Arbeitsanweisung in "instruction" – wiederhole die Aufgabenstellung NIEMALS vor den Einzelsätzen!
 4. EINHEITLICHE SCHREIBLINIEN: Alle Lücken im Satz MÜSSEN einheitlich mit exakt 14 Unterstrichen dargestellt werden: ______________
 5. WORTKASTEN ("wordBank"): ${

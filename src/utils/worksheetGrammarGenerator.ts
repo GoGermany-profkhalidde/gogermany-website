@@ -5,6 +5,13 @@ import {
   type GrammarCatalogTopic,
 } from '../data/worksheetGrammarCatalog';
 import { NOUNS_ARTICLES_ADJECTIVES_GENERATORS } from '../data/worksheetGenerators/nounsArticlesAdjectivesGenerators';
+import {
+  PURE_AKKUSATIV_BANK,
+  PURE_CASE_GENERATORS,
+  PURE_DATIV_BANK,
+  VERBEN_ZWEI_ERGAENZUNGEN_BANK,
+  type TieredRawTask,
+} from '../data/worksheetGenerators/pureCaseGenerators';
 import { SYNTAX_CONNECTORS_PART_A } from '../data/worksheetGenerators/syntaxConnectorsPartA';
 import { SYNTAX_PREPOSITIONS_PART_B } from '../data/worksheetGenerators/syntaxPrepositionsPartB';
 import {
@@ -18,15 +25,25 @@ import type {
   WorksheetTaskItem,
 } from '../types/worksheetPrint';
 import {
+  auditAndSanitizeTasks,
+  buildExactWorksheetTitle,
+  formatTaskAsMultipleChoiceABC,
+  parseCustomWorksheetDirectives,
+  type StrictCaseScope,
+  type WorksheetExerciseFormat,
+  type WorksheetQualityReport,
+} from './worksheetGrammarValidator';
+import {
   ensureTaskWriteLine,
   stripArabicAndExplanationsForPrint,
 } from './worksheetPrintEngine';
 
 /**
- * Unified map of all 62 German grammar topic generators (A1–C2).
+ * Unified map of all 66 German grammar topic generators (A1–C2).
  * 100% local, instant, zero network errors, 50+ distinct tasks per topic.
  */
 export const ALL_TOPIC_GENERATORS: Record<string, TopicTaskGenerator> = {
+  ...PURE_CASE_GENERATORS,
   ...VERBS_AND_TENSES_GENERATORS,
   ...NOUNS_ARTICLES_ADJECTIVES_GENERATORS,
   ...SYNTAX_CONNECTORS_PART_A,
@@ -37,7 +54,8 @@ export interface GenerateWorksheetOptions {
   level: WorksheetLevel;
   topicId?: string | null;
   customTopicText?: string;
-  count: 25 | 50;
+  count: number;
+  exerciseFormat?: WorksheetExerciseFormat;
   seed?: number;
   excludePrompts?: ReadonlySet<string>;
 }
@@ -47,6 +65,7 @@ export interface GenerateWorksheetResult {
   matchedTopics: GrammarCatalogTopic[];
   usedPromptKeys: string[];
   mode: 'catalog' | 'multi-topic' | 'custom-theme';
+  qualityReport: WorksheetQualityReport;
 }
 
 const STOPWORDS = new Set([
@@ -236,7 +255,24 @@ export function matchTopicsFromFreeText(
   const trimmed = query.trim();
   if (!trimmed) return [];
 
-  const normFull = normalizeText(trimmed);
+  // 0. Strict case-scope shortcut: pure Akkusativ, pure Dativ, mixed Akkusativ+Dativ, or 2-object verbs
+  const directives = parseCustomWorksheetDirectives(trimmed, null);
+  if (directives.caseScope === 'akkusativ') {
+    const t = getGrammarCatalogTopicById('akkusativ');
+    if (t) return [t];
+  } else if (directives.caseScope === 'dativ') {
+    const t = getGrammarCatalogTopicById('dativ');
+    if (t) return [t];
+  } else if (directives.caseScope === 'akkusativ-dativ') {
+    const t = getGrammarCatalogTopicById('akkusativ-und-dativ');
+    if (t) return [t];
+  } else if (directives.caseScope === 'zwei-ergaenzungen') {
+    const t = getGrammarCatalogTopicById('verben-zwei-ergaenzungen');
+    if (t) return [t];
+  }
+
+  const effectiveQuery = directives.cleanedTopicQuery || trimmed;
+  const normFull = normalizeText(effectiveQuery);
 
   // 1. Check direct exact match on the entire query first
   const exactFull = WORKSHEET_GRAMMAR_CATALOG.find((topic) => {
@@ -639,17 +675,20 @@ function deduplicateRawTasks(rawTasks: RawGeneratedTask[]): RawGeneratedTask[] {
 
 function selectUniqueTasks(
   candidates: RawGeneratedTask[],
-  count: 25 | 50,
+  count: number,
   seed: number,
-  excludePrompts?: ReadonlySet<string>
+  excludePrompts?: ReadonlySet<string>,
+  preservePriorityOrder = false
 ): { tasks: WorksheetTaskItem[]; usedPromptKeys: string[] } {
   const uniquePool = deduplicateRawTasks(candidates);
-  const shuffled = seededShuffle(uniquePool, seed);
+  const orderedSource = preservePriorityOrder
+    ? uniquePool
+    : seededShuffle(uniquePool, seed);
 
   const fresh: RawGeneratedTask[] = [];
   const previouslyUsed: RawGeneratedTask[] = [];
 
-  for (const item of shuffled) {
+  for (const item of orderedSource) {
     const key = normalizePromptKey(item.prompt);
     if (excludePrompts && excludePrompts.has(key)) {
       previouslyUsed.push(item);
@@ -671,33 +710,117 @@ function selectUniqueTasks(
   return { tasks, usedPromptKeys };
 }
 
+function buildTieredCasePool(
+  bank: readonly TieredRawTask[],
+  preferEasy: boolean,
+  seed: number
+): RawGeneratedTask[] {
+  if (!preferEasy) {
+    return seededShuffle(
+      bank.map(({ prompt, solution }) => ({ prompt, solution })),
+      seed
+    );
+  }
+  const easy = seededShuffle(
+    bank.filter((t) => t.difficulty === 'easy').map(({ prompt, solution }) => ({ prompt, solution })),
+    seed
+  );
+  const standard = seededShuffle(
+    bank
+      .filter((t) => t.difficulty !== 'easy')
+      .map(({ prompt, solution }) => ({ prompt, solution })),
+    seed + 131
+  );
+  return [...easy, ...standard];
+}
+
+function buildBalancedMixedCasePool(preferEasy: boolean, seed: number): RawGeneratedTask[] {
+  const akk = buildTieredCasePool(PURE_AKKUSATIV_BANK, preferEasy, seed + 17);
+  const dat = buildTieredCasePool(PURE_DATIV_BANK, preferEasy, seed + 53);
+  const mixed: RawGeneratedTask[] = [];
+  const maxLen = Math.max(akk.length, dat.length);
+  for (let i = 0; i < maxLen; i += 1) {
+    if (akk[i]) mixed.push(akk[i]);
+    if (dat[i]) mixed.push(dat[i]);
+  }
+  return mixed;
+}
+
 function getGroupLabelForTopic(topic: GrammarCatalogTopic): string {
   const grp = GRAMMAR_CATALOG_GROUPS.find((g) => g.id === topic.groupId);
   return grp ? grp.shortLabel : 'Grammatik';
 }
 
 /**
- * Generates a fresh, grammatically verified DIN-A4 worksheet exercise (25 or 50 tasks)
- * for any of the 62 A1–C2 catalog topics OR any custom free-text grammar/vocabulary topic.
- * Runs 100% locally in milliseconds with zero network errors and anti-repetition support.
+ * Generates a fresh, grammatically verified DIN-A4 worksheet exercise (25, 30, 50, or custom count)
+ * for any of the 66 A1–C2 catalog topics OR any custom free-text grammar/vocabulary instruction.
+ * Enforces strict case purity (Akkusativ-only, Dativ-only, Mixed, or 2-Ergänzungen) via automated
+ * pre-output grammar quality validation.
  */
 export function generateWorksheetExercise(
   options: GenerateWorksheetOptions
 ): GenerateWorksheetResult {
-  const { level, topicId, customTopicText, count, excludePrompts } = options;
+  const { level, topicId, customTopicText, excludePrompts } = options;
   const seed = options.seed ?? ((Date.now() ^ Math.floor(Math.random() * 0x7fffffff)) >>> 0);
 
   const trimmedCustom = stripArabicAndExplanationsForPrint(customTopicText ?? '').trim();
+  const directives = parseCustomWorksheetDirectives(trimmedCustom, topicId);
+
+  const effectiveCount = Math.max(
+    5,
+    Math.min(50, Math.floor(directives.requestedCount ?? options.count ?? 25))
+  );
+  const effectiveFormat: WorksheetExerciseFormat =
+    directives.exerciseFormat !== 'auto'
+      ? directives.exerciseFormat
+      : options.exerciseFormat ?? 'auto';
+  const preferEasyVocab = level === 'A1' || directives.easyVocabulary;
+
   const explicitCatalogTopic = topicId ? getGrammarCatalogTopicById(topicId) : undefined;
+  const caseScope: StrictCaseScope = directives.caseScope;
 
   let matchedTopics: GrammarCatalogTopic[] = [];
   let mode: GenerateWorksheetResult['mode'] = 'catalog';
   let candidatePool: RawGeneratedTask[] = [];
   let displayTopic = '';
   let categoryLabel = 'Grammatik & Training';
+  let preserveTierOrder = false;
 
-  // Priority 1: Explicit catalog topic selected (unless user overwrote free-text with something different)
-  if (
+  // Priority 0: Strict Case Scope (Pure Akkusativ, Pure Dativ, Balanced Mixed, or 2-Ergänzungen)
+  if (caseScope !== 'general') {
+    const scopeTopicId =
+      caseScope === 'akkusativ'
+        ? 'akkusativ'
+        : caseScope === 'dativ'
+          ? 'dativ'
+          : caseScope === 'akkusativ-dativ'
+            ? 'akkusativ-und-dativ'
+            : 'verben-zwei-ergaenzungen';
+
+    const scopeTopic = getGrammarCatalogTopicById(scopeTopicId);
+    matchedTopics = scopeTopic ? [scopeTopic] : [];
+    mode = 'catalog';
+    preserveTierOrder = true;
+
+    if (caseScope === 'akkusativ') {
+      candidatePool = buildTieredCasePool(PURE_AKKUSATIV_BANK, preferEasyVocab, seed);
+      displayTopic = 'Akkusativ';
+      categoryLabel = 'Kasus · Reiner Akkusativ';
+    } else if (caseScope === 'dativ') {
+      candidatePool = buildTieredCasePool(PURE_DATIV_BANK, preferEasyVocab, seed);
+      displayTopic = 'Dativ';
+      categoryLabel = 'Kasus · Reiner Dativ';
+    } else if (caseScope === 'akkusativ-dativ') {
+      candidatePool = buildBalancedMixedCasePool(preferEasyVocab, seed);
+      displayTopic = 'Akkusativ und Dativ';
+      categoryLabel = 'Kasus · Akkusativ und Dativ (gemischt)';
+    } else {
+      candidatePool = buildTieredCasePool(VERBEN_ZWEI_ERGAENZUNGEN_BANK, preferEasyVocab, seed);
+      displayTopic = 'Verben mit 2 Ergänzungen (Dativ + Akkusativ)';
+      categoryLabel = 'Verben · 2 Ergänzungen (Dativ + Akkusativ)';
+    }
+  } else if (
+    // Priority 1: Explicit catalog topic selected (unless user overwrote free-text with something different)
     explicitCatalogTopic &&
     (!trimmedCustom ||
       normalizeText(trimmedCustom) === normalizeText(explicitCatalogTopic.label) ||
@@ -710,19 +833,19 @@ export function generateWorksheetExercise(
     displayTopic = explicitCatalogTopic.shortLabel;
     categoryLabel = `${getGroupLabelForTopic(explicitCatalogTopic)} · ${explicitCatalogTopic.shortLabel}`;
   } else if (trimmedCustom.length > 0) {
-    // Priority 2: Intelligent free-text match against all 62 topics (including multi-topic queries)
-    const matched = matchTopicsFromFreeText(trimmedCustom, level);
+    // Priority 2: Intelligent free-text match against all 66 topics (including multi-topic queries)
+    const queryForMatch = directives.cleanedTopicQuery || trimmedCustom;
+    const matched = matchTopicsFromFreeText(queryForMatch, level);
     if (matched.length === 1) {
       matchedTopics = matched;
       mode = 'catalog';
       const gen = ALL_TOPIC_GENERATORS[matched[0].id];
       candidatePool = gen ? gen() : [];
-      displayTopic = trimmedCustom.length <= 68 ? trimmedCustom : matched[0].shortLabel;
+      displayTopic = queryForMatch.length <= 68 ? queryForMatch : matched[0].shortLabel;
       categoryLabel = `${getGroupLabelForTopic(matched[0])} · ${matched[0].shortLabel}`;
     } else if (matched.length > 1) {
       matchedTopics = matched;
       mode = 'multi-topic';
-      // Interleave tasks evenly from each matched topic so every topic is well represented
       const perTopicLists = matched.map((t, i) =>
         seededShuffle(ALL_TOPIC_GENERATORS[t.id]?.() ?? [], seed + i * 997)
       );
@@ -734,14 +857,17 @@ export function generateWorksheetExercise(
         }
       }
       candidatePool = interleaved;
-      displayTopic = trimmedCustom.length <= 68 ? trimmedCustom : matched.map((m) => m.shortLabel).join(' & ');
+      displayTopic =
+        queryForMatch.length <= 68
+          ? queryForMatch
+          : matched.map((m) => m.shortLabel).join(' & ');
       categoryLabel = `Kombination · ${matched.map((m) => m.shortLabel).join(' + ')}`;
     } else {
       // Priority 3: Custom thematic / vocabulary synthesizer (never fails!)
       matchedTopics = [];
       mode = 'custom-theme';
-      candidatePool = generateCustomThemePool(trimmedCustom, level);
-      displayTopic = trimmedCustom;
+      candidatePool = generateCustomThemePool(queryForMatch, level);
+      displayTopic = queryForMatch;
       categoryLabel = `Eigenes Thema · Niveau ${level}`;
     }
   } else {
@@ -755,22 +881,56 @@ export function generateWorksheetExercise(
     categoryLabel = `${getGroupLabelForTopic(fallbackTopic)} · ${fallbackTopic.shortLabel}`;
   }
 
-  // Safety net: if a pool ever had fewer than `count` unique items, supplement cleanly from level core topics
-  if (deduplicateRawTasks(candidatePool).length < count) {
+  // Pre-output automated grammar validation on the candidate pool BEFORE selection
+  const preAudited = auditAndSanitizeTasks(
+    candidatePool.map((item) => ({
+      prompt: ensureTaskWriteLine(item.prompt),
+      solution: stripArabicAndExplanationsForPrint(item.solution) || '—',
+    })),
+    caseScope,
+    effectiveFormat
+  );
+
+  let validatedPool: RawGeneratedTask[] = preAudited.tasks.map((t) => ({
+    prompt: t.prompt,
+    solution: t.solution,
+  }));
+
+  // Safety net: ONLY pad non-strict ('general') topics if pool ever had fewer than effectiveCount unique items.
+  // NEVER pad strict case scopes ('akkusativ', 'dativ', 'akkusativ-dativ', 'zwei-ergaenzungen') with unrelated topics!
+  if (caseScope === 'general' && validatedPool.length < effectiveCount) {
     const coreIds = CORE_TOPICS_BY_LEVEL[level] ?? CORE_TOPICS_BY_LEVEL.B1;
     for (const id of coreIds) {
       if (ALL_TOPIC_GENERATORS[id]) {
-        candidatePool = [...candidatePool, ...ALL_TOPIC_GENERATORS[id]()];
+        validatedPool = [...validatedPool, ...ALL_TOPIC_GENERATORS[id]()];
       }
     }
   }
 
-  const { tasks, usedPromptKeys } = selectUniqueTasks(
-    candidatePool,
-    count,
+  const { tasks: rawSelectedTasks, usedPromptKeys } = selectUniqueTasks(
+    validatedPool,
+    effectiveCount,
     seed,
-    excludePrompts
+    excludePrompts,
+    preserveTierOrder
   );
+
+  // Transform into Multiple Choice A/B/C when requested by Prof. Khalid
+  const formattedTasks: RawGeneratedTask[] =
+    effectiveFormat === 'multiple-choice'
+      ? rawSelectedTasks.map((t, idx) => formatTaskAsMultipleChoiceABC(t, caseScope, idx))
+      : rawSelectedTasks.map((t) => ({ prompt: t.prompt, solution: t.solution }));
+
+  // Final mandatory grammar & numbering audit before output
+  const finalAudit = auditAndSanitizeTasks(formattedTasks, caseScope, effectiveFormat);
+
+  const exactTitle = buildExactWorksheetTitle({
+    caseScope,
+    displayTopic,
+    level,
+    taskCount: finalAudit.tasks.length,
+    exerciseFormat: effectiveFormat,
+  });
 
   const nowIso = new Date().toISOString();
   const slug = normalizeText(displayTopic)
@@ -780,10 +940,10 @@ export function generateWorksheetExercise(
 
   const exercise: StudioWorksheetExercise = {
     id: `gen-${level.toLowerCase()}-${slug || 'deutsch'}-${Date.now()}-${(seed % 10000).toString(36)}`,
-    title: `${displayTopic} – Niveau ${level} (${tasks.length} Aufgaben)`,
+    title: exactTitle,
     level,
     category: categoryLabel,
-    tasks,
+    tasks: finalAudit.tasks,
     isBuiltInTemplate: false,
     createdAt: nowIso,
     updatedAt: nowIso,
@@ -794,5 +954,6 @@ export function generateWorksheetExercise(
     matchedTopics,
     usedPromptKeys,
     mode,
+    qualityReport: finalAudit.report,
   };
 }

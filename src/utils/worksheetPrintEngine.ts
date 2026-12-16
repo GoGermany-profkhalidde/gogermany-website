@@ -8,6 +8,7 @@ import type {
   WorksheetStudentPage,
   WorksheetTaskItem,
 } from '../types/worksheetPrint';
+import { stripLeadingTaskNumbers } from './worksheetGrammarValidator';
 
 export const WORKSHEET_TASKS_PER_PAGE = 25;
 export const WORKSHEET_SOLUTIONS_PER_PAGE = 50;
@@ -185,8 +186,8 @@ export function stripArabicAndExplanationsForPrint(raw: string): string {
     .replace(/\s+([.,!?;:])/g, '$1')
     .trim();
 
-  // Remove accidental leading numbering like "1. " or "12) " so our own numbering is never doubled
-  cleaned = cleaned.replace(/^\d{1,3}\s*[.)]\s+/, '').trim();
+  // Remove ALL accidental leading numbering like "1. 1. " or "01) 1. " so our own numbering is never doubled
+  cleaned = stripLeadingTaskNumbers(cleaned);
   return cleaned;
 }
 
@@ -426,8 +427,8 @@ export function loadStudioWorksheets(): StudioWorksheetExercise[] {
         category: String(obj.category || 'Eigene Übung'),
         tasks: obj.tasks.map((t, idx) => ({
           number: idx + 1,
-          prompt: String(t?.prompt ?? ''),
-          solution: String(t?.solution ?? '—'),
+          prompt: stripLeadingTaskNumbers(String(t?.prompt ?? '')),
+          solution: stripLeadingTaskNumbers(String(t?.solution ?? '—')) || '—',
         })),
         isBuiltInTemplate: false,
         createdAt: String(obj.createdAt || new Date().toISOString()),
@@ -457,8 +458,8 @@ export function saveStudioWorksheet(
     isBuiltInTemplate: false,
     tasks: exercise.tasks.map((t, idx) => ({
       number: idx + 1,
-      prompt: t.prompt.trim(),
-      solution: t.solution.trim() || '—',
+      prompt: stripLeadingTaskNumbers(t.prompt),
+      solution: stripLeadingTaskNumbers(t.solution) || '—',
     })),
     createdAt: exercise.createdAt || nowIso,
     updatedAt: nowIso,

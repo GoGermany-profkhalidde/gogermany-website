@@ -137,6 +137,11 @@ export function WorksheetPrintPreviewModal({
             -webkit-print-color-adjust: exact !important;
             print-color-adjust: exact !important;
           }
+          #gg-personal-worksheet-print-root ol,
+          #gg-personal-worksheet-print-root li {
+            list-style: none !important;
+            list-style-type: none !important;
+          }
         }
       `}</style>
 
@@ -264,23 +269,34 @@ export function WorksheetPrintPreviewModal({
                 </div>
               </header>
 
-              {/* Compact 25-Task List (Pure German, No Arabic, No Grammar Explanations) */}
-              <ol
-                data-testid={`worksheet-student-tasks-${sheet.sheetIndex}`}
-                className="mt-3.5 flex-1 space-y-[6.5px] text-[10pt] leading-[1.36] text-[#0f172a]"
-              >
-                {sheet.tasks.map((task) => (
-                  <li
-                    key={task.number}
-                    className="flex items-baseline gap-2 border-b border-slate-200/75 pb-[5px] break-inside-avoid"
+              {/* Compact 25-Task List (Pure German, No Arabic, No Grammar Explanations, No Double Numbering) */}
+              {(() => {
+                const isCompactMcSheet = sheet.tasks.some((t) => t.prompt.includes('[ A)'));
+                return (
+                  <ol
+                    data-testid={`worksheet-student-tasks-${sheet.sheetIndex}`}
+                    className={`mt-3 flex-1 list-none pl-0 text-[#0f172a] ${
+                      isCompactMcSheet
+                        ? 'space-y-[3.5px] text-[8.8pt] leading-[1.24]'
+                        : 'space-y-[6.5px] text-[10pt] leading-[1.36]'
+                    }`}
                   >
-                    <span className="w-7 shrink-0 text-right font-extrabold text-[#0f172a] tabular-nums">
-                      {task.number}.
-                    </span>
-                    <span className="flex-1 text-[#0f172a]">{task.prompt}</span>
-                  </li>
-                ))}
-              </ol>
+                    {sheet.tasks.map((task) => (
+                      <li
+                        key={task.number}
+                        className={`flex items-baseline gap-2 border-b border-slate-200/75 break-inside-avoid ${
+                          isCompactMcSheet ? 'pb-[3px]' : 'pb-[5px]'
+                        }`}
+                      >
+                        <span className="w-7 shrink-0 text-right font-extrabold text-[#0f172a] tabular-nums">
+                          {task.number}.
+                        </span>
+                        <span className="flex-1 text-[#0f172a]">{task.prompt}</span>
+                      </li>
+                    ))}
+                  </ol>
+                );
+              })()}
             </div>
 
             {/* Pinned Sheet Footer */}

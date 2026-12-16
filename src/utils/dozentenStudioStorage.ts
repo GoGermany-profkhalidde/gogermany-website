@@ -34,6 +34,8 @@ import {
   decodeFirestoreSafeValue,
   encodeFirestoreSafeValue,
 } from './dozentenFirestoreCodec';
+import { generateWorksheetExercise } from './worksheetGrammarGenerator';
+import { detectRequestedCaseScope } from './worksheetGrammarValidator';
 
 const COLLECTION_NAME = 'dozenten_studio_lessons';
 const LOCAL_STORAGE_KEY = 'gogermany_dozenten_studio_lessons_v1';
@@ -405,8 +407,30 @@ function buildDeterministicLocalFallbackLesson(
 
   // Collect enough fill-in items across level topics to populate 1–4 sheets × 25 tasks
   const rawCollected: Array<{ text: string; answer: string; explanation: string }> = [];
+  const strictScope = detectRequestedCaseScope(null, `${req.topic} ${req.customNotes ?? ''}`);
+  if (req.includeExercises && strictScope !== 'general') {
+    const pureGen = generateWorksheetExercise({
+      level: req.level,
+      customTopicText: `${req.topic} ${req.customNotes ?? ''}`.trim(),
+      count: Math.min(50, totalTasks),
+      seed: Date.now() % 100_000,
+    });
+    for (const t of pureGen.exercise.tasks) {
+      rawCollected.push({
+        text: t.prompt.replace(/_{3,}/g, '______________'),
+        answer: t.solution,
+        explanation: pureGen.qualityReport.summaryLabel,
+      });
+    }
+  }
+
   let seedOffset = 0;
-  while (req.includeExercises && rawCollected.length < totalTasks && seedOffset < 6) {
+  while (
+    req.includeExercises &&
+    strictScope === 'general' &&
+    rawCollected.length < totalTasks &&
+    seedOffset < 6
+  ) {
     const ws = generateCustomWorksheet({
       level: req.level,
       selectedTopicIds: seedOffset === 0 ? selectedIds : [],

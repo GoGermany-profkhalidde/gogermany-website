@@ -22,6 +22,7 @@ import {
   DOZENTEN_EXERCISE_TYPE_META,
   DOZENTEN_LEVELS,
 } from '../data/dozentenStudioCatalog';
+import { stripLeadingTaskNumbers } from './worksheetGrammarValidator';
 
 const VALID_LEVELS = new Set<string>(DOZENTEN_LEVELS);
 const VALID_COUNTS = new Set<number>([10, 15, 20, 25, 30, 36, 45, 50, 60, 65, 75, 100, ...DOZENTEN_EXERCISE_COUNTS]);
@@ -750,10 +751,10 @@ export function sanitizeDozentenLesson(
           if (collectedExercises.length >= 100 || sanitizedQuestions.length >= 25) break;
           if (!rawQ || typeof rawQ !== 'object') continue;
           const qObj = rawQ as Record<string, unknown>;
-          const rawText = safeStr(qObj.text ?? qObj.prompt, 560);
+          const rawText = stripLeadingTaskNumbers(safeStr(qObj.text ?? qObj.prompt, 560));
           if (!rawText) continue;
           const normalizedText = normalizeGapUnderscores(rawText);
-          const answerText = safeStr(qObj.answer, 460) || '—';
+          const answerText = stripLeadingTaskNumbers(safeStr(qObj.answer, 460)) || '—';
           const explanationText = safeStr(qObj.explanation, 460) || '';
           const numStr = formatExerciseNumber(globalNumber);
 
@@ -854,7 +855,7 @@ export function sanitizeDozentenLesson(
           if (collectedExercises.length >= 100) break;
           if (!rawItem || typeof rawItem !== 'object') continue;
           const item = rawItem as Record<string, unknown>;
-          const prompt = safeStr(item.prompt, 560);
+          const prompt = stripLeadingTaskNumbers(safeStr(item.prompt, 560));
           if (!prompt) continue;
           const itemRawType = typeof item.type === 'string' ? item.type.trim() : '';
           const type: DozentenExerciseType = VALID_EXERCISE_TYPES.has(itemRawType)
@@ -938,10 +939,10 @@ export function sanitizeDozentenLesson(
             type,
             typeLabel: safeStr(item.typeLabel, 60) || getExerciseTypeLabel(type),
             instruction: blockInstruction || safeStr(item.instruction, 280) || 'Bearbeite die Aufgaben:',
-            prompt: safeStr(item.prompt, 560),
+            prompt: stripLeadingTaskNumbers(safeStr(item.prompt, 560)),
             options: options && options.length >= 2 ? options : undefined,
             hint: safeStr(item.hint, 180) || undefined,
-            answer: safeStr(item.answer, 460) || '—',
+            answer: stripLeadingTaskNumbers(safeStr(item.answer, 460)) || '—',
             explanation: safeStr(item.explanation, 460) || '',
             ...(blockNumber !== undefined ? { blockNumber } : {}),
             ...(blockPart ? { blockPart } : {}),

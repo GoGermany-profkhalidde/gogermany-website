@@ -21,6 +21,11 @@ import {
   generateWorksheetExercise,
   matchTopicsFromFreeText,
 } from '../../utils/worksheetGrammarGenerator';
+import {
+  parseCustomWorksheetDirectives,
+  type WorksheetExerciseFormat,
+  type WorksheetQualityReport,
+} from '../../utils/worksheetGrammarValidator';
 
 const LEVELS: WorksheetLevel[] = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 
@@ -39,9 +44,11 @@ export function WorksheetInstantGeneratorBox({
   const [topicInput, setTopicInput] = useState<string>('');
   const [selectedTopicId, setSelectedTopicId] = useState<string | null>(null);
   const [activeGroup, setActiveGroup] = useState<GrammarCatalogGroupId | 'alle'>('alle');
-  const [taskCount, setTaskCount] = useState<25 | 50>(25);
+  const [taskCount, setTaskCount] = useState<25 | 30 | 50>(25);
+  const [exerciseFormat, setExerciseFormat] = useState<WorksheetExerciseFormat>('cloze');
 
   const [latestGenerated, setLatestGenerated] = useState<StudioWorksheetExercise | null>(null);
+  const [latestQualityReport, setLatestQualityReport] = useState<WorksheetQualityReport | null>(null);
   const [latestSignature, setLatestSignature] = useState<string>('');
   const [showAllPreviewTasks, setShowAllPreviewTasks] = useState<boolean>(false);
 
@@ -49,7 +56,15 @@ export function WorksheetInstantGeneratorBox({
   const usedPromptsHistoryRef = useRef<Map<string, Set<string>>>(new Map());
   const seedCounterRef = useRef<number>(1);
 
-  const currentSignature = `${selectedLevel}|${selectedTopicId ?? ''}|${topicInput.trim().toLowerCase()}|${taskCount}`;
+  const parsedDirectives = useMemo(
+    () => parseCustomWorksheetDirectives(topicInput, selectedTopicId),
+    [topicInput, selectedTopicId]
+  );
+  const effectiveTaskCount = parsedDirectives.requestedCount ?? taskCount;
+  const effectiveFormat: WorksheetExerciseFormat =
+    parsedDirectives.exerciseFormat !== 'auto' ? parsedDirectives.exerciseFormat : exerciseFormat;
+
+  const currentSignature = `${selectedLevel}|${selectedTopicId ?? ''}|${topicInput.trim().toLowerCase()}|${effectiveTaskCount}|${effectiveFormat}`;
 
   const groupCounts = useMemo(() => {
     const counts: Record<string, number> = { alle: WORKSHEET_GRAMMAR_CATALOG.length };
@@ -83,25 +98,42 @@ export function WorksheetInstantGeneratorBox({
   }, [activeGroup, topicInput, selectedTopicId]);
 
   const liveMatchSummary = useMemo(() => {
+    const formatNote =
+      effectiveFormat === 'multiple-choice' ? ' · Multiple Choice A/B/C' : ' · Lückentext';
+    const vocabNote = parsedDirectives.easyVocabulary ? ' · leichter Wortschatz' : '';
+    const countNote = `${effectiveTaskCount} Aufgaben`;
+
+    if (parsedDirectives.caseScope === 'akkusativ') {
+      return `Strikter Modus: 100 % reiner Akkusativ (0 Dativ-Sätze) · ${countNote}${formatNote}${vocabNote}`;
+    }
+    if (parsedDirectives.caseScope === 'dativ') {
+      return `Strikter Modus: 100 % reiner Dativ (0 Akkusativ-Sätze) · ${countNote}${formatNote}${vocabNote}`;
+    }
+    if (parsedDirectives.caseScope === 'akkusativ-dativ') {
+      return `Kombiniert: Akkusativ und Dativ (ausgewogen gemischt) · ${countNote}${formatNote}${vocabNote}`;
+    }
+    if (parsedDirectives.caseScope === 'zwei-ergaenzungen') {
+      return `Erkannt: Verben mit 2 Ergänzungen (Dativ + Akkusativ) · ${countNote}${formatNote}${vocabNote}`;
+    }
     if (selectedTopicId) {
       const found = WORKSHEET_GRAMMAR_CATALOG.find((t) => t.id === selectedTopicId);
       if (found) {
-        return `Katalogthema gewählt: ${found.label}`;
+        return `Katalogthema gewählt: ${found.label} · ${countNote}${formatNote}${vocabNote}`;
       }
     }
     const trimmed = topicInput.trim();
     if (!trimmed) {
-      return `Wähle ein Thema aus dem Katalog (62 Themen) oder tippe dein Wunschthema ein.`;
+      return `Wähle ein Thema aus dem Katalog (${WORKSHEET_GRAMMAR_CATALOG.length} Themen) oder tippe dein Wunschthema inkl. Vorgaben ein (z. B. „Akkusativ, 30 Aufgaben, Multiple Choice A/B/C“).`;
     }
     const matched = matchTopicsFromFreeText(trimmed, selectedLevel);
     if (matched.length === 1) {
-      return `Erkanntes Grammatikthema: ${matched[0].label}`;
+      return `Erkanntes Grammatikthema: ${matched[0].label} · ${countNote}${formatNote}${vocabNote}`;
     }
     if (matched.length > 1) {
-      return `Kombinierte Themen erkannt: ${matched.map((m) => m.shortLabel).join(' + ')}`;
+      return `Kombinierte Themen erkannt: ${matched.map((m) => m.shortLabel).join(' + ')} · ${countNote}${formatNote}${vocabNote}`;
     }
-    return `Eigenes Wunschthema aktiv: „${trimmed}“ (${taskCount} Aufgaben auf Niveau ${selectedLevel})`;
-  }, [selectedTopicId, topicInput, selectedLevel, taskCount]);
+    return `Eigenes Wunschthema aktiv: „${parsedDirectives.cleanedTopicQuery}“ (${countNote} auf Niveau ${selectedLevel}${formatNote}${vocabNote})`;
+  }, [selectedTopicId, topicInput, selectedLevel, effectiveTaskCount, effectiveFormat, parsedDirectives]);
 
   const handleSelectCatalogTopic = (topic: GrammarCatalogTopic) => {
     setSelectedTopicId(topic.id);
@@ -119,7 +151,7 @@ export function WorksheetInstantGeneratorBox({
   };
 
   const runGeneration = (): StudioWorksheetExercise => {
-    const historyKey = `${selectedTopicId ?? topicInput.trim().toLowerCase()}|${selectedLevel}`;
+    const historyKey = `${selectedTopicId ?? topicInput.trim().toLowerCase()}|${selectedLevel}|${effectiveFormat}`;
     const existingSet = usedPromptsHistoryRef.current.get(historyKey) ?? new Set<string>();
 
     // Reset history cleanly if we have already cycled through >= 50 unique prompts
@@ -132,7 +164,8 @@ export function WorksheetInstantGeneratorBox({
       level: selectedLevel,
       topicId: selectedTopicId,
       customTopicText: topicInput.trim() || undefined,
-      count: taskCount,
+      count: effectiveTaskCount,
+      exerciseFormat: effectiveFormat,
       seed,
       excludePrompts: excludeSet,
     });
@@ -144,6 +177,7 @@ export function WorksheetInstantGeneratorBox({
     usedPromptsHistoryRef.current.set(historyKey, nextHistory);
 
     setLatestGenerated(result.exercise);
+    setLatestQualityReport(result.qualityReport);
     setLatestSignature(currentSignature);
     setShowAllPreviewTasks(false);
     onWorksheetGenerated(result.exercise);
@@ -246,7 +280,7 @@ export function WorksheetInstantGeneratorBox({
                   runGeneration();
                 }
               }}
-              placeholder="Eigenes Grammatik- oder Wortschatzthema eingeben (z. B. N-Deklination, Wechselpräpositionen, Konjunktiv II, Futur I, Verben mit Präpositionen, Adjektivdeklination...)"
+              placeholder="z. B. Akkusativ, Dativ, Akkusativ und Dativ, Verben mit 2 Ergänzungen, Multiple Choice A/B/C, leichter Wortschatz, 30 Aufgaben..."
               className="w-full rounded-xl border border-slate-300 bg-slate-50 focus:bg-white py-3 pl-10 pr-10 text-sm font-semibold text-[#0f172a] placeholder:font-normal placeholder:text-slate-400 focus:border-[#0f172a] focus:outline-none"
             />
             {topicInput && (
@@ -358,62 +392,138 @@ export function WorksheetInstantGeneratorBox({
           </div>
         </div>
 
-        {/* Step 3: Exercise Count + Action Buttons (Generate & Direct Print/PDF) */}
-        <div className="space-y-3 border-t border-slate-100 pt-4">
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
-            <div className="space-y-1.5">
+        {/* Step 3: Exercise Count, Format & Action Buttons (Generate & Direct Print/PDF) */}
+        <div className="space-y-4 border-t border-slate-100 pt-4">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-end">
+            <div className="space-y-1.5 lg:col-span-7">
               <span className="block text-xs font-extrabold uppercase tracking-wider text-slate-700">
                 3. Anzahl der Aufgaben
               </span>
               <div
                 role="group"
                 aria-label="Anzahl der Aufgaben wählen"
-                className="grid grid-cols-2 gap-2 sm:inline-grid"
+                className="grid grid-cols-3 gap-2"
               >
                 <button
                   type="button"
                   data-testid="generator-count-25"
-                  aria-pressed={taskCount === 25}
+                  aria-pressed={effectiveTaskCount === 25}
                   onClick={() => setTaskCount(25)}
-                  className={`rounded-lg px-3.5 py-2 text-left transition-colors cursor-pointer ${
-                    taskCount === 25
+                  className={`rounded-lg px-3 py-2 text-left transition-colors cursor-pointer ${
+                    effectiveTaskCount === 25
                       ? 'bg-[#0f172a] text-white shadow-xs ring-1 ring-[#0f172a]'
                       : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
                   }`}
                 >
-                  <span className="block text-xs font-extrabold">25 Aufgaben (Standard)</span>
+                  <span className="block text-xs font-extrabold">25 Aufgaben</span>
                   <span
                     className={`block text-[11px] ${
-                      taskCount === 25 ? 'text-amber-300' : 'text-slate-500'
+                      effectiveTaskCount === 25 ? 'text-amber-300' : 'text-slate-500'
                     }`}
                   >
-                    1 Schülerblatt + Lösungsblatt
+                    1 Blatt + Lösungen
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  data-testid="generator-count-30"
+                  aria-pressed={effectiveTaskCount === 30}
+                  onClick={() => setTaskCount(30)}
+                  className={`rounded-lg px-3 py-2 text-left transition-colors cursor-pointer ${
+                    effectiveTaskCount === 30
+                      ? 'bg-[#0f172a] text-white shadow-xs ring-1 ring-[#0f172a]'
+                      : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                  }`}
+                >
+                  <span className="block text-xs font-extrabold">30 Aufgaben</span>
+                  <span
+                    className={`block text-[11px] ${
+                      effectiveTaskCount === 30 ? 'text-amber-300' : 'text-slate-500'
+                    }`}
+                  >
+                    2 Blätter + Lösungen
                   </span>
                 </button>
 
                 <button
                   type="button"
                   data-testid="generator-count-50"
-                  aria-pressed={taskCount === 50}
+                  aria-pressed={effectiveTaskCount === 50}
                   onClick={() => setTaskCount(50)}
-                  className={`rounded-lg px-3.5 py-2 text-left transition-colors cursor-pointer ${
-                    taskCount === 50
+                  className={`rounded-lg px-3 py-2 text-left transition-colors cursor-pointer ${
+                    effectiveTaskCount === 50
                       ? 'bg-[#0f172a] text-white shadow-xs ring-1 ring-[#0f172a]'
                       : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
                   }`}
                 >
-                  <span className="block text-xs font-extrabold">50 Aufgaben (Doppelblatt)</span>
+                  <span className="block text-xs font-extrabold">50 Aufgaben</span>
                   <span
                     className={`block text-[11px] ${
-                      taskCount === 50 ? 'text-amber-300' : 'text-slate-500'
+                      effectiveTaskCount === 50 ? 'text-amber-300' : 'text-slate-500'
                     }`}
                   >
-                    2 Schülerblätter + Lösungsblatt
+                    2 Blätter + Lösungen
                   </span>
                 </button>
               </div>
             </div>
 
+            <div className="space-y-1.5 lg:col-span-5">
+              <span className="block text-xs font-extrabold uppercase tracking-wider text-slate-700">
+                4. Übungstyp
+              </span>
+              <div
+                role="group"
+                aria-label="Übungstyp wählen"
+                className="grid grid-cols-2 gap-2"
+              >
+                <button
+                  type="button"
+                  data-testid="generator-format-cloze"
+                  aria-pressed={effectiveFormat !== 'multiple-choice'}
+                  onClick={() => setExerciseFormat('cloze')}
+                  className={`rounded-lg px-3 py-2 text-left transition-colors cursor-pointer ${
+                    effectiveFormat !== 'multiple-choice'
+                      ? 'bg-[#0f172a] text-white shadow-xs ring-1 ring-[#0f172a]'
+                      : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                  }`}
+                >
+                  <span className="block text-xs font-extrabold">Lückentext</span>
+                  <span
+                    className={`block text-[11px] ${
+                      effectiveFormat !== 'multiple-choice' ? 'text-amber-300' : 'text-slate-500'
+                    }`}
+                  >
+                    Schreiblinien ___
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  data-testid="generator-format-mc"
+                  aria-pressed={effectiveFormat === 'multiple-choice'}
+                  onClick={() => setExerciseFormat('multiple-choice')}
+                  className={`rounded-lg px-3 py-2 text-left transition-colors cursor-pointer ${
+                    effectiveFormat === 'multiple-choice'
+                      ? 'bg-[#0f172a] text-white shadow-xs ring-1 ring-[#0f172a]'
+                      : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                  }`}
+                >
+                  <span className="block text-xs font-extrabold">Multiple Choice</span>
+                  <span
+                    className={`block text-[11px] ${
+                      effectiveFormat === 'multiple-choice' ? 'text-amber-300' : 'text-slate-500'
+                    }`}
+                  >
+                    Optionen A / B / C
+                  </span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1">
             <div className="flex flex-wrap items-center gap-2.5">
               <button
                 type="button"
@@ -421,7 +531,7 @@ export function WorksheetInstantGeneratorBox({
                 onClick={runGeneration}
                 className="inline-flex items-center gap-2 rounded-xl bg-[#0f172a] hover:bg-[#1e293b] px-5 py-3 text-xs sm:text-sm font-extrabold text-white shadow-sm transition-colors cursor-pointer whitespace-nowrap"
               >
-                <span>⚡ {taskCount} neue Übungen generieren</span>
+                <span>⚡ {effectiveTaskCount} neue Übungen generieren</span>
               </button>
 
               <button
@@ -430,13 +540,13 @@ export function WorksheetInstantGeneratorBox({
                 onClick={handlePrintNow}
                 className="inline-flex items-center gap-2 rounded-xl bg-[#C81E1E] hover:bg-[#AE1919] px-5 py-3 text-xs sm:text-sm font-extrabold text-white shadow-sm transition-colors cursor-pointer whitespace-nowrap"
               >
-                <span>🖨️ Arbeitsblatt drucken / PDF ({taskCount} Übungen)</span>
+                <span>🖨️ Arbeitsblatt drucken / PDF ({effectiveTaskCount} Übungen)</span>
               </button>
             </div>
           </div>
 
           <p className="text-[11px] font-medium text-slate-500">
-            Jeder Klick erstellt neue Aufgaben ohne Wiederholung und speichert sie automatisch in der Übungs-Bibliothek unten.
+            Automatische Grammatik-Qualitätsprüfung aktiv: Reine Akkusativ- oder Dativ-Wünsche werden strikt ohne Vermischung erzeugt und sauber einfach nummeriert.
           </p>
         </div>
 
@@ -450,7 +560,9 @@ export function WorksheetInstantGeneratorBox({
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold text-emerald-800">
                   <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
-                  <span>Sofort erstellt &amp; in der Bibliothek gespeichert</span>
+                  <span>
+                    {latestQualityReport?.summaryLabel || 'Sofort erstellt & in der Bibliothek gespeichert'}
+                  </span>
                   <span aria-hidden="true">·</span>
                   <span>Niveau {latestGenerated.level}</span>
                   <span aria-hidden="true">·</span>
@@ -481,7 +593,7 @@ export function WorksheetInstantGeneratorBox({
               </div>
             </div>
 
-            <ol className="space-y-1.5 text-xs text-[#0f172a]">
+            <ol className="list-none pl-0 space-y-1.5 text-xs text-[#0f172a]">
               {previewTasks.map((task) => (
                 <li
                   key={task.number}
