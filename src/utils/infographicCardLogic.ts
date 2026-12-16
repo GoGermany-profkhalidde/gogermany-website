@@ -96,9 +96,9 @@ export function buildInfographicFilename(
   card: Pick<InfographicCardData, 'level' | 'title'>,
   format: InfographicExportFormat
 ): string {
-  const slug = sanitizeSlug(card.title, 44);
+  const slug = sanitizeSlug(card.title, 48);
   const ext = format === 'jpg' ? 'jpg' : format === 'pdf' ? 'pdf' : 'png';
-  return `GoGermany_${card.level}_${slug}_Infografik.${ext}`;
+  return `GoGermany_${card.level}_${slug}.${ext}`;
 }
 
 export function resolveInfographicTopicLabel(
@@ -315,8 +315,8 @@ export function buildInfographicCardExportHtml(
     : `<div style="width:48px;height:48px;border-radius:24px;background:#0F172A;color:#FBBF24;border:2.5px solid #D97706;line-height:43px;text-align:center;font-weight:700;font-size:15px;">GG</div>`;
 
   const watermarkHtml = safeLogo
-    ? `<div style="position:absolute;left:0;right:0;top:240px;text-align:center;pointer-events:none;z-index:0;">
-         <img src="${safeLogo}" alt="" style="width:360px;height:360px;border-radius:180px;object-fit:cover;opacity:0.06;" />
+    ? `<div style="position:absolute;left:0;right:0;top:255px;text-align:center;pointer-events:none;z-index:0;">
+         <img src="${safeLogo}" alt="" style="width:340px;height:340px;border-radius:170px;object-fit:cover;opacity:0.055;" />
        </div>`
     : '';
 
@@ -326,10 +326,19 @@ export function buildInfographicCardExportHtml(
   <meta charset="utf-8" />
   <title>${safeTitle} (${escapeHtml(card.level)}) – GoGermany</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      animation: none !important;
+      transition: none !important;
+    }
     html, body {
       width: 780px;
-      background: #F8FAFC;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background: #FFFFFF;
       font-family: Arial, Helvetica, "Liberation Sans", "DejaVu Sans", sans-serif;
       color: #0F172A;
       letter-spacing: 0;
@@ -342,16 +351,16 @@ export function buildInfographicCardExportHtml(
   </style>
 </head>
 <body>
-  <div id="gg-infographic-card-root" style="position:relative;width:780px;background:linear-gradient(180deg,#FFFFFF 0%,#F8FAFC 55%,#F1F5F9 100%);border:2px solid #E2E8F0;border-radius:24px;overflow:hidden;padding:26px 28px 22px 28px;">
+  <div id="gg-infographic-card-root" style="position:relative;width:780px;background:linear-gradient(180deg,#FFFFFF 0%,#F8FAFC 55%,#F1F5F9 100%);border:2px solid #E2E8F0;border-radius:24px;overflow:visible;max-height:none;padding:26px 28px 22px 28px;">
     ${watermarkHtml}
 
     <!-- Top Brand Emblem + Schwarz-Rot-Gold Accent Bar -->
     <div style="position:relative;z-index:1;text-align:center;margin-bottom:20px;">
-      <table cellpadding="0" cellspacing="0" border="0" style="width:120px;height:7px;margin:0 auto 12px auto;border-collapse:collapse;border-radius:4px;overflow:hidden;">
+      <table cellpadding="0" cellspacing="0" border="0" style="width:120px;height:7px;margin:0 auto 12px auto;border-collapse:collapse;">
         <tr>
-          <td style="width:40px;height:7px;background:#111827;"></td>
+          <td style="width:40px;height:7px;background:#111827;border-radius:4px 0 0 4px;"></td>
           <td style="width:40px;height:7px;background:#DC2626;"></td>
-          <td style="width:40px;height:7px;background:#FACC15;"></td>
+          <td style="width:40px;height:7px;background:#FACC15;border-radius:0 4px 4px 0;"></td>
         </tr>
       </table>
 
@@ -367,35 +376,31 @@ export function buildInfographicCardExportHtml(
       </p>
     </div>
 
-    <!-- Two Colored Columns -->
-    <table cellpadding="0" cellspacing="0" border="0" style="position:relative;z-index:1;width:100%;border-collapse:separate;border-spacing:0;margin-bottom:18px;">
-      <tr>
-        <td style="width:48.8%;vertical-align:top;height:1px;">
-          <div style="height:100%;border-radius:16px;overflow:hidden;border:1.5px solid #BFDBFE;background:#EFF6FF;">
-            <div style="background:linear-gradient(135deg,#1D4ED8 0%,#2563EB 100%);color:#FFFFFF;padding:12px 14px;text-align:center;font-size:16px;font-weight:700;line-height:1.25;">
-              ${safeLeftTitle}
-            </div>
-            <div style="padding:12px;display:flex;flex-direction:column;gap:10px;">
-              ${renderColumnItems(card.leftColumn.items, '#2563EB', '#1E3A8A', '#DBEAFE')}
-            </div>
-          </div>
-        </td>
-        <td style="width:2.4%;"></td>
-        <td style="width:48.8%;vertical-align:top;height:1px;">
-          <div style="height:100%;border-radius:16px;overflow:hidden;border:1.5px solid #FECACA;background:#FEF2F2;">
-            <div style="background:linear-gradient(135deg,#DC2626 0%,#E11D48 100%);color:#FFFFFF;padding:12px 14px;text-align:center;font-size:16px;font-weight:700;line-height:1.25;">
-              ${safeRightTitle}
-            </div>
-            <div style="padding:12px;display:flex;flex-direction:column;gap:10px;">
-              ${renderColumnItems(card.rightColumn.items, '#DC2626', '#991B1B', '#FECDD3')}
-            </div>
-          </div>
-        </td>
-      </tr>
-    </table>
+    <!-- Two Equal-Width Unclipped Colored Columns -->
+    <div id="gg-columns-row" style="position:relative;z-index:1;display:flex;flex-direction:row;align-items:stretch;gap:18px;width:100%;margin-bottom:18px;overflow:visible;">
+      <!-- Left Column (Blue) -->
+      <div id="gg-col-left" style="flex:1 1 0%;min-width:0;display:flex;flex-direction:column;border-radius:16px;border:1.5px solid #BFDBFE;background:#EFF6FF;overflow:visible;max-height:none;opacity:1;visibility:visible;">
+        <div style="background:linear-gradient(135deg,#1D4ED8 0%,#2563EB 100%);color:#FFFFFF;padding:12px 14px;text-align:center;font-size:16px;font-weight:700;line-height:1.25;border-radius:14px 14px 0 0;">
+          ${safeLeftTitle}
+        </div>
+        <div style="padding:12px;display:flex;flex-direction:column;gap:10px;overflow:visible;">
+          ${renderColumnItems(card.leftColumn.items, '#2563EB', '#1E3A8A', '#DBEAFE')}
+        </div>
+      </div>
+
+      <!-- Right Column (Coral-Red) -->
+      <div id="gg-col-right" style="flex:1 1 0%;min-width:0;display:flex;flex-direction:column;border-radius:16px;border:1.5px solid #FECACA;background:#FEF2F2;overflow:visible;max-height:none;opacity:1;visibility:visible;">
+        <div style="background:linear-gradient(135deg,#DC2626 0%,#E11D48 100%);color:#FFFFFF;padding:12px 14px;text-align:center;font-size:16px;font-weight:700;line-height:1.25;border-radius:14px 14px 0 0;">
+          ${safeRightTitle}
+        </div>
+        <div style="padding:12px;display:flex;flex-direction:column;gap:10px;overflow:visible;">
+          ${renderColumnItems(card.rightColumn.items, '#DC2626', '#991B1B', '#FECDD3')}
+        </div>
+      </div>
+    </div>
 
     <!-- Examples Box ("Beispiele im Satz:") -->
-    <div style="position:relative;z-index:1;background:linear-gradient(180deg,#FEFCE8 0%,#FEF9C3 100%);border:1.5px solid #FACC15;border-radius:16px;padding:15px 18px;margin-bottom:18px;">
+    <div style="position:relative;z-index:1;background:linear-gradient(180deg,#FEFCE8 0%,#FEF9C3 100%);border:1.5px solid #FACC15;border-radius:16px;padding:15px 18px;margin-bottom:18px;overflow:visible;">
       <div style="font-size:15.5px;font-weight:700;color:#854D0E;margin-bottom:10px;">
         Beispiele im Satz:
       </div>

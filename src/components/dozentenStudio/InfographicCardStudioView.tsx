@@ -13,7 +13,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { LOGO_SRC } from '../BrandLogo';
 import type {
   InfographicCardData,
@@ -62,6 +62,7 @@ function FormattedExampleSentence({ text }: { text: string }) {
 }
 
 export function InfographicCardStudioView() {
+  const cardRef = useRef<HTMLDivElement | null>(null);
   const [savedCards, setSavedCards] = useState<InfographicCardData[]>(() =>
     loadSavedInfographicCards()
   );
@@ -701,8 +702,9 @@ export function InfographicCardStudioView() {
         <div className="flex flex-col items-center justify-start gap-4">
           {/* Pure Vertical Infographic Card Preview (exact Redewendungen.jpeg style) */}
           <div
+            ref={cardRef}
             data-testid="infographic-card-preview"
-            className="relative w-full max-w-[700px] rounded-[24px] border-2 border-slate-200 bg-gradient-to-b from-white via-slate-50 to-slate-100/95 shadow-md overflow-hidden px-5 sm:px-7 pt-6 pb-5 flex flex-col justify-between"
+            className="relative w-full max-w-[700px] rounded-[24px] border-2 border-slate-200 bg-gradient-to-b from-white via-slate-50 to-slate-100/95 shadow-md overflow-visible px-5 sm:px-7 pt-6 pb-5 flex flex-col justify-between"
           >
             {/* Subtle Center GoGermany Logo Watermark */}
             <div
@@ -750,13 +752,13 @@ export function InfographicCardStudioView() {
             </div>
 
             {/* Two Side-by-Side Colored Columns */}
-            <div className="relative z-10 grid grid-cols-1 sm:grid-cols-2 gap-4 my-5">
+            <div className="relative z-10 grid grid-cols-1 sm:grid-cols-2 gap-4 my-5 items-stretch">
               {/* Left Column (Blue) */}
               <div
                 data-testid="infographic-left-column"
-                className="flex flex-col rounded-2xl overflow-hidden border border-blue-200 bg-blue-50/90"
+                className="flex flex-col rounded-2xl border border-blue-200 bg-blue-50/90 overflow-visible"
               >
-                <div className="bg-gradient-to-r from-blue-700 to-blue-600 text-white px-4 py-2.5 text-center text-[15px] font-extrabold tracking-tight">
+                <div className="rounded-t-[15px] bg-gradient-to-r from-blue-700 to-blue-600 text-white px-4 py-2.5 text-center text-[15px] font-extrabold tracking-tight">
                   {card.leftColumn.title}
                 </div>
                 <div className="p-3 space-y-2 flex-1 flex flex-col">
@@ -780,9 +782,9 @@ export function InfographicCardStudioView() {
               {/* Right Column (Coral-Red) */}
               <div
                 data-testid="infographic-right-column"
-                className="flex flex-col rounded-2xl overflow-hidden border border-red-200 bg-red-50/90"
+                className="flex flex-col rounded-2xl border border-red-200 bg-red-50/90 overflow-visible"
               >
-                <div className="bg-gradient-to-r from-red-600 to-rose-600 text-white px-4 py-2.5 text-center text-[15px] font-extrabold tracking-tight">
+                <div className="rounded-t-[15px] bg-gradient-to-r from-red-600 to-rose-600 text-white px-4 py-2.5 text-center text-[15px] font-extrabold tracking-tight">
                   {card.rightColumn.title}
                 </div>
                 <div className="p-3 space-y-2 flex-1 flex flex-col">

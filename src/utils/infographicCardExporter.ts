@@ -104,19 +104,22 @@ async function renderInfographicCardToCanvas(
   const logoDataUrl = await resolveInfographicLogoDataUrl();
   const htmlDoc = buildInfographicCardExportHtml(card, logoDataUrl);
 
+  // Oversized offscreen iframe with scrolling disabled so no OS scrollbar gutter can ever appear on the right edge
   const iframe = document.createElement('iframe');
   iframe.setAttribute('aria-hidden', 'true');
+  iframe.setAttribute('scrolling', 'no');
   iframe.setAttribute('title', `Infografik Export: ${card.title}`);
   iframe.style.position = 'fixed';
   iframe.style.left = '-12000px';
   iframe.style.top = '0';
-  iframe.style.width = `${CARD_EXPORT_WIDTH_PX}px`;
-  iframe.style.height = '1300px';
+  iframe.style.width = `${CARD_EXPORT_WIDTH_PX + 120}px`;
+  iframe.style.height = '2400px';
   iframe.style.border = '0';
+  iframe.style.overflow = 'hidden';
   iframe.style.opacity = '0.01';
   iframe.style.zIndex = '-1';
   iframe.style.pointerEvents = 'none';
-  iframe.style.background = '#F8FAFC';
+  iframe.style.background = '#ffffff';
   document.body.appendChild(iframe);
 
   try {
@@ -136,24 +139,64 @@ async function renderInfographicCardToCanvas(
       throw new Error('Infografik-Container für Export nicht gefunden.');
     }
 
-    const captureHeight = Math.max(820, Math.ceil(cardRoot.scrollHeight));
-    iframe.style.height = `${captureHeight + 40}px`;
+    // Force full unclipped end state and pixel-equal column heights on both left & right columns
+    cardRoot.style.overflow = 'visible';
+    cardRoot.style.maxHeight = 'none';
+    cardRoot.style.opacity = '1';
+
+    const leftCol = iframeDoc.getElementById('gg-col-left');
+    const rightCol = iframeDoc.getElementById('gg-col-right');
+    if (leftCol && rightCol) {
+      leftCol.style.overflow = 'visible';
+      leftCol.style.maxHeight = 'none';
+      leftCol.style.opacity = '1';
+      rightCol.style.overflow = 'visible';
+      rightCol.style.maxHeight = 'none';
+      rightCol.style.opacity = '1';
+
+      const equalColHeight = Math.ceil(
+        Math.max(
+          leftCol.getBoundingClientRect().height,
+          rightCol.getBoundingClientRect().height
+        )
+      );
+      if (equalColHeight > 0) {
+        leftCol.style.minHeight = `${equalColHeight}px`;
+        rightCol.style.minHeight = `${equalColHeight}px`;
+      }
+    }
+
+    // Wait one frame for equalized column layout to settle before measuring exact crop bounds
+    await new Promise<void>((resolve) => {
+      window.requestAnimationFrame(() => resolve());
+    });
+
+    const rect = cardRoot.getBoundingClientRect();
+    const exactWidth = Math.round(rect.width) || CARD_EXPORT_WIDTH_PX;
+    const exactHeight = Math.ceil(Math.max(rect.height, cardRoot.scrollHeight));
+
+    iframe.style.width = `${exactWidth + 120}px`;
+    iframe.style.height = `${exactHeight + 120}px`;
 
     const html2canvasModule = await import('html2canvas');
     const html2canvas = html2canvasModule.default;
 
-    const isCompactMobile = window.innerWidth <= 768;
-    const captureScale = isCompactMobile ? 1.75 : 2;
+    const captureScale = Math.max(
+      3,
+      Math.min(4, Math.ceil(window.devicePixelRatio || 2))
+    );
 
     const canvas = await html2canvas(cardRoot, {
       scale: captureScale,
       useCORS: true,
       allowTaint: false,
-      backgroundColor: '#F8FAFC',
-      width: CARD_EXPORT_WIDTH_PX,
-      height: captureHeight,
-      windowWidth: CARD_EXPORT_WIDTH_PX,
-      windowHeight: captureHeight,
+      backgroundColor: '#ffffff',
+      width: exactWidth,
+      height: exactHeight,
+      windowWidth: exactWidth + 120,
+      windowHeight: exactHeight + 120,
+      x: 0,
+      y: 0,
       scrollX: 0,
       scrollY: 0,
       logging: false,

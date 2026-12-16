@@ -148,16 +148,16 @@ test('normalizeInfographicCardPayload validates and normalizes AI JSON response'
 
 test('buildInfographicFilename sanitizes German umlauts for PNG, JPG, and PDF', () => {
   assert.equal(
-    buildInfographicFilename({ level: 'B2', title: 'Präpositionen & Größe (Übung)' }, 'png'),
-    'GoGermany_B2_Praepositionen_Groesse_Uebung_Infografik.png'
+    buildInfographicFilename({ level: 'A1', title: 'Verben im Präsens' }, 'png'),
+    'GoGermany_A1_Verben_im_Praesens.png'
   );
   assert.equal(
     buildInfographicFilename({ level: 'A1', title: 'Zahlen, Uhrzeit & Wochentage' }, 'jpg'),
-    'GoGermany_A1_Zahlen_Uhrzeit_Wochentage_Infografik.jpg'
+    'GoGermany_A1_Zahlen_Uhrzeit_Wochentage.jpg'
   );
   assert.equal(
     buildInfographicFilename({ level: 'C1', title: 'Modalpartikeln & Bedeutungsnuancen' }, 'pdf'),
-    'GoGermany_C1_Modalpartikeln_Bedeutungsnuancen_Infografik.pdf'
+    'GoGermany_C1_Modalpartikeln_Bedeutungsnuancen.pdf'
   );
 });
 
@@ -170,11 +170,13 @@ test('parseBoldSegments cleanly splits **bold** tokens without injecting HTML', 
   ]);
 });
 
-test('buildInfographicCardExportHtml outputs pure Hex/RGB poster with brand elements and zero UI buttons for all 25 cards', () => {
+test('buildInfographicCardExportHtml outputs pure Hex/RGB poster with unclipped columns and zero UI buttons for all 25 cards', () => {
   for (const topic of INFOGRAPHIC_TOPICS) {
     const card = buildPresetInfographicCard(topic.level, topic.id);
     const html = buildInfographicCardExportHtml(card, 'data:image/jpeg;base64,AAAA');
     assert.ok(html.includes('id="gg-infographic-card-root"'));
+    assert.ok(html.includes('id="gg-col-left"'));
+    assert.ok(html.includes('id="gg-col-right"'));
     assert.ok(html.includes('#111827') && html.includes('#DC2626') && html.includes('#FACC15'));
     assert.ok(html.includes('Beispiele im Satz:'));
     assert.ok(html.includes(INFOGRAPHIC_FOOTER_LINE_1));
@@ -183,6 +185,7 @@ test('buildInfographicCardExportHtml outputs pure Hex/RGB poster with brand elem
     assert.ok(html.includes('→'));
     assert.equal(html.includes('oklch('), false);
     assert.equal(html.includes('<button'), false);
+    assert.equal(html.includes('height:1px'), false, 'Export HTML must never use height:1px column hack');
   }
 });
 
