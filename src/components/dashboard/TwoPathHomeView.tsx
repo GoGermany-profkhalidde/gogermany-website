@@ -512,7 +512,7 @@ export function TwoPathHomeView({
               </div>
             </button>
 
-            {/* NACH DEM LOGIN: PROMINENTE KACHEL "KI-PRÜFER (MÜNDLICH TELC)" IN SCHWARZ-ROT-GOLD MIT PROF. KHALID LOGO */}
+            {/* NACH DEM LOGIN: PROMINENTE KACHEL "WILLKOMMEN BEI DEINEM PRÜFER (MÜNDLICH TELC)" IN SCHWARZ-ROT-GOLD MIT PROF. KHALID LOGO */}
             {currentUser && onOpenOralExaminer && (
               <button
                 type="button"
@@ -534,21 +534,22 @@ export function TwoPathHomeView({
                   <div className="flex items-start gap-3.5 sm:gap-4 min-w-0">
                     <img
                       src={LOGO_SRC}
-                      alt="GoGermany KI-Prüfer — Prof. Khalid"
+                      alt="GoGermany Prüfer — Prof. Khalid"
                       referrerPolicy="no-referrer"
                       className="h-13 w-13 sm:h-14 sm:w-14 shrink-0 rounded-full object-cover ring-2 ring-[#FBBF24] shadow-[0_0_20px_rgba(251,191,36,0.32)]"
                     />
 
                     <div className="space-y-1 min-w-0">
                       <h2 className="font-display text-lg sm:text-2xl font-extrabold tracking-tight text-white leading-snug">
-                        🎤 KI-Prüfer (Mündlich telc)
+                        🎤 Willkommen bei deinem Prüfer (Mündlich telc)
                       </h2>
                       <p
                         dir="rtl"
                         lang="ar"
                         className="text-sm sm:text-base font-bold text-[#FBBF24] leading-snug text-left"
                       >
-                        الممتحن الذكي للامتحان الشفوي <span className="text-[#F87171] font-black">telc B1 &amp; B2</span>
+                        مرحباً بك مع ممتحنك الشفوي ·{' '}
+                        <span className="text-[#F87171] font-black">telc B1 &amp; B2</span>
                       </p>
                     </div>
                   </div>
@@ -566,7 +567,7 @@ export function TwoPathHomeView({
                     Offizieller telc-Ablauf (Teil 1 · Teil 2 · Teil 3) · Sprachausgabe &amp; Bewertung DE + AR · Kostenlos
                   </p>
                   <span className="inline-flex shrink-0 items-center gap-1.5 text-xs sm:text-sm font-extrabold text-[#FBBF24] group-hover:text-white transition-colors whitespace-nowrap">
-                    <span>Mündliche Prüfung starten</span>
+                    <span>Prüfung starten</span>
                     <ArrowRight
                       className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
                       aria-hidden="true"
