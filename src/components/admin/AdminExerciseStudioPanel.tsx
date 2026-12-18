@@ -50,6 +50,7 @@ export function AdminExerciseStudioPanel() {
   // Create / Quick-Entry Form State (prefilled cleanly or editable)
   const [editingId, setEditingId] = useState<string | null>(null);
   const [title, setTitle] = useState<string>('');
+  const [instruction, setInstruction] = useState<string>('');
   const [level, setLevel] = useState<WorksheetLevel>('A1');
   const [category, setCategory] = useState<string>('Grammatik & Übungen');
   const [inputMode, setInputMode] = useState<EditorInputMode>('quick');
@@ -108,6 +109,7 @@ export function AdminExerciseStudioPanel() {
   const loadTemplateIntoEditor = (source: StudioWorksheetExercise, asNewCopy: boolean) => {
     setEditingId(asNewCopy || source.isBuiltInTemplate ? null : source.id);
     setTitle(asNewCopy ? `${source.title} (Kopie)` : source.title);
+    setInstruction(source.instruction ?? '');
     setLevel(source.level);
     setCategory(source.category);
     setQuickText(formatTasksToQuickInput(source.tasks));
@@ -120,6 +122,7 @@ export function AdminExerciseStudioPanel() {
   const resetCreateForm = () => {
     setEditingId(null);
     setTitle('');
+    setInstruction('');
     setLevel('A1');
     setCategory('Grammatik & Übungen');
     setQuickText('');
@@ -143,6 +146,7 @@ export function AdminExerciseStudioPanel() {
     return {
       id: editingId || `custom-${Date.now()}`,
       title: trimmedTitle,
+      instruction: instruction.trim() || undefined,
       level,
       category: category.trim() || 'Übungs-Studio',
       tasks: currentDraftTasks,
@@ -605,6 +609,23 @@ export function AdminExerciseStudioPanel() {
                 onChange={(e) => setCategory(e.target.value)}
                 placeholder="z. B. Grammatik · Verben & Artikel"
                 className="w-full rounded-lg border border-slate-300 bg-slate-50 focus:bg-white px-3.5 py-2.5 text-sm text-[#0f172a] focus:border-[#0f172a] focus:outline-none"
+              />
+            </div>
+
+            <div className="md:col-span-12">
+              <label
+                htmlFor="studio-worksheet-instruction"
+                className="block text-xs font-bold text-slate-700 mb-1"
+              >
+                Einmalige Aufgabenanweisung über der Übung (wird nie vor einzelnen Nummern wiederholt)
+              </label>
+              <input
+                id="studio-worksheet-instruction"
+                type="text"
+                value={instruction}
+                onChange={(e) => setInstruction(e.target.value)}
+                placeholder="z. B. Setze die passende Form in die Lücke ein. (leer lassen für automatische Aufgabenstellung)"
+                className="w-full rounded-lg border border-slate-300 bg-slate-50 focus:bg-white px-3.5 py-2 text-sm text-[#0f172a] focus:border-[#0f172a] focus:outline-none"
               />
             </div>
           </div>

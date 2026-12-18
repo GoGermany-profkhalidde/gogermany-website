@@ -9,6 +9,7 @@ import type {
   WorksheetTaskItem,
 } from '../types/worksheetPrint';
 import { stripLeadingTaskNumbers } from './worksheetGrammarValidator';
+import { buildSingleWorksheetInstruction } from '../data/worksheetBilingualGrammarRules';
 
 export const WORKSHEET_TASKS_PER_PAGE = 25;
 export const WORKSHEET_SOLUTIONS_PER_PAGE = 50;
@@ -192,11 +193,50 @@ export function stripArabicAndExplanationsForPrint(raw: string): string {
   return cleaned;
 }
 
+export const REPEATED_TASK_INSTRUCTION_PREFIX_REGEX =
+  /^(?:(?:Finde\s+und\s+)?Korrigiere\s+den\s+Fehler(?:\s+im\s+Satz)?|Ordne\s+die\s+Satzteile(?:\s*\([^)]*\))?|Bringe\s+die\s+Satzteile\s+in\s+die\s+richtige\s+Reihenfolge|Setze\s+(?:das\s+richtige\s+Verb|die\s+richtige\s+Form|den\s+richtigen\s+Artikel)\s+ein|Wähle\s+die\s+passende\s+Lösung|Ergänze\s+(?:„es“\s+oder\s+„kein\s+es“|die\s+richtige\s+Form|den\s+Satz)|Aufgabe)\s*:\s*/i;
+
+/**
+ * Strips repeated per-item task instructions (which belong ONCE in the exercise header)
+ * and unnecessary outer quotation marks wrapping individual exercise sentences.
+ */
+export function stripRepeatedTaskInstructionAndQuotes(raw: string): string {
+  if (!raw) return '';
+  let out = raw.trim();
+
+  // Strip repeated leading per-item instruction prefixes (even if accidentally nested)
+  while (REPEATED_TASK_INSTRUCTION_PREFIX_REGEX.test(out)) {
+    out = out.replace(REPEATED_TASK_INSTRUCTION_PREFIX_REGEX, '').trim();
+  }
+
+  // Strip outer quotes right before an answer arrow ("„Satz“ → ___" -> "Satz → ___")
+  const arrowMatch = out.match(/^([„"'])([\s\S]+?)([“"'])\s*(→\s*.*)$/);
+  if (arrowMatch) {
+    const inner = arrowMatch[2].trim();
+    const rest = arrowMatch[4].trim();
+    // Ensure quotes actually wrap the entire sentence (not two separate quoted fragments)
+    if (!inner.includes('“') && !inner.includes('"')) {
+      out = `${inner} ${rest}`;
+    }
+  } else {
+    // Strip outer quotes wrapping the whole sentence ("„Satz.“" -> "Satz.")
+    const fullQuoteMatch = out.match(/^([„"'])([\s\S]+?)([“"'])$/);
+    if (fullQuoteMatch) {
+      const inner = fullQuoteMatch[2].trim();
+      if (!inner.includes('“') && !inner.includes('"')) {
+        out = inner;
+      }
+    }
+  }
+
+  return out.replace(/\s{2,}/g, ' ').trim();
+}
+
 /**
  * Ensures every task line on the student sheet has a clean, generous writing line.
  */
 export function ensureTaskWriteLine(prompt: string): string {
-  const clean = stripArabicAndExplanationsForPrint(prompt);
+  const clean = stripRepeatedTaskInstructionAndQuotes(stripArabicAndExplanationsForPrint(prompt));
   if (!clean) return '_______________';
   // Normalize short blanks (3..10 underscores) into crisp uniform 15-underscore lines
   if (/_{3,}/.test(clean)) {
@@ -220,6 +260,8 @@ export function buildWorksheetPagePlan(
       prompt: ensureTaskWriteLine(task.prompt),
       solution: stripArabicAndExplanationsForPrint(task.solution) || '—',
       explanation: task.explanation ? stripArabicAndExplanationsForPrint(task.explanation) : undefined,
+      explanationAr: task.explanationAr ? task.explanationAr.trim() : undefined,
+      errorDiff: task.errorDiff,
       categoryTag: task.categoryTag,
     }))
     .filter((task) => task.prompt.trim().length > 0);
@@ -260,8 +302,17 @@ export function buildWorksheetPagePlan(
     tasks: chunk,
   }));
 
+  const resolvedInstruction =
+    stripArabicAndExplanationsForPrint(exercise.instruction || '') ||
+    buildSingleWorksheetInstruction({
+      format: exercise.exerciseFormat,
+      topicId: exercise.topicId,
+      topicTitle: exercise.title,
+    });
+
   return {
     exerciseTitle: stripArabicAndExplanationsForPrint(exercise.title) || 'GoGermany Arbeitsblatt',
+    instruction: resolvedInstruction,
     level: exercise.level,
     totalTasks: safeTasks.length,
     totalPages,
@@ -428,11 +479,14 @@ export function loadStudioWorksheets(): StudioWorksheetExercise[] {
         title: String(obj.title),
         level: (obj.level as WorksheetLevel) || 'A1',
         category: String(obj.category || 'Eigene Übung'),
+        instruction: obj.instruction ? String(obj.instruction) : undefined,
         tasks: obj.tasks.map((t, idx) => ({
           number: idx + 1,
-          prompt: stripLeadingTaskNumbers(String(t?.prompt ?? '')),
+          prompt: stripRepeatedTaskInstructionAndQuotes(stripLeadingTaskNumbers(String(t?.prompt ?? ''))),
           solution: stripLeadingTaskNumbers(String(t?.solution ?? '—')) || '—',
           explanation: t?.explanation ? String(t.explanation) : undefined,
+          explanationAr: t?.explanationAr ? String(t.explanationAr) : undefined,
+          errorDiff: t?.errorDiff,
           categoryTag: t?.categoryTag ? String(t.categoryTag) : undefined,
         })),
         topicId: obj.topicId ? String(obj.topicId) : undefined,
@@ -465,11 +519,14 @@ export function saveStudioWorksheet(
         ? `custom-${Date.now()}`
         : exercise.id || `custom-${Date.now()}`,
     isBuiltInTemplate: false,
+    instruction: exercise.instruction ? String(exercise.instruction).trim() : undefined,
     tasks: exercise.tasks.map((t, idx) => ({
       number: idx + 1,
-      prompt: stripLeadingTaskNumbers(t.prompt),
+      prompt: stripRepeatedTaskInstructionAndQuotes(stripLeadingTaskNumbers(t.prompt)),
       solution: stripLeadingTaskNumbers(t.solution) || '—',
       explanation: t.explanation ? String(t.explanation).trim() : undefined,
+      explanationAr: t.explanationAr ? String(t.explanationAr).trim() : undefined,
+      errorDiff: t.errorDiff,
       categoryTag: t.categoryTag,
     })),
     createdAt: exercise.createdAt || nowIso,

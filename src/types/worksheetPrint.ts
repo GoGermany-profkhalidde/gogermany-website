@@ -9,14 +9,21 @@ export type WorksheetExerciseFormatType =
 
 export interface WorksheetTaskItem {
   number: number;
-  /** Pure German student task prompt (never includes Arabic or solutions). */
+  /** Pure German student task prompt (never includes Arabic, repeated instructions, outer quotes, or solutions). */
   prompt: string;
   /** Pure German exact solution corresponding 1:1 to `number`. */
   solution: string;
-  /** Concise German grammatical reason shown on the separate solution sheet. */
+  /** Individualized, sentence-specific German explanation (what was wrong + why the solution is right) for the separate solution sheet. */
   explanation?: string;
+  /** Optional short Arabic/Darija grammatical help shown only in Studio preview & on the separate solution sheet (never on student sheets). */
+  explanationAr?: string;
   /** Optional pedagogical sub-label (e.g. "Zukunft / Plan", "Vermutung", "Nebensatz", "Ersatzinfinitiv"). */
   categoryTag?: string;
+  /** Internal structured diff for Error-Correction tasks so explanations name the exact mistake and fix. */
+  errorDiff?: {
+    wrong: string;
+    right: string;
+  };
 }
 
 export interface WorksheetGrammarTable {
@@ -43,6 +50,8 @@ export type WorksheetZeroErrorCode =
   | 'futur1-idiom'
   | 'separable-or-ersatzinfinitiv'
   | 'case-mismatch'
+  | 'repeated-instruction'
+  | 'generic-explanation'
   | 'empty-or-malformed';
 
 export interface WorksheetZeroErrorIssue {
@@ -58,7 +67,7 @@ export interface WorksheetZeroErrorSummary {
   rejectedAndReplacedCount: number;
   autoFixedCount: number;
   remainingIssues: WorksheetZeroErrorIssue[];
-  /** Exact badge string, e.g. "Geprüft: 25/25 Aufgaben fehlerfrei". */
+  /** Exact badge string, e.g. "Geprüft: 25/25 Aufgaben & Begründungen fehlerfrei". */
   badgeLabel: string;
   checkedAt: string;
 }
@@ -66,6 +75,8 @@ export interface WorksheetZeroErrorSummary {
 export interface StudioWorksheetExercise {
   id: string;
   title: string;
+  /** Single exercise instruction displayed ONCE above the exercise list (never repeated per task number). */
+  instruction?: string;
   level: WorksheetLevel;
   category: string;
   tasks: WorksheetTaskItem[];
@@ -99,6 +110,8 @@ export interface WorksheetSolutionPage {
 
 export interface WorksheetPagePlan {
   exerciseTitle: string;
+  /** Single exercise instruction printed ONCE above the student tasks. */
+  instruction: string;
   level: WorksheetLevel;
   totalTasks: number;
   totalPages: number;

@@ -4,8 +4,16 @@ import type {
   WorksheetZeroErrorIssue,
   WorksheetZeroErrorSummary,
 } from '../types/worksheetPrint';
-import { buildTaskSolutionExplanation } from '../data/worksheetBilingualGrammarRules';
-import { stripArabicAndExplanationsForPrint } from './worksheetPrintEngine';
+import {
+  buildSentenceSpecificExplanation,
+} from '../data/worksheetBilingualGrammarRules';
+import {
+  REPEATED_TASK_INSTRUCTION_PREFIX_REGEX,
+  stripArabicAndExplanationsForPrint,
+  stripRepeatedTaskInstructionAndQuotes,
+} from './worksheetPrintEngine';
+
+export { stripRepeatedTaskInstructionAndQuotes };
 
 /**
  * 1. DOUBLE TIME EXPRESSION DETECTOR
@@ -252,17 +260,27 @@ const COMMON_LOWERCASE_NOUN_FIXES: Record<string, string> = {
   zürich: 'Zürich',
 };
 
-export function detectCapitalizationError(prompt: string): string | null {
+export function detectCapitalizationError(
+  prompt: string,
+  options?: { format?: WorksheetExerciseFormatType }
+): string | null {
   const trimmed = prompt.trim();
   if (!trimmed) return null;
 
-  // 1. Sentence start must be uppercase (skip grammatical formula labels containing '+', e.g. "sein + zu + Infinitiv: ...")
-  const sentencePart = /^[a-zäöüß\s/()-]+\+[^:]{1,24}:\s+/.test(trimmed)
-    ? trimmed.replace(/^[a-zäöüß\s/()-]+\+[^:]{1,24}:\s+/, '')
-    : trimmed;
-  const firstText = sentencePart.replace(/^[„"']+/, '');
-  if (/^[a-zäöüß]/.test(firstText)) {
-    return `Kleinschreibung am Satzanfang („${firstText.slice(0, 18)}…“)`;
+  // Scrambled Satzbau chunks ("morgen / wir / werden / ... → _______________") keep their
+  // authentic internal word casing so students aren't given away the first word artificially.
+  const isScrambledSatzbau =
+    options?.format === 'sentence-order' || (trimmed.includes(' / ') && trimmed.includes('→'));
+
+  if (!isScrambledSatzbau) {
+    // 1. Sentence start must be uppercase (skip grammatical formula labels containing '+', e.g. "sein + zu + Infinitiv: ...")
+    const sentencePart = /^[a-zäöüß\s/()-]+\+[^:]{1,24}:\s+/.test(trimmed)
+      ? trimmed.replace(/^[a-zäöüß\s/()-]+\+[^:]{1,24}:\s+/, '')
+      : trimmed;
+    const firstText = sentencePart.replace(/^[„"']+/, '');
+    if (/^[a-zäöüß]/.test(firstText)) {
+      return `Kleinschreibung am Satzanfang („${firstText.slice(0, 18)}…“)`;
+    }
   }
 
   // 2. Formal polite "Bitte ... sie" / "Können sie" / "Haben sie ... Ihr"
@@ -292,12 +310,17 @@ export function detectCapitalizationError(prompt: string): string | null {
   return null;
 }
 
-export function repairGermanCapitalization(text: string): string {
+export function repairGermanCapitalization(
+  text: string,
+  options?: { preserveFirstChunkCase?: boolean }
+): string {
   let out = text.trim();
   if (!out) return out;
 
-  // Capitalize first letter if sentence starts with lowercase
-  out = out.replace(/^([„"']?)([a-zäöüß])/, (_, q: string, ch: string) => `${q}${ch.toUpperCase()}`);
+  // Capitalize first letter if sentence starts with lowercase (unless scrambled Satzbau chunks)
+  if (!options?.preserveFirstChunkCase) {
+    out = out.replace(/^([„"']?)([a-zäöüß])/, (_, q: string, ch: string) => `${q}${ch.toUpperCase()}`);
+  }
 
   // Fix polite "Bitte <verb> sie" -> "Bitte <verb> Sie"
   out = out.replace(/\b(Bitte\s+[a-zäöüß]+)\s+sie\b/g, '$1 Sie');
@@ -368,7 +391,11 @@ export function detectSeparableOrErsatzinfinitivError(prompt: string, solution: 
         cleanSol
       ));
 
-  if (isStrictTwoPartSplit && !/^Ordne die Satzteile|^Korrigiere den Fehler/i.test(prompt)) {
+  if (
+    isStrictTwoPartSplit &&
+    !/^Ordne die Satzteile|^Korrigiere den Fehler/i.test(prompt) &&
+    !prompt.includes('→')
+  ) {
     const blankCount = (prompt.match(/_{3,}/g) ?? []).length;
     if (blankCount < 2) {
       return `Zweiteilige Lösung („${cleanSol}“) benötigt zwei Lücken im Satz`;
@@ -390,6 +417,55 @@ export function detectSeparableOrErsatzinfinitivError(prompt: string, solution: 
     return `Trennbares Verb darf im Nebensatz nicht getrennt werden („${cleanSol}“)`;
   }
 
+  return null;
+}
+
+/**
+ * 5b. GLOBAL RULE CHECKERS:
+ * - No repeated per-item exercise instructions or unnecessary outer quote wraps
+ * - No generic boilerplate explanations repeated blindly across tasks
+ */
+export function detectRepeatedInstructionOrQuotes(prompt: string): string | null {
+  const trimmed = prompt.trim();
+  if (!trimmed) return null;
+
+  if (REPEATED_TASK_INSTRUCTION_PREFIX_REGEX.test(trimmed)) {
+    return 'Arbeitsanweisung darf nur einmal über der Übung stehen (nicht vor einzelnen Nummern).';
+  }
+
+  const arrowMatch = trimmed.match(/^([„"'])([\s\S]+?)([“"'])\s*(→\s*.*)$/);
+  if (arrowMatch && !arrowMatch[2].includes('“') && !arrowMatch[2].includes('"')) {
+    return 'Unnötige Anführungszeichen um den einzelnen Übungssatz entfernen.';
+  }
+
+  const fullQuoteMatch = trimmed.match(/^([„"'])([\s\S]+?)([“"'])$/);
+  if (fullQuoteMatch && !fullQuoteMatch[2].includes('“') && !fullQuoteMatch[2].includes('"')) {
+    return 'Unnötige Anführungszeichen um den einzelnen Übungssatz entfernen.';
+  }
+
+  return null;
+}
+
+const BANNED_GENERIC_EXPLANATIONS: RegExp[] = [
+  /^Futur I \((?:Zukunft\/Plan|Vermutung)\):\s*passende Personalform von „werden“ \+ Infinitiv am Satzende\.?$/i,
+  /^Grammatikalisch korrigierte Form nach Standard-Schulgrammatik\.?$/i,
+  /^Richtige Wortstellung: Hauptsatz Position 2, Nebensatz Verb am Ende\.?$/i,
+  /^Korrekte Form passend zum gewählten Grammatikthema\.?$/i,
+  /^Passende Personalform von werden \+ Infinitiv am Satzende\.?$/i,
+];
+
+export function detectGenericOrBoilerplateExplanation(
+  explanation: string | undefined
+): string | null {
+  const trimmed = (explanation ?? '').trim();
+  if (trimmed.length < 18) {
+    return 'Begründung fehlt oder ist zu kurz (konkrete Satz-Begründung erforderlich).';
+  }
+  for (const pat of BANNED_GENERIC_EXPLANATIONS) {
+    if (pat.test(trimmed)) {
+      return 'Pauschale Standard-Begründung erkannt – konkrete Begründung für genau diesen Satz erforderlich.';
+    }
+  }
   return null;
 }
 
@@ -642,13 +718,26 @@ function deterministicChunkShuffle(chunks: string[], seed: number): string[] {
   return arr;
 }
 
+export interface PipelineCandidateTask {
+  prompt: string;
+  solution: string;
+  explanation?: string;
+  explanationAr?: string;
+  categoryTag?: string;
+  errorDiff?: { wrong: string; right: string };
+  originalPrompt?: string;
+  originalSolution?: string;
+}
+
 /**
  * Formats a clean task into "Satzbau" (sentence-order).
+ * GLOBAL RULE: Never repeats "Ordne die Satzteile:" before individual items;
+ * the instruction is displayed ONCE as the exercise heading.
  */
 export function formatTaskAsSentenceOrder(
   task: { prompt: string; solution: string; categoryTag?: string },
   index: number
-): { prompt: string; solution: string; categoryTag?: string } {
+): PipelineCandidateTask {
   const fullSentence = reconstructCompletedSentence(task.prompt, task.solution);
   const punctuation = fullSentence.match(/([.!?])$/)?.[1] ?? '.';
   const body = fullSentence.replace(/[.!?]+$/, '').trim();
@@ -677,22 +766,25 @@ export function formatTaskAsSentenceOrder(
   }
 
   const scrambled = deterministicChunkShuffle(chunks, index * 31 + fullSentence.length);
-  const hint = punctuation === '?' ? ' (Fragesatz)' : '';
+  const questionMarker = punctuation === '?' ? ' (?)' : '';
   return {
-    prompt: `Ordne die Satzteile${hint}: ${scrambled.join(' / ')} → _______________`,
+    prompt: `${scrambled.join(' / ')}${questionMarker} → _______________`,
     solution: fullSentence,
     categoryTag: task.categoryTag,
+    originalPrompt: task.prompt,
+    originalSolution: task.solution,
   };
 }
 
 /**
  * Formats a clean task into "Fehlerkorrektur" (error-correction) by introducing ONE authentic,
  * grammatically realistic learner mistake using our valid distractor builder.
+ * GLOBAL RULE: Never repeats "Korrigiere den Fehler:" and never wraps sentences in „…“ quotes!
  */
 export function formatTaskAsErrorCorrection(
   task: { prompt: string; solution: string; categoryTag?: string },
   distractorBuilder: (sol: string) => [string, string]
-): { prompt: string; solution: string; categoryTag?: string } {
+): PipelineCandidateTask {
   const correctSentence = reconstructCompletedSentence(task.prompt, task.solution);
   const cleanSol = task.solution.replace(/^[A-C]\)\s*/, '').trim();
   const [wrongForm] = distractorBuilder(cleanSol);
@@ -723,19 +815,38 @@ export function formatTaskAsErrorCorrection(
   }
   faultySentence = repairGermanCapitalization(faultySentence);
 
-  // Guarantee the faulty sentence actually differs from the correct sentence
+  let recordedWrong = wrongForm;
+  let recordedRight = cleanSol;
+
+  // Guarantee the faulty sentence actually differs from the correct sentence and record exact diff
   if (faultySentence.toLowerCase() === correctSentence.toLowerCase()) {
-    faultySentence = correctSentence
-      .replace(/\bden\b/, 'dem')
-      .replace(/\bdem\b/, 'den')
-      .replace(/\bwird\b/, 'werden')
-      .replace(/\bwerde\b/, 'wird');
+    const swaps: Array<[RegExp, string, string]> = [
+      [/\bden\b/, 'dem', 'den'],
+      [/\bdem\b/, 'den', 'dem'],
+      [/\bwird\b/, 'werden', 'wird'],
+      [/\bwerde\b/, 'wird', 'werde'],
+      [/\bist\b/, 'sind', 'ist'],
+      [/\bhat\b/, 'haben', 'hat'],
+      [/\bsind\b/, 'ist', 'sind'],
+      [/\bhaben\b/, 'hat', 'haben'],
+    ];
+    for (const [rx, bad, good] of swaps) {
+      if (rx.test(correctSentence)) {
+        faultySentence = correctSentence.replace(rx, bad);
+        recordedWrong = bad;
+        recordedRight = good;
+        break;
+      }
+    }
   }
 
   return {
-    prompt: `Korrigiere den Fehler: „${faultySentence}“ → _______________`,
+    prompt: `${faultySentence} → _______________`,
     solution: correctSentence,
     categoryTag: task.categoryTag,
+    errorDiff: { wrong: recordedWrong, right: recordedRight },
+    originalPrompt: task.prompt,
+    originalSolution: task.solution,
   };
 }
 
@@ -769,17 +880,67 @@ export function buildSentenceDedupeFingerprint(prompt: string, solution: string)
 }
 
 /**
+ * Helper that guarantees no two tasks in the same worksheet share an identical explanation string.
+ * Extracts a genuine content anchor (distinct noun/verb/clause word from that exact sentence).
+ */
+function ensureUniqueSentenceExplanation(
+  explanation: string,
+  seenExplanations: Set<string>,
+  prompt: string,
+  solution: string
+): string {
+  const norm = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim();
+  if (!seenExplanations.has(norm(explanation))) {
+    seenExplanations.add(norm(explanation));
+    return explanation;
+  }
+
+  // Pull a concrete lexical anchor from this specific sentence (capitalized noun or unique verb)
+  const cleanText = `${prompt} ${solution}`
+    .replace(/\[[^\]]*\]/g, ' ')
+    .replace(/_{3,}/g, ' ')
+    .replace(/→/g, ' ');
+  const nouns = (cleanText.match(/\b[A-ZÄÖÜ][a-zäöüß]{3,}\b/g) ?? []).filter(
+    (w) =>
+      !/^(?:Ich|Wir|Ihr|Sie|Der|Die|Das|Den|Dem|Ein|Eine|Einen|Einem|Mein|Meine|Dein|Sein|Unser|Heute|Morgen|Gestern|Nächste|Nächsten|Nächstes|Bitte|Weil|Dass|Obwohl|Wenn|Falls|Bevor|Nachdem|Zukunft|Vermutung|Plan|Versprechen|Hauptsatz|Nebensatz|Perfekt|Präsens)$/.test(
+        w
+      )
+  );
+  const anchor = nouns[nouns.length - 1] || nouns[0];
+  if (anchor && !explanation.includes(anchor)) {
+    const enriched = `${explanation.replace(/\.$/, '')} (Bezug im Satz: „${anchor}“).`;
+    if (!seenExplanations.has(norm(enriched))) {
+      seenExplanations.add(norm(enriched));
+      return enriched;
+    }
+  }
+
+  // Secondary disambiguator: short clause snippet from the sentence itself
+  const snippet = prompt
+    .replace(/\[[^\]]*\]/g, '')
+    .replace(/_{3,}/g, '…')
+    .replace(/\s*→.*$/, '')
+    .trim()
+    .slice(0, 38)
+    .trim();
+  const withSnippet = `${explanation.replace(/\.$/, '')} [Satz: „${snippet}…“].`;
+  seenExplanations.add(norm(withSnippet));
+  return withSnippet;
+}
+
+/**
  * 9. SINGLE-TASK ZERO-ERROR AUDIT
  */
 export interface SingleTaskAuditOptions {
   topicId?: string;
   caseScope?: string;
   format?: WorksheetExerciseFormatType;
+  checkExplanation?: boolean;
   extraValidator?: (task: { prompt: string; solution: string }) => { valid: boolean; reason?: string };
 }
 
 export function auditSingleTaskZeroError(
-  task: { number: number; prompt: string; solution: string },
+  task: { number: number; prompt: string; solution: string; explanation?: string },
   options: SingleTaskAuditOptions = {}
 ): WorksheetZeroErrorIssue[] {
   const issues: WorksheetZeroErrorIssue[] = [];
@@ -793,6 +954,16 @@ export function auditSingleTaskZeroError(
       message: 'Aufgabe oder Lösung ist unvollständig.',
     });
     return issues;
+  }
+
+  // Rule 0: Single top-level instruction & no outer quotes around individual sentences
+  const repeatErr = detectRepeatedInstructionOrQuotes(prompt);
+  if (repeatErr) {
+    issues.push({
+      taskNumber: task.number,
+      code: 'repeated-instruction',
+      message: repeatErr,
+    });
   }
 
   // Rule 1: Double time expressions
@@ -816,7 +987,7 @@ export function auditSingleTaskZeroError(
   }
 
   // Rule 3: Capitalization
-  const capErr = detectCapitalizationError(prompt);
+  const capErr = detectCapitalizationError(prompt, { format: options.format });
   if (capErr) {
     issues.push({
       taskNumber: task.number,
@@ -845,6 +1016,18 @@ export function auditSingleTaskZeroError(
     });
   }
 
+  // Rule 6: Individualized non-boilerplate explanation check (when requested)
+  if (options.checkExplanation) {
+    const expErr = detectGenericOrBoilerplateExplanation(task.explanation);
+    if (expErr) {
+      issues.push({
+        taskNumber: task.number,
+        code: 'generic-explanation',
+        message: expErr,
+      });
+    }
+  }
+
   // Optional strict case-scope validator
   if (options.extraValidator) {
     const extra = options.extraValidator({ prompt, solution });
@@ -863,9 +1046,10 @@ export function auditSingleTaskZeroError(
 /**
  * 10. TWO-STAGE ZERO-ERROR GENERATION PIPELINE
  * Stage 1: Receives ordered candidate pool (already formatted or ready to format).
- * Stage 2: Audits every task against all 6 Zero-Error rules + deduplication; automatically
- * rejects defective tasks and pulls clean replacements from the remaining candidate pool
- * until `targetCount` error-free tasks are assembled.
+ * Stage 2: Audits every task against all Zero-Error rules + deduplication +
+ * individualized explanation verification; automatically rejects defective tasks and pulls
+ * clean replacements from the remaining candidate pool until `targetCount` error-free tasks
+ * & individualized explanations are assembled.
  */
 export interface TwoStagePipelineOptions {
   targetCount: number;
@@ -877,7 +1061,7 @@ export interface TwoStagePipelineOptions {
 }
 
 export function runTwoStageZeroErrorPipeline(
-  candidates: Array<{ prompt: string; solution: string; explanation?: string; categoryTag?: string }>,
+  candidates: PipelineCandidateTask[],
   options: TwoStagePipelineOptions
 ): {
   tasks: WorksheetTaskItem[];
@@ -886,6 +1070,7 @@ export function runTwoStageZeroErrorPipeline(
   const accepted: WorksheetTaskItem[] = [];
   const seenExactPrompts = new Set<string>();
   const seenFingerprints = new Set<string>();
+  const seenExplanations = new Set<string>();
 
   let rejectedCount = 0;
   let autoFixedCount = 0;
@@ -893,18 +1078,25 @@ export function runTwoStageZeroErrorPipeline(
   for (const raw of candidates) {
     if (accepted.length >= options.targetCount) break;
 
-    let cleanPrompt = stripArabicAndExplanationsForPrint(raw.prompt);
-    let cleanSol = stripArabicAndExplanationsForPrint(raw.solution);
+    const strippedPromptRaw = stripArabicAndExplanationsForPrint(raw.prompt);
+    let cleanPrompt = stripRepeatedTaskInstructionAndQuotes(strippedPromptRaw);
+    if (cleanPrompt !== strippedPromptRaw) {
+      autoFixedCount += 1;
+    }
+
+    const cleanSol = stripArabicAndExplanationsForPrint(raw.solution);
     if (!cleanPrompt || !cleanSol) {
       rejectedCount += 1;
       continue;
     }
 
     // Auto-repair capitalization when cleanly fixable
-    const capBefore = detectCapitalizationError(cleanPrompt);
+    const capBefore = detectCapitalizationError(cleanPrompt, { format: options.format });
     if (capBefore) {
-      const repaired = repairGermanCapitalization(cleanPrompt);
-      if (repaired !== cleanPrompt && !detectCapitalizationError(repaired)) {
+      const repaired = repairGermanCapitalization(cleanPrompt, {
+        preserveFirstChunkCase: options.format === 'sentence-order',
+      });
+      if (repaired !== cleanPrompt && !detectCapitalizationError(repaired, { format: options.format })) {
         cleanPrompt = repaired;
         autoFixedCount += 1;
       }
@@ -918,13 +1110,52 @@ export function runTwoStageZeroErrorPipeline(
       continue;
     }
 
-    // Stage 2: Zero-Error Gate
-    const issues = auditSingleTaskZeroError(
-      { number: accepted.length + 1, prompt: cleanPrompt, solution: cleanSol },
+    // Build individualized sentence-specific German + Arabic/Darija explanation BEFORE final gate
+    const rawValidExplanation =
+      raw.explanation && !detectGenericOrBoilerplateExplanation(raw.explanation)
+        ? raw.explanation.trim()
+        : undefined;
+
+    const generatedReasons = buildSentenceSpecificExplanation(
+      {
+        prompt: cleanPrompt,
+        solution: cleanSol,
+        explanation: rawValidExplanation,
+        explanationAr: raw.explanationAr,
+        categoryTag: raw.categoryTag,
+        errorDiff: raw.errorDiff,
+      },
       {
         topicId: options.topicId,
         caseScope: options.caseScope,
         format: options.format,
+        topicTitle: options.topicTitle,
+        originalPrompt: raw.originalPrompt,
+        originalSolution: raw.originalSolution,
+      }
+    );
+
+    const uniqueExplanation = ensureUniqueSentenceExplanation(
+      rawValidExplanation ?? generatedReasons.explanation,
+      seenExplanations,
+      cleanPrompt,
+      cleanSol
+    );
+    const explanationAr = raw.explanationAr?.trim() || generatedReasons.explanationAr;
+
+    // Stage 2: Zero-Error Gate (checks sentences, solutions, AND individualized explanations)
+    const issues = auditSingleTaskZeroError(
+      {
+        number: accepted.length + 1,
+        prompt: cleanPrompt,
+        solution: cleanSol,
+        explanation: uniqueExplanation,
+      },
+      {
+        topicId: options.topicId,
+        caseScope: options.caseScope,
+        format: options.format,
+        checkExplanation: true,
         extraValidator: options.extraValidator,
       }
     );
@@ -937,32 +1168,19 @@ export function runTwoStageZeroErrorPipeline(
     seenExactPrompts.add(exactKey);
     seenFingerprints.add(fpKey);
 
-    const explanation = buildTaskSolutionExplanation(
-      {
-        prompt: cleanPrompt,
-        solution: cleanSol,
-        explanation: raw.explanation,
-        categoryTag: raw.categoryTag,
-      },
-      {
-        topicId: options.topicId,
-        caseScope: options.caseScope,
-        format: options.format,
-        topicTitle: options.topicTitle,
-      }
-    );
-
     accepted.push({
       number: accepted.length + 1,
       prompt: cleanPrompt,
       solution: cleanSol,
-      explanation,
+      explanation: uniqueExplanation,
+      explanationAr,
+      errorDiff: raw.errorDiff,
       categoryTag: raw.categoryTag,
     });
   }
 
   const total = accepted.length;
-  const badgeLabel = `Geprüft: ${total}/${total} Aufgaben fehlerfrei`;
+  const badgeLabel = `Geprüft: ${total}/${total} Aufgaben & Begründungen fehlerfrei`;
 
   return {
     tasks: accepted,
@@ -981,8 +1199,10 @@ export function runTwoStageZeroErrorPipeline(
 /**
  * 11. MANUAL RE-CHECK & CLEANUP ("Nochmal prüfen & bereinigen")
  * Runs on an existing worksheet (including instructor inline edits) before export/save/print:
- * - Auto-fixes whitespace, double leading numbers, capitalization, and missing explanations
+ * - Auto-fixes whitespace, double leading numbers, repeated per-item instructions, outer quotes,
+ *   capitalization, and missing/generic explanations
  * - Removes exact duplicates if any were introduced manually
+ * - Guarantees individualized German + Arabic/Darija explanations with zero boilerplate
  * - Reports any remaining issues clearly so the instructor can edit them directly in place
  */
 export function recheckAndCleanWorksheetTasks(
@@ -1001,6 +1221,7 @@ export function recheckAndCleanWorksheetTasks(
   const cleaned: WorksheetTaskItem[] = [];
   const remainingIssues: WorksheetZeroErrorIssue[] = [];
   const seenPrompts = new Set<string>();
+  const seenExplanations = new Set<string>();
 
   let autoFixedCount = 0;
   let removedDuplicates = 0;
@@ -1009,16 +1230,20 @@ export function recheckAndCleanWorksheetTasks(
     const rawPrompt = item.prompt ?? '';
     const rawSol = item.solution ?? '';
 
-    let cleanPrompt = stripArabicAndExplanationsForPrint(rawPrompt);
-    let cleanSol = stripArabicAndExplanationsForPrint(rawSol);
+    let cleanPrompt = stripRepeatedTaskInstructionAndQuotes(
+      stripArabicAndExplanationsForPrint(rawPrompt)
+    );
+    const cleanSol = stripArabicAndExplanationsForPrint(rawSol);
 
     if (cleanPrompt !== rawPrompt.trim() || cleanSol !== rawSol.trim()) {
       autoFixedCount += 1;
     }
 
     // Auto-repair capitalization
-    if (detectCapitalizationError(cleanPrompt)) {
-      const repaired = repairGermanCapitalization(cleanPrompt);
+    if (detectCapitalizationError(cleanPrompt, { format: options.format })) {
+      const repaired = repairGermanCapitalization(cleanPrompt, {
+        preserveFirstChunkCase: options.format === 'sentence-order',
+      });
       if (repaired !== cleanPrompt) {
         cleanPrompt = repaired;
         autoFixedCount += 1;
@@ -1034,27 +1259,17 @@ export function recheckAndCleanWorksheetTasks(
     }
     if (cleanPrompt) seenPrompts.add(key);
 
-    const num = cleaned.length + 1;
-    const issues = auditSingleTaskZeroError(
-      { number: num, prompt: cleanPrompt, solution: cleanSol },
-      {
-        topicId: options.topicId,
-        caseScope: options.caseScope,
-        format: options.format,
-        extraValidator: options.extraValidator,
-      }
-    );
-
-    if (issues.length > 0) {
-      remainingIssues.push(...issues);
-    }
-
-    const explanation = buildTaskSolutionExplanation(
+    // Refresh individualized explanation if missing, generic, or duplicated across tasks
+    const existingExp = item.explanation?.trim();
+    const isExistingGeneric = Boolean(detectGenericOrBoilerplateExplanation(existingExp));
+    const generatedReasons = buildSentenceSpecificExplanation(
       {
         prompt: cleanPrompt,
         solution: cleanSol,
-        explanation: item.explanation,
+        explanation: isExistingGeneric ? undefined : existingExp,
+        explanationAr: item.explanationAr,
         categoryTag: item.categoryTag,
+        errorDiff: item.errorDiff,
       },
       {
         topicId: options.topicId,
@@ -1064,11 +1279,46 @@ export function recheckAndCleanWorksheetTasks(
       }
     );
 
+    const candidateExp = !isExistingGeneric && existingExp ? existingExp : generatedReasons.explanation;
+    if (candidateExp !== existingExp) {
+      autoFixedCount += 1;
+    }
+    const uniqueExplanation = ensureUniqueSentenceExplanation(
+      candidateExp,
+      seenExplanations,
+      cleanPrompt,
+      cleanSol
+    );
+    const explanationAr = item.explanationAr?.trim() || generatedReasons.explanationAr;
+
+    const num = cleaned.length + 1;
+    const issues = auditSingleTaskZeroError(
+      {
+        number: num,
+        prompt: cleanPrompt,
+        solution: cleanSol,
+        explanation: uniqueExplanation,
+      },
+      {
+        topicId: options.topicId,
+        caseScope: options.caseScope,
+        format: options.format,
+        checkExplanation: true,
+        extraValidator: options.extraValidator,
+      }
+    );
+
+    if (issues.length > 0) {
+      remainingIssues.push(...issues);
+    }
+
     cleaned.push({
       number: num,
       prompt: cleanPrompt,
       solution: cleanSol,
-      explanation,
+      explanation: uniqueExplanation,
+      explanationAr,
+      errorDiff: item.errorDiff,
       categoryTag: item.categoryTag,
     });
   }
@@ -1077,7 +1327,7 @@ export function recheckAndCleanWorksheetTasks(
   const passedCount = cleaned.length - failingTaskNumbers.size;
   const badgeLabel =
     failingTaskNumbers.size === 0
-      ? `Geprüft: ${passedCount}/${cleaned.length} Aufgaben fehlerfrei`
+      ? `Geprüft: ${passedCount}/${cleaned.length} Aufgaben & Begründungen fehlerfrei`
       : `Prüfung: ${passedCount}/${cleaned.length} fehlerfrei (${failingTaskNumbers.size} korrigieren)`;
 
   return {

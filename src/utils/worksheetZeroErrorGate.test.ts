@@ -12,11 +12,17 @@ import {
   detectCapitalizationError,
   detectDoubleTimeExpression,
   detectFutur1Violation,
+  detectGenericOrBoilerplateExplanation,
+  detectRepeatedInstructionOrQuotes,
   detectSeparableOrErsatzinfinitivError,
   recheckAndCleanWorksheetTasks,
   repairGermanCapitalization,
   runTwoStageZeroErrorPipeline,
+  stripRepeatedTaskInstructionAndQuotes,
 } from './worksheetZeroErrorGate';
+import { buildWorksheetPagePlan } from './worksheetPrintEngine';
+
+const ARABIC_SCRIPT_REGEX = /[\u0600-\u06FF]/;
 
 test('Rule 1: Rejects double time expressions while allowing natural single-anchor phrases', () => {
   assert.ok(detectDoubleTimeExpression('Morgen wirst du sicher bald eine Wohnung finden.'));
@@ -151,7 +157,44 @@ test('Rule 5 & 6: Futur I strict quality (Plan/Zukunft vs. Vermutung, no "es wir
   assert.ok(modTasks.some((t) => /Ersatzinfinitiv/i.test(t.prompt)));
 });
 
-test('Two-Stage Pipeline supports 10/15/25 tasks across all 4 formats with bilingual rule, explanations, and Geprüft N/N badge', () => {
+test('Global Rule: Strips repeated per-item instructions & outer quote wraps and rejects boilerplate explanations', () => {
+  assert.ok(detectRepeatedInstructionOrQuotes('Korrigiere den Fehler: „Er wird bald kommen.“ → _______________'));
+  assert.ok(detectRepeatedInstructionOrQuotes('Ordne die Satzteile: morgen / ich / komme → _______________'));
+  assert.ok(detectRepeatedInstructionOrQuotes('Ergänze „es“ oder „kein es“: Heute regnet ___ stark.'));
+  assert.ok(detectRepeatedInstructionOrQuotes('„Er wird morgen anrufen.“ → _______________'));
+
+  assert.equal(
+    stripRepeatedTaskInstructionAndQuotes('Korrigiere den Fehler: „Er werden morgen kommen.“ → _______________'),
+    'Er werden morgen kommen. → _______________'
+  );
+  assert.equal(
+    stripRepeatedTaskInstructionAndQuotes('Ordne die Satzteile (Fragesatz): du / kommst / morgen → _______________'),
+    'du / kommst / morgen → _______________'
+  );
+  assert.equal(
+    stripRepeatedTaskInstructionAndQuotes('Ergänze „es“ oder „kein es“: Heute regnet ___ stark.'),
+    'Heute regnet ___ stark.'
+  );
+
+  assert.ok(
+    detectGenericOrBoilerplateExplanation(
+      'Futur I (Zukunft/Plan): passende Personalform von „werden“ + Infinitiv am Satzende.'
+    )
+  );
+  assert.ok(
+    detectGenericOrBoilerplateExplanation(
+      'Grammatikalisch korrigierte Form nach Standard-Schulgrammatik.'
+    )
+  );
+  assert.equal(
+    detectGenericOrBoilerplateExplanation(
+      'Falsch: „werden“ passt nicht zu „er“. Richtig: „wird“ (3. Person Singular + Infinitiv „kommen“).'
+    ),
+    null
+  );
+});
+
+test('Two-Stage Pipeline enforces single top instruction, zero repeated prefixes/quotes, unique individualized DE+AR reasons, and verified badge across all 4 formats & key topics', () => {
   const formats = ['cloze', 'multiple-choice', 'sentence-order', 'error-correction'] as const;
   const counts = [10, 15, 25] as const;
 
@@ -168,18 +211,51 @@ test('Two-Stage Pipeline supports 10/15/25 tasks across all 4 formats with bilin
       assert.equal(res.exercise.tasks.length, count);
       assert.equal(
         res.exercise.qualitySummary?.badgeLabel,
-        `Geprüft: ${count}/${count} Aufgaben fehlerfrei`
+        `Geprüft: ${count}/${count} Aufgaben & Begründungen fehlerfrei`
       );
       assert.equal(res.exercise.qualitySummary?.remainingIssues.length, 0);
+      assert.ok(res.exercise.instruction && res.exercise.instruction.length >= 12);
       assert.ok(res.exercise.bilingualRule?.germanSummary.length);
       assert.ok(res.exercise.bilingualRule?.arabicDarijaSummary.length);
       assert.ok((res.exercise.bilingualRule?.table.rows.length ?? 0) >= 3);
 
+      const seenExplanations = new Set<string>();
       for (const task of res.exercise.tasks) {
-        assert.ok(
-          task.explanation && task.explanation.trim().length >= 10,
-          `Missing explanation on ${format} task #${task.number}`
+        assert.equal(
+          detectRepeatedInstructionOrQuotes(task.prompt),
+          null,
+          `Repeated instruction or outer quote leaked on ${format} #${task.number}: ${task.prompt}`
         );
+        assert.equal(
+          ARABIC_SCRIPT_REGEX.test(task.prompt) || ARABIC_SCRIPT_REGEX.test(task.solution),
+          false,
+          `Student prompt/solution must remain pure German on #${task.number}`
+        );
+        assert.equal(
+          detectGenericOrBoilerplateExplanation(task.explanation),
+          null,
+          `Generic boilerplate explanation on ${format} #${task.number}: ${task.explanation}`
+        );
+        assert.ok(
+          task.explanationAr && ARABIC_SCRIPT_REGEX.test(task.explanationAr),
+          `Missing Arabic/Darija help on ${format} #${task.number}`
+        );
+        const normExp = (task.explanation ?? '').toLowerCase().trim();
+        assert.equal(
+          seenExplanations.has(normExp),
+          false,
+          `Duplicate explanation detected on ${format} #${task.number}: "${task.explanation}"`
+        );
+        seenExplanations.add(normExp);
+
+        if (format === 'error-correction') {
+          assert.ok(
+            /(?:Falsch|Falsche|Falscher)/i.test(task.explanation ?? '') &&
+              /Richtig/i.test(task.explanation ?? ''),
+            `Error-correction explanation must state what was wrong AND what is right (#${task.number}): ${task.explanation}`
+          );
+        }
+
         assert.equal(
           detectDoubleTimeExpression(task.prompt),
           null,
@@ -191,6 +267,34 @@ test('Two-Stage Pipeline supports 10/15/25 tasks across all 4 formats with bilin
           `Broken distractor leaked into ${format} task #${task.number}: ${task.prompt}`
         );
       }
+
+      // Verify print plan carries the single instruction & bilingual solution explanations cleanly
+      const pagePlan = buildWorksheetPagePlan(res.exercise);
+      assert.equal(pagePlan.instruction, res.exercise.instruction);
+      assert.equal(pagePlan.solutionPages[0].tasks.length, count);
+      assert.ok(pagePlan.solutionPages[0].tasks[0].explanationAr);
+    }
+  }
+
+  // Also verify individualized unique explanations across trennbare-verben, modalverben, akkusativ, dativ, futur-2, es-als-platzhalter
+  for (const topicId of ['trennbare-verben', 'modalverben', 'akkusativ', 'dativ', 'futur-2', 'es-als-platzhalter']) {
+    const res = generateWorksheetExercise({
+      level: 'B1',
+      topicId,
+      count: 25,
+      exerciseFormat: 'cloze',
+      seed: 99,
+    });
+    assert.equal(res.exercise.tasks.length, 25, `Expected 25 tasks for ${topicId}`);
+    const uniqueSet = new Set(res.exercise.tasks.map((t) => (t.explanation ?? '').toLowerCase().trim()));
+    assert.equal(
+      uniqueSet.size,
+      25,
+      `Expected 25 unique explanations for ${topicId}, got ${uniqueSet.size}`
+    );
+    for (const t of res.exercise.tasks) {
+      assert.equal(detectRepeatedInstructionOrQuotes(t.prompt), null, `Leaked instruction on ${topicId}: ${t.prompt}`);
+      assert.ok(t.explanationAr && t.explanationAr.length > 6, `Missing AR help on ${topicId}`);
     }
   }
 });
@@ -213,17 +317,30 @@ test('Two-Stage Pipeline rejects injected defective tasks and replaces them clea
   });
 
   assert.equal(out.tasks.length, 3);
-  assert.equal(out.summary.badgeLabel, 'Geprüft: 3/3 Aufgaben fehlerfrei');
+  assert.equal(out.summary.badgeLabel, 'Geprüft: 3/3 Aufgaben & Begründungen fehlerfrei');
   assert.equal(out.summary.rejectedAndReplacedCount, 3);
   assert.equal(out.summary.autoFixedCount, 1);
   assert.ok(out.tasks[1].prompt.startsWith('Versprechen:'));
 });
 
-test('Recheck & Clean ("Nochmal prüfen & bereinigen") auto-fixes capitalization/duplicates and flags remaining defects', () => {
+test('Recheck & Clean ("Nochmal prüfen & bereinigen") auto-fixes repeated instructions, quotes, generic reasons, capitalization, duplicates and flags remaining defects', () => {
   const dirtyTasks = [
-    { number: 1, prompt: '1. plan: ich _______________ nächsten Monat die Prüfung _______________. (ablegen)', solution: 'werde ... ablegen' },
-    { number: 2, prompt: '1. plan: ich _______________ nächsten Monat die Prüfung _______________. (ablegen)', solution: 'werde ... ablegen' }, // exact duplicate -> auto-removed
-    { number: 3, prompt: 'Morgen _______________ du sicher bald eine Wohnung _______________. (finden)', solution: 'wirst ... finden' }, // double time -> flagged for manual edit
+    {
+      number: 1,
+      prompt: '1. Korrigiere den Fehler: „plan: ich _______________ nächsten Monat die Prüfung _______________. (ablegen)“',
+      solution: 'werde ... ablegen',
+      explanation: 'Grammatikalisch korrigierte Form nach Standard-Schulgrammatik.',
+    },
+    {
+      number: 2,
+      prompt: '1. plan: ich _______________ nächsten Monat die Prüfung _______________. (ablegen)',
+      solution: 'werde ... ablegen',
+    }, // exact duplicate after cleanup -> auto-removed
+    {
+      number: 3,
+      prompt: 'Morgen _______________ du sicher bald eine Wohnung _______________. (finden)',
+      solution: 'wirst ... finden',
+    }, // double time -> flagged for manual edit
   ];
 
   const result = recheckAndCleanWorksheetTasks(dirtyTasks, {
@@ -234,6 +351,9 @@ test('Recheck & Clean ("Nochmal prüfen & bereinigen") auto-fixes capitalization
 
   assert.equal(result.tasks.length, 2);
   assert.ok(result.tasks[0].prompt.startsWith('Plan:'));
+  assert.equal(detectRepeatedInstructionOrQuotes(result.tasks[0].prompt), null);
+  assert.equal(detectGenericOrBoilerplateExplanation(result.tasks[0].explanation), null);
+  assert.ok(result.tasks[0].explanationAr && ARABIC_SCRIPT_REGEX.test(result.tasks[0].explanationAr));
   assert.equal(result.summary.remainingIssues.length, 1);
   assert.equal(result.summary.remainingIssues[0].code, 'double-time');
   assert.equal(result.summary.remainingIssues[0].taskNumber, 2);

@@ -25,7 +25,10 @@ import type {
   WorksheetLevel,
   WorksheetTaskItem,
 } from '../types/worksheetPrint';
-import { getBilingualGrammarRule } from '../data/worksheetBilingualGrammarRules';
+import {
+  buildSingleWorksheetInstruction,
+  getBilingualGrammarRule,
+} from '../data/worksheetBilingualGrammarRules';
 import {
   auditAndSanitizeTasks,
   buildExactWorksheetTitle,
@@ -41,6 +44,7 @@ import {
   formatTaskAsErrorCorrection,
   formatTaskAsSentenceOrder,
   runTwoStageZeroErrorPipeline,
+  type PipelineCandidateTask,
 } from './worksheetZeroErrorGate';
 import {
   ensureTaskWriteLine,
@@ -928,9 +932,14 @@ export function generateWorksheetExercise(
   const resolvedFormat: WorksheetExerciseFormatType =
     effectiveFormat === 'auto' ? 'cloze' : effectiveFormat;
 
-  const formattedStage1Candidates: RawGeneratedTask[] = stage1OrderedPool.map((t, idx) => {
+  const formattedStage1Candidates: PipelineCandidateTask[] = stage1OrderedPool.map((t, idx) => {
     if (resolvedFormat === 'multiple-choice') {
-      return formatTaskAsMultipleChoiceABC(t, caseScope, idx);
+      const mc = formatTaskAsMultipleChoiceABC(t, caseScope, idx);
+      return {
+        ...mc,
+        originalPrompt: t.prompt,
+        originalSolution: t.solution,
+      };
     }
     if (resolvedFormat === 'sentence-order') {
       return formatTaskAsSentenceOrder(t, idx);
@@ -940,13 +949,18 @@ export function generateWorksheetExercise(
         buildSafeDistractorsForSolution(sol, caseScope)
       );
     }
-    return { prompt: t.prompt, solution: t.solution };
+    return {
+      prompt: t.prompt,
+      solution: t.solution,
+      originalPrompt: t.prompt,
+      originalSolution: t.solution,
+    };
   });
 
   const resolvedTopicId = matchedTopics[0]?.id ?? topicId ?? undefined;
 
   // Stage 2: Mandatory Zero-Error Gate (automatically rejects & replaces any defective, duplicate,
-  // double-time, mis-capitalized, broken-distractor, or unidiomatic task before display)
+  // double-time, mis-capitalized, broken-distractor, repeated-instruction, or unidiomatic task before display)
   const twoStage = runTwoStageZeroErrorPipeline(formattedStage1Candidates, {
     targetCount: effectiveCount,
     topicId: resolvedTopicId,
@@ -983,6 +997,13 @@ export function generateWorksheetExercise(
     exerciseFormat: effectiveFormat,
   });
 
+  const singleInstruction = buildSingleWorksheetInstruction({
+    format: resolvedFormat,
+    topicId: resolvedTopicId,
+    caseScope,
+    topicTitle: displayTopic,
+  });
+
   const bilingualRule = getBilingualGrammarRule(resolvedTopicId, displayTopic);
 
   const nowIso = new Date().toISOString();
@@ -996,6 +1017,7 @@ export function generateWorksheetExercise(
     title: exactTitle,
     level,
     category: categoryLabel,
+    instruction: singleInstruction,
     tasks: finalTasks,
     topicId: resolvedTopicId,
     exerciseFormat: resolvedFormat,

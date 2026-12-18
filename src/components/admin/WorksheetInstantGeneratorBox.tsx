@@ -12,6 +12,7 @@ import {
   ShieldCheck,
   X,
 } from 'lucide-react';
+import { buildSingleWorksheetInstruction } from '../../data/worksheetBilingualGrammarRules';
 import {
   GRAMMAR_CATALOG_GROUPS,
   WORKSHEET_GRAMMAR_CATALOG,
@@ -349,6 +350,7 @@ export function WorksheetInstantGeneratorBox({
           : promptOrSolChanged
             ? undefined
             : t.explanation,
+        explanationAr: promptOrSolChanged ? undefined : t.explanationAr,
       };
     });
     setEditingTaskNumber(null);
@@ -702,9 +704,10 @@ export function WorksheetInstantGeneratorBox({
           </div>
 
           <p className="text-[11px] font-medium text-slate-500">
-            Zero-Error-Gate aktiv: 2-Stufen-Prüfung gegen doppelte Zeitangaben, Duplikate,
-            Groß-/Kleinschreibung, kaputte Distraktoren, Futur-I-Trennung (Plan vs. Vermutung),
-            trennbare Verben &amp; Ersatzinfinitiv.
+            Globales Zero-Error-Gate aktiv: einmalige Aufgabenanweisung über der Übung (ohne
+            Wiederholungen &amp; ohne unnötige Anführungszeichen), 2-Stufen-Prüfung gegen doppelte
+            Zeitangaben/Duplikate/kaputte Distraktoren sowie individuelle Satz-Begründungen (DE +
+            AR/Darija) auf dem separaten Lösungsblatt.
           </p>
         </div>
 
@@ -737,7 +740,7 @@ export function WorksheetInstantGeneratorBox({
                     )}
                     <span>
                       {qualitySummary?.badgeLabel ||
-                        `Geprüft: ${latestGenerated.tasks.length}/${latestGenerated.tasks.length} Aufgaben fehlerfrei`}
+                        `Geprüft: ${latestGenerated.tasks.length}/${latestGenerated.tasks.length} Aufgaben & Begründungen fehlerfrei`}
                     </span>
                   </span>
                   <span className="text-xs font-bold text-slate-600">
@@ -887,6 +890,24 @@ export function WorksheetInstantGeneratorBox({
               </div>
             )}
 
+            {/* Single Once-Only Exercise Instruction Banner (Never Repeated on Numbered Items) */}
+            <div
+              data-testid="studio-single-instruction"
+              className="rounded-lg border border-amber-200 border-l-4 border-l-[#b45309] bg-white px-3.5 py-2.5 text-xs sm:text-sm font-bold text-[#0f172a]"
+            >
+              <span className="mr-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#b45309]">
+                Aufgabenstellung:
+              </span>
+              <span>
+                {latestGenerated.instruction ||
+                  buildSingleWorksheetInstruction({
+                    format: latestGenerated.exerciseFormat,
+                    topicId: latestGenerated.topicId,
+                    topicTitle: latestGenerated.title,
+                  })}
+              </span>
+            </div>
+
             {/* Preview & Inline-Editable Task List */}
             <ol className="list-none pl-0 space-y-2 text-xs text-[#0f172a]">
               {previewTasks.map((task) => {
@@ -954,7 +975,7 @@ export function WorksheetInstantGeneratorBox({
                           </div>
                           <div className="md:col-span-3">
                             <label className="block text-[10px] font-bold uppercase text-slate-500 mb-0.5">
-                              Kurze Begründung
+                              Konkrete Begründung (DE)
                             </label>
                             <input
                               type="text"
@@ -975,8 +996,17 @@ export function WorksheetInstantGeneratorBox({
                             {task.prompt}
                           </p>
                           {task.explanation && (
-                            <p className="pl-5 text-[11px] text-slate-500">
-                              Begründung: {task.explanation}
+                            <p className="pl-5 text-[11px] text-slate-600">
+                              <strong className="text-slate-700">Begründung:</strong>{' '}
+                              {task.explanation}
+                            </p>
+                          )}
+                          {task.explanationAr && (
+                            <p
+                              dir="rtl"
+                              className="pl-5 text-[11px] font-medium text-[#92400e] text-right sm:text-left"
+                            >
+                              {task.explanationAr}
                             </p>
                           )}
                           {taskIssues && taskIssues.length > 0 && (

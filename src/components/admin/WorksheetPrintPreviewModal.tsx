@@ -123,8 +123,15 @@ export function WorksheetPrintPreviewModal({
             break-after: auto !important;
           }
           #gg-personal-worksheet-print-root .gg-personal-solutions-page {
+            height: auto !important;
+            min-height: 271mm !important;
+            overflow: visible !important;
             page-break-before: always !important;
             break-before: page !important;
+          }
+          #gg-personal-worksheet-print-root .gg-instruction-box {
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
           }
           #gg-personal-worksheet-print-root .gg-watermark-img {
             opacity: 0.08 !important;
@@ -280,16 +287,30 @@ export function WorksheetPrintPreviewModal({
                 </div>
               </header>
 
-              {/* Compact 25-Task List (Pure German, No Arabic, No Grammar Explanations, No Double Numbering) */}
+              {/* Single Once-Only Exercise Instruction Banner (Never Repeated on Numbered Items 1..N) */}
+              <div
+                data-testid={`worksheet-student-instruction-${sheet.sheetIndex}`}
+                className="gg-instruction-box mt-2.5 rounded-[3px] border border-slate-300 bg-slate-50 px-3 py-1.5 text-[9.5pt] font-bold text-[#0f172a]"
+                style={{
+                  borderLeft: '3.5px solid #b45309',
+                  printColorAdjust: 'exact',
+                  WebkitPrintColorAdjust: 'exact',
+                }}
+              >
+                <span className="font-extrabold text-[#b45309] mr-1.5">Aufgabe:</span>
+                <span>{plan.instruction}</span>
+              </div>
+
+              {/* Compact 25-Task List (Pure German, No Arabic, No Repeated Instructions, No Outer Quotes) */}
               {(() => {
                 const isCompactMcSheet = sheet.tasks.some((t) => t.prompt.includes('[ A)'));
                 return (
                   <ol
                     data-testid={`worksheet-student-tasks-${sheet.sheetIndex}`}
-                    className={`mt-3 flex-1 list-none pl-0 text-[#0f172a] ${
+                    className={`mt-2.5 flex-1 list-none pl-0 text-[#0f172a] ${
                       isCompactMcSheet
-                        ? 'space-y-[3.5px] text-[8.8pt] leading-[1.24]'
-                        : 'space-y-[6.5px] text-[10pt] leading-[1.36]'
+                        ? 'space-y-[3px] text-[8.6pt] leading-[1.22]'
+                        : 'space-y-[5.5px] text-[9.8pt] leading-[1.34]'
                     }`}
                   >
                     {sheet.tasks.map((task) => (
@@ -326,7 +347,7 @@ export function WorksheetPrintPreviewModal({
             key={`solutions-${solPage.pageNumber}`}
             data-testid={`worksheet-solutions-page-${idx + 1}`}
             aria-label={`Separates Lösungsblatt Seite ${solPage.pageNumber} von ${solPage.totalPages}`}
-            className="gg-personal-a4-page gg-personal-solutions-page relative flex w-full max-w-[210mm] min-h-[297mm] flex-col justify-between overflow-hidden rounded-sm border border-slate-300 bg-white px-[14mm] py-[12mm] text-[#0f172a] shadow-2xl"
+            className="gg-personal-a4-page gg-personal-solutions-page relative flex w-full max-w-[210mm] min-h-[297mm] flex-col justify-between overflow-visible rounded-sm border border-slate-300 bg-white px-[14mm] py-[12mm] text-[#0f172a] shadow-2xl"
             style={{
               pageBreakBefore: 'always',
               breakBefore: 'page',
@@ -398,14 +419,14 @@ export function WorksheetPrintPreviewModal({
                     Prof. Khalid · Lehrerausgabe
                   </p>
                   <p className="mt-0.5 text-[8pt] font-semibold text-slate-500 whitespace-nowrap">
-                    Mit kurzer Begründung · www.gogermany.eu
+                    Mit konkreter Begründung (DE + AR) · www.gogermany.eu
                   </p>
                 </div>
               </header>
 
               {/* Dark Section Bar */}
               <div
-                className="gg-solutions-bar mt-3.5 rounded-[4px] px-3.5 py-2 text-[10pt] font-extrabold tracking-wide text-white flex items-center justify-between gap-2"
+                className="gg-solutions-bar mt-3 rounded-[4px] px-3.5 py-2 text-[9.5pt] font-extrabold tracking-wide text-white flex flex-wrap items-center justify-between gap-2"
                 style={{
                   backgroundColor: '#0f172a',
                   color: '#ffffff',
@@ -414,17 +435,16 @@ export function WorksheetPrintPreviewModal({
                 }}
               >
                 <span>
-                  Lösungen &amp; Begründungen zu den Übungen {solPage.startTaskNumber} bis{' '}
-                  {solPage.endTaskNumber}
+                  Lösungen &amp; konkrete Begründungen ({solPage.startTaskNumber}–{solPage.endTaskNumber})
                 </span>
                 {exercise.qualitySummary?.badgeLabel && (
-                  <span className="text-[8.5pt] font-bold text-[#FBBF24] whitespace-nowrap">
+                  <span className="text-[8pt] font-bold text-[#FBBF24] whitespace-nowrap">
                     ✓ {exercise.qualitySummary.badgeLabel}
                   </span>
                 )}
               </div>
 
-              {/* Clean Two-Column Numbered Solutions Grid (1fr 1fr) with Short Begründung */}
+              {/* Clean Two-Column Numbered Solutions Grid (1fr 1fr) with Individualized DE + AR/Darija Reasons */}
               {(() => {
                 const isDense = solPage.tasks.length > 25;
                 return (
@@ -432,14 +452,15 @@ export function WorksheetPrintPreviewModal({
                     data-testid={`worksheet-solutions-grid-${idx + 1}`}
                     className={`mt-3 grid gap-x-5 ${
                       isDense
-                        ? 'gap-y-1 text-[8.2pt] leading-[1.22]'
-                        : 'gap-y-2 text-[9.5pt] leading-[1.32]'
+                        ? 'gap-y-1.5 text-[8pt] leading-[1.2]'
+                        : 'gap-y-2 text-[9.2pt] leading-[1.3]'
                     }`}
                     style={{ gridTemplateColumns: '1fr 1fr' }}
                   >
                     {solPage.tasks.map((task) => (
                       <div
                         key={task.number}
+                        data-testid={`worksheet-solution-item-${task.number}`}
                         className={`flex items-start gap-2 border-b border-slate-200 break-inside-avoid ${
                           isDense ? 'pb-1' : 'pb-1.5'
                         }`}
@@ -447,17 +468,29 @@ export function WorksheetPrintPreviewModal({
                         <span className="w-6 shrink-0 text-right font-extrabold text-[#0f172a] tabular-nums">
                           {task.number}.
                         </span>
-                        <div className="min-w-0 flex-1">
+                        <div className="min-w-0 flex-1 space-y-0.5">
                           <span className="block font-bold text-[#0f172a]">
                             {task.solution}
                           </span>
                           {task.explanation && (
                             <span
-                              className={`block text-slate-600 ${
-                                isDense ? 'text-[6.8pt] leading-[1.15]' : 'text-[7.8pt] leading-[1.24]'
+                              data-testid={`solution-explanation-${task.number}`}
+                              className={`block text-slate-700 ${
+                                isDense ? 'text-[6.8pt] leading-[1.16]' : 'text-[7.6pt] leading-[1.24]'
                               }`}
                             >
                               {task.explanation}
+                            </span>
+                          )}
+                          {task.explanationAr && (
+                            <span
+                              dir="rtl"
+                              data-testid={`solution-explanation-ar-${task.number}`}
+                              className={`block text-right font-medium text-[#92400e] ${
+                                isDense ? 'text-[6.6pt] leading-[1.16]' : 'text-[7.4pt] leading-[1.22]'
+                              }`}
+                            >
+                              {task.explanationAr}
                             </span>
                           )}
                         </div>
