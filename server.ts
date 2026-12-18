@@ -3254,7 +3254,15 @@ async function createApp(): Promise<http.Server> {
     const guidingPoints = Array.isArray(body.guidingPoints)
       ? body.guidingPoints
           .filter((p): p is string => typeof p === 'string')
-          .map((p) => p.trim().slice(0, 180))
+          .map((p) => p.trim().slice(0, 220))
+          .filter(Boolean)
+          .slice(0, 10)
+      : [];
+
+    const examinerCounterArguments = Array.isArray(body.examinerCounterArguments)
+      ? body.examinerCounterArguments
+          .filter((p): p is string => typeof p === 'string')
+          .map((p) => p.trim().slice(0, 280))
           .filter(Boolean)
           .slice(0, 8)
       : [];
@@ -3264,16 +3272,17 @@ async function createApp(): Promise<http.Server> {
         level,
         part,
         mode,
-        scenarioId: typeof body.scenarioId === 'string' ? body.scenarioId.slice(0, 80) : 'custom',
+        scenarioId: typeof body.scenarioId === 'string' ? body.scenarioId.slice(0, 120) : 'custom',
         scenarioTitle:
           typeof body.scenarioTitle === 'string'
-            ? body.scenarioTitle.slice(0, 160)
+            ? body.scenarioTitle.slice(0, 200)
             : `telc ${level} Teil ${part}`,
         scenarioImpulse:
-          typeof body.scenarioImpulse === 'string' ? body.scenarioImpulse.slice(0, 800) : '',
+          typeof body.scenarioImpulse === 'string' ? body.scenarioImpulse.slice(0, 3600) : '',
         examinerDirective:
-          typeof body.examinerDirective === 'string' ? body.examinerDirective.slice(0, 800) : '',
+          typeof body.examinerDirective === 'string' ? body.examinerDirective.slice(0, 1600) : '',
         guidingPoints,
+        examinerCounterArguments,
         history,
         candidateMessage,
         candidateTurnIndex: Math.max(1, Math.min(20, Number(body.candidateTurnIndex) || 1)),
@@ -3342,10 +3351,20 @@ async function createApp(): Promise<http.Server> {
 
     const scenarioSummaries = Array.isArray(body.scenarioSummaries)
       ? body.scenarioSummaries
-          .filter((s): s is { part: 1 | 2 | 3; title: string } => Boolean(s && typeof s === 'object'))
+          .filter(
+            (s): s is { part: 1 | 2 | 3; title: string; guidingPoints?: unknown } =>
+              Boolean(s && typeof s === 'object')
+          )
           .map((s) => ({
             part: s.part === 2 || s.part === 3 ? s.part : (1 as 1 | 2 | 3),
-            title: typeof s.title === 'string' ? s.title.slice(0, 160) : '',
+            title: typeof s.title === 'string' ? s.title.slice(0, 200) : '',
+            guidingPoints: Array.isArray(s.guidingPoints)
+              ? s.guidingPoints
+                  .filter((p): p is string => typeof p === 'string')
+                  .map((p) => p.trim().slice(0, 180))
+                  .filter(Boolean)
+                  .slice(0, 8)
+              : undefined,
           }))
       : [];
 

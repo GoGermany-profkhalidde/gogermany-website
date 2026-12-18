@@ -193,3 +193,85 @@ test('analyzeTranscriptFluency and normalizeOralExamEvaluation produce valid 4-c
   assert.equal(normalized.corrections.length, 1);
   assert.ok(normalized.summaryAr.includes('B2'));
 });
+
+test('catalog bridge exposes all 62 B1 T2, 55 B1 T3, and 54 B2 MASTERCLASS T2 & T3 topics with real prompts & DE/AR aids', async () => {
+  const {
+    filterOralExamScenarios,
+    findPairedB2Teil3ScenarioId,
+    getCatalogScenariosForLevelAndPart,
+    ORAL_EXAMINER_CATALOG_COUNTS,
+    pickRandomOralScenario,
+  } = await import('../data/oralExaminerCatalogBridge.ts');
+
+  const b1t2 = getCatalogScenariosForLevelAndPart('B1', 2);
+  const b1t3 = getCatalogScenariosForLevelAndPart('B1', 3);
+  const b2t2 = getCatalogScenariosForLevelAndPart('B2', 2);
+  const b2t3 = getCatalogScenariosForLevelAndPart('B2', 3);
+
+  assert.equal(ORAL_EXAMINER_CATALOG_COUNTS.b1Teil2, 62);
+  assert.equal(ORAL_EXAMINER_CATALOG_COUNTS.b1Teil3, 55);
+  assert.equal(ORAL_EXAMINER_CATALOG_COUNTS.b2Teil2, 54);
+  assert.equal(ORAL_EXAMINER_CATALOG_COUNTS.b2Teil3, 54);
+  assert.equal(b1t2.length, 62);
+  assert.equal(b1t3.length, 55);
+  assert.equal(b2t2.length, 54);
+  assert.equal(b2t3.length, 54);
+
+  // Verify every single B1 Teil 2 topic (62)
+  for (const sc of b1t2) {
+    assert.ok(sc.personAStatementDe && sc.personAStatementDe.length > 20, `personA missing: ${sc.id}`);
+    assert.ok(sc.personBStatementDe && sc.personBStatementDe.length > 20, `personB missing: ${sc.id}`);
+    assert.ok(sc.examinerOpeningDe.includes('Sie') || sc.examinerOpeningDe.includes('Ihnen'));
+    assert.ok(sc.modelAnswers && sc.modelAnswers.length >= 2);
+    assert.ok(sc.redemittelGroups && sc.redemittelGroups.length >= 3);
+    assert.ok(sc.examinerCounterArgumentsDe && sc.examinerCounterArgumentsDe.length >= 2);
+    for (const grp of sc.redemittelGroups!) {
+      assert.ok(grp.items.every((it) => it.de.trim().length > 0 && it.ar.trim().length > 0));
+    }
+  }
+
+  // Verify every single B1 Teil 3 task (55)
+  for (const sc of b1t3) {
+    assert.ok(sc.impulseTextDe.length > 30, `aufgabeDe missing: ${sc.id}`);
+    assert.ok(sc.guidingPointsDe.length >= 3, `planungspunkte missing: ${sc.id}`);
+    assert.ok(sc.examinerOpeningDe.includes('Sie') || sc.examinerOpeningDe.includes('Ihnen'));
+    assert.ok(sc.examinerCounterArgumentsDe && sc.examinerCounterArgumentsDe.length >= 2);
+    assert.ok(sc.redemittelGroups && sc.redemittelGroups.length === 4);
+  }
+
+  // Verify every single B2 MASTERCLASS Teil 2 & Teil 3 topic (01–54)
+  for (const sc of b2t2) {
+    assert.ok(sc.articleParagraphsDe && sc.articleParagraphsDe.length >= 1, `article missing: ${sc.id}`);
+    assert.ok(sc.proPointsDe && sc.proPointsDe.length >= 2, `pro missing: ${sc.id}`);
+    assert.ok(sc.contraPointsDe && sc.contraPointsDe.length >= 2, `contra missing: ${sc.id}`);
+    assert.ok(sc.examinerCounterArgumentsDe && sc.examinerCounterArgumentsDe.length >= 3);
+    assert.ok(sc.examinerOpeningDe.includes('Sie') || sc.examinerOpeningDe.includes('Ihnen'));
+    assert.ok(sc.modelAnswers && sc.modelAnswers.length >= 2);
+  }
+
+  for (const sc of b2t3) {
+    assert.ok(sc.impulseTextDe.length > 25, `teil3 prompt missing: ${sc.id}`);
+    assert.ok(sc.examinerOpeningDe.includes('Sie') || sc.examinerOpeningDe.includes('Ihnen'));
+    assert.ok(sc.modelAnswers && sc.modelAnswers.length >= 2);
+    assert.ok(sc.redemittelGroups && sc.redemittelGroups.length >= 2);
+  }
+
+  // Search filter tests (number, code, German title, Arabic text)
+  const b1Smartphone = filterOralExamScenarios(b1t2, 'Smartphone');
+  assert.ok(b1Smartphone.length >= 2);
+  assert.equal(filterOralExamScenarios(b1t2, 'B1-S2-01').length, 1);
+  assert.equal(filterOralExamScenarios(b1t3, 'B1-S3-01').length, 1);
+  assert.equal(filterOralExamScenarios(b2t2, '01').some((s) => s.topicNumber === 1), true);
+  assert.equal(filterOralExamScenarios(b2t2, '54').some((s) => s.topicNumber === 54), true);
+  assert.equal(filterOralExamScenarios(b2t2, 'Rauchen').length >= 1, true);
+  assert.equal(filterOralExamScenarios(b2t2, 'التدخين').length >= 1, true);
+  assert.equal(filterOralExamScenarios(b2t2, 'xyz-unauffindbar-999').length, 0);
+
+  // Random picker picks another topic cleanly
+  const randomPicked = pickRandomOralScenario(b1t2, b1t2[0].id, () => 0.42);
+  assert.ok(randomPicked && randomPicked.id !== b1t2[0].id);
+
+  // Paired B2 Teil 3 lookup matches the same topic number 01–54
+  const pairedT3Id = findPairedB2Teil3ScenarioId(b2t2[1].id);
+  assert.equal(pairedT3Id, b2t3[1].id);
+});

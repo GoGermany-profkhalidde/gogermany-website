@@ -6,21 +6,27 @@ import {
   Sparkles,
   TrendingUp,
 } from 'lucide-react';
-import type { OralExamEvaluation } from '../../types/oralExaminer';
+import type { OralExamEvaluation, OralExamScenario } from '../../types/oralExaminer';
 import { ORAL_EXAM_PARTS } from '../../data/oralExaminerScenarios';
 import { ExaminerAvatar } from './ExaminerAvatar';
+import { OralExaminerStudyAidPanel } from './OralExaminerStudyAidPanel';
 
 interface OralExaminerEvalCardProps {
   evaluation: OralExamEvaluation;
+  practicedScenarios?: OralExamScenario[];
   onStartNewExam: () => void;
   onBackToSetup: () => void;
 }
 
 export function OralExaminerEvalCard({
   evaluation,
+  practicedScenarios = [],
   onStartNewExam,
   onBackToSetup,
 }: OralExaminerEvalCardProps) {
+  const scenariosWithStudyAid = practicedScenarios.filter(
+    (s) => Array.isArray(s.redemittelGroups) && s.redemittelGroups.length > 0
+  );
   const partsLabel = evaluation.partsCovered
     .map((p) => ORAL_EXAM_PARTS[evaluation.level][p].shortTitleDe)
     .join(' · ');
@@ -245,6 +251,35 @@ export function OralExaminerEvalCard({
           </p>
         </div>
       </div>
+
+      {/* Musterlösung, Gegenargumente & Redemittel (DE / AR) zum geprüften Thema */}
+      {scenariosWithStudyAid.length > 0 && (
+        <div
+          data-testid="oral-eval-model-solutions"
+          className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs space-y-3.5"
+        >
+          <div>
+            <h3 className="font-display text-base font-extrabold text-slate-900">
+              Musterlösung &amp; Redemittel zum geprüften Thema (DE / AR)
+            </h3>
+            <p className="text-xs text-slate-500">
+              Vergleichen Sie Ihre Antworten direkt mit Prof. Khalids geprüften Redemitteln und
+              Gegenargumenten aus dem GoGermany-Katalog.
+            </p>
+          </div>
+          <div className="space-y-3">
+            {scenariosWithStudyAid.map((scenario, index) => (
+              <OralExaminerStudyAidPanel
+                key={scenario.id}
+                scenario={scenario}
+                defaultOpen={index === 0}
+                toggleLabel={`Teil ${scenario.part}: ${scenario.titleDe} — Musterlösung & Redemittel (DE / AR)`}
+                testId={`oral-eval-study-aid-${scenario.part}`}
+              />
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Footer Actions */}
       <div className="flex flex-wrap items-center justify-between gap-3 pt-1">

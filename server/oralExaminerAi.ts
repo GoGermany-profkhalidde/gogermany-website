@@ -404,10 +404,19 @@ export async function runTelcOralExaminerTurn(
     .map((m) => `${m.role === 'examiner' ? 'Prüfer' : 'Prüfling'}: ${m.text}`)
     .join('\n');
 
+  const counterArgsBlock =
+    Array.isArray(req.examinerCounterArguments) && req.examinerCounterArguments.length > 0
+      ? [
+          'Themenspezifische Gegenargumente / Einwände, die du als Prüfer gezielt einsetzen kannst:',
+          ...req.examinerCounterArguments.map((arg, idx) => `- (${idx + 1}) ${arg}`),
+        ].join('\n')
+      : '';
+
   const userPrompt = [
     `Thema: ${req.scenarioTitle}`,
-    `Impuls/Situation: ${req.scenarioImpulse}`,
+    `Impuls/Situation/Text:\n${req.scenarioImpulse}`,
     `Leitpunkte: ${req.guidingPoints.join(' | ')}`,
+    counterArgsBlock,
     '',
     'Bisheriger Gesprächsverlauf:',
     historyLines || '(Beginn des Prüfungsteils)',
@@ -416,7 +425,9 @@ export async function runTelcOralExaminerTurn(
     req.candidateMessage,
     '',
     'Antworte jetzt strikt als JSON gemäß Schema.',
-  ].join('\n');
+  ]
+    .filter(Boolean)
+    .join('\n');
 
   const { data, modelUsed } = await runFreeFlashStructuredInteraction({
     systemInstruction,
@@ -478,11 +489,21 @@ export async function evaluateTelcOralExamSession(
     '- Schreibe "summaryDe" klar auf Deutsch und "summaryAr" klar, warmherzig und didaktisch hilfreich auf Hocharabisch (العربية الفصحى).',
   ].join('\n');
 
+  const scenarioDetailLines = req.scenarioSummaries
+    .map((s) => {
+      const gp =
+        Array.isArray(s.guidingPoints) && s.guidingPoints.length > 0
+          ? ` [Leitpunkte: ${s.guidingPoints.join('; ')}]`
+          : '';
+      return `Teil ${s.part}: ${s.title}${gp}`;
+    })
+    .join(' · ');
+
   const userPrompt = [
     `Prüfungsniveau: telc ${req.level}`,
     `Modus: ${req.mode === 'full' ? 'Komplette Prüfung (Teil 1–3)' : 'Einzelner Teil'}`,
     `Absolvierte Teile: ${partsSummary}`,
-    `Behandelte Themen: ${req.scenarioSummaries.map((s) => `Teil ${s.part}: ${s.title}`).join(' · ')}`,
+    `Behandelte Themen: ${scenarioDetailLines}`,
     `Sprachfluss-Statistik aus dem erkannten Text: ${req.fluencyStats.candidateTurns} Beiträge, ${req.fluencyStats.totalWords} Wörter gesamt (Ø ${req.fluencyStats.avgWordsPerTurn} Wörter/Beitrag), ${req.fluencyStats.voiceTurns} per Mikrofon, erkannte Konnektoren: ${req.fluencyStats.connectorsUsed.join(', ') || 'keine'}.`,
     '',
     'Prüfungs-Transkript:',

@@ -9,11 +9,13 @@ import {
   Mic,
   MicOff,
   Play,
+  Search,
   Send,
   Shuffle,
   Square,
   Volume2,
   VolumeX,
+  X,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { UserProfile } from '../../types/account';
@@ -27,10 +29,14 @@ import type {
   OralExamScenario,
 } from '../../types/oralExaminer';
 import {
-  getDefaultScenarioForLevelAndPart,
-  getScenariosForLevelAndPart,
-  ORAL_EXAM_PARTS,
-} from '../../data/oralExaminerScenarios';
+  filterOralExamScenarios,
+  findPairedB2Teil3ScenarioId,
+  getCatalogScenariosForLevelAndPart,
+  getDefaultCatalogScenario,
+  ORAL_EXAMINER_CATALOG_COUNTS,
+  pickRandomOralScenario,
+} from '../../data/oralExaminerCatalogBridge';
+import { ORAL_EXAM_PARTS } from '../../data/oralExaminerScenarios';
 import {
   analyzeTranscriptFluency,
   consumeOralExamRound,
@@ -49,6 +55,7 @@ import {
 } from '../../utils/oralExaminerClient';
 import { ExaminerAvatar } from './ExaminerAvatar';
 import { OralExaminerEvalCard } from './OralExaminerEvalCard';
+import { OralExaminerStudyAidPanel } from './OralExaminerStudyAidPanel';
 
 interface SpeechRecognitionEventLike {
   resultIndex: number;
@@ -118,13 +125,14 @@ export function OralExaminerView({
   const [selectedScenarioIds, setSelectedScenarioIds] = useState<
     Record<string, string>
   >(() => ({
-    'B1:1': getDefaultScenarioForLevelAndPart('B1', 1).id,
-    'B1:2': getDefaultScenarioForLevelAndPart('B1', 2).id,
-    'B1:3': getDefaultScenarioForLevelAndPart('B1', 3).id,
-    'B2:1': getDefaultScenarioForLevelAndPart('B2', 1).id,
-    'B2:2': getDefaultScenarioForLevelAndPart('B2', 2).id,
-    'B2:3': getDefaultScenarioForLevelAndPart('B2', 3).id,
+    'B1:1': getDefaultCatalogScenario('B1', 1).id,
+    'B1:2': getDefaultCatalogScenario('B1', 2).id,
+    'B1:3': getDefaultCatalogScenario('B1', 3).id,
+    'B2:1': getDefaultCatalogScenario('B2', 1).id,
+    'B2:2': getDefaultCatalogScenario('B2', 2).id,
+    'B2:3': getDefaultCatalogScenario('B2', 3).id,
   }));
+  const [topicSearchByKey, setTopicSearchByKey] = useState<Record<string, string>>({});
 
   // Quota state (max 5 rounds / user / day)
   const [quota, setQuota] = useState<OralExamQuotaStatus>(() =>
@@ -175,7 +183,7 @@ export function OralExaminerView({
 
   const resolveScenarioFor = useCallback(
     (lvl: OralExamLevel, part: OralExamPartId): OralExamScenario => {
-      const pool = getScenariosForLevelAndPart(lvl, part);
+      const pool = getCatalogScenariosForLevelAndPart(lvl, part);
       const chosenId = selectedScenarioIds[`${lvl}:${part}`];
       return pool.find((s) => s.id === chosenId) ?? pool[0];
     },
@@ -303,16 +311,35 @@ export function OralExaminerView({
     }
   }, [messages.length, isSendingTurn, phase]);
 
+  const handleSelectScenario = (
+    targetLevel: OralExamLevel,
+    part: OralExamPartId,
+    scenarioId: string
+  ) => {
+    setSelectedScenarioIds((prev) => {
+      const next = {
+        ...prev,
+        [`${targetLevel}:${part}`]: scenarioId,
+      };
+      // For B2 MASTERCLASS, selecting a Teil 2 topic (01–54) automatically pairs the matching Teil 3 task
+      if (targetLevel === 'B2' && part === 2) {
+        const pairedT3 = findPairedB2Teil3ScenarioId(scenarioId);
+        if (pairedT3) {
+          next['B2:3'] = pairedT3;
+        }
+      }
+      return next;
+    });
+  };
+
   const handleRandomizeTopic = (part: OralExamPartId) => {
-    const pool = getScenariosForLevelAndPart(level, part);
-    if (pool.length <= 1) return;
-    const currentId = selectedScenarioIds[`${level}:${part}`];
-    const alternatives = pool.filter((s) => s.id !== currentId);
-    const picked = alternatives[Math.floor(Math.random() * alternatives.length)] ?? pool[0];
-    setSelectedScenarioIds((prev) => ({
-      ...prev,
-      [`${level}:${part}`]: picked.id,
-    }));
+    const key = `${level}:${part}`;
+    const fullPool = getCatalogScenariosForLevelAndPart(level, part);
+    const filteredPool = filterOralExamScenarios(fullPool, topicSearchByKey[key] ?? '');
+    const pool = filteredPool.length > 0 ? filteredPool : fullPool;
+    const picked = pickRandomOralScenario(pool, selectedScenarioIds[key]);
+    if (!picked) return;
+    handleSelectScenario(level, part, picked.id);
   };
 
   const handleStartExam = async () => {
@@ -513,6 +540,7 @@ export function OralExaminerView({
         scenarioImpulse: activeScenario.impulseTextDe,
         examinerDirective: activeScenario.examinerDirectiveDe,
         guidingPoints: activeScenario.guidingPointsDe,
+        examinerCounterArguments: activeScenario.examinerCounterArgumentsDe,
         history: partHistoryBefore,
         candidateMessage: text,
         candidateTurnIndex: candidateTurnCountInActivePart + 1,
@@ -586,10 +614,14 @@ export function OralExaminerView({
     setIsEvaluating(true);
 
     const fluencyStats = analyzeTranscriptFluency(messages);
-    const scenarioSummaries = partsCovered.map((p) => ({
-      part: p,
-      title: resolveScenarioFor(level, p).titleDe,
-    }));
+    const scenarioSummaries = partsCovered.map((p) => {
+      const sc = resolveScenarioFor(level, p);
+      return {
+        part: p,
+        title: sc.titleDe,
+        guidingPoints: sc.guidingPointsDe,
+      };
+    });
 
     try {
       const res = await requestOralExamEvaluation({
@@ -664,7 +696,7 @@ export function OralExaminerView({
                 <ExaminerAvatar size="sm" isSpeaking={isSpeaking} />
                 <div className="min-w-0">
                   <h1 className="font-display text-sm sm:text-base font-extrabold tracking-tight text-white truncate">
-                    KI-Prüfer (Mündlich telc)
+                    Willkommen bei deinem Prüfer (Mündlich telc)
                   </h1>
                   <p className="text-[11px] font-medium text-[#FBBF24] truncate">
                     GoGermany · Prof. Khalid · telc B1 &amp; B2
@@ -731,11 +763,13 @@ export function OralExaminerView({
                       GoGermany · Offizieller telc-Prüfungsablauf · Kostenlos
                     </p>
                     <h2 className="font-display text-xl sm:text-2xl font-black tracking-tight text-white">
-                      KI-Prüfer (Mündlich telc B1 &amp; B2)
+                      Willkommen bei deinem Prüfer (Mündlich telc B1 &amp; B2)
                     </h2>
                     <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                      Trainieren Sie alle 3 Prüfungsteile realitätsnah mit Sprachausgabe (de-DE),
-                      Mikrofon-Erkennung und anschließender telc-Bewertung auf Deutsch &amp; Arabisch.
+                      Direkt verbunden mit allen {ORAL_EXAMINER_CATALOG_COUNTS.b1Teil2}+
+                      {ORAL_EXAMINER_CATALOG_COUNTS.b1Teil3} B1-telc-Spezial-Themen &amp; allen{' '}
+                      {ORAL_EXAMINER_CATALOG_COUNTS.b2Teil2} B2-MASTERCLASS-Themen (01–54) inkl.
+                      Sprachausgabe (de-DE), Musterlösung &amp; Bewertung DE/AR.
                     </p>
                   </div>
                 </div>
@@ -818,8 +852,8 @@ export function OralExaminerView({
                             }`}
                           >
                             {lvl === 'B1'
-                              ? 'Kontakt · Thema · Planen (3 / 6 / 6 Min.)'
-                              : 'Präsentation · Diskussion · Problemlösung (5 / 5 / 5 Min.)'}
+                              ? `B1 telc Spezial · Teil 2 (${ORAL_EXAMINER_CATALOG_COUNTS.b1Teil2}) & Teil 3 (${ORAL_EXAMINER_CATALOG_COUNTS.b1Teil3})`
+                              : `B2 MASTERCLASS · Teil 2 & 3 (01–${ORAL_EXAMINER_CATALOG_COUNTS.b2Teil2})`}
                           </p>
                         </button>
                       );
@@ -925,7 +959,7 @@ export function OralExaminerView({
                       Prüfungsablauf telc {level} Mündlich
                     </h3>
                     <p className="text-xs text-slate-500">
-                      Wählen Sie bei Bedarf ein Thema oder lassen Sie den KI-Prüfer auslosen.
+                      Suchen oder wählen Sie ein Thema – oder lassen Sie den Prüfer auslosen.
                     </p>
                   </div>
                   <label className="inline-flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer select-none">
@@ -939,30 +973,50 @@ export function OralExaminerView({
                   </label>
                 </div>
 
-                {/* Official Parts Breakdown with Topic Picker */}
+                {/* Official Parts Breakdown with Live Search Filter, Randomizer & Catalog Topic Picker */}
                 <div className="space-y-3">
                   {partSequence.map((p) => {
                     const meta = ORAL_EXAM_PARTS[level][p];
-                    const pool = getScenariosForLevelAndPart(level, p);
+                    const key = `${level}:${p}`;
+                    const fullPool = getCatalogScenariosForLevelAndPart(level, p);
+                    const searchQuery = topicSearchByKey[key] ?? '';
+                    const filteredPool = filterOralExamScenarios(fullPool, searchQuery);
                     const chosen = resolveScenarioFor(level, p);
+                    const isLargeCatalog = fullPool.length > 6;
+                    const chosenInFiltered = filteredPool.some((item) => item.id === chosen.id);
+                    const selectOptions = chosenInFiltered
+                      ? filteredPool
+                      : [chosen, ...filteredPool];
 
                     return (
                       <div
                         key={p}
+                        data-testid={`oral-setup-part-card-${level}-${p}`}
                         className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-2.5"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div className="min-w-0">
+                          <div className="min-w-0 flex flex-wrap items-center gap-x-2 gap-y-1">
                             <span className="font-display text-sm font-extrabold text-slate-900">
                               {meta.titleDe}
                             </span>
-                            <span className="ml-2 text-xs font-bold text-[#C81E1E] tabular-nums">
+                            <span className="text-xs font-bold text-[#C81E1E] tabular-nums">
                               ca. {meta.durationMinutes} Min.
                             </span>
+                            {isLargeCatalog && (
+                              <span
+                                data-testid={`oral-catalog-count-${level}-${p}`}
+                                className="text-[11px] font-extrabold text-amber-900 bg-amber-100/90 border border-amber-300/80 rounded-md px-2 py-0.5 tabular-nums"
+                              >
+                                {searchQuery.trim()
+                                  ? `${filteredPool.length} von ${fullPool.length} Themen`
+                                  : `${fullPool.length} Themen`}
+                              </span>
+                            )}
                           </div>
-                          {pool.length > 1 && (
+                          {fullPool.length > 1 && (
                             <button
                               type="button"
+                              data-testid={`oral-randomize-btn-${level}-${p}`}
                               onClick={() => handleRandomizeTopic(p)}
                               className="inline-flex items-center gap-1 text-xs font-bold text-slate-700 hover:text-[#C81E1E] transition-colors cursor-pointer whitespace-nowrap"
                             >
@@ -976,7 +1030,58 @@ export function OralExaminerView({
                           {meta.candidateTaskDe}
                         </p>
 
-                        {pool.length > 1 && (
+                        {/* Search Filter for B1 (62 / 55 Themen) & B2 (01–54 Themen) */}
+                        {isLargeCatalog && (
+                          <div className="relative">
+                            <Search
+                              className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400"
+                              aria-hidden="true"
+                            />
+                            <label htmlFor={`scenario-search-${level}-${p}`} className="sr-only">
+                              Thema für {level} Teil {p} suchen
+                            </label>
+                            <input
+                              id={`scenario-search-${level}-${p}`}
+                              data-testid={`oral-topic-search-${level}-${p}`}
+                              type="text"
+                              value={searchQuery}
+                              onChange={(e) => {
+                                const nextQuery = e.target.value;
+                                setTopicSearchByKey((prev) => ({
+                                  ...prev,
+                                  [key]: nextQuery,
+                                }));
+                                const matches = filterOralExamScenarios(fullPool, nextQuery);
+                                if (
+                                  matches.length > 0 &&
+                                  !matches.some((m) => m.id === chosen.id)
+                                ) {
+                                  handleSelectScenario(level, p, matches[0].id);
+                                }
+                              }}
+                              placeholder={
+                                level === 'B2'
+                                  ? 'Nach Nr. (01–54), Thema oder Kategorie suchen…'
+                                  : 'Nach Nr., Thema oder Stichwort suchen (z. B. Urlaub, Schule)…'
+                              }
+                              className="w-full rounded-lg border border-slate-300 bg-white pl-8 pr-8 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#C81E1E]"
+                            />
+                            {searchQuery && (
+                              <button
+                                type="button"
+                                aria-label="Suche zurücksetzen"
+                                onClick={() =>
+                                  setTopicSearchByKey((prev) => ({ ...prev, [key]: '' }))
+                                }
+                                className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                              >
+                                <X className="h-3.5 w-3.5" aria-hidden="true" />
+                              </button>
+                            )}
+                          </div>
+                        )}
+
+                        {fullPool.length > 1 && (
                           <div className="flex flex-col sm:flex-row sm:items-center gap-2">
                             <label
                               htmlFor={`scenario-select-${level}-${p}`}
@@ -986,27 +1091,46 @@ export function OralExaminerView({
                             </label>
                             <select
                               id={`scenario-select-${level}-${p}`}
+                              data-testid={`oral-topic-select-${level}-${p}`}
                               value={chosen.id}
                               onChange={(e) =>
-                                setSelectedScenarioIds((prev) => ({
-                                  ...prev,
-                                  [`${level}:${p}`]: e.target.value,
-                                }))
+                                handleSelectScenario(level, p, e.target.value)
                               }
-                              className="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#C81E1E]"
+                              className="flex-1 min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#C81E1E]"
                             >
-                              {pool.map((item) => (
+                              {selectOptions.map((item) => (
                                 <option key={item.id} value={item.id}>
                                   {item.titleDe}
+                                  {item.categoryLabelDe ? ` — ${item.categoryLabelDe}` : ''}
                                 </option>
                               ))}
                             </select>
                           </div>
                         )}
 
+                        {isLargeCatalog && searchQuery.trim() && filteredPool.length === 0 && (
+                          <p
+                            data-testid={`oral-search-empty-${level}-${p}`}
+                            className="text-xs font-semibold text-rose-700"
+                          >
+                            Kein Thema für „{searchQuery.trim()}“ gefunden. Suchfeld leeren oder
+                            Zufallsthema wählen.
+                          </p>
+                        )}
+
                         <p dir="rtl" lang="ar" className="text-xs font-semibold text-amber-800 text-right">
                           {chosen.hintAr}
                         </p>
+
+                        {/* Optional collapsible preview of Musterantwort & Redemittel DE/AR */}
+                        {chosen.redemittelGroups && chosen.redemittelGroups.length > 0 && (
+                          <OralExaminerStudyAidPanel
+                            key={`setup-aid-${chosen.id}`}
+                            scenario={chosen}
+                            compact
+                            testId={`oral-setup-study-aid-${level}-${p}`}
+                          />
+                        )}
                       </div>
                     );
                   })}
@@ -1165,7 +1289,7 @@ export function OralExaminerView({
               {/* Left: Official telc Task / Impulse Sheet */}
               <aside
                 aria-label="Prüfungsaufgabe und Leitpunkte"
-                className="lg:col-span-4 rounded-xl border border-slate-200 bg-white p-4 sm:p-5 shadow-xs space-y-4 lg:sticky lg:top-20"
+                className="lg:col-span-4 rounded-xl border border-slate-200 bg-white p-4 sm:p-5 shadow-xs space-y-4 lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto"
               >
                 <div className="space-y-1">
                   <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#C81E1E]">
@@ -1177,15 +1301,51 @@ export function OralExaminerView({
                   <p className="text-xs text-slate-500">{activeScenario.subtitleDe}</p>
                 </div>
 
-                <div className="rounded-lg bg-slate-50 border border-slate-200/90 p-3 text-xs sm:text-sm leading-relaxed text-slate-800">
-                  {activeScenario.impulseTextDe}
-                </div>
+                {/* Topic Impulse: B1 Person A/B statements, B2 full MASTERCLASS article, or Task Prompt */}
+                {activeScenario.personAStatementDe && activeScenario.personBStatementDe ? (
+                  <div
+                    data-testid="oral-b1-statements"
+                    className="space-y-2.5 text-xs leading-relaxed text-slate-800"
+                  >
+                    <div className="rounded-lg border border-emerald-200 bg-emerald-50/50 p-3 space-y-1">
+                      <p className="text-[11px] font-extrabold uppercase tracking-wide text-emerald-900">
+                        Person A
+                      </p>
+                      <p>„{activeScenario.personAStatementDe}“</p>
+                    </div>
+                    <div className="rounded-lg border border-sky-200 bg-sky-50/50 p-3 space-y-1">
+                      <p className="text-[11px] font-extrabold uppercase tracking-wide text-sky-900">
+                        Person B
+                      </p>
+                      <p>„{activeScenario.personBStatementDe}“</p>
+                    </div>
+                  </div>
+                ) : activeScenario.articleParagraphsDe &&
+                  activeScenario.articleParagraphsDe.length > 0 ? (
+                  <div
+                    data-testid="oral-b2-article"
+                    className="rounded-lg bg-slate-50 border border-slate-200/90 p-3 text-xs leading-relaxed text-slate-800 max-h-[240px] overflow-y-auto space-y-2.5"
+                  >
+                    <p className="text-[11px] font-extrabold uppercase tracking-wide text-slate-500">
+                      Lesetext · {activeScenario.subtitleDe}
+                    </p>
+                    {activeScenario.articleParagraphsDe.map((para, idx) => (
+                      <p key={idx}>{para}</p>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="rounded-lg bg-slate-50 border border-slate-200/90 p-3 text-xs sm:text-sm leading-relaxed text-slate-800">
+                    {activeScenario.impulseTextDe}
+                  </div>
+                )}
 
-                {/* Pro & Contra for B2 Teil 2 Diskussion */}
+                {/* Pro & Contra for B2 Teil 2 Diskussion / B1 Teil 2 */}
                 {activeScenario.proPointsDe && activeScenario.contraPointsDe && (
                   <div className="grid grid-cols-1 gap-2.5 text-xs">
                     <div className="rounded-lg border border-emerald-200 bg-emerald-50/60 p-3 space-y-1">
-                      <p className="font-extrabold text-emerald-900">Pro-Argumente</p>
+                      <p className="font-extrabold text-emerald-900">
+                        {level === 'B1' ? 'Argumente Person A' : 'Pro-Argumente'}
+                      </p>
                       <ul className="list-disc pl-4 space-y-0.5 text-slate-700">
                         {activeScenario.proPointsDe.map((pt, i) => (
                           <li key={i}>{pt}</li>
@@ -1193,7 +1353,11 @@ export function OralExaminerView({
                       </ul>
                     </div>
                     <div className="rounded-lg border border-rose-200 bg-rose-50/60 p-3 space-y-1">
-                      <p className="font-extrabold text-rose-900">Contra-Argumente</p>
+                      <p className="font-extrabold text-rose-900">
+                        {level === 'B1'
+                          ? 'Argumente Person B'
+                          : 'Gegenargumente des Prüfers (Contra)'}
+                      </p>
                       <ul className="list-disc pl-4 space-y-0.5 text-slate-700">
                         {activeScenario.contraPointsDe.map((pt, i) => (
                           <li key={i}>{pt}</li>
@@ -1216,6 +1380,17 @@ export function OralExaminerView({
                     ))}
                   </ul>
                 </div>
+
+                {/* Collapsible Training Aid: Musterantwort & Redemittel DE/AR (hidden by default during live exam) */}
+                {activeScenario.redemittelGroups &&
+                  activeScenario.redemittelGroups.length > 0 && (
+                    <OralExaminerStudyAidPanel
+                      key={`live-aid-${activeScenario.id}`}
+                      scenario={activeScenario}
+                      compact
+                      testId="oral-live-study-aid"
+                    />
+                  )}
 
                 {examinerTip && (
                   <div className="rounded-lg border border-amber-300/80 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-950">
@@ -1246,12 +1421,12 @@ export function OralExaminerView({
                           <ExaminerAvatar
                             size="sm"
                             isSpeaking={isThisMsgSpeaking}
-                            alt="Prof. Khalid · KI-Prüfer"
+                            alt="Prof. Khalid · Prüfer"
                           />
                           <div className="min-w-0 space-y-1.5">
                             <div className="flex items-center gap-2 text-[11px] font-bold text-slate-500">
                               <span className="text-slate-900 font-extrabold">
-                                Prof. Khalid · KI-Prüfer
+                                Prof. Khalid · Prüfer
                               </span>
                               <span>· Teil {msg.part}</span>
                             </div>
@@ -1453,6 +1628,7 @@ export function OralExaminerView({
         {phase === 'evaluation' && evaluation && (
           <OralExaminerEvalCard
             evaluation={evaluation}
+            practicedScenarios={partsCovered.map((p) => resolveScenarioFor(level, p))}
             onStartNewExam={() => void handleStartExam()}
             onBackToSetup={handleBackToSetup}
           />
