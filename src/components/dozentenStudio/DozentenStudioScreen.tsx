@@ -53,6 +53,7 @@ import { GrammarVerbListsView } from './GrammarVerbListsView';
 import { InfographicCardStudioView } from './InfographicCardStudioView';
 import { TelcExamA4PrintPortal } from './TelcExamA4PrintPortal';
 import { TelcExamPrintCenterView } from './TelcExamPrintCenterView';
+import { OralExaminerView } from '../oralExaminer/OralExaminerView';
 
 interface DozentenStudioScreenProps {
   currentUser: UserProfile | null;
@@ -70,6 +71,7 @@ const MAIN_TABS: Array<{ id: GrammarStudioMainTab; label: string }> = [
   { id: 'telc-druck', label: '🖨️ telc-Prüfungen drucken (A1–B2)' },
   { id: 'wortschatz-taeglich', label: '📚 Täglicher Wortschatz (15 Wörter · A1–C2)' },
   { id: 'infografik-karten', label: '🎨 Infografik-Karten (A1–C1)' },
+  { id: 'ki-pruefer', label: '🎤 KI-Prüfer (Mündlich telc)' },
 ];
 
 const LEVEL_FILTERS: Array<{ value: GrammarLevelFilter; label: string }> = [
@@ -409,7 +411,8 @@ export function DozentenStudioScreen({
           <div className="flex flex-wrap items-center gap-1.5 w-full xl:w-auto max-w-full">
             {activeTab !== 'telc-druck' &&
               activeTab !== 'wortschatz-taeglich' &&
-              activeTab !== 'infografik-karten' && (
+              activeTab !== 'infografik-karten' &&
+              activeTab !== 'ki-pruefer' && (
               <>
                 <button
                   type="button"
@@ -499,7 +502,8 @@ export function DozentenStudioScreen({
             {/* Level Filter + Realtime Search (Grammar tabs only; Print Center, Daily Vocab & Infographic Studio have their own configurators) */}
             {activeTab !== 'telc-druck' &&
               activeTab !== 'wortschatz-taeglich' &&
-              activeTab !== 'infografik-karten' && (
+              activeTab !== 'infografik-karten' &&
+              activeTab !== 'ki-pruefer' && (
               <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full xl:w-auto shrink-0">
                 <div
                   role="group"
@@ -560,7 +564,8 @@ export function DozentenStudioScreen({
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 pt-5">
         {pdfNotice &&
           activeTab !== 'wortschatz-taeglich' &&
-          activeTab !== 'infografik-karten' && (
+          activeTab !== 'infografik-karten' &&
+          activeTab !== 'ki-pruefer' && (
           <div
             role="status"
             data-testid="grammar-pdf-status-toast"
@@ -591,6 +596,10 @@ export function DozentenStudioScreen({
         ) : activeTab === 'infografik-karten' ? (
           <main className="w-full">
             <InfographicCardStudioView />
+          </main>
+        ) : activeTab === 'ki-pruefer' ? (
+          <main className="w-full">
+            <OralExaminerView currentUser={currentUser} embedded />
           </main>
         ) : (
           <>
@@ -805,7 +814,8 @@ export function DozentenStudioScreen({
       {/* Floating Bottom-Right German Umlaut Bar (Grammar tabs) */}
       {activeTab !== 'telc-druck' &&
         activeTab !== 'wortschatz-taeglich' &&
-        activeTab !== 'infografik-karten' && (
+        activeTab !== 'infografik-karten' &&
+        activeTab !== 'ki-pruefer' && (
         <div
           role="toolbar"
           aria-label="Deutsche Sonderzeichen einfügen"

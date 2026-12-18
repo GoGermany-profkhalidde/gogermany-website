@@ -163,6 +163,7 @@ export interface StudentDashboardShellProps {
   onOpenProfile: () => void;
   onOpenAdminFolder: () => void;
   onOpenDozentenStudio?: () => void;
+  onOpenOralExaminer?: () => void;
   onLogout: () => void;
   lockedLevelNotice?: string | null;
   onDismissLockedNotice?: () => void;
@@ -209,6 +210,7 @@ export function StudentDashboardShell({
   onOpenProfile,
   onOpenAdminFolder,
   onOpenDozentenStudio,
+  onOpenOralExaminer,
   onLogout,
   lockedLevelNotice,
   onDismissLockedNotice,
@@ -1188,6 +1190,7 @@ export function StudentDashboardShell({
           onOpenProfile={onOpenProfile}
           onOpenAdminFolder={onOpenAdminFolder}
           onOpenDozentenStudio={onOpenDozentenStudio}
+          onOpenOralExaminer={onOpenOralExaminer}
           onOpenVisitorDetails={onOpenVisitorDetails}
         />
         {renderSharedModals()}
@@ -1251,6 +1254,17 @@ export function StudentDashboardShell({
                   <span className="tabular-nums text-[11px] font-black text-[#FBBF24]">
                     {unreadNotifications}
                   </span>
+                </button>
+              )}
+
+              {currentUser && onOpenOralExaminer && (
+                <button
+                  type="button"
+                  data-testid="shell-oral-examiner-btn"
+                  onClick={onOpenOralExaminer}
+                  className="hidden sm:inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#FBBF24]/50 bg-[#C81E1E] hover:bg-[#A81818] px-3 text-xs font-extrabold text-white transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  <span>🎤 KI-Prüfer</span>
                 </button>
               )}
 

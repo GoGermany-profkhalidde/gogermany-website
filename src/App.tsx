@@ -124,6 +124,7 @@ import { ProviderSimulationView } from './components/prep/ProviderSimulationView
 import { SpeakingExaminerView } from './components/prep/SpeakingExaminerView';
 import { VocabTrainerView } from './components/prep/VocabTrainerView';
 import { WritingTrainerView } from './components/prep/WritingTrainerView';
+import { OralExaminerView } from './components/oralExaminer/OralExaminerView';
 import { INITIAL_NOTIFICATIONS } from './data/categories';
 import { ALL_EXERCISES } from './data/exercises';
 import type {
@@ -236,6 +237,7 @@ type ViewState =
   | { view: 'welcome' }
   | { view: 'admin'; initialTab?: AdminFolderTab }
   | { view: 'dozenten-studio' }
+  | { view: 'oral-examiner' }
   | { view: 'provider-select'; level: ExamLevel }
   | { view: 'provider-workspace'; level: ExamLevel; provider: Exclude<ExamProvider, 'telc'> }
   | { view: 'prep'; level: PrepLevel; tab: PrepWorkspaceTab }
@@ -1315,6 +1317,18 @@ export default function App() {
     setRoute({ view: 'dozenten-studio' });
   };
 
+  const handleOpenOralExaminer = () => {
+    if (!currentUser) {
+      openAuthModal(
+        'login',
+        'Bitte melde dich an, um den kostenlosen KI-Prüfer (Mündlich telc B1 & B2) zu starten.'
+      );
+      return;
+    }
+    setRoute({ view: 'oral-examiner' });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const handleOpenVipPortal = () => {
     if (!currentUser) {
       openAuthModal(
@@ -2034,6 +2048,14 @@ export default function App() {
         />
       )}
 
+      {/* Kostenloser KI-Prüfer (Mündlich telc B1 & B2) — zugänglich für alle angemeldeten Nutzer */}
+      {route.view === 'oral-examiner' && currentUser && (
+        <OralExaminerView
+          currentUser={currentUser}
+          onBackHome={() => setRoute({ view: 'welcome' })}
+        />
+      )}
+
       {/* Interaktives Video-Lernstudio (A1–B2) — 1. Video im kostenlosen Schnupper-Modus, weitere nach Freischaltung */}
       {route.view === 'video-studio' && (
         <VideoStudioScreen
@@ -2424,6 +2446,7 @@ export default function App() {
       {(route.view === 'welcome' ||
         (route.view === 'admin' && !isDozentUser) ||
         (route.view === 'dozenten-studio' && !isDozentUser) ||
+        (route.view === 'oral-examiner' && !currentUser) ||
         (route.view === 'learning-center' && !hasLearningCenterAccess() && Boolean(currentUser)) ||
         (route.view === 'ausbildung-marokko' && !hasApprovedAccess) ||
         (route.view === 'deutschland-center' && !hasApprovedAccess) ||
@@ -2479,6 +2502,7 @@ export default function App() {
           onOpenProfile={() => setProfileModalOpen(true)}
           onOpenAdminFolder={handleOpenAdminFolder}
           onOpenDozentenStudio={isDozentUser ? handleOpenDozentenStudio : undefined}
+          onOpenOralExaminer={currentUser ? handleOpenOralExaminer : undefined}
           onLogout={handleLogout}
           lockedLevelNotice={lockedLevelNotice}
           onDismissLockedNotice={() => setLockedLevelNotice(null)}

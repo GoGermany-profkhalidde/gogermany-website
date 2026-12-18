@@ -47,6 +47,7 @@ interface TwoPathHomeViewProps {
   onOpenProfile: () => void;
   onOpenAdminFolder: () => void;
   onOpenDozentenStudio?: () => void;
+  onOpenOralExaminer?: () => void;
   onOpenVisitorDetails: () => void;
 }
 
@@ -64,6 +65,7 @@ export function TwoPathHomeView({
   onOpenProfile,
   onOpenAdminFolder,
   onOpenDozentenStudio,
+  onOpenOralExaminer,
   onOpenVisitorDetails,
 }: TwoPathHomeViewProps) {
   const isAdmin = currentUser?.role === 'admin';
@@ -509,6 +511,70 @@ export function TwoPathHomeView({
                 </span>
               </div>
             </button>
+
+            {/* NACH DEM LOGIN: PROMINENTE KACHEL "KI-PRÜFER (MÜNDLICH TELC)" IN SCHWARZ-ROT-GOLD MIT PROF. KHALID LOGO */}
+            {currentUser && onOpenOralExaminer && (
+              <button
+                type="button"
+                data-testid="home-oral-examiner-tile"
+                onClick={onOpenOralExaminer}
+                className="group relative w-full overflow-hidden rounded-2xl border border-[#FBBF24]/55 bg-gradient-to-r from-[#0F172A] via-[#1C1917] to-[#1E1B18] p-5 sm:p-6 text-left shadow-[0_12px_32px_rgba(0,0,0,0.38)] hover:border-[#FBBF24] hover:-translate-y-0.5 hover:shadow-[0_18px_42px_rgba(200,30,30,0.28)] transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24]"
+              >
+                {/* Schwarz-Rot-Gold Akzentlinie */}
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-x-0 top-0 h-1 flex"
+                >
+                  <span className="flex-1 bg-[#0F172A]" />
+                  <span className="flex-1 bg-[#C81E1E]" />
+                  <span className="flex-1 bg-[#FBBF24]" />
+                </div>
+
+                <div className="flex items-start justify-between gap-4">
+                  <div className="flex items-start gap-3.5 sm:gap-4 min-w-0">
+                    <img
+                      src={LOGO_SRC}
+                      alt="GoGermany KI-Prüfer — Prof. Khalid"
+                      referrerPolicy="no-referrer"
+                      className="h-13 w-13 sm:h-14 sm:w-14 shrink-0 rounded-full object-cover ring-2 ring-[#FBBF24] shadow-[0_0_20px_rgba(251,191,36,0.32)]"
+                    />
+
+                    <div className="space-y-1 min-w-0">
+                      <h2 className="font-display text-lg sm:text-2xl font-extrabold tracking-tight text-white leading-snug">
+                        🎤 KI-Prüfer (Mündlich telc)
+                      </h2>
+                      <p
+                        dir="rtl"
+                        lang="ar"
+                        className="text-sm sm:text-base font-bold text-[#FBBF24] leading-snug text-left"
+                      >
+                        الممتحن الذكي للامتحان الشفوي <span className="text-[#F87171] font-black">telc B1 &amp; B2</span>
+                      </p>
+                    </div>
+                  </div>
+
+                  <span
+                    aria-hidden="true"
+                    className="hidden sm:inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#FBBF24]/45 bg-[#C81E1E] text-white group-hover:bg-[#FBBF24] group-hover:text-[#0F172A] group-hover:border-[#FBBF24] transition-colors"
+                  >
+                    <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-0.5" />
+                  </span>
+                </div>
+
+                <div className="mt-4 pt-3.5 border-t border-white/10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-4">
+                  <p className="text-xs sm:text-sm font-medium text-slate-300 flex-1 min-w-0">
+                    Offizieller telc-Ablauf (Teil 1 · Teil 2 · Teil 3) · Sprachausgabe &amp; Bewertung DE + AR · Kostenlos
+                  </p>
+                  <span className="inline-flex shrink-0 items-center gap-1.5 text-xs sm:text-sm font-extrabold text-[#FBBF24] group-hover:text-white transition-colors whitespace-nowrap">
+                    <span>Mündliche Prüfung starten</span>
+                    <ArrowRight
+                      className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
+                      aria-hidden="true"
+                    />
+                  </span>
+                </div>
+              </button>
+            )}
           </section>
         </main>
       </div>

@@ -87,6 +87,11 @@ import {
   generateLiveGrammarWithAi,
 } from './server/liveAiGeneratorService.ts';
 import {
+  evaluateTelcOralExamSession,
+  runTelcOralExaminerTurn,
+  ServerOralExamQuotaTracker,
+} from './server/oralExaminerAi.ts';
+import {
   isLiveCefrLevel,
   isLiveExamProvider,
 } from './src/utils/liveAiPromptLogic.ts';
@@ -3170,6 +3175,218 @@ async function createApp(): Promise<http.Server> {
       }
       res.status(502).json({
         error: 'Bewerbungsunterlagen konnten nicht generiert werden. Bitte versuche es erneut.',
+        errorCode: 'UPSTREAM_ERROR',
+      });
+    }
+  });
+
+  const oralExamQuotaTracker = new ServerOralExamQuotaTracker();
+  const oralExamRateLimiter = createRateLimiter(30, 60_000);
+
+  async function resolveOralExamUserKey(req: Request): Promise<string> {
+    const tracking = await resolveOptionalTrackingUser(req);
+    if (tracking?.id) return tracking.id;
+    const rawKey =
+      typeof req.body?.userKey === 'string' ? req.body.userKey.trim().slice(0, 80) : '';
+    if (rawKey) return rawKey;
+    return `ip_${req.ip || req.socket.remoteAddress || 'unknown'}`;
+  }
+
+  // Free-tier KI-Prüfer (Mündlich telc B1 & B2) — Daily 5-round quota check & start
+  app.post('/api/oral-examiner/start-round', async (req, res) => {
+    const userKey = await resolveOralExamUserKey(req);
+    const result = oralExamQuotaTracker.consumeRound(userKey);
+    if (!result.allowed) {
+      res.status(429).json({
+        error: result.status.limitMessageDe,
+        limitMessageAr: result.status.limitMessageAr,
+        errorCode: 'DAILY_LIMIT_REACHED',
+        status: result.status,
+      });
+      return;
+    }
+    res.json(result);
+  });
+
+  // Free-tier KI-Prüfer (Mündlich telc B1 & B2) — Live examiner turn (Gemini Flash)
+  app.post('/api/oral-examiner/turn', async (req, res) => {
+    const userKey = await resolveOralExamUserKey(req);
+    const limit = oralExamRateLimiter.check(`oral-turn:${userKey}`);
+    if (!limit.allowed) {
+      res.setHeader('Retry-After', String(limit.retryAfterSeconds));
+      res.status(429).json({
+        error: `Bitte warten Sie ${limit.retryAfterSeconds} Sekunden vor der nächsten Antwort.`,
+        errorCode: 'RATE_LIMITED',
+      });
+      return;
+    }
+
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const level = body.level === 'B2' ? 'B2' : 'B1';
+    const part = body.part === 2 || body.part === 3 ? body.part : 1;
+    const mode = body.mode === 'single' ? 'single' : 'full';
+    const candidateMessage =
+      typeof body.candidateMessage === 'string' ? body.candidateMessage.trim().slice(0, 2200) : '';
+    if (candidateMessage.length < 2) {
+      res.status(400).json({
+        error: 'Bitte sprechen oder schreiben Sie eine kurze Antwort auf Deutsch.',
+      });
+      return;
+    }
+
+    const history = Array.isArray(body.history)
+      ? body.history
+          .filter(
+            (item): item is { role: 'examiner' | 'candidate'; text: string } =>
+              Boolean(item && typeof item === 'object') &&
+              ((item as { role?: unknown }).role === 'examiner' ||
+                (item as { role?: unknown }).role === 'candidate') &&
+              typeof (item as { text?: unknown }).text === 'string'
+          )
+          .map((item) => ({
+            role: item.role,
+            text: item.text.trim().slice(0, 1400),
+          }))
+          .filter((item) => item.text.length > 0)
+          .slice(-14)
+      : [];
+
+    const guidingPoints = Array.isArray(body.guidingPoints)
+      ? body.guidingPoints
+          .filter((p): p is string => typeof p === 'string')
+          .map((p) => p.trim().slice(0, 180))
+          .filter(Boolean)
+          .slice(0, 8)
+      : [];
+
+    try {
+      const turnResult = await runTelcOralExaminerTurn({
+        level,
+        part,
+        mode,
+        scenarioId: typeof body.scenarioId === 'string' ? body.scenarioId.slice(0, 80) : 'custom',
+        scenarioTitle:
+          typeof body.scenarioTitle === 'string'
+            ? body.scenarioTitle.slice(0, 160)
+            : `telc ${level} Teil ${part}`,
+        scenarioImpulse:
+          typeof body.scenarioImpulse === 'string' ? body.scenarioImpulse.slice(0, 800) : '',
+        examinerDirective:
+          typeof body.examinerDirective === 'string' ? body.examinerDirective.slice(0, 800) : '',
+        guidingPoints,
+        history,
+        candidateMessage,
+        candidateTurnIndex: Math.max(1, Math.min(20, Number(body.candidateTurnIndex) || 1)),
+        userKey,
+      });
+      res.json(turnResult);
+    } catch (err) {
+      if (err instanceof AssistantApiError) {
+        res.status(err.status).json({
+          error: err.message,
+          errorCode: err.errorCode ?? 'UPSTREAM_ERROR',
+        });
+        return;
+      }
+      res.status(502).json({
+        error: 'Der KI-Prüfer konnte gerade keine Antwort erzeugen. Bitte versuchen Sie es erneut.',
+        errorCode: 'UPSTREAM_ERROR',
+      });
+    }
+  });
+
+  // Free-tier KI-Prüfer (Mündlich telc B1 & B2) — Structured DE + AR telc evaluation
+  app.post('/api/oral-examiner/evaluate', async (req, res) => {
+    const userKey = await resolveOralExamUserKey(req);
+    const limit = oralExamRateLimiter.check(`oral-eval:${userKey}`);
+    if (!limit.allowed) {
+      res.setHeader('Retry-After', String(limit.retryAfterSeconds));
+      res.status(429).json({
+        error: `Bitte warten Sie ${limit.retryAfterSeconds} Sekunden vor der nächsten Auswertung.`,
+        errorCode: 'RATE_LIMITED',
+      });
+      return;
+    }
+
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const level = body.level === 'B2' ? 'B2' : 'B1';
+    const mode = body.mode === 'single' ? 'single' : 'full';
+    const partsCovered = Array.isArray(body.partsCovered)
+      ? body.partsCovered.filter((p): p is 1 | 2 | 3 => p === 1 || p === 2 || p === 3)
+      : [1 as const];
+
+    const transcript = Array.isArray(body.transcript)
+      ? body.transcript
+          .filter(
+            (item): item is { role: 'examiner' | 'candidate'; part: 1 | 2 | 3; text: string } =>
+              Boolean(item && typeof item === 'object') &&
+              ((item as { role?: unknown }).role === 'examiner' ||
+                (item as { role?: unknown }).role === 'candidate') &&
+              typeof (item as { text?: unknown }).text === 'string'
+          )
+          .map((item) => ({
+            role: item.role,
+            part: item.part === 2 || item.part === 3 ? item.part : (1 as 1 | 2 | 3),
+            text: item.text.trim().slice(0, 1500),
+          }))
+          .filter((item) => item.text.length > 0)
+          .slice(-40)
+      : [];
+
+    if (!transcript.some((t) => t.role === 'candidate')) {
+      res.status(400).json({
+        error: 'Bitte sprechen oder schreiben Sie mindestens eine Antwort, bevor Sie die Auswertung starten.',
+      });
+      return;
+    }
+
+    const scenarioSummaries = Array.isArray(body.scenarioSummaries)
+      ? body.scenarioSummaries
+          .filter((s): s is { part: 1 | 2 | 3; title: string } => Boolean(s && typeof s === 'object'))
+          .map((s) => ({
+            part: s.part === 2 || s.part === 3 ? s.part : (1 as 1 | 2 | 3),
+            title: typeof s.title === 'string' ? s.title.slice(0, 160) : '',
+          }))
+      : [];
+
+    const rawStats =
+      body.fluencyStats && typeof body.fluencyStats === 'object'
+        ? (body.fluencyStats as Record<string, unknown>)
+        : {};
+
+    try {
+      const evaluation = await evaluateTelcOralExamSession({
+        level,
+        mode,
+        partsCovered: partsCovered.length > 0 ? partsCovered : [1],
+        scenarioSummaries,
+        transcript,
+        fluencyStats: {
+          candidateTurns: Math.max(0, Number(rawStats.candidateTurns) || 0),
+          totalWords: Math.max(0, Number(rawStats.totalWords) || 0),
+          avgWordsPerTurn: Math.max(0, Number(rawStats.avgWordsPerTurn) || 0),
+          voiceTurns: Math.max(0, Number(rawStats.voiceTurns) || 0),
+          connectorsUsed: Array.isArray(rawStats.connectorsUsed)
+            ? rawStats.connectorsUsed.filter((c): c is string => typeof c === 'string').slice(0, 20)
+            : [],
+          fluencyHintDe:
+            typeof rawStats.fluencyHintDe === 'string'
+              ? rawStats.fluencyHintDe.slice(0, 320)
+              : 'Hinweis basiert auf dem erkannten Gesprächsverlauf.',
+        },
+        userKey,
+      });
+      res.json({ evaluation });
+    } catch (err) {
+      if (err instanceof AssistantApiError) {
+        res.status(err.status).json({
+          error: err.message,
+          errorCode: err.errorCode ?? 'UPSTREAM_ERROR',
+        });
+        return;
+      }
+      res.status(502).json({
+        error: 'Die telc-Auswertung konnte gerade nicht erstellt werden. Bitte versuchen Sie es erneut.',
         errorCode: 'UPSTREAM_ERROR',
       });
     }

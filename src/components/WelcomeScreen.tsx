@@ -56,6 +56,7 @@ interface WelcomeScreenProps {
   onOpenProfile: () => void;
   onOpenAdminFolder: () => void;
   onOpenDozentenStudio?: () => void;
+  onOpenOralExaminer?: () => void;
   onLogout: () => void;
   lockedLevelNotice?: string | null;
   onDismissLockedNotice?: () => void;
@@ -94,6 +95,7 @@ export function WelcomeScreen({
   onOpenProfile,
   onOpenAdminFolder,
   onOpenDozentenStudio,
+  onOpenOralExaminer,
   onLogout,
   lockedLevelNotice,
   onDismissLockedNotice,
@@ -132,6 +134,7 @@ export function WelcomeScreen({
       onOpenProfile={onOpenProfile}
       onOpenAdminFolder={onOpenAdminFolder}
       onOpenDozentenStudio={onOpenDozentenStudio}
+      onOpenOralExaminer={onOpenOralExaminer}
       onLogout={onLogout}
       lockedLevelNotice={lockedLevelNotice}
       onDismissLockedNotice={onDismissLockedNotice}

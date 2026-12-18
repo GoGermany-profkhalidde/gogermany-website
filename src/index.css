@@ -1948,6 +1948,51 @@ body.gg-printing-personal-worksheet .gg-global-logo-watermark {
   display: none;
 }
 
+/* KI-Prüfer (Mündlich telc): softly pulsing Gold/Red ring around Prof. Khalid logo while TTS is speaking */
+@keyframes gg-examiner-speak-pulse {
+  0% {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  55% {
+    transform: scale(1.24);
+    opacity: 0.28;
+  }
+  100% {
+    transform: scale(1.36);
+    opacity: 0;
+  }
+}
+
+@keyframes gg-examiner-speak-halo {
+  0%,
+  100% {
+    transform: scale(1.03);
+    opacity: 0.78;
+  }
+  50% {
+    transform: scale(1.13);
+    opacity: 0.98;
+  }
+}
+
+.gg-examiner-ring-outer {
+  animation: gg-examiner-speak-pulse 1.5s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.gg-examiner-ring-inner {
+  animation: gg-examiner-speak-halo 1.15s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gg-examiner-ring-outer,
+  .gg-examiner-ring-inner {
+    animation: none;
+    opacity: 0.85;
+  }
+}
+
+
 
 
 
