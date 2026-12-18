@@ -64,11 +64,7 @@ export function OralExaminerStudyAidPanel({
   const groups = scenario.redemittelGroups ?? [];
   if (groups.length === 0) return null;
 
-  const buttonLabel =
-    toggleLabel ??
-    (scenario.level === 'B2'
-      ? 'Musterlösung & Redemittel (DE / AR)'
-      : 'Musterantwort & Redemittel (DE / AR)');
+  const buttonLabel = toggleLabel ?? 'Musterlösung & Redemittel (DE / AR)';
 
   return (
     <div

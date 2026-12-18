@@ -1,18 +1,18 @@
 import {
   AlertTriangle,
   ArrowLeft,
-  ArrowRight,
   Award,
   CheckCircle2,
   Clock,
   Loader2,
   Mic,
   MicOff,
-  Play,
+  RotateCcw,
   Search,
   Send,
   Shuffle,
   Square,
+  Trash2,
   Volume2,
   VolumeX,
   X,
@@ -25,7 +25,6 @@ import type {
   OralExamMessage,
   OralExamPartId,
   OralExamQuotaStatus,
-  OralExamRunMode,
   OralExamScenario,
 } from '../../types/oralExaminer';
 import {
@@ -38,11 +37,16 @@ import {
 } from '../../data/oralExaminerCatalogBridge';
 import { ORAL_EXAM_PARTS } from '../../data/oralExaminerScenarios';
 import {
+  DEFAULT_ORAL_SPEECH_RATE,
+  formatRecordingDuration,
+  ORAL_SPEECH_RATE_PRESETS,
+  pickBestGermanSpeechVoice,
+  type OralSpeechRateValue,
+} from '../../utils/germanSpeechVoice';
+import {
   analyzeTranscriptFluency,
   consumeOralExamRound,
   formatCountdownSeconds,
-  getExamPartSequence,
-  getNextExamPart,
   getOralExamQuotaStatus,
   MAX_DAILY_ORAL_EXAM_ROUNDS,
   normalizeQuotaUserKey,
@@ -80,6 +84,8 @@ interface SpeechRecognitionLike {
 
 type SpeechRecognitionCtor = new () => SpeechRecognitionLike;
 
+const ALL_EXAM_PARTS: readonly OralExamPartId[] = [1, 2, 3];
+
 function getBrowserSpeechRecognitionCtor(): SpeechRecognitionCtor | null {
   if (typeof window === 'undefined') return null;
   const w = window as unknown as {
@@ -89,16 +95,17 @@ function getBrowserSpeechRecognitionCtor(): SpeechRecognitionCtor | null {
   return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
 }
 
-function pickGermanVoice(synth: SpeechSynthesis): SpeechSynthesisVoice | null {
-  const voices = synth.getVoices();
-  if (!voices.length) return null;
-  const deExact = voices.filter((v) => v.lang.toLowerCase().startsWith('de'));
-  if (!deExact.length) return null;
-  return (
-    deExact.find((v) => /google|anna|markus|petra|stefan|natural/i.test(v.name)) ??
-    deExact.find((v) => v.lang.toLowerCase() === 'de-de') ??
-    deExact[0]
-  );
+function getPreferredAudioMimeType(): string | undefined {
+  if (typeof MediaRecorder === 'undefined' || typeof MediaRecorder.isTypeSupported !== 'function') {
+    return undefined;
+  }
+  const candidates = [
+    'audio/webm;codecs=opus',
+    'audio/webm',
+    'audio/mp4',
+    'audio/ogg;codecs=opus',
+  ];
+  return candidates.find((mime) => MediaRecorder.isTypeSupported(mime));
 }
 
 interface OralExaminerViewProps {
@@ -120,8 +127,6 @@ export function OralExaminerView({
 
   // Setup state
   const [level, setLevel] = useState<OralExamLevel>('B1');
-  const [mode, setMode] = useState<OralExamRunMode>('full');
-  const [selectedSinglePart, setSelectedSinglePart] = useState<OralExamPartId>(1);
   const [selectedScenarioIds, setSelectedScenarioIds] = useState<
     Record<string, string>
   >(() => ({
@@ -162,24 +167,59 @@ export function OralExaminerView({
     ar?: string;
   } | null>(null);
 
-  // Voice synthesis & recognition state (free browser Web Speech API, de-DE)
+  // Voice synthesis (free browser Web Speech API, de-DE)
   const [autoSpeak, setAutoSpeak] = useState(true);
+  const [speechRate, setSpeechRate] = useState<OralSpeechRateValue>(DEFAULT_ORAL_SPEECH_RATE);
+  const [availableVoices, setAvailableVoices] = useState<SpeechSynthesisVoice[]>([]);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [speakingMessageId, setSpeakingMessageId] = useState<string | null>(null);
-  const [isListening, setIsListening] = useState(false);
+
+  // Voice recording + playback + speech-to-text state
+  const [isRecording, setIsRecording] = useState(false);
+  const [recordingSeconds, setRecordingSeconds] = useState(0);
+  const [recordedAudioUrl, setRecordedAudioUrl] = useState<string | null>(null);
+  const [recordedDurationSec, setRecordedDurationSec] = useState(0);
   const [micWarning, setMicWarning] = useState<string | null>(null);
 
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const mediaStreamRef = useRef<MediaStream | null>(null);
+  const audioChunksRef = useRef<Blob[]>([]);
+  const recordingTimerRef = useRef<number | null>(null);
+  const recordingStartMsRef = useRef<number>(0);
+  const recordedAudioUrlRef = useRef<string | null>(null);
   const chatEndRef = useRef<HTMLDivElement | null>(null);
+
   const speechSupported = useMemo(
     () => Boolean(getBrowserSpeechRecognitionCtor()),
     []
   );
 
-  const partSequence = useMemo(
-    () => getExamPartSequence(mode, selectedSinglePart),
-    [mode, selectedSinglePart]
-  );
+  // Load & react to browser SpeechSynthesis voices (Chrome/Edge populate asynchronously)
+  useEffect(() => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    const synth = window.speechSynthesis;
+    const syncVoices = () => {
+      try {
+        const list = synth.getVoices();
+        if (list && list.length > 0) {
+          setAvailableVoices(list);
+        }
+      } catch {
+        // Ignore browser voice enumeration quirks
+      }
+    };
+    syncVoices();
+    if (typeof synth.addEventListener === 'function') {
+      synth.addEventListener('voiceschanged', syncVoices);
+      return () => synth.removeEventListener('voiceschanged', syncVoices);
+    }
+    const prevHandler = synth.onvoiceschanged;
+    synth.onvoiceschanged = syncVoices;
+    return () => {
+      synth.onvoiceschanged = prevHandler;
+    };
+  }, []);
 
   const resolveScenarioFor = useCallback(
     (lvl: OralExamLevel, part: OralExamPartId): OralExamScenario => {
@@ -190,20 +230,11 @@ export function OralExaminerView({
     [selectedScenarioIds]
   );
 
-  const previewPart: OralExamPartId = mode === 'single' ? selectedSinglePart : 1;
-  const previewScenario = useMemo(
-    () => resolveScenarioFor(level, previewPart),
-    [level, previewPart, resolveScenarioFor]
-  );
   const activeScenario = useMemo(
     () => resolveScenarioFor(level, activePart),
     [level, activePart, resolveScenarioFor]
   );
   const activePartMeta = ORAL_EXAM_PARTS[level][activePart];
-  const nextPart = useMemo(
-    () => getNextExamPart(partSequence, activePart),
-    [partSequence, activePart]
-  );
 
   const candidateTurnCountInActivePart = useMemo(
     () =>
@@ -215,6 +246,19 @@ export function OralExaminerView({
     () => messages.filter((m) => m.role === 'candidate').length,
     [messages]
   );
+
+  const clearRecordedAudio = useCallback(() => {
+    if (recordedAudioUrlRef.current) {
+      try {
+        URL.revokeObjectURL(recordedAudioUrlRef.current);
+      } catch {
+        // Ignore revoke quirks
+      }
+      recordedAudioUrlRef.current = null;
+    }
+    setRecordedAudioUrl(null);
+    setRecordedDurationSec(0);
+  }, []);
 
   // Stop any browser TTS cleanly
   const stopSpeaking = useCallback(() => {
@@ -229,9 +273,9 @@ export function OralExaminerView({
     setSpeakingMessageId(null);
   }, []);
 
-  // Read German text aloud with Web Speech API (de-DE) & drive the Gold/Red pulsing ring
+  // Read German text aloud with clearest available de-DE voice (rate 0.8 / 0.9 / 1.0, pitch 1.0, volume 1.0)
   const speakGerman = useCallback(
-    (text: string, messageId?: string) => {
+    (text: string, messageId?: string, overrideRate?: OralSpeechRateValue) => {
       if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
       const cleaned = text.trim();
       if (!cleaned) return;
@@ -240,12 +284,18 @@ export function OralExaminerView({
         synth.cancel();
         const utterance = new SpeechSynthesisUtterance(cleaned);
         utterance.lang = 'de-DE';
-        utterance.rate = 0.96;
+        utterance.rate = overrideRate ?? speechRate;
         utterance.pitch = 1.0;
-        const germanVoice = pickGermanVoice(synth);
-        if (germanVoice) {
-          utterance.voice = germanVoice;
+        utterance.volume = 1.0;
+
+        const liveVoices = synth.getVoices();
+        const voicePool = liveVoices.length > 0 ? liveVoices : availableVoices;
+        const bestGermanVoice = pickBestGermanSpeechVoice(voicePool);
+        if (bestGermanVoice) {
+          utterance.voice = bestGermanVoice;
+          utterance.lang = bestGermanVoice.lang || 'de-DE';
         }
+
         utterance.onstart = () => {
           setIsSpeaking(true);
           setSpeakingMessageId(messageId ?? null);
@@ -264,10 +314,32 @@ export function OralExaminerView({
         setSpeakingMessageId(null);
       }
     },
-    []
+    [availableVoices, speechRate]
   );
 
-  const stopListening = useCallback(() => {
+  const stopRecordingTimer = useCallback(() => {
+    if (recordingTimerRef.current !== null) {
+      window.clearInterval(recordingTimerRef.current);
+      recordingTimerRef.current = null;
+    }
+  }, []);
+
+  const stopMediaStreamTracks = useCallback(() => {
+    if (mediaStreamRef.current) {
+      mediaStreamRef.current.getTracks().forEach((track) => {
+        try {
+          track.stop();
+        } catch {
+          // Ignore track stop quirks
+        }
+      });
+      mediaStreamRef.current = null;
+    }
+  }, []);
+
+  const stopRecording = useCallback(() => {
+    stopRecordingTimer();
+
     if (recognitionRef.current) {
       try {
         recognitionRef.current.stop();
@@ -276,17 +348,31 @@ export function OralExaminerView({
       }
       recognitionRef.current = null;
     }
-    setIsListening(false);
-    setInterimTranscript('');
-  }, []);
 
-  // Cleanup voice engines on unmount
+    const recorder = mediaRecorderRef.current;
+    if (recorder && recorder.state !== 'inactive') {
+      try {
+        recorder.stop();
+      } catch {
+        stopMediaStreamTracks();
+      }
+    } else {
+      stopMediaStreamTracks();
+    }
+    mediaRecorderRef.current = null;
+
+    setIsRecording(false);
+    setInterimTranscript('');
+  }, [stopMediaStreamTracks, stopRecordingTimer]);
+
+  // Cleanup voice engines & audio URLs on unmount
   useEffect(() => {
     return () => {
       stopSpeaking();
-      stopListening();
+      stopRecording();
+      clearRecordedAudio();
     };
-  }, [stopSpeaking, stopListening]);
+  }, [stopSpeaking, stopRecording, clearRecordedAudio]);
 
   // Scroll to top cleanly when switching between setup, live exam, and evaluation
   useEffect(() => {
@@ -342,10 +428,12 @@ export function OralExaminerView({
     handleSelectScenario(level, part, picked.id);
   };
 
-  const handleStartExam = async () => {
+  const handleStartPart = async (partToStart: OralExamPartId) => {
     setErrorBanner(null);
+    setMicWarning(null);
     stopSpeaking();
-    stopListening();
+    stopRecording();
+    clearRecordedAudio();
 
     // 1. Check client-side daily quota first
     const localCheck = getOralExamQuotaStatus(userKey);
@@ -398,21 +486,20 @@ export function OralExaminerView({
       setQuota(localConsumed.status);
     }
 
-    const firstPart = partSequence[0];
-    const firstScenario = resolveScenarioFor(level, firstPart);
-    const openerId = `msg-open-${firstPart}-${Date.now()}`;
+    const partScenario = resolveScenarioFor(level, partToStart);
+    const openerId = `msg-open-${partToStart}-${Date.now()}`;
     const openerMsg: OralExamMessage = {
       id: openerId,
       role: 'examiner',
-      part: firstPart,
-      text: firstScenario.examinerOpeningDe,
+      part: partToStart,
+      text: partScenario.examinerOpeningDe,
       createdAt: new Date().toISOString(),
     };
 
-    setActivePart(firstPart);
-    setPartsCovered([firstPart]);
+    setActivePart(partToStart);
+    setPartsCovered([partToStart]);
     setMessages([openerMsg]);
-    setSecondsLeft(ORAL_EXAM_PARTS[level][firstPart].durationMinutes * 60);
+    setSecondsLeft(ORAL_EXAM_PARTS[level][partToStart].durationMinutes * 60);
     setReadyForNextPart(false);
     setExaminerTip(null);
     setDraftText('');
@@ -420,96 +507,192 @@ export function OralExaminerView({
     setPhase('exam');
 
     if (autoSpeak) {
-      window.setTimeout(() => speakGerman(openerMsg.text, openerId), 120);
+      window.setTimeout(() => speakGerman(openerMsg.text, openerId), 140);
     }
   };
 
-  const handleToggleMicrophone = () => {
+  const startRecording = useCallback(async () => {
     setMicWarning(null);
-    if (isListening) {
-      stopListening();
-      return;
-    }
+    stopSpeaking();
+    clearRecordedAudio();
 
-    const Ctor = getBrowserSpeechRecognitionCtor();
-    if (!Ctor) {
+    const SpeechCtor = getBrowserSpeechRecognitionCtor();
+    const canRecordAudio =
+      typeof navigator !== 'undefined' &&
+      Boolean(navigator.mediaDevices?.getUserMedia) &&
+      typeof MediaRecorder !== 'undefined';
+
+    if (!canRecordAudio && !SpeechCtor) {
       setMicWarning(
-        'Ihr Browser unterstützt keine direkte Spracherkennung (Web Speech API). Sie können Ihre Antwort einfach unten eintippen.'
+        'Ihr Browser unterstützt keine direkte Mikrofonaufnahme. Sie können Ihre Antwort einfach unten eintippen.'
       );
       return;
     }
 
-    // Stop TTS so microphone doesn't record the examiner's voice
-    stopSpeaking();
+    let audioRecorderStarted = false;
+    let speechStarted = false;
 
-    try {
-      const recognition = new Ctor();
-      recognition.lang = 'de-DE';
-      recognition.continuous = false;
-      recognition.interimResults = true;
+    // 1. Start real browser MediaRecorder so student can listen back before sending
+    if (canRecordAudio) {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        mediaStreamRef.current = stream;
+        const mimeType = getPreferredAudioMimeType();
+        const recorder = mimeType
+          ? new MediaRecorder(stream, { mimeType })
+          : new MediaRecorder(stream);
 
-      recognition.onstart = () => {
-        setIsListening(true);
-        setInterimTranscript('');
-      };
-
-      recognition.onresult = (event) => {
-        let finalChunk = '';
-        let interimChunk = '';
-        for (let i = event.resultIndex; i < event.results.length; i += 1) {
-          const result = event.results[i];
-          const text = result[0]?.transcript ?? '';
-          if (result.isFinal) {
-            finalChunk += text;
-          } else {
-            interimChunk += text;
+        audioChunksRef.current = [];
+        recorder.ondataavailable = (ev) => {
+          if (ev.data && ev.data.size > 0) {
+            audioChunksRef.current.push(ev.data);
           }
-        }
-        if (finalChunk.trim()) {
-          setDraftText((prev) =>
-            prev.trim() ? `${prev.trim()} ${finalChunk.trim()}` : finalChunk.trim()
+        };
+        recorder.onstop = () => {
+          const elapsedSec = Math.max(
+            1,
+            Math.round((Date.now() - recordingStartMsRef.current) / 1000)
           );
-          setLastInputWasVoice(true);
-        }
-        setInterimTranscript(interimChunk.trim());
-      };
+          if (audioChunksRef.current.length > 0) {
+            const blob = new Blob(audioChunksRef.current, {
+              type: recorder.mimeType || 'audio/webm',
+            });
+            const url = URL.createObjectURL(blob);
+            if (recordedAudioUrlRef.current) {
+              try {
+                URL.revokeObjectURL(recordedAudioUrlRef.current);
+              } catch {
+                // Ignore revoke quirks
+              }
+            }
+            recordedAudioUrlRef.current = url;
+            setRecordedAudioUrl(url);
+            setRecordedDurationSec(elapsedSec);
+            setLastInputWasVoice(true);
+          }
+          audioChunksRef.current = [];
+          stopMediaStreamTracks();
+        };
 
-      recognition.onerror = (ev) => {
-        setIsListening(false);
-        setInterimTranscript('');
-        if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') {
+        mediaRecorderRef.current = recorder;
+        recorder.start(250);
+        audioRecorderStarted = true;
+      } catch (err) {
+        stopMediaStreamTracks();
+        const name = err instanceof Error ? err.name : '';
+        if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
           setMicWarning(
             'Mikrofonzugriff wurde blockiert. Bitte erlauben Sie das Mikrofon im Browser oder tippen Sie Ihre Antwort direkt ein.'
           );
-        } else if (ev.error === 'no-speech') {
-          setMicWarning('Keine Sprache erkannt – bitte sprechen Sie etwas lauter oder tippen Sie.');
-        } else if (ev.error !== 'aborted') {
-          setMicWarning('Spracherkennung kurz unterbrochen. Sie können erneut klicken oder tippen.');
+          return;
         }
-      };
+        // Continue and still try SpeechRecognition if available
+      }
+    }
 
-      recognition.onend = () => {
-        setIsListening(false);
-        setInterimTranscript('');
+    // 2. Start SpeechRecognition (de-DE) in parallel for live German transcription
+    if (SpeechCtor) {
+      try {
+        const recognition = new SpeechCtor();
+        recognition.lang = 'de-DE';
+        recognition.continuous = true;
+        recognition.interimResults = true;
+
+        recognition.onresult = (event) => {
+          let finalChunk = '';
+          let interimChunk = '';
+          for (let i = event.resultIndex; i < event.results.length; i += 1) {
+            const result = event.results[i];
+            const text = result[0]?.transcript ?? '';
+            if (result.isFinal) {
+              finalChunk += text;
+            } else {
+              interimChunk += text;
+            }
+          }
+          if (finalChunk.trim()) {
+            setDraftText((prev) =>
+              prev.trim() ? `${prev.trim()} ${finalChunk.trim()}` : finalChunk.trim()
+            );
+            setLastInputWasVoice(true);
+          }
+          setInterimTranscript(interimChunk.trim());
+        };
+
+        recognition.onerror = (ev) => {
+          setInterimTranscript('');
+          if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') {
+            if (!audioRecorderStarted) {
+              setMicWarning(
+                'Mikrofonzugriff wurde blockiert. Bitte erlauben Sie das Mikrofon im Browser oder tippen Sie Ihre Antwort direkt ein.'
+              );
+            }
+          } else if (ev.error === 'no-speech' && !audioRecorderStarted) {
+            setMicWarning(
+              'Keine Sprache erkannt – bitte sprechen Sie etwas lauter oder tippen Sie.'
+            );
+          }
+        };
+
+        recognition.onend = () => {
+          setInterimTranscript('');
+          recognitionRef.current = null;
+          // If MediaRecorder was not active, end recording state cleanly when SpeechRecognition ends
+          if (!mediaRecorderRef.current || mediaRecorderRef.current.state === 'inactive') {
+            stopRecordingTimer();
+            setIsRecording(false);
+          }
+        };
+
+        recognitionRef.current = recognition;
+        recognition.start();
+        speechStarted = true;
+      } catch {
         recognitionRef.current = null;
-      };
+      }
+    }
 
-      recognitionRef.current = recognition;
-      recognition.start();
-    } catch {
-      setIsListening(false);
+    if (!audioRecorderStarted && !speechStarted) {
       setMicWarning(
         'Mikrofon konnte nicht gestartet werden. Nutzen Sie einfach das Textfeld als Alternative.'
       );
+      return;
     }
+
+    recordingStartMsRef.current = Date.now();
+    setRecordingSeconds(0);
+    setIsRecording(true);
+    stopRecordingTimer();
+    recordingTimerRef.current = window.setInterval(() => {
+      setRecordingSeconds(Math.floor((Date.now() - recordingStartMsRef.current) / 1000));
+    }, 500);
+  }, [clearRecordedAudio, stopMediaStreamTracks, stopRecordingTimer, stopSpeaking]);
+
+  const handleToggleRecording = () => {
+    if (isRecording) {
+      stopRecording();
+      return;
+    }
+    void startRecording();
+  };
+
+  const handleRepeatRecording = () => {
+    stopRecording();
+    clearRecordedAudio();
+    setDraftText('');
+    setLastInputWasVoice(false);
+    window.setTimeout(() => {
+      void startRecording();
+    }, 80);
   };
 
   const handleSendCandidateReply = async () => {
     const text = draftText.trim();
     if (!text || isSendingTurn) return;
 
-    stopListening();
+    stopRecording();
     stopSpeaking();
+    clearRecordedAudio();
     setErrorBanner(null);
 
     const candidateMsg: OralExamMessage = {
@@ -534,7 +717,7 @@ export function OralExaminerView({
       const turnRes = await requestOralExamTurn({
         level,
         part: activePart,
-        mode,
+        mode: 'single',
         scenarioId: activeScenario.id,
         scenarioTitle: activeScenario.titleDe,
         scenarioImpulse: activeScenario.impulseTextDe,
@@ -567,7 +750,7 @@ export function OralExaminerView({
       const messageDe =
         err instanceof Error
           ? err.message
-          : 'Der KI-Prüfer konnte gerade nicht antworten. Bitte senden Sie Ihre Antwort erneut.';
+          : 'Der Prüfer konnte gerade nicht antworten. Bitte senden Sie Ihre Antwort erneut.';
       setErrorBanner({ de: messageDe });
       // Restore draft so the user never loses what they spoke/typed
       setDraftText(text);
@@ -577,39 +760,11 @@ export function OralExaminerView({
     }
   };
 
-  const handleAdvanceToNextPart = () => {
-    if (!nextPart) return;
-    stopSpeaking();
-    stopListening();
-    setErrorBanner(null);
-
-    const nextScenario = resolveScenarioFor(level, nextPart);
-    const openerId = `msg-open-${nextPart}-${Date.now()}`;
-    const openerMsg: OralExamMessage = {
-      id: openerId,
-      role: 'examiner',
-      part: nextPart,
-      text: nextScenario.examinerOpeningDe,
-      createdAt: new Date().toISOString(),
-    };
-
-    setActivePart(nextPart);
-    setPartsCovered((prev) => (prev.includes(nextPart) ? prev : [...prev, nextPart]));
-    setMessages((prev) => [...prev, openerMsg]);
-    setSecondsLeft(ORAL_EXAM_PARTS[level][nextPart].durationMinutes * 60);
-    setReadyForNextPart(false);
-    setExaminerTip(null);
-    setDraftText('');
-
-    if (autoSpeak) {
-      window.setTimeout(() => speakGerman(openerMsg.text, openerId), 100);
-    }
-  };
-
   const handleEvaluateExam = async () => {
     if (totalCandidateTurns === 0 || isEvaluating) return;
     stopSpeaking();
-    stopListening();
+    stopRecording();
+    clearRecordedAudio();
     setErrorBanner(null);
     setIsEvaluating(true);
 
@@ -626,7 +781,7 @@ export function OralExaminerView({
     try {
       const res = await requestOralExamEvaluation({
         level,
-        mode,
+        mode: 'single',
         partsCovered,
         scenarioSummaries,
         transcript: messages.map((m) => ({
@@ -652,7 +807,8 @@ export function OralExaminerView({
 
   const handleBackToSetup = () => {
     stopSpeaking();
-    stopListening();
+    stopRecording();
+    clearRecordedAudio();
     setErrorBanner(null);
     setPhase('setup');
   };
@@ -683,7 +839,8 @@ export function OralExaminerView({
                   data-testid="oral-examiner-back-btn"
                   onClick={() => {
                     stopSpeaking();
-                    stopListening();
+                    stopRecording();
+                    clearRecordedAudio();
                     onBackHome();
                   }}
                   className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.06] hover:bg-white/12 px-3 text-xs sm:text-sm font-bold text-slate-100 transition-colors cursor-pointer whitespace-nowrap shrink-0"
@@ -861,121 +1018,111 @@ export function OralExaminerView({
                   </div>
                 </div>
 
-                {/* 2. Ablauf wählen */}
-                <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs space-y-3">
-                  <h3 className="font-display text-sm font-extrabold uppercase tracking-wider text-slate-700">
-                    2. Prüfungsablauf wählen
-                  </h3>
-
-                  <div className="space-y-2.5">
-                    <button
-                      type="button"
-                      data-testid="oral-mode-full"
-                      onClick={() => setMode('full')}
-                      aria-pressed={mode === 'full'}
-                      className={`w-full rounded-xl border p-3.5 text-left transition-colors cursor-pointer ${
-                        mode === 'full'
-                          ? 'border-[#C81E1E] bg-red-50/60 text-slate-900'
-                          : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-display text-sm font-extrabold">
-                          Komplette Prüfung (Teil 1 → Teil 2 → Teil 3)
-                        </span>
-                        <span className="text-xs font-bold text-[#C81E1E] tabular-nums whitespace-nowrap">
-                          ca. 15 Min.
-                        </span>
-                      </div>
-                      <p className="mt-0.5 text-xs text-slate-600">
-                        Alle 3 offiziellen Prüfungsteile nacheinander mit Gesamtbewertung.
-                      </p>
-                    </button>
-
-                    <button
-                      type="button"
-                      data-testid="oral-mode-single"
-                      onClick={() => setMode('single')}
-                      aria-pressed={mode === 'single'}
-                      className={`w-full rounded-xl border p-3.5 text-left transition-colors cursor-pointer ${
-                        mode === 'single'
-                          ? 'border-[#C81E1E] bg-red-50/60 text-slate-900'
-                          : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-display text-sm font-extrabold">
-                          Einzelnen Teil gezielt trainieren
-                        </span>
-                        <span className="text-xs font-bold text-slate-500 whitespace-nowrap">
-                          Teil 1, 2 oder 3
-                        </span>
-                      </div>
-                      <p className="mt-0.5 text-xs text-slate-600">
-                        Perfekt für fokussiertes Training mit sofortiger telc-Auswertung.
-                      </p>
-                    </button>
+                {/* 2. Einzelne Teile direkt starten & aufnehmen (kein „Komplette Prüfung“-Button) */}
+                <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs space-y-3.5">
+                  <div>
+                    <h3 className="font-display text-sm font-extrabold uppercase tracking-wider text-slate-700">
+                      2. Prüfungsteil starten &amp; aufnehmen
+                    </h3>
+                    <p className="mt-1 text-xs text-slate-600 leading-relaxed">
+                      Wählen Sie gezielt Teil 1, Teil 2 oder Teil 3 für telc {level}. In jedem
+                      Teil können Sie Ihre eigene Sprachaufnahme starten, stoppen, wiederholen und
+                      vor dem Absenden anhören.
+                    </p>
                   </div>
 
-                  {mode === 'single' && (
-                    <div className="pt-2 grid grid-cols-3 gap-2">
-                      {([1, 2, 3] as OralExamPartId[]).map((p) => {
-                        const meta = ORAL_EXAM_PARTS[level][p];
-                        const active = selectedSinglePart === p;
-                        return (
-                          <button
-                            key={p}
-                            type="button"
-                            data-testid={`oral-part-select-${p}`}
-                            onClick={() => setSelectedSinglePart(p)}
-                            aria-pressed={active}
-                            className={`rounded-lg border px-2.5 py-2 text-left transition-colors cursor-pointer ${
-                              active
-                                ? 'border-[#0F172A] bg-[#0F172A] text-white'
-                                : 'border-slate-200 bg-slate-50 text-slate-800 hover:bg-white'
-                            }`}
-                          >
-                            <div className="text-xs font-extrabold">Teil {p}</div>
-                            <div
-                              className={`text-[11px] truncate ${
-                                active ? 'text-[#FBBF24]' : 'text-slate-500'
-                              }`}
-                            >
-                              {meta.shortTitleDe}
-                            </div>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
+                  <div className="space-y-2.5">
+                    {ALL_EXAM_PARTS.map((p) => {
+                      const meta = ORAL_EXAM_PARTS[level][p];
+                      const chosen = resolveScenarioFor(level, p);
+                      return (
+                        <button
+                          key={p}
+                          type="button"
+                          data-testid={`oral-start-part-${p}-btn`}
+                          disabled={quota.limitReached}
+                          onClick={() => void handleStartPart(p)}
+                          className="w-full rounded-xl border border-[#C81E1E]/25 bg-[#0F172A] hover:bg-[#1E293B] disabled:bg-slate-200 disabled:text-slate-500 disabled:border-slate-200 px-4 py-3.5 text-left text-white shadow-xs transition-colors cursor-pointer disabled:cursor-not-allowed group"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-display text-sm font-extrabold text-white group-hover:text-[#FBBF24] transition-colors">
+                              🎙️ Teil {p} starten &amp; aufnehmen
+                            </span>
+                            <span className="text-[11px] font-bold text-[#FBBF24] tabular-nums whitespace-nowrap">
+                              ca. {meta.durationMinutes} Min.
+                            </span>
+                          </div>
+                          <p className="mt-1 text-xs text-slate-300 truncate">
+                            {meta.shortTitleDe} · {chosen.titleDe}
+                          </p>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* 3. Prüfer-Stimme & Sprechgeschwindigkeit (de-DE) */}
+                <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="font-display text-sm font-extrabold uppercase tracking-wider text-slate-700">
+                      3. Prüfer-Stimme (de-DE)
+                    </h3>
+                    <label className="inline-flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={autoSpeak}
+                        onChange={(e) => setAutoSpeak(e.target.checked)}
+                        className="h-4 w-4 accent-[#C81E1E] rounded"
+                      />
+                      <span>Automatisch vorlesen</span>
+                    </label>
+                  </div>
+
+                  <div
+                    role="group"
+                    aria-label="Sprechgeschwindigkeit des Prüfers"
+                    data-testid="oral-setup-speech-rate-selector"
+                    className="grid grid-cols-3 gap-1.5"
+                  >
+                    {ORAL_SPEECH_RATE_PRESETS.map((preset) => {
+                      const active = speechRate === preset.value;
+                      return (
+                        <button
+                          key={preset.value}
+                          type="button"
+                          data-testid={`oral-setup-rate-${preset.value}`}
+                          aria-pressed={active}
+                          onClick={() => setSpeechRate(preset.value)}
+                          className={`rounded-lg border px-2 py-2 text-xs font-extrabold transition-colors cursor-pointer whitespace-nowrap ${
+                            active
+                              ? 'border-[#C81E1E] bg-[#0F172A] text-[#FBBF24]'
+                              : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-white'
+                          }`}
+                        >
+                          {preset.labelDe}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
 
-              {/* Right Column: Official Structure Overview + Topic Selection + Launch */}
+              {/* Right Column: All 3 Parts with Topic Selection, Musterlösung & Redemittel DE/AR, and Direct Start */}
               <div className="lg:col-span-7 rounded-xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xs space-y-5">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3.5">
                   <div>
                     <h3 className="font-display text-base sm:text-lg font-extrabold text-slate-900">
-                      Prüfungsablauf telc {level} Mündlich
+                      Themen &amp; Musterlösungen · telc {level} Mündlich
                     </h3>
                     <p className="text-xs text-slate-500">
-                      Suchen oder wählen Sie ein Thema – oder lassen Sie den Prüfer auslosen.
+                      Thema für Teil 1, 2 oder 3 auswählen (oder auslosen) und direkt aufnehmen.
                     </p>
                   </div>
-                  <label className="inline-flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer select-none">
-                    <input
-                      type="checkbox"
-                      checked={autoSpeak}
-                      onChange={(e) => setAutoSpeak(e.target.checked)}
-                      className="h-4 w-4 accent-[#C81E1E] rounded"
-                    />
-                    <span>Fragen automatisch vorlesen (de-DE)</span>
-                  </label>
                 </div>
 
-                {/* Official Parts Breakdown with Live Search Filter, Randomizer & Catalog Topic Picker */}
-                <div className="space-y-3">
-                  {partSequence.map((p) => {
+                {/* Official Parts Breakdown with Live Search Filter, Randomizer, Study Aid & Direct Start */}
+                <div className="space-y-3.5">
+                  {ALL_EXAM_PARTS.map((p) => {
                     const meta = ORAL_EXAM_PARTS[level][p];
                     const key = `${level}:${p}`;
                     const fullPool = getCatalogScenariosForLevelAndPart(level, p);
@@ -1122,7 +1269,7 @@ export function OralExaminerView({
                           {chosen.hintAr}
                         </p>
 
-                        {/* Optional collapsible preview of Musterantwort & Redemittel DE/AR */}
+                        {/* Collapsible Musterlösung & Redemittel (DE / AR) available in every part */}
                         {chosen.redemittelGroups && chosen.redemittelGroups.length > 0 && (
                           <OralExaminerStudyAidPanel
                             key={`setup-aid-${chosen.id}`}
@@ -1131,30 +1278,22 @@ export function OralExaminerView({
                             testId={`oral-setup-study-aid-${level}-${p}`}
                           />
                         )}
+
+                        {/* Direct Per-Part Launch Button */}
+                        <div className="pt-1 flex justify-end">
+                          <button
+                            type="button"
+                            data-testid={`oral-card-start-part-${p}`}
+                            disabled={quota.limitReached}
+                            onClick={() => void handleStartPart(p)}
+                            className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-xl bg-[#C81E1E] hover:bg-[#A81818] disabled:bg-slate-300 disabled:text-slate-500 px-4 py-2 text-xs sm:text-sm font-extrabold text-white shadow-xs transition-colors cursor-pointer disabled:cursor-not-allowed whitespace-nowrap"
+                          >
+                            <span>🎙️ Teil {p} starten &amp; aufnehmen</span>
+                          </button>
+                        </div>
                       </div>
                     );
                   })}
-                </div>
-
-                {/* Primary Launch Action */}
-                <div className="pt-1 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <p className="text-xs text-slate-500">
-                    Startthema: <strong className="text-slate-800">{previewScenario.titleDe}</strong>
-                  </p>
-                  <button
-                    type="button"
-                    data-testid="oral-start-exam-btn"
-                    disabled={quota.limitReached}
-                    onClick={handleStartExam}
-                    className="inline-flex min-h-[48px] items-center justify-center gap-2.5 rounded-xl bg-[#C81E1E] hover:bg-[#A81818] disabled:bg-slate-300 disabled:text-slate-500 px-6 py-3 text-sm font-extrabold text-white shadow-sm transition-colors cursor-pointer disabled:cursor-not-allowed whitespace-nowrap"
-                  >
-                    <Play className="h-4 w-4 fill-current" aria-hidden="true" />
-                    <span>
-                      {mode === 'full'
-                        ? `Komplette telc-${level}-Prüfung starten`
-                        : `telc ${level} · Teil ${selectedSinglePart} starten`}
-                    </span>
-                  </button>
                 </div>
               </div>
             </div>
@@ -1256,32 +1395,52 @@ export function OralExaminerView({
                 </div>
               </div>
 
-              {/* Part Progression Bar in Full Exam Mode */}
-              {mode === 'full' && (
-                <div className="px-4 sm:px-5 pb-3.5 flex items-center gap-2 text-xs">
-                  {([1, 2, 3] as OralExamPartId[]).map((p) => {
-                    const isCurrent = p === activePart;
-                    const isDone = partsCovered.includes(p) && p < activePart;
-                    return (
-                      <div
-                        key={p}
-                        className={`flex-1 rounded-lg px-2 py-1.5 border text-center font-bold whitespace-nowrap overflow-hidden ${
-                          isCurrent
-                            ? 'border-[#FBBF24] bg-[#FBBF24]/15 text-[#FBBF24]'
-                            : isDone
-                              ? 'border-emerald-400/35 bg-emerald-500/15 text-emerald-300'
-                              : 'border-white/10 bg-white/[0.03] text-slate-400'
-                        }`}
-                      >
-                        <span className="sm:hidden">Teil {p}</span>
-                        <span className="hidden sm:inline">
-                          Teil {p}: {ORAL_EXAM_PARTS[level][p].shortTitleDe}
-                        </span>
-                      </div>
-                    );
-                  })}
+              {/* Audio Header Speed Selector: Langsam (0,8×) | Deutlich (0,9×) | Normal (1,0×) */}
+              <div className="border-t border-white/10 bg-white/[0.03] px-4 sm:px-5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2 min-w-0">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-300 whitespace-nowrap">
+                    Sprechtempo (de-DE):
+                  </span>
+                  <div
+                    role="group"
+                    aria-label="Sprechgeschwindigkeit des Prüfers"
+                    data-testid="oral-speech-rate-selector"
+                    className="grid grid-cols-3 sm:inline-flex items-center gap-1 rounded-xl border border-white/15 bg-black/25 p-1"
+                  >
+                    {ORAL_SPEECH_RATE_PRESETS.map((preset) => {
+                      const active = speechRate === preset.value;
+                      return (
+                        <button
+                          key={preset.value}
+                          type="button"
+                          data-testid={`oral-rate-${preset.value}`}
+                          aria-pressed={active}
+                          onClick={() => {
+                            setSpeechRate(preset.value);
+                            if (isSpeaking && speakingMessageId) {
+                              const currentMsg = messages.find((m) => m.id === speakingMessageId);
+                              if (currentMsg) {
+                                speakGerman(currentMsg.text, currentMsg.id, preset.value);
+                              }
+                            }
+                          }}
+                          className={`rounded-lg px-1.5 sm:px-2.5 py-1 text-[11px] sm:text-xs font-extrabold transition-colors cursor-pointer whitespace-nowrap text-center ${
+                            active
+                              ? 'bg-[#FBBF24] text-[#0F172A] shadow-2xs'
+                              : 'text-slate-200 hover:bg-white/10'
+                          }`}
+                        >
+                          {preset.labelDe}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
-              )}
+
+                <span className="text-[11px] font-semibold text-slate-300">
+                  Aufnahme starten, stoppen, wiederholen &amp; vor dem Absenden anhören
+                </span>
+              </div>
             </div>
 
             {/* Two-Zone Exam Body: Scenario Impulse Card (Left) + Interactive Conversation (Right) */}
@@ -1435,11 +1594,15 @@ export function OralExaminerView({
                             </div>
                             <button
                               type="button"
+                              data-testid="oral-replay-msg-btn"
                               onClick={() => speakGerman(msg.text, msg.id)}
-                              className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-500 hover:text-[#C81E1E] transition-colors cursor-pointer"
+                              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-extrabold transition-colors cursor-pointer ${
+                                isThisMsgSpeaking
+                                  ? 'border-[#C81E1E] bg-red-50 text-[#C81E1E]'
+                                  : 'border-slate-200 bg-white text-slate-700 hover:border-[#C81E1E] hover:text-[#C81E1E]'
+                              }`}
                             >
-                              <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
-                              <span>Nochmals vorlesen</span>
+                              <span>🔊 Noch einmal anhören</span>
                             </button>
                           </div>
                         </div>
@@ -1478,7 +1641,7 @@ export function OralExaminerView({
                   <div ref={chatEndRef} />
                 </div>
 
-                {/* Input Deck: Web Speech API Microphone + Textbox Fallback */}
+                {/* Input Deck: Real Voice Recording (Start / Stop / Repeat / Pre-Send Playback) + Textbox */}
                 <div className="border-t border-slate-200 bg-white p-4 space-y-3">
                   {micWarning && (
                     <p className="text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
@@ -1486,49 +1649,83 @@ export function OralExaminerView({
                     </p>
                   )}
 
-                  {isListening && (
-                    <div className="flex items-center justify-between gap-2 rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-900">
+                  {/* Active Recording Banner */}
+                  {isRecording && (
+                    <div
+                      data-testid="oral-recording-active-bar"
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-300 bg-rose-50 px-3.5 py-2.5 text-xs font-bold text-rose-900"
+                    >
                       <span className="inline-flex items-center gap-2">
-                        <Mic className="h-4 w-4 text-[#C81E1E]" aria-hidden="true" />
+                        <span className="h-2.5 w-2.5 rounded-full bg-[#C81E1E] animate-pulse shrink-0" />
                         <span>
-                          Aufnahme läuft (Deutsch) – sprechen Sie jetzt klar ins Mikrofon…
+                          Aufnahme läuft ({formatRecordingDuration(recordingSeconds)}) – sprechen
+                          Sie klar auf Deutsch…
                         </span>
                       </span>
-                      {interimTranscript && (
-                        <span className="italic text-rose-700 truncate max-w-[260px]">
-                          „{interimTranscript}“
-                        </span>
-                      )}
+                      <div className="flex items-center gap-2">
+                        {interimTranscript && (
+                          <span className="italic text-rose-700 truncate max-w-[220px]">
+                            „{interimTranscript}“
+                          </span>
+                        )}
+                        <button
+                          type="button"
+                          data-testid="oral-stop-recording-btn"
+                          onClick={stopRecording}
+                          className="inline-flex items-center gap-1 rounded-lg bg-[#C81E1E] hover:bg-[#A81818] px-2.5 py-1 text-xs font-extrabold text-white cursor-pointer whitespace-nowrap"
+                        >
+                          <Square className="h-3 w-3 fill-current" aria-hidden="true" />
+                          <span>Stoppen</span>
+                        </button>
+                      </div>
                     </div>
                   )}
 
-                  <div className="flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-end">
-                    <button
-                      type="button"
-                      data-testid="oral-mic-btn"
-                      onClick={handleToggleMicrophone}
-                      disabled={isSendingTurn || isEvaluating}
-                      aria-pressed={isListening}
-                      className={`inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-extrabold transition-colors cursor-pointer shrink-0 whitespace-nowrap ${
-                        isListening
-                          ? 'bg-[#C81E1E] text-white shadow-sm'
-                          : 'border border-slate-300 bg-slate-900 hover:bg-slate-800 text-white'
-                      }`}
+                  {/* Pre-Send Playback Bar: Listen to own recording & repeat before sending */}
+                  {!isRecording && recordedAudioUrl && (
+                    <div
+                      data-testid="oral-recording-playback-card"
+                      className="rounded-xl border border-amber-300 bg-amber-50/70 p-3 space-y-2"
                     >
-                      {isListening ? (
-                        <>
-                          <MicOff className="h-4 w-4" aria-hidden="true" />
-                          <span>Aufnahme stoppen</span>
-                        </>
-                      ) : (
-                        <>
-                          <Mic className="h-4 w-4 text-[#FBBF24]" aria-hidden="true" />
-                          <span>{speechSupported ? 'Sprechen (Mikrofon)' : 'Mikrofon testen'}</span>
-                        </>
-                      )}
-                    </button>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-xs font-extrabold text-slate-900">
+                          🎙️ Eigene Aufnahme ({formatRecordingDuration(recordedDurationSec)}) — vor
+                          dem Absenden anhören
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            data-testid="oral-repeat-recording-btn"
+                            onClick={handleRepeatRecording}
+                            disabled={isSendingTurn || isEvaluating}
+                            className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 px-2.5 py-1 text-xs font-extrabold text-slate-800 cursor-pointer whitespace-nowrap"
+                          >
+                            <RotateCcw className="h-3.5 w-3.5 text-[#C81E1E]" aria-hidden="true" />
+                            <span>Wiederholen</span>
+                          </button>
+                          <button
+                            type="button"
+                            data-testid="oral-discard-recording-btn"
+                            onClick={clearRecordedAudio}
+                            aria-label="Aufnahme verwerfen"
+                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white hover:bg-rose-50 hover:text-rose-700 px-2 py-1 text-xs font-bold text-slate-600 cursor-pointer whitespace-nowrap"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span className="hidden sm:inline">Verwerfen</span>
+                          </button>
+                        </div>
+                      </div>
+                      <audio
+                        controls
+                        src={recordedAudioUrl}
+                        data-testid="oral-recorded-audio"
+                        className="w-full h-9"
+                      />
+                    </div>
+                  )}
 
-                    <div className="flex-1 min-w-0">
+                  <div className="space-y-2.5">
+                    <div>
                       <label htmlFor="oral-candidate-input" className="sr-only">
                         Ihre Antwort auf Deutsch
                       </label>
@@ -1544,24 +1741,73 @@ export function OralExaminerView({
                             void handleSendCandidateReply();
                           }
                         }}
-                        placeholder="Sprechen Sie per Mikrofon oder schreiben Sie Ihre deutsche Antwort hier…"
+                        placeholder="Starten Sie die Sprachaufnahme (mit Anhör-Funktion) oder schreiben Sie Ihre Antwort hier…"
                         className="w-full rounded-xl border border-slate-300 bg-slate-50 focus:bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#C81E1E] resize-none"
                       />
                     </div>
 
-                    <button
-                      type="button"
-                      data-testid="oral-send-btn"
-                      disabled={!draftText.trim() || isSendingTurn || isEvaluating}
-                      onClick={() => void handleSendCandidateReply()}
-                      className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-[#C81E1E] hover:bg-[#A81818] disabled:bg-slate-200 disabled:text-slate-400 px-5 py-2.5 text-sm font-extrabold text-white transition-colors cursor-pointer disabled:cursor-not-allowed shrink-0 whitespace-nowrap"
-                    >
-                      <Send className="h-4 w-4" aria-hidden="true" />
-                      <span>Antworten</span>
-                    </button>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          data-testid="oral-mic-btn"
+                          onClick={handleToggleRecording}
+                          disabled={isSendingTurn || isEvaluating}
+                          aria-pressed={isRecording}
+                          className={`inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-extrabold transition-colors cursor-pointer whitespace-nowrap ${
+                            isRecording
+                              ? 'bg-[#C81E1E] text-white shadow-sm'
+                              : 'border border-slate-300 bg-slate-900 hover:bg-slate-800 text-white'
+                          }`}
+                        >
+                          {isRecording ? (
+                            <>
+                              <MicOff className="h-4 w-4" aria-hidden="true" />
+                              <span>Aufnahme stoppen</span>
+                            </>
+                          ) : (
+                            <>
+                              <Mic className="h-4 w-4 text-[#FBBF24]" aria-hidden="true" />
+                              <span>
+                                {recordedAudioUrl
+                                  ? 'Neu aufnehmen'
+                                  : speechSupported
+                                    ? 'Aufnahme starten'
+                                    : 'Aufnehmen'}
+                              </span>
+                            </>
+                          )}
+                        </button>
+
+                        {!isRecording && draftText.trim() && !recordedAudioUrl && (
+                          <button
+                            type="button"
+                            data-testid="oral-quick-repeat-btn"
+                            onClick={handleRepeatRecording}
+                            disabled={isSendingTurn || isEvaluating}
+                            title="Aufnahme wiederholen"
+                            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 px-3 py-2 text-xs font-extrabold text-slate-800 transition-colors cursor-pointer whitespace-nowrap"
+                          >
+                            <RotateCcw className="h-4 w-4 text-[#C81E1E]" aria-hidden="true" />
+                            <span>Wiederholen</span>
+                          </button>
+                        )}
+                      </div>
+
+                      <button
+                        type="button"
+                        data-testid="oral-send-btn"
+                        disabled={!draftText.trim() || isSendingTurn || isEvaluating}
+                        onClick={() => void handleSendCandidateReply()}
+                        className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#C81E1E] hover:bg-[#A81818] disabled:bg-slate-200 disabled:text-slate-400 px-5 py-2 text-sm font-extrabold text-white transition-colors cursor-pointer disabled:cursor-not-allowed whitespace-nowrap"
+                      >
+                        <Send className="h-4 w-4" aria-hidden="true" />
+                        <span>Antworten</span>
+                      </button>
+                    </div>
                   </div>
 
-                  {/* Next Part & telc Evaluation Action Bar */}
+                  {/* Part Switch / Back & telc Evaluation Action Bar */}
                   <div className="pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2.5">
                     <span className="text-xs text-slate-500">
                       Beiträge in Teil {activePart}:{' '}
@@ -1570,30 +1816,21 @@ export function OralExaminerView({
                       </strong>
                       {readyForNextPart && (
                         <span className="ml-2 font-bold text-emerald-700">
-                          · Bereit für den nächsten Schritt
+                          · Bereit für die telc-Auswertung
                         </span>
                       )}
                     </span>
 
                     <div className="flex flex-wrap items-center gap-2">
-                      {nextPart && (
-                        <button
-                          type="button"
-                          data-testid="oral-next-part-btn"
-                          onClick={handleAdvanceToNextPart}
-                          disabled={isSendingTurn || isEvaluating}
-                          className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-4 py-2 text-xs sm:text-sm font-extrabold transition-colors cursor-pointer whitespace-nowrap ${
-                            readyForNextPart
-                              ? 'bg-[#FBBF24] hover:bg-[#F59E0B] text-[#0F172A]'
-                              : 'border border-slate-300 bg-white hover:bg-slate-50 text-slate-800'
-                          }`}
-                        >
-                          <span>
-                            Weiter zu Teil {nextPart} ({ORAL_EXAM_PARTS[level][nextPart].shortTitleDe})
-                          </span>
-                          <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                        </button>
-                      )}
+                      <button
+                        type="button"
+                        data-testid="oral-switch-part-btn"
+                        onClick={handleBackToSetup}
+                        disabled={isSendingTurn || isEvaluating}
+                        className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 px-3.5 py-2 text-xs sm:text-sm font-bold text-slate-700 transition-colors cursor-pointer whitespace-nowrap"
+                      >
+                        <span>Anderen Teil wählen</span>
+                      </button>
 
                       <button
                         type="button"
@@ -1610,7 +1847,7 @@ export function OralExaminerView({
                         ) : (
                           <>
                             <Award className="h-4 w-4 text-[#FBBF24]" aria-hidden="true" />
-                            <span>Prüfung auswerten (DE + AR)</span>
+                            <span>Teil {activePart} auswerten (DE + AR)</span>
                           </>
                         )}
                       </button>
@@ -1629,7 +1866,7 @@ export function OralExaminerView({
           <OralExaminerEvalCard
             evaluation={evaluation}
             practicedScenarios={partsCovered.map((p) => resolveScenarioFor(level, p))}
-            onStartNewExam={() => void handleStartExam()}
+            onStartNewExam={() => void handleStartPart(activePart)}
             onBackToSetup={handleBackToSetup}
           />
         )}

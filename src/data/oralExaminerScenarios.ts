@@ -111,6 +111,44 @@ export const ORAL_EXAM_SCENARIOS: OralExamScenario[] = [
     examinerDirectiveDe:
       'Führe ein natürliches, herzliches, aber realistisches telc-B1-Teil-1-Kennenlerngespräch in der Sie-Form. Greife die Antworten des Prüflings auf und frage Schritt für Schritt nach Beruf/Studium, Hobbys und Erfahrungen beim Deutschlernen. Stelle pro Runde 1–2 präzise Rückfragen in maximal 2–3 Sätzen.',
     hintAr: 'تعارف طبيعي بالصيغة الرسمية (Sie): الاسم، البلد، السكن، العمل أو الدراسة، الهوايات وتعلم الألمانية.',
+    redemittelGroups: [
+      {
+        id: 'b1-t1-vorstellung',
+        titleDe: 'Musterantwort: Sich vorstellen & Wohnort (B1 Teil 1)',
+        titleAr: 'إجابة نموذجية: التعريف بالنفس ومكان السكن',
+        tone: 'solution',
+        items: [
+          {
+            de: 'Guten Tag! Ich heiße …, ich komme ursprünglich aus Marokko und wohne seit zwei Jahren in …',
+            ar: 'نهاركم سعيد! اسمي …، أصلي من المغرب وأسكن منذ سنتين في …',
+          },
+          {
+            de: 'Ich arbeite als … / Ich studiere …, weil mir dieser Bereich sehr viel Spaß macht.',
+            ar: 'أعمل كـ … / أدرس …، لأن هذا المجال يمتعني كثيراً.',
+          },
+        ],
+      },
+      {
+        id: 'b1-t1-hobbys-deutsch',
+        titleDe: 'Redemittel: Hobbys, Deutschlernen & Rückfragen',
+        titleAr: 'عبارات: الهوايات، تعلم الألمانية وطرح سؤال للمقابل',
+        tone: 'neutral',
+        items: [
+          {
+            de: 'In meiner Freizeit treibe ich gern Sport, lese deutsche Artikel und treffe mich mit Freunden.',
+            ar: 'في وقت فراغي أمارس الرياضة، أقرأ مقالات ألمانية وألتقي بأصدقائي.',
+          },
+          {
+            de: 'Ich lerne Deutsch seit einem Jahr, weil ich in Deutschland eine Ausbildung machen / arbeiten möchte.',
+            ar: 'أتعلم الألمانية منذ سنة لأنني أرغب في القيام بتكوين مهني / العمل في ألمانيا.',
+          },
+          {
+            de: 'Darf ich Sie auch fragen, wie lange Sie schon hier arbeiten / Deutsch unterrichten?',
+            ar: 'هل لي أن أسألك أيضاً منذ متى تعمل هنا / تدرّس الألمانية؟',
+          },
+        ],
+      },
+    ],
   },
   {
     id: 'b1-t1-alltag-zukunft',
@@ -132,6 +170,40 @@ export const ORAL_EXAM_SCENARIOS: OralExamScenario[] = [
     examinerDirectiveDe:
       'Bleibe in der Rolle des freundlichen telc-B1-Prüfers (Sie-Form). Frage nacheinander gezielt nach Herkunft, Hobbys, Deutschlernen und den nächsten Plänen nach der B1-Prüfung. Immer kurz, authentisch, 2–3 Sätze.',
     hintAr: 'التعريف بنفسك، روتينك اليومي، لغاتك وخططك بعد امتحان B1.',
+    redemittelGroups: [
+      {
+        id: 'b1-t1-alltag',
+        titleDe: 'Musterantwort: Alltag & Sprachen (B1 Teil 1)',
+        titleAr: 'إجابة نموذجية: الروتين اليومي واللغات',
+        tone: 'solution',
+        items: [
+          {
+            de: 'Mein Alltag ist ziemlich strukturiert: Morgens lerne ich Deutsch und nachmittags bereite ich mich auf meinen Beruf vor.',
+            ar: 'يومي منظم جداً: في الصباح أتعلم الألمانية وفي المساء أستعد لمهنتي.',
+          },
+          {
+            de: 'Ich spreche Arabisch als Muttersprache, Französisch, etwas Englisch und lerne jetzt intensiv Deutsch.',
+            ar: 'أتحدث العربية كلغة أم، والفرنسية، وبعض الإنجليزية، وأتعلم الآن الألمانية بشكل مكثف.',
+          },
+        ],
+      },
+      {
+        id: 'b1-t1-plaene',
+        titleDe: 'Redemittel: Pläne nach der B1-Prüfung',
+        titleAr: 'عبارات: الخطط بعد امتحان B1',
+        tone: 'pro',
+        items: [
+          {
+            de: 'Nach der B1-Prüfung möchte ich direkt den B2-Kurs besuchen, um noch sicherer sprechen zu können.',
+            ar: 'بعد امتحان B1 أرغب مباشرة في متابعة دورة B2 لأتمكن من التحدث بثقة أكبر.',
+          },
+          {
+            de: 'Mein Ziel ist es, bald eine Stelle oder einen Ausbildungsplatz in Deutschland zu finden.',
+            ar: 'هدفي هو أن أجد قريباً وظيفة أو مقعد تكوين مهني في ألمانيا.',
+          },
+        ],
+      },
+    ],
   },
 
   /* ============================================================================
@@ -307,6 +379,40 @@ export const ORAL_EXAM_SCENARIOS: OralExamScenario[] = [
     examinerDirectiveDe:
       'Du bist ein authentischer telc-B2-Prüfer (Sie-Form) in Teil 1 (Präsentation). Wenn der Prüfling seine Präsentation gehalten hat, bedanke dich kurz und stelle pro Runde 1–2 gezielte, anspruchsvolle B2-Rückfragen zum Inhalt, zur persönlichen Bedeutung oder zum kulturellen Hintergrund des vorgestellten Buchs/Films. Kurz und präzise (2–3 Sätze).',
     hintAr: 'عرض تقديمي منظم حول كتاب أو فيلم أثر فيك، تليه أسئلة متابعة من الممتحن.',
+    redemittelGroups: [
+      {
+        id: 'b2-t1-buch-struktur',
+        titleDe: 'Musterlösung: Einleitung & Hauptteil (B2 Präsentation)',
+        titleAr: 'حل نموذجي: المقدمة والعرض (عرض تقديمي B2)',
+        tone: 'solution',
+        items: [
+          {
+            de: 'Heute möchte ich Ihnen ein Buch / einen Film vorstellen, das/der mich nachhaltig beeindruckt hat: „…“.',
+            ar: 'اليوم أود أن أقدم لكم كتاباً / فيلماً ترك في نفسي أثراً عميقاً وهو «…».',
+          },
+          {
+            de: 'Im Mittelpunkt der Handlung steht …, der/die vor einer großen Herausforderung steht.',
+            ar: 'يدور محور القصة حول … الذي يواجه تحدياً كبيراً.',
+          },
+        ],
+      },
+      {
+        id: 'b2-t1-buch-fazit',
+        titleDe: 'Redemittel: Begründung, Fazit & Rückfragen',
+        titleAr: 'عبارات: التعليل، الخاتمة والرد على الأسئلة',
+        tone: 'pro',
+        items: [
+          {
+            de: 'Besonders fasziniert hat mich die zentrale Botschaft, weil sie zum Nachdenken anregt.',
+            ar: 'أكثر ما أثار إعجابي هو الرسالة المركزية لأنها تدفع إلى التفكير.',
+          },
+          {
+            de: 'Zusammenfassend kann ich dieses Werk jedem empfehlen, der sich für … interessiert. Vielen Dank für Ihre Aufmerksamkeit!',
+            ar: 'خلاصة القول، أنصح بهذا العمل لكل من يهتم بـ … شكراً جزيلاً على حسن إصغائكم!',
+          },
+        ],
+      },
+    ],
   },
   {
     id: 'b2-t1-reise',
@@ -327,6 +433,28 @@ export const ORAL_EXAM_SCENARIOS: OralExamScenario[] = [
     examinerDirectiveDe:
       'B2-Prüfer in Teil 1 (Sie-Form). Lasse den Prüfling zuerst präsentieren; stelle danach 2–3 gezielte B2-Nachfragen zu interkulturellen Eindrücken, Organisation oder Lehren aus dieser Reise.',
     hintAr: 'عرض حول رحلة مميزة لا تُنسى، أبرز اللحظات وما تعلمته منها.',
+    redemittelGroups: [
+      {
+        id: 'b2-t1-reise-muster',
+        titleDe: 'Musterlösung & Redemittel: Reise präsentieren (B2)',
+        titleAr: 'حل نموذجي وعبارات: تقديم عرض حول رحلة',
+        tone: 'solution',
+        items: [
+          {
+            de: 'In meiner heutigen Präsentation möchte ich über eine unvergessliche Reise nach … berichten, die ich vor zwei Jahren unternommen habe.',
+            ar: 'في عرضي التقديمي اليوم أود أن أتحدث عن رحلة لا تُنسى إلى … قمت بها قبل سنتين.',
+          },
+          {
+            de: 'Am meisten haben mich die Gastfreundschaft der Menschen und die kulturelle Vielfalt beeindruckt.',
+            ar: 'أكثر ما أثر فيّ هو كرم ضيافة الناس والتنوع الثقافي.',
+          },
+          {
+            de: 'Durch diese Erfahrung habe ich gelernt, offener auf fremde Kulturen zuzugehen, und ich würde jederzeit wieder dorthin reisen.',
+            ar: 'من خلال هذه التجربة تعلمت أن أكون أكثر انفتاحاً على الثقافات الأخرى، وسأسافر إلى هناك مجدداً في أي وقت.',
+          },
+        ],
+      },
+    ],
   },
   {
     id: 'b2-t1-arbeit-beruf',
@@ -347,6 +475,28 @@ export const ORAL_EXAM_SCENARIOS: OralExamScenario[] = [
     examinerDirectiveDe:
       'B2-Prüfer in Teil 1 (Sie-Form). Höre der Berufspräsentation zu und stelle danach gezielte B2-Rückfragen zu Qualifikationen, Arbeitsbedingungen, Sprachanforderungen oder Zukunftsplänen.',
     hintAr: 'تقديم مهنتك الحالية أو مهنة أحلامك في ألمانيا: المهام، الدوافع والتحديات.',
+    redemittelGroups: [
+      {
+        id: 'b2-t1-beruf-muster',
+        titleDe: 'Musterlösung & Redemittel: Beruf & Motivation (B2)',
+        titleAr: 'حل نموذجي وعبارات: المهنة والدوافع',
+        tone: 'solution',
+        items: [
+          {
+            de: 'Ich möchte Ihnen heute meinen Wunschberuf als … vorstellen, da mir sowohl die fachliche Herausforderung als auch der Kontakt zu Menschen wichtig sind.',
+            ar: 'أود اليوم أن أقدم لكم مهنة أحلامي كـ …، لأن التحدي المهني والتواصل مع الناس مهمان جداً بالنسبة لي.',
+          },
+          {
+            de: 'Zu den wichtigsten Anforderungen gehören Teamfähigkeit, Zuverlässigkeit und eine klare Kommunikation auf Deutsch.',
+            ar: 'من أهم المتطلبات العمل الجماعي، الموثوقية والتواصل الواضح باللغة الألمانية.',
+          },
+          {
+            de: 'Aufgrund des Fachkräftemangels sehe ich in Deutschland hervorragende langfristige Entwicklungschancen.',
+            ar: 'بسبب نقص الكفاءات أرى فرص تطور مهني ممتازة على المدى الطويل في ألمانيا.',
+          },
+        ],
+      },
+    ],
   },
   {
     id: 'b2-t1-vorbild',
@@ -367,6 +517,28 @@ export const ORAL_EXAM_SCENARIOS: OralExamScenario[] = [
     examinerDirectiveDe:
       'B2-Prüfer in Teil 1 (Sie-Form). Stelle nach dem Vortrag differenzierte Rückfragen zu Werten, persönlichen Erfahrungen und der Rolle von Vorbildern in der modernen Gesellschaft.',
     hintAr: 'عرض حول شخصية تعتبرها قدوة لك ولماذا تؤثر في قراراتك وحياتك.',
+    redemittelGroups: [
+      {
+        id: 'b2-t1-vorbild-muster',
+        titleDe: 'Musterlösung & Redemittel: Vorbild vorstellen (B2)',
+        titleAr: 'حل نموذجي وعبارات: تقديم شخصية قدوة',
+        tone: 'solution',
+        items: [
+          {
+            de: 'Für meine Präsentation habe ich eine Person gewählt, die mein Leben maßgeblich geprägt hat: …',
+            ar: 'لعرضي التقديمي اخترت شخصية أثّرت بشكل كبير في حياتي وهي …',
+          },
+          {
+            de: 'Besonders bewundere ich ihre Geduld, Disziplin und Hilfsbereitschaft, selbst in schwierigen Phasen.',
+            ar: 'أعجب بشكل خاص بصبرها وانضباطها واستعدادها الدائم للمساعدة حتى في الأوقات الصعبة.',
+          },
+          {
+            de: 'Abschließend lässt sich sagen, dass authentische Vorbilder jungen Menschen Orientierung und Mut geben.',
+            ar: 'في الختام يمكن القول إن القدوات الحقيقية تمنح الشباب التوجيه والشجاعة.',
+          },
+        ],
+      },
+    ],
   },
 
   /* ============================================================================
