@@ -52,6 +52,7 @@ export type WorksheetZeroErrorCode =
   | 'case-mismatch'
   | 'repeated-instruction'
   | 'generic-explanation'
+  | 'defective-explanation'
   | 'empty-or-malformed';
 
 export interface WorksheetZeroErrorIssue {

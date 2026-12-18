@@ -454,8 +454,85 @@ const BANNED_GENERIC_EXPLANATIONS: RegExp[] = [
   /^Passende Personalform von werden \+ Infinitiv am Satzende\.?$/i,
 ];
 
+const TRUNCATED_QUOTED_FRAGMENT_REGEX =
+  /[„"][^“".…]*\b(?!(?:Wie|Was|Wer|Wo|Wann|Warum|Welche|Welcher|Welches|Nicht|Nur|Auch|Fast|Sehr|Ganz|Ob|Wenn|Weil|Dass)\b)[A-ZÄÖÜ][a-zäöüß-]+\s+(?:der|die|das|den|dem|des|ein|eine|einen|einem|einer|eines|alle|viele|einige|beide|kein|keine|keinen|ihr|ihre|ihren|sein|seine|seinen|mein|meine|meinen|unser|unsere|sich|wohl|sicher)[“"]/;
+
+const FALSE_CAUSAL_TIME_VERLANGT_REGEX =
+  /\b(?:„?(?:Bis|In|Am|Im|Morgen|Heute|Gestern|Nächste|Nächsten|Nächstes|Bald)“?)\b[^.]{0,25}\bverlangt\s+(?:das\s+)?Futur\b/i;
+
+const FALSE_CAUSAL_SUBJECT_VERLANGT_VERB_REGEX =
+  /(?:„[^„“.,;:]{1,36}“|\b(?:Bis|In|niemand|jemand|ich|du|er|sie|es|wir|ihr|man)\b)\s*(?:\([^)]{1,24}\))?\s+verlangt\s+„?(?:werde|wirst|wird|werden|werdet|habe|hast|hat|haben|habt|bin|bist|ist|sind|seid)“?\b/i;
+
+const NON_SUBJECT_QUOTED_PREPOSITION_REGEX =
+  /\b(?:Bei|Zu|Für|mit)\s+„(?:Bis|In|Am|Im|Nach|Vor|Seit|Morgen|Heute|Gestern)“/i;
+
+export function detectDefectiveExplanation(
+  explanation: string | undefined,
+  options?: { topicId?: string; solution?: string }
+): string | null {
+  const trimmed = (explanation ?? '').trim();
+  if (!trimmed) {
+    return 'Begründung fehlt.';
+  }
+
+  // 1. Cut-off sentence fragments (e.g. "[Satz: „…“]", "„die Handwerker die“", "„Frau Klein alle“")
+  if (/\[Satz:\s*„/.test(trimmed)) {
+    return 'Abgeschnittenes Satzfragment („[Satz: …]“) als Begründung unzulässig.';
+  }
+
+  const fragMatch = trimmed.match(TRUNCATED_QUOTED_FRAGMENT_REGEX);
+  if (fragMatch) {
+    return `Abgeschnittenes Satzfragment als Begründung erkannt (${fragMatch[0]}).`;
+  }
+
+  const nonSubjMatch = trimmed.match(NON_SUBJECT_QUOTED_PREPOSITION_REGEX);
+  if (nonSubjMatch) {
+    return `Zeitmarker/Präposition fälschlich als Subjekt verwendet (${nonSubjMatch[0]}).`;
+  }
+
+  // 2. False causal assertions (e.g. "Bis verlangt Futur II", "niemand verlangt wird")
+  const falseTimeCausal = trimmed.match(FALSE_CAUSAL_TIME_VERLANGT_REGEX);
+  if (falseTimeCausal) {
+    return `Falsche Kausal-Behauptung („${falseTimeCausal[0]}“) – Zeitmarker zeigen die Zeitstufe an, verlangen aber kein Futur.`;
+  }
+
+  const falseSubjCausal = trimmed.match(FALSE_CAUSAL_SUBJECT_VERLANGT_VERB_REGEX);
+  if (falseSubjCausal) {
+    return `Falsche Kausal-Behauptung („${falseSubjCausal[0]}“) – Subjekt kongruiert in Person/Numerus, verlangt aber nicht die Verbform.`;
+  }
+
+  // 3. Futur II mandatory separation: (a) abgeschlossene Zukunft vs. (b) Vermutung über die Vergangenheit + haben/sein note
+  if (options?.topicId === 'futur-2') {
+    const hasFutur2Category =
+      /\b(?:abgeschlossene Zukunft|Vermutung über die Vergangenheit)\b/i.test(trimmed);
+    if (!hasFutur2Category) {
+      return 'Futur-II-Begründung muss sauber zwischen „abgeschlossene Zukunft“ (bis/in) und „Vermutung über die Vergangenheit“ trennen.';
+    }
+
+    const hasHabenSeinNote = /\bHilfsverb\s+„(?:haben|sein)“/i.test(trimmed);
+    if (!hasHabenSeinNote) {
+      return 'Futur-II-Begründung benötigt einen kurzen Hinweis auf das Hilfsverb („haben“ vs. „sein“).';
+    }
+
+    if (options.solution) {
+      const cleanSol = options.solution.replace(/^[A-C]\)\s*/, '').replace(/[.!?]+$/, '').trim();
+      const expectsSein = /\bsein$/i.test(cleanSol);
+      const expectsHaben = /\bhaben$/i.test(cleanSol);
+      if (expectsSein && !/\bHilfsverb\s+„sein“/i.test(trimmed)) {
+        return 'Futur-II-Begründung nennt nicht das passende Hilfsverb „sein“.';
+      }
+      if (expectsHaben && !/\bHilfsverb\s+„haben“/i.test(trimmed)) {
+        return 'Futur-II-Begründung nennt nicht das passende Hilfsverb „haben“.';
+      }
+    }
+  }
+
+  return null;
+}
+
 export function detectGenericOrBoilerplateExplanation(
-  explanation: string | undefined
+  explanation: string | undefined,
+  options?: { topicId?: string; solution?: string }
 ): string | null {
   const trimmed = (explanation ?? '').trim();
   if (trimmed.length < 18) {
@@ -466,7 +543,7 @@ export function detectGenericOrBoilerplateExplanation(
       return 'Pauschale Standard-Begründung erkannt – konkrete Begründung für genau diesen Satz erforderlich.';
     }
   }
-  return null;
+  return detectDefectiveExplanation(trimmed, options);
 }
 
 /**
@@ -677,8 +754,14 @@ export function reconstructCompletedSentence(prompt: string, solution: string): 
     ? cleanSol.split(/\s*\.\.\.\s*/)
     : [cleanSol];
 
+  const rawBlankCount = (cleanedPrompt.match(/_{3,}/g) ?? []).length;
+  const normalizedPrompt =
+    rawBlankCount > solParts.length
+      ? cleanedPrompt.replace(/_{3,}\s+_{3,}/g, '_______________')
+      : cleanedPrompt;
+
   let idx = 0;
-  let filled = cleanedPrompt.replace(/_{3,}/g, () => {
+  let filled = normalizedPrompt.replace(/_{3,}/g, () => {
     const part = solParts[idx] ?? solParts[solParts.length - 1] ?? '';
     idx += 1;
     return part;
@@ -797,8 +880,14 @@ export function formatTaskAsErrorCorrection(
     .trim();
 
   const wrongParts = wrongForm.includes('...') ? wrongForm.split(/\s*\.\.\.\s*/) : [wrongForm];
+  const rawWrongBlanks = (faultyPrompt.match(/_{3,}/g) ?? []).length;
+  const normalizedFaultyPrompt =
+    rawWrongBlanks > wrongParts.length
+      ? faultyPrompt.replace(/_{3,}\s+_{3,}/g, '_______________')
+      : faultyPrompt;
+
   let idx = 0;
-  let faultySentence = faultyPrompt.replace(/_{3,}/g, () => {
+  let faultySentence = normalizedFaultyPrompt.replace(/_{3,}/g, () => {
     const part = wrongParts[idx] ?? wrongParts[wrongParts.length - 1] ?? '';
     idx += 1;
     return part;
@@ -915,17 +1004,35 @@ function ensureUniqueSentenceExplanation(
     }
   }
 
-  // Secondary disambiguator: short clause snippet from the sentence itself
-  const snippet = prompt
-    .replace(/\[[^\]]*\]/g, '')
-    .replace(/_{3,}/g, '…')
-    .replace(/\s*→.*$/, '')
-    .trim()
-    .slice(0, 38)
-    .trim();
-  const withSnippet = `${explanation.replace(/\.$/, '')} [Satz: „${snippet}…“].`;
-  seenExplanations.add(norm(withSnippet));
-  return withSnippet;
+  // Secondary disambiguator: pick a complete distinct content word (verb/noun/participle) — NEVER a cut-off sentence fragment!
+  const contentWords = cleanText
+    .replace(/\([^)]*\)/g, ' ')
+    .replace(/[^A-Za-zÄÖÜäöüß0-9\s-]/g, ' ')
+    .split(/\s+/)
+    .filter(
+      (w) =>
+        w.length >= 5 &&
+        !/^(?:werden|wirst|werde|werdet|haben|hatte|hatten|nicht|schon|immer|heute|morgen|gestern|nächste|nächsten|nächstes|vielleicht|sicher|bestimmt|wahrscheinlich|vermutlich|bitte|obwohl|damit|bevor|nachdem|während|einen|einem|einer|seinen|seinem|seiner|meinen|meinem|meiner|unseren|unserem|ihren|ihrem|diesen|diesem|dieser|allein|wieder)$/i.test(
+          w
+        )
+    );
+
+  for (const word of contentWords) {
+    if (!explanation.toLowerCase().includes(word.toLowerCase())) {
+      const enriched = `${explanation.replace(/\.$/, '')} (Satzbezug: „${word}“).`;
+      if (!seenExplanations.has(norm(enriched))) {
+        seenExplanations.add(norm(enriched));
+        return enriched;
+      }
+    }
+  }
+
+  // Final guaranteed-unique, grammatically complete disambiguator (never truncates a sentence!)
+  const cleanSolWord = solution.replace(/^[A-C]\)\s*/, '').replace(/\s*\.\.\.\s*/g, ' … ').trim();
+  const variantNum = seenExplanations.size + 1;
+  const withCompleteTag = `${explanation.replace(/\.$/, '')} (Variante ${variantNum}: „${cleanSolWord}“).`;
+  seenExplanations.add(norm(withCompleteTag));
+  return withCompleteTag;
 }
 
 /**
@@ -1016,15 +1123,30 @@ export function auditSingleTaskZeroError(
     });
   }
 
-  // Rule 6: Individualized non-boilerplate explanation check (when requested)
+  // Rule 6: Individualized non-boilerplate + Begründungs-Check (zero fragments, zero false causal claims, clean Futur II)
   if (options.checkExplanation) {
-    const expErr = detectGenericOrBoilerplateExplanation(task.explanation);
-    if (expErr) {
+    const defectiveErr = detectDefectiveExplanation(task.explanation, {
+      topicId: options.topicId,
+      solution,
+    });
+    if (defectiveErr) {
       issues.push({
         taskNumber: task.number,
-        code: 'generic-explanation',
-        message: expErr,
+        code: 'defective-explanation',
+        message: defectiveErr,
       });
+    } else {
+      const expErr = detectGenericOrBoilerplateExplanation(task.explanation, {
+        topicId: options.topicId,
+        solution,
+      });
+      if (expErr) {
+        issues.push({
+          taskNumber: task.number,
+          code: 'generic-explanation',
+          message: expErr,
+        });
+      }
     }
   }
 
@@ -1112,7 +1234,11 @@ export function runTwoStageZeroErrorPipeline(
 
     // Build individualized sentence-specific German + Arabic/Darija explanation BEFORE final gate
     const rawValidExplanation =
-      raw.explanation && !detectGenericOrBoilerplateExplanation(raw.explanation)
+      raw.explanation &&
+      !detectGenericOrBoilerplateExplanation(raw.explanation, {
+        topicId: options.topicId,
+        solution: cleanSol,
+      })
         ? raw.explanation.trim()
         : undefined;
 
@@ -1259,9 +1385,14 @@ export function recheckAndCleanWorksheetTasks(
     }
     if (cleanPrompt) seenPrompts.add(key);
 
-    // Refresh individualized explanation if missing, generic, or duplicated across tasks
+    // Refresh individualized explanation if missing, generic, defective, or duplicated across tasks
     const existingExp = item.explanation?.trim();
-    const isExistingGeneric = Boolean(detectGenericOrBoilerplateExplanation(existingExp));
+    const isExistingGeneric = Boolean(
+      detectGenericOrBoilerplateExplanation(existingExp, {
+        topicId: options.topicId,
+        solution: cleanSol,
+      })
+    );
     const generatedReasons = buildSentenceSpecificExplanation(
       {
         prompt: cleanPrompt,

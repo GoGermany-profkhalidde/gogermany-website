@@ -10,6 +10,7 @@ import {
   buildMorphologicallyValidVerbDistractors,
   detectBrokenDistractors,
   detectCapitalizationError,
+  detectDefectiveExplanation,
   detectDoubleTimeExpression,
   detectFutur1Violation,
   detectGenericOrBoilerplateExplanation,
@@ -358,3 +359,175 @@ test('Recheck & Clean ("Nochmal prüfen & bereinigen") auto-fixes repeated instr
   assert.equal(result.summary.remainingIssues[0].code, 'double-time');
   assert.equal(result.summary.remainingIssues[0].taskNumber, 2);
 });
+
+test('Begründungs-Check: Rejects truncated sentence fragments, false causal assertions, and incomplete Futur II explanations', () => {
+  // 1. Cut-off sentence fragments MUST be rejected
+  assert.ok(
+    detectDefectiveExplanation(
+      'Futur II · abgeschlossene Zukunft: Bei „die Handwerker die“ steht „werden“ + „repariert haben“ – Hilfsverb „haben“.',
+      { topicId: 'futur-2', solution: 'werden ... repariert haben' }
+    ),
+    'Must reject truncated subject fragment "die Handwerker die"'
+  );
+  assert.ok(
+    detectDefectiveExplanation(
+      'Futur II · abgeschlossene Zukunft: Bei „Frau Klein alle“ steht „wird“ + „bearbeitet haben“ – Hilfsverb „haben“.',
+      { topicId: 'futur-2', solution: 'wird ... bearbeitet haben' }
+    ),
+    'Must reject truncated subject fragment "Frau Klein alle"'
+  );
+  assert.ok(
+    detectDefectiveExplanation(
+      'Futur II · abgeschlossene Zukunft [Satz: „Bis morgen Abend werden die Hand…“].',
+      { topicId: 'futur-2' }
+    ),
+    'Must reject truncated [Satz: ...] fragment'
+  );
+
+  // 2. False causal assertions MUST be rejected
+  assert.ok(
+    detectDefectiveExplanation('„Bis“ verlangt Futur II mit Partizip II und haben.'),
+    'Must reject "Bis verlangt Futur II"'
+  );
+  assert.ok(
+    detectDefectiveExplanation('Bis verlangt Futur II bei abgeschlossener Zukunft.'),
+    'Must reject unquoted "Bis verlangt Futur II"'
+  );
+  assert.ok(
+    detectDefectiveExplanation('Futur II (Vermutung): „niemand“ verlangt „wird“ + „gegossen haben“.'),
+    'Must reject "„niemand“ verlangt „wird“"'
+  );
+  assert.ok(
+    detectDefectiveExplanation('niemand verlangt wird im Singular.'),
+    'Must reject unquoted "niemand verlangt wird"'
+  );
+
+  // 3. Futur II must cleanly separate (a)/(b) AND match haben vs. sein
+  assert.ok(
+    detectDefectiveExplanation(
+      'Bei „die Gäste“ (3. Pers. Pl.) steht „werden“ + „abgereist sein“ – Hilfsverb „sein“.',
+      { topicId: 'futur-2', solution: 'werden ... abgereist sein' }
+    ),
+    'Must reject Futur II explanation missing (a)/(b) classification'
+  );
+  assert.ok(
+    detectDefectiveExplanation(
+      'Futur II · abgeschlossene Zukunft (Zeitmarker „Bis fünf Uhr“): Bei „die Gäste“ steht „werden“ + „abgereist sein“.',
+      { topicId: 'futur-2', solution: 'werden ... abgereist sein' }
+    ),
+    'Must reject Futur II explanation missing haben/sein note'
+  );
+  assert.ok(
+    detectDefectiveExplanation(
+      'Futur II · abgeschlossene Zukunft (Zeitmarker „Bis fünf Uhr“): Bei „die Gäste“ steht „werden“ + „abgereist sein“ – Hilfsverb „haben“.',
+      { topicId: 'futur-2', solution: 'werden ... abgereist sein' }
+    ),
+    'Must reject Futur II explanation with mismatched haben vs. sein'
+  );
+
+  // 4. Clean, accurate Futur II explanations MUST pass
+  assert.equal(
+    detectDefectiveExplanation(
+      'Futur II · abgeschlossene Zukunft (Zeitmarker „Bis zum Abend“ zeigt den Abschluss in der Zukunft): Bei „die Handwerker“ (3. Pers. Pl.) steht „werden“ (Pos. 2) + „repariert haben“ – Hilfsverb „haben“ (Handlung ohne Orts-/Zustandswechsel bei „reparieren“).',
+      { topicId: 'futur-2', solution: 'werden ... repariert haben' }
+    ),
+    null
+  );
+  assert.equal(
+    detectDefectiveExplanation(
+      'Futur II · Vermutung über die Vergangenheit: Bei „niemand“ (3. Pers. Sg.) steht „wird“ (Pos. 2) + „gegossen haben“ – Hilfsverb „haben“ (Handlung ohne Orts-/Zustandswechsel bei „gießen“).',
+      { topicId: 'futur-2', solution: 'wird ... gegossen haben' }
+    ),
+    null
+  );
+});
+
+test('Begründungs-Check: ALL 50 Futur II tasks across all 4 formats produce fragment-free, causally accurate explanations with clean (a)/(b) + haben/sein', () => {
+  const formats = ['cloze', 'multiple-choice', 'sentence-order', 'error-correction'] as const;
+
+  for (const format of formats) {
+    const res = generateWorksheetExercise({
+      level: 'C1',
+      topicId: 'futur-2',
+      count: 50,
+      exerciseFormat: format,
+      seed: 42,
+    });
+
+    assert.equal(res.exercise.tasks.length, 50, `Expected all 50 Futur II tasks for ${format}`);
+    assert.equal(res.exercise.qualitySummary?.remainingIssues.length, 0);
+
+    let completedFutureCount = 0;
+    let vermutungCount = 0;
+    let habenCount = 0;
+    let seinCount = 0;
+
+    for (const task of res.exercise.tasks) {
+      const exp = task.explanation ?? '';
+      assert.equal(
+        detectDefectiveExplanation(exp, { topicId: 'futur-2', solution: task.solution }),
+        null,
+        `Defective Futur II explanation on ${format} #${task.number}: "${exp}" (prompt: "${task.prompt}")`
+      );
+      assert.equal(/die Handwerker die|Frau Klein alle|\[Satz:/i.test(exp), false, `Fragment leaked: ${exp}`);
+      assert.equal(/\bverlangt\b/i.test(exp), false, `False causal "verlangt" leaked in Futur II: ${exp}`);
+      assert.equal(
+        /\b([A-Za-zÄÖÜäöüß]+\s+[A-Za-zÄÖÜäöüß]+)\s+\1\b/i.test(task.prompt) ||
+          /\b([A-Za-zÄÖÜäöüß]+\s+[A-Za-zÄÖÜäöüß]+)\s+\1\b/i.test(task.solution),
+        false,
+        `Duplicated phrase in ${format} #${task.number}: "${task.prompt}" | "${task.solution}"`
+      );
+
+      // Verify exact clean subjects for the critical sentences
+      if (/Handwerker/i.test(task.prompt)) {
+        assert.ok(exp.includes('„die Handwerker“'), `Expected clean subject „die Handwerker“ in: ${exp}`);
+      }
+      if (/Frau Klein/i.test(task.prompt)) {
+        assert.ok(exp.includes('„Frau Klein“'), `Expected clean subject „Frau Klein“ in: ${exp}`);
+      }
+      if (/niemand/i.test(task.prompt)) {
+        assert.ok(exp.includes('„niemand“'), `Expected clean subject „niemand“ in: ${exp}`);
+      }
+
+      if (/abgeschlossene Zukunft/i.test(exp)) completedFutureCount += 1;
+      if (/Vermutung über die Vergangenheit/i.test(exp)) vermutungCount += 1;
+      if (/Hilfsverb „haben“/i.test(exp)) habenCount += 1;
+      if (/Hilfsverb „sein“/i.test(exp)) seinCount += 1;
+    }
+
+    assert.ok(completedFutureCount >= 25, `Expected >= 25 completed-future tasks in ${format}, got ${completedFutureCount}`);
+    assert.ok(vermutungCount >= 14, `Expected >= 14 Vermutung-Vergangenheit tasks in ${format}, got ${vermutungCount}`);
+    assert.equal(completedFutureCount + vermutungCount, 50, `Every Futur II task in ${format} must be cleanly classified as (a) or (b)`);
+    assert.ok(habenCount >= 30 && seinCount >= 10, `Expected both haben (${habenCount}) and sein (${seinCount}) notes in ${format}`);
+  }
+});
+
+test('Begründungs-Check: Zero fragments & zero false causal claims across major grammar topics', () => {
+  const topics = [
+    'futur-1',
+    'futur-2',
+    'trennbare-verben',
+    'modalverben',
+    'akkusativ',
+    'dativ',
+    'perfekt-haben-sein',
+    'praeteritum',
+    'passiv-zeiten',
+  ];
+
+  for (const topicId of topics) {
+    const res = generateWorksheetExercise({
+      level: 'B2',
+      topicId,
+      count: 25,
+      exerciseFormat: 'cloze',
+      seed: 123,
+    });
+    assert.equal(res.exercise.tasks.length, 25, `Expected 25 tasks for ${topicId}`);
+    for (const task of res.exercise.tasks) {
+      const err = detectDefectiveExplanation(task.explanation, { topicId, solution: task.solution });
+      assert.equal(err, null, `Defective explanation on ${topicId} #${task.number}: ${err} | "${task.explanation}"`);
+    }
+  }
+});
+

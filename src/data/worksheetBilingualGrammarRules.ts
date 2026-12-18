@@ -30,6 +30,30 @@ const DEDICATED_BILINGUAL_RULES: Record<string, WorksheetBilingualRule> = {
       ],
     },
   },
+  'futur-2': {
+    topicTitle: 'Futur II – Abgeschlossene Zukunft vs. Vermutung (Vergangenheit)',
+    germanSummary:
+      'Das Futur II besteht aus der konjugierten Form von „werden“ (Pos. 2) + Partizip II + Infinitiv „haben“ oder „sein“ am Satzende. Wir trennen sauber zwischen (a) abgeschlossener Zukunft mit Zeitmarker (bis …, in …) und (b) Vermutung über die Vergangenheit. Für „haben“ vs. „sein“ gilt dieselbe Regel wie im Perfekt: Orts-/Zustandswechsel + „sein/bleiben/werden“ → sein, sonst haben.',
+    arabicDarijaSummary:
+      'المستقبل الثاني (Futur II) كيتكون من «werden» مصرف فالموقع 2 + Partizip II + المصدر «haben» أو «sein» فآخر الجملة. كنفرقو بوضوح بين: (1) حدث غيكون كمل قبل وقت محدد فالمستقبل (مع bis / in)، و(2) تخمين على شي حاجة وقعات فالماضي. قاعدة haben ضد sein نفسها ديال Perfekt: حركة أو تغيير حالة ← sein، وباقي الأفعال ← haben.',
+    keyFormula: 'Position 2: werde / wirst / wird / werden / werdet + … + Satzende: Partizip II + haben / sein',
+    tipsDe: [
+      '(a) Abgeschlossene Zukunft: Zeitmarker wie „bis morgen“, „bis Freitag“ oder „in zwei Stunden“ zeigen den Abschluss in der Zukunft an.',
+      '(b) Vermutung über die Vergangenheit: Häufig mit „wohl“, „sicher“, „bestimmt“ oder sichtbarem Ergebnis („Die Straße ist trocken …“).',
+      'Hilfsverb-Check: Orts-/Zustandswechsel (abreisen, landen, schmelzen, einschlafen, sein) → „sein“; Handlungen & reflexive Verben → „haben“.',
+    ],
+    table: {
+      title: 'Farbige Übersicht: Futur II (Abgeschlossene Zukunft vs. Vermutung + haben/sein)',
+      headers: ['Verwendung', 'Merkmal / Zeitmarker', 'Beispielsatz', 'Hilfsverb'],
+      accent: 'gold',
+      rows: [
+        ['(a) Abgeschlossene Zukunft', 'bis morgen, bis Freitag, in zwei Stunden', 'Bis zum Abend werden die Handwerker die Heizung repariert haben.', 'haben (Handlung)'],
+        ['(a) Abgeschlossene Zukunft', 'bis fünf Uhr, in zwei Stunden, bis Sonntag', 'In zwei Stunden wird das Flugzeug in Casablanca gelandet sein.', 'sein (Ortswechsel)'],
+        ['(b) Vermutung (Vergangenheit)', 'wohl, sicher, bestimmt, Kontext-Hinweis', 'Die Pflanzen sind welk – niemand wird sie gegossen haben.', 'haben (Handlung)'],
+        ['(b) Vermutung (Vergangenheit)', 'sichtbares Ergebnis, wohl, bestimmt', 'Er humpelt – er wird beim Fußball wohl gestürzt sein.', 'sein (Bewegung/Zustand)'],
+      ],
+    },
+  },
   'trennbare-verben': {
     topicTitle: 'Trennbare & untrennbare Verben (Hauptsatz vs. Nebensatz)',
     germanSummary:
@@ -474,9 +498,128 @@ export function buildSingleWorksheetInstruction(context: {
   return 'Ergänze die passende grammatikalische Form auf der Linie.';
 }
 
+const LEADING_NON_SUBJECT_VORFELD_REGEX =
+  /^(?:Bis|In|Am|Im|An|Auf|Nach|Vor|Seit|Bei|Mit|Ab|Während|Wegen|Ohne|Für|Durch|Gegen|Um|Über|Unter|Zu|Zum|Zur|Von|Vom|Beim|Morgen|Heute|Gestern|Übermorgen|Vorgestern|Nächste|Nächsten|Nächstes|Nächster|Letzte|Letzten|Letztes|Diese|Diesen|Dieses|Kommende|Kommenden|Früher|Später|Plötzlich|Leider|Hoffentlich|Vielleicht|Sicher|Wohl|Hier|Dort|Dann|Danach|Deshalb|Trotzdem|Außerdem|Wann|Wo|Woher|Wohin|Warum|Wie|Was|Wen|Wem|Bitte)\b/i;
+
+const BANNED_SUBJECT_TOKENS_REGEX =
+  /^(?:bis|in|am|im|an|auf|nach|vor|seit|bei|mit|ab|während|wegen|ohne|für|durch|gegen|um|über|unter|zu|zum|zur|von|vom|beim|weil|dass|obwohl|wenn|bevor|nachdem|sobald|damit|ob|und|oder|aber|denn|morgen|heute|gestern|übermorgen|ende|anfang|mitte|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag|januar|februar|märz|april|mai|juni|juli|august|september|oktober|november|dezember|abend|mittag|nachmittag|woche|monat|monats|jahr|jahres|jahresende|stunde|stunden|sommer|winter|frühling|herbst|uhr|sitzung|kursende|semesterbeginn|urlaub|fußball|bahnhof|hause|dahin|sich|wohl|sicher|bestimmt|wahrscheinlich|vermutlich|nicht|noch|schon|bald|hier|dort|dann|danach|deshalb|trotzdem)$/i;
+
+const DANGLING_TRAILING_WORD_REGEX =
+  /\b(?:der|die|das|den|dem|des|ein|eine|einen|einem|einer|eines|mein|meine|meinen|meinem|dein|deine|sein|seine|ihr|ihre|unser|unsere|alle|viele|einige|beide|kein|keine|keinen|sich|mich|dich|uns|euch|wohl|sicher|bestimmt|wahrscheinlich|vermutlich|nicht|noch|schon|sehr|ganz|gut|gern|hier|dort|bis|in|am|im|mit|für|von|zu)$/i;
+
+function isCleanGermanSubjectPhrase(candidate: string): boolean {
+  const trimmed = candidate.trim();
+  if (!trimmed) return false;
+  const words = trimmed.split(/\s+/);
+  if (words.length === 1) {
+    if (BANNED_SUBJECT_TOKENS_REGEX.test(trimmed)) return false;
+    return /^(?:[A-ZÄÖÜ][a-zäöüß-]{2,}|niemand|jemand|alle|man|ich|du|er|sie|es|wir|ihr)$/i.test(
+      trimmed
+    );
+  }
+  const first = words[0];
+  const last = words[words.length - 1];
+  if (BANNED_SUBJECT_TOKENS_REGEX.test(first)) return false;
+  if (DANGLING_TRAILING_WORD_REGEX.test(last)) return false;
+  // Multi-word nominal subject in German MUST end with a capitalized noun / proper name
+  if (!/^[A-ZÄÖÜ][a-zäöüß-]+$/.test(last)) return false;
+  return true;
+}
+
+const FUTUR2_TIME_MARKER_REGEX =
+  /\b((?:bis\s+(?:zum\s+(?:Ende\s+der\s+Woche|Beginn\s+der\s+Sitzung|[A-ZÄÖÜ][a-zäöüß-]+)|zur\s+[A-ZÄÖÜ][a-zäöüß-]+|Ende\s+des\s+(?:Monats|Jahres|Semesters|Kurses)|Anfang\s+des\s+(?:Monats|Jahres)|Mitte\s+des\s+(?:Monats|Jahres)|morgen\s+(?:früh|Mittag|Abend|Nachmittag)|heute\s+(?:Abend|Mittag|Nachmittag)|nächste(?:n|s)?\s+(?:Woche|Monat|Jahr|Freitag|Montag|Sonntag|Sommer|Winter)|übermorgen|morgen|dahin|(?:fünf|sechs|sieben|acht|neun|zehn|elf|zwölf|dreizehn|vierzehn|fünfzehn|sechzehn|siebzehn|achtzehn|neunzehn|zwanzig|\d{1,2}(?::\d{2})?)\s+Uhr|\d{4}|(?:Montag|Dienstag|Mittwoch|Donnerstag|Freitag|Samstag|Sonntag|Januar|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember))|in\s+(?:ein(?:er|em|en)?|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|zwanzig|\d+)\s+(?:Minuten?|Stunden?|Tagen?|Wochen?|Monaten?|Jahren?)))\b/i;
+
+const FUTUR2_STATE_CHANGE_PARTICIPLES =
+  /^(?:geschmolzen|eingeschlafen|aufgewacht|gestiegen|gesunken|verlaufen|gestorben|gewachsen|verdorben|erkrankt|entstanden|vergangen|geworden)$/i;
+
+const FUTUR2_EXCEPTION_SEIN_PARTICIPLES =
+  /^(?:gewesen|geblieben|passiert|geschehen|gelungen|misslungen)$/i;
+
+function extractFutur2TimeMarker(text: string): string | null {
+  const m = text.match(FUTUR2_TIME_MARKER_REGEX);
+  if (m) return m[1].trim();
+  const fallback = text.match(
+    /\b((?:bis\s+(?:zum|zur)?\s*[A-ZÄÖÜ][a-zäöüß-]+|in\s+(?:ein(?:er|em)?|\d+|zwei|drei|vier|fünf)\s+(?:Minuten?|Stunden?|Tagen?|Wochen?|Monaten?|Jahren?)))\b/i
+  );
+  return fallback ? fallback[1].trim() : null;
+}
+
+function analyzeFutur2Details(
+  analysisPrompt: string,
+  endPartOrSentence: string,
+  verbHint?: string
+): {
+  isCompletedFuture: boolean;
+  timeMarker: string | null;
+  vermutungSignal: string | null;
+  auxInf: 'haben' | 'sein';
+  participle: string;
+  habenSeinNoteDe: string;
+  habenSeinNoteAr: string;
+} {
+  const timeMarker = extractFutur2TimeMarker(analysisPrompt);
+  const isCompletedFuture = Boolean(timeMarker);
+
+  const vermutungSigMatch = analysisPrompt.match(
+    /\b(wohl|sicher|bestimmt|wahrscheinlich|vermutlich|kaum)\b/i
+  );
+  const vermutungSignal = vermutungSigMatch ? vermutungSigMatch[1].toLowerCase() : null;
+
+  // Detect whether Futur II ends with "sein" or "haben" (works for both "abgereist sein" and full sentences)
+  const cleanEnd = endPartOrSentence.replace(/[.!?]+$/, '').trim();
+  const endWords = cleanEnd.split(/\s+/).filter(Boolean);
+  const lastWord = (endWords[endWords.length - 1] ?? '').toLowerCase();
+  const prevWord = endWords[endWords.length - 2] ?? '';
+
+  const auxInf: 'haben' | 'sein' =
+    lastWord === 'sein' || /\bsein\b(?:\s*,|\s*$)/i.test(cleanEnd) ? 'sein' : 'haben';
+  const participle =
+    lastWord === 'sein' || lastWord === 'haben'
+      ? prevWord
+      : endWords.find((w) => /^(?:ge|[a-zäöüß]+(?:iert|en|t))$/.test(w)) ?? '';
+
+  const verbLabel =
+    verbHint && /^[a-zäöüß-]+$/i.test(verbHint) ? verbHint.toLowerCase() : participle;
+
+  const isReflexive = /\b(?:sich|mich|dich|uns|euch)\b/i.test(analysisPrompt);
+
+  let habenSeinNoteDe: string;
+  let habenSeinNoteAr: string;
+
+  if (auxInf === 'sein') {
+    if (FUTUR2_EXCEPTION_SEIN_PARTICIPLES.test(participle) || verbLabel === 'sein' || verbLabel === 'bleiben') {
+      habenSeinNoteDe = `Hilfsverb „sein“ (Verb „${verbLabel || 'sein'}“ bildet Perfekt/Futur II immer mit „sein“)`;
+      habenSeinNoteAr = `الفعل المساعد «sein» (الفعل كيتصرف ديما مع sein)`;
+    } else if (FUTUR2_STATE_CHANGE_PARTICIPLES.test(participle)) {
+      habenSeinNoteDe = `Hilfsverb „sein“ (Zustandswechsel/Verlauf bei „${verbLabel || participle}“)`;
+      habenSeinNoteAr = `الفعل المساعد «sein» (تغيير حالة/مسار)`;
+    } else {
+      habenSeinNoteDe = `Hilfsverb „sein“ (Ortswechsel/Bewegung bei „${verbLabel || participle}“)`;
+      habenSeinNoteAr = `الفعل المساعد «sein» (حركة/تغيير مكان)`;
+    }
+  } else if (isReflexive) {
+    habenSeinNoteDe = `Hilfsverb „haben“ (reflexive Verben stehen im Perfekt/Futur II immer mit „haben“)`;
+    habenSeinNoteAr = `الفعل المساعد «haben» (الأفعال الانعكاسية كتجي ديما مع haben)`;
+  } else {
+    habenSeinNoteDe = `Hilfsverb „haben“ (Handlung ohne Orts-/Zustandswechsel bei „${verbLabel || participle}“)`;
+    habenSeinNoteAr = `الفعل المساعد «haben» (فعل عادي بلا تغيير مكان أو حالة)`;
+  }
+
+  return {
+    isCompletedFuture,
+    timeMarker,
+    vermutungSignal,
+    auxInf,
+    participle,
+    habenSeinNoteDe,
+    habenSeinNoteAr,
+  };
+}
+
 /**
  * Extracts the grammatical subject / person hint from a German sentence so every
- * explanation explicitly references THAT concrete sentence (zero generic boilerplate!).
+ * explanation explicitly references THAT concrete sentence (zero generic boilerplate,
+ * zero truncated sentence fragments!).
  */
 function extractSentenceContextTokens(prompt: string, solution: string): {
   subjectLabel: string;
@@ -510,9 +653,48 @@ function extractSentenceContextTokens(prompt: string, solution: string): {
 
   // Extract verb in parentheses if present, e.g. "(ablegen)" or "(mein Onkel)"
   const parenMatch = cleanPrompt.match(/\(([^)]{2,36})\)/);
-  const hintWord = parenMatch ? parenMatch[1].replace(/,\s*Futur I|–\s*untrennbar/gi, '').trim() : '';
+  const hintWord = parenMatch
+    ? parenMatch[1].replace(/,\s*Futur I|–\s*untrennbar/gi, '').trim()
+    : '';
 
-  // Detect explicit subject / person strictly inside `activeClause`
+  // Remove parenthetical hints before scanning for grammatical subject
+  const clauseNoParens = activeClause.replace(/\([^)]*\)/g, ' ').replace(/\s{2,}/g, ' ').trim();
+
+  // Use German V2 syntax to isolate the exact syntactic slot where the subject sits:
+  // - If clause has a blank `___`:
+  //   * If pre-blank starts with a preposition/time/interrogative Vorfeld (e.g. "Bis Ende des Monats ___ die Firma ..."),
+  //     the subject is strictly AFTER the first blank (postBlank, skipping optional reflexive "sich").
+  //   * Otherwise, the subject is strictly BEFORE the first blank (preBlank).
+  const firstBlankIdx = clauseNoParens.search(/_{3,}/);
+  let subjectSearchZone = clauseNoParens;
+  if (firstBlankIdx >= 0) {
+    const preBlank = clauseNoParens.slice(0, firstBlankIdx).trim();
+    const postBlank = clauseNoParens
+      .slice(firstBlankIdx)
+      .replace(/^_{3,}\s*/, '')
+      .replace(/^(?:sich|mich|dich|uns|euch)\s+/i, '')
+      .trim();
+
+    const subPrefixMatch = preBlank.match(
+      /^(?:weil|dass|obwohl|wenn|bevor|nachdem|sobald|damit|während|ob)\s+(.+)$/i
+    );
+    if (subPrefixMatch) {
+      subjectSearchZone = subPrefixMatch[1].trim();
+    } else if (!preBlank || LEADING_NON_SUBJECT_VORFELD_REGEX.test(preBlank)) {
+      subjectSearchZone = postBlank || clauseNoParens;
+    } else {
+      subjectSearchZone = preBlank;
+    }
+  } else {
+    // Full sentence without blanks: strip leading non-subject Vorfeld if present
+    subjectSearchZone = clauseNoParens
+      .replace(
+        /^(?:Bis\s+(?:zum\s+(?:Ende\s+der\s+Woche|Beginn\s+der\s+Sitzung|[A-ZÄÖÜ][a-zäöüß-]+)|Ende\s+des\s+\w+|morgen\s+\w+|heute\s+\w+|nächste[nr]?\s+\w+|\S+(?:\s+Uhr)?)|In\s+(?:Zukunft|(?:ein(?:er|em)?|zwei|drei|vier|fünf|\d+)\s+\w+)|Am\s+\w+|Im\s+(?:nächsten\s+|kommenden\s+)?\w+|Nach\s+(?:dem|der)\s+\w+|Vor\s+(?:dem|der)\s+\w+|Morgen(?:\s+früh)?|Heute(?:\s+Abend)?|Gestern|Nächste\s+Woche|Nächsten\s+Monat|Nächstes\s+Jahr)\s+(?:werde|wirst|wird|werden|werdet|habe|hast|hat|haben|habt|bin|bist|ist|sind|seid|[a-zäöüß]+)\s+(?:sich\s+)?/i,
+        ''
+      )
+      .trim();
+  }
+
   let subjectLabel = '';
   let personLabel = '';
 
@@ -521,42 +703,72 @@ function extractSentenceContextTokens(prompt: string, solution: string): {
     /^(?:werden|haben|sind|waren|müssen|können|dürfen|wollen|sollen|möchten|würden|hätten|wären)$/.test(
       firstSolWord
     );
+  const isIhrSol =
+    /^(?:werdet|habt|seid|wart|müsst|könnt|dürft|wollt|sollt|mögt|würdet|hättet|wäret)$/.test(
+      firstSolWord
+    );
 
   if (/\bsie\s*\(höflichkeitsform\)|\bsie\s*\(höflich\)|bitte\s+.*\bsie\b/i.test(activeClause)) {
     subjectLabel = '„Sie“ (Höflichkeitsform)';
     personLabel = 'Höflichkeitsform';
-  } else if (/\bSie\b/.test(activeClause) && isPluralSol && !/\b(?:wir|alle|viele|die\s+[A-ZÄÖÜ])\b/i.test(activeClause)) {
+  } else if (
+    /\bSie\b/.test(subjectSearchZone) &&
+    isPluralSol &&
+    !/\b(?:wir|alle|viele|die\s+[A-ZÄÖÜ])\b/i.test(subjectSearchZone)
+  ) {
     subjectLabel = '„Sie“ (Höflichkeitsform)';
     personLabel = 'Höflichkeitsform';
-  } else if (/\bich\b/i.test(activeClause)) {
+  } else if (/^(?:ich)\b/i.test(subjectSearchZone) || (/\bich\b/i.test(activeClause) && /^(?:werde|habe|bin|war|kann|muss|darf|will|soll|möchte|würde|hätte|wäre|.*e)$/.test(firstSolWord))) {
     subjectLabel = '„ich“';
     personLabel = '1. Pers. Sg.';
-  } else if (/\bdu\b/i.test(activeClause)) {
+  } else if (/^(?:du)\b/i.test(subjectSearchZone) || (/\bdu\b/i.test(activeClause) && /^(?:wirst|hast|bist|warst|kannst|musst|darfst|willst|sollst|möchtest|würdest|hättest|wärest|.*st)$/.test(firstSolWord))) {
     subjectLabel = '„du“';
     personLabel = '2. Pers. Sg.';
-  } else if (/\bwir\b/i.test(activeClause)) {
+  } else if (/^(?:wir)\b/i.test(subjectSearchZone) || (/\bwir\b/i.test(activeClause) && isPluralSol)) {
     subjectLabel = '„wir“';
     personLabel = '1. Pers. Pl.';
-  } else if (/\bihr\b/i.test(activeClause) && /^(?:werdet|habt|seid|wart|müsst|könnt|dürft|wollt|sollt|.*t)$/.test(firstSolWord)) {
+  } else if (
+    /^(?:ihr)\b/i.test(subjectSearchZone) &&
+    !/^ihr\s+(?:[a-zäöüß]+\s+)?[A-ZÄÖÜ]/i.test(subjectSearchZone) &&
+    (isIhrSol || /t$/.test(firstSolWord))
+  ) {
     subjectLabel = '„ihr“';
     personLabel = '2. Pers. Pl.';
   } else {
-    // Capture concrete nominal subject in activeClause (supporting adjectives like "die frischen Brötchen", "viele Pendler", "der Vortrag", "Herr Alami")
-    const clauseWithoutLeadingAdv = activeClause.replace(
-      /^(?:In Zukunft|Morgen(?:\s+früh)?|Heute(?:\s+Abend)?|Gestern|Nächste\s+Woche|Nächsten\s+Monat|Nächstes\s+Jahr|Am\s+\w+|Im\s+\w+|Bis\s+\w+(?:\s+\w+)?|Nach\s+\w+(?:\s+\w+)?|Vor\s+\w+(?:\s+\w+)?|Seit\s+\w+(?:\s+\w+)?|Bei\s+\w+(?:\s+\w+)?|Wegen\s+\w+(?:\s+\w+)?|Während\s+\w+(?:\s+\w+)?|In\s+\w+(?:\s+\w+)?|Auf\s+\w+(?:\s+\w+)?|Hier|Dort|Dann|Danach|Deshalb|Trotzdem|Vielleicht|Sicher|Wohl)\s+/i,
-      ''
+    // STRICT CASE-SENSITIVE nominal subject matchers (NO `/i` flag on noun capture!)
+    // Priority 1: Leading personal/indefinite pronoun at start of subjectSearchZone
+    const leadingPronoun = subjectSearchZone.match(/^(Er|er|Sie|sie|Es|es|Man|man|Niemand|niemand|Jemand|jemand)\b/);
+    // Priority 2: "Herr/Frau Nachname"
+    const titleNameMatch = subjectSearchZone.match(/\b((?:Herr|Frau)\s+[A-ZÄÖÜ][a-zäöüß-]+)\b/);
+    // Priority 3: Determiner + optional lowercase adjective (NOT determiner/pronoun/preposition) + STRICT Uppercase Noun
+    const detNounMatch = subjectSearchZone.match(
+      /\b((?:[Dd]er|[Dd]ie|[Dd]as|[Ee]in|[Ee]ine|[Mm]ein|[Mm]eine|[Dd]ein|[Dd]eine|[Ss]ein|[Ss]eine|[Uu]nser|[Uu]nsere|[Aa]lle|[Vv]iele|[Ee]inige|[Bb]eide|[Mm]ehrere|[Dd]iese|[Dd]ieser|[Dd]ieses|[Jj]eder|[Jj]ede)\s+(?:(?!(?:der|die|das|den|dem|des|ein|eine|einen|einem|einer|alle|viele|einige|sich|wohl|sicher|bestimmt|noch|schon|nicht|hier|dort|bis|in|am|im|mit|für|von|zu)\b)[a-zäöüß-]{3,}\s+)?[A-ZÄÖÜ][a-zäöüß-]+)\b/
     );
-    const subjMatch = clauseWithoutLeadingAdv.match(
-      /\b((?:Herr|Frau|Der|Die|Das|Ein|Eine|Mein|Meine|Dein|Deine|Sein|Seine|Unser|Unsere|Alle|Viele|Einige|Beide|Mehrere|Diese|Dieser|Dieses|Jeder|Jede|Niemand|Jemand)\s+(?:[a-zäöüß-]+\s+)?[A-ZÄÖÜ][a-zäöüß-]+|Niemand|Jemand|(?:Herr|Frau)\s+[A-ZÄÖÜ][a-zäöüß-]+|[A-ZÄÖÜ][a-zäöüß-]{2,})/i
-    );
-    const pronomMatch = activeClause.match(/\b(er|sie|es|man)\b/i);
+    // Priority 4: Standalone indefinite pronoun or capitalized proper name
+    const singleSubjMatch = subjectSearchZone.match(/\b([Nn]iemand|[Jj]emand|[A-ZÄÖÜ][a-zäöüß-]{2,})\b/);
 
-    if (pronomMatch && (!subjMatch || activeClause.toLowerCase().indexOf(pronomMatch[0].toLowerCase()) < activeClause.toLowerCase().indexOf(subjMatch[0].toLowerCase()))) {
-      subjectLabel = `„${pronomMatch[1].toLowerCase()}“`;
-    } else if (subjMatch && !/^(?:weil|dass|obwohl|wenn|bevor|nachdem|sobald|damit|während|ob|und|oder|aber|denn)$/i.test(subjMatch[1])) {
-      subjectLabel = `„${subjMatch[1]}“`;
-    } else if (pronomMatch) {
-      subjectLabel = `„${pronomMatch[1].toLowerCase()}“`;
+    let chosen = '';
+    if (leadingPronoun) {
+      chosen = leadingPronoun[1].toLowerCase();
+    } else if (
+      titleNameMatch &&
+      (!detNounMatch || (titleNameMatch.index ?? 999) <= (detNounMatch.index ?? 999)) &&
+      isCleanGermanSubjectPhrase(titleNameMatch[1])
+    ) {
+      chosen = titleNameMatch[1];
+    } else if (detNounMatch && isCleanGermanSubjectPhrase(detNounMatch[1])) {
+      chosen = detNounMatch[1];
+    } else if (titleNameMatch && isCleanGermanSubjectPhrase(titleNameMatch[1])) {
+      chosen = titleNameMatch[1];
+    } else if (singleSubjMatch && isCleanGermanSubjectPhrase(singleSubjMatch[1])) {
+      chosen =
+        /^(?:niemand|jemand)$/i.test(singleSubjMatch[1])
+          ? singleSubjMatch[1].toLowerCase()
+          : singleSubjMatch[1];
+    }
+
+    if (chosen) {
+      subjectLabel = `„${chosen}“`;
     }
 
     if (isPluralSol || (/en$/.test(firstSolWord) && !/\bich\b/i.test(subjectLabel))) {
@@ -569,10 +781,11 @@ function extractSentenceContextTokens(prompt: string, solution: string): {
   const subMatch = cleanPrompt.match(/\b(weil|dass|obwohl|wenn|bevor|nachdem|sobald|damit|während|ob)\b/i);
   const subordinator = subMatch ? subMatch[1].toLowerCase() : null;
 
+  const futur2Marker = extractFutur2TimeMarker(cleanPrompt);
   const signalMatch = cleanPrompt.match(
-    /\b(wohl|sicher|bestimmt|wahrscheinlich|vermutlich|kaum|gerade|morgen früh|morgen|nächsten Monat|nächste Woche|im Herbst|im Sommer|im nächsten Frühling|im kommenden Jahr|am Wochenende|am Montag|am Dienstag|am Donnerstag|am Freitag|in diesem Jahr|in Zukunft|bis morgen Abend|bis nächste Woche|bis zum Jahresende|bis fünf Uhr|bis Montag|bis Freitag|bis Ende des Monats|bis 2030|gestern|früher|jeden Morgen)\b/i
+    /\b(wohl|sicher|bestimmt|wahrscheinlich|vermutlich|kaum|gerade|morgen früh|morgen|nächsten Monat|nächste Woche|im Herbst|im Sommer|im nächsten Frühling|im kommenden Jahr|am Wochenende|am Montag|am Dienstag|am Donnerstag|am Freitag|in diesem Jahr|in Zukunft|gestern|früher|jeden Morgen)\b/i
   );
-  const timeOrSignal = signalMatch ? signalMatch[1] : null;
+  const timeOrSignal = futur2Marker || (signalMatch ? signalMatch[1] : null);
 
   // Pick a distinct sentence-specific anchor word (verb or noun) so no two explanations collide
   const cleanWords = activeClause
@@ -580,7 +793,13 @@ function extractSentenceContextTokens(prompt: string, solution: string): {
     .replace(/\([^)]*\)/g, ' ')
     .replace(/[^A-Za-zÄÖÜäöüß0-9\s-]/g, ' ')
     .split(/\s+/)
-    .filter((w) => w.length >= 4 && !/^(?:Plan|Zukunft|Vermutung|Versprechen|Nebensatz|Perfekt|Präteritum|Präsens|Modalverb|Ersatzinfinitiv|werden|wird|werde|wirst|werdet|haben|sein|nicht|eine|einen|einem|einer|diese|dieser|dieses|heute|morgen|wohl|sicher|bestimmt|wahrscheinlich)$/i.test(w));
+    .filter(
+      (w) =>
+        w.length >= 4 &&
+        !/^(?:Plan|Zukunft|Vermutung|Versprechen|Nebensatz|Perfekt|Präteritum|Präsens|Modalverb|Ersatzinfinitiv|werden|wird|werde|wirst|werdet|haben|sein|nicht|eine|einen|einem|einer|diese|dieser|dieses|heute|morgen|wohl|sicher|bestimmt|wahrscheinlich)$/i.test(
+          w
+        )
+    );
 
   const verbOrFocus = hintWord || cleanWords[cleanWords.length - 1] || cleanSol;
 
@@ -603,7 +822,8 @@ function classifyErrorCorrectionDiff(
   subjectLabel: string,
   subjectLabelAr: string,
   personLabel: string,
-  contextPrompt: string
+  contextPrompt: string,
+  verbHint?: string
 ): { reasonDe: string; helpAr: string } {
   const w = wrong.trim();
   const r = right.trim();
@@ -615,28 +835,37 @@ function classifyErrorCorrectionDiff(
   if (werdenForms.includes(wFirst) && werdenForms.includes(rFirst)) {
     const infPart = r.includes('...') ? r.split('...')[1]?.trim() : '';
     const isFutur2 = /\b(?:haben|sein)$/.test(infPart) && infPart.split(/\s+/).length >= 2;
+
+    if (isFutur2) {
+      const f2 = analyzeFutur2Details(contextPrompt, infPart, verbHint);
+      const usageDe = f2.isCompletedFuture
+        ? `Futur II · abgeschlossene Zukunft (Zeitmarker „${f2.timeMarker}“)`
+        : `Futur II · Vermutung über die Vergangenheit${f2.vermutungSignal ? ` (Signalwort „${f2.vermutungSignal}“)` : ''}`;
+      const usageAr = f2.isCompletedFuture
+        ? `مستقبل منجز قبل الوقت (${f2.timeMarker})`
+        : 'تخمين على الماضي (Futur II Vermutung)';
+      return {
+        reasonDe: `Falsch war „${wFirst}“ (passt nicht zu ${subjectLabel}${personLabel ? `, ${personLabel}` : ''}). Richtig ist „${rFirst} … ${infPart}“ (${usageDe}; ${f2.habenSeinNoteDe}).`,
+        helpAr: `خطأ فالتصريف: «${wFirst}» ماكتناسبش ${subjectLabelAr} ← الصحيح «${rFirst} … ${infPart}» (${usageAr} · ${f2.habenSeinNoteAr}).`,
+      };
+    }
+
     const isVersprechen = /^Versprechen:/i.test(contextPrompt);
     const isVermutung =
       !isVersprechen &&
       (/^Vermutung:/i.test(contextPrompt) ||
         /\b(?:wohl|bestimmt|wahrscheinlich|vermutlich|kaum)\b/i.test(contextPrompt) ||
         (/[–—]/.test(contextPrompt) && /\bgerade\b/i.test(contextPrompt)));
-    const tenseLabel = isFutur2
-      ? isVermutung
-        ? 'Futur II · Vermutung über Vergangenheit'
-        : 'Futur II · abgeschlossene Zukunft'
-      : isVersprechen
-        ? 'Futur I · Versprechen'
-        : isVermutung
-          ? 'Futur I · Vermutung'
-          : 'Futur I · Zukunft/Plan';
-    const tenseAr = isFutur2
-      ? 'Futur II'
-      : isVersprechen
-        ? 'وعد Futur I'
-        : isVermutung
-          ? 'تخمين Futur I'
-          : 'مستقبل Futur I';
+    const tenseLabel = isVersprechen
+      ? 'Futur I · Versprechen'
+      : isVermutung
+        ? 'Futur I · Vermutung'
+        : 'Futur I · Zukunft/Plan';
+    const tenseAr = isVersprechen
+      ? 'وعد Futur I'
+      : isVermutung
+        ? 'تخمين Futur I'
+        : 'مستقبل Futur I';
     return {
       reasonDe: `Falsch war „${wFirst}“ (Person/Numerus passt nicht zu ${subjectLabel}${personLabel ? `, ${personLabel}` : ''}). Richtig ist „${rFirst}${infPart ? ` … ${infPart}` : ''}“ (${tenseLabel}).`,
       helpAr: `خطأ فالتصريف: «${wFirst}» ماكتناسبش ${subjectLabelAr} ← الصحيح «${rFirst}» (${tenseAr}).`,
@@ -653,7 +882,7 @@ function classifyErrorCorrectionDiff(
         ['habe', 'hast', 'hat', 'haben', 'habt', 'hatte'].includes(rFirst));
     if (isHabenSeinSwap) {
       return {
-        reasonDe: `Falsches Hilfsverb „${wFirst}“ im Perfekt. Mit „${r}“ verlangt die Verbbedeutung zwingend „${rFirst}“ (Orts-/Zustandswechsel mit „sein“, sonst „haben“).`,
+        reasonDe: `Falsches Hilfsverb „${wFirst}“ im Perfekt. Bei „${r}“ ist „${rFirst}“ korrekt (Orts-/Zustandswechsel mit „sein“, sonst „haben“).`,
         helpAr: `فعل مساعد خاطئ («${wFirst}») ← الصحيح «${rFirst}» حسب نوع الفعل (حركة/تغيير حالة بـ sein وإلا بـ haben).`,
       };
     }
@@ -702,7 +931,7 @@ function classifyErrorCorrectionDiff(
 /**
  * Generates an individualized, sentence-specific German explanation (`explanation`)
  * PLUS optional concise Arabic/Darija help (`explanationAr`) for the separate solution sheet.
- * Strictly forbids repeating identical generic boilerplate across tasks!
+ * Strictly forbids generic boilerplate, truncated fragments, and false causal assertions!
  */
 export function buildSentenceSpecificExplanation(
   task: Pick<WorksheetTaskItem, 'prompt' | 'solution' | 'explanation' | 'explanationAr' | 'categoryTag' | 'errorDiff'>,
@@ -733,7 +962,8 @@ export function buildSentenceSpecificExplanation(
       subjectLabel,
       subjectLabelAr,
       personLabel,
-      analysisPrompt
+      analysisPrompt,
+      verbOrFocus
     );
     return {
       explanation: diffInfo.reasonDe,
@@ -748,6 +978,26 @@ export function buildSentenceSpecificExplanation(
     const secondWord = words[1] ?? '';
     const lastWord = words[words.length - 1] ?? '';
     const isQuestion = sol.trim().endsWith('?');
+
+    // For Futur II Satzbau, always include clean (a)/(b) distinction + haben/sein note!
+    if (topicId === 'futur-2') {
+      const f2End = analysisSol.includes('...') ? analysisSol.split(/\s*\.\.\.\s*/)[1] ?? sol : sol;
+      const f2 = analyzeFutur2Details(analysisPrompt, f2End, verbOrFocus);
+      const modeDe = f2.isCompletedFuture
+        ? `Futur II · abgeschlossene Zukunft (Zeitmarker „${f2.timeMarker}“)`
+        : `Futur II · Vermutung über die Vergangenheit${f2.vermutungSignal ? ` (Signalwort „${f2.vermutungSignal}“)` : ''}`;
+      const modeAr = f2.isCompletedFuture
+        ? `مستقبل منجز (${f2.timeMarker})`
+        : 'تخمين على الماضي (Futur II)';
+      const startsWithNonSubject = /^(?:Bis|In|Morgen|Heute|Gestern|Am|Im|Nach|Vor)\b/i.test(firstWord);
+      const orderDe = startsWithNonSubject
+        ? `Inversion nach „${firstWord} …“: konjugiertes „werden“ auf Pos. 2 vor ${subjectLabel}, „${f2.participle} ${f2.auxInf}“ am Satzende`
+        : `Hauptsatz mit ${subjectLabel} auf Pos. 1, konjugiertem „werden“ auf Pos. 2 und „${f2.participle} ${f2.auxInf}“ am Satzende`;
+      return {
+        explanation: `${modeDe}: ${orderDe}; ${f2.habenSeinNoteDe}.`,
+        explanationAr: `${modeAr}: الفعل المصرف فالموقع 2 مع ${subjectLabelAr} و«${f2.participle} ${f2.auxInf}» فالأخير (${f2.habenSeinNoteAr}).`,
+      };
+    }
 
     if (subordinator) {
       return {
@@ -766,13 +1016,13 @@ export function buildSentenceSpecificExplanation(
     );
     if (startsWithNonSubject) {
       return {
-        explanation: `Inversion nach Satzanfang „${firstWord} …“: Das konjugierte Verb steht fest auf Position 2 vor dem Subjekt, Satzklammer endet mit „${lastWord}“.`,
+        explanation: `Inversion nach Satzanfang „${firstWord} …“: Das konjugierte Verb steht fest auf Position 2 vor ${subjectLabel}, Satzklammer endet mit „${lastWord}“.`,
         explanationAr: `بدينا الجملة بـ «${firstWord}» ← الفعل كيبقى فالموقع 2 والفاعل كيجي موراه (Inversion).`,
       };
     }
     return {
-      explanation: `Aussagesatz mit Subjekt „${firstWord}“ (Pos. 1), konjugiertem Verb auf Pos. 2 und Satzklammer/Abschluss „${lastWord}“ am Ende.`,
-      explanationAr: `جملة خبرية عادية: الفاعل «${firstWord}» فالموقع 1، الفعل المصرف فالموقع 2، ونهاية الجملة بـ «${lastWord}».`,
+      explanation: `Aussagesatz mit Subjekt ${subjectLabel} (Pos. 1), konjugiertem Verb auf Pos. 2 und Satzklammer/Abschluss „${lastWord}“ am Ende.`,
+      explanationAr: `جملة خبرية عادية: الفاعل ${subjectLabelAr} فالموقع 1، الفعل المصرف فالموقع 2، ونهاية الجملة بـ «${lastWord}».`,
     };
   }
 
@@ -790,36 +1040,39 @@ export function buildSentenceSpecificExplanation(
 
     if (isVersprechen) {
       return {
-        explanation: `Futur I · Versprechen: ${subjectLabel}${personLabel ? ` (${personLabel})` : ''} verlangt „${auxPart}“ auf Pos. 2 + Infinitiv „${infPart}“ am Ende${timeOrSignal ? ` (${timeOrSignal})` : ''}.`,
+        explanation: `Futur I · Versprechen: Zu ${subjectLabel}${personLabel ? ` (${personLabel})` : ''} passt die Personalform „${auxPart}“ auf Pos. 2 + Infinitiv „${infPart}“ am Ende${timeOrSignal ? ` (${timeOrSignal})` : ''}.`,
         explanationAr: `وعد للمستقبل مع ${subjectLabelAr} ← «${auxPart}» + المصدر «${infPart}» فآخر الجملة.`,
       };
     }
     if (isVermutung) {
       const sig = timeOrSignal ? `Das Signalwort „${timeOrSignal}“ zeigt` : 'Der Kontext zeigt';
       return {
-        explanation: `Futur I · Vermutung über die Gegenwart: ${sig} eine Annahme; ${subjectLabel}${personLabel ? ` (${personLabel})` : ''} verlangt „${auxPart}“ (Pos. 2) + Infinitiv „${infPart}“ am Satzende.`,
+        explanation: `Futur I · Vermutung über die Gegenwart: ${sig} eine Annahme; zu ${subjectLabel}${personLabel ? ` (${personLabel})` : ''} passt „${auxPart}“ (Pos. 2) + Infinitiv „${infPart}“ am Satzende.`,
         explanationAr: `تخمين فالحاضر (Futur I Vermutung) مع ${subjectLabelAr} ← «${auxPart}» فالموقع 2 + «${infPart}» فالأخير.`,
       };
     }
     return {
-      explanation: `Futur I · Zukunft/Plan${timeOrSignal ? ` (${timeOrSignal})` : ''}: ${subjectLabel}${personLabel ? ` (${personLabel})` : ''} verlangt „${auxPart}“ (Pos. 2) + Infinitiv „${infPart}“ am Satzende.`,
+      explanation: `Futur I · Zukunft/Plan${timeOrSignal ? ` (${timeOrSignal})` : ''}: Zu ${subjectLabel}${personLabel ? ` (${personLabel})` : ''} passt „${auxPart}“ (Pos. 2) + Infinitiv „${infPart}“ am Satzende.`,
       explanationAr: `خطة للمستقبل مع ${subjectLabelAr} ← «${auxPart}» فالموقع 2 + المصدر «${infPart}» فالأخير.`,
     };
   }
 
-  // 4. FUTUR II (Vermutung über Vergangenheit vs. Abgeschlossene Zukunft)
+  // 4. FUTUR II: Always cleanly separate (a) abgeschlossene Zukunft mit Zeitmarker (bis/in)
+  // vs. (b) Vermutung über die Vergangenheit + explicit short note on haben vs. sein!
   if (topicId === 'futur-2') {
-    const isCompletedFuture = /\b(?:Bis|In\s+(?:zwei|einer)\s+Stunde)/i.test(analysisPrompt);
     const [auxPart, endPart] = sol.includes('...') ? sol.split(/\s*\.\.\.\s*/) : [sol, ''];
-    if (isCompletedFuture) {
+    const f2 = analyzeFutur2Details(analysisPrompt, endPart || sol, verbOrFocus);
+    const subjWithPerson = `${subjectLabel}${personLabel ? ` (${personLabel})` : ''}`;
+
+    if (f2.isCompletedFuture) {
       return {
-        explanation: `Futur II (abgeschlossene Zukunft${timeOrSignal ? ` – ${timeOrSignal}` : ''}): ${subjectLabel} verlangt „${auxPart}“ + „${endPart}“ (Partizip II + haben/sein).`,
-        explanationAr: `حدث غيكون كمل قبل الوقت (${timeOrSignal || 'Futur II'}) ← «${auxPart} … ${endPart}».`,
+        explanation: `Futur II · abgeschlossene Zukunft (Zeitmarker „${f2.timeMarker}“ zeigt den Abschluss in der Zukunft): Bei ${subjWithPerson} steht „${auxPart}“ (Pos. 2) + „${endPart}“ – ${f2.habenSeinNoteDe}.`,
+        explanationAr: `مستقبل منجز قبل الوقت («${f2.timeMarker}») مع ${subjectLabelAr} ← «${auxPart} … ${endPart}» (${f2.habenSeinNoteAr}).`,
       };
     }
     return {
-      explanation: `Futur II (Vermutung über die Vergangenheit): ${subjectLabel} verlangt „${auxPart}“ + „${endPart}“ für eine vermutete abgeschlossene Handlung.`,
-      explanationAr: `تخمين على الماضي (Futur II Vermutung) ← «${auxPart} … ${endPart}».`,
+      explanation: `Futur II · Vermutung über die Vergangenheit${f2.vermutungSignal ? ` (Signalwort „${f2.vermutungSignal}“)` : ''}: Bei ${subjWithPerson} steht „${auxPart}“ (Pos. 2) + „${endPart}“ – ${f2.habenSeinNoteDe}.`,
+      explanationAr: `تخمين على الماضي (Futur II Vermutung) مع ${subjectLabelAr} ← «${auxPart} … ${endPart}» (${f2.habenSeinNoteAr}).`,
     };
   }
 
@@ -977,7 +1230,7 @@ export function buildSentenceSpecificExplanation(
 
   if (subordinator) {
     return {
-      explanation: `Nebensatz mit „${subordinator}“ (${subjectLabel}): verlangt Verb-Endstellung → korrekte Form „${sol}“ für „${verbOrFocus}“.`,
+      explanation: `Nebensatz mit „${subordinator}“ (${subjectLabel}): Das konjugierte Verb steht am Satzende → korrekte Form „${sol}“ („${verbOrFocus}“).`,
       explanationAr: `جملة ثانوية مع «${subordinator}» ← الصحيح «${sol}».`,
     };
   }
