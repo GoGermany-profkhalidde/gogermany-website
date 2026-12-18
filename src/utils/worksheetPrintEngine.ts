@@ -181,9 +181,10 @@ export function stripArabicAndExplanationsForPrint(raw: string): string {
     .replace(/\s*(?:Erklärung|Grammatik(?:-Erklärung)?|Hinweis|Regel)\s*:.*$/i, '')
     // Remove empty parentheses left after stripping Arabic
     .replace(/\(\s*[-·/|–—:,]*\s*\)/g, '')
-    // Collapse extra spaces & tidy punctuation
+    // Collapse extra spaces & tidy punctuation (preserve space before split-verb ellipsis "...")
     .replace(/\s{2,}/g, ' ')
-    .replace(/\s+([.,!?;:])/g, '$1')
+    .replace(/\s+([,!?;:])/g, '$1')
+    .replace(/\s+\.(?!\.\.)/g, '.')
     .trim();
 
   // Remove ALL accidental leading numbering like "1. 1. " or "01) 1. " so our own numbering is never doubled
@@ -218,6 +219,8 @@ export function buildWorksheetPagePlan(
       number: idx + 1,
       prompt: ensureTaskWriteLine(task.prompt),
       solution: stripArabicAndExplanationsForPrint(task.solution) || '—',
+      explanation: task.explanation ? stripArabicAndExplanationsForPrint(task.explanation) : undefined,
+      categoryTag: task.categoryTag,
     }))
     .filter((task) => task.prompt.trim().length > 0);
 
@@ -429,7 +432,13 @@ export function loadStudioWorksheets(): StudioWorksheetExercise[] {
           number: idx + 1,
           prompt: stripLeadingTaskNumbers(String(t?.prompt ?? '')),
           solution: stripLeadingTaskNumbers(String(t?.solution ?? '—')) || '—',
+          explanation: t?.explanation ? String(t.explanation) : undefined,
+          categoryTag: t?.categoryTag ? String(t.categoryTag) : undefined,
         })),
+        topicId: obj.topicId ? String(obj.topicId) : undefined,
+        exerciseFormat: obj.exerciseFormat,
+        bilingualRule: obj.bilingualRule,
+        qualitySummary: obj.qualitySummary,
         isBuiltInTemplate: false,
         createdAt: String(obj.createdAt || new Date().toISOString()),
         updatedAt: String(obj.updatedAt || new Date().toISOString()),
@@ -460,6 +469,8 @@ export function saveStudioWorksheet(
       number: idx + 1,
       prompt: stripLeadingTaskNumbers(t.prompt),
       solution: stripLeadingTaskNumbers(t.solution) || '—',
+      explanation: t.explanation ? String(t.explanation).trim() : undefined,
+      categoryTag: t.categoryTag,
     })),
     createdAt: exercise.createdAt || nowIso,
     updatedAt: nowIso,

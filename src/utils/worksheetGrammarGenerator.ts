@@ -21,18 +21,27 @@ import {
 } from '../data/worksheetGenerators/verbsAndTensesGenerators';
 import type {
   StudioWorksheetExercise,
+  WorksheetExerciseFormatType,
   WorksheetLevel,
   WorksheetTaskItem,
 } from '../types/worksheetPrint';
+import { getBilingualGrammarRule } from '../data/worksheetBilingualGrammarRules';
 import {
   auditAndSanitizeTasks,
   buildExactWorksheetTitle,
+  buildSafeDistractorsForSolution,
   formatTaskAsMultipleChoiceABC,
   parseCustomWorksheetDirectives,
+  validateTaskMatchesCaseScope,
   type StrictCaseScope,
   type WorksheetExerciseFormat,
   type WorksheetQualityReport,
 } from './worksheetGrammarValidator';
+import {
+  formatTaskAsErrorCorrection,
+  formatTaskAsSentenceOrder,
+  runTwoStageZeroErrorPipeline,
+} from './worksheetZeroErrorGate';
 import {
   ensureTaskWriteLine,
   stripArabicAndExplanationsForPrint,
@@ -896,7 +905,7 @@ export function generateWorksheetExercise(
     solution: t.solution,
   }));
 
-  // Safety net: ONLY pad non-strict ('general') topics if pool ever had fewer than effectiveCount unique items.
+  // Safety net: ONLY pad non-strict ('general') topics if pool genuinely has fewer than effectiveCount unique items.
   // NEVER pad strict case scopes ('akkusativ', 'dativ', 'akkusativ-dativ', 'zwei-ergaenzungen') with unrelated topics!
   if (caseScope === 'general' && validatedPool.length < effectiveCount) {
     const coreIds = CORE_TOPICS_BY_LEVEL[level] ?? CORE_TOPICS_BY_LEVEL.B1;
@@ -907,30 +916,74 @@ export function generateWorksheetExercise(
     }
   }
 
-  const { tasks: rawSelectedTasks, usedPromptKeys } = selectUniqueTasks(
+  // Stage 1: Order candidates with fresh (non-excluded) items strictly first, then any excluded backup at the end
+  const { tasks: stage1OrderedPool } = selectUniqueTasks(
     validatedPool,
-    effectiveCount,
+    validatedPool.length,
     seed,
     excludePrompts,
     preserveTierOrder
   );
 
-  // Transform into Multiple Choice A/B/C when requested by Prof. Khalid
-  const formattedTasks: RawGeneratedTask[] =
-    effectiveFormat === 'multiple-choice'
-      ? rawSelectedTasks.map((t, idx) => formatTaskAsMultipleChoiceABC(t, caseScope, idx))
-      : rawSelectedTasks.map((t) => ({ prompt: t.prompt, solution: t.solution }));
+  const resolvedFormat: WorksheetExerciseFormatType =
+    effectiveFormat === 'auto' ? 'cloze' : effectiveFormat;
 
-  // Final mandatory grammar & numbering audit before output
-  const finalAudit = auditAndSanitizeTasks(formattedTasks, caseScope, effectiveFormat);
+  const formattedStage1Candidates: RawGeneratedTask[] = stage1OrderedPool.map((t, idx) => {
+    if (resolvedFormat === 'multiple-choice') {
+      return formatTaskAsMultipleChoiceABC(t, caseScope, idx);
+    }
+    if (resolvedFormat === 'sentence-order') {
+      return formatTaskAsSentenceOrder(t, idx);
+    }
+    if (resolvedFormat === 'error-correction') {
+      return formatTaskAsErrorCorrection(t, (sol) =>
+        buildSafeDistractorsForSolution(sol, caseScope)
+      );
+    }
+    return { prompt: t.prompt, solution: t.solution };
+  });
+
+  const resolvedTopicId = matchedTopics[0]?.id ?? topicId ?? undefined;
+
+  // Stage 2: Mandatory Zero-Error Gate (automatically rejects & replaces any defective, duplicate,
+  // double-time, mis-capitalized, broken-distractor, or unidiomatic task before display)
+  const twoStage = runTwoStageZeroErrorPipeline(formattedStage1Candidates, {
+    targetCount: effectiveCount,
+    topicId: resolvedTopicId,
+    topicTitle: displayTopic,
+    caseScope,
+    format: resolvedFormat,
+    extraValidator:
+      caseScope !== 'general' && (resolvedFormat === 'cloze' || resolvedFormat === 'multiple-choice')
+        ? (candidate) => validateTaskMatchesCaseScope(candidate, caseScope)
+        : undefined,
+  });
+
+  // Keep existing qualityReport shape intact alongside the new Zero-Error summary
+  const finalAudit = auditAndSanitizeTasks(
+    twoStage.tasks,
+    resolvedFormat === 'sentence-order' || resolvedFormat === 'error-correction' ? 'general' : caseScope,
+    effectiveFormat
+  );
+
+  const finalTasks: WorksheetTaskItem[] = twoStage.tasks.map((task, idx) => ({
+    ...task,
+    number: idx + 1,
+  }));
+
+  const usedPromptKeys = finalTasks.map((t) =>
+    t.prompt.toLowerCase().replace(/_{3,}/g, '_').replace(/\s+/g, ' ').trim()
+  );
 
   const exactTitle = buildExactWorksheetTitle({
     caseScope,
     displayTopic,
     level,
-    taskCount: finalAudit.tasks.length,
+    taskCount: finalTasks.length,
     exerciseFormat: effectiveFormat,
   });
+
+  const bilingualRule = getBilingualGrammarRule(resolvedTopicId, displayTopic);
 
   const nowIso = new Date().toISOString();
   const slug = normalizeText(displayTopic)
@@ -943,7 +996,11 @@ export function generateWorksheetExercise(
     title: exactTitle,
     level,
     category: categoryLabel,
-    tasks: finalAudit.tasks,
+    tasks: finalTasks,
+    topicId: resolvedTopicId,
+    exerciseFormat: resolvedFormat,
+    bilingualRule,
+    qualitySummary: twoStage.summary,
     isBuiltInTemplate: false,
     createdAt: nowIso,
     updatedAt: nowIso,
@@ -954,6 +1011,13 @@ export function generateWorksheetExercise(
     matchedTopics,
     usedPromptKeys,
     mode,
-    qualityReport: finalAudit.report,
+    qualityReport: {
+      ...finalAudit.report,
+      scope: caseScope,
+      checkedCount: twoStage.summary.checkedCount,
+      rejectedCount: twoStage.summary.rejectedAndReplacedCount,
+      passed: twoStage.summary.remainingIssues.length === 0 && finalTasks.length > 0,
+      summaryLabel: twoStage.summary.badgeLabel,
+    },
   };
 }

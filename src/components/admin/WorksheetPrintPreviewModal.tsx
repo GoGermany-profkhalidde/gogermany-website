@@ -216,6 +216,17 @@ export function WorksheetPrintPreviewModal({
 
             {/* Main Foreground Content */}
             <div className="relative z-10 flex flex-1 flex-col">
+              {/* Schwarz-Rot-Gold GoGermany Brand Accent Strip */}
+              <div
+                className="mb-2.5 grid h-[3px] w-full grid-cols-3"
+                aria-hidden="true"
+                style={{ printColorAdjust: 'exact', WebkitPrintColorAdjust: 'exact' }}
+              >
+                <span style={{ backgroundColor: '#0f172a' }} />
+                <span style={{ backgroundColor: '#C81E1E' }} />
+                <span style={{ backgroundColor: '#FBBF24' }} />
+              </div>
+
               {/* Top Header */}
               <header
                 className="flex items-start justify-between gap-4 pb-2.5"
@@ -336,6 +347,17 @@ export function WorksheetPrintPreviewModal({
 
             {/* Main Foreground Content */}
             <div className="relative z-10 flex flex-1 flex-col">
+              {/* Schwarz-Rot-Gold GoGermany Brand Accent Strip */}
+              <div
+                className="mb-2.5 grid h-[3px] w-full grid-cols-3"
+                aria-hidden="true"
+                style={{ printColorAdjust: 'exact', WebkitPrintColorAdjust: 'exact' }}
+              >
+                <span style={{ backgroundColor: '#0f172a' }} />
+                <span style={{ backgroundColor: '#C81E1E' }} />
+                <span style={{ backgroundColor: '#FBBF24' }} />
+              </div>
+
               {/* Same Official Header for Separate Solution Sheet */}
               <header
                 className="flex items-start justify-between gap-4 pb-2.5"
@@ -361,7 +383,7 @@ export function WorksheetPrintPreviewModal({
                     </p>
                     <h2
                       className="mt-0.5 font-display font-extrabold leading-tight tracking-tight"
-                      style={{ color: '#0f172a', fontSize: '16pt' }}
+                      style={{ color: '#0f172a', fontSize: '15.5pt' }}
                     >
                       Separates Lösungsblatt (Übungen {solPage.startTaskNumber}–{solPage.endTaskNumber})
                     </h2>
@@ -376,14 +398,14 @@ export function WorksheetPrintPreviewModal({
                     Prof. Khalid · Lehrerausgabe
                   </p>
                   <p className="mt-0.5 text-[8pt] font-semibold text-slate-500 whitespace-nowrap">
-                    Nur zur Korrektur
+                    Mit kurzer Begründung · www.gogermany.eu
                   </p>
                 </div>
               </header>
 
               {/* Dark Section Bar */}
               <div
-                className="gg-solutions-bar mt-4 rounded-[4px] px-3.5 py-2 text-[10.5pt] font-extrabold tracking-wide text-white"
+                className="gg-solutions-bar mt-3.5 rounded-[4px] px-3.5 py-2 text-[10pt] font-extrabold tracking-wide text-white flex items-center justify-between gap-2"
                 style={{
                   backgroundColor: '#0f172a',
                   color: '#ffffff',
@@ -391,29 +413,102 @@ export function WorksheetPrintPreviewModal({
                   WebkitPrintColorAdjust: 'exact',
                 }}
               >
-                Lösungen zu den Übungen {solPage.startTaskNumber} bis {solPage.endTaskNumber}
+                <span>
+                  Lösungen &amp; Begründungen zu den Übungen {solPage.startTaskNumber} bis{' '}
+                  {solPage.endTaskNumber}
+                </span>
+                {exercise.qualitySummary?.badgeLabel && (
+                  <span className="text-[8.5pt] font-bold text-[#FBBF24] whitespace-nowrap">
+                    ✓ {exercise.qualitySummary.badgeLabel}
+                  </span>
+                )}
               </div>
 
-              {/* Clean Two-Column Numbered Solutions Grid (1fr 1fr) */}
-              <div
-                data-testid={`worksheet-solutions-grid-${idx + 1}`}
-                className="mt-3.5 grid gap-x-6 gap-y-2 text-[10pt] leading-[1.4]"
-                style={{ gridTemplateColumns: '1fr 1fr' }}
-              >
-                {solPage.tasks.map((task) => (
+              {/* Clean Two-Column Numbered Solutions Grid (1fr 1fr) with Short Begründung */}
+              {(() => {
+                const isDense = solPage.tasks.length > 25;
+                return (
                   <div
-                    key={task.number}
-                    className="flex items-baseline gap-2 border-b border-slate-200 pb-1.5 break-inside-avoid"
+                    data-testid={`worksheet-solutions-grid-${idx + 1}`}
+                    className={`mt-3 grid gap-x-5 ${
+                      isDense
+                        ? 'gap-y-1 text-[8.2pt] leading-[1.22]'
+                        : 'gap-y-2 text-[9.5pt] leading-[1.32]'
+                    }`}
+                    style={{ gridTemplateColumns: '1fr 1fr' }}
                   >
-                    <span className="w-7 shrink-0 text-right font-extrabold text-[#0f172a] tabular-nums">
-                      {task.number}.
-                    </span>
-                    <span className="flex-1 font-semibold text-[#0f172a]">
-                      {task.solution}
-                    </span>
+                    {solPage.tasks.map((task) => (
+                      <div
+                        key={task.number}
+                        className={`flex items-start gap-2 border-b border-slate-200 break-inside-avoid ${
+                          isDense ? 'pb-1' : 'pb-1.5'
+                        }`}
+                      >
+                        <span className="w-6 shrink-0 text-right font-extrabold text-[#0f172a] tabular-nums">
+                          {task.number}.
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <span className="block font-bold text-[#0f172a]">
+                            {task.solution}
+                          </span>
+                          {task.explanation && (
+                            <span
+                              className={`block text-slate-600 ${
+                                isDense ? 'text-[6.8pt] leading-[1.15]' : 'text-[7.8pt] leading-[1.24]'
+                              }`}
+                            >
+                              {task.explanation}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    ))}
                   </div>
-                ))}
-              </div>
+                );
+              })()}
+
+              {/* Compact Color-Coded GoGermany Grammar Table on Solution Sheet (for 10–15 task sets where ample vertical space remains) */}
+              {exercise.bilingualRule?.table && solPage.tasks.length <= 15 && (
+                <div className="mt-4 rounded-[4px] border border-slate-300 overflow-hidden break-inside-avoid">
+                  <div
+                    className="px-3 py-1.5 text-[8.5pt] font-extrabold text-white"
+                    style={{
+                      backgroundColor: '#991B1B',
+                      printColorAdjust: 'exact',
+                      WebkitPrintColorAdjust: 'exact',
+                    }}
+                  >
+                    {exercise.bilingualRule.table.title}
+                  </div>
+                  <table className="w-full border-collapse text-left text-[7.8pt]">
+                    <thead>
+                      <tr style={{ backgroundColor: '#fef3c7', printColorAdjust: 'exact', WebkitPrintColorAdjust: 'exact' }}>
+                        {exercise.bilingualRule.table.headers.map((h) => (
+                          <th key={h} className="border-b border-slate-300 px-2.5 py-1 font-extrabold text-[#0f172a]">
+                            {h}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {exercise.bilingualRule.table.rows.slice(0, 4).map((r, rIdx) => (
+                        <tr key={rIdx} className={rIdx % 2 === 1 ? 'bg-slate-50' : 'bg-white'}>
+                          {r.map((cell, cIdx) => (
+                            <td
+                              key={cIdx}
+                              className={`border-b border-slate-200 px-2.5 py-1 ${
+                                cIdx === 0 ? 'font-bold text-[#0f172a]' : 'text-slate-700'
+                              }`}
+                            >
+                              {cell}
+                            </td>
+                          ))}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
 
             {/* Pinned Solution Sheet Footer */}

@@ -251,7 +251,7 @@ function genPraeteritum(): RawGeneratedTask[] {
     ['Der Vertrag _______________ (gelten) zunächst nur für ein Jahr.', 'galt'],
     ['Du _______________ (helfen) deiner Schwester beim Umzug nach Bonn.', 'halfst'],
     ['Die Preise _______________ (steigen) im letzten Quartal deutlich an.', 'stiegen'],
-    ['Der Wind _______________ (fliegen) die Blätter über den ganzen Hof – wir _______________ (laufen) schnell hinein. (laufen)', 'liefen'],
+    ['Der Wind wehte heftig über den Hof – wir _______________ (laufen) schnell ins Haus.', 'liefen'],
     ['Das Flugzeug _______________ (fliegen) direkt über die schneebedeckten Alpen.', 'flog'],
     ['Der Kellner _______________ (bieten) uns einen Tisch am Fenster an.', 'bot'],
     ['Ich _______________ (ziehen) vor drei Jahren aus beruflichen Gründen um.', 'zog'],
@@ -263,7 +263,7 @@ function genPraeteritum(): RawGeneratedTask[] {
     ['Der Verkäufer _______________ (empfehlen) uns das aktuelle Lehrbuch.', 'empfahl'],
     ['Wir _______________ (essen) am Abend gemeinsam eine warme Suppe.', 'aßen'],
     ['Du _______________ (vergessen) in der Eile leider deinen Ausweis.', 'vergaßt'],
-    ['Die Veranstaltung _______________ (stattfinden) im großen Hörsaal statt. → Verbform: _______________', 'fand'],
+    ['Die Veranstaltung _______________ (stattfinden) gestern im großen Hörsaal statt.', 'fand'],
     ['Er _______________ (nennen) drei überzeugende Gründe für seinen Vorschlag.', 'nannte'],
   ];
   return rows.map(([prompt, solution]) => ({ prompt, solution }));
@@ -326,70 +326,70 @@ function genPlusquamperfekt(): RawGeneratedTask[] {
 }
 
 function genFutur1(): RawGeneratedTask[] {
-  const subjects: Array<[string, string]> = [
-    ['Ich', 'werde'],
-    ['Du', 'wirst'],
-    ['Herr Alami', 'wird'],
-    ['Frau Weber', 'wird'],
-    ['Wir', 'werden'],
-    ['Ihr', 'werdet'],
-    ['Die Teilnehmer', 'werden'],
-    ['Meine Schwester', 'wird'],
-    ['Das Unternehmen', 'wird'],
-    ['Sie (Höflichkeitsform)', 'werden'],
-  ];
-  const plans: Array<[string, string]> = [
-    ['nächsten Monat die B2-Prüfung', 'ablegen'],
-    ['im Herbst eine neue Ausbildung', 'beginnen'],
-    ['morgen pünktlich um acht Uhr im Büro', 'erscheinen'],
-    ['alle Unterlagen sorgfältig', 'überprüfen'],
-    ['am Wochenende unsere Familie in Köln', 'besuchen'],
-    ['bald viel sicherer und freier Deutsch', 'sprechen'],
-    ['den Vertrag nach dem Gespräch', 'unterschreiben'],
-    ['dieses Jahr mehr Zeit für Sport', 'einplanen'],
-    ['die Ergebnisse am Freitag', 'veröffentlichen'],
-    ['eine ausführliche Antwort per E-Mail', 'senden'],
-    ['das Projekt bis Ende des Monats', 'abschließen'],
-    ['im Sommer eine Reise an die Nordsee', 'unternehmen'],
-    ['in Zukunft häufiger mit dem Zug', 'fahren'],
-    ['das Problem gemeinsam im Team', 'lösen'],
-    ['rechtzeitig einen Termin beim Bürgeramt', 'vereinbaren'],
-    ['alle neuen Vokabeln regelmäßig', 'wiederholen'],
-    ['morgen früh das Paket bei der Post', 'abholen'],
-    ['einen neuen Sprachkurs für Berufstätige', 'anbieten'],
-    ['die Präsentation vor der Gruppe', 'halten'],
-    ['sicher bald eine passende Wohnung', 'finden'],
-  ];
-  const vermutungen: Array<[string, string]> = [
-    ['Vermutung: Karim ist nicht da – er _______________ wohl noch im Stau _______________. (stehen)', 'wird ... stehen'],
-    ['Vermutung: Niemand öffnet die Tür – die Nachbarn _______________ im Urlaub _______________. (sein)', 'werden ... sein'],
-    ['Vermutung: Es ist sehr kalt – es _______________ heute Nacht bestimmt _______________. (frieren)', 'wird ... frieren'],
-    ['Vermutung: Nadia antwortet nicht – sie _______________ gerade im Unterricht _______________. (sitzen)', 'wird ... sitzen'],
-    ['Vermutung: Der Chef lächelt – das Gespräch _______________ wohl gut _______________. (laufen)', 'wird ... laufen'],
-    ['Vermutung: Das Licht brennt noch – du _______________ wahrscheinlich noch _______________. (lernen)', 'wirst ... lernen'],
-    ['Vermutung: Ihr seht müde aus – ihr _______________ sicher viel Arbeit _______________. (haben)', 'werdet ... haben'],
-    ['Vermutung: Der Zug verspätet sich – wir _______________ den Anschluss kaum _______________. (erreichen)', 'werden ... erreichen'],
+  // 55 handcrafted, 100% unique, natural German Futur I sentences:
+  // Clearly separated into (a) Zukunft / Plan / Versprechen and (b) Vermutung.
+  // Zero double time expressions, zero unidiomatic phrasing (no "es wird frieren").
+  const rows: Array<[string, string]> = [
+    // (a) Zukunft / Plan / Versprechen (32 Sätze)
+    ['Plan: Ich _______________ nächsten Monat die telc-B2-Prüfung _______________. (ablegen)', 'werde ... ablegen'],
+    ['Plan: Meine Schwester _______________ im Herbst eine Ausbildung zur Pflegefachkraft _______________. (beginnen)', 'wird ... beginnen'],
     ['Versprechen: Ich _______________ dir das geliehene Buch morgen zuverlässig _______________. (zurückgeben)', 'werde ... zurückgeben'],
-    ['Absicht: Wir _______________ in diesem Jahr endlich alle Prüfungsmodule _______________. (bestehen)', 'werden ... bestehen'],
+    ['Zukunft: Wir _______________ in diesem Jahr alle Prüfungsmodule erfolgreich _______________. (bestehen)', 'werden ... bestehen'],
+    ['Plan: Herr Alami _______________ am Montag pünktlich um acht Uhr im neuen Büro _______________. (erscheinen)', 'wird ... erscheinen'],
+    ['Versprechen: Ich _______________ alle Unterlagen noch heute sorgfältig _______________. (überprüfen)', 'werde ... überprüfen'],
+    ['Plan: Wir _______________ am Wochenende unsere Verwandten in Köln _______________. (besuchen)', 'werden ... besuchen'],
+    ['Zukunft: Nach dem Intensivkurs _______________ du viel sicherer und freier Deutsch _______________. (sprechen)', 'wirst ... sprechen'],
+    ['Plan: Frau Weber _______________ den Arbeitsvertrag gleich nach dem Gespräch _______________. (unterschreiben)', 'wird ... unterschreiben'],
+    ['Plan: Ich _______________ ab nächster Woche mehr Zeit für regelmäßigen Sport _______________. (einplanen)', 'werde ... einplanen'],
+    ['Zukunft: Die Hochschule _______________ die Prüfungsergebnisse am Freitag online _______________. (veröffentlichen)', 'wird ... veröffentlichen'],
+    ['Versprechen: Wir _______________ Ihnen noch heute Nachmittag eine ausführliche Antwort _______________. (senden)', 'werden ... senden'],
+    ['Plan: Das Projektteam _______________ den Umbau bis zum Monatsende _______________. (abschließen)', 'wird ... abschließen'],
+    ['Plan: Meine Eltern _______________ im Sommer eine Reise an die Nordsee _______________. (unternehmen)', 'werden ... unternehmen'],
+    ['Zukunft: In Zukunft _______________ viele Pendler häufiger mit der Bahn _______________. (fahren)', 'werden ... fahren'],
+    ['Versprechen: Wir _______________ das technische Problem gemeinsam im Team _______________. (lösen)', 'werden ... lösen'],
+    ['Plan: Du _______________ morgen früh einen Termin beim Bürgeramt _______________. (vereinbaren)', 'wirst ... vereinbaren'],
+    ['Plan: Die Kursteilnehmer _______________ vor der Prüfung alle wichtigen Redemittel _______________. (wiederholen)', 'werden ... wiederholen'],
+    ['Plan: Ich _______________ nach dem Unterricht das Paket bei der Post _______________. (abholen)', 'werde ... abholen'],
+    ['Zukunft: Die Sprachschule _______________ ab Oktober einen neuen Kurs für Berufstätige _______________. (anbieten)', 'wird ... anbieten'],
+    ['Plan: Ihr _______________ am Donnerstag eure Gruppenpräsentation vor der Klasse _______________. (halten)', 'werdet ... halten'],
+    ['Zukunft: Mit diesen guten Zeugnissen _______________ du bald eine passende Wohnung _______________. (finden)', 'wirst ... finden'],
+    ['Versprechen: Ich _______________ dich sofort nach meiner Ankunft in München _______________. (anrufen)', 'werde ... anrufen'],
+    ['Plan: Wir _______________ nächste Woche gemeinsam ein neues Wörterbuch _______________. (kaufen)', 'werden ... kaufen'],
+    ['Zukunft: Der neue Zugfahrplan _______________ ab Dezember für kürzere Reisezeiten _______________. (sorgen)', 'wird ... sorgen'],
+    ['Plan: Sie (Höflichkeitsform) _______________ das Zertifikat direkt im Sekretariat _______________. (erhalten)', 'werden ... erhalten'],
+    ['Versprechen: Mein Bruder _______________ mir beim Umzug in die neue Wohnung _______________. (helfen)', 'wird ... helfen'],
+    ['Plan: Ihr _______________ im kommenden Jahr ein Praktikum in einem Krankenhaus _______________. (absolvieren)', 'werdet ... absolvieren'],
+    ['Zukunft: Die Stadt _______________ im nächsten Frühling drei neue Radwege _______________. (eröffnen)', 'wird ... eröffnen'],
+    ['Versprechen: Ich _______________ diese wichtige Grammatikregel ganz sicher nicht _______________. (vergessen)', 'werde ... vergessen'],
+    ['Plan: Wir _______________ den Kunden alle Vertragsbedingungen transparent _______________. (erklären)', 'werden ... erklären'],
+    ['Zukunft: Am Dienstag _______________ der Facharzt den Befund mit dem Patienten _______________. (besprechen)', 'wird ... besprechen'],
+
+    // (b) Vermutung über die Gegenwart (23 Sätze – natürlich & idiomatisch)
+    ['Vermutung: Karim ist noch nicht da – er _______________ wohl im Stau _______________. (stehen)', 'wird ... stehen'],
+    ['Vermutung: Niemand öffnet die Tür – die Nachbarn _______________ wahrscheinlich im Urlaub _______________. (sein)', 'werden ... sein'],
+    ['Vermutung: Es ist heute sehr kalt draußen – er _______________ bestimmt eine dicke Winterjacke _______________. (tragen)', 'wird ... tragen'],
+    ['Vermutung: Nadia geht nicht ans Telefon – sie _______________ gerade im Unterricht _______________. (sitzen)', 'wird ... sitzen'],
+    ['Vermutung: Der Abteilungsleiter lächelt zufrieden – das Gespräch _______________ wohl gut _______________. (laufen)', 'wird ... laufen'],
+    ['Vermutung: Im Arbeitszimmer brennt noch Licht – du _______________ wahrscheinlich noch für den Test _______________. (lernen)', 'wirst ... lernen'],
+    ['Vermutung: Ihr seht heute ziemlich erschöpft aus – ihr _______________ sicher viel Arbeit _______________. (haben)', 'werdet ... haben'],
+    ['Vermutung: Der Regionalzug hat zwanzig Minuten Verspätung – wir _______________ den Anschluss kaum noch _______________. (erreichen)', 'werden ... erreichen'],
+    ['Vermutung: Auf dem Schreibtisch stehen drei Kaffeetassen – der Kollege _______________ wohl schon seit sechs Uhr _______________. (arbeiten)', 'wird ... arbeiten'],
+    ['Vermutung: Die Straßen sind heute Morgen sehr glatt – die Busse _______________ wahrscheinlich langsamer _______________. (fahren)', 'werden ... fahren'],
+    ['Vermutung: Das kleine Kind gähnt ständig – es _______________ bestimmt sehr müde _______________. (sein)', 'wird ... sein'],
+    ['Vermutung: In der Küche riecht es herrlich – meine Mutter _______________ wohl gerade das Abendessen _______________. (kochen)', 'wird ... kochen'],
+    ['Vermutung: Der Parkplatz vor dem Museum ist völlig leer – die Ausstellung _______________ heute wohl geschlossen _______________. (sein)', 'wird ... sein'],
+    ['Vermutung: Herr Klein schaut dauernd auf die Uhr – er _______________ sicher einen dringenden Termin _______________. (haben)', 'wird ... haben'],
+    ['Vermutung: Die Musik aus dem Nachbarhaus ist sehr laut – die Studenten _______________ wohl eine Feier _______________. (veranstalten)', 'werden ... veranstalten'],
+    ['Vermutung: Dein Handy liegt noch auf dem Tisch – du _______________ es in der Eile wohl hier _______________. (brauchen)', 'wirst ... brauchen'],
+    ['Vermutung: Frau Berg trägt heute einen Regenschirm – sie _______________ bestimmt den Wetterbericht _______________. (kennen)', 'wird ... kennen'],
+    ['Vermutung: Die Kinder lachen laut im Garten – sie _______________ sicher ein spannendes Spiel _______________. (spielen)', 'werden ... spielen'],
+    ['Vermutung: Der Briefkasten quillt über – der Mieter _______________ wahrscheinlich seit Tagen verreist _______________. (sein)', 'wird ... sein'],
+    ['Vermutung: Du liest den Text schon zum dritten Mal – die Aufgabe _______________ wohl nicht ganz leicht _______________. (sein)', 'wird ... sein'],
+    ['Vermutung: Im Hörsaal sind alle Plätze besetzt – der Vortrag _______________ bestimmt viele Studierende _______________. (interessieren)', 'wird ... interessieren'],
+    ['Vermutung: Die Bäckerei hat schon um sieben Uhr eine lange Schlange – die frischen Brötchen _______________ wohl besonders gut _______________. (schmecken)', 'werden ... schmecken'],
+    ['Vermutung: Er kennt jede Straße in Hamburg – er _______________ sicher viele Jahre dort _______________. (wohnen)', 'wird ... wohnen'],
   ];
-  const tasks: RawGeneratedTask[] = [...vermutungen.map(([prompt, solution]) => ({ prompt, solution }))];
-  for (let i = 0; i < 45; i++) {
-    const [subj, aux] = subjects[i % subjects.length];
-    const [obj, inf] = plans[i % plans.length];
-    const timeAdverb = ['Morgen', 'Nächste Woche', 'Bald', 'Im kommenden Jahr', 'Sicherlich'][Math.floor(i / 10) % 5];
-    if (i % 2 === 0) {
-      tasks.push({
-        prompt: `${subj} _______________ ${obj} _______________. (${inf}, Futur I)`,
-        solution: `${aux} ... ${inf}`,
-      });
-    } else {
-      tasks.push({
-        prompt: `${timeAdverb} _______________ ${subj === 'Ich' || subj === 'Du' || subj === 'Wir' || subj === 'Ihr' ? subj.toLowerCase() : subj} ${obj} _______________. (${inf}, Futur I)`,
-        solution: `${aux} ... ${inf}`,
-      });
-    }
-  }
-  return tasks;
+  return rows.map(([prompt, solution]) => ({ prompt, solution }));
 }
 
 function genFutur2(): RawGeneratedTask[] {
@@ -438,7 +438,7 @@ function genFutur2(): RawGeneratedTask[] {
     ['Die Kinder _______________ nach dem langen Ausflug sofort _______________ _______________. (einschlafen)', 'werden ... eingeschlafen sein'],
     ['Bis zum Ende der Woche _______________ ich alle Kapitel _______________ _______________. (wiederholen)', 'werde ... wiederholt haben'],
     ['Das Museum _______________ bis dahin die Sonderausstellung _______________ _______________. (eröffnen)', 'wird ... eröffnet haben'],
-    ['Du _______________ die Nachricht sicher übersehen _______________ _______________. (übersehen) → Form: _______________', 'wirst ... übersehen haben'],
+    ['Du _______________ die Nachricht sicher _______________ _______________. (übersehen)', 'wirst ... übersehen haben'],
     ['Bis Sonntag _______________ unsere Gäste sicher wieder zu Hause _______________ _______________. (sein)', 'werden ... gewesen sein'],
     ['Der Patient _______________ die Therapie bis Mai erfolgreich _______________ _______________. (beenden)', 'wird ... beendet haben'],
     ['Bis dahin _______________ sich die Lage auf dem Wohnungsmarkt _______________ _______________. (verändern)', 'wird ... verändert haben'],
@@ -480,9 +480,9 @@ function genTrennbareVerben(): RawGeneratedTask[] {
     ['Du _______________ mir bitte kurz bei der Übersetzung _______________. (weiterhelfen)', 'hilfst ... weiter'],
     ['Sie (Sg.) _______________ ihre Bewerbung noch heute _______________. (abschicken)', 'schickt ... ab'],
     ['Der Arzt _______________ dem Patienten das neue Rezept _______________. (ausstellen)', 'stellt ... aus'],
-    ['Wir _______________ das alte Sofa nicht, wir verschenken es. (wegwerfen)', 'werfen ... weg'],
+    ['Wir _______________ das alte Sofa nicht _______________, sondern verschenken es. (wegwerfen)', 'werfen ... weg'],
     ['Das Kind _______________ nach der Geschichte schnell _______________. (einschlafen)', 'schläft ... ein'],
-    ['Ich _______________ mir den neuen Namen sofort. (merken) / Er _______________ eine Wohnung. (bezahlen – untrennbar)', 'bezahlt'],
+    ['Mein Kollege _______________ die monatliche Miete immer pünktlich. (bezahlen – untrennbar)', 'bezahlt'],
     ['Herr Klein _______________ die Tür für die Besucher _______________. (aufmachen)', 'macht ... auf'],
     ['Bitte _______________ Sie beim Betreten des Raums das Handy _______________. (ausschalten)', 'schalten ... aus'],
     ['Die Kinder _______________ ihren Eltern sehr aufmerksam _______________. (zuhören)', 'hören ... zu'],
@@ -490,6 +490,12 @@ function genTrennbareVerben(): RawGeneratedTask[] {
     ['Du _______________ immer die beste Lösung _______________. (vorschlagen)', 'schlägst ... vor'],
     ['Die Firma _______________ im Herbst zehn neue Azubis _______________. (einstellen)', 'stellt ... ein'],
     ['Wir _______________ an dem internationalen Sprachprojekt _______________. (teilnehmen)', 'nehmen ... teil'],
+    ['Nebensatz: Ich stelle den Wecker, weil ich morgen sehr früh _______________. (aufstehen)', 'aufstehe'],
+    ['Nebensatz: Wir warten am Gleis, obwohl der Zug gleich pünktlich _______________. (abfahren)', 'abfährt'],
+    ['Nebensatz: Es ist wichtig, dass du das Formular vollständig _______________. (ausfüllen)', 'ausfüllst'],
+    ['Nebensatz: Ich freue mich, wenn meine Freunde am Samstag _______________. (vorbeikommen)', 'vorbeikommen'],
+    ['Nebensatz: Er beeilt sich, weil das Seminar bereits um neun Uhr _______________. (anfangen)', 'anfängt'],
+    ['Nebensatz: Sie sagt, dass sie mich nach der Arbeit sofort _______________. (anrufen)', 'anruft'],
     ['Perfekt: Ich habe heute Morgen das Formular _______________. (ausfüllen)', 'ausgefüllt'],
     ['Perfekt: Der Zug ist mit fünf Minuten Verspätung _______________. (ankommen)', 'angekommen'],
     ['Perfekt: Hast du deinen Onkel schon _______________? (anrufen)', 'angerufen'],
@@ -558,6 +564,13 @@ function genModalverben(): RawGeneratedTask[] {
     ['Präsens: Du _______________ (möchten) sicher erst einmal eine Pause machen.', 'möchtest'],
     ['Präsens: _______________ (wollen) Sie Ihren Vertrag um ein Jahr verlängern?', 'Wollen'],
     ['Präteritum: Er _______________ (dürfen) nach der Operation zwei Wochen keinen Sport treiben.', 'durfte'],
+    ['Perfekt (Ersatzinfinitiv): Ich _______________ gestern bis acht Uhr im Büro arbeiten _______________. (müssen)', 'habe ... müssen'],
+    ['Perfekt (Ersatzinfinitiv): Herr Alami _______________ das schwierige Problem sofort lösen _______________. (können)', 'hat ... können'],
+    ['Perfekt (Ersatzinfinitiv): Wir _______________ den Vertrag vor der Unterschrift genau prüfen _______________. (wollen)', 'haben ... wollen'],
+    ['Perfekt (Ersatzinfinitiv): Als Schüler _______________ ihr im Labor nicht allein bleiben _______________. (dürfen)', 'habt ... dürfen'],
+    ['Perfekt (Ersatzinfinitiv): Sie (Sg.) _______________ dem neuen Kollegen beim Einstieg helfen _______________. (sollen)', 'hat ... sollen'],
+    ['Nebensatz (Ersatzinfinitiv): Er war müde, weil er am Abend noch lange _________________________. (arbeiten müssen)', 'hat arbeiten müssen'],
+    ['Nebensatz (Ersatzinfinitiv): Ich freue mich, dass wir den Termin rechtzeitig _________________________. (verschieben können)', 'haben verschieben können'],
   ];
   return rows.map(([prompt, solution]) => ({ prompt, solution }));
 }

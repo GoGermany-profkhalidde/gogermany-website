@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
+  AlertTriangle,
   BookOpen,
   CheckCircle2,
   Edit3,
   ListChecks,
   Plus,
   Save,
+  ShieldCheck,
   Sparkles,
   Trash2,
 } from 'lucide-react';
@@ -26,6 +28,7 @@ import {
   saveStudioWorksheet,
   WORKSHEET_TASKS_PER_PAGE,
 } from '../../utils/worksheetPrintEngine';
+import { recheckAndCleanWorksheetTasks } from '../../utils/worksheetZeroErrorGate';
 import { WorksheetInstantGeneratorBox } from './WorksheetInstantGeneratorBox';
 import { WorksheetPrintPreviewModal } from './WorksheetPrintPreviewModal';
 
@@ -54,6 +57,8 @@ export function AdminExerciseStudioPanel() {
   const [rows, setRows] = useState<WorksheetTaskItem[]>([
     { number: 1, prompt: '', solution: '' },
   ]);
+  const [draftAuditBadge, setDraftAuditBadge] = useState<string | null>(null);
+  const [draftAuditIssues, setDraftAuditIssues] = useState<string[]>([]);
 
   // Also expose saved Dozenten-Studio courses directly for 1-click DIN-A4 printing
   const dozentenWorksheets = useMemo(() => {
@@ -178,8 +183,38 @@ export function AdminExerciseStudioPanel() {
     setWorksheets(updated);
     setError(null);
     setFeedback(
-      `Neues Arbeitsblatt „${exercise.title}“ erstellt und automatisch im Übungs-Studio gespeichert.`
+      `Neues Arbeitsblatt „${exercise.title}“ erstellt (${exercise.qualitySummary?.badgeLabel ?? `${exercise.tasks.length} Aufgaben`}) und gespeichert.`
     );
+  };
+
+  const handleUpdatedWorksheet = (exercise: StudioWorksheetExercise) => {
+    const updated = saveStudioWorksheet(exercise);
+    setWorksheets(updated);
+    setError(null);
+  };
+
+  const handleRecheckDraft = () => {
+    setError(null);
+    if (currentDraftTasks.length === 0) {
+      setError('Bitte füge zuerst mindestens eine Aufgabe ein, bevor du die Prüfung startest.');
+      return;
+    }
+    const result = recheckAndCleanWorksheetTasks(currentDraftTasks, {
+      topicTitle: title.trim() || category.trim() || 'Übungsblatt',
+    });
+    setRows(result.tasks);
+    setQuickText(formatTasksToQuickInput(result.tasks));
+    setDraftAuditBadge(result.summary.badgeLabel);
+    setDraftAuditIssues(
+      result.summary.remainingIssues.map((i) => `Aufgabe ${i.taskNumber}: ${i.message}`)
+    );
+    if (result.summary.remainingIssues.length === 0) {
+      setFeedback(
+        `${result.summary.badgeLabel}${result.summary.autoFixedCount > 0 ? ` (${result.summary.autoFixedCount} Korrekturen automatisch bereinigt)` : ''}.`
+      );
+    } else {
+      setFeedback(null);
+    }
   };
 
   const handleUpdateRow = (
@@ -220,6 +255,7 @@ export function AdminExerciseStudioPanel() {
       {/* Directly Visible Top Generator Box (All Topics & Levels A1–C2) */}
       <WorksheetInstantGeneratorBox
         onWorksheetGenerated={handleGeneratedWorksheet}
+        onWorksheetUpdated={handleUpdatedWorksheet}
         onPrintWorksheet={(ws) => setPrintExercise(ws)}
         onEditWorksheet={(ws) => loadTemplateIntoEditor(ws, false)}
       />
@@ -365,6 +401,14 @@ export function AdminExerciseStudioPanel() {
                           {studentPageCount === 1 ? 'Schülerblatt' : 'Schülerblätter'} +
                           Separates Lösungsblatt)
                         </span>
+                        {ws.qualitySummary?.badgeLabel && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span className="font-extrabold text-emerald-700">
+                              ✓ {ws.qualitySummary.badgeLabel}
+                            </span>
+                          </>
+                        )}
                         {ws.isBuiltInTemplate && (
                           <>
                             <span aria-hidden="true">·</span>
@@ -678,17 +722,55 @@ export function AdminExerciseStudioPanel() {
             </div>
           )}
 
-          {/* Action Bar: Save + Direct Print/PDF Button */}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
-            <button
-              type="button"
-              data-testid="studio-save-worksheet-btn"
-              onClick={handleSaveDraft}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#0f172a] hover:bg-[#1e293b] px-4 py-2.5 text-xs sm:text-sm font-extrabold text-white transition-colors cursor-pointer whitespace-nowrap"
+          {draftAuditBadge && (
+            <div
+              className={`rounded-xl border px-4 py-3 text-xs space-y-1 ${
+                draftAuditIssues.length === 0
+                  ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
+                  : 'border-amber-300 bg-amber-50 text-amber-950'
+              }`}
             >
-              <Save className="h-4 w-4 text-[#FBBF24]" aria-hidden="true" />
-              <span>Im Übungs-Studio speichern</span>
-            </button>
+              <p className="font-extrabold flex items-center gap-1.5">
+                {draftAuditIssues.length === 0 ? (
+                  <ShieldCheck className="h-4 w-4 text-emerald-700" aria-hidden="true" />
+                ) : (
+                  <AlertTriangle className="h-4 w-4 text-amber-700" aria-hidden="true" />
+                )}
+                <span>{draftAuditBadge}</span>
+              </p>
+              {draftAuditIssues.length > 0 && (
+                <ul className="list-disc pl-5 space-y-0.5 font-medium">
+                  {draftAuditIssues.map((msg, i) => (
+                    <li key={i}>{msg}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
+
+          {/* Action Bar: Recheck + Save + Direct Print/PDF Button */}
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                data-testid="studio-editor-recheck-btn"
+                onClick={handleRecheckDraft}
+                className="inline-flex items-center gap-2 rounded-xl border border-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-4 py-2.5 text-xs sm:text-sm font-extrabold text-emerald-900 transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <ShieldCheck className="h-4 w-4 text-emerald-700" aria-hidden="true" />
+                <span>Nochmal prüfen &amp; bereinigen</span>
+              </button>
+
+              <button
+                type="button"
+                data-testid="studio-save-worksheet-btn"
+                onClick={handleSaveDraft}
+                className="inline-flex items-center gap-2 rounded-xl bg-[#0f172a] hover:bg-[#1e293b] px-4 py-2.5 text-xs sm:text-sm font-extrabold text-white transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <Save className="h-4 w-4 text-[#FBBF24]" aria-hidden="true" />
+                <span>Im Übungs-Studio speichern</span>
+              </button>
+            </div>
 
             <button
               type="button"

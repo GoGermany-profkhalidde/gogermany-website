@@ -1,4 +1,8 @@
 import type { WorksheetLevel, WorksheetTaskItem } from '../types/worksheetPrint';
+import {
+  buildMorphologicallyValidVerbDistractors,
+  isBrokenGermanVerbForm,
+} from './worksheetZeroErrorGate';
 
 export type StrictCaseScope =
   | 'akkusativ'
@@ -7,7 +11,12 @@ export type StrictCaseScope =
   | 'zwei-ergaenzungen'
   | 'general';
 
-export type WorksheetExerciseFormat = 'auto' | 'multiple-choice' | 'cloze';
+export type WorksheetExerciseFormat =
+  | 'auto'
+  | 'multiple-choice'
+  | 'cloze'
+  | 'sentence-order'
+  | 'error-correction';
 
 export interface ParsedWorksheetDirectives {
   caseScope: StrictCaseScope;
@@ -147,10 +156,14 @@ export function parseCustomWorksheetDirectives(
     }
   }
 
-  // Detect Multiple Choice A/B/C vs Lückentext
+  // Detect Multiple Choice A/B/C, Satzbau, Fehlerkorrektur, or Lückentext
   let exerciseFormat: WorksheetExerciseFormat = 'auto';
   if (/multiple\s*-?\s*choice|\bmc\b|\ba\s*\/\s*b\s*\/\s*c\b|\ba,\s*b,\s*c\b/.test(norm)) {
     exerciseFormat = 'multiple-choice';
+  } else if (/satzbau|wortstellung|saetze\s+ordnen|satzteile\s+ordnen/.test(norm)) {
+    exerciseFormat = 'sentence-order';
+  } else if (/fehlerkorrektur|fehler\s+finden|fehler\s+korrigieren|korrekturuebung/.test(norm)) {
+    exerciseFormat = 'error-correction';
   } else if (/lueckentext|luecken\s*fuellen|ergaenzen\s+sie|einsetzuebung/.test(norm)) {
     exerciseFormat = 'cloze';
   }
@@ -168,6 +181,8 @@ export function parseCustomWorksheetDirectives(
     .replace(/\ba\s*\/\s*b\s*\/\s*c\b/gi, ' ')
     .replace(/\bmc\b/gi, ' ')
     .replace(/\blückentext\b|\blueckentext\b/gi, ' ')
+    .replace(/\bsatzbau\b|\bwortstellung\b/gi, ' ')
+    .replace(/\bfehlerkorrektur\b|\bfehler\s+finden\b/gi, ' ')
     .replace(/leicht(?:er|es|e)?\s*wortschatz/gi, ' ')
     .replace(/einfach(?:er|es|e)?\s*(?:wortschatz|sätze|saetze|vokabeln)/gi, ' ')
     .replace(/anfänger|anfaenger|grundwortschatz/gi, ' ')
@@ -405,26 +420,59 @@ function buildCaseDistractors(correctSolution: string, scope: StrictCaseScope): 
     return [alt1, alt2];
   }
 
-  // Fallback general distractors for non-article answers (e.g., verb forms / prepositions)
+  // Morphologically valid verb, auxiliary, modal, and split-verb distractors (ZERO invented forms like "anbiett", "findt", "seine")
+  const verbDistractors = buildMorphologicallyValidVerbDistractors(sol);
+  if (verbDistractors) {
+    return verbDistractors;
+  }
+
+  // Curated preposition / connector / question-word pools (never invent broken words!)
+  const closedPools: string[][] = [
+    ['für', 'durch', 'gegen', 'ohne', 'um'],
+    ['aus', 'bei', 'mit', 'nach', 'seit', 'von', 'zu'],
+    ['in', 'an', 'auf', 'unter', 'über', 'vor', 'hinter', 'neben', 'zwischen'],
+    ['weil', 'obwohl', 'dass', 'wenn', 'damit', 'bevor', 'nachdem', 'während'],
+    ['deshalb', 'trotzdem', 'außerdem', 'danach', 'sonst', 'allerdings'],
+    ['wie', 'wo', 'wer', 'wann', 'warum', 'wohin', 'woher'],
+    ['im', 'am', 'ins', 'ans', 'zum', 'zur', 'vom', 'beim'],
+  ];
+  const lowerSol = sol.toLowerCase();
+  for (const pool of closedPools) {
+    if (pool.includes(lowerSol)) {
+      const isCap = /^[A-ZÄÖÜ]/.test(sol);
+      const alts = pool
+        .filter((p) => p !== lowerSol)
+        .slice(0, 2)
+        .map((p) => (isCap ? p[0].toUpperCase() + p.slice(1) : p));
+      return [alts[0], alts[1]];
+    }
+  }
+
+  // Fallback general distractors for non-article answers
   if (scope === 'akkusativ') {
     return [`dem ${sol}`, `der ${sol}`];
   }
   if (scope === 'dativ') {
     return [`den ${sol}`, `einen ${sol}`];
   }
-  if (sol.endsWith('en')) {
-    return [sol.slice(0, -1), `${sol.slice(0, -2)}t`];
-  }
-  if (sol.endsWith('t')) {
-    return [`${sol.slice(0, -1)}en`, `${sol.slice(0, -1)}e`];
-  }
-  return [`${sol}e`, `${sol}en`];
+  return [`nicht ${sol}`, `kein ${sol}`];
+}
+
+/**
+ * Exposes safe, morphologically valid distractor builder for Error-Correction & MC formatting.
+ */
+export function buildSafeDistractorsForSolution(
+  solution: string,
+  scope: StrictCaseScope = 'general'
+): [string, string] {
+  return buildCaseDistractors(solution, scope);
 }
 
 /**
  * Formats a task cleanly into Multiple Choice A/B/C format while ensuring:
  * - Student prompt contains `[ A) ... | B) ... | C) ... ]` WITHOUT marking which option is correct.
  * - Solution sheet shows exact matching letter + answer (e.g. `B) meinem Vater`).
+ * - Every distractor passes the Zero-Error broken-verb filter (no "anbiett", "findt", "seine").
  */
 export function formatTaskAsMultipleChoiceABC(
   task: { prompt: string; solution: string },
@@ -440,11 +488,24 @@ export function formatTaskAsMultipleChoiceABC(
   }
 
   const [rawD1, rawD2] = buildCaseDistractors(cleanSolution, scope);
+  const safeFallbacks =
+    cleanSolution.includes('...')
+      ? [
+          cleanSolution.replace(/^(?:werde|wirst|wird|werden|werdet)\b/i, (m) =>
+            m.toLowerCase() === 'werden' ? 'wird' : 'werden'
+          ),
+          cleanSolution.replace(/^(?:werde|wirst|wird|werden|werdet)\b/i, (m) =>
+            m.toLowerCase() === 'wirst' ? 'werdet' : 'wirst'
+          ),
+        ]
+      : [`dem ${cleanSolution}`, `der ${cleanSolution}`];
+
   const uniqueDistractors: string[] = [];
-  for (const cand of [rawD1, rawD2, `ein ${cleanSolution}`, `das ${cleanSolution}`]) {
+  for (const cand of [rawD1, rawD2, ...safeFallbacks]) {
     if (
       cand &&
       cand.toLowerCase() !== cleanSolution.toLowerCase() &&
+      !isBrokenGermanVerbForm(cand, cleanSolution) &&
       !uniqueDistractors.some((u) => u.toLowerCase() === cand.toLowerCase())
     ) {
       uniqueDistractors.push(cand);
@@ -496,7 +557,14 @@ export function buildExactWorksheetTitle(params: {
     baseTopic = 'Verben mit 2 Ergänzungen (Dativ + Akkusativ)';
   }
 
-  const formatSuffix = exerciseFormat === 'multiple-choice' ? ' (Multiple Choice A/B/C)' : '';
+  const formatSuffix =
+    exerciseFormat === 'multiple-choice'
+      ? ' (Multiple Choice A/B/C)'
+      : exerciseFormat === 'sentence-order'
+        ? ' (Satzbau)'
+        : exerciseFormat === 'error-correction'
+          ? ' (Fehlerkorrektur)'
+          : '';
   return `${baseTopic}${formatSuffix} – Niveau ${level} (${taskCount} Aufgaben)`;
 }
 
