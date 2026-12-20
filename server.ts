@@ -1885,7 +1885,7 @@ async function createApp(): Promise<http.Server> {
   });
 
   // Direct Daily Vocabulary (15 words, A1–C2) Gemini Endpoint — modeled identically to working KI-Korrektur (/api/ai/evaluate-b2-schreiben)
-  app.post('/api/ai/daily-vocab', async (req, res) => {
+  const handlePublicDailyVocabRequest = async (req: Request, res: Response) => {
     const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
     const limit = aiExamRateLimiter.check(`daily-vocab:${clientIp}`);
     if (!limit.allowed) {
@@ -1920,7 +1920,10 @@ async function createApp(): Promise<http.Server> {
         httpStatus: 502,
       });
     }
-  });
+  };
+
+  app.post('/api/ai/daily-vocab', handlePublicDailyVocabRequest);
+  app.post('/api/daily-vocab', handlePublicDailyVocabRequest);
 
   // Infographic Learning Card Generator (Dozenten-Studio: A1–C1 vertical poster cards)
   app.post('/api/ai/infographic-card', async (req, res) => {

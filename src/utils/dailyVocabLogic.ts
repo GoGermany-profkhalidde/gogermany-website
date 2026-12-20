@@ -755,6 +755,12 @@ export function normalizeDailyVocabItemFormatting(
   return { word, explanationDe, exampleDe };
 }
 
+export interface DailyVocabEndpointAttempt {
+  url: string;
+  httpStatus?: number;
+  tag: string;
+}
+
 export interface DailyVocabDiagnosticInput {
   httpStatus?: number;
   errorCode?: string;
@@ -763,6 +769,26 @@ export interface DailyVocabDiagnosticInput {
   isTimeout?: boolean;
   isNetwork?: boolean;
   isInvalidJson?: boolean;
+  failedUrl?: string;
+  attemptedEndpoints?: DailyVocabEndpointAttempt[];
+}
+
+/**
+ * Strips any query parameters, hash fragments, or embedded credentials from an endpoint URL
+ * so debug banners show the exact failed route safely without ever leaking keys or tokens.
+ */
+export function sanitizeDebugEndpointUrl(rawUrl?: string): string {
+  const trimmed = (rawUrl || '').trim();
+  if (!trimmed) return '';
+  if (/^https?:\/\//i.test(trimmed)) {
+    try {
+      const parsed = new URL(trimmed);
+      return `${parsed.origin}${parsed.pathname}`;
+    } catch {
+      return trimmed.split(/[?#]/)[0];
+    }
+  }
+  return trimmed.split(/[?#]/)[0];
 }
 
 /**
@@ -843,3 +869,281 @@ export function formatDailyVocabDiagnosticTag(input: DailyVocabDiagnosticInput):
   return 'NetworkError / CORS';
 }
 
+/**
+ * Formats a concise debug detail string exposing the exact failed endpoint URL(s)
+ * and HTTP status code(s) so any 404 / routing issue is immediately traceable.
+ */
+export function formatDailyVocabDebugDetail(input: DailyVocabDiagnosticInput): string {
+  const attempts = input.attemptedEndpoints ?? [];
+  const seen = new Set<string>();
+  const formattedEntries: string[] = [];
+
+  for (const attempt of attempts) {
+    const cleanUrl = sanitizeDebugEndpointUrl(attempt.url);
+    if (!cleanUrl || seen.has(cleanUrl)) continue;
+    seen.add(cleanUrl);
+    const statusLabel = attempt.httpStatus
+      ? `HTTP ${attempt.httpStatus}`
+      : attempt.tag;
+    formattedEntries.push(`${cleanUrl} (${statusLabel})`);
+    if (formattedEntries.length >= 3) break;
+  }
+
+  if (formattedEntries.length === 0) {
+    const cleanPrimary = sanitizeDebugEndpointUrl(input.failedUrl);
+    if (cleanPrimary) {
+      const statusLabel = input.httpStatus
+        ? `HTTP ${input.httpStatus}`
+        : formatDailyVocabDiagnosticTag(input);
+      formattedEntries.push(`${cleanPrimary} (${statusLabel})`);
+    }
+  }
+
+  if (formattedEntries.length === 0) {
+    return '';
+  }
+
+  const label = formattedEntries.length === 1 ? 'Fehlgeschlagener Endpunkt' : 'Geprüfte Endpunkte';
+  return `${label}: ${formattedEntries.join(' · ')}`;
+}
+
+export interface EndpointCandidateOptions {
+  origin?: string;
+  apiBaseOverride?: string;
+  fallbackCloudRunBase?: string;
+}
+
+const VALID_VOCAB_POS = new Set<DailyVocabPartOfSpeech>([
+  'Nomen',
+  'Verb',
+  'Adjektiv',
+  'Ausdruck',
+]);
+
+function isValidHttpBaseUrl(raw?: string): string {
+  const cleaned = (raw || '').trim().replace(/\/+$/, '');
+  if (
+    /^https:\/\/[^/\s]+/i.test(cleaned) ||
+    /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(cleaned)
+  ) {
+    return cleaned;
+  }
+  return '';
+}
+
+function resolveCurrentOriginUrl(originOverride?: string): string {
+  if (originOverride !== undefined) {
+    return isValidHttpBaseUrl(originOverride);
+  }
+  if (typeof window !== 'undefined' && /^https?:$/i.test(window.location.protocol)) {
+    return isValidHttpBaseUrl(window.location.origin);
+  }
+  return '';
+}
+
+function readOptionalViteEnv(key: string): string {
+  try {
+    const env = (import.meta as ImportMeta & { env?: Record<string, string | undefined> }).env;
+    return (env?.[key] || '').trim();
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * Builds an ordered, deduplicated list of full endpoint URLs for Daily Vocabulary generation:
+ * 1. Always tries the active same-origin Express backend first (works on localhost, *.run.app,
+ *    and custom domains such as www.gogermany.eu mapped directly to Cloud Run).
+ * 2. Falls back to configured VITE_API_BASE_URL if set and distinct from same-origin.
+ * 3. Falls back to GoGermany's Cloud Run base URL if distinct.
+ */
+export function buildDailyVocabEndpointCandidates(
+  path: string,
+  options?: EndpointCandidateOptions
+): string[] {
+  const normalizedPath = path.startsWith('/') ? path : `/${path}`;
+  const list: string[] = [];
+  const pushUnique = (url: string) => {
+    if (url && !list.includes(url)) {
+      list.push(url);
+    }
+  };
+
+  const currentOrigin = resolveCurrentOriginUrl(options?.origin);
+  if (currentOrigin) {
+    pushUnique(`${currentOrigin}${normalizedPath}`);
+  } else {
+    pushUnique(normalizedPath);
+  }
+
+  const configuredBase = isValidHttpBaseUrl(
+    options?.apiBaseOverride !== undefined
+      ? options.apiBaseOverride
+      : readOptionalViteEnv('VITE_API_BASE_URL')
+  );
+  if (configuredBase) {
+    pushUnique(`${configuredBase}${normalizedPath}`);
+  }
+
+  const fallbackBase = isValidHttpBaseUrl(options?.fallbackCloudRunBase);
+  if (fallbackBase) {
+    pushUnique(`${fallbackBase}${normalizedPath}`);
+  }
+
+  return list;
+}
+
+function sanitizeVocabField(raw: unknown, maxLen: number): string {
+  if (typeof raw !== 'string') return '';
+  return raw.replace(/\s+/g, ' ').trim().slice(0, maxLen);
+}
+
+function normalizeVocabPos(raw: unknown): DailyVocabPartOfSpeech {
+  const s = typeof raw === 'string' ? raw.trim() : '';
+  return VALID_VOCAB_POS.has(s as DailyVocabPartOfSpeech)
+    ? (s as DailyVocabPartOfSpeech)
+    : 'Nomen';
+}
+
+function ensureVocabClozeSentence(
+  clozeSentence: string,
+  clozeAnswer: string,
+  fallbackExample: string
+): string {
+  if (clozeSentence.includes('_____')) return clozeSentence;
+  if (clozeAnswer) {
+    const escaped = clozeAnswer.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const regex = new RegExp(`\\b${escaped}\\b`, 'i');
+    if (regex.test(fallbackExample)) {
+      return fallbackExample.replace(regex, '_____');
+    }
+  }
+  return clozeSentence ? `${clozeSentence} _____` : 'Bitte ergänzen Sie: _____';
+}
+
+/**
+ * Extracts and normalizes up to 15 DailyVocabItems from either direct `/daily-vocab` JSON,
+ * wrapped `/api/ai-assistant` JSON (`{ reply: "{ \"items\": [...] }" }`),
+ * or direct Gemini REST `generateContent` JSON (`{ candidates: [...] }`).
+ */
+export function extractDailyVocabItemsFromRawText(
+  rawText: string,
+  level: DailyVocabLevel = 'B1'
+): DailyVocabItem[] | null {
+  const trimmed = rawText.trim();
+  if (!trimmed) return null;
+
+  const tryParseJson = (input: string): unknown => {
+    const cleaned = input
+      .trim()
+      .replace(/^```(?:json)?\s*/i, '')
+      .replace(/\s*```$/i, '')
+      .trim();
+    try {
+      return JSON.parse(cleaned);
+    } catch {
+      const start = cleaned.indexOf('{');
+      const end = cleaned.lastIndexOf('}');
+      if (start >= 0 && end > start) {
+        try {
+          return JSON.parse(cleaned.slice(start, end + 1));
+        } catch {
+          return null;
+        }
+      }
+      return null;
+    }
+  };
+
+  let parsed = tryParseJson(trimmed);
+  if (!parsed || typeof parsed !== 'object') return null;
+
+  const rec = parsed as Record<string, unknown>;
+  // Unwrap direct Gemini REST envelope `{ candidates: [{ content: { parts: [{ text }] } }] }`
+  if (!Array.isArray(rec.items) && Array.isArray(rec.candidates)) {
+    const firstCandidate = rec.candidates[0] as
+      | { content?: { parts?: Array<{ text?: string }> } }
+      | undefined;
+    const partsText = (firstCandidate?.content?.parts ?? [])
+      .map((p) => (typeof p?.text === 'string' ? p.text : ''))
+      .join('\n')
+      .trim();
+    if (partsText) {
+      parsed = tryParseJson(partsText);
+    }
+  }
+
+  // Unwrap /api/ai-assistant envelope `{ reply: "..." }` or `{ text: "..." }`
+  if (
+    parsed &&
+    typeof parsed === 'object' &&
+    !Array.isArray((parsed as Record<string, unknown>).items)
+  ) {
+    const obj = parsed as Record<string, unknown>;
+    const nested =
+      typeof obj.reply === 'string'
+        ? obj.reply
+        : typeof obj.text === 'string'
+          ? obj.text
+          : typeof obj.answer === 'string'
+            ? obj.answer
+            : '';
+    if (nested) {
+      parsed = tryParseJson(nested);
+    }
+  }
+
+  if (!parsed || typeof parsed !== 'object') return null;
+  const rawItems = (parsed as Record<string, unknown>).items;
+  if (!Array.isArray(rawItems) || rawItems.length === 0) return null;
+
+  const seen = new Set<string>();
+  const normalized: DailyVocabItem[] = [];
+
+  for (const entry of rawItems) {
+    if (!entry || typeof entry !== 'object') continue;
+    const obj = entry as Record<string, unknown>;
+    const partOfSpeech = normalizeVocabPos(obj.partOfSpeech);
+    const formatted = normalizeDailyVocabItemFormatting(
+      {
+        word: sanitizeVocabField(obj.word, 160),
+        partOfSpeech,
+        explanationDe: sanitizeVocabField(obj.explanationDe, 240),
+        exampleDe: sanitizeVocabField(obj.exampleDe, 280),
+      },
+      level
+    );
+    const word = formatted.word;
+    const baseLemma =
+      sanitizeVocabField(obj.baseLemma, 90) || word.split(/[,–↔·]/)[0].trim();
+    const explanationDe = formatted.explanationDe;
+    const exampleDe = formatted.exampleDe;
+    const arabic = sanitizeVocabField(obj.arabic, 160);
+    const clozeAnswer = sanitizeVocabField(obj.clozeAnswer, 80) || baseLemma;
+    const clozeSentence = ensureVocabClozeSentence(
+      sanitizeVocabField(obj.clozeSentence, 280),
+      clozeAnswer,
+      exampleDe
+    );
+
+    if (!word || !explanationDe || !exampleDe || !arabic) continue;
+    const key = baseLemma.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+
+    normalized.push({
+      index: normalized.length + 1,
+      word,
+      baseLemma,
+      partOfSpeech,
+      explanationDe,
+      exampleDe,
+      arabic,
+      clozeSentence,
+      clozeAnswer,
+    });
+    if (normalized.length === 15) break;
+  }
+
+  return normalized.length >= 10 ? normalized : null;
+}

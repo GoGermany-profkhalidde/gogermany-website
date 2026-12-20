@@ -306,5 +306,105 @@ test('formatDailyVocabDiagnosticTag maps API errors to precise short technical l
   assert.equal(detectGermanNounArticle(normalizedA1.word, 'Nomen'), 'der');
 });
 
+test('sanitizeDebugEndpointUrl strips query parameters and hashes while preserving exact endpoint path', async () => {
+  const { sanitizeDebugEndpointUrl } = await import('./dailyVocabLogic.ts');
+  assert.equal(
+    sanitizeDebugEndpointUrl(
+      'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=SECRET_123#frag'
+    ),
+    'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent'
+  );
+  assert.equal(
+    sanitizeDebugEndpointUrl('https://www.gogermany.eu/api/ai/daily-vocab'),
+    'https://www.gogermany.eu/api/ai/daily-vocab'
+  );
+  assert.equal(
+    sanitizeDebugEndpointUrl('/api/ai/daily-vocab?foo=bar'),
+    '/api/ai/daily-vocab'
+  );
+  assert.equal(sanitizeDebugEndpointUrl(''), '');
+});
+
+test('formatDailyVocabDebugDetail reveals exact failed endpoint URL and HTTP 404 cleanly', async () => {
+  const { formatDailyVocabDebugDetail } = await import('./dailyVocabLogic.ts');
+  assert.equal(
+    formatDailyVocabDebugDetail({
+      httpStatus: 404,
+      isHtml: true,
+      failedUrl: 'https://www.gogermany.eu/api/ai/daily-vocab',
+    }),
+    'Fehlgeschlagener Endpunkt: https://www.gogermany.eu/api/ai/daily-vocab (HTTP 404)'
+  );
+
+  assert.equal(
+    formatDailyVocabDebugDetail({
+      attemptedEndpoints: [
+        {
+          url: 'https://www.gogermany.eu/api/ai/daily-vocab',
+          httpStatus: 404,
+          tag: '404 Endpunkt fehlt',
+        },
+        {
+          url: 'https://gogermany-example.europe-west2.run.app/api/ai/daily-vocab',
+          httpStatus: 404,
+          tag: '404 Endpunkt fehlt',
+        },
+        {
+          url: 'https://www.gogermany.eu/api/ai/daily-vocab?retry=1',
+          httpStatus: 404,
+          tag: '404 Endpunkt fehlt',
+        },
+      ],
+    }),
+    'Geprüfte Endpunkte: https://www.gogermany.eu/api/ai/daily-vocab (HTTP 404) · https://gogermany-example.europe-west2.run.app/api/ai/daily-vocab (HTTP 404)'
+  );
+});
+
+test('buildDailyVocabEndpointCandidates prioritizes active same-origin backend before configured and Cloud Run fallbacks', async () => {
+  const { buildDailyVocabEndpointCandidates } = await import('./dailyVocabLogic.ts');
+  const urls = buildDailyVocabEndpointCandidates('/api/ai/daily-vocab', {
+    origin: 'https://www.gogermany.eu',
+    apiBaseOverride: 'https://old-service.europe-west2.run.app/',
+    fallbackCloudRunBase: 'https://fallback-service.europe-west2.run.app',
+  });
+  assert.deepEqual(urls, [
+    'https://www.gogermany.eu/api/ai/daily-vocab',
+    'https://old-service.europe-west2.run.app/api/ai/daily-vocab',
+    'https://fallback-service.europe-west2.run.app/api/ai/daily-vocab',
+  ]);
+
+  const deduped = buildDailyVocabEndpointCandidates('/api/ai/daily-vocab', {
+    origin: 'https://active.europe-west2.run.app',
+    apiBaseOverride: 'https://active.europe-west2.run.app',
+    fallbackCloudRunBase: 'https://active.europe-west2.run.app',
+  });
+  assert.deepEqual(deduped, ['https://active.europe-west2.run.app/api/ai/daily-vocab']);
+});
+
+test('extractDailyVocabItemsFromRawText unwraps direct JSON, assistant reply, and Gemini REST candidates envelope', async () => {
+  const { extractDailyVocabItemsFromRawText } = await import('./dailyVocabLogic.ts');
+  const starter = buildStarterA1VocabSet(new Date(2026, 11, 14));
+  const payload = JSON.stringify({ items: starter.items });
+
+  const directItems = extractDailyVocabItemsFromRawText(payload, 'A1');
+  assert.ok(directItems);
+  assert.equal(directItems.length, 15);
+  assert.equal(directItems[0].word, 'der Tisch, die Tische');
+
+  const geminiEnvelope = JSON.stringify({
+    candidates: [
+      {
+        content: {
+          parts: [{ text: '```json\n' + payload + '\n```' }],
+        },
+      },
+    ],
+  });
+  const geminiItems = extractDailyVocabItemsFromRawText(geminiEnvelope, 'A1');
+  assert.ok(geminiItems);
+  assert.equal(geminiItems.length, 15);
+  assert.equal(geminiItems[0].arabic, 'الطاولة');
+});
+
 
 

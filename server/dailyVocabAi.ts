@@ -40,7 +40,7 @@ interface DailyVocabModelCandidate {
   thinkingLevel?: ThinkingLevel;
 }
 
-const DEPRECATED_MODEL_RE = /gemini-1\.5|gemini-pro\b|gemini-2\.0|gemini-2\.5-flash$/i;
+const DEPRECATED_MODEL_RE = /gemini-1\.5|gemini-pro\b|gemini-2\.0/i;
 
 function getDailyVocabModelCandidates(): DailyVocabModelCandidate[] {
   const list: DailyVocabModelCandidate[] = [];
@@ -51,7 +51,7 @@ function getDailyVocabModelCandidates(): DailyVocabModelCandidate[] {
   }
   const defaults: DailyVocabModelCandidate[] = [
     { model: 'gemini-3.5-flash-lite', thinkingLevel: ThinkingLevel.MINIMAL },
-    { model: 'gemini-3.1-flash-lite', thinkingLevel: ThinkingLevel.MINIMAL },
+    { model: 'gemini-helium', thinkingLevel: ThinkingLevel.MINIMAL },
     { model: 'gemini-4-hydrogen', thinkingLevel: ThinkingLevel.MINIMAL },
   ];
   for (const spec of defaults) {
@@ -364,11 +364,30 @@ Gib ausschließlich das JSON-Objekt gemäß Schema mit genau 15 Einträgen in "i
         config.thinkingConfig = { thinkingLevel: candidate.thinkingLevel };
       }
 
-      const response = await ai.models.generateContent({
-        model: candidate.model,
-        contents: prompt,
-        config,
-      });
+      let response;
+      try {
+        response = await ai.models.generateContent({
+          model: candidate.model,
+          contents: prompt,
+          config,
+        });
+      } catch (firstErr) {
+        const firstStatus = extractGeminiErrorStatus(firstErr);
+        const firstMsg = firstErr instanceof Error ? firstErr.message : String(firstErr ?? '');
+        if (
+          config.thinkingConfig &&
+          (firstStatus === 400 || /thinking/i.test(firstMsg))
+        ) {
+          const { thinkingConfig: _ignored, ...configWithoutThinking } = config;
+          response = await ai.models.generateContent({
+            model: candidate.model,
+            contents: prompt,
+            config: configWithoutThinking,
+          });
+        } else {
+          throw firstErr;
+        }
+      }
 
       const rawText = response.text || '';
       if (!rawText.trim()) {

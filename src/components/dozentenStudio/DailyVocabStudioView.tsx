@@ -131,6 +131,7 @@ export function DailyVocabStudioView({
   const [isGenerating, setIsGenerating] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [offlineNotice, setOfflineNotice] = useState<string | null>(null);
+  const [offlineDebugDetail, setOfflineDebugDetail] = useState<string | null>(null);
   const [statusToast, setStatusToast] = useState<string | null>(null);
   const [speakingKey, setSpeakingKey] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -210,6 +211,7 @@ export function DailyVocabStudioView({
     setErrorMsg(null);
     setStatusToast(null);
     setOfflineNotice(null);
+    setOfflineDebugDetail(null);
     setIsGenerating(true);
     stopGermanGrammarSpeech();
     setSpeakingKey(null);
@@ -250,7 +252,12 @@ export function DailyVocabStudioView({
         setOfflineNotice(
           outcome.notice || 'Offline-Modus aktiv – vorgefertigtes Set geladen.'
         );
+        setOfflineDebugDetail(
+          outcome.debugDetail ||
+            (outcome.failedUrl ? `Fehlgeschlagener Endpunkt: ${outcome.failedUrl}` : null)
+        );
       } else {
+        setOfflineDebugDetail(null);
         flashToast(
           `Neues KI-Set (${buildDaySetLabel(dayNumber, dateLabel)} · ${selectedLevel}) generiert & im Verlauf gespeichert.`
         );
@@ -707,18 +714,28 @@ export function DailyVocabStudioView({
           </div>
         )}
 
-        {/* Offline Fallback Banner (with direct live-AI retry button) */}
+        {/* Offline Fallback Banner (with direct live-AI retry button & exact failed endpoint URL) */}
         {offlineNotice && (
           <div
             role="status"
             data-testid="daily-vocab-offline-banner"
             className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-950 text-xs font-bold"
           >
-            <span className="inline-flex items-center gap-2">
-              <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" aria-hidden="true" />
-              {offlineNotice}
-            </span>
-            <div className="flex items-center gap-2">
+            <div className="flex items-start gap-2 min-w-0 flex-1">
+              <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" aria-hidden="true" />
+              <div className="min-w-0 space-y-0.5">
+                <div>{offlineNotice}</div>
+                {offlineDebugDetail && (
+                  <div
+                    data-testid="daily-vocab-debug-url"
+                    className="text-[11px] font-mono font-semibold text-amber-900/90 break-all"
+                  >
+                    Debug-Hinweis: {offlineDebugDetail}
+                  </div>
+                )}
+              </div>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
               <button
                 type="button"
                 data-testid="daily-vocab-retry-ai-btn"
@@ -731,7 +748,10 @@ export function DailyVocabStudioView({
               </button>
               <button
                 type="button"
-                onClick={() => setOfflineNotice(null)}
+                onClick={() => {
+                  setOfflineNotice(null);
+                  setOfflineDebugDetail(null);
+                }}
                 aria-label="Hinweis schließen"
                 className="text-amber-800 hover:text-amber-950 cursor-pointer"
               >
