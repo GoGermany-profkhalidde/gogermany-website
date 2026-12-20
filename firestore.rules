@@ -2137,6 +2137,7 @@ service cloud.firestore {
           'subtopic',
           'categoryLabel',
           'level',
+          'reviewStatus',
           'supportLang',
           'includeLesson',
           'includeExercises',
@@ -2163,6 +2164,7 @@ service cloud.firestore {
         && data.categoryLabel.size() >= 2
         && data.categoryLabel.size() <= 120
         && data.level in ['A1', 'A2', 'B1', 'B2', 'C1', 'C2']
+        && (!('reviewStatus' in data) || data.reviewStatus in ['draft', 'approved'])
         && data.supportLang in ['de', 'ar', 'fr']
         && data.includeLesson is bool
         && data.includeExercises is bool
@@ -2206,6 +2208,7 @@ service cloud.firestore {
           'subtopic',
           'categoryLabel',
           'level',
+          'reviewStatus',
           'supportLang',
           'includeLesson',
           'includeExercises',

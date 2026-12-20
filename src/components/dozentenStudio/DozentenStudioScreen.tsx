@@ -54,6 +54,7 @@ import { InfographicCardStudioView } from './InfographicCardStudioView';
 import { TelcExamA4PrintPortal } from './TelcExamA4PrintPortal';
 import { TelcExamPrintCenterView } from './TelcExamPrintCenterView';
 import { OralExaminerView } from '../oralExaminer/OralExaminerView';
+import { CourseAuthorStudioView } from './CourseAuthorStudioView';
 
 interface DozentenStudioScreenProps {
   currentUser: UserProfile | null;
@@ -72,6 +73,7 @@ const MAIN_TABS: Array<{ id: GrammarStudioMainTab; label: string }> = [
   { id: 'wortschatz-taeglich', label: '📚 Täglicher Wortschatz (15 Wörter · A1–C2)' },
   { id: 'infografik-karten', label: '🎨 Infografik-Karten (A1–C1)' },
   { id: 'ki-pruefer', label: '🎤 KI-Prüfer (Mündlich telc)' },
+  { id: 'kurse-editor', label: '📘 Eigene Kurse (A1–B2)' },
 ];
 
 const LEVEL_FILTERS: Array<{ value: GrammarLevelFilter; label: string }> = [
@@ -412,7 +414,8 @@ export function DozentenStudioScreen({
             {activeTab !== 'telc-druck' &&
               activeTab !== 'wortschatz-taeglich' &&
               activeTab !== 'infografik-karten' &&
-              activeTab !== 'ki-pruefer' && (
+              activeTab !== 'ki-pruefer' &&
+              activeTab !== 'kurse-editor' && (
               <>
                 <button
                   type="button"
@@ -503,7 +506,8 @@ export function DozentenStudioScreen({
             {activeTab !== 'telc-druck' &&
               activeTab !== 'wortschatz-taeglich' &&
               activeTab !== 'infografik-karten' &&
-              activeTab !== 'ki-pruefer' && (
+              activeTab !== 'ki-pruefer' &&
+              activeTab !== 'kurse-editor' && (
               <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full xl:w-auto shrink-0">
                 <div
                   role="group"
@@ -565,7 +569,8 @@ export function DozentenStudioScreen({
         {pdfNotice &&
           activeTab !== 'wortschatz-taeglich' &&
           activeTab !== 'infografik-karten' &&
-          activeTab !== 'ki-pruefer' && (
+          activeTab !== 'ki-pruefer' &&
+          activeTab !== 'kurse-editor' && (
           <div
             role="status"
             data-testid="grammar-pdf-status-toast"
@@ -600,6 +605,10 @@ export function DozentenStudioScreen({
         ) : activeTab === 'ki-pruefer' ? (
           <main className="w-full">
             <OralExaminerView currentUser={currentUser} embedded />
+          </main>
+        ) : activeTab === 'kurse-editor' ? (
+          <main className="w-full">
+            <CourseAuthorStudioView />
           </main>
         ) : (
           <>
@@ -815,7 +824,8 @@ export function DozentenStudioScreen({
       {activeTab !== 'telc-druck' &&
         activeTab !== 'wortschatz-taeglich' &&
         activeTab !== 'infografik-karten' &&
-        activeTab !== 'ki-pruefer' && (
+        activeTab !== 'ki-pruefer' &&
+        activeTab !== 'kurse-editor' && (
         <div
           role="toolbar"
           aria-label="Deutsche Sonderzeichen einfügen"

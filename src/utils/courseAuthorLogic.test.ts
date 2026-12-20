@@ -1,0 +1,183 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {
+  createBlankCourseLesson,
+  duplicateCourseLesson,
+  escapeCsvCell,
+  normalizeReviewStatus,
+  parseCourseImportText,
+  parseCourseLessonsFromCsv,
+  parseCsvRows,
+  parseDailyVocabImportText,
+  serializeCourseLessonsToCsv,
+  serializeDailyVocabSetsToCsv,
+  serializeDailyVocabSetsToJson,
+  syncSheetsToExercises,
+  toggleReviewStatus,
+} from './courseAuthorLogic.ts';
+import { buildStarterA1VocabSet } from './dailyVocabLogic.ts';
+import { serializeDozentenBackupJson } from './dozentenStudioLogic.ts';
+
+test('reviewStatus helpers normalize and toggle cleanly between Entwurf (draft) and Geprüft – Freigegeben (approved)', () => {
+  assert.equal(normalizeReviewStatus(undefined), 'draft');
+  assert.equal(normalizeReviewStatus('Entwurf'), 'draft');
+  assert.equal(normalizeReviewStatus('approved'), 'approved');
+  assert.equal(normalizeReviewStatus('Geprüft – Freigegeben'), 'approved');
+  assert.equal(toggleReviewStatus('draft'), 'approved');
+  assert.equal(toggleReviewStatus('approved'), 'draft');
+});
+
+test('createBlankCourseLesson creates editable A1–B2 draft lessons with texts, tables, worksheet, and separate solutions', () => {
+  for (const level of ['A1', 'A2', 'B1', 'B2'] as const) {
+    const lesson = createBlankCourseLesson({
+      level,
+      title: `${level} Perfekt im Alltag`,
+      topic: 'Perfekt',
+    });
+    assert.equal(lesson.level, level);
+    assert.equal(lesson.reviewStatus, 'draft');
+    assert.ok(lesson.lessonPart && lesson.lessonPart.introDe.length > 0);
+    assert.ok(lesson.lessonPart && lesson.lessonPart.tables.length >= 1);
+    assert.ok(lesson.sheets && lesson.sheets.length === 1);
+    assert.equal(lesson.exercises.length, lesson.sheets[0].questions.length);
+    assert.equal(lesson.exerciseCount, lesson.exercises.length);
+  }
+});
+
+test('duplicateCourseLesson resets status to draft and creates a distinct lesson ID', () => {
+  const original = createBlankCourseLesson({ level: 'B1', title: 'Konjunktiv II' });
+  original.reviewStatus = 'approved';
+  const copy = duplicateCourseLesson(original);
+  assert.notEqual(copy.id, original.id);
+  assert.equal(copy.reviewStatus, 'draft');
+  assert.ok(copy.title.includes('(Kopie)'));
+});
+
+test('escapeCsvCell protects against CSV formula injection and parseCsvRows handles quoted multiline cells', () => {
+  assert.equal(escapeCsvCell('=SUM(A1:A2)'), "'=SUM(A1:A2)");
+  assert.equal(escapeCsvCell('+1+2'), "'+1+2");
+  assert.equal(escapeCsvCell('Hallo; Welt'), '"Hallo; Welt"');
+
+  const csv = 'col1;col2\r\n"Zeile 1\nZeile 2";"=1+1"\r\nNormal;"Mit ""Anführung"""';
+  const rows = parseCsvRows(csv);
+  assert.equal(rows.length, 3);
+  assert.equal(rows[1][0], 'Zeile 1\nZeile 2');
+  assert.equal(rows[2][1], 'Mit "Anführung"');
+});
+
+test('course lessons round-trip cleanly through both JSON and structured CSV preserving status, tables, worksheets, and solutions', () => {
+  const a1 = createBlankCourseLesson({
+    level: 'A1',
+    title: 'A1 Artikel im Nominativ',
+    topic: 'Artikel der/die/das',
+  });
+  a1.reviewStatus = 'approved';
+  a1.lessonPart!.tables.push({
+    title: 'Bestimmte Artikel',
+    headers: ['Maskulin', 'Feminin', 'Neutrum'],
+    rows: [['der Tisch', 'die Lampe', 'das Buch']],
+  });
+  a1.sheets![0].wordBank = ['der (1×)', 'die (1×)', 'das (1×)'];
+  const syncedA1 = syncSheetsToExercises(a1);
+
+  // JSON roundtrip
+  const jsonText = serializeDozentenBackupJson([syncedA1]);
+  const fromJson = parseCourseImportText(jsonText, 'meine-kurse.json');
+  assert.equal(fromJson.length, 1);
+  assert.equal(fromJson[0].level, 'A1');
+  assert.equal(fromJson[0].reviewStatus, 'approved');
+  assert.equal(fromJson[0].lessonPart?.tables.length, 2);
+  assert.equal(fromJson[0].sheets?.[0].questions.length, 3);
+
+  // CSV roundtrip
+  const csvText = serializeCourseLessonsToCsv([syncedA1]);
+  assert.ok(csvText.startsWith('\uFEFF'));
+  const fromCsv = parseCourseImportText(csvText, 'meine-kurse.csv');
+  assert.equal(fromCsv.length, 1);
+  assert.equal(fromCsv[0].level, 'A1');
+  assert.equal(fromCsv[0].reviewStatus, 'approved');
+  assert.equal(fromCsv[0].title, 'A1 Artikel im Nominativ');
+  assert.equal(fromCsv[0].lessonPart?.tables.length, 2);
+  assert.equal(fromCsv[0].lessonPart?.tables[1].rows[0][2], 'das Buch');
+  assert.equal(fromCsv[0].sheets?.[0].questions[0].answer, 'lerne');
+  assert.equal(fromCsv[0].exercises.length, 3);
+});
+
+test('simple teacher CSV spreadsheets import directly into valid A1–B2 lessons', () => {
+  const simpleCsv = [
+    'level;title;prompt;answer;explanation;status',
+    'B2;Passiv im Beruf;Der Bericht ______________ rechtzeitig fertiggestellt.;wird;Vorgangspassiv Präsens;approved',
+    'B2;Passiv im Beruf;Die Unterlagen ______________ gestern verschickt.;wurden;Vorgangspassiv Präteritum;approved',
+  ].join('\n');
+
+  const lessons = parseCourseLessonsFromCsv(simpleCsv);
+  assert.equal(lessons.length, 1);
+  assert.equal(lessons[0].level, 'B2');
+  assert.equal(lessons[0].reviewStatus, 'approved');
+  assert.equal(lessons[0].sheets?.[0].questions.length, 2);
+  assert.equal(lessons[0].exercises[1].answer, 'wurden');
+});
+
+test('daily vocab sets round-trip cleanly through JSON and CSV preserving reviewStatus and all 15 rows', () => {
+  const starter = {
+    ...buildStarterA1VocabSet(new Date(2026, 11, 20)),
+    reviewStatus: 'approved' as const,
+  };
+
+  const json = serializeDailyVocabSetsToJson([starter]);
+  const fromJson = parseDailyVocabImportText(json, 'a1-set.json');
+  assert.equal(fromJson.length, 1);
+  assert.equal(fromJson[0].reviewStatus, 'approved');
+  assert.equal(fromJson[0].items.length, 15);
+
+  const csv = serializeDailyVocabSetsToCsv([starter]);
+  assert.ok(csv.startsWith('\uFEFF'));
+  const fromCsv = parseDailyVocabImportText(csv, 'a1-set.csv');
+  assert.equal(fromCsv.length, 1);
+  assert.equal(fromCsv[0].level, 'A1');
+  assert.equal(fromCsv[0].reviewStatus, 'approved');
+  assert.equal(fromCsv[0].items.length, 15);
+  assert.equal(fromCsv[0].items[0].arabic, 'الطاولة');
+});
+
+test('verben_2d4b33af.json structured grammar JSON imports cleanly into Eigene Kurse (A1–B2) with all tables, rules, worksheet, and solutions', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const filePath = path.resolve(process.cwd(), 'public/assets/aistudio/verben_2d4b33af.json');
+  const rawText = fs.readFileSync(filePath, 'utf8');
+
+  const imported = parseCourseImportText(rawText, 'verben_2d4b33af.json');
+  assert.equal(imported.length, 1);
+
+  const lesson = imported[0];
+  assert.equal(lesson.level, 'A1');
+  assert.equal(lesson.reviewStatus, 'draft');
+  assert.equal(lesson.topic, 'Verben');
+  assert.ok(lesson.title.includes('Verben'));
+
+  // All 6 core tables fit within sanitizeDozentenLesson cap (max 6)
+  assert.equal(lesson.lessonPart?.tables.length, 6);
+  assert.ok(lesson.lessonPart?.tables[0].title.includes('Aufbau der Verben'));
+  assert.ok(lesson.lessonPart?.tables[3].title.includes('lernen'));
+  assert.equal(lesson.lessonPart?.tables[3].rows.length, 6); // 3 singular + 3 plural
+  assert.equal(lesson.lessonPart?.tables[5].rows.length, 13); // 13 overview topics
+
+  // Rules, Merksätze, and Examples preserved
+  assert.ok((lesson.lessonPart?.rules.length ?? 0) >= 6);
+  assert.ok(lesson.lessonPart?.merksaetze.some((m) => m.includes('Kein Verb, kein Satz')));
+  assert.ok((lesson.lessonPart?.examples.length ?? 0) >= 10);
+
+  // Ready-to-print A4 worksheets + separate solutions
+  assert.equal(lesson.sheets?.length, 2);
+  assert.equal(lesson.sheets?.[0].questions.length, 10);
+  assert.equal(lesson.sheets?.[1].questions.length, 8);
+  assert.equal(lesson.exercises.length, 18);
+  assert.equal(lesson.exerciseCount, 18);
+
+  // Also round-trips cleanly through CSV export/re-import
+  const csv = serializeCourseLessonsToCsv([lesson]);
+  const reimported = parseCourseImportText(csv, 'verben-export.csv');
+  assert.equal(reimported.length, 1);
+  assert.equal(reimported[0].lessonPart?.tables.length, 6);
+  assert.equal(reimported[0].exercises.length, 18);
+});

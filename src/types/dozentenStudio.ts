@@ -239,6 +239,8 @@ export interface DozentenWorksheetSheet {
   questions: DozentenWorksheetQuestion[];
 }
 
+export type DozentenReviewStatus = 'draft' | 'approved';
+
 export interface DozentenStudioLesson {
   id: string;
   title: string;
@@ -246,6 +248,7 @@ export interface DozentenStudioLesson {
   subtopic?: string;
   categoryLabel: string;
   level: DozentenLevel;
+  reviewStatus?: DozentenReviewStatus;
   supportLang: DozentenSupportLang;
   includeLesson: boolean;
   includeExercises: boolean;

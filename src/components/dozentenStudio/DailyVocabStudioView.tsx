@@ -3,21 +3,28 @@ import {
   BookMarked,
   Calendar,
   Check,
+  CheckCircle2,
   Copy,
+  Download,
+  FileSpreadsheet,
   LayoutGrid,
   Loader2,
+  Pencil,
+  Plus,
   RefreshCw,
   Send,
   Table2,
   Trash2,
+  Upload,
   Volume2,
   X,
 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import type {
   DailyVocabArticle,
   DailyVocabItem,
   DailyVocabLevel,
+  DailyVocabPartOfSpeech,
   DailyVocabPrintMode,
   DailyVocabSet,
   DailyVocabTopicId,
@@ -50,6 +57,14 @@ import {
   speakGermanGrammarText,
   stopGermanGrammarSpeech,
 } from '../../utils/dozentenGrammarLogic';
+import {
+  normalizeReviewStatus,
+  parseDailyVocabImportText,
+  REVIEW_STATUS_META,
+  serializeDailyVocabSetsToCsv,
+  serializeDailyVocabSetsToJson,
+  toggleReviewStatus,
+} from '../../utils/courseAuthorLogic';
 
 import type { PdfExportResult } from '../../utils/dozentenPdfExporter';
 
@@ -137,6 +152,8 @@ export function DailyVocabStudioView({
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [pdfExportingMode, setPdfExportingMode] =
     useState<DailyVocabPrintMode | null>(null);
+  const [editorOpen, setEditorOpen] = useState(false);
+  const vocabImportInputRef = useRef<HTMLInputElement | null>(null);
 
   const todayGerman = useMemo(() => formatGermanDate(new Date()), []);
   const nextDayNumber = useMemo(() => computeNextDayNumber(savedSets), [savedSets]);
@@ -310,6 +327,101 @@ export function DailyVocabStudioView({
     setUsedWords([]);
     flashToast('Wort-Wiederholungssperre wurde zurückgesetzt.');
   }, [flashToast]);
+
+  const handleToggleActiveSetStatus = useCallback(() => {
+    const nextStatus = toggleReviewStatus(activeSet.reviewStatus);
+    const updatedSet: DailyVocabSet = {
+      ...activeSet,
+      reviewStatus: nextStatus,
+    };
+    setActiveSet(updatedSet);
+    const nextHistory = upsertDailyVocabSet(savedSets, updatedSet);
+    persistDailyVocabSets(nextHistory);
+    setSavedSets(nextHistory);
+    flashToast(`Set-Status auf „${REVIEW_STATUS_META[nextStatus].label}“ geändert.`);
+  }, [activeSet, flashToast, savedSets]);
+
+  const handleUpdateActiveSetField = useCallback(
+    (updater: (prev: DailyVocabSet) => DailyVocabSet) => {
+      setActiveSet((prev) => updater(prev));
+    },
+    []
+  );
+
+  const triggerTextDownload = useCallback((content: string, mime: string, filename: string) => {
+    if (typeof document === 'undefined') return;
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    link.style.display = 'none';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }, []);
+
+  const handleExportVocabJson = useCallback(
+    (setsToExport: DailyVocabSet[], label: string) => {
+      if (setsToExport.length === 0) return;
+      const json = serializeDailyVocabSetsToJson(setsToExport);
+      const stamp = new Date().toISOString().slice(0, 10);
+      triggerTextDownload(
+        json,
+        'application/json;charset=utf-8',
+        `gogermany-wortschatz-sets-${stamp}.json`
+      );
+      flashToast(`${label} als JSON exportiert.`);
+    },
+    [flashToast, triggerTextDownload]
+  );
+
+  const handleExportVocabCsv = useCallback(
+    (setsToExport: DailyVocabSet[], label: string) => {
+      if (setsToExport.length === 0) return;
+      const csv = serializeDailyVocabSetsToCsv(setsToExport);
+      const stamp = new Date().toISOString().slice(0, 10);
+      triggerTextDownload(
+        csv,
+        'text/csv;charset=utf-8',
+        `gogermany-wortschatz-sets-${stamp}.csv`
+      );
+      flashToast(`${label} als CSV exportiert.`);
+    },
+    [flashToast, triggerTextDownload]
+  );
+
+  const handleImportVocabFile = useCallback(
+    async (e: ChangeEvent<HTMLInputElement>) => {
+      const file = e.target.files?.[0];
+      e.target.value = '';
+      if (!file) return;
+      setErrorMsg(null);
+      try {
+        const rawText = await file.text();
+        const imported = parseDailyVocabImportText(rawText, file.name);
+        let nextHistory = savedSets;
+        for (const importedSet of [...imported].reverse()) {
+          nextHistory = upsertDailyVocabSet(nextHistory, importedSet);
+        }
+        persistDailyVocabSets(nextHistory);
+        setSavedSets(nextHistory);
+        setActiveSet(imported[0]);
+        setSelectedLevel(imported[0].level);
+        flashToast(
+          `${imported.length} Wortschatz-Set(s) aus „${file.name}“ importiert (Verlauf blieb unberührt).`
+        );
+      } catch (err) {
+        setErrorMsg(
+          err instanceof Error
+            ? err.message
+            : 'Import fehlgeschlagen. Bitte eine gültige JSON- oder CSV-Datei auswählen.'
+        );
+      }
+    },
+    [flashToast, savedSets]
+  );
 
   const handleCopyShareText = useCallback(
     async (set: DailyVocabSet) => {
@@ -605,6 +717,36 @@ export function DailyVocabStudioView({
 
             <button
               type="button"
+              data-testid="daily-vocab-status-toggle-btn"
+              onClick={handleToggleActiveSetStatus}
+              className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border text-xs font-extrabold transition-colors cursor-pointer ${
+                normalizeReviewStatus(activeSet.reviewStatus) === 'approved'
+                  ? 'bg-emerald-600 hover:bg-emerald-700 border-emerald-700 text-white'
+                  : 'bg-amber-100 hover:bg-amber-200 border-amber-300 text-amber-950'
+              }`}
+              title="Status zwischen Entwurf und Geprüft – Freigegeben umschalten"
+            >
+              <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+              {REVIEW_STATUS_META[normalizeReviewStatus(activeSet.reviewStatus)].label}
+            </button>
+
+            <button
+              type="button"
+              data-testid="daily-vocab-edit-toggle-btn"
+              aria-expanded={editorOpen}
+              onClick={() => setEditorOpen((prev) => !prev)}
+              className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border text-xs font-bold transition-colors cursor-pointer ${
+                editorOpen
+                  ? 'bg-slate-900 border-slate-900 text-white'
+                  : 'bg-white border-slate-300 text-slate-800 hover:bg-slate-50'
+              }`}
+            >
+              <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+              {editorOpen ? 'Editor schließen' : 'Set bearbeiten'}
+            </button>
+
+            <button
+              type="button"
               data-testid="daily-vocab-history-toggle-btn"
               aria-expanded={historyOpen}
               onClick={() => setHistoryOpen((prev) => !prev)}
@@ -793,6 +935,287 @@ export function DailyVocabStudioView({
         )}
       </section>
 
+      {/* Direct Inline Set Editor (Table, Texts, Cloze Worksheet & Separate Solutions) */}
+      {editorOpen && (
+        <section
+          data-testid="daily-vocab-inline-editor"
+          className="bg-white border border-slate-300 rounded-2xl shadow-xs p-4 sm:p-5 space-y-4"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+            <div>
+              <h2 className="text-sm font-extrabold text-slate-900">
+                ✏️ Direkt-Editor: Wortschatz-Set, Arbeitsblatt &amp; Lösungsblatt
+              </h2>
+              <p className="text-xs text-slate-500">
+                Bearbeite Titel, Niveau, Wörter, Erklärungen, Beispielsätze, Lückensätze und
+                Lösungen direkt und speichere dein Set.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() =>
+                  handleUpdateActiveSetField((prev) => ({
+                    ...prev,
+                    source: 'manual',
+                    items: [
+                      ...prev.items,
+                      {
+                        index: prev.items.length + 1,
+                        word: 'neues Wort',
+                        baseLemma: 'Wort',
+                        partOfSpeech: 'Nomen',
+                        explanationDe: 'kurze Erklärung',
+                        exampleDe: 'Ich übe dieses neue Wort.',
+                        arabic: 'كلمة جديدة',
+                        clozeSentence: 'Ich übe dieses neue _____.',
+                        clozeAnswer: 'Wort',
+                      },
+                    ],
+                  }))
+                }
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-800 cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5 text-red-600" aria-hidden="true" />
+                Zeile hinzufügen
+              </button>
+              <button
+                type="button"
+                onClick={handleSaveActiveSet}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold cursor-pointer"
+              >
+                💾 Änderungen speichern
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <label className="block space-y-1">
+              <span className="text-xs font-extrabold text-slate-700">Thema / Titel</span>
+              <input
+                type="text"
+                value={activeSet.topicLabel}
+                onChange={(e) =>
+                  handleUpdateActiveSetField((prev) => ({
+                    ...prev,
+                    source: 'manual',
+                    topicLabel: e.target.value,
+                  }))
+                }
+                className="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs text-slate-900"
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-xs font-extrabold text-slate-700">Niveau</span>
+              <select
+                value={activeSet.level}
+                onChange={(e) =>
+                  handleUpdateActiveSetField((prev) => ({
+                    ...prev,
+                    source: 'manual',
+                    level: e.target.value as DailyVocabLevel,
+                  }))
+                }
+                className="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-900"
+              >
+                {DAILY_VOCAB_LEVELS.map((lvl) => (
+                  <option key={lvl} value={lvl}>
+                    {lvl}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="block space-y-1">
+              <span className="text-xs font-extrabold text-slate-700">Datum</span>
+              <input
+                type="text"
+                value={activeSet.dateLabel}
+                onChange={(e) =>
+                  handleUpdateActiveSetField((prev) => ({
+                    ...prev,
+                    source: 'manual',
+                    dateLabel: e.target.value,
+                  }))
+                }
+                className="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs text-slate-900"
+              />
+            </label>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse text-xs">
+              <thead>
+                <tr className="bg-slate-100 text-left text-[11px] font-extrabold text-slate-700">
+                  <th className="p-2 border border-slate-200 w-9">#</th>
+                  <th className="p-2 border border-slate-200 min-w-[150px]">Wort</th>
+                  <th className="p-2 border border-slate-200 w-24">Wortart</th>
+                  <th className="p-2 border border-slate-200 min-w-[140px]">Erklärung (DE)</th>
+                  <th className="p-2 border border-slate-200 min-w-[160px]">Beispielsatz</th>
+                  <th className="p-2 border border-slate-200 min-w-[110px]">Arabisch</th>
+                  <th className="p-2 border border-slate-200 min-w-[160px]">Arbeitsblatt (Lücke)</th>
+                  <th className="p-2 border border-slate-200 min-w-[100px]">Lösung</th>
+                  <th className="p-2 border border-slate-200 w-9" />
+                </tr>
+              </thead>
+              <tbody>
+                {activeSet.items.map((item, idx) => (
+                  <tr key={idx} className="bg-white">
+                    <td className="p-1.5 border border-slate-200 font-bold text-slate-500 text-center">
+                      {idx + 1}
+                    </td>
+                    <td className="p-1 border border-slate-200">
+                      <input
+                        type="text"
+                        value={item.word}
+                        onChange={(e) =>
+                          handleUpdateActiveSetField((prev) => ({
+                            ...prev,
+                            source: 'manual',
+                            items: prev.items.map((row, ri) =>
+                              ri === idx
+                                ? {
+                                    ...row,
+                                    word: e.target.value,
+                                    baseLemma: e.target.value.split(/[,–↔·]/)[0].trim() || row.baseLemma,
+                                  }
+                                : row
+                            ),
+                          }))
+                        }
+                        className="w-full px-1.5 py-1 rounded border border-transparent focus:border-red-500 focus:outline-none text-xs font-semibold"
+                      />
+                    </td>
+                    <td className="p-1 border border-slate-200">
+                      <select
+                        value={item.partOfSpeech}
+                        onChange={(e) =>
+                          handleUpdateActiveSetField((prev) => ({
+                            ...prev,
+                            source: 'manual',
+                            items: prev.items.map((row, ri) =>
+                              ri === idx
+                                ? { ...row, partOfSpeech: e.target.value as DailyVocabPartOfSpeech }
+                                : row
+                            ),
+                          }))
+                        }
+                        className="w-full px-1 py-1 rounded bg-white text-[11px] font-bold"
+                      >
+                        <option value="Nomen">Nomen</option>
+                        <option value="Verb">Verb</option>
+                        <option value="Adjektiv">Adjektiv</option>
+                        <option value="Ausdruck">Ausdruck</option>
+                      </select>
+                    </td>
+                    <td className="p-1 border border-slate-200">
+                      <input
+                        type="text"
+                        value={item.explanationDe}
+                        onChange={(e) =>
+                          handleUpdateActiveSetField((prev) => ({
+                            ...prev,
+                            source: 'manual',
+                            items: prev.items.map((row, ri) =>
+                              ri === idx ? { ...row, explanationDe: e.target.value } : row
+                            ),
+                          }))
+                        }
+                        className="w-full px-1.5 py-1 rounded border border-transparent focus:border-red-500 focus:outline-none text-xs"
+                      />
+                    </td>
+                    <td className="p-1 border border-slate-200">
+                      <input
+                        type="text"
+                        value={item.exampleDe}
+                        onChange={(e) =>
+                          handleUpdateActiveSetField((prev) => ({
+                            ...prev,
+                            source: 'manual',
+                            items: prev.items.map((row, ri) =>
+                              ri === idx ? { ...row, exampleDe: e.target.value } : row
+                            ),
+                          }))
+                        }
+                        className="w-full px-1.5 py-1 rounded border border-transparent focus:border-red-500 focus:outline-none text-xs"
+                      />
+                    </td>
+                    <td className="p-1 border border-slate-200">
+                      <input
+                        type="text"
+                        dir="rtl"
+                        value={item.arabic}
+                        onChange={(e) =>
+                          handleUpdateActiveSetField((prev) => ({
+                            ...prev,
+                            source: 'manual',
+                            items: prev.items.map((row, ri) =>
+                              ri === idx ? { ...row, arabic: e.target.value } : row
+                            ),
+                          }))
+                        }
+                        className="w-full px-1.5 py-1 rounded border border-transparent focus:border-red-500 focus:outline-none text-xs"
+                      />
+                    </td>
+                    <td className="p-1 border border-slate-200">
+                      <input
+                        type="text"
+                        value={item.clozeSentence}
+                        onChange={(e) =>
+                          handleUpdateActiveSetField((prev) => ({
+                            ...prev,
+                            source: 'manual',
+                            items: prev.items.map((row, ri) =>
+                              ri === idx ? { ...row, clozeSentence: e.target.value } : row
+                            ),
+                          }))
+                        }
+                        className="w-full px-1.5 py-1 rounded border border-transparent focus:border-red-500 focus:outline-none text-xs"
+                      />
+                    </td>
+                    <td className="p-1 border border-slate-200">
+                      <input
+                        type="text"
+                        value={item.clozeAnswer}
+                        onChange={(e) =>
+                          handleUpdateActiveSetField((prev) => ({
+                            ...prev,
+                            source: 'manual',
+                            items: prev.items.map((row, ri) =>
+                              ri === idx ? { ...row, clozeAnswer: e.target.value } : row
+                            ),
+                          }))
+                        }
+                        className="w-full px-1.5 py-1 rounded border border-transparent focus:border-emerald-600 focus:outline-none text-xs font-extrabold text-emerald-800"
+                      />
+                    </td>
+                    <td className="p-1 border border-slate-200 text-center">
+                      {activeSet.items.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleUpdateActiveSetField((prev) => ({
+                              ...prev,
+                              source: 'manual',
+                              items: prev.items
+                                .filter((_, ri) => ri !== idx)
+                                .map((row, ni) => ({ ...row, index: ni + 1 })),
+                            }))
+                          }
+                          aria-label={`Zeile ${idx + 1} entfernen`}
+                          className="text-slate-400 hover:text-red-600 cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+
       {/* Collapsible Saved History Drawer */}
       {historyOpen && (
         <section
@@ -805,10 +1228,55 @@ export function DailyVocabStudioView({
                 💾 Gespeicherte Tages-Sets &amp; Verlauf ({savedSets.length})
               </h2>
               <p className="text-xs text-slate-500">
-                Öffne frühere Tages-Sets erneut, drucke sie als DIN-A4 oder teile sie direkt per WhatsApp/Telegram.
+                Öffne frühere Tages-Sets erneut, exportiere/importiere sie als JSON oder CSV oder teile sie direkt per WhatsApp/Telegram.
               </p>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                ref={vocabImportInputRef}
+                type="file"
+                accept=".json,.csv,application/json,text/csv"
+                onChange={handleImportVocabFile}
+                className="hidden"
+                data-testid="daily-vocab-import-input"
+              />
+              <button
+                type="button"
+                data-testid="daily-vocab-import-btn"
+                onClick={() => vocabImportInputRef.current?.click()}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-[11px] font-bold text-slate-800 cursor-pointer"
+              >
+                <Upload className="w-3 h-3 text-red-600" aria-hidden="true" />
+                Import (JSON/CSV)
+              </button>
+              <button
+                type="button"
+                data-testid="daily-vocab-export-json-btn"
+                onClick={() =>
+                  handleExportVocabJson(
+                    savedSets.length > 0 ? savedSets : [activeSet],
+                    savedSets.length > 0 ? `${savedSets.length} Set(s)` : 'Aktives Set'
+                  )
+                }
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-[11px] font-bold text-slate-800 cursor-pointer"
+              >
+                <Download className="w-3 h-3 text-slate-600" aria-hidden="true" />
+                Export JSON
+              </button>
+              <button
+                type="button"
+                data-testid="daily-vocab-export-csv-btn"
+                onClick={() =>
+                  handleExportVocabCsv(
+                    savedSets.length > 0 ? savedSets : [activeSet],
+                    savedSets.length > 0 ? `${savedSets.length} Set(s)` : 'Aktives Set'
+                  )
+                }
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-[11px] font-bold text-slate-800 cursor-pointer"
+              >
+                <FileSpreadsheet className="w-3 h-3 text-emerald-700" aria-hidden="true" />
+                Export CSV
+              </button>
               {usedWords.length > 0 && (
                 <button
                   type="button"
@@ -838,6 +1306,7 @@ export function DailyVocabStudioView({
               {savedSets.map((set) => {
                 const isSelected = set.id === activeSet.id;
                 const label = buildDaySetLabel(set.dayNumber, set.dateLabel);
+                const setStatus = normalizeReviewStatus(set.reviewStatus);
                 return (
                   <div
                     key={set.id}
@@ -852,11 +1321,22 @@ export function DailyVocabStudioView({
                         <span className="text-xs font-extrabold text-slate-900">
                           {label}
                         </span>
-                        <span
-                          className={`px-2 py-0.5 rounded border text-[10px] font-extrabold ${LEVEL_BADGE_COLORS[set.level]}`}
-                        >
-                          {set.level === 'A1' ? 'A1 Anfänger' : set.level}
-                        </span>
+                        <div className="flex items-center gap-1">
+                          <span
+                            className={`px-1.5 py-0.5 rounded border text-[10px] font-extrabold ${
+                              setStatus === 'approved'
+                                ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                                : 'bg-amber-50 text-amber-800 border-amber-200'
+                            }`}
+                          >
+                            {REVIEW_STATUS_META[setStatus].label}
+                          </span>
+                          <span
+                            className={`px-2 py-0.5 rounded border text-[10px] font-extrabold ${LEVEL_BADGE_COLORS[set.level]}`}
+                          >
+                            {set.level === 'A1' ? 'A1 Anfänger' : set.level}
+                          </span>
+                        </div>
                       </div>
                       <p className="text-xs font-semibold text-slate-600 mt-1 truncate">
                         Thema: {set.topicLabel}

@@ -801,6 +801,7 @@
         "subtopic": { "type": "string", "minLength": 0, "maxLength": 140 },
         "categoryLabel": { "type": "string", "minLength": 2, "maxLength": 120 },
         "level": { "type": "string", "enum": ["A1", "A2", "B1", "B2", "C1", "C2"] },
+        "reviewStatus": { "type": "string", "enum": ["draft", "approved"], "description": "Editorial status of the lesson ('draft' = Entwurf, 'approved' = Geprüft – Freigegeben)." },
         "supportLang": { "type": "string", "enum": ["de", "ar", "fr"] },
         "includeLesson": { "type": "boolean" },
         "includeExercises": { "type": "boolean" },

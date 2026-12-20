@@ -965,6 +965,8 @@ export function sanitizeDozentenLesson(
 
   const rawFallbackText = safeStr(raw.rawFallbackText, 14_000) || undefined;
   const fallbackNotice = safeStr(raw.fallbackNotice, 360) || undefined;
+  const reviewStatus: 'draft' | 'approved' =
+    raw.reviewStatus === 'approved' ? 'approved' : 'draft';
 
   return {
     id,
@@ -973,6 +975,7 @@ export function sanitizeDozentenLesson(
     ...(topSubtopic ? { subtopic: topSubtopic } : {}),
     categoryLabel: fallbackMeta.categoryLabel.trim().slice(0, 120),
     level: fallbackMeta.level,
+    reviewStatus,
     supportLang: fallbackMeta.supportLang,
     includeLesson: fallbackMeta.includeLesson,
     includeExercises: fallbackMeta.includeExercises,

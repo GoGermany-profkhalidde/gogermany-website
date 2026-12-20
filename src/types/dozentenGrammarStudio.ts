@@ -10,7 +10,8 @@ export type GrammarStudioMainTab =
   | 'telc-druck'
   | 'wortschatz-taeglich'
   | 'infografik-karten'
-  | 'ki-pruefer';
+  | 'ki-pruefer'
+  | 'kurse-editor';
 
 export type VerbListTabKey =
   | 'starkeVerben'

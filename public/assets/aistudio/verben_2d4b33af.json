@@ -1,0 +1,544 @@
+{
+  "dokument": {
+    "titel": "Verben",
+    "untertitel": "ONLINE - GRAMMATIK",
+    "sprache": "de",
+    "quelle": "http://www.mein-deutschbuch.de",
+    "urheberrecht": "Dieses Arbeitsblatt ist urheberrechtlich geschützt",
+    "quelldatei": "verben_6b2a2486.pdf",
+    "seitenanzahl": 4
+  },
+  "abschnitte": [
+    {
+      "id": "grundlagen",
+      "nummer": 1,
+      "seite": 1,
+      "titel": "Was man über Verben wissen sollte.",
+      "beschreibung": "Verben werden auch als \"Tuwörter\", \"Zeitwörter\" oder Tätigkeitswörter bezeichnet. Wörterbücher geben Verben immer mit dem Infinitiv an (Infinitiv = Grundform = nicht konjugiert). Verben bestehen aus einem Verbstamm und der Endung \"-en\" (sehr selten nur mit \"-n\").",
+      "synonyme": [
+        "Tuwörter",
+        "Zeitwörter",
+        "Tätigkeitswörter"
+      ],
+      "infinitivRegel": "Infinitiv = Grundform = nicht konjugiert",
+      "aufbau": {
+        "bestandteile": [
+          "Verbstamm",
+          "Endung"
+        ],
+        "standardEndung": "-en",
+        "selteneEndung": "-n",
+        "beispiele": [
+          {
+            "infinitiv": "arbeiten",
+            "stamm": "arbeit",
+            "endung": "-en"
+          },
+          {
+            "infinitiv": "lernen",
+            "stamm": "lern",
+            "endung": "-en"
+          },
+          {
+            "infinitiv": "machen",
+            "stamm": "mach",
+            "endung": "-en"
+          },
+          {
+            "infinitiv": "klingeln",
+            "stamm": "klingel",
+            "endung": "-n"
+          },
+          {
+            "infinitiv": "feiern",
+            "stamm": "feier",
+            "endung": "-n"
+          }
+        ]
+      },
+      "verbergaenzungen": {
+        "beschreibung": "Das Verb bestimmt die Verbergänzungen.",
+        "nominativUndAkkusativ": {
+          "regel": "Die Verben \"kaufen\", \"lieben\" und \"machen\" haben eine Nominativ- und eine Akkusativ-Ergänzung.",
+          "verben": [
+            "kaufen",
+            "lieben",
+            "machen"
+          ],
+          "ergaenzungen": [
+            "Nominativ",
+            "Akkusativ"
+          ],
+          "beispiele": [
+            {
+              "nominativ": "Die Frau",
+              "verb": "macht",
+              "akkusativ": "eine Pizza",
+              "satz": "Die Frau macht eine Pizza."
+            },
+            {
+              "nominativ": "Der Mann",
+              "verb": "kauft",
+              "akkusativ": "einen Tisch.",
+              "satz": "Der Mann kauft einen Tisch."
+            },
+            {
+              "nominativ": "Das Mädchen",
+              "verb": "liebt",
+              "akkusativ": "den Jungen.",
+              "satz": "Das Mädchen liebt den Jungen."
+            }
+          ]
+        },
+        "nominativUndDativ": {
+          "regel": "Die Verben \"antworten\", \"glauben\" und \"helfen\" haben eine Nominativ- und eine Dativ-Ergänzung.",
+          "verben": [
+            "antworten",
+            "glauben",
+            "helfen"
+          ],
+          "ergaenzungen": [
+            "Nominativ",
+            "Dativ"
+          ],
+          "beispiele": [
+            {
+              "nominativ": "Die Frau",
+              "verb": "antwortet",
+              "dativ": "mir",
+              "satzende": "nicht.",
+              "satz": "Die Frau antwortet mir nicht."
+            },
+            {
+              "nominativ": "Der Mann",
+              "verb": "glaubt",
+              "dativ": "dem Jungen",
+              "satzende": "nicht",
+              "satz": "Der Mann glaubt dem Jungen nicht."
+            },
+            {
+              "nominativ": "Der Junge",
+              "verb": "hilft",
+              "dativ": "dem Mädchen.",
+              "satzende": "",
+              "satz": "Der Junge hilft dem Mädchen."
+            }
+          ]
+        },
+        "sieheAuch": [
+          "Ergänzungen",
+          "Prädikat"
+        ]
+      },
+      "zeitformen": {
+        "beschreibung": "Ein Verb gibt die Zeitform an (deshalb auch \"Zeitwörter\" genannt):",
+        "beispiele": [
+          {
+            "zeitform": "Präsens",
+            "nominativ": "Das Kind",
+            "verb": "macht",
+            "ergaenzung": "die Hausaufgaben.",
+            "verb2": "",
+            "satz": "Das Kind macht die Hausaufgaben."
+          },
+          {
+            "zeitform": "Perfekt",
+            "nominativ": "Die Mutter",
+            "verb": "hat",
+            "ergaenzung": "Suppe",
+            "verb2": "gekocht.",
+            "satz": "Die Mutter hat Suppe gekocht."
+          },
+          {
+            "zeitform": "Präteritum",
+            "nominativ": "Das Auto",
+            "verb": "fuhr",
+            "ergaenzung": "gegen die Wand.",
+            "verb2": "",
+            "satz": "Das Auto fuhr gegen die Wand."
+          }
+        ]
+      },
+      "konjugation": {
+        "beschreibung": "Verben verändern ihre Form, sie werden \"konjugiert\". Dadurch sind sie in der Lage, Informationen über die Anzahl der Personen (Singular oder Plural), das Tempus (Präsens, Perfekt, ...) oder den Modus (Indikativ oder Konjunktiv) zu geben. Diese Veränderungen der Form nennt man \"Konjugation\".",
+        "grammatischeKategorien": {
+          "numerus": [
+            "Singular",
+            "Plural"
+          ],
+          "tempus": [
+            "Präsens",
+            "Perfekt",
+            "..."
+          ],
+          "modus": [
+            "Indikativ",
+            "Konjunktiv"
+          ]
+        },
+        "beispiele": [
+          {
+            "formen": "Singular",
+            "nominativ": "Das Kind",
+            "verb": "schläft",
+            "ergaenzung": "heute",
+            "verb2": "unruhig.",
+            "satz": "Das Kind schläft heute unruhig."
+          },
+          {
+            "formen": "Plural",
+            "nominativ": "Die Väter",
+            "verb": "trinken",
+            "ergaenzung": "gerne Bier.",
+            "verb2": "",
+            "satz": "Die Väter trinken gerne Bier."
+          },
+          {
+            "formen": "Perfekt",
+            "nominativ": "Die Katze",
+            "verb": "hat",
+            "ergaenzung": "sich aufs Bett",
+            "verb2": "gelegt.",
+            "satz": "Die Katze hat sich aufs Bett gelegt."
+          },
+          {
+            "formen": "Konjunktiv II",
+            "nominativ": "Ich",
+            "verb": "würde",
+            "ergaenzung": "dir gerne",
+            "verb2": "helfen.",
+            "satz": "Ich würde dir gerne helfen."
+          }
+        ]
+      }
+    },
+    {
+      "id": "konjugation",
+      "nummer": 2,
+      "seite": 2,
+      "titel": "Wie man Verben konjugiert.",
+      "beschreibung": "Das folgende Beispiel zeigt die Konjugation des regelmäßigen Verbs \"lernen\":",
+      "beispielVerb": {
+        "infinitiv": "lernen",
+        "typ": "regelmäßig",
+        "verbstamm": "lern",
+        "verbendung": "-en",
+        "veraenderlicheEndungen": [
+          "-e",
+          "-st",
+          "-t",
+          "-en"
+        ],
+        "tabelle": {
+          "singular": [
+            {
+              "person": "1. Person",
+              "pronomen": "ich",
+              "stamm": "lern",
+              "endung": "-e",
+              "konjugierteForm": "lerne"
+            },
+            {
+              "person": "2. Person",
+              "pronomen": "du",
+              "stamm": "lern",
+              "endung": "-st",
+              "konjugierteForm": "lernst"
+            },
+            {
+              "person": "3. Person",
+              "pronomen": "er / sie / es",
+              "stamm": "lern",
+              "endung": "-t",
+              "konjugierteForm": "lernt"
+            }
+          ],
+          "plural": [
+            {
+              "person": "1. Person",
+              "pronomen": "wir",
+              "stamm": "lern",
+              "endung": "-en",
+              "konjugierteForm": "lernen"
+            },
+            {
+              "person": "2. Person",
+              "pronomen": "ihr",
+              "stamm": "lern",
+              "endung": "-t",
+              "konjugierteForm": "lernt"
+            },
+            {
+              "person": "3. Person",
+              "pronomen": "sie / Sie",
+              "stamm": "lern",
+              "endung": "-en",
+              "konjugierteForm": "lernen"
+            }
+          ]
+        },
+        "merkpunkte": [
+          "Der Infinitiv lautet \"lernen\".",
+          "Der Verbstamm lautet \"lern\".",
+          "Die Verbendung \"-en\" wird konjugiert und ist veränderlich (-e, -st, -t und -en)."
+        ]
+      },
+      "personen": {
+        "singular": [
+          {
+            "person": "1. Person Singular",
+            "bedeutung": "Person, die spricht",
+            "beispiele": [
+              "Ich lerne gerne Fremdsprachen."
+            ]
+          },
+          {
+            "person": "2. Person Singular",
+            "bedeutung": "Person, die angesprochen wird",
+            "hinweis": "du benutzt man für Familienmitglieder und Freunde.",
+            "beispiele": [
+              "Lernst du Portugiesisch?"
+            ]
+          },
+          {
+            "person": "3. Person Singular",
+            "bedeutung": "Person oder Sache, von der gesprochen wird.",
+            "genusBeispiele": [
+              {
+                "genus": "Maskulin",
+                "beispiel": "Der Mann spricht Deutsch. Er lernt Spanisch."
+              },
+              {
+                "genus": "Feminin",
+                "beispiel": "Die Frau spricht Englisch. Sie lernt Chinesisch."
+              },
+              {
+                "genus": "Neutral",
+                "beispiel": "Das Kind spricht Italienisch. Es lernt Japanisch."
+              }
+            ]
+          }
+        ],
+        "plural": [
+          {
+            "person": "1. Person Plural",
+            "bedeutung": "Personen, die sprechen",
+            "beispiele": [
+              "Wir lernen Deutsch."
+            ]
+          },
+          {
+            "person": "2. Person Plural",
+            "bedeutung": "Personen, die angesprochen werden",
+            "hinweis": "Der Plural von du ist ihr. Es werden gleichzeitig mehrere Familienmitglieder oder Freunde angesprochen.",
+            "beispiele": [
+              "Liebe Kinder, lernt ihr immer noch Französisch?"
+            ]
+          },
+          {
+            "person": "3. Person Plural",
+            "bedeutung": "Personen oder Sachen, von denen gesprochen wird.",
+            "beispiele": [
+              "Hans und Hilde wollen Serbisch lernen. Sie wollen auch Türkisch lernen."
+            ]
+          },
+          {
+            "person": "3. Person Plural (Höflichkeitsform, eine Person)",
+            "bedeutung": "Höflichkeitsform für eine Person.",
+            "hinweis": "Sie mit großem Buchstaben!",
+            "beispiele": [
+              "Herr Jansen, lernen Sie auch Griechisch?"
+            ]
+          },
+          {
+            "person": "3. Person Plural (Höflichkeitsform, mehrere Personen)",
+            "bedeutung": "Höflichkeitsform für mehrere Personen.",
+            "hinweis": "Sie mit großem Buchstaben!",
+            "beispiele": [
+              "Herr Schaaf und Frau Schaff, wollen Sie auch Arabisch lernen?"
+            ]
+          }
+        ]
+      },
+      "sieheAuch": [
+        "Konjugation"
+      ]
+    },
+    {
+      "id": "praedikat",
+      "nummer": 3,
+      "seite": 3,
+      "titel": "Was ist ein Prädikat?",
+      "definition": "Das Prädikat ist der wichtigste Teil im Satz. Es wird durch Verben ausgedrückt.",
+      "merksatz": "Kein Verb, kein Satz!",
+      "nominativRegel": "Das Verb kann allerdings nicht alleine stehen (es gibt nur wenige Ausnahmen!). Es braucht immer eine Nominativ-Ergänzung, kurz Nominativ. Im Nominativ steht immer das Subjekt.",
+      "subjektPerson": {
+        "beschreibung": "Das Subjekt kann eine Person sein. Die W-Frage lautet Wer?:",
+        "fragewort": "Wer?",
+        "wFrage": "Wer lernt eine Fremdsprache?",
+        "beispiele": [
+          {
+            "wFrage": "Wer lernt eine Fremdsprache?",
+            "subjekt": "Ich",
+            "verb": "lerne",
+            "satzende": "Deutsch.",
+            "satz": "Ich lerne Deutsch."
+          },
+          {
+            "wFrage": "Wer lernt eine Fremdsprache?",
+            "subjekt": "Helga",
+            "verb": "lernt",
+            "satzende": "Japanisch.",
+            "satz": "Helga lernt Japanisch."
+          },
+          {
+            "wFrage": "Wer lernt eine Fremdsprache?",
+            "subjekt": "Karl",
+            "verb": "lernt",
+            "satzende": "Hebräisch.",
+            "satz": "Karl lernt Hebräisch."
+          },
+          {
+            "wFrage": "Wer lernt eine Fremdsprache?",
+            "subjekt": "Maike",
+            "verb": "lernt",
+            "satzende": "Dänisch.",
+            "satz": "Maike lernt Dänisch."
+          },
+          {
+            "wFrage": "Wer lernt eine Fremdsprache?",
+            "subjekt": "Christina und Christian",
+            "verb": "lernen",
+            "satzende": "Niederländisch.",
+            "satz": "Christina und Christian lernen Niederländisch."
+          },
+          {
+            "wFrage": "Wer lernt eine Fremdsprache?",
+            "subjekt": "Die Schüler",
+            "verb": "lernen",
+            "satzende": "Koreanisch.",
+            "satz": "Die Schüler lernen Koreanisch."
+          }
+        ]
+      },
+      "subjektSache": {
+        "beschreibung": "Das Subjekt kann eine Sache sein. Die W-Frage lautet Was?:",
+        "fragewort": "Was?",
+        "beispiele": [
+          {
+            "wFrage": "Was ist blau?",
+            "subjekt": "Der Himmel",
+            "verb": "ist",
+            "satzende": "blau.",
+            "satz": "Der Himmel ist blau."
+          },
+          {
+            "wFrage": "Was kostet viel Geld?",
+            "subjekt": "Ein Haus",
+            "verb": "kostet",
+            "satzende": "viel Geld.",
+            "satz": "Ein Haus kostet viel Geld."
+          },
+          {
+            "wFrage": "Was ist das?",
+            "subjekt": "Das",
+            "verb": "ist",
+            "satzende": "eine Schreibtischlampe.",
+            "satz": "Das ist eine Schreibtischlampe."
+          },
+          {
+            "wFrage": "Was gibt uns Wärme?",
+            "subjekt": "Die Sonne",
+            "verb": "gibt",
+            "satzende": "uns Wärme.",
+            "satz": "Die Sonne gibt uns Wärme."
+          },
+          {
+            "wFrage": "Was ist auf dem See?",
+            "subjekt": "Ein Boot",
+            "verb": "ist",
+            "satzende": "auf dem See.",
+            "satz": "Ein Boot ist auf dem See."
+          }
+        ]
+      },
+      "zusammenfassung": "Das Verb hat immer eine Nominativ-Ergänzung. Es kann nicht alleine stehen!!!",
+      "formel": "Nominativ + Prädikat = Wer / Was + Verb",
+      "sieheAuch": [
+        "Konjugation",
+        "Satzlehre",
+        "Ergänzungen"
+      ]
+    },
+    {
+      "id": "uebersicht",
+      "nummer": 4,
+      "seite": 4,
+      "titel": "Übersicht",
+      "einleitung": "Themen rund ums Verb sind:",
+      "hauptthema": "Verben",
+      "themen": [
+        {
+          "thema": "Konjugation"
+        },
+        {
+          "thema": "Das Verb \"sein\""
+        },
+        {
+          "thema": "Das Verb \"haben\""
+        },
+        {
+          "thema": "Regelmäßige Verben"
+        },
+        {
+          "thema": "Unregelmäßige Verben"
+        },
+        {
+          "thema": "Trennbare Verben"
+        },
+        {
+          "thema": "Modalverben"
+        },
+        {
+          "thema": "Imperativ"
+        },
+        {
+          "thema": "Reflexive Verben"
+        },
+        {
+          "thema": "Zeitformen",
+          "unterthemen": [
+            "Präsens",
+            "Perfekt",
+            "Präteritum (Imperfekt)",
+            "Plusquamperfekt (Vorvergangenheit)",
+            "Futur I (Zukunft)",
+            "Futur II (vollendete Zukunft)"
+          ]
+        },
+        {
+          "thema": "Passiv",
+          "unterthemen": [
+            "Vorgangspassiv",
+            "nicht passivfähige Verben",
+            "Zustandspassiv",
+            "Passiversatz"
+          ]
+        },
+        {
+          "thema": "Konjunktiv II",
+          "unterthemen": [
+            "Konjunktiv II der Höflichkeit",
+            "Ratschläge geben",
+            "Wunschsätze",
+            "Bedingungssätze",
+            "Vergleichssätze"
+          ]
+        },
+        {
+          "thema": "Konjunktiv I."
+        }
+      ]
+    }
+  ]
+}

@@ -54,6 +54,8 @@ export interface DailyVocabItem {
   clozeAnswer: string;
 }
 
+export type DailyVocabReviewStatus = 'draft' | 'approved';
+
 export interface DailyVocabSet {
   id: string;
   dayNumber: number;
@@ -63,7 +65,8 @@ export interface DailyVocabSet {
   topicId: DailyVocabTopicId;
   topicLabel: string;
   seed: number;
-  source: 'gemini' | 'starter' | 'offline';
+  source: 'gemini' | 'starter' | 'offline' | 'manual';
+  reviewStatus?: DailyVocabReviewStatus;
   createdAt: string;
   items: DailyVocabItem[];
 }

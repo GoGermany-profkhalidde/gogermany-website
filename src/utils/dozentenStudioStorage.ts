@@ -36,9 +36,55 @@ import {
 } from './dozentenFirestoreCodec';
 import { generateWorksheetExercise } from './worksheetGrammarGenerator';
 import { detectRequestedCaseScope } from './worksheetGrammarValidator';
+import {
+  convertStructuredGrammarDocToLesson,
+  isStructuredGrammarDocJson,
+  normalizeReviewStatus,
+  parseCourseImportText,
+  serializeCourseLessonsToCsv,
+} from './courseAuthorLogic';
 
 const COLLECTION_NAME = 'dozenten_studio_lessons';
 const LOCAL_STORAGE_KEY = 'gogermany_dozenten_studio_lessons_v1';
+const DISMISSED_BUNDLED_KEY = 'gogermany_dismissed_bundled_courses_v1';
+
+const BUNDLED_COURSE_IMPORTS: ReadonlyArray<{
+  id: string;
+  assetUrl: string;
+  level: 'A1' | 'A2' | 'B1' | 'B2';
+}> = [
+  {
+    id: 'kurs_a1_verben_2d4b33af',
+    assetUrl: '/assets/aistudio/verben_2d4b33af.json',
+    level: 'A1',
+  },
+];
+
+function loadDismissedBundledIds(): Set<string> {
+  if (typeof window === 'undefined') return new Set();
+  try {
+    const raw = window.localStorage.getItem(DISMISSED_BUNDLED_KEY);
+    if (!raw) return new Set();
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed)
+      ? new Set(parsed.filter((v): v is string => typeof v === 'string'))
+      : new Set();
+  } catch {
+    return new Set();
+  }
+}
+
+function markBundledIdDismissed(lessonId: string): void {
+  if (typeof window === 'undefined') return;
+  if (!BUNDLED_COURSE_IMPORTS.some((entry) => entry.id === lessonId)) return;
+  try {
+    const set = loadDismissedBundledIds();
+    set.add(lessonId);
+    window.localStorage.setItem(DISMISSED_BUNDLED_KEY, JSON.stringify(Array.from(set)));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
 
 function toIsoTimestamp(val: unknown): string {
   if (!val) return new Date().toISOString();
@@ -137,6 +183,27 @@ export function exportDozentenBackupToFile(
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+export function exportDozentenLessonsCsvToFile(
+  lessons: DozentenStudioLesson[],
+  customFilename?: string
+): void {
+  if (typeof document === 'undefined' || lessons.length === 0) return;
+  const csv = serializeCourseLessonsToCsv(lessons);
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const dateStamp = new Date().toISOString().slice(0, 10);
+  const filename = customFilename || `gogermany-kurse-a1-b2-${dateStamp}.csv`;
+
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  link.style.display = 'none';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 /**
  * Imports and merges courses from a JSON backup string into LocalStorage.
  */
@@ -150,6 +217,39 @@ export function importDozentenBackupFromJson(rawText: string): {
   saveLocalDozentenLessons(merged);
   return {
     importedCount: imported.length,
+    lessons: merged,
+  };
+}
+
+/**
+ * Imports and merges A1–B2 courses from JSON or CSV without touching existing saved lessons.
+ */
+export async function importDozentenCoursesFromText(
+  rawText: string,
+  filename?: string
+): Promise<{
+  importedCount: number;
+  importedLessons: DozentenStudioLesson[];
+  lessons: DozentenStudioLesson[];
+}> {
+  const imported = parseCourseImportText(rawText, filename);
+  const existing = loadLocalDozentenLessons();
+  const merged = mergeLessons(imported, existing);
+  saveLocalDozentenLessons(merged);
+
+  if (auth.currentUser?.uid) {
+    for (const item of imported) {
+      try {
+        await saveDozentenLesson(item, false);
+      } catch {
+        // Local persistence already succeeded
+      }
+    }
+  }
+
+  return {
+    importedCount: imported.length,
+    importedLessons: imported,
     lessons: merged,
   };
 }
@@ -193,6 +293,61 @@ export async function listSavedDozentenLessons(): Promise<DozentenStudioLesson[]
   }
 }
 
+/**
+ * Ensures bundled imported grammar JSON courses (e.g. `/assets/aistudio/verben_2d4b33af.json`)
+ * are imported once into Eigene Kurse without overwriting existing lessons, edits, or intentional deletions.
+ */
+export async function ensureBundledImportedCourses(
+  existingLessons: DozentenStudioLesson[]
+): Promise<{
+  lessons: DozentenStudioLesson[];
+  newlyImported: DozentenStudioLesson[];
+}> {
+  if (typeof fetch === 'undefined') {
+    return { lessons: existingLessons, newlyImported: [] };
+  }
+
+  const existingIds = new Set(existingLessons.map((item) => item.id));
+  const dismissedIds = loadDismissedBundledIds();
+  const newlyImported: DozentenStudioLesson[] = [];
+
+  for (const entry of BUNDLED_COURSE_IMPORTS) {
+    if (existingIds.has(entry.id) || dismissedIds.has(entry.id)) {
+      continue;
+    }
+    try {
+      const response = await fetch(entry.assetUrl, { cache: 'no-cache' });
+      if (!response.ok) continue;
+      const rawJson: unknown = await response.json();
+      if (!isStructuredGrammarDocJson(rawJson)) continue;
+      const lesson = convertStructuredGrammarDocToLesson(rawJson, {
+        id: entry.id,
+        level: entry.level,
+        reviewStatus: 'draft',
+      });
+      upsertLocalDozentenLesson(lesson);
+      if (auth.currentUser?.uid) {
+        try {
+          await saveDozentenLesson(lesson, true);
+        } catch {
+          // Local import already succeeded
+        }
+      }
+      newlyImported.push(lesson);
+    } catch {
+      // Non-blocking if asset cannot be fetched offline
+    }
+  }
+
+  if (newlyImported.length === 0) {
+    return { lessons: existingLessons, newlyImported: [] };
+  }
+
+  const merged = mergeLessons(newlyImported, existingLessons);
+  saveLocalDozentenLessons(merged);
+  return { lessons: merged, newlyImported };
+}
+
 export async function saveDozentenLesson(
   lesson: DozentenStudioLesson,
   isNew: boolean
@@ -230,6 +385,7 @@ export async function saveDozentenLesson(
     ...(enriched.subtopic ? { subtopic: enriched.subtopic } : {}),
     categoryLabel: enriched.categoryLabel,
     level: enriched.level,
+    reviewStatus: normalizeReviewStatus(enriched.reviewStatus),
     supportLang: enriched.supportLang,
     includeLesson: enriched.includeLesson,
     includeExercises: enriched.includeExercises,
@@ -285,6 +441,7 @@ export async function saveDozentenLesson(
 }
 
 export async function deleteDozentenLesson(lessonId: string): Promise<void> {
+  markBundledIdDismissed(lessonId);
   removeLocalDozentenLesson(lessonId);
   if (!auth.currentUser?.uid) return;
   try {
