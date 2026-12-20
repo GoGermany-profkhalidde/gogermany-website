@@ -54,6 +54,11 @@ const BUNDLED_COURSE_IMPORTS: ReadonlyArray<{
   level: 'A1' | 'A2' | 'B1' | 'B2';
 }> = [
   {
+    id: 'kurs_b1_zeitformen_32532e45',
+    assetUrl: '/assets/aistudio/zeitformen_32532e45.json',
+    level: 'B1',
+  },
+  {
     id: 'kurs_a1_verben_2d4b33af',
     assetUrl: '/assets/aistudio/verben_2d4b33af.json',
     level: 'A1',
@@ -318,22 +323,41 @@ export async function ensureBundledImportedCourses(
     try {
       const response = await fetch(entry.assetUrl, { cache: 'no-cache' });
       if (!response.ok) continue;
-      const rawJson: unknown = await response.json();
-      if (!isStructuredGrammarDocJson(rawJson)) continue;
-      const lesson = convertStructuredGrammarDocToLesson(rawJson, {
-        id: entry.id,
-        level: entry.level,
-        reviewStatus: 'draft',
-      });
-      upsertLocalDozentenLesson(lesson);
+      const rawText = await response.text();
+      let parsedLesson: DozentenStudioLesson | null = null;
+      try {
+        const rawJson: unknown = JSON.parse(rawText);
+        if (isStructuredGrammarDocJson(rawJson)) {
+          parsedLesson = convertStructuredGrammarDocToLesson(rawJson, {
+            id: entry.id,
+            level: entry.level,
+            reviewStatus: 'draft',
+          });
+        }
+      } catch {
+        // Handled by parseCourseImportText below
+      }
+      if (!parsedLesson) {
+        const imported = parseCourseImportText(rawText, entry.assetUrl);
+        if (imported[0]) {
+          parsedLesson = {
+            ...imported[0],
+            id: entry.id,
+            level: entry.level,
+            reviewStatus: normalizeReviewStatus(imported[0].reviewStatus ?? 'draft'),
+          };
+        }
+      }
+      if (!parsedLesson) continue;
+      upsertLocalDozentenLesson(parsedLesson);
       if (auth.currentUser?.uid) {
         try {
-          await saveDozentenLesson(lesson, true);
+          await saveDozentenLesson(parsedLesson, true);
         } catch {
           // Local import already succeeded
         }
       }
-      newlyImported.push(lesson);
+      newlyImported.push(parsedLesson);
     } catch {
       // Non-blocking if asset cannot be fetched offline
     }

@@ -1,0 +1,591 @@
+{
+  "app": "GoGermany Dozent-Studio",
+  "version": 1,
+  "sourceAsset": "/assets/aistudio/zeitformen_32532e45.pdf",
+  "lessons": [
+    {
+      "id": "kurs_b1_zeitformen_32532e45",
+      "title": "B1 Grammatik: Zeitformen / Tempus – alle 6 Zeiten im Überblick",
+      "topic": "Zeitformen / Tempus",
+      "subtopic": "Vergangenheit (Perfekt, Präteritum, Plusquamperfekt) · Präsens · Zukunft (Futur I & II)",
+      "categoryLabel": "Eigener Kurs B1 · Grammatik",
+      "level": "B1",
+      "reviewStatus": "draft",
+      "supportLang": "de",
+      "includeLesson": true,
+      "includeExercises": true,
+      "includeSolutions": true,
+      "exerciseCount": 17,
+      "exerciseTypes": [
+        "lueckentext"
+      ],
+      "lessonPart": {
+        "introDe": "In der deutschen Sprache gibt es sechs verschiedene Zeitformen. Die einzelne Zeitform wird Tempus genannt: Vergangenheit (Perfekt, Präteritum/Imperfekt, Plusquamperfekt/Vorvergangenheit), Gegenwart (Präsens) und Zukunft (Futur I und Futur II).",
+        "learningGoals": [
+          "Alle sechs deutschen Zeitformen (Tempora) sicher unterscheiden und ihren Zeitstufen zuordnen.",
+          "Perfekt (gesprochene Sprache), Präteritum (geschriebene Texte & Nachrichten) und Plusquamperfekt (Vorvergangenheit) richtig verwenden.",
+          "Die vier Funktionen des Präsens (Gegenwart, Dauer bis heute, Allgemeingültigkeit, Zukunft mit Zeitwort) anwenden.",
+          "Futur I (Prognose, Plan, Versprechen, Vermutung, Aufforderung) und Futur II (abgeschlossene Zukunft vs. Vermutung über die Vergangenheit) klar trennen."
+        ],
+        "rules": [
+          {
+            "stepNumber": 1,
+            "title": "1. Die sechs Zeitformen (Tempus) im Deutschen",
+            "explanationDe": "Das Deutsche kennt sechs Zeitformen in drei Bereichen: Vergangenheit (Perfekt, Präteritum/Imperfekt, Plusquamperfekt), Gegenwart (Präsens) und Zukunft (Futur I, Futur II).",
+            "formula": "Vergangenheit (3) · Gegenwart (1) · Zukunft (2)",
+            "signalWords": [
+              "Perfekt",
+              "Präteritum",
+              "Plusquamperfekt",
+              "Präsens",
+              "Futur I",
+              "Futur II"
+            ]
+          },
+          {
+            "stepNumber": 2,
+            "title": "2. Vergangenheit: Perfekt vs. Präteritum (gleiche Zeitstufe)",
+            "explanationDe": "Perfekt und Präteritum gehören zur selben Zeitstufe – der Unterschied liegt allein in der Verwendung: Das Perfekt nutzt man überwiegend in der gesprochenen Sprache mit Gesprächspartnern aus Familie, Freundes- oder Bekanntenkreis. Das Präteritum nutzt man überwiegend in geschriebenen Texten (Zeitungen, Zeitschriften, Literatur) sowie in Fernseh- und Radionachrichten.",
+            "formula": "Perfekt: haben/sein + Partizip II | Präteritum: einfache Vergangenheitsform",
+            "signalWords": [
+              "gesprochene Sprache",
+              "geschriebene Texte",
+              "Nachrichten",
+              "gestern",
+              "dort",
+              "zuerst"
+            ]
+          },
+          {
+            "stepNumber": 3,
+            "title": "3. Plusquamperfekt (Vorvergangenheit)",
+            "explanationDe": "Das Plusquamperfekt bildet die zweite Zeitstufe der Vergangenheit. Es beschreibt eine Handlung, die bereits vor dem Präteritum oder Perfekt geschehen war und für das nachfolgende Geschehen wichtig ist.",
+            "formula": "hatte / war + Partizip II (Vorvergangenheit vor Präteritum/Perfekt)",
+            "signalWords": [
+              "bereits",
+              "als plötzlich",
+              "bevor",
+              "nachdem",
+              "weil"
+            ]
+          },
+          {
+            "stepNumber": 4,
+            "title": "4. Das Präsens – vier Verwendungen",
+            "explanationDe": "Das Präsens drückt vier Dinge aus: (1) was jetzt gerade passiert, (2) was früher begonnen hat und bis jetzt andauert, (3) was für immer gilt (Tatsachen) und (4) ein zukünftiges Geschehen in Verbindung mit einem Zeitwort (z. B. gleich, in 5 Minuten, heute Abend, morgen, übermorgen, nächste Woche).",
+            "formula": "Präsens + Zukunfts-Zeitwort = geplantes zukünftiges Geschehen",
+            "signalWords": [
+              "jetzt",
+              "schon seit",
+              "morgen",
+              "übermorgen",
+              "nächste Woche",
+              "am 08.08."
+            ]
+          },
+          {
+            "stepNumber": 5,
+            "title": "5. Futur I – fünf klare Funktionen",
+            "explanationDe": "Während ein festes Zukunftsgeschehen oft im Präsens + Zeitwort steht, nutzt man Futur I (werden + Infinitiv) gezielt für: (a) Prognosen, (b) Pläne, (c) Versprechen, (d) Vermutungen in der Gegenwart (oft mit „wohl“) und (e) nachdrückliche Aufforderungen als Alternative zum Imperativ.",
+            "formula": "konjugiertes „werden“ (Pos. 2) + Infinitiv (Satzende)",
+            "signalWords": [
+              "wahrscheinlich",
+              "wohl",
+              "versprechen",
+              "bald",
+              "sofort"
+            ]
+          },
+          {
+            "stepNumber": 6,
+            "title": "6. Futur II – abgeschlossene Zukunft & Vermutung über die Vergangenheit",
+            "explanationDe": "Das Futur II wird selten verwendet und erfüllt zwei klare Aufgaben: (a) eine Prognose über eine abgeschlossene Handlung in der Zukunft mit Zeitmarker (z. B. „Im Jahre 2133 …“) und (b) eine Vermutung über eine abgeschlossene Handlung in der Vergangenheit (oft mit „wohl“). Dabei entscheidet das Vollverb über „haben“ oder „sein“.",
+            "formula": "werden + Partizip II + haben / sein",
+            "signalWords": [
+              "wohl",
+              "bis ...",
+              "im Jahre ...",
+              "Partizip II + haben",
+              "Partizip II + sein"
+            ]
+          }
+        ],
+        "tables": [
+          {
+            "title": "Übersicht: Alle 6 Zeitformen (Tempus) im Deutschen",
+            "headers": [
+              "Zeitbereich",
+              "Zeitform (Tempus)",
+              "Hauptverwendung",
+              "Beispielsatz"
+            ],
+            "rows": [
+              [
+                "Vergangenheit (Stufe 1)",
+                "Perfekt",
+                "Gesprochene Sprache (Alltag, Gesprächspartner)",
+                "Gestern bin ich in Karlsruhe gewesen."
+              ],
+              [
+                "Vergangenheit (Stufe 1)",
+                "Präteritum (Imperfekt)",
+                "Geschriebene Texte, Literatur, TV-/Radionachrichten",
+                "Gestern trafen sich die Regierungsparteien im Kanzleramt."
+              ],
+              [
+                "Vergangenheit (Stufe 2)",
+                "Plusquamperfekt",
+                "Vorvergangenheit (vor Präteritum/Perfekt geschehen)",
+                "Klaus war bereits ins Bett gegangen, als das Telefon klingelte."
+              ],
+              [
+                "Gegenwart",
+                "Präsens",
+                "Jetzt, Dauer bis heute, Allgemeingültiges, Zukunft + Zeitwort",
+                "Luis lernt schon seit drei Monaten Deutsch."
+              ],
+              [
+                "Zukunft / Vermutung",
+                "Futur I",
+                "Prognose, Plan, Versprechen, Vermutung (Gegenwart), Aufforderung",
+                "Holger wird im Sommer in die USA fliegen."
+              ],
+              [
+                "Abgeschlossene Zukunft / Vermutung",
+                "Futur II",
+                "Abgeschlossene Zukunft (Zeitmarker) oder Vermutung (Vergangenheit)",
+                "Er wird den Flug wohl verpasst haben."
+              ]
+            ]
+          },
+          {
+            "title": "Vergangenheit: Perfekt (gesprochen) & Präteritum (geschrieben)",
+            "headers": [
+              "Zeitform",
+              "Position 1",
+              "Verb 1",
+              "Mittelfeld",
+              "Verb 2"
+            ],
+            "rows": [
+              [
+                "Perfekt",
+                "Gestern",
+                "bin",
+                "ich in Karlsruhe",
+                "gewesen."
+              ],
+              [
+                "Perfekt",
+                "Dort",
+                "habe",
+                "ich vor dem Schloss einen alten Schulfreund",
+                "wiedergesehen."
+              ],
+              [
+                "Perfekt",
+                "Zuerst",
+                "habe",
+                "ich ihn gar nicht",
+                "erkannt."
+              ],
+              [
+                "Präteritum",
+                "Gestern",
+                "trafen",
+                "sich die Regierungsparteien im Kanzleramt.",
+                "—"
+              ],
+              [
+                "Präteritum",
+                "Dort",
+                "berieten",
+                "sie über die geplanten Steuererhöhungen.",
+                "—"
+              ],
+              [
+                "Präteritum",
+                "Die Koalition",
+                "tagte",
+                "bis zum späten Abend hinter verschlossenen Türen.",
+                "—"
+              ]
+            ]
+          },
+          {
+            "title": "Plusquamperfekt (Vorvergangenheit im Kontext)",
+            "headers": [
+              "Handlung 1 (Plusquamperfekt – früher)",
+              "Verbindung",
+              "Handlung 2 (Präteritum – danach)"
+            ],
+            "rows": [
+              [
+                "Klaus war bereits ins Bett gegangen und hatte das Licht ausgemacht,",
+                "als plötzlich",
+                "das Telefon klingelte."
+              ],
+              [
+                "Er hatte seine Brille bereits im Bad ausgezogen,",
+                "als ihm einfiel,",
+                "dass sie nicht auf dem Nachttischchen lag."
+              ],
+              [
+                "Er hatte noch geduscht,",
+                "bevor",
+                "er ins Bett ging."
+              ]
+            ]
+          },
+          {
+            "title": "Das Präsens – vier Verwendungen (Satzbau)",
+            "headers": [
+              "Verwendung",
+              "Position 1",
+              "Verb 1",
+              "Mittelfeld / Satzende"
+            ],
+            "rows": [
+              [
+                "Was jetzt passiert",
+                "Peter",
+                "sitzt",
+                "in der Badewanne."
+              ],
+              [
+                "Was jetzt passiert",
+                "Plötzlich",
+                "klingelt",
+                "das Telefon."
+              ],
+              [
+                "Früher begonnen, dauert an",
+                "Luis",
+                "lernt",
+                "schon seit drei Monaten Deutsch."
+              ],
+              [
+                "Früher begonnen, dauert an",
+                "Seit Januar",
+                "wohnt",
+                "er in Heidelberg."
+              ],
+              [
+                "Was für immer gilt",
+                "Der Planet „Erde“",
+                "hat",
+                "nur einen Mond."
+              ],
+              [
+                "Was für immer gilt",
+                "Er und seine Familie",
+                "kommen",
+                "aus einem Dorf in der Nähe von München."
+              ],
+              [
+                "Zukünftiges Geschehen",
+                "Morgen",
+                "gehen",
+                "Anna und ich ins Kino."
+              ],
+              [
+                "Zukünftiges Geschehen",
+                "Übermorgen",
+                "fliegen",
+                "wir nach Amerika."
+              ],
+              [
+                "Zukünftiges Geschehen",
+                "Am 08.08.",
+                "kommen",
+                "wir aus den USA zurück."
+              ]
+            ]
+          },
+          {
+            "title": "Futur I – Prognose, Plan, Versprechen, Vermutung & Aufforderung",
+            "headers": [
+              "Funktion",
+              "Beispielsatz",
+              "Merkmal / Hinweis"
+            ],
+            "rows": [
+              [
+                "Prognose",
+                "Es zieht sich immer mehr zu. Es wird heute noch regnen.",
+                "Vorhersage (oft mit „wahrscheinlich“ / „wohl“)"
+              ],
+              [
+                "Plan",
+                "Holger wird im Sommer in die USA fliegen.",
+                "Absicht oder Zukunftsplan"
+              ],
+              [
+                "Plan",
+                "Bettina wird nach der Schule eine Ausbildung beginnen.",
+                "Konkrete Lebens-/Berufsplanung"
+              ],
+              [
+                "Versprechen",
+                "Ab morgen werde ich eine Diät machen.",
+                "Zusage / persönliches Versprechen"
+              ],
+              [
+                "Versprechen",
+                "Mein Mann wird endlich das Rauchen aufgeben.",
+                "Verbindliche Ankündigung"
+              ],
+              [
+                "Vermutung (Gegenwart)",
+                "Ute sieht so glücklich aus. Sie wird wohl frisch verliebt sein.",
+                "Vermutung über die Gegenwart („wohl“)"
+              ],
+              [
+                "Vermutung (Gegenwart)",
+                "Der Student schaut nur aus dem Fenster. Er wird die Prüfung wohl nicht schaffen.",
+                "Einschätzung aus aktuellem Verhalten"
+              ],
+              [
+                "Aufforderung",
+                "Du wirst mir sofort das Geld zurückgeben.",
+                "Strenge Alternative zum Imperativ"
+              ],
+              [
+                "Aufforderung",
+                "Ihr werdet euch sofort bei Herrn Kunert entschuldigen!",
+                "Nachdrückliche Anweisung"
+              ]
+            ]
+          },
+          {
+            "title": "Futur II – abgeschlossene Zukunft vs. Vermutung (Vergangenheit)",
+            "headers": [
+              "Funktion",
+              "Hilfsverb",
+              "Beispielsatz",
+              "Hinweis"
+            ],
+            "rows": [
+              [
+                "Abgeschlossene Zukunft",
+                "haben",
+                "Im Jahre 2133 wird man alle Lebewesen komplett geklont haben.",
+                "Zeitmarker in der Zukunft + „haben“"
+              ],
+              [
+                "Abgeschlossene Zukunft",
+                "sein",
+                "Im Jahre 5498 werden die Fische im Meer ausgestorben sein.",
+                "Zustandswechsel („aussterben“) → „sein“"
+              ],
+              [
+                "Abgeschlossene Zukunft",
+                "haben",
+                "Im Jahre 100.000 wird der letzte Mensch die Erde verlassen haben.",
+                "Transitives Verb („verlassen“) → „haben“"
+              ],
+              [
+                "Vermutung (Vergangenheit)",
+                "haben",
+                "Alle haben das Flugzeug verlassen. Herr Jansen wird den Flug wohl verpasst haben.",
+                "Vermutung über Vergangenes („wohl“) + „haben“"
+              ],
+              [
+                "Vermutung (Vergangenheit)",
+                "sein",
+                "Die Einbrecher werden wohl durch das offene Kellerfenster ins Haus gekommen sein.",
+                "Ortsveränderung („kommen“) → „sein“"
+              ],
+              [
+                "Vermutung (Vergangenheit)",
+                "sein",
+                "Der Student hat nach 4 Semestern mit „sehr gut“ abgeschlossen. Er wird wohl sehr fleißig gewesen sein.",
+                "Verb „sein“ bildet Futur II mit „gewesen sein“"
+              ]
+            ]
+          }
+        ],
+        "merksaetze": [
+          "Perfekt und Präteritum gehören zur selben Zeitstufe – Perfekt nutzt man beim Sprechen, Präteritum in geschriebenen Texten und Nachrichten.",
+          "Plusquamperfekt = Vorvergangenheit: beschreibt das, was vor dem Präteritum oder Perfekt bereits passiert war.",
+          "Präsens + Zeitwort (morgen, nächste Woche, am 08.08.) drückt im Deutschen ganz natürlich ein zukünftiges Geschehen aus.",
+          "Futur I trennt klar zwischen Zukunft (Plan, Prognose, Versprechen, Aufforderung) und Vermutung über die Gegenwart (oft mit „wohl“).",
+          "Futur II = werden + Partizip II + haben/sein: (a) abgeschlossene Zukunft mit Zeitmarker oder (b) Vermutung über die Vergangenheit."
+        ],
+        "typicalMistakes": [
+          {
+            "wrong": "Gestern traf ich meinen Freund im Café. (im lockeren Alltagsgespräch)",
+            "correct": "Gestern habe ich meinen Freund im Café getroffen.",
+            "tipDe": "In der gesprochenen Alltagssprache bevorzugt man das Perfekt (außer bei sein, haben und Modalverben)."
+          },
+          {
+            "wrong": "Er wird den Flug wohl verpasst sein.",
+            "correct": "Er wird den Flug wohl verpasst haben.",
+            "tipDe": "Das Hilfsverb im Futur II richtet sich nach dem Perfekt des Vollverbs: „verpassen“ steht mit „haben“, „kommen/sein“ mit „sein“."
+          }
+        ],
+        "examples": [
+          {
+            "german": "Gestern [[bin]] ich in Karlsruhe [[gewesen]].",
+            "grammarNote": "Perfekt (gesprochene Sprache)"
+          },
+          {
+            "german": "Gestern [[trafen]] sich die Regierungsparteien im Kanzleramt.",
+            "grammarNote": "Präteritum (Nachrichten / geschriebener Text)"
+          },
+          {
+            "german": "Klaus [[war]] bereits ins Bett [[gegangen]], als plötzlich das Telefon klingelte.",
+            "grammarNote": "Plusquamperfekt (Vorvergangenheit)"
+          },
+          {
+            "german": "Luis [[lernt]] schon seit drei Monaten Deutsch.",
+            "grammarNote": "Präsens (früher begonnen, dauert bis jetzt an)"
+          },
+          {
+            "german": "Übermorgen [[fliegen]] wir nach Amerika.",
+            "grammarNote": "Präsens mit Zukunfts-Zeitwort"
+          },
+          {
+            "german": "Bettina [[wird]] nach der Schule eine Ausbildung [[beginnen]].",
+            "grammarNote": "Futur I (Plan)"
+          },
+          {
+            "german": "Ute sieht so glücklich aus. Sie [[wird]] wohl frisch verliebt [[sein]].",
+            "grammarNote": "Futur I (Vermutung in der Gegenwart)"
+          },
+          {
+            "german": "Die Einbrecher [[werden]] wohl durch das offene Kellerfenster ins Haus [[gekommen sein]].",
+            "grammarNote": "Futur II (Vermutung über die Vergangenheit, Hilfsverb „sein“)"
+          }
+        ]
+      },
+      "sheets": [
+        {
+          "sheetNumber": 1,
+          "totalSheets": 2,
+          "subtopic": "Vergangenheit & Gegenwart",
+          "title": "Übung 1: Perfekt, Präteritum, Plusquamperfekt & Präsens",
+          "rangeLabel": "Aufgaben 01 – 10",
+          "instruction": "Setzen Sie die passende Verbform in der angegebenen Zeitform ein.",
+          "wordBank": [],
+          "questions": [
+            {
+              "num": "01",
+              "text": "Gestern ______________ ich in Karlsruhe ______________. (Perfekt: sein)",
+              "answer": "bin ... gewesen",
+              "explanation": "Perfekt von „sein“ (1. Person Singular): Hilfsverb „bin“ auf Position 2 + Partizip II „gewesen“ am Satzende."
+            },
+            {
+              "num": "02",
+              "text": "Dort ______________ ich einen alten Schulfreund ______________. (Perfekt: wiedersehen)",
+              "answer": "habe ... wiedergesehen",
+              "explanation": "Perfekt von „wiedersehen“ (trennbares Verb, transitiv): Hilfsverb „habe“ + Partizip II „wiedergesehen“."
+            },
+            {
+              "num": "03",
+              "text": "Zuerst ______________ ich ihn gar nicht ______________. (Perfekt: erkennen)",
+              "answer": "habe ... erkannt",
+              "explanation": "Perfekt von „erkennen“ (untrennbares Präfix „er-“): Hilfsverb „habe“ + Partizip II „erkannt“ (ohne „ge-“)."
+            },
+            {
+              "num": "04",
+              "text": "Gestern ______________ sich die Regierungsparteien im Kanzleramt. (Präteritum: treffen)",
+              "answer": "trafen",
+              "explanation": "Präteritum (3. Person Plural) für Nachrichten/Berichte: unregelmäßiges Verb „treffen“ → „trafen“."
+            },
+            {
+              "num": "05",
+              "text": "Die Koalition ______________ bis zum späten Abend hinter verschlossenen Türen. (Präteritum: tagen)",
+              "answer": "tagte",
+              "explanation": "Präteritum (3. Person Singular) des regelmäßigen Verbs „tagen“: Stamm „tag-“ + „-te“."
+            },
+            {
+              "num": "06",
+              "text": "Klaus ______________ bereits ins Bett ______________, als das Telefon klingelte. (Plusquamperfekt: gehen)",
+              "answer": "war ... gegangen",
+              "explanation": "Plusquamperfekt (Vorvergangenheit vor „klingelte“): „gehen“ drückt eine Ortsveränderung aus → „war“ + „gegangen“."
+            },
+            {
+              "num": "07",
+              "text": "Er bemerkte, dass er seine Brille im Bad ______________ ______________. (Plusquamperfekt: ausziehen)",
+              "answer": "ausgezogen hatte",
+              "explanation": "Plusquamperfekt im Nebensatz („dass“): Partizip II „ausgezogen“ vor dem konjugierten Hilfsverb „hatte“."
+            },
+            {
+              "num": "08",
+              "text": "Luis ______________ schon seit drei Monaten Deutsch. (Präsens: lernen)",
+              "answer": "lernt",
+              "explanation": "Präsens (3. Person Singular) für eine Handlung, die früher begonnen hat und bis jetzt andauert („seit drei Monaten“)."
+            },
+            {
+              "num": "09",
+              "text": "Der Planet Erde ______________ nur einen Mond. (Präsens: haben)",
+              "answer": "hat",
+              "explanation": "Präsens (3. Person Singular) für allgemeingültige Tatsachen, die immer gelten."
+            },
+            {
+              "num": "10",
+              "text": "Übermorgen ______________ wir nach Amerika. (Präsens: fliegen)",
+              "answer": "fliegen",
+              "explanation": "Präsens (1. Person Plural) mit Zukunfts-Zeitwort („übermorgen“) drückt ein festes zukünftiges Geschehen aus."
+            }
+          ]
+        },
+        {
+          "sheetNumber": 2,
+          "totalSheets": 2,
+          "subtopic": "Zukunft & Vermutung (Futur I & II)",
+          "title": "Übung 2: Futur I und Futur II sicher anwenden",
+          "rangeLabel": "Aufgaben 11 – 17",
+          "instruction": "Ergänzen Sie die richtige Form im Futur I oder Futur II.",
+          "wordBank": [],
+          "questions": [
+            {
+              "num": "11",
+              "text": "Holger ______________ im Sommer in die USA ______________. (Futur I – Plan: fliegen)",
+              "answer": "wird ... fliegen",
+              "explanation": "Futur I für einen konkreten Plan (3. Person Singular): „wird“ auf Position 2 + Infinitiv „fliegen“ am Satzende."
+            },
+            {
+              "num": "12",
+              "text": "Bettina ______________ nach der Schule eine Ausbildung ______________. (Futur I – Plan: beginnen)",
+              "answer": "wird ... beginnen",
+              "explanation": "Futur I für einen Zukunftsplan (3. Person Singular): „wird“ + Infinitiv „beginnen“."
+            },
+            {
+              "num": "13",
+              "text": "Ute sieht sehr glücklich aus. Sie ______________ wohl frisch verliebt ______________. (Futur I – Vermutung: sein)",
+              "answer": "wird ... sein",
+              "explanation": "Futur I drückt mit „wohl“ eine Vermutung über die Gegenwart aus (keine Zukunftsankündigung)."
+            },
+            {
+              "num": "14",
+              "text": "Du ______________ mir sofort das Geld ______________. (Futur I – Aufforderung: zurückgeben)",
+              "answer": "wirst ... zurückgeben",
+              "explanation": "Futur I (2. Person Singular) als nachdrückliche Aufforderung (Alternative zum Imperativ)."
+            },
+            {
+              "num": "15",
+              "text": "Bis zum Jahr 2133 ______________ die Forschung viele Krankheiten ______________ ______________. (Futur II – abgeschlossene Zukunft: besiegen)",
+              "answer": "wird ... besiegt haben",
+              "explanation": "Futur II für eine abgeschlossene Zukunft mit Zeitmarker („Bis zum Jahr 2133“); „besiegen“ bildet das Perfekt mit „haben“."
+            },
+            {
+              "num": "16",
+              "text": "Herr Jansen ist nicht im Flugzeug gewesen. Er ______________ den Flug wohl ______________ ______________. (Futur II – Vermutung Vergangenheit: verpassen)",
+              "answer": "wird ... verpasst haben",
+              "explanation": "Futur II für eine Vermutung über die Vergangenheit („wohl“); das transitive Verb „verpassen“ nutzt das Hilfsverb „haben“."
+            },
+            {
+              "num": "17",
+              "text": "Bei uns wurde eingebrochen. Die Einbrecher ______________ wohl durch das Kellerfenster ______________ ______________. (Futur II – Vermutung Vergangenheit: kommen)",
+              "answer": "werden ... gekommen sein",
+              "explanation": "Futur II für eine Vermutung über die Vergangenheit („wohl“); „kommen“ drückt eine Ortsveränderung aus → Hilfsverb „sein“."
+            }
+          ]
+        }
+      ],
+      "exercises": []
+    }
+  ]
+}

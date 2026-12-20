@@ -181,3 +181,35 @@ test('verben_2d4b33af.json structured grammar JSON imports cleanly into Eigene K
   assert.equal(reimported[0].lessonPart?.tables.length, 6);
   assert.equal(reimported[0].exercises.length, 18);
 });
+
+test('zeitformen_32532e45.json course imports cleanly into Eigene Kurse (B1) with all 6 tenses, 6 tables, 17 exercises, and CSV roundtrip', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const filePath = path.resolve(process.cwd(), 'public/assets/aistudio/zeitformen_32532e45.json');
+  const rawText = fs.readFileSync(filePath, 'utf8');
+
+  const imported = parseCourseImportText(rawText, 'zeitformen_32532e45.json');
+  assert.equal(imported.length, 1);
+
+  const lesson = imported[0];
+  assert.equal(lesson.id, 'kurs_b1_zeitformen_32532e45');
+  assert.equal(lesson.level, 'B1');
+  assert.equal(lesson.reviewStatus, 'draft');
+  assert.equal(lesson.topic, 'Zeitformen / Tempus');
+  assert.equal(lesson.lessonPart?.tables.length, 6);
+  assert.equal(lesson.lessonPart?.rules.length, 6);
+  assert.equal(lesson.lessonPart?.merksaetze.length, 5);
+  assert.equal(lesson.sheets?.length, 2);
+  assert.equal(lesson.sheets?.[0].questions.length, 10);
+  assert.equal(lesson.sheets?.[1].questions.length, 7);
+  assert.equal(lesson.exercises.length, 17);
+  assert.equal(lesson.exerciseCount, 17);
+
+  // CSV roundtrip preserves status, tables, and all 17 tasks + separate solutions
+  const csv = serializeCourseLessonsToCsv([lesson]);
+  const reimported = parseCourseImportText(csv, 'zeitformen-export.csv');
+  assert.equal(reimported.length, 1);
+  assert.equal(reimported[0].level, 'B1');
+  assert.equal(reimported[0].lessonPart?.tables.length, 6);
+  assert.equal(reimported[0].exercises.length, 17);
+});
