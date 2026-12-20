@@ -2347,6 +2347,81 @@ service cloud.firestore {
 
       allow delete: if isDozent() && isValidId(offerId);
     }
+
+    // Standalone Validation Blueprint for /lehrbuch_chapters/{chapterId}
+    function isValidLehrbuchChapterOverride(data, chapterId) {
+      return data.keys().hasAll([
+          'id',
+          'level',
+          'bandNumber',
+          'chapterNumber',
+          'title',
+          'payloadJson',
+          'updatedByUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'level',
+          'bandNumber',
+          'chapterNumber',
+          'title',
+          'payloadJson',
+          'updatedByUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == chapterId
+        && data.level in ['A1', 'A2', 'B1', 'B2', 'C1', 'C2']
+        && data.bandNumber is int
+        && data.bandNumber >= 1
+        && data.bandNumber <= 6
+        && data.chapterNumber is int
+        && data.chapterNumber >= 1
+        && data.chapterNumber <= 20
+        && data.title is string
+        && data.title.size() >= 2
+        && data.title.size() <= 180
+        && data.payloadJson is string
+        && data.payloadJson.size() >= 50
+        && data.payloadJson.size() <= 80000
+        && isValidId(data.updatedByUid)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /lehrbuch_chapters/{chapterId} {
+      // Strictly admin-only (Prof. Khalid) Lehrbuch A1-C2 custom chapter overrides
+      allow get, list: if isDozent();
+
+      allow create: if isDozent()
+        && isValidId(chapterId)
+        && isValidLehrbuchChapterOverride(incoming(), chapterId)
+        && incoming().updatedByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isDozent()
+        && isValidId(chapterId)
+        && isValidLehrbuchChapterOverride(incoming(), chapterId)
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedByUid == request.auth.uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'level',
+          'bandNumber',
+          'chapterNumber',
+          'title',
+          'payloadJson',
+          'updatedByUid',
+          'updatedAt'
+        ]);
+
+      allow delete: if isDozent() && isValidId(chapterId);
+    }
   }
 }
 

@@ -1,0 +1,850 @@
+import { LEHRBUCH_BAND_1_A1 } from '../data/lehrbuchA1';
+import { LEHRBUCH_BAND_2_A2 } from '../data/lehrbuchA2';
+import { LEHRBUCH_B1_VOLUME } from '../data/lehrbuchB1';
+import { LEHRBUCH_B2_VOLUME } from '../data/lehrbuchB2';
+import { LEHRBUCH_C1_VOLUME } from '../data/lehrbuchC1';
+import { LEHRBUCH_C2_VOLUME } from '../data/lehrbuchC2';
+import type {
+  LehrbuchChapter,
+  LehrbuchLevel,
+  LehrbuchPrintMode,
+  LehrbuchVocabItem,
+  LehrbuchVolume,
+} from '../types/lehrbuch';
+
+export const DEFAULT_GOGERMANY_LOGO_SRC =
+  '/assets/aistudio/2711b6f6-e712-439b-8330-bbcafaf174ae_722c2b93.jpg';
+
+export const LEHRBUCH_LEVELS: readonly LehrbuchLevel[] = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+
+export const LEHRBUCH_VOLUMES: readonly LehrbuchVolume[] = [
+  LEHRBUCH_BAND_1_A1,
+  LEHRBUCH_BAND_2_A2,
+  LEHRBUCH_B1_VOLUME,
+  LEHRBUCH_B2_VOLUME,
+  LEHRBUCH_C1_VOLUME,
+  LEHRBUCH_C2_VOLUME,
+];
+
+export interface LehrbuchGlossaryEntry extends LehrbuchVocabItem {
+  chapterNumber: number;
+  chapterTitle: string;
+}
+
+export interface LehrbuchValidationResult {
+  ok: boolean;
+  totalTasks: number;
+  issues: string[];
+}
+
+export function getLehrbuchVolume(level: LehrbuchLevel): LehrbuchVolume {
+  const found = LEHRBUCH_VOLUMES.find((vol) => vol.level === level);
+  return found ?? LEHRBUCH_BAND_1_A1;
+}
+
+export function getAllDefaultLehrbuchChapters(): LehrbuchChapter[] {
+  return LEHRBUCH_VOLUMES.flatMap((vol) => vol.chapters);
+}
+
+export function applyLehrbuchOverrides(
+  volumes: readonly LehrbuchVolume[],
+  overrides: Readonly<Record<string, LehrbuchChapter>>
+): LehrbuchVolume[] {
+  return volumes.map((vol) => ({
+    ...vol,
+    chapters: vol.chapters.map((chapter) => overrides[chapter.id] ?? chapter),
+  }));
+}
+
+export function getBandVocabGlossary(volume: LehrbuchVolume): LehrbuchGlossaryEntry[] {
+  const seen = new Set<string>();
+  const entries: LehrbuchGlossaryEntry[] = [];
+  for (const chapter of volume.chapters) {
+    for (const item of chapter.vocabulary) {
+      const key = item.term.trim().toLowerCase();
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      entries.push({
+        ...item,
+        chapterNumber: chapter.chapterNumber,
+        chapterTitle: chapter.title,
+      });
+    }
+  }
+  return entries.sort((a, b) => a.term.localeCompare(b.term, 'de', { sensitivity: 'base' }));
+}
+
+export function countChapterTasks(chapter: LehrbuchChapter): number {
+  return chapter.exerciseBlocks.reduce((sum, block) => sum + block.items.length, 0);
+}
+
+export function validateLehrbuchChapter(chapter: LehrbuchChapter): LehrbuchValidationResult {
+  const issues: string[] = [];
+  const seenPrompts = new Set<string>();
+  let totalTasks = 0;
+
+  if (!chapter.title.trim()) issues.push('Kapiteltitel fehlt.');
+  if (chapter.dialogue.length < 2) issues.push('Dialog benötigt mindestens 2 Beiträge.');
+  if (chapter.vocabulary.length < 4) issues.push('Wortschatz benötigt mindestens 4 Einträge.');
+  if (!chapter.grammarTitle.trim() || !chapter.grammarExplanationDe.trim()) {
+    issues.push('Grammatik-Erklärung fehlt.');
+  }
+
+  for (const block of chapter.exerciseBlocks) {
+    if (!block.instruction.trim()) {
+      issues.push(`Block „${block.title}“ hat keine Arbeitsanweisung.`);
+    }
+    for (const item of block.items) {
+      totalTasks += 1;
+      const normPrompt = item.prompt.trim().toLowerCase();
+      if (!normPrompt) {
+        issues.push(`Aufgabe ${item.num}: leerer Aufgabentext.`);
+      } else if (seenPrompts.has(normPrompt)) {
+        issues.push(`Aufgabe ${item.num}: doppelter Satz innerhalb des Kapitels.`);
+      } else {
+        seenPrompts.add(normPrompt);
+      }
+
+      if (!item.answer.trim()) {
+        issues.push(`Aufgabe ${item.num}: Lösung fehlt.`);
+      }
+      if (item.explanation.trim().length < 15) {
+        issues.push(`Aufgabe ${item.num}: Begründung zu kurz oder unvollständig.`);
+      }
+      if (/\bmorgen\b.+\bbald\b|\bbald\b.+\bmorgen\b/i.test(item.prompt)) {
+        issues.push(`Aufgabe ${item.num}: doppelte Zeitangabe (morgen/bald).`);
+      }
+      if (item.options && item.options.length > 0) {
+        const matches = item.options.some(
+          (opt) => opt.trim().toLowerCase() === item.answer.trim().toLowerCase()
+        );
+        if (!matches) {
+          issues.push(`Aufgabe ${item.num}: Lösung stimmt mit keiner Auswahloption überein.`);
+        }
+      }
+    }
+  }
+
+  if (totalTasks < 20) {
+    issues.push(`Kapitel hat nur ${totalTasks} Aufgaben (mindestens 20 erforderlich).`);
+  }
+
+  return {
+    ok: issues.length === 0,
+    totalTasks,
+    issues,
+  };
+}
+
+export function escapeHtml(raw: string): string {
+  return String(raw ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function formatBlankLineForPrint(prompt: string): string {
+  return escapeHtml(prompt).replace(/_{3,}/g, '<span class="blank-line"></span>');
+}
+
+function buildPrintStyles(): string {
+  return `
+    @page { size: A4; margin: 14mm 15mm 16mm 15mm; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif;
+      color: #0f172a;
+      font-size: 10.5pt;
+      line-height: 1.48;
+      background: #ffffff;
+    }
+    .gg-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 10px 14px;
+      background: #0f1e3d;
+      color: #ffffff;
+      border-radius: 8px;
+      border-bottom: 4px solid #eab308;
+      margin-bottom: 14px;
+    }
+    .gg-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .gg-logo {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid #eab308;
+      flex-shrink: 0;
+    }
+    .gg-brand-title {
+      font-weight: 800;
+      font-size: 13pt;
+      letter-spacing: 0.02em;
+    }
+    .gg-brand-go { color: #f87171; }
+    .gg-brand-sub {
+      font-size: 8.5pt;
+      color: #fde68a;
+      margin-top: 2px;
+    }
+    .gg-doc-meta {
+      text-align: right;
+      font-size: 8.5pt;
+      color: #e2e8f0;
+    }
+    .gg-badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-weight: 700;
+      font-size: 8.5pt;
+      margin-bottom: 4px;
+    }
+    .gg-badge-student { background: #eab308; color: #0f172a; }
+    .gg-badge-solution { background: #dc2626; color: #ffffff; }
+    .tricolor-bar {
+      height: 4px;
+      display: flex;
+      margin: -10px 0 14px 0;
+      border-radius: 2px;
+      overflow: hidden;
+    }
+    .tricolor-bar span:nth-child(1) { flex: 1; background: #111827; }
+    .tricolor-bar span:nth-child(2) { flex: 1; background: #dc2626; }
+    .tricolor-bar span:nth-child(3) { flex: 1; background: #eab308; }
+    h1 {
+      margin: 0 0 4px 0;
+      font-size: 15.5pt;
+      color: #0f1e3d;
+    }
+    .subtitle {
+      color: #475569;
+      font-size: 9.8pt;
+      margin: 0 0 12px 0;
+    }
+    .module-box {
+      border: 1px solid #cbd5e1;
+      border-radius: 7px;
+      padding: 11px 13px;
+      margin-bottom: 12px;
+      page-break-inside: avoid;
+    }
+    .module-title {
+      margin: 0 0 8px 0;
+      font-size: 11.5pt;
+      font-weight: 800;
+      color: #0f1e3d;
+      border-bottom: 1.5px solid #e2e8f0;
+      padding-bottom: 4px;
+    }
+    .ar {
+      direction: rtl;
+      text-align: right;
+      color: #334155;
+      font-size: 9.8pt;
+      background: #f8fafc;
+      padding: 5px 8px;
+      border-right: 3px solid #eab308;
+      border-radius: 3px;
+      margin-top: 4px;
+    }
+    .dialogue-row {
+      margin-bottom: 6px;
+      padding-bottom: 5px;
+      border-bottom: 1px dashed #e2e8f0;
+    }
+    .dialogue-row:last-child { border-bottom: none; margin-bottom: 0; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 8px 0;
+      font-size: 9.3pt;
+    }
+    th {
+      background: #0f1e3d;
+      color: #ffffff;
+      text-align: left;
+      padding: 6px 8px;
+      font-weight: 700;
+    }
+    td {
+      border: 1px solid #cbd5e1;
+      padding: 5px 8px;
+      vertical-align: top;
+    }
+    tr:nth-child(even) td { background: #f8fafc; }
+    .formula {
+      background: #fef9c3;
+      border: 1px solid #eab308;
+      border-radius: 5px;
+      padding: 6px 10px;
+      font-weight: 700;
+      font-size: 9.8pt;
+      margin: 6px 0;
+      color: #0f1e3d;
+    }
+    .stolper {
+      background: #fef2f2;
+      border-left: 3px solid #dc2626;
+      padding: 6px 9px;
+      margin: 5px 0;
+      font-size: 9.3pt;
+    }
+    .exercise-block {
+      margin-bottom: 14px;
+    }
+    .exercise-head {
+      background: #f1f5f9;
+      border-left: 4px solid #0f1e3d;
+      padding: 6px 10px;
+      margin-bottom: 8px;
+      page-break-after: avoid;
+    }
+    .exercise-head strong {
+      display: block;
+      color: #0f1e3d;
+      font-size: 10.6pt;
+    }
+    .exercise-head span {
+      font-size: 9.4pt;
+      color: #334155;
+    }
+    .task-item {
+      margin: 6px 0;
+      padding: 3px 0;
+      page-break-inside: avoid;
+    }
+    .task-num {
+      display: inline-block;
+      min-width: 24px;
+      font-weight: 800;
+      color: #0f1e3d;
+    }
+    .blank-line {
+      display: inline-block;
+      min-width: 115px;
+      border-bottom: 1px solid #334155;
+      margin: 0 3px;
+      vertical-align: baseline;
+    }
+    .write-line {
+      display: block;
+      height: 20px;
+      border-bottom: 1px dotted #64748b;
+      margin: 4px 0 4px 26px;
+    }
+    .options-row {
+      margin: 3px 0 2px 26px;
+      font-size: 9.5pt;
+      color: #1e293b;
+    }
+    .opt-box {
+      display: inline-block;
+      margin-right: 14px;
+    }
+    .solution-row {
+      border-bottom: 1px solid #e2e8f0;
+      padding: 6px 0;
+      page-break-inside: avoid;
+    }
+    .solution-ans {
+      font-weight: 700;
+      color: #065f46;
+    }
+    .solution-exp {
+      color: #334155;
+      font-size: 9.2pt;
+      margin-top: 2px;
+    }
+    .qa-badge {
+      display: inline-block;
+      background: #ecfdf5;
+      color: #065f46;
+      border: 1px solid #10b981;
+      border-radius: 4px;
+      padding: 3px 9px;
+      font-size: 8.8pt;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+    .page-break { page-break-before: always; }
+    .footer {
+      margin-top: 16px;
+      padding-top: 8px;
+      border-top: 1px solid #cbd5e1;
+      display: flex;
+      justify-content: space-between;
+      font-size: 8.3pt;
+      color: #64748b;
+    }
+    ul { margin: 4px 0 4px 18px; padding: 0; }
+    li { margin-bottom: 2px; }
+  `;
+}
+
+function buildBrandHeaderHtml(
+  docTypeLabel: string,
+  badgeClass: 'gg-badge-student' | 'gg-badge-solution',
+  rightMeta: string,
+  logoSrc: string
+): string {
+  return `
+    <div class="gg-header">
+      <div class="gg-brand">
+        <img class="gg-logo" src="${escapeHtml(logoSrc)}" alt="GoGermany Logo" />
+        <div>
+          <div class="gg-brand-title"><span class="gg-brand-go">GO</span>GERMANY · Lehrbuch A1–C2</div>
+          <div class="gg-brand-sub">Deutsch lernen mit Prof. Khalid · www.gogermany.eu</div>
+        </div>
+      </div>
+      <div class="gg-doc-meta">
+        <div class="gg-badge ${badgeClass}">${escapeHtml(docTypeLabel)}</div>
+        <div>${escapeHtml(rightMeta)}</div>
+      </div>
+    </div>
+    <div class="tricolor-bar"><span></span><span></span><span></span></div>
+  `;
+}
+
+/**
+ * Builds the Student A4 Print HTML for a chapter (Modules A–E).
+ * STRICT RULE: NEVER includes answers or explanations anywhere in the HTML!
+ */
+export function buildLehrbuchStudentPrintHtml(
+  chapter: LehrbuchChapter,
+  logoSrc: string = DEFAULT_GOGERMANY_LOGO_SRC
+): string {
+  const totalTasks = countChapterTasks(chapter);
+
+  const dialogueHtml = chapter.dialogue
+    .map(
+      (line) => `
+      <div class="dialogue-row">
+        <div><strong>${escapeHtml(line.speaker)}:</strong> ${escapeHtml(line.de)}</div>
+        <div class="ar">${escapeHtml(line.ar)}</div>
+      </div>`
+    )
+    .join('');
+
+  const vocabRowsHtml = chapter.vocabulary
+    .map(
+      (v) => `
+      <tr>
+        <td><strong>${escapeHtml(v.term)}</strong>${v.forms ? `<br/><small>${escapeHtml(v.forms)}</small>` : ''}</td>
+        <td>${escapeHtml(v.exampleDe)}</td>
+        <td style="direction:rtl;text-align:right;">${escapeHtml(v.ar)}</td>
+      </tr>`
+    )
+    .join('');
+
+  const phrasesHtml = chapter.phrases
+    .map(
+      (p) => `
+      <tr>
+        <td>${escapeHtml(p.context || 'Redemittel')}</td>
+        <td>${escapeHtml(p.de)}</td>
+        <td style="direction:rtl;text-align:right;">${escapeHtml(p.ar)}</td>
+      </tr>`
+    )
+    .join('');
+
+  const grammarTableHtml = `
+    <table>
+      <thead><tr>${chapter.grammarTable.headers.map((h) => `<th>${escapeHtml(h)}</th>`).join('')}</tr></thead>
+      <tbody>
+        ${chapter.grammarTable.rows
+          .map((row) => `<tr>${row.map((cell) => `<td>${escapeHtml(cell)}</td>`).join('')}</tr>`)
+          .join('')}
+      </tbody>
+    </table>
+  `;
+
+  const stolperHtml = chapter.stolperfallen
+    .map(
+      (s) => `
+      <div class="stolper">
+        <div><strong>Falsch:</strong> ${escapeHtml(s.wrong)} &nbsp;|&nbsp; <strong>Richtig:</strong> ${escapeHtml(s.correct)}</div>
+        <div>${escapeHtml(s.tipDe)}</div>
+      </div>`
+    )
+    .join('');
+
+  const exercisesHtml = chapter.exerciseBlocks
+    .map((block) => {
+      const itemsHtml = block.items
+        .map((item) => {
+          const letters = ['A', 'B', 'C', 'D'];
+          const optionsMarkup =
+            item.options && item.options.length > 0
+              ? `<div class="options-row">${item.options
+                  .map(
+                    (opt, idx) =>
+                      `<span class="opt-box">&#9744; <strong>${letters[idx] || idx + 1})</strong> ${escapeHtml(opt)}</span>`
+                  )
+                  .join('')}</div>`
+              : block.kind !== 'lueckentext'
+                ? '<span class="write-line"></span>'
+                : '';
+
+          return `
+            <div class="task-item">
+              <span class="task-num">${escapeHtml(item.num)}.</span>
+              <span>${formatBlankLineForPrint(item.prompt)}</span>
+              ${optionsMarkup}
+            </div>`;
+        })
+        .join('');
+
+      return `
+        <div class="exercise-block">
+          <div class="exercise-head">
+            <strong>${escapeHtml(block.title)}</strong>
+            <span>${escapeHtml(block.instruction)}</span>
+          </div>
+          ${itemsHtml}
+        </div>`;
+    })
+    .join('');
+
+  return `<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <title>GoGermany Lehrbuch ${escapeHtml(chapter.level)} – Kapitel ${chapter.chapterNumber} (Schülerausgabe)</title>
+  <style>${buildPrintStyles()}</style>
+</head>
+<body>
+  ${buildBrandHeaderHtml(
+    'SCHÜLER-AUSGABE (OHNE LÖSUNGEN)',
+    'gg-badge-student',
+    `Band ${chapter.bandNumber} (${chapter.level}) · Kapitel ${chapter.chapterNumber}`,
+    logoSrc
+  )}
+
+  <h1>Kapitel ${chapter.chapterNumber}: ${escapeHtml(chapter.title)}</h1>
+  <p class="subtitle">${escapeHtml(chapter.subtitle)}</p>
+
+  <div class="module-box">
+    <h2 class="module-title">A. Einstieg &amp; Dialog (mit DE/AR-Kurzbrücke)</h2>
+    <p style="margin:0 0 6px 0;">${escapeHtml(chapter.introDe)}</p>
+    <div class="ar">${escapeHtml(chapter.introAr)}</div>
+    <p style="margin:8px 0 3px 0;font-weight:700;font-size:9.5pt;">Lernziele:</p>
+    <ul>${chapter.learningGoals.map((g) => `<li>${escapeHtml(g)}</li>`).join('')}</ul>
+    <p style="margin:9px 0 5px 0;font-weight:700;color:#0f1e3d;">Dialog: ${escapeHtml(chapter.dialogueTitle)}</p>
+    ${dialogueHtml}
+  </div>
+
+  <div class="module-box">
+    <h2 class="module-title">B. Wortschatz, Kollokationen &amp; Redemittel</h2>
+    <table>
+      <thead><tr><th>Begriff / Formen</th><th>Beispielsatz (Deutsch)</th><th style="text-align:right;">Arabisch</th></tr></thead>
+      <tbody>${vocabRowsHtml}</tbody>
+    </table>
+    <p style="margin:8px 0 3px 0;font-weight:700;font-size:9.5pt;">Wichtige Kollokationen:</p>
+    <p style="margin:0 0 8px 0;font-size:9.5pt;">${chapter.collocations.map((c) => `• ${escapeHtml(c)}`).join(' &nbsp;&nbsp; ')}</p>
+    <table>
+      <thead><tr><th>Kontext</th><th>Redemittel (Deutsch)</th><th style="text-align:right;">Arabisch</th></tr></thead>
+      <tbody>${phrasesHtml}</tbody>
+    </table>
+  </div>
+
+  <div class="module-box">
+    <h2 class="module-title">C. Grammatik im Kontext: ${escapeHtml(chapter.grammarTitle)}</h2>
+    <p style="margin:0 0 6px 0;">${escapeHtml(chapter.grammarExplanationDe)}</p>
+    <div class="ar">${escapeHtml(chapter.grammarExplanationAr)}</div>
+    <div class="formula">Merksatz / Struktur: ${escapeHtml(chapter.grammarFormula)}</div>
+    ${grammarTableHtml}
+    <p style="margin:8px 0 4px 0;font-weight:700;color:#991b1b;font-size:9.5pt;">Typische Stolperfallen:</p>
+    ${stolperHtml}
+  </div>
+
+  <div class="page-break"></div>
+  ${buildBrandHeaderHtml(
+    `ÜBUNGSTEIL · ${totalTasks} AUFGABEN (OHNE LÖSUNGEN)`,
+    'gg-badge-student',
+    `Band ${chapter.bandNumber} (${chapter.level}) · Kapitel ${chapter.chapterNumber}: ${chapter.title}`,
+    logoSrc
+  )}
+  <h2 class="module-title">D. Übungsteil (${totalTasks} Aufgaben)</h2>
+  ${exercisesHtml}
+
+  <div class="module-box" style="margin-top:12px;">
+    <h2 class="module-title">E. Sprechen, Schreiben &amp; Prüfungsbezug (${escapeHtml(chapter.examBridge.examName)})</h2>
+    <p style="margin:0 0 4px 0;"><strong>Sprechen:</strong> ${escapeHtml(chapter.examBridge.speakingTaskDe)}</p>
+    <div class="ar">${escapeHtml(chapter.examBridge.speakingTaskAr)}</div>
+    <ul>${chapter.examBridge.speakingChecklist.map((c) => `<li>${escapeHtml(c)}</li>`).join('')}</ul>
+    <p style="margin:8px 0 4px 0;"><strong>Schreiben:</strong> ${escapeHtml(chapter.examBridge.writingTaskDe)}</p>
+    <div class="ar">${escapeHtml(chapter.examBridge.writingTaskAr)}</div>
+    <ul>${chapter.examBridge.writingChecklist.map((c) => `<li>${escapeHtml(c)}</li>`).join('')}</ul>
+    <p style="margin:8px 0 3px 0;font-weight:700;">Prüfungstipps:</p>
+    <ul>${chapter.examBridge.examTips.map((t) => `<li>${escapeHtml(t)}</li>`).join('')}</ul>
+  </div>
+
+  <div class="footer">
+    <span>GoGermany Übungs- &amp; Lehrbuch-Studio · Prof. Khalid</span>
+    <span>www.gogermany.eu · Schülerausgabe (ohne Lösungen)</span>
+  </div>
+</body>
+</html>`;
+}
+
+/**
+ * Builds the SEPARATE Teacher Solution Sheet A4 Print HTML for a chapter.
+ */
+export function buildLehrbuchSolutionPrintHtml(
+  chapter: LehrbuchChapter,
+  logoSrc: string = DEFAULT_GOGERMANY_LOGO_SRC
+): string {
+  const validation = validateLehrbuchChapter(chapter);
+  const badgeHtml = validation.ok
+    ? `<div class="qa-badge">&#10003; Geprüft: ${validation.totalTasks}/${validation.totalTasks} Aufgaben &amp; Begründungen fehlerfrei</div>`
+    : '';
+
+  const blocksHtml = chapter.exerciseBlocks
+    .map(
+      (block) => `
+      <div class="exercise-block">
+        <div class="exercise-head">
+          <strong>${escapeHtml(block.title)} – Lösungen &amp; Begründungen</strong>
+          <span>${escapeHtml(block.instruction)}</span>
+        </div>
+        ${block.items
+          .map(
+            (item) => `
+          <div class="solution-row">
+            <div><span class="task-num">${escapeHtml(item.num)}.</span> <span class="solution-ans">${escapeHtml(item.answer)}</span></div>
+            <div class="solution-exp"><strong>Begründung:</strong> ${escapeHtml(item.explanation)}</div>
+          </div>`
+          )
+          .join('')}
+      </div>`
+    )
+    .join('');
+
+  return `<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <title>GoGermany Lösungsblatt ${escapeHtml(chapter.level)} – Kapitel ${chapter.chapterNumber}</title>
+  <style>${buildPrintStyles()}</style>
+</head>
+<body>
+  ${buildBrandHeaderHtml(
+    'LÖSUNGSBLATT (SEPARATE DOZENTEN-AUSGABE)',
+    'gg-badge-solution',
+    `Band ${chapter.bandNumber} (${chapter.level}) · Kapitel ${chapter.chapterNumber}`,
+    logoSrc
+  )}
+
+  <h1>Lösungsblatt · Kapitel ${chapter.chapterNumber}: ${escapeHtml(chapter.title)}</h1>
+  <p class="subtitle">Band ${chapter.bandNumber} (${escapeHtml(chapter.level)}) · Individuelle Lösungen &amp; grammatikalische Begründungen</p>
+  ${badgeHtml}
+  ${blocksHtml}
+
+  <div class="footer">
+    <span>GoGermany Übungs- &amp; Lehrbuch-Studio · Prof. Khalid</span>
+    <span>www.gogermany.eu · Separates Lösungsblatt</span>
+  </div>
+</body>
+</html>`;
+}
+
+/**
+ * Builds A4 Print HTML for a Band Appendix:
+ * - mode === 'student': Grammatik-Tabellen, Verbliste, Wortschatz DE-AR & Modelltest (OHNE Lösungen)
+ * - mode === 'solutions': Separates Lösungsbuch des gesamten Bands (Modelltest + alle Kapitel)
+ */
+export function buildLehrbuchBandAppendixPrintHtml(
+  volume: LehrbuchVolume,
+  mode: LehrbuchPrintMode,
+  logoSrc: string = DEFAULT_GOGERMANY_LOGO_SRC
+): string {
+  const glossary = getBandVocabGlossary(volume);
+
+  if (mode === 'student') {
+    const tablesHtml = volume.appendix.grammarTables
+      .map(
+        (t) => `
+        <div class="module-box">
+          <h2 class="module-title">${escapeHtml(t.title)}</h2>
+          <table>
+            <thead><tr>${t.headers.map((h) => `<th>${escapeHtml(h)}</th>`).join('')}</tr></thead>
+            <tbody>${t.rows.map((r) => `<tr>${r.map((c) => `<td>${escapeHtml(c)}</td>`).join('')}</tr>`).join('')}</tbody>
+          </table>
+        </div>`
+      )
+      .join('');
+
+    const verbRows = volume.appendix.verbList
+      .map(
+        (v) => `
+        <tr>
+          <td><strong>${escapeHtml(v.infinitiv)}</strong></td>
+          <td>${escapeHtml(v.praesens3)}</td>
+          <td>${escapeHtml(v.praeteritum)}</td>
+          <td>${escapeHtml(v.perfekt)}</td>
+          <td style="direction:rtl;text-align:right;">${escapeHtml(v.ar)}</td>
+          <td>${escapeHtml(v.note || '—')}</td>
+        </tr>`
+      )
+      .join('');
+
+    const glossaryRows = glossary
+      .map(
+        (g) => `
+        <tr>
+          <td><strong>${escapeHtml(g.term)}</strong></td>
+          <td>K${g.chapterNumber}</td>
+          <td style="direction:rtl;text-align:right;">${escapeHtml(g.ar)}</td>
+        </tr>`
+      )
+      .join('');
+
+    const mt = volume.appendix.modelTest;
+    const mtItems = mt.items
+      .map(
+        (item) => `
+        <div class="task-item">
+          <span class="task-num">${escapeHtml(item.num)}.</span>
+          <strong>[${escapeHtml(item.part)}]</strong> ${formatBlankLineForPrint(item.prompt)}
+          ${
+            item.options && item.options.length > 0
+              ? `<div class="options-row">${item.options
+                  .map((o, idx) => `<span class="opt-box">&#9744; <strong>${['A', 'B', 'C'][idx] || idx + 1})</strong> ${escapeHtml(o)}</span>`)
+                  .join('')}</div>`
+              : '<span class="write-line"></span>'
+          }
+        </div>`
+      )
+      .join('');
+
+    return `<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <title>GoGermany Lehrbuch Band ${volume.bandNumber} (${escapeHtml(volume.level)}) – Anhang (Schüler)</title>
+  <style>${buildPrintStyles()}</style>
+</head>
+<body>
+  ${buildBrandHeaderHtml(
+    'BAND-ANHANG (SCHÜLER-AUSGABE OHNE LÖSUNGEN)',
+    'gg-badge-student',
+    `Band ${volume.bandNumber} (${volume.level}) · Anhang`,
+    logoSrc
+  )}
+  <h1>Anhang · ${escapeHtml(volume.title)}</h1>
+  <p class="subtitle">Grammatik-Tabellen, Verbliste, Wortschatz DE–AR &amp; Modelltest (ohne Lösungen)</p>
+
+  ${tablesHtml}
+
+  <div class="module-box">
+    <h2 class="module-title">${escapeHtml(volume.appendix.verbListTitle)}</h2>
+    <table>
+      <thead><tr>${volume.appendix.verbListHeaders.map((h) => `<th>${escapeHtml(h)}</th>`).join('')}</tr></thead>
+      <tbody>${verbRows}</tbody>
+    </table>
+  </div>
+
+  <div class="page-break"></div>
+  <h2 class="module-title">Wortschatz DE–AR · Band ${volume.bandNumber} (${escapeHtml(volume.level)}, ${glossary.length} Einträge)</h2>
+  <table>
+    <thead><tr><th>Deutsch</th><th>Kap.</th><th style="text-align:right;">Arabisch</th></tr></thead>
+    <tbody>${glossaryRows}</tbody>
+  </table>
+
+  <div class="page-break"></div>
+  <div class="module-box">
+    <h2 class="module-title">${escapeHtml(mt.title)}</h2>
+    <p class="subtitle">${escapeHtml(mt.examFormat)} · Dauer: ${mt.durationMinutes} Min. · Max. ${mt.maxPoints} Punkte</p>
+    <p style="font-weight:700;margin:6px 0 4px 0;">${escapeHtml(mt.readingTitle)}</p>
+    <p style="margin:0 0 10px 0;">${escapeHtml(mt.readingText)}</p>
+    ${mtItems}
+    <p style="margin:10px 0 4px 0;"><strong>Schreiben:</strong> ${escapeHtml(mt.writingPromptDe)}</p>
+    <p style="margin:6px 0 0 0;"><strong>Sprechen:</strong> ${escapeHtml(mt.speakingPromptDe)}</p>
+  </div>
+
+  <div class="footer">
+    <span>GoGermany Lehrbuch A1–C2 · Prof. Khalid</span>
+    <span>www.gogermany.eu · Band-Anhang ohne Lösungen</span>
+  </div>
+</body>
+</html>`;
+  }
+
+  // mode === 'solutions': Separate Band Lösungsbuch
+  const mt = volume.appendix.modelTest;
+  const mtSolutions = mt.items
+    .map(
+      (item) => `
+      <div class="solution-row">
+        <div><span class="task-num">${escapeHtml(item.num)}.</span> <strong>[${escapeHtml(item.part)}]</strong> <span class="solution-ans">${escapeHtml(item.answer)}</span></div>
+        <div class="solution-exp"><strong>Begründung:</strong> ${escapeHtml(item.explanation)}</div>
+      </div>`
+    )
+    .join('');
+
+  const chaptersSolutionsHtml = volume.chapters
+    .map(
+      (ch) => `
+      <div class="module-box" style="page-break-inside:auto;">
+        <h2 class="module-title">Kapitel ${ch.chapterNumber}: ${escapeHtml(ch.title)}</h2>
+        ${ch.exerciseBlocks
+          .map(
+            (b) => `
+            <p style="font-weight:700;margin:6px 0 3px 0;color:#0f1e3d;">${escapeHtml(b.title)}</p>
+            ${b.items
+              .map(
+                (i) => `
+                <div class="solution-row">
+                  <div><span class="task-num">${escapeHtml(i.num)}.</span> <span class="solution-ans">${escapeHtml(i.answer)}</span></div>
+                  <div class="solution-exp">${escapeHtml(i.explanation)}</div>
+                </div>`
+              )
+              .join('')}`
+          )
+          .join('')}
+      </div>`
+    )
+    .join('');
+
+  return `<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <title>GoGermany Lösungsbuch Band ${volume.bandNumber} (${escapeHtml(volume.level)})</title>
+  <style>${buildPrintStyles()}</style>
+</head>
+<body>
+  ${buildBrandHeaderHtml(
+    'SEPARATES LÖSUNGSBUCH (DOZENTEN-AUSGABE)',
+    'gg-badge-solution',
+    `Band ${volume.bandNumber} (${volume.level}) · Gesamtlösungen`,
+    logoSrc
+  )}
+  <h1>Separates Lösungsbuch · ${escapeHtml(volume.title)}</h1>
+  <p class="subtitle">Lösungen zum Modelltest sowie zu sämtlichen Kapiteln von Band ${volume.bandNumber}</p>
+
+  <div class="module-box">
+    <h2 class="module-title">Modelltest-Lösungen · ${escapeHtml(mt.title)}</h2>
+    ${mtSolutions}
+  </div>
+
+  ${chaptersSolutionsHtml}
+
+  <div class="footer">
+    <span>GoGermany Lehrbuch A1–C2 · Prof. Khalid</span>
+    <span>www.gogermany.eu · Separates Lösungsbuch</span>
+  </div>
+</body>
+</html>`;
+}

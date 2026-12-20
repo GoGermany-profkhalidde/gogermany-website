@@ -11,7 +11,8 @@ export type GrammarStudioMainTab =
   | 'wortschatz-taeglich'
   | 'infografik-karten'
   | 'ki-pruefer'
-  | 'kurse-editor';
+  | 'kurse-editor'
+  | 'lehrbuch';
 
 export type VerbListTabKey =
   | 'starkeVerben'
