@@ -950,12 +950,26 @@ function readOptionalViteEnv(key: string): string {
   }
 }
 
+function isIntegratedBackendOrigin(origin: string): boolean {
+  if (!origin) return false;
+  try {
+    const hostname = new URL(origin).hostname.toLowerCase();
+    return (
+      hostname === 'localhost' ||
+      hostname === '127.0.0.1' ||
+      hostname.endsWith('.run.app')
+    );
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Builds an ordered, deduplicated list of full endpoint URLs for Daily Vocabulary generation:
- * 1. Always tries the active same-origin Express backend first (works on localhost, *.run.app,
- *    and custom domains such as www.gogermany.eu mapped directly to Cloud Run).
- * 2. Falls back to configured VITE_API_BASE_URL if set and distinct from same-origin.
- * 3. Falls back to GoGermany's Cloud Run base URL if distinct.
+ * - On static hosts (e.g. https://gogermany.eu, https://www.gogermany.eu, *.github.io),
+ *   calls the Cloud Run backend directly (never tests non-existent /api/... on gogermany.eu).
+ * - On integrated backend hosts (localhost, 127.0.0.1, *.run.app), tries same-origin first,
+ *   then configured VITE_API_BASE_URL / Cloud Run fallback if distinct.
  */
 export function buildDailyVocabEndpointCandidates(
   path: string,
@@ -970,10 +984,8 @@ export function buildDailyVocabEndpointCandidates(
   };
 
   const currentOrigin = resolveCurrentOriginUrl(options?.origin);
-  if (currentOrigin) {
+  if (currentOrigin && isIntegratedBackendOrigin(currentOrigin)) {
     pushUnique(`${currentOrigin}${normalizedPath}`);
-  } else {
-    pushUnique(normalizedPath);
   }
 
   const configuredBase = isValidHttpBaseUrl(
@@ -988,6 +1000,10 @@ export function buildDailyVocabEndpointCandidates(
   const fallbackBase = isValidHttpBaseUrl(options?.fallbackCloudRunBase);
   if (fallbackBase) {
     pushUnique(`${fallbackBase}${normalizedPath}`);
+  }
+
+  if (list.length === 0) {
+    pushUnique(currentOrigin ? `${currentOrigin}${normalizedPath}` : normalizedPath);
   }
 
   return list;

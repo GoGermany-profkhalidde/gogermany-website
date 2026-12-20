@@ -360,25 +360,43 @@ test('formatDailyVocabDebugDetail reveals exact failed endpoint URL and HTTP 404
   );
 });
 
-test('buildDailyVocabEndpointCandidates prioritizes active same-origin backend before configured and Cloud Run fallbacks', async () => {
+test('buildDailyVocabEndpointCandidates routes gogermany.eu directly to Cloud Run and keeps same-origin first on localhost/*.run.app', async () => {
   const { buildDailyVocabEndpointCandidates } = await import('./dailyVocabLogic.ts');
-  const urls = buildDailyVocabEndpointCandidates('/api/ai/daily-vocab', {
-    origin: 'https://www.gogermany.eu',
-    apiBaseOverride: 'https://old-service.europe-west2.run.app/',
-    fallbackCloudRunBase: 'https://fallback-service.europe-west2.run.app',
+  const cloudRunBase =
+    'https://gogermany-deutsch-lernen-mit-prof-khalid-559258379333.europe-west2.run.app';
+
+  // Static hosts (gogermany.eu, www.gogermany.eu, GitHub Pages) must NOT call /api/... on gogermany.eu
+  for (const staticOrigin of [
+    'https://gogermany.eu',
+    'https://www.gogermany.eu',
+    'https://profkhalid.github.io',
+  ]) {
+    const urls = buildDailyVocabEndpointCandidates('/api/ai/daily-vocab', {
+      origin: staticOrigin,
+      apiBaseOverride: '',
+      fallbackCloudRunBase: cloudRunBase,
+    });
+    assert.deepEqual(urls, [`${cloudRunBase}/api/ai/daily-vocab`]);
+  }
+
+  // Localhost uses same-origin first, then Cloud Run fallback
+  const localUrls = buildDailyVocabEndpointCandidates('/api/ai/daily-vocab', {
+    origin: 'http://localhost:3000',
+    apiBaseOverride: '',
+    fallbackCloudRunBase: cloudRunBase,
   });
-  assert.deepEqual(urls, [
-    'https://www.gogermany.eu/api/ai/daily-vocab',
-    'https://old-service.europe-west2.run.app/api/ai/daily-vocab',
-    'https://fallback-service.europe-west2.run.app/api/ai/daily-vocab',
+  assert.deepEqual(localUrls, [
+    'http://localhost:3000/api/ai/daily-vocab',
+    `${cloudRunBase}/api/ai/daily-vocab`,
   ]);
 
+  // Deduplicates when active *.run.app origin already matches configured/fallback Cloud Run base
   const deduped = buildDailyVocabEndpointCandidates('/api/ai/daily-vocab', {
-    origin: 'https://active.europe-west2.run.app',
-    apiBaseOverride: 'https://active.europe-west2.run.app',
-    fallbackCloudRunBase: 'https://active.europe-west2.run.app',
+    origin: cloudRunBase,
+    apiBaseOverride: cloudRunBase,
+    fallbackCloudRunBase: cloudRunBase,
   });
-  assert.deepEqual(deduped, ['https://active.europe-west2.run.app/api/ai/daily-vocab']);
+  assert.deepEqual(deduped, [`${cloudRunBase}/api/ai/daily-vocab`]);
 });
 
 test('extractDailyVocabItemsFromRawText unwraps direct JSON, assistant reply, and Gemini REST candidates envelope', async () => {

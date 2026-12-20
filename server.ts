@@ -213,12 +213,16 @@ function buildAllowedCorsOrigins(): Set<string> {
 
 const ALLOWED_CORS_ORIGINS = buildAllowedCorsOrigins();
 
+const LOCALHOST_ORIGIN_PATTERN =
+  /^http:\/\/(?:localhost|127\.0\.0\.1)(?::\d{1,5})?$/i;
+
 const RUN_APP_ORIGIN_PATTERN =
   /^https:\/\/[a-z0-9-]+\.[a-z0-9-]+\.run\.app$/i;
 
 function isAllowedCorsOrigin(origin?: string): boolean {
   if (!origin) return true;
   if (ALLOWED_CORS_ORIGINS.has(origin)) return true;
+  if (LOCALHOST_ORIGIN_PATTERN.test(origin)) return true;
   if (GITHUB_PAGES_ORIGIN_PATTERN.test(origin)) return true;
   if (RUN_APP_ORIGIN_PATTERN.test(origin)) return true;
   return false;
@@ -537,6 +541,24 @@ async function createApp(): Promise<http.Server> {
     next();
   });
 
+  const applyDailyVocabCorsHeaders = (req: Request, res: Response, next: NextFunction) => {
+    const origin = typeof req.headers.origin === 'string' ? req.headers.origin : '';
+    if (origin && isAllowedCorsOrigin(origin)) {
+      res.setHeader('Access-Control-Allow-Origin', origin);
+      res.setHeader('Vary', 'Origin');
+      res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+      res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+      res.setHeader('Access-Control-Allow-Credentials', 'true');
+    }
+    if (req.method === 'OPTIONS') {
+      res.status(204).end();
+      return;
+    }
+    next();
+  };
+
+  app.use('/api/ai/daily-vocab', applyDailyVocabCorsHeaders);
+  app.use('/api/daily-vocab', applyDailyVocabCorsHeaders);
   app.use('/api', apiCorsMiddleware);
   app.options('/api/*', apiCorsMiddleware);
 
