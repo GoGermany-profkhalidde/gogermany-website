@@ -21,8 +21,8 @@ const BUNDLED_LEHRBUCH_IMPORTS: ReadonlyArray<{
   chapterIds: readonly string[];
 }> = [
   {
-    assetUrl: '/assets/aistudio/gemini-code-1797849439289_05dc9588.json',
-    label: 'Band 1 (A1) · Einstieg in die deutsche Sprache',
+    assetUrl: '/assets/aistudio/band1-a1-kap1-3_1a2afe7e.json',
+    label: 'band1-a1-kap1-3.json · Band 1 (A1)',
     chapterIds: ['a1-k01', 'a1-k02', 'a1-k03'],
   },
 ];

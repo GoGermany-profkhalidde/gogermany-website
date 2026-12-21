@@ -145,15 +145,15 @@ test('applyLehrbuchOverrides replaces edited chapter cleanly without mutating de
   assert.equal(LEHRBUCH_VOLUMES[0].chapters[0].title, original.title);
 });
 
-test('compact GoGermany Band JSON (gemini-code-1797849439289_05dc9588.json) imports cleanly into Band 1 (A1) preserving all 10 default chapters and strict PDF separation', () => {
+test('compact GoGermany Band JSON (band1-a1-kap1-3_1a2afe7e.json) imports cleanly into Band 1 (A1) preserving all 10 default chapters and strict PDF separation', () => {
   const filePath = path.resolve(
     process.cwd(),
-    'public/assets/aistudio/gemini-code-1797849439289_05dc9588.json'
+    'public/assets/aistudio/band1-a1-kap1-3_1a2afe7e.json'
   );
   const rawText = fs.readFileSync(filePath, 'utf8');
   const imported = parseLehrbuchImportJson(
     rawText,
-    'Band 1 (A1) · Einstieg in die deutsche Sprache'
+    'band1-a1-kap1-3.json · Band 1 (A1)'
   );
 
   assert.equal(imported.length, 3);

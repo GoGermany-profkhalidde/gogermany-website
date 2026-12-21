@@ -213,3 +213,30 @@ test('zeitformen_32532e45.json course imports cleanly into Eigene Kurse (B1) wit
   assert.equal(reimported[0].lessonPart?.tables.length, 6);
   assert.equal(reimported[0].exercises.length, 17);
 });
+
+test('band1-a1-kap1-3_1a2afe7e.json compact Band JSON imports cleanly into Eigene Kurse (A1) with all 3 chapters, 3 tables, and 11 exercises', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const filePath = path.resolve(
+    process.cwd(),
+    'public/assets/aistudio/band1-a1-kap1-3_1a2afe7e.json'
+  );
+  const rawText = fs.readFileSync(filePath, 'utf8');
+
+  const imported = parseCourseImportText(rawText, 'band1-a1-kap1-3_1a2afe7e.json');
+  assert.equal(imported.length, 1);
+
+  const lesson = imported[0];
+  assert.equal(lesson.level, 'A1');
+  assert.equal(lesson.topic, 'Einstieg in die deutsche Sprache');
+  assert.equal(lesson.lessonPart?.rules.length, 3);
+  assert.equal(lesson.lessonPart?.tables.length, 3);
+  assert.equal(lesson.sheets?.length, 3);
+  assert.equal(lesson.exercises.length, 11);
+  assert.equal(lesson.exerciseCount, 11);
+
+  const csv = serializeCourseLessonsToCsv([lesson]);
+  const reimported = parseCourseImportText(csv, 'band1-export.csv');
+  assert.equal(reimported.length, 1);
+  assert.equal(reimported[0].exercises.length, 11);
+});

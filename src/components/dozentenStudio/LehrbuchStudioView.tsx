@@ -554,60 +554,80 @@ export function LehrbuchStudioView() {
           </div>
 
           <nav aria-label={`Kapitel in ${currentVolume.title}`} className="space-y-1.5">
-            {filteredChapters.map((ch) => {
-              const active = viewMode === 'chapter' && currentChapter.id === ch.id;
-              const isImportedOnly = !defaultChapterIds.has(ch.id);
-              const edited = Boolean(overrides[ch.id]) && !isImportedOnly;
-              return (
-                <button
-                  key={ch.id}
-                  type="button"
-                  onClick={() => handleSelectChapter(ch.id)}
-                  aria-current={active ? 'page' : undefined}
-                  className={`w-full text-left px-3 py-2.5 rounded-xl border transition-colors cursor-pointer ${
-                    active
-                      ? 'bg-[#0F1E3D] text-white border-[#0F1E3D] shadow-xs'
-                      : 'bg-slate-50/70 text-slate-800 border-slate-200 hover:bg-slate-100'
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span
-                      className={`text-[11px] font-extrabold ${
-                        active ? 'text-amber-300' : 'text-red-700'
-                      }`}
-                    >
-                      Kapitel {String(ch.chapterNumber).padStart(2, '0')}
-                    </span>
-                    <span className="flex items-center gap-1">
-                      {isImportedOnly && (
-                        <span
-                          className="text-[10px] px-1.5 py-0.5 rounded bg-indigo-600 text-white font-bold"
-                          title={ch.importedSource || 'Importiertes Kapitel'}
-                        >
-                          Import
-                        </span>
-                      )}
-                      {edited && (
-                        <span
-                          className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500 text-white font-bold"
-                          title="Bearbeitet"
-                        >
-                          Bearbeitet
-                        </span>
-                      )}
+            {(() => {
+              const importedList = filteredChapters.filter((ch) => !defaultChapterIds.has(ch.id));
+              const defaultList = filteredChapters.filter((ch) => defaultChapterIds.has(ch.id));
+              const renderChapterButton = (ch: LehrbuchChapter) => {
+                const active = viewMode === 'chapter' && currentChapter.id === ch.id;
+                const isImportedOnly = !defaultChapterIds.has(ch.id);
+                const edited = Boolean(overrides[ch.id]) && !isImportedOnly;
+                return (
+                  <button
+                    key={ch.id}
+                    type="button"
+                    onClick={() => handleSelectChapter(ch.id)}
+                    aria-current={active ? 'page' : undefined}
+                    className={`w-full text-left px-3 py-2.5 rounded-xl border transition-colors cursor-pointer ${
+                      active
+                        ? 'bg-[#0F1E3D] text-white border-[#0F1E3D] shadow-xs'
+                        : isImportedOnly
+                          ? 'bg-indigo-50/70 text-slate-900 border-indigo-200 hover:bg-indigo-100/70'
+                          : 'bg-slate-50/70 text-slate-800 border-slate-200 hover:bg-slate-100'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
                       <span
-                        className={`text-[10px] font-bold ${
-                          active ? 'text-slate-300' : 'text-slate-500'
+                        className={`text-[11px] font-extrabold ${
+                          active ? 'text-amber-300' : isImportedOnly ? 'text-indigo-700' : 'text-red-700'
                         }`}
                       >
-                        {countChapterTasks(ch)} Aufg.
+                        Kapitel {String(ch.chapterNumber).padStart(2, '0')}
                       </span>
-                    </span>
-                  </div>
-                  <div className="text-xs font-bold mt-0.5 leading-snug">{ch.title}</div>
-                </button>
+                      <span className="flex items-center gap-1">
+                        {isImportedOnly && (
+                          <span
+                            className="text-[10px] px-1.5 py-0.5 rounded bg-indigo-600 text-white font-bold"
+                            title={ch.importedSource || 'Importiertes Kapitel'}
+                          >
+                            Import
+                          </span>
+                        )}
+                        {edited && (
+                          <span
+                            className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500 text-white font-bold"
+                            title="Bearbeitet"
+                          >
+                            Bearbeitet
+                          </span>
+                        )}
+                        <span
+                          className={`text-[10px] font-bold ${
+                            active ? 'text-slate-300' : 'text-slate-500'
+                          }`}
+                        >
+                          {countChapterTasks(ch)} Aufg.
+                        </span>
+                      </span>
+                    </div>
+                    <div className="text-xs font-bold mt-0.5 leading-snug">{ch.title}</div>
+                  </button>
+                );
+              };
+
+              return (
+                <>
+                  {importedList.length > 0 && (
+                    <div className="space-y-1.5 pb-2 mb-2 border-b border-indigo-200">
+                      <div className="px-1 text-[10px] font-extrabold uppercase tracking-wider text-indigo-700">
+                        Importierte Kapitel ({importedList.length})
+                      </div>
+                      {importedList.map(renderChapterButton)}
+                    </div>
+                  )}
+                  {defaultList.map(renderChapterButton)}
+                </>
               );
-            })}
+            })()}
           </nav>
 
           {/* Band Appendix Entry */}

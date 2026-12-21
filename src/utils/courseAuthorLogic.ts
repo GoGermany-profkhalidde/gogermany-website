@@ -1476,7 +1476,161 @@ export function convertStructuredGrammarDocToLesson(
 
 /**
  * Auto-detects JSON vs CSV and imports GoGermany A1–B2 course lessons safely
- * (supports GoGermany backups, structured `{ dokument, abschnitte }` grammar JSON, and CSV).
+ * (supports GoGermany backups, structured `{ dokument, abschnitte }` grammar JSON, compact GoGermany Band JSON, and CSV).
+ */
+interface CompactBandChapterInput {
+  id?: string;
+  number?: number;
+  title?: string;
+  cefr?: string;
+  a_dialog?: {
+    bridge_de_ar_darija?: string;
+    lines?: Array<{ speaker?: string; text?: string; de?: string }>;
+  };
+  b_vocabulary?: Array<{ de?: string; meta?: string; ar?: string; example?: string }>;
+  c_grammar?: string[];
+  d_exercises?: Array<{ id?: number | string; type?: string; prompt?: string; answer?: string; explanation?: string }>;
+  e_speaking?: string;
+}
+
+interface CompactBandDocInput {
+  brand?: string;
+  domain?: string;
+  band?: number;
+  level?: string;
+  title?: string;
+  chapters?: CompactBandChapterInput[];
+}
+
+export function isCompactLehrbuchBandJson(value: unknown): value is CompactBandDocInput {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const obj = value as CompactBandDocInput;
+  return (
+    Array.isArray(obj.chapters) &&
+    obj.chapters.length > 0 &&
+    obj.chapters.some(
+      (ch) =>
+        Boolean(ch && typeof ch === 'object') &&
+        (Boolean(ch.a_dialog) || Array.isArray(ch.d_exercises) || Array.isArray(ch.b_vocabulary))
+    )
+  );
+}
+
+export function convertCompactLehrbuchBandToLesson(
+  doc: CompactBandDocInput,
+  overrides?: { id?: string; level?: DozentenLevel; reviewStatus?: DozentenReviewStatus }
+): DozentenStudioLesson {
+  const nowIso = new Date().toISOString();
+  const level = normalizeDozentenLevel(overrides?.level ?? doc.level ?? doc.chapters?.[0]?.cefr ?? 'A1');
+  const bandNum = typeof doc.band === 'number' ? doc.band : 1;
+  const bandTitle = String(doc.title ?? `Band ${bandNum} (${level})`).trim();
+  const chapters = doc.chapters ?? [];
+
+  const rules = chapters.map((ch, idx) => ({
+    stepNumber: idx + 1,
+    title: `Kapitel ${ch.number ?? idx + 1}: ${String(ch.title ?? '').trim()}`,
+    explanationDe: [
+      ch.a_dialog?.bridge_de_ar_darija ? `DE/AR/Darija-Brücke: ${ch.a_dialog.bridge_de_ar_darija}` : '',
+      ...(ch.c_grammar ?? []),
+      ch.e_speaking ? `Sprechen: ${ch.e_speaking}` : '',
+    ]
+      .filter(Boolean)
+      .join(' · '),
+    formula: (ch.c_grammar ?? [])[0] || String(ch.title ?? ''),
+    signalWords: (ch.b_vocabulary ?? []).map((v) => String(v.de ?? '')).filter(Boolean),
+  }));
+
+  const tables = chapters.map((ch, idx) => ({
+    title: `Kapitel ${ch.number ?? idx + 1} · Wortschatz: ${String(ch.title ?? '').trim()}`,
+    headers: ['Deutsch', 'Wortart / Info', 'Arabisch', 'Beispielsatz'],
+    rows: (ch.b_vocabulary ?? []).map((v) => [
+      String(v.de ?? ''),
+      String(v.meta ?? '—'),
+      String(v.ar ?? '—'),
+      String(v.example ?? '—'),
+    ]),
+  }));
+
+  const examples = chapters.flatMap((ch) =>
+    (ch.a_dialog?.lines ?? []).map((line) => ({
+      german: `${String(line.speaker ?? 'A')}: ${String(line.text ?? line.de ?? '')}`,
+      grammarNote: `Dialog · ${String(ch.title ?? '')}`,
+    }))
+  );
+
+  let running = 1;
+  const sheets = chapters.map((ch, idx) => {
+    const grammarRef = (ch.c_grammar ?? []).join(' · ') || String(ch.title ?? '');
+    const items = (ch.d_exercises ?? [])
+      .filter((ex) => ex && typeof ex.prompt === 'string' && ex.prompt.trim())
+      .map((ex) => {
+        const num = String(running++).padStart(2, '0');
+        const ans = String(ex.answer ?? '').trim();
+        return {
+          num,
+          text: String(ex.prompt ?? '').trim(),
+          answer: ans,
+          explanation:
+            ex.explanation && ex.explanation.trim().length >= 15
+              ? ex.explanation.trim()
+              : `Korrekte Lösung: „${ans}“ (Regel: ${grammarRef}).`,
+        };
+      });
+    const firstNum = items[0]?.num ?? '01';
+    const lastNum = items[items.length - 1]?.num ?? firstNum;
+    return {
+      sheetNumber: idx + 1,
+      totalSheets: chapters.length,
+      subtopic: String(ch.title ?? `Kapitel ${idx + 1}`),
+      title: `Kapitel ${ch.number ?? idx + 1}: ${String(ch.title ?? '').trim()}`,
+      rangeLabel: `Aufgaben ${firstNum} – ${lastNum}`,
+      instruction: `Bearbeiten Sie die Aufgaben zu „${String(ch.title ?? '').trim()}“ (Lücken, Umformungen & eigene Sätze).`,
+      wordBank: [],
+      questions: items,
+    };
+  });
+
+  const base: DozentenStudioLesson = {
+    id: overrides?.id || `kurs_${level.toLowerCase()}_band${bandNum}_${Date.now()}`,
+    title: `Band ${bandNum} (${level}): ${bandTitle} (Kap. 1–${chapters.length})`,
+    topic: bandTitle,
+    subtopic: chapters.map((c) => c.title).filter(Boolean).join(' · '),
+    categoryLabel: `Lehrbuch-Import ${level}`,
+    level,
+    reviewStatus: normalizeReviewStatus(overrides?.reviewStatus ?? 'draft'),
+    supportLang: 'ar',
+    includeLesson: true,
+    includeExercises: true,
+    includeSolutions: true,
+    exerciseCount: running - 1,
+    exerciseTypes: ['lueckentext', 'umformung'],
+    lessonPart: {
+      introDe: `Importiertes GoGermany-Kapitelpaket „${bandTitle}“ (Band ${bandNum}, ${level}) mit ${chapters.length} Kapiteln, DE/AR/Darija-Brücke, Dialogen, Wortschatztabellen und getrenntem Lösungsblatt.`,
+      introSupport: chapters
+        .map((c) => c.a_dialog?.bridge_de_ar_darija)
+        .filter(Boolean)
+        .join(' | '),
+      learningGoals: chapters.map(
+        (c, i) => `Kapitel ${c.number ?? i + 1}: ${String(c.title ?? '')} (${String(c.e_speaking ?? 'Dialog & Übung')})`
+      ),
+      rules,
+      tables,
+      merksaetze: chapters.flatMap((c) => c.c_grammar ?? []),
+      typicalMistakes: [],
+      examples,
+    },
+    sheets,
+    exercises: [],
+    createdAt: nowIso,
+    updatedAt: nowIso,
+  };
+
+  return syncSheetsToExercises(base);
+}
+
+/**
+ * Parses an imported course file (JSON backup, structured grammar JSON, compact GoGermany Band JSON, or CSV)
+ * into clean DozentenStudioLesson records.
  */
 export function parseCourseImportText(
   rawText: string,
@@ -1492,6 +1646,9 @@ export function parseCourseImportText(
   if (looksLikeJson) {
     try {
       const parsed = JSON.parse(trimmed);
+      if (isCompactLehrbuchBandJson(parsed)) {
+        return [convertCompactLehrbuchBandToLesson(parsed)];
+      }
       if (isStructuredGrammarDocJson(parsed)) {
         return [convertStructuredGrammarDocToLesson(parsed)];
       }
