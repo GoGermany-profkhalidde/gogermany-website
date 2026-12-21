@@ -50,10 +50,17 @@ export function applyLehrbuchOverrides(
   volumes: readonly LehrbuchVolume[],
   overrides: Readonly<Record<string, LehrbuchChapter>>
 ): LehrbuchVolume[] {
-  return volumes.map((vol) => ({
-    ...vol,
-    chapters: vol.chapters.map((chapter) => overrides[chapter.id] ?? chapter),
-  }));
+  return volumes.map((vol) => {
+    const defaultIds = new Set(vol.chapters.map((ch) => ch.id));
+    const mergedDefaults = vol.chapters.map((chapter) => overrides[chapter.id] ?? chapter);
+    const appendedImported = Object.values(overrides)
+      .filter((ch) => ch.level === vol.level && !defaultIds.has(ch.id))
+      .sort((a, b) => a.chapterNumber - b.chapterNumber || a.id.localeCompare(b.id));
+    return {
+      ...vol,
+      chapters: [...mergedDefaults, ...appendedImported],
+    };
+  });
 }
 
 export function getBandVocabGlossary(volume: LehrbuchVolume): LehrbuchGlossaryEntry[] {
@@ -82,10 +89,14 @@ export function validateLehrbuchChapter(chapter: LehrbuchChapter): LehrbuchValid
   const issues: string[] = [];
   const seenPrompts = new Set<string>();
   let totalTasks = 0;
+  const isImported = Boolean(chapter.importedSource);
 
   if (!chapter.title.trim()) issues.push('Kapiteltitel fehlt.');
   if (chapter.dialogue.length < 2) issues.push('Dialog benötigt mindestens 2 Beiträge.');
-  if (chapter.vocabulary.length < 4) issues.push('Wortschatz benötigt mindestens 4 Einträge.');
+  const minVocab = isImported ? 1 : 4;
+  if (chapter.vocabulary.length < minVocab) {
+    issues.push(`Wortschatz benötigt mindestens ${minVocab} Einträge.`);
+  }
   if (!chapter.grammarTitle.trim() || !chapter.grammarExplanationDe.trim()) {
     issues.push('Grammatik-Erklärung fehlt.');
   }
@@ -125,8 +136,9 @@ export function validateLehrbuchChapter(chapter: LehrbuchChapter): LehrbuchValid
     }
   }
 
-  if (totalTasks < 20) {
-    issues.push(`Kapitel hat nur ${totalTasks} Aufgaben (mindestens 20 erforderlich).`);
+  const minTasks = isImported ? 1 : 20;
+  if (totalTasks < minTasks) {
+    issues.push(`Kapitel hat nur ${totalTasks} Aufgaben (mindestens ${minTasks} erforderlich).`);
   }
 
   return {
@@ -134,6 +146,346 @@ export function validateLehrbuchChapter(chapter: LehrbuchChapter): LehrbuchValid
     totalTasks,
     issues,
   };
+}
+
+interface CompactLehrbuchDialogueLine {
+  speaker?: string;
+  text?: string;
+  de?: string;
+  ar?: string;
+}
+
+interface CompactLehrbuchVocabItem {
+  de?: string;
+  term?: string;
+  meta?: string;
+  forms?: string;
+  ar?: string;
+  example?: string;
+  exampleDe?: string;
+}
+
+interface CompactLehrbuchExerciseItem {
+  id?: number | string;
+  type?: string;
+  prompt?: string;
+  options?: string[];
+  answer?: string;
+  explanation?: string;
+}
+
+interface CompactLehrbuchChapterRaw {
+  id?: string;
+  number?: number;
+  title?: string;
+  subtitle?: string;
+  cefr?: string;
+  a_dialog?: {
+    bridge_de_ar_darija?: string;
+    title?: string;
+    lines?: CompactLehrbuchDialogueLine[];
+  };
+  b_vocabulary?: CompactLehrbuchVocabItem[];
+  c_grammar?: string[];
+  d_exercises?: CompactLehrbuchExerciseItem[];
+  e_speaking?: string;
+  e_writing?: string;
+}
+
+interface CompactLehrbuchBundleRaw {
+  brand?: string;
+  domain?: string;
+  band?: number;
+  level?: string;
+  title?: string;
+  chapters?: unknown[];
+}
+
+function normalizeLehrbuchLevel(raw: unknown): LehrbuchLevel {
+  const upper = String(raw ?? '').trim().toUpperCase();
+  if (
+    upper === 'A1' ||
+    upper === 'A2' ||
+    upper === 'B1' ||
+    upper === 'B2' ||
+    upper === 'C1' ||
+    upper === 'C2'
+  ) {
+    return upper;
+  }
+  return 'A1';
+}
+
+function levelToBandNumber(level: LehrbuchLevel): number {
+  const idx = LEHRBUCH_LEVELS.indexOf(level);
+  return idx >= 0 ? idx + 1 : 1;
+}
+
+function mapCompactExerciseType(rawType?: string): {
+  kind: 'lueckentext' | 'auswahl' | 'satzbau' | 'fehlerkorrektur' | 'umformung';
+  blockTitle: string;
+  instruction: string;
+} {
+  const t = String(rawType ?? 'gap').trim().toLowerCase();
+  if (t === 'choice' || t === 'mc' || t === 'auswahl') {
+    return {
+      kind: 'auswahl',
+      blockTitle: 'Übung · Auswahlaufgaben',
+      instruction: 'Wählen Sie die grammatikalisch passende Lösung.',
+    };
+  }
+  if (t === 'convert' || t === 'transform' || t === 'umformung') {
+    return {
+      kind: 'umformung',
+      blockTitle: 'Übung · Umformung & Zeitangaben',
+      instruction: 'Formen Sie jeden Ausdruck in die geforderte Form um.',
+    };
+  }
+  if (t === 'error' || t === 'correction' || t === 'fehlerkorrektur') {
+    return {
+      kind: 'fehlerkorrektur',
+      blockTitle: 'Übung · Fehlerkorrektur',
+      instruction: 'Korrigieren Sie den Fehler im Satz und notieren Sie die richtige Fassung.',
+    };
+  }
+  if (t === 'sentence' || t === 'question' || t === 'satzbau') {
+    return {
+      kind: 'satzbau',
+      blockTitle: 'Übung · Sätze & Fragen bilden',
+      instruction: 'Formulieren Sie zu jeder Aufgabe einen korrekten deutschen Satz bzw. eine passende Frage.',
+    };
+  }
+  return {
+    kind: 'lueckentext',
+    blockTitle: 'Übung · Lückentext & Ergänzungen',
+    instruction: 'Ergänzen Sie die passenden Wörter bzw. Formen in den Lücken.',
+  };
+}
+
+function buildCompactExerciseExplanation(
+  item: CompactLehrbuchExerciseItem,
+  grammarRules: string[],
+  chapterTitle: string
+): string {
+  if (typeof item.explanation === 'string' && item.explanation.trim().length >= 15) {
+    return item.explanation.trim();
+  }
+  const ans = String(item.answer ?? '').trim();
+  const prompt = String(item.prompt ?? '').trim();
+  const ruleRef =
+    grammarRules.length > 0 ? grammarRules.join(' · ') : `Kapitelregel zu „${chapterTitle}“`;
+  return `Korrekte Lösung für „${prompt.slice(0, 65)}“ ist „${ans}“ (Regelbezug: ${ruleRef}).`;
+}
+
+function isCompactLehrbuchChapter(item: unknown): item is CompactLehrbuchChapterRaw {
+  if (!item || typeof item !== 'object') return false;
+  const obj = item as CompactLehrbuchChapterRaw;
+  return (
+    typeof obj.id === 'string' &&
+    typeof obj.title === 'string' &&
+    (Boolean(obj.a_dialog) || Array.isArray(obj.d_exercises) || Array.isArray(obj.b_vocabulary))
+  );
+}
+
+function convertCompactChapterToLehrbuch(
+  raw: CompactLehrbuchChapterRaw,
+  bundle: CompactLehrbuchBundleRaw,
+  sourceLabel: string
+): LehrbuchChapter {
+  const level = normalizeLehrbuchLevel(raw.cefr ?? bundle.level);
+  const bandNumber =
+    typeof bundle.band === 'number' && bundle.band >= 1 && bundle.band <= 6
+      ? bundle.band
+      : levelToBandNumber(level);
+  const chapterNumber =
+    typeof raw.number === 'number' && raw.number > 0 ? raw.number : 1;
+  const id = String(raw.id ?? `${level.toLowerCase()}-imp-${chapterNumber}`).trim();
+  const title = String(raw.title ?? `Kapitel ${chapterNumber}`).trim();
+  const bundleTitle = String(bundle.title ?? `Band ${bandNumber} (${level})`).trim();
+  const bridge = String(raw.a_dialog?.bridge_de_ar_darija ?? '').trim();
+
+  const dialogue = (raw.a_dialog?.lines ?? [])
+    .map((line) => ({
+      speaker: String(line.speaker ?? 'Sprecher').trim() || 'Sprecher',
+      de: String(line.text ?? line.de ?? '').trim(),
+      ar: String(line.ar ?? '').trim(),
+    }))
+    .filter((line) => line.de.length > 0);
+
+  const vocabulary = (raw.b_vocabulary ?? [])
+    .map((v) => ({
+      term: String(v.de ?? v.term ?? '').trim(),
+      forms: String(v.meta ?? v.forms ?? '').trim() || undefined,
+      exampleDe: String(v.example ?? v.exampleDe ?? '').trim() || `Beispiel mit ${v.de ?? v.term ?? ''}`,
+      ar: String(v.ar ?? '—').trim(),
+    }))
+    .filter((v) => v.term.length > 0);
+
+  const grammarRules = (raw.c_grammar ?? [])
+    .map((r) => String(r ?? '').trim())
+    .filter((r) => r.length > 0);
+
+  const grammarTableRows =
+    grammarRules.length > 0
+      ? grammarRules.map((rule, idx) => [`Regel ${idx + 1}`, rule])
+      : [['Kernregel', `Wichtige Strukturen aus „${title}“`]];
+
+  // Group compact exercises cleanly by mapped kind while preserving continuous numbering
+  const grouped = new Map<
+    string,
+    {
+      kind: 'lueckentext' | 'auswahl' | 'satzbau' | 'fehlerkorrektur' | 'umformung';
+      title: string;
+      instruction: string;
+      rawItems: CompactLehrbuchExerciseItem[];
+    }
+  >();
+
+  for (const ex of raw.d_exercises ?? []) {
+    if (!ex || typeof ex.prompt !== 'string' || !ex.prompt.trim()) continue;
+    const mapped = mapCompactExerciseType(ex.type);
+    const key = mapped.kind;
+    if (!grouped.has(key)) {
+      grouped.set(key, {
+        kind: mapped.kind,
+        title: mapped.blockTitle,
+        instruction: mapped.instruction,
+        rawItems: [],
+      });
+    }
+    grouped.get(key)!.rawItems.push(ex);
+  }
+
+  let runningNum = 1;
+  const exerciseBlocks = Array.from(grouped.values()).map((group, idx) => ({
+    id: `${id}-imp-b${idx + 1}`,
+    title: `Übung ${idx + 1} · ${group.title.replace(/^Übung · /, '')}`,
+    kind: group.kind,
+    instruction: group.instruction,
+    items: group.rawItems.map((ex) => ({
+      num: String(runningNum++).padStart(2, '0'),
+      prompt: String(ex.prompt ?? '').trim(),
+      ...(Array.isArray(ex.options) && ex.options.length > 0 ? { options: ex.options } : {}),
+      answer: String(ex.answer ?? '').trim(),
+      explanation: buildCompactExerciseExplanation(ex, grammarRules, title),
+    })),
+  }));
+
+  const speakingTaskDe =
+    String(raw.e_speaking ?? '').trim() ||
+    `Sprechen Sie im Partnerdialog über das Thema „${title}“.`;
+
+  return {
+    id,
+    level,
+    bandNumber,
+    chapterNumber,
+    title,
+    subtitle:
+      String(raw.subtitle ?? '').trim() ||
+      `Importiertes Kapitel · ${bundleTitle} (${level})`,
+    introDe: bridge || `Kompakt-Kapitel zu „${title}“ aus ${bundleTitle}.`,
+    introAr: `جسر DE / AR / Darija: ${bridge || title}`,
+    learningGoals: [
+      `Dialog und Redemittel zum Thema „${title}“ sicher anwenden`,
+      ...grammarRules.slice(0, 2),
+    ],
+    dialogueTitle: String(raw.a_dialog?.title ?? `Mini-Dialog · ${title}`).trim(),
+    dialogue:
+      dialogue.length >= 2
+        ? dialogue
+        : [
+            { speaker: 'A', de: `Guten Tag! Sprechen wir heute über ${title}.`, ar: '' },
+            { speaker: 'B', de: 'Sehr gern, ich bin bereit!', ar: '' },
+          ],
+    vocabulary,
+    collocations: vocabulary.slice(0, 5).map((v) => v.exampleDe),
+    phrases: vocabulary.slice(0, 4).map((v) => ({
+      de: v.exampleDe,
+      ar: v.ar,
+      context: v.forms || 'Beispielsatz',
+    })),
+    grammarTitle: `Grammatik im Kontext · ${title}`,
+    grammarExplanationDe:
+      grammarRules.join(' ') || `Zentrale Grammatikregeln zu „${title}“ auf Niveau ${level}.`,
+    grammarExplanationAr: `ملخص القواعد الأساسية لفصل «${title}» (${level}): ${bridge || grammarRules[0] || ''}`,
+    grammarFormula: grammarRules[0] || `${title} (${level})`,
+    grammarTable: {
+      title: `Kernregeln · ${title}`,
+      headers: ['Punkt', 'Grammatik-Regel'],
+      rows: grammarTableRows,
+    },
+    stolperfallen: [
+      {
+        wrong: 'Wortstellung oder Artikel ungenau anwenden',
+        correct: grammarRules[0] || vocabulary[0]?.exampleDe || title,
+        tipDe: bridge || `Achten Sie auf die Kernregel in „${title}“.`,
+      },
+    ],
+    exerciseBlocks,
+    examBridge: {
+      examName: `GoGermany ${level} · Sprechen & Anwendung`,
+      speakingTaskDe,
+      speakingTaskAr: `تدريب التحدث (${level}): ${speakingTaskDe}`,
+      speakingChecklist: [
+        'Wortschatz und Beispielsätze aus Abschnitt B aktiv nutzen',
+        ...grammarRules.slice(0, 2),
+      ],
+      writingTaskDe:
+        String(raw.e_writing ?? '').trim() ||
+        `Schreiben Sie 4–5 eigene Sätze zum Thema „${title}“ und nutzen Sie mindestens drei Wörter aus der Wortschatz-Tabelle.`,
+      writingTaskAr: `اكتب 4 إلى 5 جمل حول موضوع «${title}» مع توظيف مفردات الفصل.`,
+      writingChecklist: [
+        'Vollständige Sätze mit korrekter Verbposition',
+        'Groß- und Kleinschreibung sowie Satzzeichen prüfen',
+      ],
+      examTips: [
+        bridge || `Üben Sie den Dialog aus „${title}“ laut mit einer Lernpartnerin oder einem Lernpartner.`,
+      ],
+    },
+    importedSource: sourceLabel,
+    updatedAt: new Date().toISOString(),
+  };
+}
+
+/**
+ * Parses BOTH full GoGermany Lehrbuch backup JSON (`exerciseBlocks[]`)
+ * AND compact GoGermany Band JSON (`brand`, `band`, `level`, `chapters[]` with `a_dialog`, `b_vocabulary`, `c_grammar`, `d_exercises`, `e_speaking`).
+ */
+export function parseLehrbuchImportJson(
+  rawText: string,
+  sourceLabel: string = 'JSON-Import'
+): LehrbuchChapter[] {
+  const parsed: unknown = JSON.parse(rawText);
+  if (!parsed || typeof parsed !== 'object') {
+    throw new Error('Ungültige Lehrbuch-JSON-Datei.');
+  }
+  const bundle = parsed as CompactLehrbuchBundleRaw;
+  const list = Array.isArray(bundle.chapters)
+    ? bundle.chapters
+    : Array.isArray(parsed)
+      ? parsed
+      : [parsed];
+
+  const chapters: LehrbuchChapter[] = [];
+  for (const item of list) {
+    if (
+      item &&
+      typeof item === 'object' &&
+      typeof (item as LehrbuchChapter).id === 'string' &&
+      typeof (item as LehrbuchChapter).title === 'string' &&
+      Array.isArray((item as LehrbuchChapter).exerciseBlocks)
+    ) {
+      chapters.push(item as LehrbuchChapter);
+    } else if (isCompactLehrbuchChapter(item)) {
+      chapters.push(convertCompactChapterToLehrbuch(item, bundle, sourceLabel));
+    }
+  }
+
+  if (chapters.length === 0) {
+    throw new Error('Keine gültigen Lehrbuch-Kapitel in der Datei gefunden.');
+  }
+  return chapters;
 }
 
 export function escapeHtml(raw: string): string {

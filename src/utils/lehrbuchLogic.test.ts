@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -10,6 +12,7 @@ import {
   countChapterTasks,
   getBandVocabGlossary,
   getLehrbuchVolume,
+  parseLehrbuchImportJson,
   validateLehrbuchChapter,
 } from './lehrbuchLogic';
 
@@ -140,4 +143,53 @@ test('applyLehrbuchOverrides replaces edited chapter cleanly without mutating de
   const merged = applyLehrbuchOverrides(LEHRBUCH_VOLUMES, { [original.id]: edited });
   assert.equal(merged[0].chapters[0].title, 'Hallo & Willkommen (Aktualisiert)');
   assert.equal(LEHRBUCH_VOLUMES[0].chapters[0].title, original.title);
+});
+
+test('compact GoGermany Band JSON (gemini-code-1797849439289_05dc9588.json) imports cleanly into Band 1 (A1) preserving all 10 default chapters and strict PDF separation', () => {
+  const filePath = path.resolve(
+    process.cwd(),
+    'public/assets/aistudio/gemini-code-1797849439289_05dc9588.json'
+  );
+  const rawText = fs.readFileSync(filePath, 'utf8');
+  const imported = parseLehrbuchImportJson(
+    rawText,
+    'Band 1 (A1) · Einstieg in die deutsche Sprache'
+  );
+
+  assert.equal(imported.length, 3);
+  assert.deepEqual(
+    imported.map((c) => c.id),
+    ['a1-k01', 'a1-k02', 'a1-k03']
+  );
+  assert.equal(imported[0].title, 'Hallo & Willkommen');
+  assert.equal(imported[1].title, 'Zahlen, Uhrzeiten & Wochentage');
+  assert.equal(imported[2].title, 'Einkaufen & Preise');
+
+  // Verify all 3 imported chapters pass validation & keep exact exercises
+  assert.equal(countChapterTasks(imported[0]), 3);
+  assert.equal(countChapterTasks(imported[1]), 4);
+  assert.equal(countChapterTasks(imported[2]), 4);
+  for (const ch of imported) {
+    const check = validateLehrbuchChapter(ch);
+    assert.equal(check.ok, true, `Imported chapter ${ch.id} failed validation: ${check.issues.join(' | ')}`);
+  }
+
+  // Appending to overrides must preserve all 10 default A1 chapters (10 + 3 = 13)
+  const overrideMap = Object.fromEntries(imported.map((ch) => [ch.id, ch]));
+  const merged = applyLehrbuchOverrides(LEHRBUCH_VOLUMES, overrideMap);
+  assert.equal(merged[0].chapters.length, 13);
+  assert.equal(LEHRBUCH_VOLUMES[0].chapters.length, 10);
+
+  // Student PDF has watermark & logo and leaks ZERO answers; Solution PDF has answers & badge
+  const studentHtml = buildLehrbuchStudentPrintHtml(imported[1]);
+  const solutionHtml = buildLehrbuchSolutionPrintHtml(imported[1]);
+  assert.match(studentHtml, /class="gg-watermark"/);
+  assert.match(studentHtml, /SCHÜLER-AUSGABE \(OHNE LÖSUNGEN\)/);
+  assert.doesNotMatch(studentHtml, /neunzehn Uhr fünfundvierzig/);
+  assert.doesNotMatch(studentHtml, /<strong>Begründung:<\/strong>/);
+
+  assert.match(solutionHtml, /LÖSUNGSBLATT \(SEPARAT AUF LETZTER SEITE\)/);
+  assert.match(solutionHtml, /Geprüft: 4\/4 Aufgaben &amp; Begründungen fehlerfrei/);
+  assert.match(solutionHtml, /neunzehn Uhr fünfundvierzig/);
+  assert.match(solutionHtml, /<strong>Begründung:<\/strong>/);
 });

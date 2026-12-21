@@ -1,0 +1,103 @@
+{
+  "brand": "GoGermany",
+  "domain": "www.gogermany.eu",
+  "band": 1,
+  "level": "A1",
+  "title": "Einstieg in die deutsche Sprache",
+  "chapters": [
+    {
+      "id": "a1-k01",
+      "number": 1,
+      "title": "Hallo & Willkommen",
+      "cefr": "A1",
+      "a_dialog": {
+        "bridge_de_ar_darija": "Verb an Position 2 (im Arabischen oft Satzanfang); Vorstellung und Herkunft.",
+        "lines": [
+          { "speaker": "A", "text": "Hallo! Ich heiße Khalid. Und wie heißen Sie?" },
+          { "speaker": "B", "text": "Guten Tag, ich heiße Sara. Woher kommen Sie?" },
+          { "speaker": "A", "text": "Ich komme aus Marokko, aus Fès. Und Sie?" },
+          { "speaker": "B", "text": "Ich komme aus Deutschland." }
+        ]
+      },
+      "b_vocabulary": [
+        { "de": "heißen", "meta": "Verb", "ar": "يُدعى / اسمه", "example": "Ich heiße Khalid." },
+        { "de": "kommen aus", "meta": "Verb + Dat.", "ar": "يأتي من / من", "example": "Ich komme aus Marokko." },
+        { "de": "wohnen in", "meta": "Verb + Dat.", "ar": "يسكن في", "example": "Ich wohne in Fès." }
+      ],
+      "c_grammar": [
+        "Präsens: Verb steht an Position 2.",
+        "W-Fragen: Wer, Was, Woher, Wo."
+      ],
+      "d_exercises": [
+        { "id": 1, "type": "gap", "prompt": "Woher ________ du? – Ich ________ aus Marokko.", "answer": "kommst / komme" },
+        { "id": 2, "type": "sentence", "prompt": "Bilde einen Satz mit 'wohnen' und einer Stadt.", "answer": "Ich wohne in Fès." },
+        { "id": 3, "type": "question", "prompt": "Schreibe eine höfliche Frage nach dem Namen (Sie-Form).", "answer": "Wie heißen Sie?" }
+      ],
+      "e_speaking": "Partner-Dialog: Namen, Herkunft und Telefonnummer austauschen."
+    },
+    {
+      "id": "a1-k02",
+      "number": 2,
+      "title": "Zahlen, Uhrzeiten & Wochentage",
+      "cefr": "A1",
+      "a_dialog": {
+        "bridge_de_ar_darija": "Bei 'halb + Stunde' gilt die kommende Stunde (halb neun = 08:30); am + Wochentag, um + Uhrzeit.",
+        "lines": [
+          { "speaker": "A", "text": "Entschuldigung, wie spät ist es?" },
+          { "speaker": "B", "text": "Es ist Viertel nach vier." },
+          { "speaker": "A", "text": "Danke! Und wann beginnt morgen der Deutschkurs?" },
+          { "speaker": "B", "text": "Um neun Uhr – am Dienstag." }
+        ]
+      },
+      "b_vocabulary": [
+        { "de": "der Montag, -e", "meta": "Nomen", "ar": "الاثنين", "example": "Am Montag beginnt der Kurs." },
+        { "de": "die Uhrzeit, -en", "meta": "Nomen", "ar": "التوقيت / الساعة", "example": "Wie spät ist es?" }
+      ],
+      "c_grammar": [
+        "Zeitpräpositionen: am (Tag), um (Uhrzeit), von ... bis.",
+        "Informelle Zeit: halb + nächste Stunde."
+      ],
+      "d_exercises": [
+        { "id": 1, "type": "gap", "prompt": "Der Unterricht ist ___ Montag ___ 09:00 Uhr.", "answer": "am / um" },
+        { "id": 2, "type": "convert", "prompt": "Informell: 08:30", "answer": "halb neun" },
+        { "id": 3, "type": "convert", "prompt": "Formell: 19:45", "answer": "neunzehn Uhr fünfundvierzig" },
+        { "id": 4, "type": "gap", "prompt": "Welcher Tag kommt nach Donnerstag?", "answer": "Freitag" }
+      ],
+      "e_speaking": "Terminvereinbarung: Kurszeiten und Treffen abstimmen."
+    },
+    {
+      "id": "a1-k03",
+      "number": 3,
+      "title": "Einkaufen & Preise",
+      "cefr": "A1",
+      "a_dialog": {
+        "bridge_de_ar_darija": "Akkusativ nach kaufen/brauchen/möchten: maskulin der -> den, ein -> einen.",
+        "lines": [
+          { "speaker": "A", "text": "Was kostet ein Kilo Tomaten?" },
+          { "speaker": "B", "text": "Das kostet 2,90 Euro. Möchten Sie noch etwas?" }
+        ]
+      },
+      "b_vocabulary": [
+        { "de": "der Supermarkt, die Supermärkte", "meta": "Nomen", "ar": "السوبرماركت", "example": "Ich gehe in den Supermarkt." },
+        { "de": "die Kasse, -n", "meta": "Nomen", "ar": "صندوق الدفع", "example": "Bezahlen Sie an der Kasse." },
+        { "de": "kaufen", "meta": "Verb", "ar": "يشتري", "example": "Wir kaufen Brot." }
+      ],
+      "c_grammar": [
+        "Akkusativ unbestimmter Artikel: einen / eine / ein.",
+        "Singular: kostet | Plural: kosten."
+      ],
+      "d_exercises": [
+        { "id": 1, "type": "gap", "prompt": "Ich kaufe ____________ Brot.", "answer": "ein" },
+        { "id": 2, "type": "gap", "prompt": "Wir brauchen ____________ Apfel.", "answer": "einen" },
+        { "id": 3, "type": "gap", "prompt": "Wie viel ____________ der Käse?", "answer": "kostet" },
+        { "id": 4, "type": "gap", "prompt": "Was ____________ drei Äpfel?", "answer": "kosten" }
+      ],
+      "e_speaking": "Rollenspiel im Supermarkt / in der Bäckerei."
+    }
+  ],
+  "print_rules": {
+    "student_pdf_includes_answers": false,
+    "answer_sheet_standalone_last_page": true,
+    "watermark_logo": true
+  }
+}

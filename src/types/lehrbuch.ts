@@ -94,6 +94,7 @@ export interface LehrbuchChapter {
   exerciseBlocks: LehrbuchExerciseBlock[];
   // E. Sprechen, Schreiben & Prüfungsbezug
   examBridge: LehrbuchExamBridge;
+  importedSource?: string;
   updatedAt?: string;
 }
 

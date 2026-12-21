@@ -9,9 +9,52 @@ import {
 } from 'firebase/firestore';
 import { auth, db, handleFirestoreError, OperationType } from '../firebase';
 import type { LehrbuchChapter } from '../types/lehrbuch';
+import { parseLehrbuchImportJson } from './lehrbuchLogic';
 
 const COLLECTION_NAME = 'lehrbuch_chapters';
 const LOCAL_STORAGE_KEY = 'gogermany_lehrbuch_overrides_v1';
+const DISMISSED_BUNDLED_LEHRBUCH_KEY = 'gogermany_dismissed_bundled_lehrbuch_v1';
+
+const BUNDLED_LEHRBUCH_IMPORTS: ReadonlyArray<{
+  assetUrl: string;
+  label: string;
+  chapterIds: readonly string[];
+}> = [
+  {
+    assetUrl: '/assets/aistudio/gemini-code-1797849439289_05dc9588.json',
+    label: 'Band 1 (A1) · Einstieg in die deutsche Sprache',
+    chapterIds: ['a1-k01', 'a1-k02', 'a1-k03'],
+  },
+];
+
+function loadDismissedBundledLehrbuchIds(): Set<string> {
+  if (typeof window === 'undefined') return new Set();
+  try {
+    const raw = window.localStorage.getItem(DISMISSED_BUNDLED_LEHRBUCH_KEY);
+    if (!raw) return new Set();
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed)
+      ? new Set(parsed.filter((v): v is string => typeof v === 'string'))
+      : new Set();
+  } catch {
+    return new Set();
+  }
+}
+
+function markBundledLehrbuchIdDismissed(chapterId: string): void {
+  if (typeof window === 'undefined') return;
+  const isBundled = BUNDLED_LEHRBUCH_IMPORTS.some((entry) =>
+    entry.chapterIds.includes(chapterId)
+  );
+  if (!isBundled) return;
+  try {
+    const set = loadDismissedBundledLehrbuchIds();
+    set.add(chapterId);
+    window.localStorage.setItem(DISMISSED_BUNDLED_LEHRBUCH_KEY, JSON.stringify(Array.from(set)));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
 
 export function loadLocalLehrbuchOverrides(): Record<string, LehrbuchChapter> {
   if (typeof window === 'undefined') return {};
@@ -117,6 +160,7 @@ export async function saveLehrbuchChapterOverride(
 }
 
 export async function resetLehrbuchChapterOverride(chapterId: string): Promise<void> {
+  markBundledLehrbuchIdDismissed(chapterId);
   const local = loadLocalLehrbuchOverrides();
   if (chapterId in local) {
     delete local[chapterId];
@@ -128,6 +172,47 @@ export async function resetLehrbuchChapterOverride(chapterId: string): Promise<v
   } catch {
     // Local reset already succeeded
   }
+}
+
+/**
+ * Ensures bundled Lehrbuch JSON attachments (e.g. `/assets/aistudio/gemini-code-1797849439289_05dc9588.json`)
+ * are imported once into Lehrbuch (A1–C2) without overwriting existing default chapters, edits, or intentional removals.
+ */
+export async function ensureBundledLehrbuchImports(
+  existingOverrides: Record<string, LehrbuchChapter>
+): Promise<{
+  overrides: Record<string, LehrbuchChapter>;
+  newlyImported: LehrbuchChapter[];
+}> {
+  if (typeof fetch === 'undefined') {
+    return { overrides: existingOverrides, newlyImported: [] };
+  }
+
+  const dismissed = loadDismissedBundledLehrbuchIds();
+  const merged: Record<string, LehrbuchChapter> = { ...existingOverrides };
+  const newlyImported: LehrbuchChapter[] = [];
+
+  for (const bundle of BUNDLED_LEHRBUCH_IMPORTS) {
+    const needsImport = bundle.chapterIds.some((id) => !merged[id] && !dismissed.has(id));
+    if (!needsImport) continue;
+
+    try {
+      const response = await fetch(bundle.assetUrl, { cache: 'no-cache' });
+      if (!response.ok) continue;
+      const rawText = await response.text();
+      const parsedChapters = parseLehrbuchImportJson(rawText, bundle.label);
+      for (const ch of parsedChapters) {
+        if (merged[ch.id] || dismissed.has(ch.id)) continue;
+        const saved = await saveLehrbuchChapterOverride(ch);
+        merged[saved.chapter.id] = saved.chapter;
+        newlyImported.push(saved.chapter);
+      }
+    } catch {
+      // Non-fatal: keep existing chapters untouched
+    }
+  }
+
+  return { overrides: merged, newlyImported };
 }
 
 export function exportLehrbuchOverridesToFile(
@@ -153,27 +238,11 @@ export function exportLehrbuchOverridesToFile(
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function parseLehrbuchOverridesJson(rawText: string): LehrbuchChapter[] {
-  const parsed: unknown = JSON.parse(rawText);
-  if (!parsed || typeof parsed !== 'object') {
-    throw new Error('Ungültige Lehrbuch-JSON-Datei.');
-  }
-  const obj = parsed as { chapters?: unknown };
-  const list = Array.isArray(obj.chapters) ? obj.chapters : Array.isArray(parsed) ? parsed : [];
-  const valid = list.filter(
-    (item): item is LehrbuchChapter =>
-      Boolean(
-        item &&
-          typeof item === 'object' &&
-          typeof (item as LehrbuchChapter).id === 'string' &&
-          typeof (item as LehrbuchChapter).title === 'string' &&
-          Array.isArray((item as LehrbuchChapter).exerciseBlocks)
-      )
-  );
-  if (valid.length === 0) {
-    throw new Error('Keine gültigen Lehrbuch-Kapitel in der Datei gefunden.');
-  }
-  return valid;
+export function parseLehrbuchOverridesJson(
+  rawText: string,
+  sourceLabel: string = 'JSON-Import'
+): LehrbuchChapter[] {
+  return parseLehrbuchImportJson(rawText, sourceLabel);
 }
 
 /**

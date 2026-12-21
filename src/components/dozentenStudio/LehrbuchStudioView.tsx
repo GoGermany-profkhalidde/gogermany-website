@@ -35,6 +35,7 @@ import {
   validateLehrbuchChapter,
 } from '../../utils/lehrbuchLogic';
 import {
+  ensureBundledLehrbuchImports,
   exportLehrbuchOverridesToFile,
   listLehrbuchOverrides,
   loadLocalLehrbuchOverrides,
@@ -89,8 +90,16 @@ export function LehrbuchStudioView() {
   useEffect(() => {
     let active = true;
     listLehrbuchOverrides()
-      .then((merged) => {
-        if (active) setOverrides(merged);
+      .then((merged) => ensureBundledLehrbuchImports(merged))
+      .then(({ overrides: finalMap, newlyImported }) => {
+        if (!active) return;
+        setOverrides(finalMap);
+        if (newlyImported.length > 0) {
+          setStatusMessage({
+            tone: 'success',
+            text: `${newlyImported.length} importierte Lehrbuch-Kapitel (${newlyImported[0].level}) erfolgreich bereitgestellt.`,
+          });
+        }
       })
       .catch(() => {
         // Local state already loaded
@@ -99,6 +108,11 @@ export function LehrbuchStudioView() {
       active = false;
     };
   }, []);
+
+  const defaultChapterIds = useMemo(
+    () => new Set(LEHRBUCH_VOLUMES.flatMap((v) => v.chapters.map((c) => c.id))),
+    []
+  );
 
   const volumes = useMemo(
     () => applyLehrbuchOverrides(LEHRBUCH_VOLUMES, overrides),
@@ -237,16 +251,23 @@ export function LehrbuchStudioView() {
     if (!file) return;
     try {
       const text = await file.text();
-      const imported = parseLehrbuchOverridesJson(text);
+      const imported = parseLehrbuchOverridesJson(text, file.name);
       const nextMap: Record<string, LehrbuchChapter> = { ...overrides };
       for (const ch of imported) {
         const res = await saveLehrbuchChapterOverride(ch);
         nextMap[res.chapter.id] = res.chapter;
       }
       setOverrides(nextMap);
+      if (imported[0]) {
+        setSelectedLevel(imported[0].level);
+        setSelectedChapterId(imported[0].id);
+        setViewMode('chapter');
+        setIsEditing(false);
+        setDraft(null);
+      }
       setStatusMessage({
         tone: 'success',
-        text: `${imported.length} angepasste Lehrbuch-Kapitel erfolgreich importiert.`,
+        text: `${imported.length} Lehrbuch-Kapitel aus „${file.name}“ erfolgreich importiert.`,
       });
     } catch (err) {
       setStatusMessage({
@@ -535,7 +556,8 @@ export function LehrbuchStudioView() {
           <nav aria-label={`Kapitel in ${currentVolume.title}`} className="space-y-1.5">
             {filteredChapters.map((ch) => {
               const active = viewMode === 'chapter' && currentChapter.id === ch.id;
-              const edited = Boolean(overrides[ch.id]);
+              const isImportedOnly = !defaultChapterIds.has(ch.id);
+              const edited = Boolean(overrides[ch.id]) && !isImportedOnly;
               return (
                 <button
                   key={ch.id}
@@ -557,6 +579,14 @@ export function LehrbuchStudioView() {
                       Kapitel {String(ch.chapterNumber).padStart(2, '0')}
                     </span>
                     <span className="flex items-center gap-1">
+                      {isImportedOnly && (
+                        <span
+                          className="text-[10px] px-1.5 py-0.5 rounded bg-indigo-600 text-white font-bold"
+                          title={ch.importedSource || 'Importiertes Kapitel'}
+                        >
+                          Import
+                        </span>
+                      )}
                       {edited && (
                         <span
                           className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500 text-white font-bold"
@@ -1013,11 +1043,13 @@ export function LehrbuchStudioView() {
                 </div>
               </div>
 
-              {/* Reset Customized Chapter Bar */}
+              {/* Reset Customized / Remove Imported Chapter Bar */}
               {isCustomized && (
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-emerald-50/70 border border-emerald-200 px-3.5 py-2 text-xs">
                   <span className="font-bold text-emerald-900">
-                    Dieses Kapitel enthält Ihre eigenen Anpassungen.
+                    {defaultChapterIds.has(currentChapter.id)
+                      ? 'Dieses Kapitel enthält Ihre eigenen Anpassungen.'
+                      : `Importiertes Kapitel (${currentChapter.importedSource || 'JSON-Import'}).`}
                   </span>
                   {!confirmReset ? (
                     <button
@@ -1026,17 +1058,23 @@ export function LehrbuchStudioView() {
                       className="inline-flex items-center gap-1 text-red-700 hover:text-red-900 font-bold cursor-pointer"
                     >
                       <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-                      Standard wiederherstellen
+                      {defaultChapterIds.has(currentChapter.id)
+                        ? 'Standard wiederherstellen'
+                        : 'Importiertes Kapitel entfernen'}
                     </button>
                   ) : (
                     <span className="inline-flex items-center gap-2">
-                      <span className="font-bold text-red-800">Wirklich zurücksetzen?</span>
+                      <span className="font-bold text-red-800">
+                        {defaultChapterIds.has(currentChapter.id)
+                          ? 'Wirklich zurücksetzen?'
+                          : 'Kapitel wirklich entfernen?'}
+                      </span>
                       <button
                         type="button"
                         onClick={handleConfirmReset}
                         className="px-2 py-0.5 rounded bg-red-700 text-white font-bold cursor-pointer"
                       >
-                        Ja, zurücksetzen
+                        {defaultChapterIds.has(currentChapter.id) ? 'Ja, zurücksetzen' : 'Ja, entfernen'}
                       </button>
                       <button
                         type="button"
