@@ -149,6 +149,15 @@ export function LehrbuchStudioView() {
     [volumes]
   );
 
+  const totalTasksAllBands = useMemo(
+    () =>
+      volumes.reduce(
+        (sum, v) => sum + v.chapters.reduce((cSum, ch) => cSum + countChapterTasks(ch), 0),
+        0
+      ),
+    [volumes]
+  );
+
   const handleSelectBand = (level: LehrbuchLevel) => {
     setSelectedLevel(level);
     const nextVol = volumes.find((v) => v.level === level) ?? volumes[0];
@@ -370,7 +379,7 @@ export function LehrbuchStudioView() {
                   GoGermany Lehrbuch (A1–C2) · Kurs- &amp; Übungsbuch
                 </h2>
                 <span className="px-2 py-0.5 rounded-md bg-amber-400/20 border border-amber-300/40 text-amber-200 text-xs font-bold">
-                  6 Bände · {totalChaptersAllBands} Kapitel · 980 Aufgaben
+                  6 Bände · {totalChaptersAllBands} Kapitel · {totalTasksAllBands} Aufgaben
                 </span>
               </div>
               <p className="text-xs sm:text-sm text-slate-200 mt-1">
@@ -970,7 +979,7 @@ export function LehrbuchStudioView() {
                     className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-red-700 hover:bg-red-800 text-white text-xs font-bold shadow-xs cursor-pointer"
                   >
                     <FileText className="w-3.5 h-3.5" aria-hidden="true" />
-                    Lösungsblatt-PDF (separat)
+                    Lösungsblatt-PDF (separat auf letzter Seite)
                   </button>
                   {!isEditing ? (
                     <button

@@ -41,7 +41,7 @@ test('all 6 Bände (A1–C2) exist with exact syllabus chapter counts (49 total)
   assert.equal(totalChapters, 49);
 });
 
-test('every single chapter (all 49 chapters / 980 exercises) passes Zero-Error quality gate', () => {
+test('every single chapter (all 49 chapters / 984 exercises) passes Zero-Error quality gate', () => {
   let totalTasks = 0;
   for (const vol of LEHRBUCH_VOLUMES) {
     for (const chapter of vol.chapters) {
@@ -51,11 +51,37 @@ test('every single chapter (all 49 chapters / 980 exercises) passes Zero-Error q
         true,
         `Chapter ${chapter.id} (${chapter.title}) failed validation: ${result.issues.join(' | ')}`
       );
-      assert.equal(countChapterTasks(chapter), 20, `Chapter ${chapter.id} must have 20 tasks`);
+      const taskCount = countChapterTasks(chapter);
+      assert.ok(
+        taskCount >= 20 && taskCount <= 25,
+        `Chapter ${chapter.id} must have 20–25 tasks (got ${taskCount})`
+      );
       totalTasks += result.totalTasks;
     }
   }
-  assert.equal(totalTasks, 980);
+  assert.equal(totalTasks, 984);
+});
+
+test('Band 4 (B2) Chapter 3 Futur I & II includes all 5 Bausteine, Darija bridge, signal words, 24 tasks across 4 exercise types, and telc-B2 Digitalisierung impulse', () => {
+  const b2Futur = getLehrbuchVolume('B2').chapters.find((c) => c.id === 'b2-k03');
+  assert.ok(b2Futur, 'B2 Kapitel 3 (b2-k03) must exist');
+  assert.equal(b2Futur.title, 'Futur I & II (Zukunft, Vermutung & Rückblick)');
+  assert.match(b2Futur.introAr, /دارجة|Darija/);
+
+  const vocabTerms = b2Futur.vocabulary.map((v) => v.term.toLowerCase()).join(' | ');
+  for (const signal of ['wahrscheinlich', 'vermutlich', 'bestimmt', 'bis dahin', 'spätestens', 'im laufe von']) {
+    assert.ok(vocabTerms.includes(signal), `Missing signal word in B2 K3 vocab: ${signal}`);
+  }
+
+  assert.equal(b2Futur.exerciseBlocks.length, 4);
+  assert.deepEqual(
+    b2Futur.exerciseBlocks.map((b) => b.kind),
+    ['lueckentext', 'umformung', 'satzbau', 'fehlerkorrektur']
+  );
+  assert.equal(countChapterTasks(b2Futur), 24);
+  assert.ok(b2Futur.stolperfallen.length >= 4);
+  assert.match(b2Futur.examBridge.speakingTaskDe, /Digitalisierung|Ausbildung/);
+  assert.match(b2Futur.examBridge.writingTaskDe, /Stellungnahme|Auszubildende/);
 });
 
 test('every Band appendix contains grammar tables, verb list, DE-AR glossary, and model test', () => {
@@ -69,7 +95,7 @@ test('every Band appendix contains grammar tables, verb list, DE-AR glossary, an
   }
 });
 
-test('Student PDF HTML strictly contains ZERO solutions and ZERO explanations, while Solution PDF contains them', () => {
+test('Student PDF HTML strictly contains ZERO solutions and ZERO explanations, while both PDFs include GoGermany logo, watermark, and www.gogermany.eu', () => {
   const b2Futur = getLehrbuchVolume('B2').chapters.find((c) => c.id === 'b2-k03');
   assert.ok(b2Futur, 'B2 Kapitel 3 (Futur I & II) must exist');
 
@@ -77,16 +103,20 @@ test('Student PDF HTML strictly contains ZERO solutions and ZERO explanations, w
   const solutionHtml = buildLehrbuchSolutionPrintHtml(b2Futur);
 
   assert.match(studentHtml, /SCHÜLER-AUSGABE \(OHNE LÖSUNGEN\)/);
+  assert.match(studentHtml, /class="gg-watermark"[^>]*>GOGERMANY · www\.gogermany\.eu<\/div>/);
+  assert.match(studentHtml, /class="gg-logo"/);
   assert.match(studentHtml, /www\.gogermany\.eu/);
   assert.doesNotMatch(studentHtml, /LÖSUNGSBLATT/);
-  assert.doesNotMatch(studentHtml, /werden … bearbeitet haben/);
-  assert.doesNotMatch(studentHtml, /Karim wird den Brief wohl schon abgeschickt haben\./);
+  assert.doesNotMatch(studentHtml, /wird … ausgewertet haben/);
+  assert.doesNotMatch(studentHtml, /Viele Betriebe werden ihre Fachkräfte künftig noch digitaler ausbilden\./);
   assert.doesNotMatch(studentHtml, /<strong>Begründung:<\/strong>/);
 
-  assert.match(solutionHtml, /LÖSUNGSBLATT/);
-  assert.match(solutionHtml, /Geprüft: 20\/20 Aufgaben &amp; Begründungen fehlerfrei/);
-  assert.match(solutionHtml, /werden … bearbeitet haben/);
-  assert.match(solutionHtml, /Karim wird den Brief wohl schon abgeschickt haben\./);
+  assert.match(solutionHtml, /LÖSUNGSBLATT \(SEPARAT AUF LETZTER SEITE\)/);
+  assert.match(solutionHtml, /class="gg-watermark"[^>]*>GOGERMANY · www\.gogermany\.eu<\/div>/);
+  assert.match(solutionHtml, /class="gg-logo"/);
+  assert.match(solutionHtml, /Geprüft: 24\/24 Aufgaben &amp; Begründungen fehlerfrei/);
+  assert.match(solutionHtml, /wird … ausgewertet haben/);
+  assert.match(solutionHtml, /Viele Betriebe werden ihre Fachkräfte künftig noch digitaler ausbilden\./);
   assert.match(solutionHtml, /<strong>Begründung:<\/strong>/);
 });
 
