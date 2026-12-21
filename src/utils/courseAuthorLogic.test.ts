@@ -240,3 +240,23 @@ test('band1-a1-kap1-3_1a2afe7e.json compact Band JSON imports cleanly into Eigen
   assert.equal(reimported.length, 1);
   assert.equal(reimported[0].exercises.length, 11);
 });
+
+test('band1-a1-kap4-6_62dc2a82.json imports cleanly into Eigene Kurse (A1) with title Kap. 4–6 and all 10 exercises', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const filePath = path.resolve(
+    process.cwd(),
+    'public/assets/aistudio/band1-a1-kap4-6_62dc2a82.json'
+  );
+  const rawText = fs.readFileSync(filePath, 'utf8');
+
+  const imported = parseCourseImportText(rawText, 'band1-a1-kap4-6_62dc2a82.json');
+  assert.equal(imported.length, 1);
+
+  const lesson = imported[0];
+  assert.equal(lesson.level, 'A1');
+  assert.match(lesson.title, /Kap\. 4–6/);
+  assert.equal(lesson.lessonPart?.tables.length, 3);
+  assert.equal(lesson.sheets?.length, 3);
+  assert.equal(lesson.exercises.length, 10);
+});

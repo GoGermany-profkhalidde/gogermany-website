@@ -193,3 +193,30 @@ test('compact GoGermany Band JSON (band1-a1-kap1-3_1a2afe7e.json) imports cleanl
   assert.match(solutionHtml, /neunzehn Uhr fünfundvierzig/);
   assert.match(solutionHtml, /<strong>Begründung:<\/strong>/);
 });
+
+test('compact GoGermany Band JSON (band1-a1-kap4-6_62dc2a82.json) imports cleanly into Band 1 (A1) with chapters a1-k04..a1-k06', () => {
+  const filePath = path.resolve(
+    process.cwd(),
+    'public/assets/aistudio/band1-a1-kap4-6_62dc2a82.json'
+  );
+  const rawText = fs.readFileSync(filePath, 'utf8');
+  const imported = parseLehrbuchImportJson(rawText, 'band1-a1-kap4-6.json · Band 1 (A1)');
+
+  assert.equal(imported.length, 3);
+  assert.deepEqual(
+    imported.map((c) => c.id),
+    ['a1-k04', 'a1-k05', 'a1-k06']
+  );
+  assert.equal(countChapterTasks(imported[0]), 4);
+  assert.equal(countChapterTasks(imported[1]), 3);
+  assert.equal(countChapterTasks(imported[2]), 3);
+  for (const ch of imported) {
+    const check = validateLehrbuchChapter(ch);
+    assert.equal(check.ok, true, `Imported chapter ${ch.id} failed: ${check.issues.join(' | ')}`);
+  }
+
+  const studentHtml = buildLehrbuchStudentPrintHtml(imported[2]);
+  const solutionHtml = buildLehrbuchSolutionPrintHtml(imported[2]);
+  assert.doesNotMatch(studentHtml, /steht \/ auf/);
+  assert.match(solutionHtml, /steht \/ auf/);
+});

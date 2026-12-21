@@ -25,6 +25,11 @@ const BUNDLED_LEHRBUCH_IMPORTS: ReadonlyArray<{
     label: 'band1-a1-kap1-3.json · Band 1 (A1)',
     chapterIds: ['a1-k01', 'a1-k02', 'a1-k03'],
   },
+  {
+    assetUrl: '/assets/aistudio/band1-a1-kap4-6_62dc2a82.json',
+    label: 'band1-a1-kap4-6.json · Band 1 (A1)',
+    chapterIds: ['a1-k04', 'a1-k05', 'a1-k06'],
+  },
 ];
 
 function loadDismissedBundledLehrbuchIds(): Set<string> {

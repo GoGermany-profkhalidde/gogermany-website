@@ -1,0 +1,226 @@
+{
+  "brand": "GoGermany",
+  "domain": "www.gogermany.eu",
+  "band": 1,
+  "level": "A1",
+  "title": "Einstieg in die deutsche Sprache",
+  "chapters": [
+    {
+      "id": "a1-k04",
+      "number": 4,
+      "title": "Familie, Freunde & Hobbys",
+      "cefr": "A1",
+      "a_dialog": {
+        "bridge_de_ar_darija": "Possessivartikel richten sich nach dem Nomen (mein/meine, dein/deine). Verneinung: 'kein-' vor Nomen mit Artikel, 'nicht' vor Verben/Adjektiven.",
+        "lines": [
+          {
+            "speaker": "A",
+            "text": "Ist das deine Schwester auf dem Foto?"
+          },
+          {
+            "speaker": "B",
+            "text": "Ja, das ist meine Schwester. Und das ist mein Bruder."
+          },
+          {
+            "speaker": "A",
+            "text": "Was sind eure Hobbys?"
+          },
+          {
+            "speaker": "B",
+            "text": "Ich spiele gern Fußball, aber mein Bruder hat kein Hobby – er arbeitet viel."
+          }
+        ]
+      },
+      "b_vocabulary": [
+        {
+          "de": "die Familie, -n",
+          "meta": "Nomen",
+          "ar": "العائلة / الفاميلة",
+          "example": "Meine Familie wohnt in Fès."
+        },
+        {
+          "de": "der Bruder, die Brüder",
+          "meta": "Nomen",
+          "ar": "الأخ / الخو",
+          "example": "Mein Bruder lebt in Deutschland."
+        },
+        {
+          "de": "die Schwester, -n",
+          "meta": "Nomen",
+          "ar": "الأخت / الخت",
+          "example": "Meine Schwester studiert."
+        },
+        {
+          "de": "das Hobby, -s",
+          "meta": "Nomen",
+          "ar": "الهواية",
+          "example": "Mein Hobby ist Lesen."
+        }
+      ],
+      "c_grammar": [
+        "Possessivartikel (Nominativ): mein/meine, dein/deine, sein/seine, ihr/ihre, unser/unsere.",
+        "Verneinung: kein/keine vor unbestimmten Nomen; nicht bei Verben, Adjektiven und bestimmten Nomen."
+      ],
+      "d_exercises": [
+        {
+          "id": 1,
+          "type": "gap",
+          "prompt": "Das ist ________ Vater. (ich)",
+          "answer": "mein"
+        },
+        {
+          "id": 2,
+          "type": "gap",
+          "prompt": "Hast du ________ Geschwister? (Verneinung)",
+          "answer": "keine"
+        },
+        {
+          "id": 3,
+          "type": "gap",
+          "prompt": "Er spielt ________ gern Tennis. (Verneinung)",
+          "answer": "nicht"
+        },
+        {
+          "id": 4,
+          "type": "gap",
+          "prompt": "Sie hat ________ Auto. (Verneinung)",
+          "answer": "kein"
+        }
+      ],
+      "e_speaking": "Familienstammbaum vorstellen und über Hobbys sprechen."
+    },
+    {
+      "id": "a1-k05",
+      "number": 5,
+      "title": "Wohnen & Möbel",
+      "cefr": "A1",
+      "a_dialog": {
+        "bridge_de_ar_darija": "'es gibt' verlangt immer den Akkusativ (einen Tisch, ein Sofa, eine Lampe).",
+        "lines": [
+          {
+            "speaker": "A",
+            "text": "Wie ist deine neue Wohnung?"
+          },
+          {
+            "speaker": "B",
+            "text": "Sehr schön und hell! Im Wohnzimmer gibt es ein Sofa und einen großen Tisch."
+          }
+        ]
+      },
+      "b_vocabulary": [
+        {
+          "de": "die Wohnung, -en",
+          "meta": "Nomen",
+          "ar": "الشقة / الدار",
+          "example": "Die Wohnung hat drei Zimmer."
+        },
+        {
+          "de": "der Tisch, -e",
+          "meta": "Nomen",
+          "ar": "الطاولة",
+          "example": "Der Tisch ist neu."
+        },
+        {
+          "de": "das Sofa, -s",
+          "meta": "Nomen",
+          "ar": "الأريكة / الفوتوي",
+          "example": "Das Sofa ist bequem."
+        }
+      ],
+      "c_grammar": [
+        "es gibt + Akkusativ (einen / eine / ein).",
+        "Adjektive nach sein/werden: unveränderlich (Das Zimmer ist groß)."
+      ],
+      "d_exercises": [
+        {
+          "id": 1,
+          "type": "gap",
+          "prompt": "In der Küche gibt es ________ Kühlschrank.",
+          "answer": "einen"
+        },
+        {
+          "id": 2,
+          "type": "gap",
+          "prompt": "Im Schlafzimmer gibt es ________ Lampe.",
+          "answer": "eine"
+        },
+        {
+          "id": 3,
+          "type": "gap",
+          "prompt": "Gibt es hier ________ Balkon?",
+          "answer": "einen"
+        }
+      ],
+      "e_speaking": "Die eigene Wohnung beschreiben und Möbel vergleichen."
+    },
+    {
+      "id": "a1-k06",
+      "number": 6,
+      "title": "Mein Alltag & Tagesablauf",
+      "cefr": "A1",
+      "a_dialog": {
+        "bridge_de_ar_darija": "Bei trennbaren Verben wandert die Vorsilbe im Aussagesatz ans Ende (aufstehen -> Ich stehe ... auf).",
+        "lines": [
+          {
+            "speaker": "A",
+            "text": "Wann stehst du morgens auf?"
+          },
+          {
+            "speaker": "B",
+            "text": "Ich stehe um 7 Uhr auf und rufe danach meine Mutter an."
+          }
+        ]
+      },
+      "b_vocabulary": [
+        {
+          "de": "aufstehen",
+          "meta": "trennbares Verb",
+          "ar": "يستيقظ / ينوض",
+          "example": "Ich stehe früh auf."
+        },
+        {
+          "de": "einkaufen",
+          "meta": "trennbares Verb",
+          "ar": "يتسوق / يتقدى",
+          "example": "Nachmittags kaufe ich ein."
+        },
+        {
+          "de": "anrufen",
+          "meta": "trennbares Verb",
+          "ar": "يتصل هاتفياً",
+          "example": "Ich rufe dich an."
+        }
+      ],
+      "c_grammar": [
+        "Satzklammer bei trennbaren Verben im Präsens.",
+        "Modalverben im Nebensatz/Hauptsatz: Verb bleibt im Infinitiv am Ende."
+      ],
+      "d_exercises": [
+        {
+          "id": 1,
+          "type": "gap",
+          "prompt": "Er ________ um 6:30 Uhr ________. (aufstehen)",
+          "answer": "steht / auf"
+        },
+        {
+          "id": 2,
+          "type": "gap",
+          "prompt": "Wir ________ am Samstag ________. (einkaufen)",
+          "answer": "kaufen / ein"
+        },
+        {
+          "id": 3,
+          "type": "gap",
+          "prompt": "________ du mich heute Abend ________? (anrufen)",
+          "answer": "Rufst / an"
+        }
+      ],
+      "e_speaking": "Einen typischen Wochentag im Kurs erzählen."
+    }
+  ],
+  "print_rules": {
+    "student_pdf_includes_answers": false,
+    "answer_sheet_standalone_last_page": true,
+    "watermark_logo": true
+  }
+}

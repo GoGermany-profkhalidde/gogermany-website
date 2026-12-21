@@ -1590,9 +1590,16 @@ export function convertCompactLehrbuchBandToLesson(
     };
   });
 
+  const firstChapterNum = chapters[0]?.number ?? 1;
+  const lastChapterNum = chapters[chapters.length - 1]?.number ?? chapters.length;
+  const chapterRangeLabel =
+    firstChapterNum === lastChapterNum
+      ? `Kap. ${firstChapterNum}`
+      : `Kap. ${firstChapterNum}–${lastChapterNum}`;
+
   const base: DozentenStudioLesson = {
     id: overrides?.id || `kurs_${level.toLowerCase()}_band${bandNum}_${Date.now()}`,
-    title: `Band ${bandNum} (${level}): ${bandTitle} (Kap. 1–${chapters.length})`,
+    title: `Band ${bandNum} (${level}): ${bandTitle} (${chapterRangeLabel})`,
     topic: bandTitle,
     subtopic: chapters.map((c) => c.title).filter(Boolean).join(' · '),
     categoryLabel: `Lehrbuch-Import ${level}`,
