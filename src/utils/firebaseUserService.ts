@@ -18,6 +18,7 @@ import {
   where,
 } from 'firebase/firestore';
 import {
+  auth,
   db,
   googleProvider,
   handleFirestoreError,
@@ -113,6 +114,93 @@ function capRecordEntries<T>(
   if (!input || typeof input !== 'object') return {};
   const entries = Object.entries(input).slice(0, maxEntries);
   return Object.fromEntries(entries);
+}
+
+/**
+ * Checks whether an `updateDoc` failure on `users/{uid}` happened because the document
+ * does not exist yet in Firestore (which Firestore Rules reports as `permission-denied`
+ * when `resource` is null during `allow update`). If the signed-in owner is an allowlisted
+ * verified Dozent, creates the canonical active Dozent document and merges the pending patch.
+ */
+async function tryCreateMissingOwnUserDocForUpdate(
+  uid: string,
+  patchPayload: Record<string, unknown>
+): Promise<boolean> {
+  const fbUser = auth.currentUser;
+  if (!fbUser || fbUser.uid !== uid) return false;
+
+  const userRef = doc(db, 'users', uid);
+  try {
+    const snap = await getDoc(userRef);
+    if (snap.exists()) {
+      return false;
+    }
+
+    const email = normalizeAuthEmail(fbUser.email);
+    if (!email || !isDozentEmail(email)) {
+      // Non-dozent local/quick fallback session without a Firestore user doc yet:
+      // do not raise a noisy permission error on background progress sync.
+      return true;
+    }
+
+    const bootstrapDoc: Record<string, unknown> = {
+      uid,
+      name: sanitizeUserName(
+        typeof patchPayload.name === 'string' ? patchPayload.name : fbUser.displayName,
+        email
+      ),
+      email,
+      authMethod: fbUser.providerData?.some((p) => p.providerId === 'password')
+        ? 'password'
+        : 'google',
+      photoURL: sanitizePhotoUrl(fbUser.photoURL),
+      role: 'dozent',
+      status: 'active',
+      allowLearningCenter: true,
+      allowExamCenter: true,
+      allowGrammarVocab: true,
+      allowCareerStudio: true,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+      lastLoginAt: serverTimestamp(),
+      loginCount: 1,
+      targetLevel:
+        typeof patchPayload.targetLevel === 'string' ? patchPayload.targetLevel : 'C1',
+      preferredProvider:
+        typeof patchPayload.preferredProvider === 'string'
+          ? patchPayload.preferredProvider
+          : 'telc',
+      uiLanguage: patchPayload.uiLanguage === 'ar' ? 'ar' : 'de',
+      notes: '',
+      progressMap:
+        patchPayload.progressMap && typeof patchPayload.progressMap === 'object'
+          ? patchPayload.progressMap
+          : {},
+      writingDrafts:
+        patchPayload.writingDrafts && typeof patchPayload.writingDrafts === 'object'
+          ? patchPayload.writingDrafts
+          : {},
+      vocabMastery:
+        patchPayload.vocabMastery && typeof patchPayload.vocabMastery === 'object'
+          ? patchPayload.vocabMastery
+          : {},
+      writingEvaluations: Array.isArray(patchPayload.writingEvaluations)
+        ? patchPayload.writingEvaluations
+        : [],
+      speakingEvaluations: Array.isArray(patchPayload.speakingEvaluations)
+        ? patchPayload.speakingEvaluations
+        : [],
+      simulationHistory: Array.isArray(patchPayload.simulationHistory)
+        ? patchPayload.simulationHistory
+        : [],
+      assignments: Array.isArray(patchPayload.assignments) ? patchPayload.assignments : [],
+    };
+
+    await setDoc(userRef, stripUndefinedDeep(bootstrapDoc));
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -509,6 +597,9 @@ export async function updateFirestoreOwnProfile(
   try {
     await updateDoc(userRef, stripUndefinedDeep(payload));
   } catch (error) {
+    if (await tryCreateMissingOwnUserDocForUpdate(uid, payload)) {
+      return;
+    }
     handleFirestoreError(error, OperationType.UPDATE, userPath);
   }
 }
@@ -530,6 +621,13 @@ export async function acknowledgeFirestoreApprovalNotification(uid: string): Pro
   } catch (error) {
     if (isFirestoreQuotaError(error)) {
       markFirestoreQuotaExhausted();
+      return;
+    }
+    if (
+      await tryCreateMissingOwnUserDocForUpdate(uid, {
+        approvalNotificationUnread: false,
+      })
+    ) {
       return;
     }
     handleFirestoreError(error, OperationType.UPDATE, userPath);
@@ -609,6 +707,9 @@ export async function syncFirestoreUserProgress(
   } catch (error) {
     if (isFirestoreQuotaError(error)) {
       markFirestoreQuotaExhausted();
+      return;
+    }
+    if (await tryCreateMissingOwnUserDocForUpdate(uid, payload)) {
       return;
     }
     handleFirestoreError(error, OperationType.UPDATE, userPath);

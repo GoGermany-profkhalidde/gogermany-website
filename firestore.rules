@@ -212,15 +212,15 @@ service cloud.firestore {
         && (!('loginIdentifier' in data) || (data.loginIdentifier is string && data.loginIdentifier.size() <= 120) || ('loginIdentifier' in prev && data.loginIdentifier == prev.loginIdentifier))
         && (!('studentPin' in data) || (data.studentPin is string && data.studentPin.size() == 6 && data.studentPin.matches('^[0-9]{6}$')) || ('studentPin' in prev && data.studentPin == prev.studentPin))
         && (!('targetLevel' in data) || data.targetLevel in ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'] || ('targetLevel' in prev && data.targetLevel == prev.targetLevel))
-        && (!('status' in data) || data.status in ['pending', 'active', 'paused', 'rejected', 'deleted'])
+        && (!('status' in data) || data.status in ['pending', 'active', 'paused', 'rejected', 'deleted'] || ('status' in prev && data.status == prev.status))
         && (isValidAllowedLevels(data) || ('allowedLevels' in prev && data.allowedLevels == prev.allowedLevels))
-        && (!('allowLearningCenter' in data) || data.allowLearningCenter is bool)
-        && (!('allowExamCenter' in data) || data.allowExamCenter is bool)
-        && (!('allowGrammarVocab' in data) || data.allowGrammarVocab is bool)
-        && (!('allowCareerStudio' in data) || data.allowCareerStudio is bool)
-        && (!('vipStatus' in data) || data.vipStatus in ['none', 'pending', 'approved', 'rejected'])
-        && (!('isApproved' in data) || data.isApproved is bool)
-        && (!('approvalNotificationUnread' in data) || data.approvalNotificationUnread is bool)
+        && (!('allowLearningCenter' in data) || data.allowLearningCenter is bool || ('allowLearningCenter' in prev && data.allowLearningCenter == prev.allowLearningCenter))
+        && (!('allowExamCenter' in data) || data.allowExamCenter is bool || ('allowExamCenter' in prev && data.allowExamCenter == prev.allowExamCenter))
+        && (!('allowGrammarVocab' in data) || data.allowGrammarVocab is bool || ('allowGrammarVocab' in prev && data.allowGrammarVocab == prev.allowGrammarVocab))
+        && (!('allowCareerStudio' in data) || data.allowCareerStudio is bool || ('allowCareerStudio' in prev && data.allowCareerStudio == prev.allowCareerStudio))
+        && (!('vipStatus' in data) || data.vipStatus in ['none', 'pending', 'approved', 'rejected'] || ('vipStatus' in prev && data.vipStatus == prev.vipStatus))
+        && (!('isApproved' in data) || data.isApproved is bool || ('isApproved' in prev && data.isApproved == prev.isApproved))
+        && (!('approvalNotificationUnread' in data) || data.approvalNotificationUnread is bool || ('approvalNotificationUnread' in prev && data.approvalNotificationUnread == prev.approvalNotificationUnread))
         && (!('approvedAt' in data) || data.approvedAt == request.time || ('approvedAt' in prev && data.approvedAt == prev.approvedAt))
         && (isOptionalString(data, 'notes', 4000) || ('notes' in prev && data.notes == prev.notes))
         && (isOptionalMap(data, 'progressMap', 600) || ('progressMap' in prev && data.progressMap == prev.progressMap))
@@ -243,9 +243,17 @@ service cloud.firestore {
         && (!('targetLevel' in data) || data.targetLevel in ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'] || ('targetLevel' in prev && data.targetLevel == prev.targetLevel))
         && (!('preferredProvider' in data) || data.preferredProvider in ['telc', 'goethe', 'oesd'] || ('preferredProvider' in prev && data.preferredProvider == prev.preferredProvider))
         && (!('uiLanguage' in data) || data.uiLanguage in ['de', 'ar'] || ('uiLanguage' in prev && data.uiLanguage == prev.uiLanguage))
+        && (isValidAllowedLevels(data) || ('allowedLevels' in prev && data.allowedLevels == prev.allowedLevels))
+        && (!('allowLearningCenter' in data) || data.allowLearningCenter is bool || ('allowLearningCenter' in prev && data.allowLearningCenter == prev.allowLearningCenter))
+        && (!('allowExamCenter' in data) || data.allowExamCenter is bool || ('allowExamCenter' in prev && data.allowExamCenter == prev.allowExamCenter))
+        && (!('allowGrammarVocab' in data) || data.allowGrammarVocab is bool || ('allowGrammarVocab' in prev && data.allowGrammarVocab == prev.allowGrammarVocab))
+        && (!('allowCareerStudio' in data) || data.allowCareerStudio is bool || ('allowCareerStudio' in prev && data.allowCareerStudio == prev.allowCareerStudio))
         && (!('vipStatus' in data) || data.vipStatus in ['none', 'pending', 'approved', 'rejected'] || ('vipStatus' in prev && data.vipStatus == prev.vipStatus))
+        && (!('isApproved' in data) || data.isApproved is bool || ('isApproved' in prev && data.isApproved == prev.isApproved))
         && (!('approvalNotificationUnread' in data) || data.approvalNotificationUnread is bool || ('approvalNotificationUnread' in prev && data.approvalNotificationUnread == prev.approvalNotificationUnread))
+        && (!('approvedAt' in data) || data.approvedAt == request.time || ('approvedAt' in prev && data.approvedAt == prev.approvedAt))
         && (!('welcomeSeen' in data) || data.welcomeSeen is bool || ('welcomeSeen' in prev && data.welcomeSeen == prev.welcomeSeen))
+        && (isOptionalString(data, 'notes', 4000) || ('notes' in prev && data.notes == prev.notes))
         && (isOptionalMap(data, 'progressMap', 600) || ('progressMap' in prev && data.progressMap == prev.progressMap))
         && (isOptionalMap(data, 'writingDrafts', 200) || ('writingDrafts' in prev && data.writingDrafts == prev.writingDrafts))
         && (isOptionalMap(data, 'vocabMastery', 1000) || ('vocabMastery' in prev && data.vocabMastery == prev.vocabMastery))
@@ -403,21 +411,44 @@ service cloud.firestore {
               'updatedAt'
             ])
           )
-          // Action 2: Owner promoted to 'dozent' & activated if their verified email is in the Dozent allowlist
+          // Action 2 (Tier 1 Verified Dozent Self-Update): Verified allowlisted lecturer updates own profile,
+          // login metadata, learning progress, or promotes/activates own account without failing on missing legacy status.
           || (
             isOwner(uid)
             && isDozent()
-            && request.resource.data.role == 'dozent'
-            && request.resource.data.status == 'active'
+            && (!('role' in request.resource.data) || request.resource.data.role == 'dozent' || ('role' in resource.data && request.resource.data.role == resource.data.role))
+            && (!('status' in request.resource.data) || request.resource.data.status == 'active' || ('status' in resource.data && request.resource.data.status == resource.data.status))
             && (!('lastLoginAt' in request.resource.data) || request.resource.data.lastLoginAt == request.time || ('lastLoginAt' in resource.data && request.resource.data.lastLoginAt == resource.data.lastLoginAt))
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
               'role',
               'status',
               'name',
+              'phone',
               'photoURL',
               'updatedAt',
               'lastLoginAt',
-              'loginCount'
+              'loginCount',
+              'targetLevel',
+              'preferredProvider',
+              'uiLanguage',
+              'progressMap',
+              'writingDrafts',
+              'vocabMastery',
+              'writingEvaluations',
+              'speakingEvaluations',
+              'simulationHistory',
+              'assignments',
+              'welcomeSeen',
+              'approvalNotificationUnread',
+              'allowedLevels',
+              'allowLearningCenter',
+              'allowExamCenter',
+              'allowGrammarVocab',
+              'allowCareerStudio',
+              'vipStatus',
+              'isApproved',
+              'approvedAt',
+              'notes'
             ])
           )
         )
