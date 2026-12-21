@@ -48,6 +48,7 @@ interface TwoPathHomeViewProps {
   onOpenAdminFolder: () => void;
   onOpenDozentenStudio?: () => void;
   onOpenOralExaminer?: () => void;
+  onOpenLeseprobe?: () => void;
   onOpenVisitorDetails: () => void;
 }
 
@@ -66,6 +67,7 @@ export function TwoPathHomeView({
   onOpenAdminFolder,
   onOpenDozentenStudio,
   onOpenOralExaminer,
+  onOpenLeseprobe,
   onOpenVisitorDetails,
 }: TwoPathHomeViewProps) {
   const isAdmin = currentUser?.role === 'admin';
@@ -603,6 +605,21 @@ export function TwoPathHomeView({
             >
               <FolderLock className="h-3.5 w-3.5 text-[#F87171]" aria-hidden="true" />
               <span>Teilnehmer-Ordner &amp; Live-Besucher</span>
+            </button>
+          </div>
+        )}
+
+        {onOpenLeseprobe && (
+          <div className="mx-auto max-w-6xl px-4 sm:px-6 pb-3 flex items-center justify-center">
+            <button
+              type="button"
+              data-testid="home-leseprobe-link"
+              onClick={onOpenLeseprobe}
+              className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-slate-300 hover:text-[#FBBF24] transition-colors cursor-pointer"
+            >
+              <BookOpen className="h-3.5 w-3.5 text-[#FBBF24]" aria-hidden="true" />
+              <span>Kostenlose Leseprobe: GoGermany Lehrbuch · Band 1 (A1)</span>
+              <ArrowRight className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
             </button>
           </div>
         )}

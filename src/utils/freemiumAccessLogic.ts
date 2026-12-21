@@ -151,6 +151,9 @@ export function isDirectUrlAllowedForUser(
   }
 
   const rawView = (params.get('view') ?? '').trim().toLowerCase();
+  if (rawView === 'leseprobe' || rawView === 'lehrbuch-leseprobe') {
+    return { allowed: true, blockedAreaLabel: null };
+  }
   const rawDevPreview = (params.get('devPreview') ?? '').trim().toLowerCase();
   const hasDozentenFlag =
     params.has('dozentenStudio') ||

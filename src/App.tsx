@@ -125,6 +125,8 @@ import { SpeakingExaminerView } from './components/prep/SpeakingExaminerView';
 import { VocabTrainerView } from './components/prep/VocabTrainerView';
 import { WritingTrainerView } from './components/prep/WritingTrainerView';
 import { OralExaminerView } from './components/oralExaminer/OralExaminerView';
+import { LehrbuchLeseprobeView } from './components/lehrbuch/LehrbuchLeseprobeView';
+import { isLeseprobeUrlTarget } from './utils/lehrbuchLeseprobeLogic';
 import { INITIAL_NOTIFICATIONS } from './data/categories';
 import { ALL_EXERCISES } from './data/exercises';
 import type {
@@ -283,6 +285,9 @@ type ViewState =
     }
   | {
       view: 'ausbildung-marokko';
+    }
+  | {
+      view: 'lehrbuch-leseprobe';
     };
 
 function isExamLevel(val: string | null): val is ExamLevel {
@@ -341,7 +346,9 @@ function getInitialRequestedLevel(): ExamLevel | null {
       params.get('view') === 'learning-center' ||
       params.get('view') === 'deutschland-center' ||
       params.get('view') === 'pronunciation-trainer' ||
-      params.get('view') === 'ausbildung-marokko'
+      params.get('view') === 'ausbildung-marokko' ||
+      params.get('view') === 'leseprobe' ||
+      params.get('view') === 'lehrbuch-leseprobe'
     ) {
       return null;
     }
@@ -358,6 +365,9 @@ function getInitialRequestedLevel(): ExamLevel | null {
 
 function getInitialView(): ViewState {
   if (typeof window !== 'undefined') {
+    if (isLeseprobeUrlTarget(window.location.search, window.location.pathname)) {
+      return { view: 'lehrbuch-leseprobe' };
+    }
     const params = new URLSearchParams(window.location.search);
     // Direkter URL-Zugriff auf gesperrte Sets, Dozenten-Studio, Admin oder
     // geschützte Vollzugangsbereiche ist für Gäste strikt blockiert.
@@ -452,7 +462,12 @@ export default function App() {
   const [selectedHubLevel, setSelectedHubLevel] = useState<EntryHubLevel | null>(null);
   const [vipPortalOpen, setVipPortalOpen] = useState(false);
   const [approvalModalArea, setApprovalModalArea] = useState<string | null>(null);
-  const [isIntroOpen, setIsIntroOpen] = useState<boolean>(() => shouldShowIntroVideoOnLoad());
+  const [isIntroOpen, setIsIntroOpen] = useState<boolean>(() => {
+    if (typeof window !== 'undefined' && isLeseprobeUrlTarget(window.location.search, window.location.pathname)) {
+      return false;
+    }
+    return shouldShowIntroVideoOnLoad();
+  });
 
   const [grammarVocabSettings, setGrammarVocabSettings] = useState<GrammarVocabAccessSettings>(
     DEFAULT_GRAMMAR_VOCAB_ACCESS_SETTINGS
@@ -1977,7 +1992,9 @@ export default function App() {
 
   return (
     <ContactProvider>
-      <GlobalLogoWatermarkLayer hideOnScreen={route.view === 'admin'} />
+      <GlobalLogoWatermarkLayer
+        hideOnScreen={route.view === 'admin' || route.view === 'lehrbuch-leseprobe'}
+      />
       <NotificationPopover
         open={notifOpen}
         notifications={notifications}
@@ -2053,6 +2070,29 @@ export default function App() {
         <OralExaminerView
           currentUser={currentUser}
           onBackHome={() => setRoute({ view: 'welcome' })}
+        />
+      )}
+
+      {/* Öffentliche Leseprobe: GoGermany Lehrbuch Band 1 (A1), Kapitel 1–3 im echten Buch-Layout (ohne Login zugänglich) */}
+      {route.view === 'lehrbuch-leseprobe' && (
+        <LehrbuchLeseprobeView
+          currentUser={currentUser}
+          onBackHome={() => {
+            if (typeof window !== 'undefined') {
+              const url = new URL(window.location.href);
+              if (
+                url.searchParams.has('view') ||
+                url.pathname.replace(/\/+$/, '').toLowerCase() === '/leseprobe'
+              ) {
+                window.history.replaceState(null, '', '/');
+              }
+            }
+            setRoute({ view: 'welcome' });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+          onOpenLogin={() => openAuthModal('login')}
+          onOpenRegister={() => openAuthModal('register')}
+          onOpenCourseInquiry={handleOpenVipPortal}
         />
       )}
 
@@ -2503,6 +2543,10 @@ export default function App() {
           onOpenAdminFolder={handleOpenAdminFolder}
           onOpenDozentenStudio={isDozentUser ? handleOpenDozentenStudio : undefined}
           onOpenOralExaminer={currentUser ? handleOpenOralExaminer : undefined}
+          onOpenLeseprobe={() => {
+            setRoute({ view: 'lehrbuch-leseprobe' });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
           onLogout={handleLogout}
           lockedLevelNotice={lockedLevelNotice}
           onDismissLockedNotice={() => setLockedLevelNotice(null)}
@@ -2818,7 +2862,8 @@ export default function App() {
             route.view !== 'welcome' &&
             route.view !== 'admin' &&
             route.view !== 'grammar-worksheets' &&
-            route.view !== 'career-studio'
+            route.view !== 'career-studio' &&
+            route.view !== 'lehrbuch-leseprobe'
           }
           watermarkUserLabel={currentUser?.fullName || null}
           isAdminBypass={isDozentUser || shouldBypassContentProtection(currentUser)}
