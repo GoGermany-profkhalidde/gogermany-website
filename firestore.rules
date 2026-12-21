@@ -227,6 +227,34 @@ service cloud.firestore {
         && (isOptionalListOfMaps(data, 'assignments', 50) || ('assignments' in prev && data.assignments == prev.assignments));
     }
 
+    // Standalone Validation Blueprint for signed-in owner partial updates on /users/{uid}.
+    // Strictly validates every modified owner-editable field (type, size, regex/enum, collection caps)
+    // and server timestamp, without failing on unrelated untouched legacy fields in existing user documents.
+    function isValidOwnerUserUpdate(data, prev) {
+      return data.updatedAt is timestamp
+        && data.updatedAt == request.time
+        && (!('name' in data) || (data.name is string && data.name.size() >= 1 && data.name.size() <= 120) || ('name' in prev && data.name == prev.name))
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 40) || ('phone' in prev && data.phone == prev.phone))
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 1024 && (data.photoURL == '' || data.photoURL.matches('^https://.*'))) || ('photoURL' in prev && data.photoURL == prev.photoURL))
+        && (!('role' in data) || data.role in ['teilnehmer', 'dozent'] || ('role' in prev && data.role == prev.role))
+        && (!('status' in data) || data.status in ['pending', 'active', 'paused', 'rejected', 'deleted'] || ('status' in prev && data.status == prev.status))
+        && (!('lastLoginAt' in data) || data.lastLoginAt == request.time || ('lastLoginAt' in prev && data.lastLoginAt == prev.lastLoginAt))
+        && (!('loginCount' in data) || (data.loginCount is int && data.loginCount >= 0 && data.loginCount <= 1000000) || ('loginCount' in prev && data.loginCount == prev.loginCount))
+        && (!('targetLevel' in data) || data.targetLevel in ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'] || ('targetLevel' in prev && data.targetLevel == prev.targetLevel))
+        && (!('preferredProvider' in data) || data.preferredProvider in ['telc', 'goethe', 'oesd'] || ('preferredProvider' in prev && data.preferredProvider == prev.preferredProvider))
+        && (!('uiLanguage' in data) || data.uiLanguage in ['de', 'ar'] || ('uiLanguage' in prev && data.uiLanguage == prev.uiLanguage))
+        && (!('vipStatus' in data) || data.vipStatus in ['none', 'pending', 'approved', 'rejected'] || ('vipStatus' in prev && data.vipStatus == prev.vipStatus))
+        && (!('approvalNotificationUnread' in data) || data.approvalNotificationUnread is bool || ('approvalNotificationUnread' in prev && data.approvalNotificationUnread == prev.approvalNotificationUnread))
+        && (!('welcomeSeen' in data) || data.welcomeSeen is bool || ('welcomeSeen' in prev && data.welcomeSeen == prev.welcomeSeen))
+        && (isOptionalMap(data, 'progressMap', 600) || ('progressMap' in prev && data.progressMap == prev.progressMap))
+        && (isOptionalMap(data, 'writingDrafts', 200) || ('writingDrafts' in prev && data.writingDrafts == prev.writingDrafts))
+        && (isOptionalMap(data, 'vocabMastery', 1000) || ('vocabMastery' in prev && data.vocabMastery == prev.vocabMastery))
+        && (isOptionalListOfMaps(data, 'writingEvaluations', 30) || ('writingEvaluations' in prev && data.writingEvaluations == prev.writingEvaluations))
+        && (isOptionalListOfMaps(data, 'speakingEvaluations', 30) || ('speakingEvaluations' in prev && data.speakingEvaluations == prev.speakingEvaluations))
+        && (isOptionalListOfMaps(data, 'simulationHistory', 40) || ('simulationHistory' in prev && data.simulationHistory == prev.simulationHistory))
+        && (isOptionalListOfMaps(data, 'assignments', 50) || ('assignments' in prev && data.assignments == prev.assignments));
+    }
+
     function isValidPendingLearnerFlags(data) {
       return data.role == 'teilnehmer'
         && data.status == 'pending'
@@ -315,18 +343,18 @@ service cloud.firestore {
       ) || (
         isSignedInAccount()
         && isValidId(uid)
-        && isValidUser(request.resource.data, uid)
-        && request.resource.data.uid == resource.data.uid
-        && request.resource.data.email == resource.data.email
-        && request.resource.data.createdAt == resource.data.createdAt
-        && request.resource.data.updatedAt == request.time
+        && isValidOwnerUserUpdate(request.resource.data, resource.data)
+        && (!('uid' in resource.data) || request.resource.data.uid == resource.data.uid)
+        && (!('email' in resource.data) || request.resource.data.email == resource.data.email)
+        && (!('createdAt' in resource.data) || request.resource.data.createdAt == resource.data.createdAt)
         && (
           // Action 1: Signed-in owner (pending or active) updates own login metadata, profile preferences, or learning progress (cannot change role, status, allowedLevels, approval flags, or lecturer notes)
           (
             isOwner(uid)
+            && 'status' in resource.data
             && resource.data.status in ['pending', 'active']
             && request.resource.data.status == resource.data.status
-            && request.resource.data.role == resource.data.role
+            && (!('role' in resource.data) || request.resource.data.role == resource.data.role)
             && (!('lastLoginAt' in request.resource.data) || request.resource.data.lastLoginAt == request.time || ('lastLoginAt' in resource.data && request.resource.data.lastLoginAt == resource.data.lastLoginAt))
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
               'name',
@@ -351,9 +379,10 @@ service cloud.firestore {
           // Action 1b: Approved active owner submits a VIP request (can only transition vipStatus to 'pending', never self-approve)
           || (
             isOwner(uid)
+            && 'status' in resource.data
             && resource.data.status == 'active'
             && request.resource.data.status == 'active'
-            && request.resource.data.role == resource.data.role
+            && (!('role' in resource.data) || request.resource.data.role == resource.data.role)
             && (!('vipStatus' in resource.data) || resource.data.vipStatus in ['none', 'rejected'])
             && request.resource.data.vipStatus == 'pending'
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
@@ -364,9 +393,10 @@ service cloud.firestore {
           // Action 1c: Approved active owner acknowledges/dismisses their one-time in-app approval notification (can ONLY set approvalNotificationUnread to false)
           || (
             isOwner(uid)
+            && 'status' in resource.data
             && resource.data.status == 'active'
             && request.resource.data.status == 'active'
-            && request.resource.data.role == resource.data.role
+            && (!('role' in resource.data) || request.resource.data.role == resource.data.role)
             && request.resource.data.approvalNotificationUnread == false
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
               'approvalNotificationUnread',

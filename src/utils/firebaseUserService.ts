@@ -387,8 +387,10 @@ export async function authenticateFirestoreUserWithApproval(
   // decision === 'allow' (existing approved active learner OR existing allowlisted Dozent)
   const existingData = existing as FirestoreUserDocumentData;
   const nextLoginCount =
-    typeof existingData.loginCount === 'number' && existingData.loginCount >= 0
-      ? Math.min(existingData.loginCount + 1, 1000000)
+    typeof existingData.loginCount === 'number' &&
+    Number.isFinite(existingData.loginCount) &&
+    existingData.loginCount >= 0
+      ? Math.min(Math.floor(existingData.loginCount) + 1, 1000000)
       : 1;
 
   const resolvedName =
