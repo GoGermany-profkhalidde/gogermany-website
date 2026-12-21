@@ -12,7 +12,8 @@ export type GrammarStudioMainTab =
   | 'infografik-karten'
   | 'ki-pruefer'
   | 'kurse-editor'
-  | 'lehrbuch';
+  | 'lehrbuch'
+  | 'lehrbuch-3d';
 
 export type VerbListTabKey =
   | 'starkeVerben'

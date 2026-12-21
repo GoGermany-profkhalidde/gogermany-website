@@ -56,6 +56,7 @@ import { TelcExamPrintCenterView } from './TelcExamPrintCenterView';
 import { OralExaminerView } from '../oralExaminer/OralExaminerView';
 import { CourseAuthorStudioView } from './CourseAuthorStudioView';
 import { LehrbuchStudioView } from './LehrbuchStudioView';
+import { Lehrbuch3DViewerView } from './Lehrbuch3DViewerView';
 
 interface DozentenStudioScreenProps {
   currentUser: UserProfile | null;
@@ -76,6 +77,7 @@ const MAIN_TABS: Array<{ id: GrammarStudioMainTab; label: string }> = [
   { id: 'ki-pruefer', label: '🎤 KI-Prüfer (Mündlich telc)' },
   { id: 'kurse-editor', label: '📘 Eigene Kurse (A1–B2)' },
   { id: 'lehrbuch', label: '📖 Lehrbuch (A1–C2)' },
+  { id: 'lehrbuch-3d', label: '🧊 3D-Lehrbuch (A1–C2 · erweitert)' },
 ];
 
 const LEVEL_FILTERS: Array<{ value: GrammarLevelFilter; label: string }> = [
@@ -417,7 +419,8 @@ export function DozentenStudioScreen({
               activeTab !== 'wortschatz-taeglich' &&
               activeTab !== 'infografik-karten' &&
               activeTab !== 'ki-pruefer' &&
-              activeTab !== 'kurse-editor' && (
+              activeTab !== 'kurse-editor' &&
+              activeTab !== 'lehrbuch-3d' && (
               <>
                 <button
                   type="button"
@@ -510,7 +513,8 @@ export function DozentenStudioScreen({
               activeTab !== 'infografik-karten' &&
               activeTab !== 'ki-pruefer' &&
               activeTab !== 'kurse-editor' &&
-              activeTab !== 'lehrbuch' && (
+              activeTab !== 'lehrbuch' &&
+              activeTab !== 'lehrbuch-3d' && (
               <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full xl:w-auto shrink-0">
                 <div
                   role="group"
@@ -574,7 +578,8 @@ export function DozentenStudioScreen({
           activeTab !== 'infografik-karten' &&
           activeTab !== 'ki-pruefer' &&
           activeTab !== 'kurse-editor' &&
-          activeTab !== 'lehrbuch' && (
+          activeTab !== 'lehrbuch' &&
+          activeTab !== 'lehrbuch-3d' && (
           <div
             role="status"
             data-testid="grammar-pdf-status-toast"
@@ -617,6 +622,10 @@ export function DozentenStudioScreen({
         ) : activeTab === 'lehrbuch' ? (
           <main className="w-full">
             <LehrbuchStudioView />
+          </main>
+        ) : activeTab === 'lehrbuch-3d' ? (
+          <main className="w-full">
+            <Lehrbuch3DViewerView />
           </main>
         ) : (
           <>
@@ -834,7 +843,8 @@ export function DozentenStudioScreen({
         activeTab !== 'infografik-karten' &&
         activeTab !== 'ki-pruefer' &&
         activeTab !== 'kurse-editor' &&
-        activeTab !== 'lehrbuch' && (
+        activeTab !== 'lehrbuch' &&
+        activeTab !== 'lehrbuch-3d' && (
         <div
           role="toolbar"
           aria-label="Deutsche Sonderzeichen einfügen"

@@ -1,0 +1,1332 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GoGermany 3D-Lehrbuch (A1–C2 · erweitert) – Prof. Khalid</title>
+  <style>
+    :root {
+      --bg-desk-1: #0f172a;
+      --bg-desk-2: #1e293b;
+      --paper: #fdfbf6;
+      --paper-edge: #e9e2d2;
+      --ink: #1e293b;
+      --ink-muted: #526071;
+      --accent-black: #0f172a;
+      --accent-red: #dc2626;
+      --accent-gold: #d97706;
+      --emerald: #047857;
+      --border: #e2dcd0;
+      --shadow-book: 0 28px 64px rgba(2, 6, 23, 0.58), 0 8px 20px rgba(2, 6, 23, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: radial-gradient(circle at 50% 15%, #243247 0%, var(--bg-desk-1) 70%, #090d18 100%);
+      color: var(--ink);
+      overflow-x: hidden;
+    }
+
+    /* Top Control Bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(15, 23, 42, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid rgba(148, 163, 184, 0.22);
+      color: #f8fafc;
+    }
+
+    .tricolor {
+      height: 3px;
+      width: 100%;
+      background: linear-gradient(90deg, #09090b 0%, #dc2626 52%, #f59e0b 100%);
+    }
+
+    .topbar-inner {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 10px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-logo {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      object-fit: cover;
+      border: 2px solid #f59e0b;
+      background: #0f172a;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      color: #ffffff;
+      line-height: 1.2;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: #94a3b8;
+    }
+
+    .band-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .band-btn {
+      appearance: none;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      background: rgba(30, 41, 59, 0.9);
+      color: #e2e8f0;
+      padding: 6px 11px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .band-btn:hover {
+      background: rgba(51, 65, 85, 0.95);
+      border-color: rgba(245, 158, 11, 0.65);
+    }
+
+    .band-btn[aria-selected="true"] {
+      background: #dc2626;
+      border-color: #ef4444;
+      color: #ffffff;
+      box-shadow: 0 2px 10px rgba(220, 38, 38, 0.4);
+    }
+
+    .tools {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .search-input {
+      background: rgba(30, 41, 59, 0.95);
+      border: 1px solid rgba(148, 163, 184, 0.32);
+      border-radius: 8px;
+      color: #f8fafc;
+      padding: 6px 10px;
+      font-size: 12px;
+      width: 170px;
+      outline: none;
+    }
+
+    .search-input::placeholder {
+      color: #94a3b8;
+    }
+
+    .search-input:focus {
+      border-color: #f59e0b;
+    }
+
+    .tool-btn {
+      appearance: none;
+      border: 1px solid rgba(148, 163, 184, 0.32);
+      background: rgba(30, 41, 59, 0.95);
+      color: #f1f5f9;
+      padding: 6px 11px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .tool-btn:hover {
+      background: rgba(51, 65, 85, 0.95);
+    }
+
+    .tool-btn.active {
+      background: #047857;
+      border-color: #10b981;
+      color: #ffffff;
+    }
+
+    .tool-btn.gold {
+      background: #b45309;
+      border-color: #f59e0b;
+      color: #ffffff;
+    }
+
+    /* Main 3D Stage */
+    .stage-wrap {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 20px 16px 32px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .book-scene {
+      width: 100%;
+      max-width: 1220px;
+      perspective: 2400px;
+      position: relative;
+    }
+
+    .book-chassis {
+      position: relative;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      min-height: 640px;
+      border-radius: 14px;
+      background: linear-gradient(90deg, #d7cebc 0%, var(--paper) 1.6%, var(--paper) 49.4%, #d3cab7 50%, var(--paper) 50.6%, var(--paper) 98.4%, #d7cebc 100%);
+      box-shadow: var(--shadow-book);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      transform-style: preserve-3d;
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      overflow: hidden;
+    }
+
+    .book-scene.mode-3d .book-chassis {
+      transform: rotateX(4.5deg) rotateY(0deg);
+    }
+
+    .book-scene.mode-3d .book-chassis:hover {
+      transform: rotateX(2deg) rotateY(0deg);
+    }
+
+    /* Center Spine Gutter */
+    .book-chassis::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 36px;
+      transform: translateX(-50%);
+      pointer-events: none;
+      background: linear-gradient(
+        90deg,
+        rgba(15, 23, 42, 0) 0%,
+        rgba(15, 23, 42, 0.08) 38%,
+        rgba(15, 23, 42, 0.19) 50%,
+        rgba(15, 23, 42, 0.08) 62%,
+        rgba(15, 23, 42, 0) 100%
+      );
+      z-index: 5;
+    }
+
+    /* Animated 3D Turning Leaf Overlay */
+    .flip-leaf {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 50%;
+      right: 0;
+      background: linear-gradient(90deg, #ebe4d6 0%, #fdfbf6 12%, #f6f1e6 100%);
+      transform-origin: left center;
+      pointer-events: none;
+      opacity: 0;
+      z-index: 20;
+      box-shadow: -12px 0 28px rgba(15, 23, 42, 0.28);
+      backface-visibility: hidden;
+    }
+
+    .flip-leaf.flip-next {
+      right: 0;
+      left: auto;
+      transform-origin: left center;
+      animation: pageFlipNext 0.52s cubic-bezier(0.32, 0.72, 0, 1) forwards;
+    }
+
+    .flip-leaf.flip-prev {
+      left: 0;
+      right: auto;
+      transform-origin: right center;
+      background: linear-gradient(270deg, #ebe4d6 0%, #fdfbf6 12%, #f6f1e6 100%);
+      box-shadow: 12px 0 28px rgba(15, 23, 42, 0.28);
+      animation: pageFlipPrev 0.52s cubic-bezier(0.32, 0.72, 0, 1) forwards;
+    }
+
+    @keyframes pageFlipNext {
+      0% { opacity: 0.96; transform: rotateY(0deg); }
+      55% { opacity: 0.98; transform: rotateY(-105deg); }
+      100% { opacity: 0; transform: rotateY(-180deg); }
+    }
+
+    @keyframes pageFlipPrev {
+      0% { opacity: 0.96; transform: rotateY(0deg); }
+      55% { opacity: 0.98; transform: rotateY(105deg); }
+      100% { opacity: 0; transform: rotateY(180deg); }
+    }
+
+    .page {
+      position: relative;
+      padding: 28px 32px 46px;
+      min-height: 640px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      background: transparent;
+      overflow-y: auto;
+      max-height: 76vh;
+    }
+
+    .page-left {
+      padding-right: 36px;
+    }
+
+    .page-right {
+      padding-left: 36px;
+    }
+
+    .watermark {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      user-select: none;
+      font-family: Georgia, 'Times New Roman', serif;
+      font-size: 38px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      color: rgba(15, 23, 42, 0.035);
+      transform: rotate(-28deg);
+      z-index: 0;
+    }
+
+    .page > *:not(.watermark) {
+      position: relative;
+      z-index: 1;
+    }
+
+    .page-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 1.5px solid var(--border);
+      padding-bottom: 8px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ink-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .level-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 800;
+      background: #0f172a;
+      color: #fbbf24;
+    }
+
+    .chapter-title {
+      font-family: Georgia, 'Times New Roman', serif;
+      font-size: 22px;
+      font-weight: 700;
+      color: #0f172a;
+      margin: 2px 0 4px;
+      line-height: 1.25;
+    }
+
+    .block {
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+
+    .block-title {
+      font-size: 11.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #991b1b;
+      margin: 0 0 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .bridge-box {
+      background: #fffbeb;
+      border-left: 3px solid #d97706;
+      padding: 8px 10px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: #78350f;
+      margin-bottom: 10px;
+    }
+
+    .dialog-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .dialog-line {
+      font-size: 13.5px;
+      line-height: 1.45;
+      display: flex;
+      gap: 8px;
+    }
+
+    .speaker {
+      font-weight: 800;
+      color: #0f172a;
+      min-width: 22px;
+    }
+
+    table.vocab-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+
+    table.vocab-table th {
+      text-align: left;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--ink-muted);
+      border-bottom: 1.5px solid var(--border);
+      padding: 6px 6px;
+    }
+
+    table.vocab-table td {
+      padding: 7px 6px;
+      border-bottom: 1px solid #eee8dc;
+      vertical-align: top;
+      line-height: 1.4;
+    }
+
+    table.vocab-table td.ar-cell {
+      direction: rtl;
+      text-align: right;
+      font-family: 'Tahoma', 'Arial', sans-serif;
+      color: #065f46;
+      font-weight: 600;
+    }
+
+    .vocab-meta {
+      display: block;
+      font-size: 10.5px;
+      color: var(--ink-muted);
+    }
+
+    .grammar-list {
+      margin: 0;
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .exercise-item {
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      margin-bottom: 8px;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .exercise-item:last-child {
+      margin-bottom: 0;
+    }
+
+    .answer-box {
+      margin-top: 6px;
+      padding: 5px 8px;
+      border-radius: 6px;
+      background: #ecfdf5;
+      border: 1px solid #a7f3d0;
+      color: #065f46;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .answer-hidden {
+      margin-top: 5px;
+      font-size: 11px;
+      color: #64748b;
+      font-style: italic;
+    }
+
+    .speaking-box {
+      background: linear-gradient(135deg, #fef2f2 0%, #fffbeb 100%);
+      border: 1px solid #fecaca;
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 13px;
+      line-height: 1.5;
+      color: #7f1d1d;
+    }
+
+    .page-footer {
+      margin-top: auto;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    /* Cover & TOC Styling */
+    .cover-card {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border: 2px solid #0f172a;
+      border-radius: 12px;
+      padding: 24px;
+      background: linear-gradient(160deg, #0f172a 0%, #1e293b 58%, #291818 100%);
+      color: #f8fafc;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .cover-stripe {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 5px;
+      background: linear-gradient(90deg, #09090b, #dc2626, #f59e0b);
+    }
+
+    .cover-logo-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .cover-logo-row img {
+      width: 54px;
+      height: 54px;
+      border-radius: 999px;
+      border: 2px solid #f59e0b;
+      object-fit: cover;
+    }
+
+    .cover-kicker {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: #fbbf24;
+    }
+
+    .cover-h1 {
+      font-family: Georgia, 'Times New Roman', serif;
+      font-size: 30px;
+      line-height: 1.2;
+      margin: 18px 0 10px;
+      color: #ffffff;
+    }
+
+    .cover-sub {
+      font-size: 14px;
+      color: #cbd5e1;
+      line-height: 1.5;
+      margin: 0;
+    }
+
+    .cover-meta-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 22px;
+      padding-top: 16px;
+      border-top: 1px solid rgba(148, 163, 184, 0.28);
+      font-size: 12px;
+    }
+
+    .toc-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .toc-btn {
+      width: 100%;
+      text-align: left;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      color: var(--ink);
+    }
+
+    .toc-btn:hover {
+      border-color: #dc2626;
+      background: #fef2f2;
+      transform: translateX(2px);
+    }
+
+    .toc-num {
+      font-weight: 800;
+      color: #dc2626;
+      font-size: 12px;
+      min-width: 58px;
+    }
+
+    .toc-title {
+      flex: 1;
+      font-weight: 700;
+      font-size: 13px;
+    }
+
+    .toc-page {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ink-muted);
+    }
+
+    /* Bottom Navigation Dock */
+    .nav-dock {
+      width: 100%;
+      max-width: 1220px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 12px;
+      padding: 10px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      color: #f8fafc;
+    }
+
+    .nav-btn {
+      appearance: none;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      background: #1e293b;
+      color: #ffffff;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .nav-btn:hover:not(:disabled) {
+      background: #dc2626;
+      border-color: #ef4444;
+    }
+
+    .nav-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .nav-select {
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 12.5px;
+      font-weight: 600;
+      max-width: 320px;
+    }
+
+    .progress-info {
+      font-size: 12px;
+      color: #cbd5e1;
+      font-weight: 600;
+    }
+
+    .search-results {
+      width: 100%;
+      max-width: 1220px;
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      border-radius: 10px;
+      padding: 10px 14px;
+      color: #f8fafc;
+      display: none;
+    }
+
+    .search-results.open {
+      display: block;
+    }
+
+    .search-hit {
+      display: inline-block;
+      margin: 4px 6px 4px 0;
+      padding: 5px 10px;
+      border-radius: 7px;
+      background: #1e293b;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      color: #f8fafc;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .search-hit:hover {
+      border-color: #f59e0b;
+      background: #334155;
+    }
+
+    /* Mobile Responsive Single-Page Stack */
+    @media (max-width: 900px) {
+      .book-scene.mode-3d .book-chassis,
+      .book-scene.mode-3d .book-chassis:hover {
+        transform: none;
+      }
+
+      .book-chassis {
+        grid-template-columns: 1fr;
+        min-height: auto;
+        background: var(--paper);
+      }
+
+      .book-chassis::after {
+        display: none;
+      }
+
+      .page {
+        min-height: auto;
+        max-height: none;
+        padding: 18px 16px 24px;
+      }
+
+      .page-left, .page-right {
+        padding-left: 16px;
+        padding-right: 16px;
+      }
+
+      .page-right {
+        border-top: 2px dashed var(--border);
+      }
+
+      .search-input {
+        width: 100%;
+      }
+
+      .cover-h1 {
+        font-size: 24px;
+      }
+    }
+
+    @media print {
+      body {
+        background: #ffffff;
+      }
+      .topbar, .nav-dock, .search-results, .flip-leaf {
+        display: none !important;
+      }
+      .book-chassis {
+        box-shadow: none;
+        border: none;
+        transform: none !important;
+        grid-template-columns: 1fr;
+      }
+      .page {
+        max-height: none;
+        break-after: page;
+      }
+    }
+  </style>
+</head>
+<body data-gogermany-3d-book="true">
+  <header class="topbar">
+    <div class="tricolor" aria-hidden="true"></div>
+    <div class="topbar-inner">
+      <div class="brand">
+        <img class="brand-logo" src="/pwa-192x192.png" alt="GoGermany Logo" onerror="this.style.display='none'" />
+        <div>
+          <div class="brand-title">GoGermany · 3D-Lehrbuch (A1–C2 · erweitert)</div>
+          <div class="brand-sub">Gesamtausgabe Band 1–6 · Prof. Khalid · www.gogermany.eu</div>
+        </div>
+      </div>
+
+      <nav class="band-tabs" role="tablist" aria-label="Lehrbuch-Bände A1 bis C2" id="bandTabs"></nav>
+
+      <div class="tools">
+        <input
+          type="search"
+          id="searchInput"
+          class="search-input"
+          placeholder="Kapitel / Wort suchen..."
+          aria-label="Im Gesamtbuch suchen"
+        />
+        <button type="button" id="toggleSolutionsBtn" class="tool-btn active" aria-pressed="true">
+          🔑 Lösungen: AN
+        </button>
+        <button type="button" id="toggle3dBtn" class="tool-btn gold" aria-pressed="true">
+          🧊 3D-Effekt: AN
+        </button>
+        <button type="button" id="printBtn" class="tool-btn">
+          🖨️ Drucken
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="stage-wrap">
+    <section id="searchResults" class="search-results" aria-live="polite"></section>
+
+    <div class="book-scene mode-3d" id="bookScene">
+      <div class="book-chassis" id="bookChassis">
+        <div class="flip-leaf" id="flipLeaf" aria-hidden="true"></div>
+
+        <article class="page page-left" id="leftPage" aria-label="Linke Buchseite">
+          <div class="watermark">GoGermany</div>
+          <p style="font-size:13px;color:#475569;">Gesamtbuch A1–C2 wird geladen…</p>
+        </article>
+
+        <article class="page page-right" id="rightPage" aria-label="Rechte Buchseite">
+          <div class="watermark">GoGermany</div>
+          <p style="font-size:13px;color:#475569;">Inhaltsverzeichnis wird vorbereitet…</p>
+        </article>
+      </div>
+    </div>
+
+    <div class="nav-dock" role="navigation" aria-label="Buchseiten-Navigation">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <button type="button" id="prevBtn" class="nav-btn">← Zurückblättern</button>
+        <button type="button" id="coverBtn" class="nav-btn">📖 Deckblatt &amp; Inhalt</button>
+        <button type="button" id="nextBtn" class="nav-btn">Weiterblättern →</button>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <select id="chapterSelect" class="nav-select" aria-label="Kapitel direkt wählen"></select>
+        <span class="progress-info" id="progressInfo">Band 1 · Deckblatt</span>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      const BAND_CONFIG = [
+        {
+          band: 1,
+          level: 'A1',
+          title: 'Einstieg in die deutsche Sprache',
+          exam: 'telc A1 · Goethe-Zertifikat A1 · ÖSD A1',
+          files: [
+            '/assets/aistudio/band1-a1-kap1-3_1a2afe7e.json',
+            '/assets/aistudio/band1-a1-kap4-6_62dc2a82.json',
+          ],
+        },
+        {
+          band: 2,
+          level: 'A2',
+          title: 'Alltag, Beruf & Kommunikation',
+          exam: 'telc A2 · Goethe-Zertifikat A2 · ÖSD A2',
+          files: ['/assets/aistudio/band2-a2-kap1-5_0b644ae5.json'],
+        },
+        {
+          band: 3,
+          level: 'B1',
+          title: 'Selbstständige Sprachverwendung',
+          exam: 'telc Deutsch B1 · DTZ · Goethe B1',
+          files: ['/assets/aistudio/band3-b1-kap1-10_55bc3e4b.json'],
+        },
+        {
+          band: 4,
+          level: 'B2',
+          title: 'Beruf, Studium & Prüfungsreife',
+          exam: 'telc Deutsch B2 · B2 Beruf · Goethe B2',
+          files: ['/assets/aistudio/band4-b2-kap1-8_8c511b05.json'],
+        },
+        {
+          band: 5,
+          level: 'C1',
+          title: 'Wissenschaft, Hochschule & Fachsprache',
+          exam: 'telc C1 Hochschule · TestDaF · DSH',
+          files: ['/assets/aistudio/band5-c1-kap1-6_4e5edcd2.json'],
+        },
+        {
+          band: 6,
+          level: 'C2',
+          title: 'Meisterstufe & GDS',
+          exam: 'Goethe-Zertifikat C2 (GDS) · Oberstufe',
+          files: ['/assets/aistudio/band6-c2-kap1-5_c7f011e5.json'],
+        },
+      ];
+
+      const state = {
+        volumes: [],
+        bandIndex: 0,
+        spreadIndex: 0, // 0 = Cover + TOC, 1..N = Chapter 1..N
+        showSolutions: true,
+        mode3d: true,
+      };
+
+      const elBandTabs = document.getElementById('bandTabs');
+      const elLeftPage = document.getElementById('leftPage');
+      const elRightPage = document.getElementById('rightPage');
+      const elFlipLeaf = document.getElementById('flipLeaf');
+      const elBookScene = document.getElementById('bookScene');
+      const elPrevBtn = document.getElementById('prevBtn');
+      const elNextBtn = document.getElementById('nextBtn');
+      const elCoverBtn = document.getElementById('coverBtn');
+      const elChapterSelect = document.getElementById('chapterSelect');
+      const elProgressInfo = document.getElementById('progressInfo');
+      const elToggleSolutions = document.getElementById('toggleSolutionsBtn');
+      const elToggle3d = document.getElementById('toggle3dBtn');
+      const elPrintBtn = document.getElementById('printBtn');
+      const elSearchInput = document.getElementById('searchInput');
+      const elSearchResults = document.getElementById('searchResults');
+
+      function esc(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function triggerFlip(direction) {
+        if (!state.mode3d) return;
+        elFlipLeaf.classList.remove('flip-next', 'flip-prev');
+        void elFlipLeaf.offsetWidth;
+        elFlipLeaf.classList.add(direction === 'prev' ? 'flip-prev' : 'flip-next');
+      }
+
+      async function loadAllVolumes() {
+        const loaded = await Promise.all(
+          BAND_CONFIG.map(async (cfg) => {
+            const chapters = [];
+            for (const url of cfg.files) {
+              try {
+                const res = await fetch(url);
+                if (res.ok) {
+                  const data = await res.json();
+                  if (Array.isArray(data.chapters)) {
+                    chapters.push(...data.chapters);
+                  }
+                }
+              } catch {
+                // Keep graceful empty/partial state if offline
+              }
+            }
+            chapters.sort((a, b) => (a.number || 0) - (b.number || 0));
+            return { ...cfg, chapters };
+          })
+        );
+        state.volumes = loaded;
+        renderBandTabs();
+        renderSpread();
+      }
+
+      function renderBandTabs() {
+        elBandTabs.innerHTML = state.volumes
+          .map((vol, idx) => {
+            const active = idx === state.bandIndex;
+            return `<button type="button" class="band-btn" role="tab" aria-selected="${active}" data-band="${idx}">Band ${vol.band} · ${esc(vol.level)} (${vol.chapters.length})</button>`;
+          })
+          .join('');
+
+        elBandTabs.querySelectorAll('.band-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const nextIdx = Number(btn.getAttribute('data-band'));
+            if (nextIdx !== state.bandIndex) {
+              const dir = nextIdx > state.bandIndex ? 'next' : 'prev';
+              state.bandIndex = nextIdx;
+              state.spreadIndex = 0;
+              triggerFlip(dir);
+              renderBandTabs();
+              renderSpread();
+            }
+          });
+        });
+      }
+
+      function renderChapterSelect(vol) {
+        const opts = [
+          `<option value="0" ${state.spreadIndex === 0 ? 'selected' : ''}>📖 Deckblatt &amp; Inhaltsverzeichnis</option>`,
+        ];
+        vol.chapters.forEach((ch, idx) => {
+          const sIdx = idx + 1;
+          opts.push(
+            `<option value="${sIdx}" ${state.spreadIndex === sIdx ? 'selected' : ''}>Kapitel ${esc(ch.number)}: ${esc(ch.title)}</option>`
+          );
+        });
+        elChapterSelect.innerHTML = opts.join('');
+      }
+
+      function renderSpread() {
+        const vol = state.volumes[state.bandIndex];
+        if (!vol) return;
+
+        renderChapterSelect(vol);
+        const totalSpreads = vol.chapters.length + 1;
+        elPrevBtn.disabled = state.spreadIndex <= 0 && state.bandIndex <= 0;
+        elNextBtn.disabled =
+          state.spreadIndex >= totalSpreads - 1 &&
+          state.bandIndex >= state.volumes.length - 1;
+
+        if (state.spreadIndex === 0) {
+          elProgressInfo.textContent = `Band ${vol.band} (${vol.level}) · Deckblatt & Inhalt`;
+          elLeftPage.innerHTML = `
+            <div class="watermark">GoGermany</div>
+            <div class="cover-card">
+              <div class="cover-stripe"></div>
+              <div>
+                <div class="cover-logo-row">
+                  <img src="/pwa-192x192.png" alt="GoGermany Logo" onerror="this.style.display='none'" />
+                  <div>
+                    <div class="cover-kicker">GoGermany Verlag · Band ${vol.band}</div>
+                    <div style="font-size:13px;font-weight:700;color:#e2e8f0;">Niveau ${esc(vol.level)} · 3D-Gesamtausgabe</div>
+                  </div>
+                </div>
+                <h1 class="cover-h1">GoGermany Lehrbuch · Band ${vol.band} (${esc(vol.level)})</h1>
+                <p class="cover-sub">${esc(vol.title)}</p>
+              </div>
+              <div class="cover-meta-grid">
+                <div><strong style="color:#fbbf24;">Prüfungsziele:</strong><br/>${esc(vol.exam)}</div>
+                <div><strong style="color:#fbbf24;">Autor &amp; Didaktik:</strong><br/>Prof. Khalid · www.gogermany.eu</div>
+                <div><strong style="color:#fbbf24;">Umfang:</strong><br/>${vol.chapters.length} Kapitel · Bausteine A–E</div>
+                <div><strong style="color:#fbbf24;">Brücken-Didaktik:</strong><br/>Deutsch · Arabisch · Darija</div>
+              </div>
+            </div>
+            <div class="page-footer">
+              <span>GoGermany Gesamtbuch A1–C2</span>
+              <span>Seite 1</span>
+            </div>
+          `;
+
+          const tocHtml = vol.chapters
+            .map(
+              (ch, i) => `
+              <li>
+                <button type="button" class="toc-btn" data-jump="${i + 1}">
+                  <span class="toc-num">Kapitel ${esc(ch.number)}</span>
+                  <span class="toc-title">${esc(ch.title)}</span>
+                  <span class="toc-page">S. ${(i + 1) * 2 + 1}–${(i + 1) * 2 + 2}</span>
+                </button>
+              </li>`
+            )
+            .join('');
+
+          elRightPage.innerHTML = `
+            <div class="watermark">GoGermany</div>
+            <div class="page-header">
+              <span>Band ${vol.band} · Inhaltsverzeichnis</span>
+              <span class="level-badge">${esc(vol.level)}</span>
+            </div>
+            <h2 class="chapter-title">Inhaltsverzeichnis · ${esc(vol.title)}</h2>
+            <p style="margin:0 0 6px;font-size:12.5px;color:#526071;">
+              Klicken Sie auf ein Kapitel oder blättern Sie mit den Pfeiltasten (← / →) durch das 3D-Lehrbuch.
+            </p>
+            <ul class="toc-list">${tocHtml || '<li style="font-size:13px;color:#64748b;">Keine Kapitel geladen.</li>'}</ul>
+            <div class="page-footer">
+              <span>www.gogermany.eu · Dozentenausgabe</span>
+              <span>Seite 2</span>
+            </div>
+          `;
+
+          elRightPage.querySelectorAll('[data-jump]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              state.spreadIndex = Number(btn.getAttribute('data-jump'));
+              triggerFlip('next');
+              renderSpread();
+            });
+          });
+          return;
+        }
+
+        const ch = vol.chapters[state.spreadIndex - 1];
+        if (!ch) return;
+
+        const leftPageNum = state.spreadIndex * 2 + 1;
+        const rightPageNum = leftPageNum + 1;
+        elProgressInfo.textContent = `Band ${vol.band} (${vol.level}) · Kapitel ${ch.number}/${vol.chapters.length} · S. ${leftPageNum}–${rightPageNum}`;
+
+        const dialogLines = (ch.a_dialog?.lines || [])
+          .map(
+            (l) =>
+              `<li class="dialog-line"><span class="speaker">${esc(l.speaker)}:</span><span>${esc(l.text)}</span></li>`
+          )
+          .join('');
+
+        const vocabRows = (ch.b_vocabulary || [])
+          .map(
+            (v) => `
+            <tr>
+              <td><strong>${esc(v.de)}</strong><span class="vocab-meta">${esc(v.meta || '')}</span></td>
+              <td class="ar-cell">${esc(v.ar || '')}</td>
+              <td>${esc(v.example || '')}</td>
+            </tr>`
+          )
+          .join('');
+
+        elLeftPage.innerHTML = `
+          <div class="watermark">GoGermany</div>
+          <div class="page-header">
+            <span>Band ${vol.band} · Kapitel ${esc(ch.number)}</span>
+            <span class="level-badge">${esc(ch.cefr || vol.level)}</span>
+          </div>
+          <h2 class="chapter-title">${esc(ch.number)}. ${esc(ch.title)}</h2>
+
+          <div class="block">
+            <h3 class="block-title">A. Einstieg &amp; Mini-Dialog</h3>
+            ${
+              ch.a_dialog?.bridge_de_ar_darija
+                ? `<div class="bridge-box"><strong>DE / AR / Darija-Brücke:</strong> ${esc(ch.a_dialog.bridge_de_ar_darija)}</div>`
+                : ''
+            }
+            <ul class="dialog-list">${dialogLines}</ul>
+          </div>
+
+          <div class="block">
+            <h3 class="block-title">B. Wortschatz (DE / AR)</h3>
+            <table class="vocab-table">
+              <thead>
+                <tr>
+                  <th>Deutsch</th>
+                  <th style="text-align:right;">Arabisch / Darija</th>
+                  <th>Beispielsatz</th>
+                </tr>
+              </thead>
+              <tbody>${vocabRows}</tbody>
+            </table>
+          </div>
+
+          <div class="page-footer">
+            <span>GoGermany Lehrbuch · Band ${vol.band} (${esc(vol.level)})</span>
+            <span>Seite ${leftPageNum}</span>
+          </div>
+        `;
+
+        const grammarHtml = (ch.c_grammar || [])
+          .map((g) => `<li>${esc(g)}</li>`)
+          .join('');
+
+        const exercisesHtml = (ch.d_exercises || [])
+          .map(
+            (ex, idx) => `
+            <div class="exercise-item">
+              <div><strong>Aufgabe ${esc(ex.id || idx + 1)}:</strong> ${esc(ex.prompt)}</div>
+              ${
+                state.showSolutions
+                  ? `<div class="answer-box">🔑 Lösung: ${esc(ex.answer)}</div>`
+                  : `<div class="answer-hidden">Lösung ausgeblendet (Dozenten-Schalter oben aktivieren)</div>`
+              }
+            </div>`
+          )
+          .join('');
+
+        elRightPage.innerHTML = `
+          <div class="watermark">GoGermany</div>
+          <div class="page-header">
+            <span>${esc(ch.title)}</span>
+            <span class="level-badge">Bausteine C–E</span>
+          </div>
+
+          <div class="block">
+            <h3 class="block-title">C. Grammatik im Kontext</h3>
+            <ul class="grammar-list">${grammarHtml}</ul>
+          </div>
+
+          <div class="block">
+            <h3 class="block-title">
+              <span>D. Übungsteil</span>
+              <span style="font-size:10px;color:${state.showSolutions ? '#047857' : '#64748b'};">
+                ${state.showSolutions ? 'Mit Lösungen' : 'Schüleransicht'}
+              </span>
+            </h3>
+            ${exercisesHtml}
+          </div>
+
+          <div class="speaking-box">
+            <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:4px;">
+              E. Sprech- &amp; Prüfungsaufgabe
+            </div>
+            <div>${esc(ch.e_speaking || '')}</div>
+          </div>
+
+          <div class="page-footer">
+            <span>Prof. Khalid · www.gogermany.eu</span>
+            <span>Seite ${rightPageNum}</span>
+          </div>
+        `;
+
+        elLeftPage.scrollTop = 0;
+        elRightPage.scrollTop = 0;
+      }
+
+      function goNext() {
+        const vol = state.volumes[state.bandIndex];
+        if (!vol) return;
+        if (state.spreadIndex < vol.chapters.length) {
+          state.spreadIndex += 1;
+          triggerFlip('next');
+          renderSpread();
+        } else if (state.bandIndex < state.volumes.length - 1) {
+          state.bandIndex += 1;
+          state.spreadIndex = 0;
+          triggerFlip('next');
+          renderBandTabs();
+          renderSpread();
+        }
+      }
+
+      function goPrev() {
+        if (state.spreadIndex > 0) {
+          state.spreadIndex -= 1;
+          triggerFlip('prev');
+          renderSpread();
+        } else if (state.bandIndex > 0) {
+          state.bandIndex -= 1;
+          const prevVol = state.volumes[state.bandIndex];
+          state.spreadIndex = prevVol ? prevVol.chapters.length : 0;
+          triggerFlip('prev');
+          renderBandTabs();
+          renderSpread();
+        }
+      }
+
+      elNextBtn.addEventListener('click', goNext);
+      elPrevBtn.addEventListener('click', goPrev);
+      elCoverBtn.addEventListener('click', () => {
+        if (state.spreadIndex !== 0) {
+          state.spreadIndex = 0;
+          triggerFlip('prev');
+          renderSpread();
+        }
+      });
+
+      elChapterSelect.addEventListener('change', (e) => {
+        const nextVal = Number(e.target.value);
+        const dir = nextVal >= state.spreadIndex ? 'next' : 'prev';
+        state.spreadIndex = nextVal;
+        triggerFlip(dir);
+        renderSpread();
+      });
+
+      elToggleSolutions.addEventListener('click', () => {
+        state.showSolutions = !state.showSolutions;
+        elToggleSolutions.classList.toggle('active', state.showSolutions);
+        elToggleSolutions.setAttribute('aria-pressed', String(state.showSolutions));
+        elToggleSolutions.textContent = state.showSolutions
+          ? '🔑 Lösungen: AN'
+          : '🔒 Lösungen: AUS';
+        renderSpread();
+      });
+
+      elToggle3d.addEventListener('click', () => {
+        state.mode3d = !state.mode3d;
+        elBookScene.classList.toggle('mode-3d', state.mode3d);
+        elToggle3d.classList.toggle('gold', state.mode3d);
+        elToggle3d.setAttribute('aria-pressed', String(state.mode3d));
+        elToggle3d.textContent = state.mode3d ? '🧊 3D-Effekt: AN' : '📄 2D-Ansicht';
+      });
+
+      elPrintBtn.addEventListener('click', () => window.print());
+
+      elSearchInput.addEventListener('input', () => {
+        const q = elSearchInput.value.trim().toLowerCase();
+        if (q.length < 2) {
+          elSearchResults.classList.remove('open');
+          elSearchResults.innerHTML = '';
+          return;
+        }
+        const hits = [];
+        state.volumes.forEach((vol, bIdx) => {
+          vol.chapters.forEach((ch, cIdx) => {
+            const blob = JSON.stringify(ch).toLowerCase();
+            if (blob.includes(q)) {
+              hits.push({ bIdx, cIdx, level: vol.level, number: ch.number, title: ch.title });
+            }
+          });
+        });
+
+        if (hits.length === 0) {
+          elSearchResults.innerHTML = `<span style="font-size:12px;color:#94a3b8;">Keine Treffer für „${esc(q)}“ im Gesamtbuch A1–C2.</span>`;
+        } else {
+          elSearchResults.innerHTML =
+            `<div style="font-size:11px;font-weight:700;color:#fbbf24;margin-bottom:6px;">${hits.length} Treffer im Gesamtbuch:</div>` +
+            hits
+              .slice(0, 14)
+              .map(
+                (h) =>
+                  `<button type="button" class="search-hit" data-b="${h.bIdx}" data-c="${h.cIdx + 1}"><strong>${esc(h.level)} · Kap. ${esc(h.number)}</strong> — ${esc(h.title)}</button>`
+              )
+              .join('');
+
+          elSearchResults.querySelectorAll('.search-hit').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              state.bandIndex = Number(btn.getAttribute('data-b'));
+              state.spreadIndex = Number(btn.getAttribute('data-c'));
+              elSearchResults.classList.remove('open');
+              elSearchInput.value = '';
+              triggerFlip('next');
+              renderBandTabs();
+              renderSpread();
+            });
+          });
+        }
+        elSearchResults.classList.add('open');
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (document.activeElement === elSearchInput) return;
+        if (e.key === 'ArrowRight') goNext();
+        if (e.key === 'ArrowLeft') goPrev();
+      });
+
+      loadAllVolumes();
+    })();
+  </script>
+</body>
+</html>
