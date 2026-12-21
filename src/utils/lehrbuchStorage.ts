@@ -30,6 +30,21 @@ const BUNDLED_LEHRBUCH_IMPORTS: ReadonlyArray<{
     label: 'band1-a1-kap4-6.json · Band 1 (A1)',
     chapterIds: ['a1-k04', 'a1-k05', 'a1-k06'],
   },
+  {
+    assetUrl: '/assets/aistudio/band2-a2-kap1-5_0b644ae5.json',
+    label: 'band2-a2-kap1-5.json · Band 2 (A2)',
+    chapterIds: ['a2-k01', 'a2-k02', 'a2-k03', 'a2-k04', 'a2-k05'],
+  },
+  {
+    assetUrl: '/assets/aistudio/band3-b1-export_df78468e.json',
+    label: 'band3-b1-export.json · Band 3 (B1)',
+    chapterIds: ['imp-b1-k05'],
+  },
+  {
+    assetUrl: '/assets/aistudio/band4-b2-export_00aa3480.json',
+    label: 'band4-b2-export.json · Band 4 (B2)',
+    chapterIds: ['imp-b2-k03'],
+  },
 ];
 
 function loadDismissedBundledLehrbuchIds(): Set<string> {

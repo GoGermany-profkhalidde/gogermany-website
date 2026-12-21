@@ -220,3 +220,85 @@ test('compact GoGermany Band JSON (band1-a1-kap4-6_62dc2a82.json) imports cleanl
   assert.doesNotMatch(studentHtml, /steht \/ auf/);
   assert.match(solutionHtml, /steht \/ auf/);
 });
+
+test('compact GoGermany Band JSON (band2-a2-kap1-5_0b644ae5.json) imports all 5 A2 chapters (12 tasks) without overwriting any of the 10 default A2 chapters', () => {
+  const filePath = path.resolve(
+    process.cwd(),
+    'public/assets/aistudio/band2-a2-kap1-5_0b644ae5.json'
+  );
+  const rawText = fs.readFileSync(filePath, 'utf8');
+  const imported = parseLehrbuchImportJson(rawText, 'band2-a2-kap1-5.json · Band 2 (A2)');
+
+  assert.equal(imported.length, 5);
+  assert.deepEqual(
+    imported.map((c) => c.id),
+    ['a2-k01', 'a2-k02', 'a2-k03', 'a2-k04', 'a2-k05']
+  );
+  assert.equal(
+    imported.reduce((sum, ch) => sum + countChapterTasks(ch), 0),
+    12
+  );
+  for (const ch of imported) {
+    assert.equal(ch.level, 'A2');
+    const check = validateLehrbuchChapter(ch);
+    assert.equal(check.ok, true, `Imported A2 chapter ${ch.id} failed: ${check.issues.join(' | ')}`);
+  }
+
+  const overrideMap = Object.fromEntries(imported.map((ch) => [ch.id, ch]));
+  const merged = applyLehrbuchOverrides(LEHRBUCH_VOLUMES, overrideMap);
+  const a2Vol = merged.find((v) => v.level === 'A2')!;
+  assert.equal(a2Vol.chapters.length, 15);
+  assert.equal(getLehrbuchVolume('A2').chapters.length, 10);
+});
+
+test('compact Band 3 (B1) & Band 4 (B2) JSON imports use collision-safe IDs so built-in b1-k05 (20 tasks) and b2-k03 (24 tasks) are NEVER overwritten', () => {
+  const b1Raw = fs.readFileSync(
+    path.resolve(process.cwd(), 'public/assets/aistudio/band3-b1-export_df78468e.json'),
+    'utf8'
+  );
+  const b2Raw = fs.readFileSync(
+    path.resolve(process.cwd(), 'public/assets/aistudio/band4-b2-export_00aa3480.json'),
+    'utf8'
+  );
+
+  const b1Imported = parseLehrbuchImportJson(b1Raw, 'band3-b1-export.json · Band 3 (B1)');
+  const b2Imported = parseLehrbuchImportJson(b2Raw, 'band4-b2-export.json · Band 4 (B2)');
+
+  assert.equal(b1Imported.length, 1);
+  assert.equal(b1Imported[0].id, 'imp-b1-k05');
+  assert.equal(b1Imported[0].level, 'B1');
+  assert.equal(countChapterTasks(b1Imported[0]), 3);
+  assert.equal(validateLehrbuchChapter(b1Imported[0]).ok, true);
+
+  assert.equal(b2Imported.length, 1);
+  assert.equal(b2Imported[0].id, 'imp-b2-k03');
+  assert.equal(b2Imported[0].level, 'B2');
+  assert.equal(countChapterTasks(b2Imported[0]), 2);
+  assert.equal(validateLehrbuchChapter(b2Imported[0]).ok, true);
+
+  // Applying both overrides appends them while preserving the full built-in chapters intact!
+  const overrideMap = {
+    [b1Imported[0].id]: b1Imported[0],
+    [b2Imported[0].id]: b2Imported[0],
+  };
+  const merged = applyLehrbuchOverrides(LEHRBUCH_VOLUMES, overrideMap);
+
+  const b1Vol = merged.find((v) => v.level === 'B1')!;
+  assert.equal(b1Vol.chapters.length, 11);
+  const defaultB1K5 = b1Vol.chapters.find((c) => c.id === 'b1-k05')!;
+  assert.equal(countChapterTasks(defaultB1K5), 20);
+  assert.ok(b1Vol.chapters.some((c) => c.id === 'imp-b1-k05'));
+
+  const b2Vol = merged.find((v) => v.level === 'B2')!;
+  assert.equal(b2Vol.chapters.length, 9);
+  const defaultB2K3 = b2Vol.chapters.find((c) => c.id === 'b2-k03')!;
+  assert.equal(countChapterTasks(defaultB2K3), 24);
+  assert.ok(b2Vol.chapters.some((c) => c.id === 'imp-b2-k03'));
+
+  // Strict PDF separation on imported B2 chapter
+  const studentHtml = buildLehrbuchStudentPrintHtml(b2Imported[0]);
+  const solutionHtml = buildLehrbuchSolutionPrintHtml(b2Imported[0]);
+  assert.doesNotMatch(studentHtml, /werde \/ geschrieben haben/);
+  assert.match(solutionHtml, /werde \/ geschrieben haben/);
+});
+

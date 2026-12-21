@@ -260,3 +260,74 @@ test('band1-a1-kap4-6_62dc2a82.json imports cleanly into Eigene Kurse (A1) with 
   assert.equal(lesson.sheets?.length, 3);
   assert.equal(lesson.exercises.length, 10);
 });
+
+test('band2-a2-kap1-5_0b644ae5.json imports into Eigene Kurse (A2) preserving all 5 chapters, 5 tables, and 12/12 exercises within the 4-sheet Firestore limit', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const { sanitizeDozentenLesson } = await import('./dozentenStudioLogic.ts');
+  const rawText = fs.readFileSync(
+    path.resolve(process.cwd(), 'public/assets/aistudio/band2-a2-kap1-5_0b644ae5.json'),
+    'utf8'
+  );
+
+  const imported = parseCourseImportText(rawText, 'band2-a2-kap1-5_0b644ae5.json');
+  assert.equal(imported.length, 1);
+
+  const lesson = imported[0];
+  assert.equal(lesson.level, 'A2');
+  assert.match(lesson.title, /Kap\. 1–5/);
+  assert.equal(lesson.lessonPart?.tables.length, 5);
+  assert.equal(lesson.sheets?.length, 4);
+  assert.equal(lesson.exercises.length, 12);
+  assert.equal(lesson.exerciseCount, 12);
+
+  // Verify zero exercises are dropped when sanitized for LocalStorage/Firestore persistence
+  const sanitized = sanitizeDozentenLesson(lesson as unknown as Record<string, unknown>, {
+    id: lesson.id,
+    topic: lesson.topic,
+    categoryLabel: lesson.categoryLabel,
+    level: lesson.level,
+    supportLang: lesson.supportLang,
+    includeLesson: true,
+    includeExercises: true,
+    includeSolutions: true,
+    exerciseCount: lesson.exerciseCount,
+    exerciseTypes: lesson.exerciseTypes,
+  });
+  assert.equal(sanitized.sheets?.length, 4);
+  assert.equal(sanitized.exercises.length, 12);
+
+  // CSV roundtrip keeps all 12 tasks
+  const csv = serializeCourseLessonsToCsv([lesson]);
+  const reimported = parseCourseImportText(csv, 'band2-a2-export.csv');
+  assert.equal(reimported.length, 1);
+  assert.equal(reimported[0].exercises.length, 12);
+});
+
+test('band3-b1-export_df78468e.json and band4-b2-export_00aa3480.json import cleanly into Eigene Kurse (B1 & B2) with exact chapter labels and exercises', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+
+  const b1Text = fs.readFileSync(
+    path.resolve(process.cwd(), 'public/assets/aistudio/band3-b1-export_df78468e.json'),
+    'utf8'
+  );
+  const b1Lessons = parseCourseImportText(b1Text, 'band3-b1-export_df78468e.json');
+  assert.equal(b1Lessons.length, 1);
+  assert.equal(b1Lessons[0].level, 'B1');
+  assert.match(b1Lessons[0].title, /Kap\. 5\)/);
+  assert.equal(b1Lessons[0].sheets?.length, 1);
+  assert.equal(b1Lessons[0].exercises.length, 3);
+
+  const b2Text = fs.readFileSync(
+    path.resolve(process.cwd(), 'public/assets/aistudio/band4-b2-export_00aa3480.json'),
+    'utf8'
+  );
+  const b2Lessons = parseCourseImportText(b2Text, 'band4-b2-export_00aa3480.json');
+  assert.equal(b2Lessons.length, 1);
+  assert.equal(b2Lessons[0].level, 'B2');
+  assert.match(b2Lessons[0].title, /Kap\. 3\)/);
+  assert.equal(b2Lessons[0].sheets?.length, 1);
+  assert.equal(b2Lessons[0].exercises.length, 2);
+});
+

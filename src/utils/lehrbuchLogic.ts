@@ -287,6 +287,10 @@ function isCompactLehrbuchChapter(item: unknown): item is CompactLehrbuchChapter
   );
 }
 
+const DEFAULT_LEHRBUCH_CHAPTER_IDS: ReadonlySet<string> = new Set(
+  LEHRBUCH_VOLUMES.flatMap((vol) => vol.chapters.map((ch) => ch.id))
+);
+
 function convertCompactChapterToLehrbuch(
   raw: CompactLehrbuchChapterRaw,
   bundle: CompactLehrbuchBundleRaw,
@@ -299,7 +303,8 @@ function convertCompactChapterToLehrbuch(
       : levelToBandNumber(level);
   const chapterNumber =
     typeof raw.number === 'number' && raw.number > 0 ? raw.number : 1;
-  const id = String(raw.id ?? `${level.toLowerCase()}-imp-${chapterNumber}`).trim();
+  const rawId = String(raw.id ?? `${level.toLowerCase()}-imp-${chapterNumber}`).trim();
+  const id = DEFAULT_LEHRBUCH_CHAPTER_IDS.has(rawId) ? `imp-${rawId}` : rawId;
   const title = String(raw.title ?? `Kapitel ${chapterNumber}`).trim();
   const bundleTitle = String(bundle.title ?? `Band ${bandNumber} (${level})`).trim();
   const bridge = String(raw.a_dialog?.bridge_de_ar_darija ?? '').trim();

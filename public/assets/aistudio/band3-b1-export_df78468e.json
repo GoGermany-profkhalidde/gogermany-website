@@ -1,0 +1,78 @@
+{
+  "brand": "GoGermany",
+  "domain": "www.gogermany.eu",
+  "band": 3,
+  "level": "B1",
+  "title": "Mittelstufe & telc B1",
+  "chapters": [
+    {
+      "id": "b1-k05",
+      "number": 5,
+      "title": "Verben mit Präpositionen & Pronominaladverbien",
+      "cefr": "B1",
+      "a_dialog": {
+        "bridge_de_ar_darija": "Sache/*dass*-Satz -> da(r) + Präposition (darauf, darüber, daran); Person -> Präposition + Pronomen.",
+        "lines": [
+          {
+            "speaker": "A",
+            "text": "Wartest du noch auf die Ergebnisse der telc-Prüfung?"
+          },
+          {
+            "speaker": "B",
+            "text": "Ja, ich warte fest darauf, dass endlich die Bescheide kommen."
+          }
+        ]
+      },
+      "b_vocabulary": [
+        {
+          "de": "warten auf (+ Akk.)",
+          "meta": "Verb",
+          "ar": "ينتظر / كيتسنى",
+          "example": "Ich warte darauf, dass der Zug kommt."
+        },
+        {
+          "de": "sich freuen über (+ Akk.)",
+          "meta": "Verb",
+          "ar": "يفرح بـ",
+          "example": "Er freut sich darüber, dass er bestanden hat."
+        },
+        {
+          "de": "teilnehmen an (+ Dat.)",
+          "meta": "Verb",
+          "ar": "يشارك في",
+          "example": "Viele nehmen daran teil."
+        }
+      ],
+      "c_grammar": [
+        "Pronominaladverbien: Konsonant -> da+Präp., Vokal -> dar+Präp.",
+        "Fragewörter: wo(r)- für Sachen vs. Präposition + wen/wem für Personen."
+      ],
+      "d_exercises": [
+        {
+          "id": 1,
+          "type": "gap",
+          "prompt": "Ich freue mich sehr ________, dass wir morgen frei haben.",
+          "answer": "darüber"
+        },
+        {
+          "id": 2,
+          "type": "gap",
+          "prompt": "________ wartest du? – Auf meine Schwester.",
+          "answer": "Auf wen"
+        },
+        {
+          "id": 3,
+          "type": "gap",
+          "prompt": "Vergiss nicht ________, den Vertrag zu unterschreiben.",
+          "answer": "daran"
+        }
+      ],
+      "e_speaking": "Meinungs-Ping-Pong mit Pronominaladverbien + dass-Satz."
+    }
+  ],
+  "print_rules": {
+    "student_pdf_includes_answers": false,
+    "answer_sheet_standalone_last_page": true,
+    "watermark_logo": true
+  }
+}

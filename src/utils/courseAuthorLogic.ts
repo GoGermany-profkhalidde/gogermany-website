@@ -1559,8 +1559,10 @@ export function convertCompactLehrbuchBandToLesson(
   );
 
   let running = 1;
-  const sheets = chapters.map((ch, idx) => {
+  const perChapterSheets = chapters.map((ch, idx) => {
     const grammarRef = (ch.c_grammar ?? []).join(' · ') || String(ch.title ?? '');
+    const chapterNum = ch.number ?? idx + 1;
+    const chapterTitle = String(ch.title ?? `Kapitel ${chapterNum}`).trim();
     const items = (ch.d_exercises ?? [])
       .filter((ex) => ex && typeof ex.prompt === 'string' && ex.prompt.trim())
       .map((ex) => {
@@ -1579,16 +1581,52 @@ export function convertCompactLehrbuchBandToLesson(
     const firstNum = items[0]?.num ?? '01';
     const lastNum = items[items.length - 1]?.num ?? firstNum;
     return {
+      chapterNum,
+      chapterTitle,
       sheetNumber: idx + 1,
       totalSheets: chapters.length,
-      subtopic: String(ch.title ?? `Kapitel ${idx + 1}`),
-      title: `Kapitel ${ch.number ?? idx + 1}: ${String(ch.title ?? '').trim()}`,
+      subtopic: chapterTitle,
+      title: `Kapitel ${chapterNum}: ${chapterTitle}`,
       rangeLabel: `Aufgaben ${firstNum} – ${lastNum}`,
-      instruction: `Bearbeiten Sie die Aufgaben zu „${String(ch.title ?? '').trim()}“ (Lücken, Umformungen & eigene Sätze).`,
-      wordBank: [],
+      instruction: `Bearbeiten Sie die Aufgaben zu „${chapterTitle}“ (Lücken, Umformungen & eigene Sätze).`,
+      wordBank: [] as string[],
       questions: items,
     };
   });
+
+  // DozentenStudioLesson & Firestore support up to 4 A4 worksheet sheets (max 25 tasks each).
+  // When a compact Band JSON has >4 chapters (e.g. Band 2 Kap. 1–5), merge trailing chapters cleanly
+  // so 100% of exercises are preserved across LocalStorage, Firestore, CSV, and A4 PDF output.
+  const MAX_COURSE_SHEETS = 4;
+  const sheets =
+    perChapterSheets.length <= MAX_COURSE_SHEETS
+      ? perChapterSheets.map(({ chapterNum: _c, chapterTitle: _t, ...sheet }) => sheet)
+      : (() => {
+          const kept = perChapterSheets
+            .slice(0, MAX_COURSE_SHEETS - 1)
+            .map(({ chapterNum: _c, chapterTitle: _t, ...sheet }) => ({
+              ...sheet,
+              totalSheets: MAX_COURSE_SHEETS,
+            }));
+          const tail = perChapterSheets.slice(MAX_COURSE_SHEETS - 1);
+          const mergedQuestions = tail.flatMap((s) => s.questions);
+          const firstTail = tail[0];
+          const lastTail = tail[tail.length - 1];
+          const firstNum = mergedQuestions[0]?.num ?? '01';
+          const lastNum = mergedQuestions[mergedQuestions.length - 1]?.num ?? firstNum;
+          const tailTitles = tail.map((s) => s.chapterTitle).join(' & ');
+          kept.push({
+            sheetNumber: MAX_COURSE_SHEETS,
+            totalSheets: MAX_COURSE_SHEETS,
+            subtopic: tailTitles.slice(0, 120),
+            title: `Kapitel ${firstTail.chapterNum}–${lastTail.chapterNum}: ${tailTitles}`.slice(0, 180),
+            rangeLabel: `Aufgaben ${firstNum} – ${lastNum}`,
+            instruction: `Bearbeiten Sie die Aufgaben zu Kapitel ${firstTail.chapterNum}–${lastTail.chapterNum} (${tailTitles}).`,
+            wordBank: [],
+            questions: mergedQuestions,
+          });
+          return kept;
+        })();
 
   const firstChapterNum = chapters[0]?.number ?? 1;
   const lastChapterNum = chapters[chapters.length - 1]?.number ?? chapters.length;

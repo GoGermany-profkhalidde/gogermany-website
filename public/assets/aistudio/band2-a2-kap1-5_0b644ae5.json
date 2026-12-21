@@ -1,0 +1,304 @@
+{
+  "brand": "GoGermany",
+  "domain": "www.gogermany.eu",
+  "band": 2,
+  "level": "A2",
+  "title": "Alltag & Beruf",
+  "chapters": [
+    {
+      "id": "a2-k01",
+      "number": 1,
+      "title": "Reisen & Unterkunft",
+      "cefr": "A2",
+      "a_dialog": {
+        "bridge_de_ar_darija": "Nebensätze mit 'weil' (Verb am Ende) und 'deshalb' (Verb an Position 2) helfen beim Begründen von Buchungen.",
+        "lines": [
+          {
+            "speaker": "Gast",
+            "text": "Guten Tag, ich habe ein Doppelzimmer reserviert, weil wir zwei Nächte bleiben."
+          },
+          {
+            "speaker": "Rezeption",
+            "text": "Gerne. Das Frühstück ist inklusive, deshalb können Sie ab 7 Uhr in den Speisesaal gehen."
+          }
+        ]
+      },
+      "b_vocabulary": [
+        {
+          "de": "die Reservierung, -en",
+          "meta": "Nomen",
+          "ar": "الحجز / الريزيرفاسيون",
+          "example": "Ich habe eine Reservierung auf den Namen Khalid."
+        },
+        {
+          "de": "die Unterkunft, -en",
+          "meta": "Nomen",
+          "ar": "مكان الإقامة / السكن",
+          "example": "Die Unterkunft liegt direkt am Bahnhof."
+        },
+        {
+          "de": "abreisen",
+          "meta": "trennbares Verb",
+          "ar": "يغادر / يسافر",
+          "example": "Wir reisen am Sonntag ab."
+        }
+      ],
+      "c_grammar": [
+        "Kausale Konnektoren: weil (+ Nebensatz, Verb am Ende) vs. deshalb (+ Hauptsatz, Verb auf Position 2).",
+        "Präteritum wichtiger Verben: war, hatte, ging, fuhr."
+      ],
+      "d_exercises": [
+        {
+          "id": 1,
+          "type": "gap",
+          "prompt": "Ich nehme den Zug, ________ ich kein Auto habe.",
+          "answer": "weil"
+        },
+        {
+          "id": 2,
+          "type": "gap",
+          "prompt": "Das Hotel ist ausgebucht. ________ suchen wir eine Pension.",
+          "answer": "Deshalb"
+        },
+        {
+          "id": 3,
+          "type": "sentence",
+          "prompt": "Verbinde mit 'weil': Ich bleibe länger. Der Flug hat Verspätung.",
+          "answer": "Ich bleibe länger, weil der Flug Verspätung hat."
+        }
+      ],
+      "e_speaking": "Zimmer reklamieren und alternative Reisezeiten abstimmen."
+    },
+    {
+      "id": "a2-k02",
+      "number": 2,
+      "title": "Arbeit & Berufe",
+      "cefr": "A2",
+      "a_dialog": {
+        "bridge_de_ar_darija": "In Bewerbungen und im Büro nutzt man oft 'als' für den Beruf (Ich arbeite als ...) und 'für' + Akkusativ.",
+        "lines": [
+          {
+            "speaker": "A",
+            "text": "Als was arbeiten Sie aktuell?"
+          },
+          {
+            "speaker": "B",
+            "text": "Ich arbeite als Techniker und mache gerade eine Weiterbildung."
+          }
+        ]
+      },
+      "b_vocabulary": [
+        {
+          "de": "die Bewerbung, -en",
+          "meta": "Nomen",
+          "ar": "طلب العمل / الكانديداتور",
+          "example": "Ich schicke die Bewerbung per E-Mail."
+        },
+        {
+          "de": "die Schicht, -en",
+          "meta": "Nomen",
+          "ar": "الوردية / البوسط",
+          "example": "Diese Woche habe ich Frühschicht."
+        },
+        {
+          "de": "vereinbaren",
+          "meta": "Verb",
+          "ar": "يتفق على / يبرمج",
+          "example": "Wir vereinbaren ein Vorstellungsgespräch."
+        }
+      ],
+      "c_grammar": [
+        "Berufsbezeichnungen mit 'als' ohne Artikel (als Lehrer, als Mechanikerin).",
+        "Temporale Nebensätze mit 'wenn' und 'als'."
+      ],
+      "d_exercises": [
+        {
+          "id": 1,
+          "type": "gap",
+          "prompt": "Meine Schwester arbeitet ________ Krankenschwester.",
+          "answer": "als"
+        },
+        {
+          "id": 2,
+          "type": "gap",
+          "prompt": "________ ich in Deutschland war, habe ich viel gelernt.",
+          "answer": "Als"
+        },
+        {
+          "id": 3,
+          "type": "gap",
+          "prompt": "________ es regnet, fahren wir mit dem Bus.",
+          "answer": "Wenn"
+        }
+      ],
+      "e_speaking": "Kurzvorstellung im Bewerbungsgespräch (Stärken, Erfahrungen, Schichtbereitschaft)."
+    },
+    {
+      "id": "a2-k03",
+      "number": 3,
+      "title": "Service & Beschwerden",
+      "cefr": "A2",
+      "a_dialog": {
+        "bridge_de_ar_darija": "Höfliche Beschwerden nutzen oft Konjunktiv II ('könnten', 'würden') und klare Fehlerbeschreibungen.",
+        "lines": [
+          {
+            "speaker": "Kunde",
+            "text": "Entschuldigung, das Gerät funktioniert nicht richtig."
+          },
+          {
+            "speaker": "Service",
+            "text": "Das tut uns leid. Könnten Sie mir bitte die Bestellnummer nennen?"
+          }
+        ]
+      },
+      "b_vocabulary": [
+        {
+          "de": "die Beschwerde, -n",
+          "meta": "Nomen",
+          "ar": "الشكوى / الريكلاماسيون",
+          "example": "Ich möchte eine Beschwerde einreichen."
+        },
+        {
+          "de": "umtauschen",
+          "meta": "trennbares Verb",
+          "ar": "يستبدل / يبدل",
+          "example": "Kann ich die Jacke umtauschen?"
+        },
+        {
+          "de": "defekt",
+          "meta": "Adjektiv",
+          "ar": "معطل / خاسر",
+          "example": "Der Drucker ist defekt."
+        }
+      ],
+      "c_grammar": [
+        "Höflicher Konjunktiv II: könnten, würden, hätten.",
+        "Indirekte Fragen mit 'ob' und W-Wörtern."
+      ],
+      "d_exercises": [
+        {
+          "id": 1,
+          "type": "gap",
+          "prompt": "Könnten Sie mir bitte sagen, ________ der Umtausch möglich ist?",
+          "answer": "ob"
+        },
+        {
+          "id": 2,
+          "type": "sentence",
+          "prompt": "Formuliere eine höfliche Bitte um Rückruf.",
+          "answer": "Könnten Sie mich bitte heute Nachmittag zurückrufen?"
+        }
+      ],
+      "e_speaking": "Telefongespräch mit dem Kundenservice (Reklamation & Lösung)."
+    },
+    {
+      "id": "a2-k04",
+      "number": 4,
+      "title": "Gesundheit & Fitness",
+      "cefr": "A2",
+      "a_dialog": {
+        "bridge_de_ar_darija": "Körperliche Empfehlungen nutzen 'müssen/sollen' sowie 'damit' und 'um ... zu'.",
+        "lines": [
+          {
+            "speaker": "A",
+            "text": "Warum machst du jeden Morgen Dehnübungen?"
+          },
+          {
+            "speaker": "B",
+            "text": "Damit ich keine Rückenschmerzen bekomme."
+          }
+        ]
+      },
+      "b_vocabulary": [
+        {
+          "de": "die Bewegung (Sg.)",
+          "meta": "Nomen",
+          "ar": "الحركة / الرياضة",
+          "example": "Regelmäßige Bewegung ist gesund."
+        },
+        {
+          "de": "sich erholen",
+          "meta": "reflexives Verb",
+          "ar": "يرتاح / يسترجع عافيته",
+          "example": "Im Urlaub erhole ich mich gut."
+        }
+      ],
+      "c_grammar": [
+        "Finalsätze: um ... zu + Infinitiv (gleiches Subjekt) vs. damit + Nebensatz.",
+        "Reflexive Verben im Dativ/Akkusativ."
+      ],
+      "d_exercises": [
+        {
+          "id": 1,
+          "type": "gap",
+          "prompt": "Ich gehe joggen, ________ fit zu bleiben.",
+          "answer": "um"
+        },
+        {
+          "id": 2,
+          "type": "gap",
+          "prompt": "Er nimmt Medizin, ________ das Fieber sinkt.",
+          "answer": "damit"
+        }
+      ],
+      "e_speaking": "Tipps für gesunden Schlaf und Alltagsaustausch."
+    },
+    {
+      "id": "a2-k05",
+      "number": 5,
+      "title": "Medien & Digitales",
+      "cefr": "A2",
+      "a_dialog": {
+        "bridge_de_ar_darija": "Bei technischen Anleitungen stehen Verben wie 'herunterladen', 'speichern' und 'teilen' im Mittelpunkt.",
+        "lines": [
+          {
+            "speaker": "A",
+            "text": "Hast du das Arbeitsblatt schon heruntergeladen?"
+          },
+          {
+            "speaker": "B",
+            "text": "Ja, ich habe es als PDF gespeichert."
+          }
+        ]
+      },
+      "b_vocabulary": [
+        {
+          "de": "herunterladen",
+          "meta": "trennbares Verb",
+          "ar": "يحمل / تيليشارجي",
+          "example": "Ich lade die Datei herunter."
+        },
+        {
+          "de": "die Verbindung, -en",
+          "meta": "Nomen",
+          "ar": "الاتصال / الكونيكسيون",
+          "example": "Die Internetverbindung ist stabil."
+        }
+      ],
+      "c_grammar": [
+        "Passiv Präsens (Grundlagen): werden + Partizip II.",
+        "Relativsätze im Nominativ/Akkusativ (der, die, das)."
+      ],
+      "d_exercises": [
+        {
+          "id": 1,
+          "type": "gap",
+          "prompt": "Die Datei ________ automatisch gespeichert.",
+          "answer": "wird"
+        },
+        {
+          "id": 2,
+          "type": "gap",
+          "prompt": "Das ist der Link, ________ ich dir geschickt habe.",
+          "answer": "den"
+        }
+      ],
+      "e_speaking": "Vor- und Nachteile sozialer Medien im Lernalltag."
+    }
+  ],
+  "print_rules": {
+    "student_pdf_includes_answers": false,
+    "answer_sheet_standalone_last_page": true,
+    "watermark_logo": true
+  }
+}

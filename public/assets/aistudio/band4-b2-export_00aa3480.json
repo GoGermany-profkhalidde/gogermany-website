@@ -1,0 +1,72 @@
+{
+  "brand": "GoGermany",
+  "domain": "www.gogermany.eu",
+  "band": 4,
+  "level": "B2",
+  "title": "Masterclass & telc B2",
+  "chapters": [
+    {
+      "id": "b2-k03",
+      "number": 3,
+      "title": "Futur I & Futur II (Zukunft, Vermutung & Rückblick)",
+      "cefr": "B2",
+      "a_dialog": {
+        "bridge_de_ar_darija": "Futur I (werden + Infinitiv) für Pläne/Gegenwartsvermutung; Futur II (werden + Partizip II + haben/sein) für Abschluss/Vergangenheitsvermutung.",
+        "lines": [
+          {
+            "speaker": "A",
+            "text": "Hast du schon gehört, ob Karim seine Unterlagen abgeschickt hat?"
+          },
+          {
+            "speaker": "B",
+            "text": "Er wird sie bestimmt schon hochgeladen haben."
+          }
+        ]
+      },
+      "b_vocabulary": [
+        {
+          "de": "vermutlich / wahrscheinlich",
+          "meta": "Adverb",
+          "ar": "على الأرجح / غالباً",
+          "example": "Sie wird vermutlich später kommen."
+        },
+        {
+          "de": "bis dahin",
+          "meta": "Ausdruck",
+          "ar": "حتى ذلك الحين",
+          "example": "Bis dahin werden wir fertig sein."
+        },
+        {
+          "de": "aller Wahrscheinlichkeit nach",
+          "meta": "Ausdruck",
+          "ar": "على ما يبدو",
+          "example": "Aller Wahrscheinlichkeit nach steigt die Nachfrage."
+        }
+      ],
+      "c_grammar": [
+        "Futur I: werden + ... + Infinitiv.",
+        "Futur II: werden + ... + Partizip II + haben/sein (Satzklammer am Ende)."
+      ],
+      "d_exercises": [
+        {
+          "id": 1,
+          "type": "gap",
+          "prompt": "Bis morgen Abend ________ ich den Bericht fertig ________.",
+          "answer": "werde / geschrieben haben"
+        },
+        {
+          "id": 2,
+          "type": "gap",
+          "prompt": "Sie ________ den Zug verpasst haben.",
+          "answer": "wird"
+        }
+      ],
+      "e_speaking": "telc B2 Diskussion mit Prognosen und Vermutungen."
+    }
+  ],
+  "print_rules": {
+    "student_pdf_includes_answers": false,
+    "answer_sheet_standalone_last_page": true,
+    "watermark_logo": true
+  }
+}
