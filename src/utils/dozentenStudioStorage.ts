@@ -51,8 +51,28 @@ const DISMISSED_BUNDLED_KEY = 'gogermany_dismissed_bundled_courses_v1';
 const BUNDLED_COURSE_IMPORTS: ReadonlyArray<{
   id: string;
   assetUrl: string;
-  level: 'A1' | 'A2' | 'B1' | 'B2';
+  level: 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2';
 }> = [
+  {
+    id: 'kurs_c2_band6_kap1_5_c7f011e5',
+    assetUrl: '/assets/aistudio/band6-c2-kap1-5_c7f011e5.json',
+    level: 'C2',
+  },
+  {
+    id: 'kurs_c1_band5_kap1_6_4e5edcd2',
+    assetUrl: '/assets/aistudio/band5-c1-kap1-6_4e5edcd2.json',
+    level: 'C1',
+  },
+  {
+    id: 'kurs_b2_band4_kap1_8_8c511b05',
+    assetUrl: '/assets/aistudio/band4-b2-kap1-8_8c511b05.json',
+    level: 'B2',
+  },
+  {
+    id: 'kurs_b1_band3_kap1_10_55bc3e4b',
+    assetUrl: '/assets/aistudio/band3-b1-kap1-10_55bc3e4b.json',
+    level: 'B1',
+  },
   {
     id: 'kurs_b2_band4_k03_00aa3480',
     assetUrl: '/assets/aistudio/band4-b2-export_00aa3480.json',

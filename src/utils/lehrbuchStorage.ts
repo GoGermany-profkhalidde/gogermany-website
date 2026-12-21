@@ -45,6 +45,59 @@ const BUNDLED_LEHRBUCH_IMPORTS: ReadonlyArray<{
     label: 'band4-b2-export.json · Band 4 (B2)',
     chapterIds: ['imp-b2-k03'],
   },
+  {
+    assetUrl: '/assets/aistudio/band3-b1-kap1-10_55bc3e4b.json',
+    label: 'band3-b1-kap1-10.json · Band 3 (B1)',
+    chapterIds: [
+      'imp-b1-k01',
+      'imp-b1-k02',
+      'imp-b1-k03',
+      'imp-b1-k04',
+      'imp-b1-k05',
+      'imp-b1-k06',
+      'imp-b1-k07',
+      'imp-b1-k08',
+      'imp-b1-k09',
+      'imp-b1-k10',
+    ],
+  },
+  {
+    assetUrl: '/assets/aistudio/band4-b2-kap1-8_8c511b05.json',
+    label: 'band4-b2-kap1-8.json · Band 4 (B2)',
+    chapterIds: [
+      'imp-b2-k01',
+      'imp-b2-k02',
+      'imp-b2-k03',
+      'imp-b2-k04',
+      'imp-b2-k05',
+      'imp-b2-k06',
+      'imp-b2-k07',
+      'imp-b2-k08',
+    ],
+  },
+  {
+    assetUrl: '/assets/aistudio/band5-c1-kap1-6_4e5edcd2.json',
+    label: 'band5-c1-kap1-6.json · Band 5 (C1)',
+    chapterIds: [
+      'imp-c1-k01',
+      'imp-c1-k02',
+      'imp-c1-k03',
+      'imp-c1-k04',
+      'imp-c1-k05',
+      'imp-c1-k06',
+    ],
+  },
+  {
+    assetUrl: '/assets/aistudio/band6-c2-kap1-5_c7f011e5.json',
+    label: 'band6-c2-kap1-5.json · Band 6 (C2)',
+    chapterIds: [
+      'imp-c2-k01',
+      'imp-c2-k02',
+      'imp-c2-k03',
+      'imp-c2-k04',
+      'imp-c2-k05',
+    ],
+  },
 ];
 
 function loadDismissedBundledLehrbuchIds(): Set<string> {

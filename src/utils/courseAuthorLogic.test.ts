@@ -331,3 +331,144 @@ test('band3-b1-export_df78468e.json and band4-b2-export_00aa3480.json import cle
   assert.equal(b2Lessons[0].exercises.length, 2);
 });
 
+test('full Band 3 (band3-b1-kap1-10_55bc3e4b.json) & Band 4 (band4-b2-kap1-8_8c511b05.json) import cleanly into Eigene Kurse preserving 100% of vocab rows and exercises through sanitization', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const { sanitizeDozentenLesson } = await import('./dozentenStudioLogic.ts');
+
+  const b1Raw = fs.readFileSync(
+    path.resolve(process.cwd(), 'public/assets/aistudio/band3-b1-kap1-10_55bc3e4b.json'),
+    'utf8'
+  );
+  const b1Lesson = parseCourseImportText(b1Raw, 'band3-b1-kap1-10_55bc3e4b.json')[0];
+  assert.equal(b1Lesson.level, 'B1');
+  assert.match(b1Lesson.title, /Kap\. 1–10\)/);
+  assert.equal(b1Lesson.sheets?.length, 4);
+  assert.equal(b1Lesson.exercises.length, 14);
+  assert.equal(b1Lesson.lessonPart?.tables.length, 1);
+  assert.equal(b1Lesson.lessonPart?.tables[0].rows.length, 20);
+
+  const b1Sanitized = sanitizeDozentenLesson(b1Lesson as unknown as Record<string, unknown>, {
+    id: b1Lesson.id,
+    topic: b1Lesson.topic,
+    categoryLabel: b1Lesson.categoryLabel,
+    level: b1Lesson.level,
+    supportLang: b1Lesson.supportLang,
+    includeLesson: true,
+    includeExercises: true,
+    includeSolutions: true,
+    exerciseCount: b1Lesson.exerciseCount,
+    exerciseTypes: b1Lesson.exerciseTypes,
+  });
+  assert.equal(b1Sanitized.sheets?.length, 4);
+  assert.equal(b1Sanitized.exercises.length, 14);
+  assert.equal(b1Sanitized.lessonPart?.tables[0].rows.length, 20);
+
+  const b2Raw = fs.readFileSync(
+    path.resolve(process.cwd(), 'public/assets/aistudio/band4-b2-kap1-8_8c511b05.json'),
+    'utf8'
+  );
+  const b2Lesson = parseCourseImportText(b2Raw, 'band4-b2-kap1-8_8c511b05.json')[0];
+  assert.equal(b2Lesson.level, 'B2');
+  assert.match(b2Lesson.title, /Kap\. 1–8\)/);
+  assert.equal(b2Lesson.sheets?.length, 4);
+  assert.equal(b2Lesson.exercises.length, 9);
+  assert.equal(b2Lesson.lessonPart?.tables.length, 1);
+  assert.equal(b2Lesson.lessonPart?.tables[0].rows.length, 16);
+
+  const b2Sanitized = sanitizeDozentenLesson(b2Lesson as unknown as Record<string, unknown>, {
+    id: b2Lesson.id,
+    topic: b2Lesson.topic,
+    categoryLabel: b2Lesson.categoryLabel,
+    level: b2Lesson.level,
+    supportLang: b2Lesson.supportLang,
+    includeLesson: true,
+    includeExercises: true,
+    includeSolutions: true,
+    exerciseCount: b2Lesson.exerciseCount,
+    exerciseTypes: b2Lesson.exerciseTypes,
+  });
+  assert.equal(b2Sanitized.sheets?.length, 4);
+  assert.equal(b2Sanitized.exercises.length, 9);
+  assert.equal(b2Sanitized.lessonPart?.tables[0].rows.length, 16);
+
+  // CSV roundtrip preserves every exercise for both full bands
+  const csv = serializeCourseLessonsToCsv([b1Lesson, b2Lesson]);
+  const reimported = parseCourseImportText(csv, 'b1-b2-full-export.csv');
+  assert.equal(reimported.length, 2);
+  assert.equal(reimported[0].exercises.length, 14);
+  assert.equal(reimported[1].exercises.length, 9);
+});
+
+test('full Band 5 (band5-c1-kap1-6_4e5edcd2.json) & Band 6 (band6-c2-kap1-5_c7f011e5.json) import cleanly into Eigene Kurse preserving all tables and exercises through sanitization', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const { sanitizeDozentenLesson } = await import('./dozentenStudioLogic.ts');
+
+  const c1Raw = fs.readFileSync(
+    path.resolve(process.cwd(), 'public/assets/aistudio/band5-c1-kap1-6_4e5edcd2.json'),
+    'utf8'
+  );
+  const c1Lesson = parseCourseImportText(c1Raw, 'band5-c1-kap1-6_4e5edcd2.json')[0];
+  assert.equal(c1Lesson.level, 'C1');
+  assert.match(c1Lesson.title, /Kap\. 1–6\)/);
+  assert.equal(c1Lesson.sheets?.length, 4);
+  assert.equal(c1Lesson.exercises.length, 9);
+  assert.equal(c1Lesson.lessonPart?.tables.length, 6);
+
+  const c1Sanitized = sanitizeDozentenLesson(c1Lesson as unknown as Record<string, unknown>, {
+    id: c1Lesson.id,
+    topic: c1Lesson.topic,
+    categoryLabel: c1Lesson.categoryLabel,
+    level: c1Lesson.level,
+    supportLang: c1Lesson.supportLang,
+    includeLesson: true,
+    includeExercises: true,
+    includeSolutions: true,
+    exerciseCount: c1Lesson.exerciseCount,
+    exerciseTypes: c1Lesson.exerciseTypes,
+  });
+  assert.equal(c1Sanitized.level, 'C1');
+  assert.equal(c1Sanitized.sheets?.length, 4);
+  assert.equal(c1Sanitized.exercises.length, 9);
+  assert.equal(c1Sanitized.lessonPart?.tables.length, 6);
+
+  const c2Raw = fs.readFileSync(
+    path.resolve(process.cwd(), 'public/assets/aistudio/band6-c2-kap1-5_c7f011e5.json'),
+    'utf8'
+  );
+  const c2Lesson = parseCourseImportText(c2Raw, 'band6-c2-kap1-5_c7f011e5.json')[0];
+  assert.equal(c2Lesson.level, 'C2');
+  assert.match(c2Lesson.title, /Kap\. 1–5\)/);
+  assert.equal(c2Lesson.sheets?.length, 4);
+  assert.equal(c2Lesson.exercises.length, 5);
+  assert.equal(c2Lesson.lessonPart?.tables.length, 5);
+
+  const c2Sanitized = sanitizeDozentenLesson(c2Lesson as unknown as Record<string, unknown>, {
+    id: c2Lesson.id,
+    topic: c2Lesson.topic,
+    categoryLabel: c2Lesson.categoryLabel,
+    level: c2Lesson.level,
+    supportLang: c2Lesson.supportLang,
+    includeLesson: true,
+    includeExercises: true,
+    includeSolutions: true,
+    exerciseCount: c2Lesson.exerciseCount,
+    exerciseTypes: c2Lesson.exerciseTypes,
+  });
+  assert.equal(c2Sanitized.level, 'C2');
+  assert.equal(c2Sanitized.sheets?.length, 4);
+  assert.equal(c2Sanitized.exercises.length, 5);
+  assert.equal(c2Sanitized.lessonPart?.tables.length, 5);
+
+  const csv = serializeCourseLessonsToCsv([c1Lesson, c2Lesson]);
+  const reimported = parseCourseImportText(csv, 'c1-c2-full-export.csv');
+  assert.equal(reimported.length, 2);
+  assert.equal(reimported[0].level, 'C1');
+  assert.equal(reimported[0].exercises.length, 9);
+  assert.equal(reimported[1].level, 'C2');
+  assert.equal(reimported[1].exercises.length, 5);
+});
+
+
+

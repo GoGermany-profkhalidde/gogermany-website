@@ -1,0 +1,497 @@
+{
+  "brand": "GoGermany",
+  "domain": "www.gogermany.eu",
+  "band": 3,
+  "level": "B1",
+  "title": "Mittelstufe & telc B1",
+  "chapters": [
+    {
+      "id": "b1-k01",
+      "number": 1,
+      "title": "Ausbildung & Bewerbung",
+      "cefr": "B1",
+      "a_dialog": {
+        "bridge_de_ar_darija": "Im Bewerbungsgespräch sind Relativsätze und Verben mit Präpositionen wichtig (sich bewerben um).",
+        "lines": [
+          {
+            "speaker": "Personalchefin",
+            "text": "Warum haben Sie sich genau um diesen Ausbildungsplatz beworben?"
+          },
+          {
+            "speaker": "Kandidat",
+            "text": "Weil ich praktisch arbeite und die Berufsschule in Deutschland abschließen möchte."
+          }
+        ]
+      },
+      "b_vocabulary": [
+        {
+          "de": "sich bewerben um (+ Akk.)",
+          "meta": "Verb",
+          "ar": "يترشح لـ / يدفع لـ",
+          "example": "Ich bewerbe mich um eine Ausbildung."
+        },
+        {
+          "de": "der Lebenslauf, -läufe",
+          "meta": "Nomen",
+          "ar": "السيرة الذاتية / CV",
+          "example": "Bitte schicken Sie Ihren aktuellen Lebenslauf."
+        }
+      ],
+      "c_grammar": [
+        "Relativsätze (Nominativ, Akkusativ, Dativ).",
+        "Verben mit Präpositionen im Berufskontext."
+      ],
+      "d_exercises": [
+        {
+          "id": 1,
+          "type": "gap",
+          "prompt": "Die Firma, ________ ich mich beworben habe, ist groß.",
+          "answer": "bei der"
+        },
+        {
+          "id": 2,
+          "type": "sentence",
+          "prompt": "Formuliere einen Satz mit 'sich bewerben um'.",
+          "answer": "Sie bewirbt sich um den Praktikumsplatz."
+        }
+      ],
+      "e_speaking": "Vorstellungsgespräch für eine Ausbildung simulieren."
+    },
+    {
+      "id": "b1-k02",
+      "number": 2,
+      "title": "Gesellschaft & Zusammenleben",
+      "cefr": "B1",
+      "a_dialog": {
+        "bridge_de_ar_darija": "Zweiteilige Konnektoren wie 'sowohl ... als auch' und 'zwar ..., aber ...' strukturieren Meinungen.",
+        "lines": [
+          {
+            "speaker": "A",
+            "text": "Nachbarschaftshilfe ist sowohl für Ältere als auch für Familien hilfreich."
+          },
+          {
+            "speaker": "B",
+            "text": "Das stimmt, kostet aber manchmal Zeit."
+          }
+        ]
+      },
+      "b_vocabulary": [
+        {
+          "de": "der Zusammenhalt (Sg.)",
+          "meta": "Nomen",
+          "ar": "التماسك الاجتماعي",
+          "example": "Zusammenhalt im Viertel ist wichtig."
+        },
+        {
+          "de": "ehrenamtlich",
+          "meta": "Adjektiv",
+          "ar": "تطوعي",
+          "example": "Er arbeitet ehrenamtlich im Verein."
+        }
+      ],
+      "c_grammar": [
+        "Zweiteilige Konnektoren: sowohl ... als auch, weder ... noch, entweder ... oder.",
+        "Adjektivdeklination ohne Artikel (Plural)."
+      ],
+      "d_exercises": [
+        {
+          "id": 1,
+          "type": "gap",
+          "prompt": "Er spricht ________ Deutsch ________ Englisch.",
+          "answer": "sowohl / als auch"
+        },
+        {
+          "id": 2,
+          "type": "gap",
+          "prompt": "Sie trinkt ________ Kaffee ________ Tee.",
+          "answer": "weder / noch"
+        }
+      ],
+      "e_speaking": "Pro & Contra zu Vereinsleben und Nachbarschaft."
+    },
+    {
+      "id": "b1-k03",
+      "number": 3,
+      "title": "Konnektoren & Satzbau (ADUSO, Position 1, Nebensatz)",
+      "cefr": "B1",
+      "a_dialog": {
+        "bridge_de_ar_darija": "ADUSO-Adverbien (außerdem, deshalb, sonst, ...): Verb bleibt auf Position 2, Subjekt rückt oft nach.",
+        "lines": [
+          {
+            "speaker": "A",
+            "text": "Der Kurs ist intensiv, außerdem bietet er viele Prüfungsübungen."
+          },
+          {
+            "speaker": "B",
+            "text": "Deshalb bereiten sich viele Teilnehmende hier vor."
+          }
+        ]
+      },
+      "b_vocabulary": [
+        {
+          "de": "infolgedessen",
+          "meta": "Adverb",
+          "ar": "وبالتالي / نتيجة لذلك",
+          "example": "Es schneite; infolgedessen gab es Verspätungen."
+        },
+        {
+          "de": "hingegen",
+          "meta": "Adverb",
+          "ar": "في المقابل",
+          "example": "Er lernt morgens, sie hingegen abends."
+        }
+      ],
+      "c_grammar": [
+        "Position 0 (und, aber, denn, sondern, oder).",
+        "Position 1 / ADUSO vs. Nebensatz (weil, obwohl, sodass)."
+      ],
+      "d_exercises": [
+        {
+          "id": 1,
+          "type": "gap",
+          "prompt": "Es regnet. ________ bleiben wir drinnen.",
+          "answer": "Deshalb"
+        },
+        {
+          "id": 2,
+          "type": "sentence",
+          "prompt": "Verbinde mit 'sodass': Er übt täglich. Er besteht sicher.",
+          "answer": "Er übt täglich, sodass er sicher besteht."
+        }
+      ],
+      "e_speaking": "Satzbau-Kettenübung im Unterricht."
+    },
+    {
+      "id": "b1-k04",
+      "number": 4,
+      "title": "TeKaMoLo & Wortstellung",
+      "cefr": "B1",
+      "a_dialog": {
+        "bridge_de_ar_darija": "Reihenfolge im Mittelfeld: Temporal -> Kausal -> Modal -> Lokal.",
+        "lines": [
+          {
+            "speaker": "A",
+            "text": "Wann fährst du zur Prüfung?"
+          },
+          {
+            "speaker": "B",
+            "text": "Ich fahre morgen wegen des Regens mit dem Taxi zur Schule."
+          }
+        ]
+      },
+      "b_vocabulary": [
+        {
+          "de": "das Mittelfeld",
+          "meta": "Grammatik",
+          "ar": "وسط الجملة",
+          "example": "Angaben stehen im Mittelfeld nach TeKaMoLo."
+        },
+        {
+          "de": "die Umleitung, -en",
+          "meta": "Nomen",
+          "ar": "تحويل السير / ديفياسيون",
+          "example": "Wegen einer Baustelle gibt es eine Umleitung."
+        }
+      ],
+      "c_grammar": [
+        "TeKaMoLo-Regel im Aussagesatz.",
+        "Pronomen vor Nomen im Mittelfeld."
+      ],
+      "d_exercises": [
+        {
+          "id": 1,
+          "type": "sentence",
+          "prompt": "Ordne: (in die Stadt / ich / heute / mit dem Bus / fahre).",
+          "answer": "Ich fahre heute mit dem Bus in die Stadt."
+        }
+      ],
+      "e_speaking": "Weg- und Zeitangaben präzise verknüpfen."
+    },
+    {
+      "id": "b1-k05",
+      "number": 5,
+      "title": "Verben mit Präpositionen & Pronominaladverbien",
+      "cefr": "B1",
+      "a_dialog": {
+        "bridge_de_ar_darija": "Sache/dass-Satz -> da(r) + Präposition; Person -> Präposition + Pronomen.",
+        "lines": [
+          {
+            "speaker": "A",
+            "text": "Wartest du noch auf die Ergebnisse der telc-Prüfung?"
+          },
+          {
+            "speaker": "B",
+            "text": "Ja, ich warte fest darauf, dass endlich die Bescheide kommen."
+          }
+        ]
+      },
+      "b_vocabulary": [
+        {
+          "de": "warten auf (+ Akk.)",
+          "meta": "Verb",
+          "ar": "ينتظر / كيتسنى",
+          "example": "Ich warte darauf, dass der Zug kommt."
+        },
+        {
+          "de": "sich freuen über (+ Akk.)",
+          "meta": "Verb",
+          "ar": "يفرح بـ",
+          "example": "Er freut sich darüber, dass er bestanden hat."
+        }
+      ],
+      "c_grammar": [
+        "Pronominaladverbien: darauf, darüber, daran, darum, davon.",
+        "Fragewörter: wo(r)- vs. Präposition + wen/wem."
+      ],
+      "d_exercises": [
+        {
+          "id": 1,
+          "type": "gap",
+          "prompt": "Ich freue mich sehr ________, dass wir morgen frei haben.",
+          "answer": "darüber"
+        },
+        {
+          "id": 2,
+          "type": "gap",
+          "prompt": "________ wartest du? – Auf meine Schwester.",
+          "answer": "Auf wen"
+        }
+      ],
+      "e_speaking": "Meinungs-Ping-Pong mit Pronominaladverbien."
+    },
+    {
+      "id": "b1-k06",
+      "number": 6,
+      "title": "Medienkritik",
+      "cefr": "B1",
+      "a_dialog": {
+        "bridge_de_ar_darija": "Indirekte Rede im Alltag nutzt oft 'würde/sei' oder 'dass'-Sätze mit Quellenangabe.",
+        "lines": [
+          {
+            "speaker": "A",
+            "text": "Laut dem Bericht sollen immer mehr Menschen Podcasts hören."
+          },
+          {
+            "speaker": "B",
+            "text": "Trotzdem sollte man Quellen immer prüfen."
+          }
+        ]
+      },
+      "b_vocabulary": [
+        {
+          "de": "die Quelle, -n",
+          "meta": "Nomen",
+          "ar": "المصدر",
+          "example": "Prüfe immer die Quelle einer Nachricht."
+        },
+        {
+          "de": "glaubwürdig",
+          "meta": "Adjektiv",
+          "ar": "موثوق / ذو مصداقية",
+          "example": "Diese Zeitung gilt als glaubwürdig."
+        }
+      ],
+      "c_grammar": [
+        "Modalverb 'sollen' für fremde Behauptungen.",
+        "Quellenangaben: laut + Dativ, zufolge."
+      ],
+      "d_exercises": [
+        {
+          "id": 1,
+          "type": "gap",
+          "prompt": "________ der Studie lesen Jugendliche weniger.",
+          "answer": "Laut"
+        }
+      ],
+      "e_speaking": "Nachrichtenquellen vergleichen."
+    },
+    {
+      "id": "b1-k07",
+      "number": 7,
+      "title": "Gesundheitssystem",
+      "cefr": "B1",
+      "a_dialog": {
+        "bridge_de_ar_darija": "Bei Vorsorge und Versicherung helfen 'brauchen + zu + Infinitiv' und Passivformen.",
+        "lines": [
+          {
+            "speaker": "A",
+            "text": "Brauche ich für den Facharzt eine Überweisung?"
+          },
+          {
+            "speaker": "B",
+            "text": "Manchmal ja, das hängt von der Praxis ab."
+          }
+        ]
+      },
+      "b_vocabulary": [
+        {
+          "de": "die Krankenversicherung, -en",
+          "meta": "Nomen",
+          "ar": "التأمين الصحي",
+          "example": "Die Krankenversicherung übernimmt viele Kosten."
+        },
+        {
+          "de": "die Vorsorge (Sg.)",
+          "meta": "Nomen",
+          "ar": "الوقاية",
+          "example": "Vorsorgeuntersuchungen sind wichtig."
+        }
+      ],
+      "c_grammar": [
+        "Passiv Präsens & Präteritum (Grundlagen).",
+        "Verben mit 'zu' + Infinitiv."
+      ],
+      "d_exercises": [
+        {
+          "id": 1,
+          "type": "gap",
+          "prompt": "Die Kosten ________ von der Kasse übernommen.",
+          "answer": "werden"
+        }
+      ],
+      "e_speaking": "Arzt- und Versicherungsfragen klären."
+    },
+    {
+      "id": "b1-k08",
+      "number": 8,
+      "title": "Konjunktiv II (Wünsche, Höflichkeit, Irreales)",
+      "cefr": "B1",
+      "a_dialog": {
+        "bridge_de_ar_darija": "Irreale Wünsche und Bedingungen mit 'wenn + Konjunktiv II' (wäre, hätte, würde).",
+        "lines": [
+          {
+            "speaker": "A",
+            "text": "Wenn ich mehr Zeit hätte, würde ich noch mehr lesen."
+          },
+          {
+            "speaker": "B",
+            "text": "Könntest du mir bitte kurz helfen?"
+          }
+        ]
+      },
+      "b_vocabulary": [
+        {
+          "de": "wünschenswert",
+          "meta": "Adjektiv",
+          "ar": "مرغوب فيه",
+          "example": "Eine frühere Anmeldung wäre wünschenswert."
+        },
+        {
+          "de": "ersatzweise",
+          "meta": "Adverb",
+          "ar": "كبديل",
+          "example": "Ersatzweise können wir online üben."
+        }
+      ],
+      "c_grammar": [
+        "Konjunktiv II Gegenwart: wäre, hätte, würde + Infinitiv.",
+        "Konjunktiv II Vergangenheit: hätte/wäre + Partizip II."
+      ],
+      "d_exercises": [
+        {
+          "id": 1,
+          "type": "gap",
+          "prompt": "Wenn ich Deutsch perfekt ________, würde ich sofort starten.",
+          "answer": "könnte"
+        }
+      ],
+      "e_speaking": "Wünsche und Alternativen formulieren."
+    },
+    {
+      "id": "b1-k09",
+      "number": 9,
+      "title": "Passiv (Vorgang & Zustand)",
+      "cefr": "B1",
+      "a_dialog": {
+        "bridge_de_ar_darija": "Vorgangspassiv (werden + Partizip II) = Handlung; Zustandspassiv (sein + Partizip II) = Ergebnis.",
+        "lines": [
+          {
+            "speaker": "A",
+            "text": "Wird das Formular heute noch geprüft?"
+          },
+          {
+            "speaker": "B",
+            "text": "Ja, es ist schon hochgeladen."
+          }
+        ]
+      },
+      "b_vocabulary": [
+        {
+          "de": "bearbeiten",
+          "meta": "Verb",
+          "ar": "يعالج / يراجع",
+          "example": "Der Antrag wird bearbeitet."
+        },
+        {
+          "de": "genehmigen",
+          "meta": "Verb",
+          "ar": "يوافق على",
+          "example": "Der Urlaub wurde genehmigt."
+        }
+      ],
+      "c_grammar": [
+        "Vorgangspassiv vs. Zustandspassiv.",
+        "Passiv mit Modalverben."
+      ],
+      "d_exercises": [
+        {
+          "id": 1,
+          "type": "gap",
+          "prompt": "Die Tür ________ geschlossen. (Zustand)",
+          "answer": "ist"
+        }
+      ],
+      "e_speaking": "Arbeitsabläufe sachlich beschreiben."
+    },
+    {
+      "id": "b1-k10",
+      "number": 10,
+      "title": "telc B1 Training (Lesen, Hören, Schreiben, Sprechen)",
+      "cefr": "B1",
+      "a_dialog": {
+        "bridge_de_ar_darija": "Prüfungsstrategie: Zeitmanagement, Schlüsselwörter markieren und klare Gliederung.",
+        "lines": [
+          {
+            "speaker": "Prüfer",
+            "text": "Bitte fassen Sie den Beitrag in zwei Sätzen zusammen."
+          },
+          {
+            "speaker": "Kandidatin",
+            "text": "Der Text zeigt, dass Weiterbildung im Beruf entscheidend ist."
+          }
+        ]
+      },
+      "b_vocabulary": [
+        {
+          "de": "zusammenfassen",
+          "meta": "trennbares Verb",
+          "ar": "يلخص",
+          "example": "Bitte fassen Sie die Hauptpunkte zusammen."
+        },
+        {
+          "de": "begründen",
+          "meta": "Verb",
+          "ar": "يعلل / يبرر",
+          "example": "Begründen Sie Ihre Meinung."
+        }
+      ],
+      "c_grammar": [
+        "Wiederholung: Nebensätze, Konjunktiv II, Passiv, Satzklammer."
+      ],
+      "d_exercises": [
+        {
+          "id": 1,
+          "type": "sentence",
+          "prompt": "Schreibe einen kurzen Ein Satz-Fazit zu Sprachprüfungen.",
+          "answer": "Regelmäßiges Üben führt zu sicheren Ergebnissen."
+        }
+      ],
+      "e_speaking": "telc B1 Mündlich Teil 1–3 Simulation."
+    }
+  ],
+  "print_rules": {
+    "student_pdf_includes_answers": false,
+    "answer_sheet_standalone_last_page": true,
+    "watermark_logo": true
+  }
+}

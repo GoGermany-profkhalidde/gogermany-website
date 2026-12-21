@@ -302,3 +302,155 @@ test('compact Band 3 (B1) & Band 4 (B2) JSON imports use collision-safe IDs so b
   assert.match(solutionHtml, /werde \/ geschrieben haben/);
 });
 
+test('full Band 3 (band3-b1-kap1-10_55bc3e4b.json) & Band 4 (band4-b2-kap1-8_8c511b05.json) imports preserve all 10 B1 & 8 B2 built-in chapters with collision-safe imp-* IDs', () => {
+  const b1Raw = fs.readFileSync(
+    path.resolve(process.cwd(), 'public/assets/aistudio/band3-b1-kap1-10_55bc3e4b.json'),
+    'utf8'
+  );
+  const b2Raw = fs.readFileSync(
+    path.resolve(process.cwd(), 'public/assets/aistudio/band4-b2-kap1-8_8c511b05.json'),
+    'utf8'
+  );
+
+  const b1Imported = parseLehrbuchImportJson(b1Raw, 'band3-b1-kap1-10.json · Band 3 (B1)');
+  const b2Imported = parseLehrbuchImportJson(b2Raw, 'band4-b2-kap1-8.json · Band 4 (B2)');
+
+  assert.equal(b1Imported.length, 10);
+  assert.deepEqual(
+    b1Imported.map((c) => c.id),
+    [
+      'imp-b1-k01',
+      'imp-b1-k02',
+      'imp-b1-k03',
+      'imp-b1-k04',
+      'imp-b1-k05',
+      'imp-b1-k06',
+      'imp-b1-k07',
+      'imp-b1-k08',
+      'imp-b1-k09',
+      'imp-b1-k10',
+    ]
+  );
+  assert.equal(
+    b1Imported.reduce((sum, ch) => sum + countChapterTasks(ch), 0),
+    14
+  );
+  for (const ch of b1Imported) {
+    const check = validateLehrbuchChapter(ch);
+    assert.equal(check.ok, true, `Imported B1 ${ch.id} failed: ${check.issues.join(' | ')}`);
+  }
+
+  assert.equal(b2Imported.length, 8);
+  assert.deepEqual(
+    b2Imported.map((c) => c.id),
+    [
+      'imp-b2-k01',
+      'imp-b2-k02',
+      'imp-b2-k03',
+      'imp-b2-k04',
+      'imp-b2-k05',
+      'imp-b2-k06',
+      'imp-b2-k07',
+      'imp-b2-k08',
+    ]
+  );
+  assert.equal(
+    b2Imported.reduce((sum, ch) => sum + countChapterTasks(ch), 0),
+    9
+  );
+  for (const ch of b2Imported) {
+    const check = validateLehrbuchChapter(ch);
+    assert.equal(check.ok, true, `Imported B2 ${ch.id} failed: ${check.issues.join(' | ')}`);
+  }
+
+  const overrideMap = Object.fromEntries([...b1Imported, ...b2Imported].map((ch) => [ch.id, ch]));
+  const merged = applyLehrbuchOverrides(LEHRBUCH_VOLUMES, overrideMap);
+
+  const b1Vol = merged.find((v) => v.level === 'B1')!;
+  assert.equal(b1Vol.chapters.length, 20);
+  assert.equal(countChapterTasks(b1Vol.chapters.find((c) => c.id === 'b1-k05')!), 20);
+
+  const b2Vol = merged.find((v) => v.level === 'B2')!;
+  assert.equal(b2Vol.chapters.length, 16);
+  assert.equal(countChapterTasks(b2Vol.chapters.find((c) => c.id === 'b2-k03')!), 24);
+
+  // Strict PDF separation on imported B1 K1 and B2 K4
+  const b1Student = buildLehrbuchStudentPrintHtml(b1Imported[0]);
+  const b1Solution = buildLehrbuchSolutionPrintHtml(b1Imported[0]);
+  assert.doesNotMatch(b1Student, /Sie bewirbt sich um den Praktikumsplatz\./);
+  assert.match(b1Solution, /Sie bewirbt sich um den Praktikumsplatz\./);
+
+  const b2Student = buildLehrbuchStudentPrintHtml(b2Imported[3]);
+  const b2Solution = buildLehrbuchSolutionPrintHtml(b2Imported[3]);
+  assert.doesNotMatch(b2Student, /Wegen steigender Kosten sparen wir\./);
+  assert.match(b2Solution, /Wegen steigender Kosten sparen wir\./);
+});
+
+test('full Band 5 (band5-c1-kap1-6_4e5edcd2.json) & Band 6 (band6-c2-kap1-5_c7f011e5.json) imports preserve all built-in C1 & C2 chapters with collision-safe imp-* IDs', () => {
+  const c1Raw = fs.readFileSync(
+    path.resolve(process.cwd(), 'public/assets/aistudio/band5-c1-kap1-6_4e5edcd2.json'),
+    'utf8'
+  );
+  const c2Raw = fs.readFileSync(
+    path.resolve(process.cwd(), 'public/assets/aistudio/band6-c2-kap1-5_c7f011e5.json'),
+    'utf8'
+  );
+
+  const c1Imported = parseLehrbuchImportJson(c1Raw, 'band5-c1-kap1-6.json · Band 5 (C1)');
+  const c2Imported = parseLehrbuchImportJson(c2Raw, 'band6-c2-kap1-5.json · Band 6 (C2)');
+
+  assert.equal(c1Imported.length, 6);
+  assert.deepEqual(
+    c1Imported.map((c) => c.id),
+    ['imp-c1-k01', 'imp-c1-k02', 'imp-c1-k03', 'imp-c1-k04', 'imp-c1-k05', 'imp-c1-k06']
+  );
+  assert.equal(
+    c1Imported.reduce((sum, ch) => sum + countChapterTasks(ch), 0),
+    9
+  );
+  for (const ch of c1Imported) {
+    assert.equal(ch.level, 'C1');
+    const check = validateLehrbuchChapter(ch);
+    assert.equal(check.ok, true, `Imported C1 ${ch.id} failed: ${check.issues.join(' | ')}`);
+  }
+
+  assert.equal(c2Imported.length, 5);
+  assert.deepEqual(
+    c2Imported.map((c) => c.id),
+    ['imp-c2-k01', 'imp-c2-k02', 'imp-c2-k03', 'imp-c2-k04', 'imp-c2-k05']
+  );
+  assert.equal(
+    c2Imported.reduce((sum, ch) => sum + countChapterTasks(ch), 0),
+    5
+  );
+  for (const ch of c2Imported) {
+    assert.equal(ch.level, 'C2');
+    const check = validateLehrbuchChapter(ch);
+    assert.equal(check.ok, true, `Imported C2 ${ch.id} failed: ${check.issues.join(' | ')}`);
+  }
+
+  const overrideMap = Object.fromEntries([...c1Imported, ...c2Imported].map((ch) => [ch.id, ch]));
+  const merged = applyLehrbuchOverrides(LEHRBUCH_VOLUMES, overrideMap);
+
+  const c1Vol = merged.find((v) => v.level === 'C1')!;
+  assert.equal(c1Vol.chapters.length, 12);
+  assert.equal(countChapterTasks(c1Vol.chapters.find((c) => c.id === 'c1-k01')!), 20);
+
+  const c2Vol = merged.find((v) => v.level === 'C2')!;
+  assert.equal(c2Vol.chapters.length, 10);
+  assert.equal(countChapterTasks(c2Vol.chapters.find((c) => c.id === 'c2-k01')!), 20);
+
+  // Strict PDF separation on imported C1 K1 and C2 K2
+  const c1Student = buildLehrbuchStudentPrintHtml(c1Imported[0]);
+  const c1Solution = buildLehrbuchSolutionPrintHtml(c1Imported[0]);
+  assert.doesNotMatch(c1Student, /Das Ergebnis lässt sich leicht nachvollziehen\./);
+  assert.match(c1Solution, /Das Ergebnis lässt sich leicht nachvollziehen\./);
+
+  const c2Student = buildLehrbuchStudentPrintHtml(c2Imported[1]);
+  const c2Solution = buildLehrbuchSolutionPrintHtml(c2Imported[1]);
+  assert.doesNotMatch(c2Student, /nicht ganz unerheblich/);
+  assert.match(c2Solution, /nicht ganz unerheblich/);
+});
+
+
+

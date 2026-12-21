@@ -1,0 +1,381 @@
+{
+  "brand": "GoGermany",
+  "domain": "www.gogermany.eu",
+  "band": 4,
+  "level": "B2",
+  "title": "Masterclass & telc B2",
+  "chapters": [
+    {
+      "id": "b2-k01",
+      "number": 1,
+      "title": "Studium & Berufswelt",
+      "cefr": "B2",
+      "a_dialog": {
+        "bridge_de_ar_darija": "Akademische und berufliche Texte nutzen oft Nominalstil und präzise Kollokationen.",
+        "lines": [
+          {
+            "speaker": "A",
+            "text": "Die Nachfrage nach Fachkräften steigt kontinuierlich."
+          },
+          {
+            "speaker": "B",
+            "text": "Entsprechend wichtig ist eine fundierte Ausbildung."
+          }
+        ]
+      },
+      "b_vocabulary": [
+        {
+          "de": "die Nachfrage (Sg.)",
+          "meta": "Nomen",
+          "ar": "الطلب",
+          "example": "Die Nachfrage ist hoch."
+        },
+        {
+          "de": "fundiert",
+          "meta": "Adjektiv",
+          "ar": "رصين / مبني على أسس",
+          "example": "Sie hat eine fundierte Ausbildung."
+        }
+      ],
+      "c_grammar": [
+        "Kollokationen & Funktionsverbgefüge im Beruf."
+      ],
+      "d_exercises": [
+        {
+          "id": 1,
+          "type": "gap",
+          "prompt": "Eine Entscheidung ________ (treffen, Passiv).",
+          "answer": "wird getroffen"
+        }
+      ],
+      "e_speaking": "Studium vs. duale Ausbildung abwägen."
+    },
+    {
+      "id": "b2-k02",
+      "number": 2,
+      "title": "Argumentation & Erörterung",
+      "cefr": "B2",
+      "a_dialog": {
+        "bridge_de_ar_darija": "Einräumung + Gegenargument ('zwar ..., jedoch ...', 'ungeachtet dessen').",
+        "lines": [
+          {
+            "speaker": "A",
+            "text": "Zwar spart Homeoffice Fahrzeit, jedoch leidet oft der Austausch."
+          },
+          {
+            "speaker": "B",
+            "text": "Dem stimme ich zu."
+          }
+        ]
+      },
+      "b_vocabulary": [
+        {
+          "de": "einräumen",
+          "meta": "trennbares Verb",
+          "ar": "يقرّ بـ",
+          "example": "Man muss einräumen, dass das Thema komplex ist."
+        },
+        {
+          "de": "stichhaltig",
+          "meta": "Adjektiv",
+          "ar": "وجيه / مقنع",
+          "example": "Das ist ein stichhaltiges Argument."
+        }
+      ],
+      "c_grammar": [
+        "Konzessive Strukturen auf B2-Niveau."
+      ],
+      "d_exercises": [
+        {
+          "id": 1,
+          "type": "gap",
+          "prompt": "________ aller Bedenken wurde das Projekt gestartet.",
+          "answer": "Trotz"
+        }
+      ],
+      "e_speaking": "Erörterung mit Gegenargument und Fazit."
+    },
+    {
+      "id": "b2-k03",
+      "number": 3,
+      "title": "Futur I & Futur II (Zukunft, Vermutung & Rückblick)",
+      "cefr": "B2",
+      "a_dialog": {
+        "bridge_de_ar_darija": "Futur I (werden + Infinitiv) für Pläne/Gegenwartsvermutung; Futur II (werden + Partizip II + haben/sein) für Abschluss/Vergangenheitsvermutung.",
+        "lines": [
+          {
+            "speaker": "A",
+            "text": "Hast du schon gehört, ob Karim seine Unterlagen abgeschickt hat?"
+          },
+          {
+            "speaker": "B",
+            "text": "Er wird sie bestimmt schon hochgeladen haben."
+          }
+        ]
+      },
+      "b_vocabulary": [
+        {
+          "de": "vermutlich / wahrscheinlich",
+          "meta": "Adverb",
+          "ar": "على الأرجح / غالباً",
+          "example": "Sie wird vermutlich später kommen."
+        },
+        {
+          "de": "bis dahin",
+          "meta": "Ausdruck",
+          "ar": "حتى ذلك الحين",
+          "example": "Bis dahin werden wir fertig sein."
+        }
+      ],
+      "c_grammar": [
+        "Futur I: werden + ... + Infinitiv.",
+        "Futur II: werden + ... + Partizip II + haben/sein."
+      ],
+      "d_exercises": [
+        {
+          "id": 1,
+          "type": "gap",
+          "prompt": "Bis morgen Abend ________ ich den Bericht fertig ________.",
+          "answer": "werde / geschrieben haben"
+        },
+        {
+          "id": 2,
+          "type": "gap",
+          "prompt": "Sie ________ den Zug verpasst haben.",
+          "answer": "wird"
+        }
+      ],
+      "e_speaking": "telc B2 Diskussion mit Prognosen und Vermutungen."
+    },
+    {
+      "id": "b2-k04",
+      "number": 4,
+      "title": "Nominalisierung & Verbalisierung",
+      "cefr": "B2",
+      "a_dialog": {
+        "bridge_de_ar_darija": "Nebensätze/Verben in Nomen (Nominalstil) oder zurück in Verben (Verbalstil) umformen.",
+        "lines": [
+          {
+            "speaker": "A",
+            "text": "Nach Abschluss der Prüfung folgt die Zeugnisübergabe."
+          },
+          {
+            "speaker": "B",
+            "text": "Sobald die Prüfung abgeschlossen ist, werden die Zeugnisse übergeben."
+          }
+        ]
+      },
+      "b_vocabulary": [
+        {
+          "de": "die Umsetzung (Sg.)",
+          "meta": "Nomen",
+          "ar": "التنفيذ",
+          "example": "Die Umsetzung erfolgt schrittweise."
+        },
+        {
+          "de": "die Voraussetzung, -en",
+          "meta": "Nomen",
+          "ar": "الشرط الأساسي",
+          "example": "Sprachkenntnisse sind eine Voraussetzung."
+        }
+      ],
+      "c_grammar": [
+        "Präpositionale Ausdrücke <-> Nebensätze (wegen / weil, trotz / obwohl, während / während)."
+      ],
+      "d_exercises": [
+        {
+          "id": 1,
+          "type": "sentence",
+          "prompt": "Nominalisiere: Weil die Kosten steigen, sparen wir.",
+          "answer": "Wegen steigender Kosten sparen wir."
+        }
+      ],
+      "e_speaking": "Sachtexte in mündliche Kurzvorträge übertragen."
+    },
+    {
+      "id": "b2-k05",
+      "number": 5,
+      "title": "Partizipialattribute",
+      "cefr": "B2",
+      "a_dialog": {
+        "bridge_de_ar_darija": "Erweiterte Partizipialattribute ersetzen oft lange Relativsätze.",
+        "lines": [
+          {
+            "speaker": "A",
+            "text": "Die von der Kommission geprüften Anträge sind online."
+          },
+          {
+            "speaker": "B",
+            "text": "Das spart viel Rückfragezeit."
+          }
+        ]
+      },
+      "b_vocabulary": [
+        {
+          "de": "prüfen (geprüft)",
+          "meta": "Verb",
+          "ar": "يفحص / يراجع",
+          "example": "die geprüften Unterlagen"
+        },
+        {
+          "de": "ansteigen (ansteigend)",
+          "meta": "Verb",
+          "ar": "يرتفع",
+          "example": "die ansteigenden Zahlen"
+        }
+      ],
+      "c_grammar": [
+        "Partizip I (aktiv, gleichzeitig) vs. Partizip II (passiv, abgeschlossen) als Attribut."
+      ],
+      "d_exercises": [
+        {
+          "id": 1,
+          "type": "gap",
+          "prompt": "Das ________ (schreiben, Part. II) Konzept liegt vor.",
+          "answer": "geschriebene"
+        }
+      ],
+      "e_speaking": "Kompakte Beschreibungen in Präsentationen."
+    },
+    {
+      "id": "b2-k06",
+      "number": 6,
+      "title": "Indirekte Rede (Konjunktiv I)",
+      "cefr": "B2",
+      "a_dialog": {
+        "bridge_de_ar_darija": "Konjunktiv I für neutrale Berichterstattung; bei Identität mit Indikativ -> Konjunktiv II.",
+        "lines": [
+          {
+            "speaker": "A",
+            "text": "Der Sprecher erklärte, das Projekt sei erfolgreich."
+          },
+          {
+            "speaker": "B",
+            "text": "Er fügte hinzu, sie hätten die Ziele erreicht."
+          }
+        ]
+      },
+      "b_vocabulary": [
+        {
+          "de": "behaupten",
+          "meta": "Verb",
+          "ar": "يدّعي",
+          "example": "Er behauptet, er habe recht."
+        },
+        {
+          "de": "betonen",
+          "meta": "Verb",
+          "ar": "يؤكد على",
+          "example": "Sie betonte die Wichtigkeit der Praxis."
+        }
+      ],
+      "c_grammar": [
+        "Konjunktiv I Gegenwart & Vergangenheit + Ersatzformen."
+      ],
+      "d_exercises": [
+        {
+          "id": 1,
+          "type": "gap",
+          "prompt": "Er sagte, er ________ keine Zeit. (haben, Konj. I)",
+          "answer": "habe"
+        }
+      ],
+      "e_speaking": "Interviews und Statements korrekt wiedergeben."
+    },
+    {
+      "id": "b2-k07",
+      "number": 7,
+      "title": "Idiome & Redewendungen",
+      "cefr": "B2",
+      "a_dialog": {
+        "bridge_de_ar_darija": "Bildhafte Wendungen machen Gespräche natürlicher und zeigen B2-Sprachgefühl.",
+        "lines": [
+          {
+            "speaker": "A",
+            "text": "Kommen wir auf den Punkt – was ist das Hauptproblem?"
+          },
+          {
+            "speaker": "B",
+            "text": "Kurz gesagt: Wir liegen im Zeitplan."
+          }
+        ]
+      },
+      "b_vocabulary": [
+        {
+          "de": "auf den Punkt bringen",
+          "meta": "Redewendung",
+          "ar": "يلخص بدقة",
+          "example": "Bringen Sie das bitte auf den Punkt."
+        },
+        {
+          "de": "im Zeitplan liegen",
+          "meta": "Redewendung",
+          "ar": "ضمن الجدول الزمني",
+          "example": "Wir liegen gut im Zeitplan."
+        }
+      ],
+      "c_grammar": [
+        "Feste Wendungen im Satzgefüge richtig einpassen."
+      ],
+      "d_exercises": [
+        {
+          "id": 1,
+          "type": "gap",
+          "prompt": "Wir müssen das Problem an der ________ packen.",
+          "answer": "Wurzel"
+        }
+      ],
+      "e_speaking": "Alltags- und Büro-Idiome gezielt einsetzen."
+    },
+    {
+      "id": "b2-k08",
+      "number": 8,
+      "title": "telc B2 Masterclass (Sprachbausteine, Leseverstehen, Schreiben, Mündlich)",
+      "cefr": "B2",
+      "a_dialog": {
+        "bridge_de_ar_darija": "Prüfungstraining: Strukturierte Stellungnahme, Leseverstehen Teil 1–3 und Sprachbausteine.",
+        "lines": [
+          {
+            "speaker": "Moderator",
+            "text": "Welche Lösung schlagen Sie für die Zukunft vor?"
+          },
+          {
+            "speaker": "Kandidat",
+            "text": "Ich plädiere für eine Kombination aus Präsenz und Praxis."
+          }
+        ]
+      },
+      "b_vocabulary": [
+        {
+          "de": "plädieren für (+ Akk.)",
+          "meta": "Verb",
+          "ar": "يدعو إلى / يناصر",
+          "example": "Ich plädiere für klare Standards."
+        },
+        {
+          "de": "abwägen",
+          "meta": "Verb",
+          "ar": "يوازن بين",
+          "example": "Wir müssen Vor- und Nachteile abwägen."
+        }
+      ],
+      "c_grammar": [
+        "Prüfungsrelevante Komplettrevision (Konnektoren, Passiv, Konjunktiv, Nominalstil)."
+      ],
+      "d_exercises": [
+        {
+          "id": 1,
+          "type": "sentence",
+          "prompt": "Formuliere eine B2-Einleitung zu einem Beschwerdebrief.",
+          "answer": "Sehr geehrte Damen und Herren, hiermit möchte ich auf ein Problem hinweisen."
+        }
+      ],
+      "e_speaking": "telc B2 Mündlich Teil 1–3 Simulation."
+    }
+  ],
+  "print_rules": {
+    "student_pdf_includes_answers": false,
+    "answer_sheet_standalone_last_page": true,
+    "watermark_logo": true
+  }
+}

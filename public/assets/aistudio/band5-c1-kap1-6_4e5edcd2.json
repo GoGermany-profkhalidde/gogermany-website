@@ -1,0 +1,307 @@
+{
+  "brand": "GoGermany",
+  "domain": "www.gogermany.eu",
+  "band": 5,
+  "level": "C1",
+  "title": "Wissenschaft & C1",
+  "chapters": [
+    {
+      "id": "c1-k01",
+      "number": 1,
+      "title": "Wissenschaft & Forschung",
+      "cefr": "C1",
+      "a_dialog": {
+        "bridge_de_ar_darija": "Wissenschaftliche Texte betonen Objektivität, Methodik und präzise Abgrenzung (z. B. 'vor dem Hintergrund', 'im Hinblick auf').",
+        "lines": [
+          {
+            "speaker": "Dozent",
+            "text": "Die Studie belegt eine Korrelation, lässt jedoch Rückschlüsse auf die Kausalität offen."
+          },
+          {
+            "speaker": "Doktorandin",
+            "text": "Entsprechend müssen wir das Forschungsdesign im Methodenteil differenzierter darlegen."
+          }
+        ]
+      },
+      "b_vocabulary": [
+        {
+          "de": "die Korrelation, -en",
+          "meta": "Nomen",
+          "ar": "الارتباط الإحصائي",
+          "example": "Zwischen beiden Variablen besteht eine deutliche Korrelation."
+        },
+        {
+          "de": "differenzieren",
+          "meta": "Verb",
+          "ar": "يميز بدقة",
+          "example": "In der Diskussion müssen wir stärker differenzieren."
+        }
+      ],
+      "c_grammar": [
+        "Wissenschaftliche Präpositionalgefüge: im Hinblick auf, vor dem Hintergrund, angesichts.",
+        "Passiversatzformen (sich lassen + Infinitiv, -bar)."
+      ],
+      "d_exercises": [
+        {
+          "id": 1,
+          "type": "gap",
+          "prompt": "________ der aktuellen Datenlage ist Vorsicht geboten.",
+          "answer": "Angesichts"
+        },
+        {
+          "id": 2,
+          "type": "sentence",
+          "prompt": "Forme mit 'sich lassen': Man kann das Ergebnis leicht nachvollziehen.",
+          "answer": "Das Ergebnis lässt sich leicht nachvollziehen."
+        }
+      ],
+      "e_speaking": "Forschungsergebnisse kritisch einordnen und Limitationen benennen."
+    },
+    {
+      "id": "c1-k02",
+      "number": 2,
+      "title": "Präzise Funktionsverbgefüge",
+      "cefr": "C1",
+      "a_dialog": {
+        "bridge_de_ar_darija": "Funktionsverbgefüge (z. B. 'in Anspruch nehmen', 'Rechnung tragen') verdichten Aussagen im formellen Deutsch.",
+        "lines": [
+          {
+            "speaker": "A",
+            "text": "Die Reform trägt den regionalen Besonderheiten Rechnung."
+          },
+          {
+            "speaker": "B",
+            "text": "Gleichzeitig nimmt sie bestehende Ressourcen stark in Anspruch."
+          }
+        ]
+      },
+      "b_vocabulary": [
+        {
+          "de": "Rechnung tragen (+ Dat.)",
+          "meta": "FVG",
+          "ar": "يأخذ بعين الاعتبار",
+          "example": "Der Lehrplan trägt den Bedürfnissen der Lernenden Rechnung."
+        },
+        {
+          "de": "in Anspruch nehmen",
+          "meta": "FVG",
+          "ar": "يستفيد من / يستهلك",
+          "example": "Viele Teilnehmende nehmen die Beratung in Anspruch."
+        }
+      ],
+      "c_grammar": [
+        "Funktionsverbgefüge mit Nomen + Verb (treffen, leisten, stellen, ziehen).",
+        "Nominalisierung und Verbalisierung auf C1-Niveau."
+      ],
+      "d_exercises": [
+        {
+          "id": 1,
+          "type": "gap",
+          "prompt": "Eine Entscheidung ________ (treffen, FVG).",
+          "answer": "treffen"
+        },
+        {
+          "id": 2,
+          "type": "sentence",
+          "prompt": "Ersetze 'kritisieren' durch ein passendes Funktionsverbgefüge.",
+          "answer": "Kritik üben an (+ Dat.)."
+        }
+      ],
+      "e_speaking": "Behördliche und akademische Formulierungen in Kurzvorträgen anwenden."
+    },
+    {
+      "id": "c1-k03",
+      "number": 3,
+      "title": "Komplexe Satzgefüge & Modalpartikeln",
+      "cefr": "C1",
+      "a_dialog": {
+        "bridge_de_ar_darija": "Modalpartikeln (ja, doch, eben, wohl) steuern Haltung und Ironie; Nebensätze ohne Konjunktion ('sofern', 'es sei denn') erhöhen die Präzision.",
+        "lines": [
+          {
+            "speaker": "A",
+            "text": "Das Modell funktioniert ja durchaus – es sei denn, die Eingabedaten sind fehlerhaft."
+          },
+          {
+            "speaker": "B",
+            "text": "Genau das dürfte wohl der Knackpunkt sein."
+          }
+        ]
+      },
+      "b_vocabulary": [
+        {
+          "de": "es sei denn",
+          "meta": "Ausdruck",
+          "ar": "إلا إذا",
+          "example": "Wir starten pünktlich, es sei denn, es gibt eine Störung."
+        },
+        {
+          "de": "durchaus",
+          "meta": "Adverb",
+          "ar": "بلا شك / تماماً",
+          "example": "Der Ansatz ist durchaus tragfähig."
+        }
+      ],
+      "c_grammar": [
+        "Konditionale und restriktive Nebensätze: sofern, vorausgesetzt, dass, es sei denn.",
+        "Nuancierung durch Modalpartikeln im gesprochenen C1-Deutsch."
+      ],
+      "d_exercises": [
+        {
+          "id": 1,
+          "type": "gap",
+          "prompt": "Der Termin bleibt bestehen, ________ es regnet in Strömen.",
+          "answer": "es sei denn"
+        },
+        {
+          "id": 2,
+          "type": "gap",
+          "prompt": "Das hattest du mir ________ gar nicht gesagt! (Modalpartikel)",
+          "answer": "ja"
+        }
+      ],
+      "e_speaking": "Nuancierte Einwände und Bedingungen spontan formulieren."
+    },
+    {
+      "id": "c1-k04",
+      "number": 4,
+      "title": "Stilregister (formell, akademisch, journalistisch)",
+      "cefr": "C1",
+      "a_dialog": {
+        "bridge_de_ar_darija": "Dieselbe Botschaft klingt im Kommentar, im Gutachten und im Gespräch völlig unterschiedlich.",
+        "lines": [
+          {
+            "speaker": "Kommentar",
+            "text": "Hier wird wertvolle Zeit verschenkt."
+          },
+          {
+            "speaker": "Gutachten",
+            "text": "Es zeigt sich ein erhebliches Effizienzdefizit."
+          }
+        ]
+      },
+      "b_vocabulary": [
+        {
+          "de": "das Effizienzdefizit, -e",
+          "meta": "Nomen",
+          "ar": "نقص في الكفاءة",
+          "example": "Das Gutachten benennt ein Effizienzdefizit."
+        },
+        {
+          "de": "zugespitzt",
+          "meta": "Adjektiv",
+          "ar": "مُصاغ بحدة / مكثف",
+          "example": "Zugespitzt formuliert geht es um Verantwortung."
+        }
+      ],
+      "c_grammar": [
+        "Registerwechsel: Umgangssprache <-> Standardsprache <-> Fach-/Wissenschaftssprache.",
+        "Kohäsionsmittel und Verweisformen (derselbe, letzterer, ersterer)."
+      ],
+      "d_exercises": [
+        {
+          "id": 1,
+          "type": "sentence",
+          "prompt": "Übertrage ins akademische Register: 'Das Problem ist noch nicht gelöst.'",
+          "answer": "Die Problematik ist nach wie vor ungelöst."
+        }
+      ],
+      "e_speaking": "Registerwechsel-Übung mit Kurzaussagen."
+    },
+    {
+      "id": "c1-k05",
+      "number": 5,
+      "title": "Textanalyse & Zusammenfassung",
+      "cefr": "C1",
+      "a_dialog": {
+        "bridge_de_ar_darija": "Bei der Analyse stehen Argumentationsstruktur, implizite Annahmen und rhetorische Strategie im Vordergrund.",
+        "lines": [
+          {
+            "speaker": "A",
+            "text": "Der Autor stützt seine These vor allem auf anekdotische Evidenz."
+          },
+          {
+            "speaker": "B",
+            "text": "Damit blendet er jedoch Gegenbelege systematisch aus."
+          }
+        ]
+      },
+      "b_vocabulary": [
+        {
+          "de": "ausblenden",
+          "meta": "trennbares Verb",
+          "ar": "يتجاهل / يستبعد",
+          "example": "Der Beitrag blendet die Kostenfrage aus."
+        },
+        {
+          "de": "die Prämisse, -n",
+          "meta": "Nomen",
+          "ar": "مقدمة منطقية / افتراض",
+          "example": "Diese Prämisse ist umstritten."
+        }
+      ],
+      "c_grammar": [
+        "Indirekte Rede mit Konjunktiv I/II in längeren Referaten.",
+        "Synthese mehrerer Quellen ohne Plagiat."
+      ],
+      "d_exercises": [
+        {
+          "id": 1,
+          "type": "sentence",
+          "prompt": "Formuliere einen Analysensatz mit 'stützen auf'.",
+          "answer": "Der Kommentar stützt seine Argumentation auf aktuelle Umfragen."
+        }
+      ],
+      "e_speaking": "Strukturierte Textanalyse in 3 Minuten vortragen."
+    },
+    {
+      "id": "c1-k06",
+      "number": 6,
+      "title": "C1-Prüfungstraining (telc / Goethe / ÖSD)",
+      "cefr": "C1",
+      "a_dialog": {
+        "bridge_de_ar_darija": "In C1-Prüfungen zählen präzise Sprachbausteine, schlüssige Gliederung und souveräne Fehlerkontrolle.",
+        "lines": [
+          {
+            "speaker": "Prüfer",
+            "text": "Wie bewerten Sie die gesellschaftlichen Folgen dieser Entwicklung?"
+          },
+          {
+            "speaker": "Kandidat",
+            "text": "Ich sehe Chancen bei der Teilhabe, warne aber vor einer Überforderung."
+          }
+        ]
+      },
+      "b_vocabulary": [
+        {
+          "de": "die Teilhabe (Sg.)",
+          "meta": "Nomen",
+          "ar": "المشاركة / الانخراط",
+          "example": "Digitale Teilhabe erfordert Bildung."
+        },
+        {
+          "de": "abfedern",
+          "meta": "trennbares Verb",
+          "ar": "يخفف من وقع",
+          "example": "Soziale Maßnahmen sollen Härten abfedern."
+        }
+      ],
+      "c_grammar": [
+        "Prüfungsrevision: FVG, Satzgefüge, Konjunktiv, Nominalstil."
+      ],
+      "d_exercises": [
+        {
+          "id": 1,
+          "type": "sentence",
+          "prompt": "Schreibe ein C1-Fazit zu lebenslangem Lernen.",
+          "answer": "Lebenslanges Lernen ist keine Option mehr, sondern eine strukturelle Notwendigkeit."
+        }
+      ],
+      "e_speaking": "telc C1 Hochschule / Goethe C1 Simulation."
+    }
+  ],
+  "print_rules": {
+    "student_pdf_includes_answers": false,
+    "answer_sheet_standalone_last_page": true,
+    "watermark_logo": true
+  }
+}

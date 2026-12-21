@@ -1540,16 +1540,44 @@ export function convertCompactLehrbuchBandToLesson(
     signalWords: (ch.b_vocabulary ?? []).map((v) => String(v.de ?? '')).filter(Boolean),
   }));
 
-  const tables = chapters.map((ch, idx) => ({
-    title: `Kapitel ${ch.number ?? idx + 1} · Wortschatz: ${String(ch.title ?? '').trim()}`,
-    headers: ['Deutsch', 'Wortart / Info', 'Arabisch', 'Beispielsatz'],
-    rows: (ch.b_vocabulary ?? []).map((v) => [
-      String(v.de ?? ''),
-      String(v.meta ?? '—'),
-      String(v.ar ?? '—'),
-      String(v.example ?? '—'),
-    ]),
-  }));
+  const MAX_COURSE_TABLES = 6;
+  const MAX_ROWS_PER_TABLE = 25;
+  const tables =
+    chapters.length <= MAX_COURSE_TABLES
+      ? chapters.map((ch, idx) => ({
+          title: `Kapitel ${ch.number ?? idx + 1} · Wortschatz: ${String(ch.title ?? '').trim()}`,
+          headers: ['Deutsch', 'Wortart / Info', 'Arabisch', 'Beispielsatz'],
+          rows: (ch.b_vocabulary ?? []).map((v) => [
+            String(v.de ?? ''),
+            String(v.meta ?? '—'),
+            String(v.ar ?? '—'),
+            String(v.example ?? '—'),
+          ]),
+        }))
+      : (() => {
+          const allRows = chapters.flatMap((ch, idx) =>
+            (ch.b_vocabulary ?? []).map((v) => [
+              `Kap. ${ch.number ?? idx + 1}`,
+              String(v.de ?? ''),
+              String(v.meta ?? '—'),
+              String(v.ar ?? '—'),
+              String(v.example ?? '—'),
+            ])
+          );
+          const chunked: Array<{ title: string; headers: string[]; rows: string[][] }> = [];
+          for (let i = 0; i < allRows.length && chunked.length < MAX_COURSE_TABLES; i += MAX_ROWS_PER_TABLE) {
+            const slice = allRows.slice(i, i + MAX_ROWS_PER_TABLE);
+            chunked.push({
+              title:
+                allRows.length <= MAX_ROWS_PER_TABLE
+                  ? `Wortschatz-Übersicht · ${bandTitle} (${chapters.length} Kapitel)`
+                  : `Wortschatz-Übersicht Teil ${chunked.length + 1} · ${bandTitle}`,
+              headers: ['Kap.', 'Deutsch', 'Wortart / Info', 'Arabisch', 'Beispielsatz'],
+              rows: slice,
+            });
+          }
+          return chunked;
+        })();
 
   const examples = chapters.flatMap((ch) =>
     (ch.a_dialog?.lines ?? []).map((line) => ({
@@ -1595,8 +1623,8 @@ export function convertCompactLehrbuchBandToLesson(
   });
 
   // DozentenStudioLesson & Firestore support up to 4 A4 worksheet sheets (max 25 tasks each).
-  // When a compact Band JSON has >4 chapters (e.g. Band 2 Kap. 1–5), merge trailing chapters cleanly
-  // so 100% of exercises are preserved across LocalStorage, Firestore, CSV, and A4 PDF output.
+  // When a compact Band JSON has >4 chapters (e.g. Band 2 Kap. 1–5, Band 3 Kap. 1–10, Band 4 Kap. 1–8),
+  // merge trailing chapters cleanly so 100% of exercises are preserved across LocalStorage, Firestore, CSV, and A4 PDF output.
   const MAX_COURSE_SHEETS = 4;
   const sheets =
     perChapterSheets.length <= MAX_COURSE_SHEETS
@@ -1621,7 +1649,7 @@ export function convertCompactLehrbuchBandToLesson(
             subtopic: tailTitles.slice(0, 120),
             title: `Kapitel ${firstTail.chapterNum}–${lastTail.chapterNum}: ${tailTitles}`.slice(0, 180),
             rangeLabel: `Aufgaben ${firstNum} – ${lastNum}`,
-            instruction: `Bearbeiten Sie die Aufgaben zu Kapitel ${firstTail.chapterNum}–${lastTail.chapterNum} (${tailTitles}).`,
+            instruction: `Bearbeiten Sie die Aufgaben zu Kapitel ${firstTail.chapterNum}–${lastTail.chapterNum} (Lücken, Umformungen & eigene Sätze).`,
             wordBank: [],
             questions: mergedQuestions,
           });

@@ -1,0 +1,241 @@
+{
+  "brand": "GoGermany",
+  "domain": "www.gogermany.eu",
+  "band": 6,
+  "level": "C2",
+  "title": "Meisterstufe & GDS",
+  "chapters": [
+    {
+      "id": "c2-k01",
+      "number": 1,
+      "title": "Sprachphilosophie & Feinheiten",
+      "cefr": "C2",
+      "a_dialog": {
+        "bridge_de_ar_darija": "Auf C2-Niveau geht es um Bedeutungsnuancen, Kontextabhängigkeit und die Grenzen von Begriffsdefinitionen.",
+        "lines": [
+          {
+            "speaker": "A",
+            "text": "Sprache bildet Wirklichkeit nicht bloß ab, sondern konstituiert sie mit."
+          },
+          {
+            "speaker": "B",
+            "text": "Dennoch bleibt jede Kategorisierung unvollständig."
+          }
+        ]
+      },
+      "b_vocabulary": [
+        {
+          "de": "konstituieren",
+          "meta": "Verb",
+          "ar": "يشكّل / يؤسس",
+          "example": "Begriffe konstituieren den Denkrahmen."
+        },
+        {
+          "de": "die Polysemie, -n",
+          "meta": "Nomen",
+          "ar": "تعدد المعاني",
+          "example": "Polysemie führt im Alltag selten zu Missverständnissen."
+        }
+      ],
+      "c_grammar": [
+        "Feinheiten der Genus-, Kasus- und Moduswahl in Grenzfällen.",
+        "Metasprachliche Kommentare."
+      ],
+      "d_exercises": [
+        {
+          "id": 1,
+          "type": "sentence",
+          "prompt": "Erläutere in einem Satz den Unterschied zwischen 'Bedeutung' und 'Sinn'.",
+          "answer": "Bedeutung ist lexikalisch angelegt, Sinn entsteht erst im konkreten Kontext."
+        }
+      ],
+      "e_speaking": "Philosophisches Streitgespräch über Sprache und Denken."
+    },
+    {
+      "id": "c2-k02",
+      "number": 2,
+      "title": "Literarische & rhetorische Stilmittel",
+      "cefr": "C2",
+      "a_dialog": {
+        "bridge_de_ar_darija": "Litotes, Chiasmus, Ironie und Metaphorik verleihen Texten Tiefe und Pointierung.",
+        "lines": [
+          {
+            "speaker": "A",
+            "text": "Das war nicht ganz unklug – eine klassische Litotes."
+          },
+          {
+            "speaker": "B",
+            "text": "Und der Chiasmus am Ende verdichtet die Pointe."
+          }
+        ]
+      },
+      "b_vocabulary": [
+        {
+          "de": "die Litotes",
+          "meta": "Stilmittel",
+          "ar": "التمويه بالنفي / التقليل البلاغي",
+          "example": "Mit 'nicht unbedeutend' nutzt der Text eine Litotes."
+        },
+        {
+          "de": "der Chiasmus, -men",
+          "meta": "Stilmittel",
+          "ar": "التوازي المتقاطع",
+          "example": "Überkreuzstellung verstärkt den Rhythmus."
+        }
+      ],
+      "c_grammar": [
+        "Rhetorische Inversion und stilistische Markierung.",
+        "Anspielungen und Intertextualität."
+      ],
+      "d_exercises": [
+        {
+          "id": 1,
+          "type": "sentence",
+          "prompt": "Formuliere eine Litotes für 'sehr wichtig'.",
+          "answer": "nicht ganz unerheblich"
+        }
+      ],
+      "e_speaking": "Stilistische Analyse eines kurzen Essays."
+    },
+    {
+      "id": "c2-k03",
+      "number": 3,
+      "title": "Historische & idiomatische Tiefenstrukturen",
+      "cefr": "C2",
+      "a_dialog": {
+        "bridge_de_ar_darija": "Viele Redewendungen bewahren ältere Kasus- oder Verbformen (z. B. 'auf gut Glück', 'allerorten').",
+        "lines": [
+          {
+            "speaker": "A",
+            "text": "Solche Wendungen wirken wie sprachliche Fossilien."
+          },
+          {
+            "speaker": "B",
+            "text": "Gerade darin liegt ihr kultureller Reiz."
+          }
+        ]
+      },
+      "b_vocabulary": [
+        {
+          "de": "allerorten",
+          "meta": "Adverb",
+          "ar": "في كل مكان",
+          "example": "Allerorten wird über Fachkräftemangel diskutiert."
+        },
+        {
+          "de": "archaisch",
+          "meta": "Adjektiv",
+          "ar": "عتيق / قديم الطراز",
+          "example": "Der Genitiv wirkt hier leicht archaisch."
+        }
+      ],
+      "c_grammar": [
+        "Erstarrte Wendungen, Genitivreste und historische Syntaxspuren."
+      ],
+      "d_exercises": [
+        {
+          "id": 1,
+          "type": "gap",
+          "prompt": "Er handelte ________ (auf + gut + Glück).",
+          "answer": "auf gut Glück"
+        }
+      ],
+      "e_speaking": "Herkunft und Wandel idiomatischer Ausdrücke erklären."
+    },
+    {
+      "id": "c2-k04",
+      "number": 4,
+      "title": "Übersetzung & Sprachkritik",
+      "cefr": "C2",
+      "a_dialog": {
+        "bridge_de_ar_darija": "Gute Übersetzung (inkl. DE <-> AR/Darija) sucht funktionale Äquivalenz statt wörtlicher Lehnübersetzung.",
+        "lines": [
+          {
+            "speaker": "A",
+            "text": "Eine Wort-für-Wort-Übertragung zerstört hier die Metapher."
+          },
+          {
+            "speaker": "B",
+            "text": "Besser ist eine sinngemäße Nachdichtung mit Kommentar."
+          }
+        ]
+      },
+      "b_vocabulary": [
+        {
+          "de": "die Äquivalenz, -en",
+          "meta": "Nomen",
+          "ar": "التكافؤ",
+          "example": "Funktionale Äquivalenz ist wichtiger als Wörtlichkeit."
+        },
+        {
+          "de": "die Lehnübersetzung, -en",
+          "meta": "Nomen",
+          "ar": "الترجمة الحرفية المقترضة",
+          "example": "Das ist eine typische Lehnübersetzung."
+        }
+      ],
+      "c_grammar": [
+        "Kontrastive Syntax (Deutsch – Arabisch / Darija) auf Höchstniveau."
+      ],
+      "d_exercises": [
+        {
+          "id": 1,
+          "type": "sentence",
+          "prompt": "Kommentiere kurz das Risiko wörtlicher Übersetzung bei Idiomen.",
+          "answer": "Wörtliche Übersetzungen verfälschen oft Register und Bildlichkeit."
+        }
+      ],
+      "e_speaking": "Übersetzungsvarianten verteidigen und abwägen."
+    },
+    {
+      "id": "c2-k05",
+      "number": 5,
+      "title": "C2-Meisterprüfung (Argumentation, Präsentation, Kolloquium)",
+      "cefr": "C2",
+      "a_dialog": {
+        "bridge_de_ar_darija": "Im Kolloquium verbinden Sie eigenständige Position, souveräne Begrifflichkeit und gelassene Replik.",
+        "lines": [
+          {
+            "speaker": "Prüfer",
+            "text": "Wo sehen Sie die Grenze Ihrer eigenen Argumentation?"
+          },
+          {
+            "speaker": "Kandidat",
+            "text": "Dort, wo empirische Langzeitdaten noch nicht vorliegen."
+          }
+        ]
+      },
+      "b_vocabulary": [
+        {
+          "de": "die Replik, -en",
+          "meta": "Nomen",
+          "ar": "الرد / التعقيب",
+          "example": "Ihre Replik war sachlich und präzise."
+        },
+        {
+          "de": "kohärent",
+          "meta": "Adjektiv",
+          "ar": "متماسك منطقياً",
+          "example": "Die Argumentation bleibt durchweg kohärent."
+        }
+      ],
+      "c_grammar": [
+        "Gesamtrepetition aller Modi, Tempora, Satzgefüge und Stilregister."
+      ],
+      "d_exercises": [
+        {
+          "id": 1,
+          "type": "sentence",
+          "prompt": "Formuliere eine souveräne Antwort auf eine kritische Rückfrage im Kolloquium.",
+          "answer": "Das ist ein berechtigter Einwand, den ich im Kontext der Methodik gerne präzisiere."
+        }
+      ],
+      "e_speaking": "Goethe-Zertifikat C2 / GDS-Kolloquium Simulation."
+    }
+  ],
+  "print_rules": {
+    "student_pdf_includes_answers": false,
+    "answer_sheet_standalone_last_page": true,
+    "watermark_logo": true
+  }
+}
