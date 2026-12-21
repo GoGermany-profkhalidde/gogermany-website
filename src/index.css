@@ -976,8 +976,61 @@ body.gg-admin-unprotected [role="tab"] {
     color: #0f172a !important;
   }
 
-  body:not(.gg-admin-unprotected):not(.gg-printing-worksheet):not(.gg-printing-personal-worksheet):not(.gg-printing-dozenten-grammar):not(.gg-printing-dozenten-telc-exam):not(.gg-printing-dozenten-daily-vocab) {
+  body:not(.gg-admin-unprotected):not(.gg-printing-worksheet):not(.gg-printing-personal-worksheet):not(.gg-printing-dozenten-grammar):not(.gg-printing-dozenten-telc-exam):not(.gg-printing-dozenten-daily-vocab):not(.gg-printing-leseprobe) {
     display: none !important;
+  }
+
+  body.gg-printing-leseprobe {
+    display: block !important;
+    background: #ffffff !important;
+    color: #1c1917 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  body.gg-printing-leseprobe .gg-no-print {
+    display: none !important;
+  }
+
+  body.gg-printing-leseprobe [data-testid="leseprobe-a1-route-view"] {
+    background: #ffffff !important;
+  }
+
+  body.gg-printing-leseprobe [data-testid="leseprobe-a1-route-view"] main {
+    max-width: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  body.gg-printing-leseprobe .gg-leseprobe-print-page {
+    max-width: none !important;
+    width: 100% !important;
+    min-height: 266mm !important;
+    display: flex !important;
+    flex-direction: column !important;
+    margin: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    break-after: page;
+    page-break-after: always;
+    break-inside: avoid;
+    page-break-inside: avoid;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  body.gg-printing-leseprobe .gg-leseprobe-print-page:last-of-type {
+    break-after: auto;
+    page-break-after: auto;
+  }
+
+  body.gg-printing-leseprobe .gg-leseprobe-print-inner {
+    flex: 1 1 auto !important;
+    display: flex !important;
+    flex-direction: column !important;
   }
 
   body.gg-printing-dozenten-grammar {
@@ -1890,7 +1943,9 @@ body.gg-admin-unprotected [role="tab"] {
   body.gg-printing-worksheet .gg-global-logo-watermark,
   body.gg-printing-worksheet .gg-global-print-top-header,
   body.gg-printing-personal-worksheet .gg-global-logo-watermark,
-  body.gg-printing-personal-worksheet .gg-global-print-top-header {
+  body.gg-printing-personal-worksheet .gg-global-print-top-header,
+  body.gg-printing-leseprobe .gg-global-logo-watermark,
+  body.gg-printing-leseprobe .gg-global-print-top-header {
     display: none !important;
   }
 }

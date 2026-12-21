@@ -151,7 +151,11 @@ export function isDirectUrlAllowedForUser(
   }
 
   const rawView = (params.get('view') ?? '').trim().toLowerCase();
-  if (rawView === 'leseprobe' || rawView === 'lehrbuch-leseprobe') {
+  if (
+    rawView === 'leseprobe' ||
+    rawView === 'lehrbuch-leseprobe' ||
+    rawView === 'leseprobe-a1'
+  ) {
     return { allowed: true, blockedAreaLabel: null };
   }
   const rawDevPreview = (params.get('devPreview') ?? '').trim().toLowerCase();

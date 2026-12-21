@@ -126,7 +126,9 @@ import { VocabTrainerView } from './components/prep/VocabTrainerView';
 import { WritingTrainerView } from './components/prep/WritingTrainerView';
 import { OralExaminerView } from './components/oralExaminer/OralExaminerView';
 import { LehrbuchLeseprobeView } from './components/lehrbuch/LehrbuchLeseprobeView';
+import { LeseprobeA1RouteView } from './components/lehrbuch/LeseprobeA1RouteView';
 import { isLeseprobeUrlTarget } from './utils/lehrbuchLeseprobeLogic';
+import { isLeseprobeA1RouteTarget } from './utils/leseprobeA1JsonLogic';
 import { INITIAL_NOTIFICATIONS } from './data/categories';
 import { ALL_EXERCISES } from './data/exercises';
 import type {
@@ -288,6 +290,9 @@ type ViewState =
     }
   | {
       view: 'lehrbuch-leseprobe';
+    }
+  | {
+      view: 'leseprobe-a1';
     };
 
 function isExamLevel(val: string | null): val is ExamLevel {
@@ -348,7 +353,8 @@ function getInitialRequestedLevel(): ExamLevel | null {
       params.get('view') === 'pronunciation-trainer' ||
       params.get('view') === 'ausbildung-marokko' ||
       params.get('view') === 'leseprobe' ||
-      params.get('view') === 'lehrbuch-leseprobe'
+      params.get('view') === 'lehrbuch-leseprobe' ||
+      params.get('view') === 'leseprobe-a1'
     ) {
       return null;
     }
@@ -365,6 +371,9 @@ function getInitialRequestedLevel(): ExamLevel | null {
 
 function getInitialView(): ViewState {
   if (typeof window !== 'undefined') {
+    if (isLeseprobeA1RouteTarget(window.location.search, window.location.pathname)) {
+      return { view: 'leseprobe-a1' };
+    }
     if (isLeseprobeUrlTarget(window.location.search, window.location.pathname)) {
       return { view: 'lehrbuch-leseprobe' };
     }
@@ -463,7 +472,11 @@ export default function App() {
   const [vipPortalOpen, setVipPortalOpen] = useState(false);
   const [approvalModalArea, setApprovalModalArea] = useState<string | null>(null);
   const [isIntroOpen, setIsIntroOpen] = useState<boolean>(() => {
-    if (typeof window !== 'undefined' && isLeseprobeUrlTarget(window.location.search, window.location.pathname)) {
+    if (
+      typeof window !== 'undefined' &&
+      (isLeseprobeA1RouteTarget(window.location.search, window.location.pathname) ||
+        isLeseprobeUrlTarget(window.location.search, window.location.pathname))
+    ) {
       return false;
     }
     return shouldShowIntroVideoOnLoad();
@@ -1993,7 +2006,11 @@ export default function App() {
   return (
     <ContactProvider>
       <GlobalLogoWatermarkLayer
-        hideOnScreen={route.view === 'admin' || route.view === 'lehrbuch-leseprobe'}
+        hideOnScreen={
+          route.view === 'admin' ||
+          route.view === 'lehrbuch-leseprobe' ||
+          route.view === 'leseprobe-a1'
+        }
       />
       <NotificationPopover
         open={notifOpen}
@@ -2070,6 +2087,22 @@ export default function App() {
         <OralExaminerView
           currentUser={currentUser}
           onBackHome={() => setRoute({ view: 'welcome' })}
+        />
+      )}
+
+      {/* Öffentliche Route `/leseprobe-a1`: GoGermany Lehrbuch Band 1 (A1 · Kapitel 1–3) + PDF-Download & Druck */}
+      {route.view === 'leseprobe-a1' && (
+        <LeseprobeA1RouteView
+          currentUser={currentUser}
+          onBackHome={() => {
+            if (typeof window !== 'undefined') {
+              window.history.replaceState(null, '', '/');
+            }
+            setRoute({ view: 'welcome' });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+          onOpenLogin={() => openAuthModal('login')}
+          onOpenCourseInquiry={handleOpenVipPortal}
         />
       )}
 
@@ -2857,17 +2890,19 @@ export default function App() {
           forceOpen={privacyNoticeOpen}
           onCloseForceOpen={() => setPrivacyNoticeOpen(false)}
         />
-        <ContentProtectionGuard
-          showWatermark={
-            route.view !== 'welcome' &&
-            route.view !== 'admin' &&
-            route.view !== 'grammar-worksheets' &&
-            route.view !== 'career-studio' &&
-            route.view !== 'lehrbuch-leseprobe'
-          }
-          watermarkUserLabel={currentUser?.fullName || null}
-          isAdminBypass={isDozentUser || shouldBypassContentProtection(currentUser)}
-        />
+        {route.view !== 'leseprobe-a1' && (
+          <ContentProtectionGuard
+            showWatermark={
+              route.view !== 'welcome' &&
+              route.view !== 'admin' &&
+              route.view !== 'grammar-worksheets' &&
+              route.view !== 'career-studio' &&
+              route.view !== 'lehrbuch-leseprobe'
+            }
+            watermarkUserLabel={currentUser?.fullName || null}
+            isAdminBypass={isDozentUser || shouldBypassContentProtection(currentUser)}
+          />
+        )}
       </div>
     </ContactProvider>
   );
