@@ -1,0 +1,186 @@
+{
+  "brand": "GoGermany",
+  "domain": "www.gogermany.eu",
+  "author": "Prof. Khalid",
+  "initials": "PK",
+  "module": "1. Deutsche Grammatik (A–Z) – Erweiterungspaket (Bestandsschutz)",
+  "preservation_rule": "Alle bestehenden Einträge, Kacheln, Logins, Teilnehmerakten, Zahlungen und Routen bleiben unverändert erhalten. Nur neue/vertiefte A–Z-Einträge ergänzen.",
+  "entries": [
+    {
+      "key": "A",
+      "title": "Adjektivdeklination (bestimmt, unbestimmt, Nullartikel)",
+      "levels": "A2–B2",
+      "rule_de": "Nach bestimmtem Artikel meist -e/-en; nach unbestimmtem Artikel/Possessiv übernimmt das Adjektiv die Genus-Signale im Nominativ/Akkusativ; ohne Artikel (Nullartikel) trägt das Adjektiv die Kasusendung.",
+      "explanation_ar_darija": "نهايات الصفة تتبع الأداة: مع der/die/das غالبًا -e أو -en، ومع ein/kein تظهر علامة الجنس في الرفع والنصب، وبدون أداة تأخذ الصفة علامة الإعراب مباشرة.",
+      "examples": [
+        {
+          "de": "der erfahrene Dozent",
+          "ar": "الأستاذ ذو الخبرة"
+        },
+        {
+          "de": "ein zuverlässiger Azubi",
+          "ar": "متدرب موثوق"
+        },
+        {
+          "de": "mit guten Deutschkenntnissen",
+          "ar": "بمعرفة جيدة بالألمانية"
+        }
+      ],
+      "pitfall": "Verwechslung im Plural nach 'meine / keine' (-en statt -e)."
+    },
+    {
+      "key": "D",
+      "title": "dass-Sätze & indirekte Fragen (ob / W-Wort)",
+      "levels": "A2–B2",
+      "rule_de": "Nach Verben des Sagens, Denkens und Wissens steht der Nebensatz mit Komma und Verb am Ende. Entscheidungsfragen werden mit 'ob' eingeleitet.",
+      "explanation_ar_darija": "جملة dass و indirecte Fragen فيها فاصلة والفعل في آخر الجملة؛ والسؤال بـ «هل» يصبح ob.",
+      "examples": [
+        {
+          "de": "Ich weiß, dass die Prüfung morgen beginnt.",
+          "ar": "أعلم أن الامتحان يبدأ غدًا"
+        },
+        {
+          "de": "Können Sie mir sagen, ob der Antrag eingegangen ist?",
+          "ar": "هل يمكن إخباري إن وصل الطلب؟"
+        }
+      ],
+      "pitfall": "Kein 'dass' nach 'fragen' bei Ja/Nein-Fragen – dort immer 'ob'."
+    },
+    {
+      "key": "F",
+      "title": "Futur I & Futur II (Zukunft, Vermutung, Rückblick)",
+      "levels": "B2–C1",
+      "rule_de": "Futur I (werden + Infinitiv) drückt Pläne oder Vermutungen in der Gegenwart aus; Futur II (werden + Partizip II + haben/sein) drückt abgeschlossene Handlungen oder Vermutungen über die Vergangenheit aus.",
+      "explanation_ar_darija": "Futur I للتخطيط أو التخمين الآن؛ Futur II للتخمين بأن شيئًا قد انتهى في الماضي.",
+      "examples": [
+        {
+          "de": "Er wird die Unterlagen bestimmt schon abgeschickt haben.",
+          "ar": "من المرجح أنه أرسل الملفات بالفعل"
+        },
+        {
+          "de": "Bis Freitag werden wir das Modul fertiggestellt haben.",
+          "ar": "بحلول الجمعة سنكون قد أنهينا الوحدة"
+        }
+      ],
+      "pitfall": "Partizip II und Hilfsverb (haben/sein) am Ende nicht vertauschen."
+    },
+    {
+      "key": "G",
+      "title": "Genitiv (2. Fall) & N-Deklination",
+      "levels": "B1–C2",
+      "rule_de": "Frage: Wessen? Artikel: des / eines (Mask./Neutr. + -s/-es), der / einer (Fem./Plural). N-Deklination (z. B. Student, Kollege, Kunde) erhält -en.",
+      "explanation_ar_darija": "المضاف إليه (ديال / الإضافة) يجاوب على Wessen؟ وفي كلمات مثل Student/Kollege نضيف -en بدل -s.",
+      "examples": [
+        {
+          "de": "die Unterlagen des Studenten",
+          "ar": "وثائق الطالب"
+        },
+        {
+          "de": "trotz des schlechten Wetters",
+          "ar": "رغم الطقس السيئ"
+        }
+      ],
+      "pitfall": "Im Alltag oft 'von + Dativ', in Prüfungen/Texten aber Genitiv bevorzugen."
+    },
+    {
+      "key": "K",
+      "title": "Konnektoren-System (Position 0, ADUSO/Position 1, Nebensatz)",
+      "levels": "A2–C1",
+      "rule_de": "Position 0 (und, aber, denn, sondern, oder) verändert die Satzstellung nicht. Position 1 (deshalb, trotzdem, dennoch, allerdings) verlangt Inversion. Nebensätze (weil, obwohl, sodass) stellen das Verb ans Ende.",
+      "explanation_ar_darija": "الفرق الأساسي هو مكان الفعل: بعد und/aber/denn يبقى في مكانه، بعد deshalb/trotzdem يأتي مباشرة، وفي weil/obwohl يذهب للآخر.",
+      "examples": [
+        {
+          "de": "Es regnet; dennoch findet der Unterricht statt.",
+          "ar": "تمطر؛ ومع ذلك يُعقد الدرس"
+        },
+        {
+          "de": "Obwohl er müde ist, korrigiert er die Aufgaben.",
+          "ar": "رغم أنه متعب يصحح التمارين"
+        }
+      ],
+      "pitfall": "Nach 'trotzdem' kein Nebensatz-Verbende erzwingen."
+    },
+    {
+      "key": "M",
+      "title": "Modalverben (objektiv vs. subjektiv)",
+      "levels": "A1–C2",
+      "rule_de": "Objektiv: Pflicht, Erlaubnis, Fähigkeit. Subjektiv (B2–C2): Grad der Wahrscheinlichkeit oder fremde Behauptung (müssen, dürften, sollen, wollen).",
+      "explanation_ar_darija": "الاستعمال الذاتي للأفعال الناقصة يعبر عن درجة الاحتمال أو الادعاء وليس عن الإلزام.",
+      "examples": [
+        {
+          "de": "Sie soll den Bericht allein verfasst haben.",
+          "ar": "يُقال إنها كتبت التقرير وحدها"
+        },
+        {
+          "de": "Das dürfte die richtige Lösung sein.",
+          "ar": "يبدو أن هذا هو الحل الصحيح"
+        }
+      ],
+      "pitfall": "Subjektives 'wollen' nur bei belebtem Subjekt (nicht bei Sachen)."
+    },
+    {
+      "key": "N",
+      "title": "Nominalisierung & Funktionsverbgefüge (FVG)",
+      "levels": "B2–C2",
+      "rule_de": "Verdichtung durch Nomen + Verb (z. B. eine Entscheidung treffen, Rechnung tragen, in Anspruch nehmen) und Umformung von Nebensätzen in Präpositionalphrasen.",
+      "explanation_ar_darija": "أسلوب اسمي وتراكيب رسمية تختصر الجمل الطويلة في النصوص والامتحانات.",
+      "examples": [
+        {
+          "de": "Wegen steigender Kosten (weil die Kosten steigen) ...",
+          "ar": "بسبب ارتفاع التكاليف"
+        },
+        {
+          "de": "einen Antrag stellen",
+          "ar": "تقديم طلب"
+        }
+      ],
+      "pitfall": "Passende Präposition und Kasus des FVG auswendig lernen."
+    },
+    {
+      "key": "P",
+      "title": "Passiv (Vorgang, Zustand, Passiversatzformen)",
+      "levels": "A2–C2",
+      "rule_de": "Vorgangspassiv: werden + Partizip II. Zustandspassiv: sein + Partizip II. Ersatzformen: sich lassen + Infinitiv, -bar, sein + zu + Infinitiv.",
+      "explanation_ar_darija": "مبني للمجهول للحدث (werden) وللنتيجة (sein) مع صيغ بديلة متقدمة.",
+      "examples": [
+        {
+          "de": "Die Akte wird geprüft.",
+          "ar": "يجري فحص الملف"
+        },
+        {
+          "de": "Das Problem lässt sich leicht lösen.",
+          "ar": "يمكن حل المشكلة بسهولة"
+        }
+      ],
+      "pitfall": "Zustandspassiv nicht mit Perfekt Aktiv verwechseln."
+    },
+    {
+      "key": "T",
+      "title": "TeKaMoLo & Wortstellung im Mittelfeld",
+      "levels": "B1–C1",
+      "rule_de": "Standardreihenfolge: Temporal (wann) → Kausal (warum) → Modal (wie) → Lokal (wo/wohin). Pronomen stehen vor Nomen.",
+      "explanation_ar_darija": "ترتيب الظروف داخل الجملة: الزمان ثم السبب ثم الكيفية ثم المكان.",
+      "examples": [
+        {
+          "de": "Ich fahre morgen wegen der Prüfung mit dem Zug nach Rabat.",
+          "ar": "سأسافر غدًا بسبب الامتحان بالقطار إلى الرباط"
+        }
+      ],
+      "pitfall": "Akkusativ-Pronomen ('ihn/sie/es') vor Dativ-Nomen stellen."
+    },
+    {
+      "key": "V",
+      "title": "Verben mit Präpositionen & Pronominaladverbien",
+      "levels": "A2–C1",
+      "rule_de": "Feste Rektion mit Kasus; für Sachen/Sätze da(r) + Präposition (darauf, darüber), für Personen Präposition + Pronomen (auf ihn, über sie).",
+      "explanation_ar_darija": "للأشياء والجمل نستعمل darauf/darüber، وللأشخاص نستعمل حرف الجر + الضمير.",
+      "examples": [
+        {
+          "de": "Ich warte fest darauf, dass die Zusage kommt.",
+          "ar": "أنتظر بشدة وصول الموافقة"
+        }
+      ],
+      "pitfall": "Kein 'daran/darauf' für Personen verwenden."
+    }
+  ]
+}

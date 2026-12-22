@@ -470,5 +470,42 @@ test('full Band 5 (band5-c1-kap1-6_4e5edcd2.json) & Band 6 (band6-c2-kap1-5_c7f0
   assert.equal(reimported[1].exercises.length, 5);
 });
 
+test('band3-b1-erweitert-60-aufgaben_dc672ec3.json imports cleanly into Eigene Kurse preserving all 60 exercises and 3 vocab tables', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const { sanitizeDozentenLesson } = await import('./dozentenStudioLogic.ts');
+
+  const raw = fs.readFileSync(
+    path.resolve(
+      process.cwd(),
+      'public/assets/aistudio/band3-b1-erweitert-60-aufgaben_dc672ec3.json'
+    ),
+    'utf8'
+  );
+  const lesson = parseCourseImportText(raw, 'band3-b1-erweitert-60-aufgaben_dc672ec3.json')[0];
+  assert.equal(lesson.level, 'B1');
+  assert.match(lesson.title, /Erweiterte Master-Ausgabe/);
+  assert.equal(lesson.exercises.length, 60);
+  assert.equal(lesson.lessonPart?.tables.length, 3);
+
+  const sanitized = sanitizeDozentenLesson(lesson as unknown as Record<string, unknown>, {
+    id: lesson.id,
+    topic: lesson.topic,
+    categoryLabel: lesson.categoryLabel,
+    level: lesson.level,
+    supportLang: lesson.supportLang,
+    includeLesson: true,
+    includeExercises: true,
+    includeSolutions: true,
+    exerciseCount: lesson.exerciseCount,
+    exerciseTypes: lesson.exerciseTypes,
+  });
+  assert.equal(sanitized.level, 'B1');
+  assert.equal(sanitized.exercises.length, 60);
+  assert.equal(sanitized.lessonPart?.tables.length, 3);
+  assert.equal(sanitized.sheets?.length, 3);
+});
+
+
 
 

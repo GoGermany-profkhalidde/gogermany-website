@@ -452,5 +452,57 @@ test('full Band 5 (band5-c1-kap1-6_4e5edcd2.json) & Band 6 (band6-c2-kap1-5_c7f0
   assert.match(c2Solution, /nicht ganz unerheblich/);
 });
 
+test('band3-b1-erweitert-60-aufgaben_dc672ec3.json imports all 3 Master chapters (60 tasks) with collision-safe imp-erw-* IDs and strict PDF separation', () => {
+  const b1MasterRaw = fs.readFileSync(
+    path.resolve(
+      process.cwd(),
+      'public/assets/aistudio/band3-b1-erweitert-60-aufgaben_dc672ec3.json'
+    ),
+    'utf8'
+  );
+  const b1StdRaw = fs.readFileSync(
+    path.resolve(process.cwd(), 'public/assets/aistudio/band3-b1-kap1-10_55bc3e4b.json'),
+    'utf8'
+  );
+
+  const b1Std = parseLehrbuchImportJson(b1StdRaw, 'band3-b1-kap1-10.json · Band 3 (B1)');
+  const b1Master = parseLehrbuchImportJson(
+    b1MasterRaw,
+    'band3-b1-erweitert-60-aufgaben.json · Band 3 (B1 Master · 60 Aufgaben)',
+    { idPrefix: 'imp-erw-' }
+  );
+
+  assert.equal(b1Master.length, 3);
+  assert.deepEqual(
+    b1Master.map((c) => c.id),
+    ['imp-erw-b1-k01', 'imp-erw-b1-k02', 'imp-erw-b1-k03']
+  );
+  assert.equal(
+    b1Master.reduce((sum, ch) => sum + countChapterTasks(ch), 0),
+    60
+  );
+
+  for (const ch of b1Master) {
+    assert.equal(ch.level, 'B1');
+    assert.equal(countChapterTasks(ch), 20);
+    const check = validateLehrbuchChapter(ch);
+    assert.equal(check.ok, true, `Imported B1 Master ${ch.id} failed: ${check.issues.join(' | ')}`);
+  }
+
+  // Coexists cleanly with existing built-in B1 chapters AND band3-b1-kap1-10
+  const overrideMap = Object.fromEntries([...b1Std, ...b1Master].map((ch) => [ch.id, ch]));
+  const merged = applyLehrbuchOverrides(LEHRBUCH_VOLUMES, overrideMap);
+  const b1Vol = merged.find((v) => v.level === 'B1')!;
+  assert.ok(b1Vol.chapters.some((c) => c.id === 'imp-b1-k02'));
+  assert.ok(b1Vol.chapters.some((c) => c.id === 'imp-erw-b1-k02'));
+
+  // Strict PDF separation: Student PDF omits answers, Solution PDF includes them
+  const studentHtml = buildLehrbuchStudentPrintHtml(b1Master[0]);
+  const solutionHtml = buildLehrbuchSolutionPrintHtml(b1Master[0]);
+  assert.doesNotMatch(studentHtml, /Ich lerne Deutsch, weil ich eine Ausbildung machen möchte\./);
+  assert.match(solutionHtml, /Ich lerne Deutsch, weil ich eine Ausbildung machen möchte\./);
+});
+
+
 
 

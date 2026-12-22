@@ -19,6 +19,7 @@ const BUNDLED_LEHRBUCH_IMPORTS: ReadonlyArray<{
   assetUrl: string;
   label: string;
   chapterIds: readonly string[];
+  idPrefix?: string;
 }> = [
   {
     assetUrl: '/assets/aistudio/band1-a1-kap1-3_1a2afe7e.json',
@@ -97,6 +98,12 @@ const BUNDLED_LEHRBUCH_IMPORTS: ReadonlyArray<{
       'imp-c2-k04',
       'imp-c2-k05',
     ],
+  },
+  {
+    assetUrl: '/assets/aistudio/band3-b1-erweitert-60-aufgaben_dc672ec3.json',
+    label: 'band3-b1-erweitert-60-aufgaben.json · Band 3 (B1 Master · 60 Aufgaben)',
+    idPrefix: 'imp-erw-',
+    chapterIds: ['imp-erw-b1-k01', 'imp-erw-b1-k02', 'imp-erw-b1-k03'],
   },
 ];
 
@@ -273,7 +280,11 @@ export async function ensureBundledLehrbuchImports(
       const response = await fetch(bundle.assetUrl, { cache: 'no-cache' });
       if (!response.ok) continue;
       const rawText = await response.text();
-      const parsedChapters = parseLehrbuchImportJson(rawText, bundle.label);
+      const parsedChapters = parseLehrbuchImportJson(
+        rawText,
+        bundle.label,
+        bundle.idPrefix ? { idPrefix: bundle.idPrefix } : undefined
+      );
       for (const ch of parsedChapters) {
         if (merged[ch.id] || dismissed.has(ch.id)) continue;
         const saved = await saveLehrbuchChapterOverride(ch);

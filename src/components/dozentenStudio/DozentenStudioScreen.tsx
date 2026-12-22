@@ -57,6 +57,7 @@ import { OralExaminerView } from '../oralExaminer/OralExaminerView';
 import { CourseAuthorStudioView } from './CourseAuthorStudioView';
 import { LehrbuchStudioView } from './LehrbuchStudioView';
 import { Lehrbuch3DViewerView } from './Lehrbuch3DViewerView';
+import { GrammarAZReferenceView } from './GrammarAZReferenceView';
 
 interface DozentenStudioScreenProps {
   currentUser: UserProfile | null;
@@ -110,6 +111,7 @@ export function DozentenStudioScreen({
     loadCompletedGrammarTopics()
   );
   const [mobileTreeOpen, setMobileTreeOpen] = useState(false);
+  const [grammarSubMode, setGrammarSubMode] = useState<'topics' | 'az-compendium'>('topics');
 
   const allGroups = useMemo(
     () => groupGrammarTopicsByCategory(DOZENTEN_GRAMMAR_TOPICS),
@@ -207,6 +209,7 @@ export function DozentenStudioScreen({
     stopGermanGrammarSpeech();
     setSelectedTopicId(topicId);
     setActiveTab('grammatik');
+    setGrammarSubMode('topics');
     setMobileTreeOpen(false);
     window.requestAnimationFrame(() => {
       if (scrollToExercises) {
@@ -794,15 +797,63 @@ export function DozentenStudioScreen({
           {/* Right Main Stage */}
           <main className="flex-1 min-w-0 w-full">
             {activeTab === 'grammatik' && (
-              <GrammarTopicArticleView
-                topic={selectedTopic}
-                showArabic={showArabic}
-                isCompleted={Boolean(completedTopics[selectedTopic.id])}
-                onMarkCompleted={handleMarkCompleted}
-                onPrintTopic={handlePrintTopic}
-                pdfExportingMode={grammarPdfExporting}
-                onFocusUmlautTarget={handleFocusUmlautTarget}
-              />
+              <div className="space-y-4">
+                <div
+                  role="tablist"
+                  aria-label="Grammatik-Ansicht wählen"
+                  className="bg-white border border-slate-200 rounded-xl p-1.5 flex flex-wrap items-center justify-between gap-2 shadow-xs"
+                >
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={grammarSubMode === 'topics'}
+                      onClick={() => setGrammarSubMode('topics')}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-extrabold transition-colors cursor-pointer ${
+                        grammarSubMode === 'topics'
+                          ? 'bg-slate-900 text-white'
+                          : 'bg-slate-50 text-slate-700 hover:bg-slate-100'
+                      }`}
+                    >
+                      📚 Grammatik-Themen ({DOZENTEN_GRAMMAR_TOPICS.length} · je 30 Übungen)
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      data-testid="grammar-az-compendium-subtab"
+                      aria-selected={grammarSubMode === 'az-compendium'}
+                      onClick={() => setGrammarSubMode('az-compendium')}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-extrabold transition-colors cursor-pointer ${
+                        grammarSubMode === 'az-compendium'
+                          ? 'bg-red-600 text-white shadow-xs'
+                          : 'bg-amber-50 text-amber-950 border border-amber-200 hover:bg-amber-100'
+                      }`}
+                    >
+                      ✨ Grammatik-Kompendium A–Z (Erweitert · A1–C2 · DE/AR/Darija)
+                    </button>
+                  </div>
+                  <span className="text-[11px] font-bold text-slate-500 px-2 hidden sm:inline">
+                    PK · Bestandsschutz aktiv
+                  </span>
+                </div>
+
+                {grammarSubMode === 'az-compendium' ? (
+                  <GrammarAZReferenceView
+                    searchQuery={searchQuery}
+                    externalLevelFilter={levelFilter}
+                  />
+                ) : (
+                  <GrammarTopicArticleView
+                    topic={selectedTopic}
+                    showArabic={showArabic}
+                    isCompleted={Boolean(completedTopics[selectedTopic.id])}
+                    onMarkCompleted={handleMarkCompleted}
+                    onPrintTopic={handlePrintTopic}
+                    pdfExportingMode={grammarPdfExporting}
+                    onFocusUmlautTarget={handleFocusUmlautTarget}
+                  />
+                )}
+              </div>
             )}
 
             {activeTab === 'verblisten' && (

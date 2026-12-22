@@ -248,11 +248,17 @@ function mapCompactExerciseType(rawType?: string): {
       instruction: 'Korrigieren Sie den Fehler im Satz und notieren Sie die richtige Fassung.',
     };
   }
-  if (t === 'sentence' || t === 'question' || t === 'satzbau') {
+  if (
+    t === 'sentence' ||
+    t === 'question' ||
+    t === 'satzbau' ||
+    t === 'writing' ||
+    t === 'schreiben'
+  ) {
     return {
       kind: 'satzbau',
-      blockTitle: 'Übung · Sätze & Fragen bilden',
-      instruction: 'Formulieren Sie zu jeder Aufgabe einen korrekten deutschen Satz bzw. eine passende Frage.',
+      blockTitle: 'Übung · Sätze, Fragen & Schreiben',
+      instruction: 'Formulieren Sie zu jeder Aufgabe einen korrekten deutschen Satz bzw. eine passende Antwort.',
     };
   }
   return {
@@ -294,7 +300,8 @@ const DEFAULT_LEHRBUCH_CHAPTER_IDS: ReadonlySet<string> = new Set(
 function convertCompactChapterToLehrbuch(
   raw: CompactLehrbuchChapterRaw,
   bundle: CompactLehrbuchBundleRaw,
-  sourceLabel: string
+  sourceLabel: string,
+  idPrefix?: string
 ): LehrbuchChapter {
   const level = normalizeLehrbuchLevel(raw.cefr ?? bundle.level);
   const bandNumber =
@@ -304,7 +311,11 @@ function convertCompactChapterToLehrbuch(
   const chapterNumber =
     typeof raw.number === 'number' && raw.number > 0 ? raw.number : 1;
   const rawId = String(raw.id ?? `${level.toLowerCase()}-imp-${chapterNumber}`).trim();
-  const id = DEFAULT_LEHRBUCH_CHAPTER_IDS.has(rawId) ? `imp-${rawId}` : rawId;
+  const id = idPrefix
+    ? `${idPrefix}${rawId}`
+    : DEFAULT_LEHRBUCH_CHAPTER_IDS.has(rawId)
+      ? `imp-${rawId}`
+      : rawId;
   const title = String(raw.title ?? `Kapitel ${chapterNumber}`).trim();
   const bundleTitle = String(bundle.title ?? `Band ${bandNumber} (${level})`).trim();
   const bridge = String(raw.a_dialog?.bridge_de_ar_darija ?? '').trim();
@@ -459,7 +470,8 @@ function convertCompactChapterToLehrbuch(
  */
 export function parseLehrbuchImportJson(
   rawText: string,
-  sourceLabel: string = 'JSON-Import'
+  sourceLabel: string = 'JSON-Import',
+  options?: { idPrefix?: string }
 ): LehrbuchChapter[] {
   const parsed: unknown = JSON.parse(rawText);
   if (!parsed || typeof parsed !== 'object') {
@@ -483,7 +495,9 @@ export function parseLehrbuchImportJson(
     ) {
       chapters.push(item as LehrbuchChapter);
     } else if (isCompactLehrbuchChapter(item)) {
-      chapters.push(convertCompactChapterToLehrbuch(item, bundle, sourceLabel));
+      chapters.push(
+        convertCompactChapterToLehrbuch(item, bundle, sourceLabel, options?.idPrefix)
+      );
     }
   }
 

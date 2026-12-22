@@ -403,15 +403,15 @@
 
     .dialog-line {
       font-size: 13.5px;
-      line-height: 1.45;
-      display: flex;
-      gap: 8px;
+      line-height: 1.5;
+      display: block;
     }
 
     .speaker {
       font-weight: 800;
       color: #0f172a;
-      min-width: 22px;
+      margin-right: 6px;
+      white-space: nowrap;
     }
 
     table.vocab-table {
@@ -880,6 +880,14 @@
           files: ['/assets/aistudio/band3-b1-kap1-10_55bc3e4b.json'],
         },
         {
+          band: 3,
+          tabLabel: 'Band 3+ · B1 Master',
+          level: 'B1',
+          title: 'Mittelstufe & telc B1 – Erweiterte Master-Ausgabe (60 Aufgaben)',
+          exam: 'telc Deutsch B1 (Lesen, Sprachbausteine, Hören, Schreiben & Mündlich)',
+          files: ['/assets/aistudio/band3-b1-erweitert-60-aufgaben_dc672ec3.json'],
+        },
+        {
           band: 4,
           level: 'B2',
           title: 'Beruf, Studium & Prüfungsreife',
@@ -972,7 +980,8 @@
         elBandTabs.innerHTML = state.volumes
           .map((vol, idx) => {
             const active = idx === state.bandIndex;
-            return `<button type="button" class="band-btn" role="tab" aria-selected="${active}" data-band="${idx}">Band ${vol.band} · ${esc(vol.level)} (${vol.chapters.length})</button>`;
+            const label = vol.tabLabel ? esc(vol.tabLabel) : `Band ${vol.band} · ${esc(vol.level)}`;
+            return `<button type="button" class="band-btn" role="tab" aria-selected="${active}" data-band="${idx}">${label} (${vol.chapters.length})</button>`;
           })
           .join('');
 

@@ -54,6 +54,11 @@ const BUNDLED_COURSE_IMPORTS: ReadonlyArray<{
   level: 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2';
 }> = [
   {
+    id: 'kurs_b1_band3_erweitert_60_dc672ec3',
+    assetUrl: '/assets/aistudio/band3-b1-erweitert-60-aufgaben_dc672ec3.json',
+    level: 'B1',
+  },
+  {
     id: 'kurs_c2_band6_kap1_5_c7f011e5',
     assetUrl: '/assets/aistudio/band6-c2-kap1-5_c7f011e5.json',
     level: 'C2',

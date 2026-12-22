@@ -1,0 +1,623 @@
+{
+  "brand": "GoGermany",
+  "domain": "www.gogermany.eu",
+  "band": 3,
+  "level": "B1",
+  "title": "Mittelstufe & telc B1 – Erweiterte Master-Ausgabe",
+  "exam_goal": "telc Deutsch B1 (Lesen, Sprachbausteine, Hören, Schreiben & Mündlich)",
+  "print_rules": {
+    "student_pdf_includes_answers": false,
+    "answer_sheet_standalone_last_page": true,
+    "watermark_logo": true
+  },
+  "chapters": [
+    {
+      "id": "b1-k01",
+      "number": 1,
+      "title": "Ausbildung, Bewerbung & Vorstellungsgespräch",
+      "cefr": "B1",
+      "a_dialog": {
+        "bridge_de_ar_darija": "Im Bewerbungsgespräch nutzt man formelles 'Sie', Verben mit festen Präpositionen (sich bewerben um + Akk., sich interessieren für + Akk.) und Relativsätze. Darija-Brücke: 'kan-dafe3 l-wahed l-khdma' = 'Ich bewerbe mich um eine Stelle'.",
+        "lines": [
+          {
+            "speaker": "Personalchefin",
+            "text": "Guten Tag! Schön, dass Sie pünktlich da sind. Erzählen Sie doch kurz etwas über sich."
+          },
+          {
+            "speaker": "Bewerber",
+            "text": "Guten Tag, vielen Dank für die Einladung. Ich komme aus Marokko, habe dort Abitur gemacht und interessiere mich sehr für eine Ausbildung als Mechatroniker."
+          },
+          {
+            "speaker": "Personalchefin",
+            "text": "Warum haben Sie sich genau um diesen Ausbildungsplatz bei uns beworben?"
+          },
+          {
+            "speaker": "Bewerber",
+            "text": "Weil Ihr Betrieb, der international arbeitet, eine sehr gute Verbindung aus Praxis und Berufsschule bietet."
+          },
+          {
+            "speaker": "Personalchefin",
+            "text": "Wie schätzen Sie Ihre Deutschkenntnisse und Ihre Teamfähigkeit ein?"
+          },
+          {
+            "speaker": "Bewerber",
+            "text": "Ich bereite mich intensiv auf die telc-B1-Prüfung vor und arbeite im Team sehr zuverlässig und lösungsorientiert."
+          }
+        ]
+      },
+      "b_vocabulary": [
+        {
+          "de": "sich bewerben um (+ Akk.)",
+          "meta": "Verb",
+          "ar": "يترشح لـ / يدفع لـ",
+          "example": "Ich bewerbe mich um einen Ausbildungsplatz."
+        },
+        {
+          "de": "der Ausbildungsplatz, -plätze",
+          "meta": "Nomen",
+          "ar": "مقعد تكوين مهني",
+          "example": "Er hat endlich einen Ausbildungsplatz gefunden."
+        },
+        {
+          "de": "der Lebenslauf, -läufe",
+          "meta": "Nomen",
+          "ar": "السيرة الذاتية / CV",
+          "example": "Bitte senden Sie Ihren tabellarischen Lebenslauf."
+        },
+        {
+          "de": "das Anschreiben, -",
+          "meta": "Nomen",
+          "ar": "رسالة التحفيز / الطلب",
+          "example": "Im Anschreiben begründen Sie Ihre Motivation."
+        },
+        {
+          "de": "das Vorstellungsgespräch, -e",
+          "meta": "Nomen",
+          "ar": "مقابلة العمل / لونترتيان",
+          "example": "Das Vorstellungsgespräch findet am Dienstag statt."
+        },
+        {
+          "de": "zuverlässig",
+          "meta": "Adjektiv",
+          "ar": "موثوق / جاد",
+          "example": "Eine zuverlässige Arbeitsweise ist sehr wichtig."
+        },
+        {
+          "de": "die Berufsschule, -n",
+          "meta": "Nomen",
+          "ar": "المدرسة المهنية",
+          "example": "Zwei Tage pro Woche besuche ich die Berufsschule."
+        },
+        {
+          "de": "die Voraussetzung, -en",
+          "meta": "Nomen",
+          "ar": "الشرط الأساسي",
+          "example": "Deutsch B1 ist oft eine Voraussetzung für die Ausbildung."
+        },
+        {
+          "de": "sich erkundigen nach (+ Dat.)",
+          "meta": "Verb",
+          "ar": "يستفسر عن",
+          "example": "Ich erkundige mich nach den Arbeitszeiten."
+        },
+        {
+          "de": "die Schichtarbeit (Sg.)",
+          "meta": "Nomen",
+          "ar": "العمل بنظام الورديات",
+          "example": "In der Pflege gibt es oft Schichtarbeit."
+        }
+      ],
+      "c_grammar": [
+        "Verben mit festen Präpositionen: sich bewerben um (+ Akk.), sich interessieren für (+ Akk.), sich freuen auf (+ Akk.), achten auf (+ Akk.), sprechen mit (+ Dat.) über (+ Akk.).",
+        "Relativsätze (Nom., Akk., Dat.): Die Firma, die ich kenne (Akk.). / Der Betrieb, bei dem ich mich bewerbe (Dat.).",
+        "Kausale Nebensätze mit 'weil' (Verb am Ende): Ich möchte in Deutschland lernen, weil die duale Ausbildung sehr praxisnah ist.",
+        "Höflichkeitsformen im Gespräch: Könnten Sie mir bitte ...? / Würden Sie mir sagen, wie ...?"
+      ],
+      "d_exercises": [
+        {
+          "id": 1,
+          "type": "gap",
+          "prompt": "Ich bewerbe mich ________ eine Ausbildung als Pflegefachmann.",
+          "answer": "um"
+        },
+        {
+          "id": 2,
+          "type": "gap",
+          "prompt": "Er interessiert sich sehr ________ Technik und Elektronik.",
+          "answer": "für"
+        },
+        {
+          "id": 3,
+          "type": "gap",
+          "prompt": "Wir freuen uns ________ das Vorstellungsgespräch am Montag.",
+          "answer": "auf"
+        },
+        {
+          "id": 4,
+          "type": "gap",
+          "prompt": "Achten Sie bitte ________ eine korrekte Rechtschreibung im Lebenslauf.",
+          "answer": "auf"
+        },
+        {
+          "id": 5,
+          "type": "gap",
+          "prompt": "Die Firma, bei ________ ich ein Praktikum mache, liegt in München.",
+          "answer": "der"
+        },
+        {
+          "id": 6,
+          "type": "gap",
+          "prompt": "Das ist der Ausbildungsberuf, ________ ich mir wünsche.",
+          "answer": "den"
+        },
+        {
+          "id": 7,
+          "type": "gap",
+          "prompt": "Die Kollegen, mit ________ ich zusammenarbeite, sind sehr nett.",
+          "answer": "denen"
+        },
+        {
+          "id": 8,
+          "type": "gap",
+          "prompt": "Der Lebenslauf, ________ Sie geschickt haben, ist vollständig.",
+          "answer": "den"
+        },
+        {
+          "id": 9,
+          "type": "gap",
+          "prompt": "Er hat die Stelle bekommen, ________ er sich gut vorbereitet hat.",
+          "answer": "weil"
+        },
+        {
+          "id": 10,
+          "type": "gap",
+          "prompt": "________ Sie mir bitte etwas über die Arbeitszeiten sagen?",
+          "answer": "Könnten"
+        },
+        {
+          "id": 11,
+          "type": "sentence",
+          "prompt": "Verbinde mit 'weil': Ich lerne Deutsch. Ich möchte eine Ausbildung machen.",
+          "answer": "Ich lerne Deutsch, weil ich eine Ausbildung machen möchte."
+        },
+        {
+          "id": 12,
+          "type": "sentence",
+          "prompt": "Verbinde mit einem Relativsatz: Das ist der Betrieb. Er sucht einen Azubi.",
+          "answer": "Das ist der Betrieb, der einen Azubi sucht."
+        },
+        {
+          "id": 13,
+          "type": "sentence",
+          "prompt": "Verbinde mit 'ob': Ich weiß nicht. Hat die Firma meine E-Mail erhalten?",
+          "answer": "Ich weiß nicht, ob die Firma meine E-Mail erhalten hat."
+        },
+        {
+          "id": 14,
+          "type": "gap",
+          "prompt": "Ich danke Ihnen herzlich ________ die Einladung zum Gespräch.",
+          "answer": "für"
+        },
+        {
+          "id": 15,
+          "type": "gap",
+          "prompt": "Im dualen System lernt man im Betrieb und in der ________.",
+          "answer": "Berufsschule"
+        },
+        {
+          "id": 16,
+          "type": "gap",
+          "prompt": "Schicken Sie bitte Anschreiben, Lebenslauf und ________.",
+          "answer": "Zeugnisse"
+        },
+        {
+          "id": 17,
+          "type": "gap",
+          "prompt": "Er hat sich ________ einem großen Krankenhaus beworben.",
+          "answer": "bei"
+        },
+        {
+          "id": 18,
+          "type": "gap",
+          "prompt": "Mein Ziel ist es, die Ausbildung erfolgreich ________ (abschließen).",
+          "answer": "abzuschließen"
+        },
+        {
+          "id": 19,
+          "type": "question",
+          "prompt": "Formuliere eine höfliche Frage nach dem Starttermin der Ausbildung.",
+          "answer": "Könnten Sie mir bitte sagen, wann die Ausbildung beginnt?"
+        },
+        {
+          "id": 20,
+          "type": "writing",
+          "prompt": "Schreibe 2 Sätze für ein Bewerbungs-Anschreiben (Warum dieser Beruf?).",
+          "answer": "Mit großem Interesse bewerbe ich mich um die Ausbildung, weil ich gerne praktisch arbeite und zuverlässig bin."
+        }
+      ],
+      "e_speaking": "telc B1 Simulation – Vorstellungsgespräch: Partner A ist Personalchef, Partner B bewirbt sich um eine Ausbildung (Pflege, Mechatronik oder Gastronomie). Fragen zu Motivation, Deutschkenntnissen, Stärken und Schichtbereitschaft beantworten."
+    },
+    {
+      "id": "b1-k02",
+      "number": 2,
+      "title": "Konnektoren & Satzbau (ADUSO, Position 1 & Nebensatz)",
+      "cefr": "B1",
+      "a_dialog": {
+        "bridge_de_ar_darija": "Drei goldene Regeln im Deutschen: 1) Position 0 (und, aber, denn, sondern, oder) ändert die Wortstellung nicht. 2) Position 1 (deshalb, trotzdem, außerdem, sonst) zieht das Verb direkt auf Position 2. 3) Nebensatz (weil, obwohl, dass, wenn, sodass) schickt das Verb ans Satzende.",
+        "lines": [
+          {
+            "speaker": "Lehrer",
+            "text": "Viele machen Fehler bei 'deshalb' und 'weil'. Wo steht jeweils das Verb?"
+          },
+          {
+            "speaker": "Lernende",
+            "text": "Bei 'weil' steht das Verb ganz am Ende, aber bei 'deshalb' steht es direkt nach 'deshalb' auf Position 2."
+          },
+          {
+            "speaker": "Lehrer",
+            "text": "Genau! Der Kurs ist intensiv, außerdem üben wir jede Woche telc-Prüfungen."
+          },
+          {
+            "speaker": "Lernende",
+            "text": "Obwohl es manchmal schwer ist, mache ich schnelle Fortschritte."
+          }
+        ]
+      },
+      "b_vocabulary": [
+        {
+          "de": "außerdem",
+          "meta": "Adverb (Pos. 1)",
+          "ar": "علاوة على ذلك / زيادة على ذلك",
+          "example": "Er lernt Grammatik, außerdem übt er das Sprechen."
+        },
+        {
+          "de": "deshalb / deswegen",
+          "meta": "Adverb (Pos. 1)",
+          "ar": "لذلك / ولهذا السبب",
+          "example": "Ich habe eine Prüfung, deshalb lerne ich viel."
+        },
+        {
+          "de": "trotzdem",
+          "meta": "Adverb (Pos. 1)",
+          "ar": "رغم ذلك",
+          "example": "Es regnet; trotzdem gehen wir spazieren."
+        },
+        {
+          "de": "sonst",
+          "meta": "Adverb (Pos. 1)",
+          "ar": "وإلا",
+          "example": "Beeil dich, sonst verpassen wir den Zug!"
+        },
+        {
+          "de": "denn",
+          "meta": "Konnektor (Pos. 0)",
+          "ar": "لأن",
+          "example": "Ich bleibe zu Hause, denn ich bin krank."
+        },
+        {
+          "de": "sondern",
+          "meta": "Konnektor (Pos. 0)",
+          "ar": "بل / ولكن",
+          "example": "Er wohnt nicht in Berlin, sondern in Bonn."
+        },
+        {
+          "de": "obwohl",
+          "meta": "Nebensatz",
+          "ar": "رغم أن",
+          "example": "Obwohl er müde ist, liest er noch."
+        },
+        {
+          "de": "sodass",
+          "meta": "Nebensatz",
+          "ar": "بحيث / لدرجة أن",
+          "example": "Sie übt täglich, sodass sie sicher spricht."
+        }
+      ],
+      "c_grammar": [
+        "Position 0 (ADUSO-Hauptsatzkonnektoren ohne Inversion): aber, denn, und, sondern, oder.",
+        "Position 1 (Konjunktionaladverbien mit Inversion): außerdem, deshalb, deswegen, trotzdem, sonst, danach, dann, allerdings.",
+        "Nebensatz-Konnektoren (Verb am Ende): weil, da, obwohl, dass, wenn, als, während, bevor, nachdem, sodass."
+      ],
+      "d_exercises": [
+        {
+          "id": 1,
+          "type": "gap",
+          "prompt": "Ich lerne jeden Tag, ________ ich die B1-Prüfung bestehen möchte.",
+          "answer": "weil"
+        },
+        {
+          "id": 2,
+          "type": "gap",
+          "prompt": "Er hat wenig Zeit. ________ besucht er den Abendkurs.",
+          "answer": "Trotzdem"
+        },
+        {
+          "id": 3,
+          "type": "gap",
+          "prompt": "Das Wetter ist schlecht, ________ bleiben wir heute drinnen.",
+          "answer": "deshalb"
+        },
+        {
+          "id": 4,
+          "type": "gap",
+          "prompt": "Ich komme heute nicht, ________ ich habe einen Arzttermin.",
+          "answer": "denn"
+        },
+        {
+          "id": 5,
+          "type": "gap",
+          "prompt": "Sie trinkt keinen Kaffee, ________ grünen Tee.",
+          "answer": "sondern"
+        },
+        {
+          "id": 6,
+          "type": "gap",
+          "prompt": "________ es stark regnet, fährt sie mit dem Fahrrad.",
+          "answer": "Obwohl"
+        },
+        {
+          "id": 7,
+          "type": "gap",
+          "prompt": "Lerne die Vokabeln gut, ________ vergisst du sie in der Prüfung!",
+          "answer": "sonst"
+        },
+        {
+          "id": 8,
+          "type": "gap",
+          "prompt": "Der Text ist lang, ________ enthält er viele unbekannte Wörter.",
+          "answer": "außerdem"
+        },
+        {
+          "id": 9,
+          "type": "gap",
+          "prompt": "Er erklärt die Grammatik sehr klar, ________ alle sie verstehen.",
+          "answer": "sodass"
+        },
+        {
+          "id": 10,
+          "type": "gap",
+          "prompt": "Wir gehen erst einkaufen, ________ kochen wir zusammen.",
+          "answer": "dann"
+        },
+        {
+          "id": 11,
+          "type": "sentence",
+          "prompt": "Verbinde mit 'weil': Ich nehme ein Taxi. Der Bus hat Verspätung.",
+          "answer": "Ich nehme ein Taxi, weil der Bus Verspätung hat."
+        },
+        {
+          "id": 12,
+          "type": "sentence",
+          "prompt": "Verbinde mit 'deshalb': Der Bus hat Verspätung. Ich nehme ein Taxi.",
+          "answer": "Der Bus hat Verspätung, deshalb nehme ich ein Taxi."
+        },
+        {
+          "id": 13,
+          "type": "sentence",
+          "prompt": "Verbinde mit 'obwohl': Die Übung ist schwer. Alle schaffen sie.",
+          "answer": "Obwohl die Übung schwer ist, schaffen sie alle."
+        },
+        {
+          "id": 14,
+          "type": "sentence",
+          "prompt": "Verbinde mit 'trotzdem': Die Übung ist schwer. Alle schaffen sie.",
+          "answer": "Die Übung ist schwer, trotzdem schaffen sie alle."
+        },
+        {
+          "id": 15,
+          "type": "sentence",
+          "prompt": "Verbinde mit 'denn': Ich gehe früh ins Bett. Ich muss morgen früh aufstehen.",
+          "answer": "Ich gehe früh ins Bett, denn ich muss morgen früh aufstehen."
+        },
+        {
+          "id": 16,
+          "type": "sentence",
+          "prompt": "Verbinde mit 'sondern': Er fährt nicht nach Hamburg. Er fährt nach Köln.",
+          "answer": "Er fährt nicht nach Hamburg, sondern nach Köln."
+        },
+        {
+          "id": 17,
+          "type": "sentence",
+          "prompt": "Verbinde mit 'sodass': Sie spricht langsam. Alle verstehen sie gut.",
+          "answer": "Sie spricht langsam, sodass alle sie gut verstehen."
+        },
+        {
+          "id": 18,
+          "type": "gap",
+          "prompt": "Warte kurz auf mich, ________ gehe ich alleine los!",
+          "answer": "sonst"
+        },
+        {
+          "id": 19,
+          "type": "gap",
+          "prompt": "Er hat den Zug verpasst, ________ ist er zu spät gekommen.",
+          "answer": "deswegen"
+        },
+        {
+          "id": 20,
+          "type": "writing",
+          "prompt": "Schreibe 2 Sätze über dein Deutschlernen (einmal mit 'obwohl', einmal mit 'deshalb').",
+          "answer": "Obwohl Deutsch nicht leicht ist, macht es mir Spaß. Deshalb lerne ich jeden Tag."
+        }
+      ],
+      "e_speaking": "Satzbau-Kettenübung: Ein Lernender beginnt einen Satz mit 'weil / obwohl / deshalb / trotzdem', der nächste führt ihn direkt grammatikalisch korrekt zu Ende."
+    },
+    {
+      "id": "b1-k03",
+      "number": 3,
+      "title": "TeKaMoLo & Satzstellung im Mittelfeld",
+      "cefr": "B1",
+      "a_dialog": {
+        "bridge_de_ar_darija": "Reihenfolge der Angaben im deutschen Mittelfeld: Temporal (Wann?) → Kausal (Warum?) → Modal (Wie?) → Lokal (Wo?/Wohin?). Pronomen stehen meist vor Nomen!",
+        "lines": [
+          {
+            "speaker": "A",
+            "text": "Wann und wie fährst du heute nach Rabat?"
+          },
+          {
+            "speaker": "B",
+            "text": "Ich fahre heute wegen des Termins mit dem Zug nach Rabat."
+          },
+          {
+            "speaker": "A",
+            "text": "Ah, super: Wann (heute), Warum (wegen des Termins), Wie (mit dem Zug), Wohin (nach Rabat)!"
+          }
+        ]
+      },
+      "b_vocabulary": [
+        {
+          "de": "temporal (Wann?)",
+          "meta": "Grammatik",
+          "ar": "زماني (متى؟)",
+          "example": "morgen, am Montag, um 8 Uhr"
+        },
+        {
+          "de": "kausal (Warum?)",
+          "meta": "Grammatik",
+          "ar": "سببي (لماذا؟)",
+          "example": "wegen des Regens, aus Zeitmangel"
+        },
+        {
+          "de": "modal (Wie?)",
+          "meta": "Grammatik",
+          "ar": "حالي (كيف؟)",
+          "example": "mit dem Bus, schnell, allein"
+        },
+        {
+          "de": "lokal (Wo?/Wohin?)",
+          "meta": "Grammatik",
+          "ar": "مكاني (أين / إلى أين؟)",
+          "example": "nach Hause, im Kurs, nach Fès"
+        }
+      ],
+      "c_grammar": [
+        "TeKaMoLo: Temporal → Kausal → Modal → Lokal.",
+        "Beispiel: Ich lerne (T) jeden Abend (K) für die Prüfung (M) konzentriert (L) in meinem Zimmer.",
+        "Wird eine Angabe besonders betont, darf sie auf Position 1 stehen (z. B. 'Morgen fahre ich ...')."
+      ],
+      "d_exercises": [
+        {
+          "id": 1,
+          "type": "sentence",
+          "prompt": "Ordne nach TeKaMoLo: (in die Stadt / ich / heute / mit dem Bus / fahre).",
+          "answer": "Ich fahre heute mit dem Bus in die Stadt."
+        },
+        {
+          "id": 2,
+          "type": "sentence",
+          "prompt": "Ordne: (am Wochenende / wegen des Wetters / wir / zu Hause / bleiben).",
+          "answer": "Wir bleiben am Wochenende wegen des Wetters zu Hause."
+        },
+        {
+          "id": 3,
+          "type": "sentence",
+          "prompt": "Ordne: (jeden Tag / im Kurs / sie / fleißig / lernt).",
+          "answer": "Sie lernt jeden Tag fleißig im Kurs."
+        },
+        {
+          "id": 4,
+          "type": "sentence",
+          "prompt": "Ordne: (nach Deutschland / aus beruflichen Gründen / er / mit dem Flugzeug / fliegt).",
+          "answer": "Er fliegt aus beruflichen Gründen mit dem Flugzeug nach Deutschland."
+        },
+        {
+          "id": 5,
+          "type": "sentence",
+          "prompt": "Ordne: (um 8 Uhr / zur Arbeit / mit dem Fahrrad / ich / fahre).",
+          "answer": "Ich fahre um 8 Uhr mit dem Fahrrad zur Arbeit."
+        },
+        {
+          "id": 6,
+          "type": "sentence",
+          "prompt": "Ordne: (am Montag / im Büro / sehr konzentriert / wir / arbeiten).",
+          "answer": "Wir arbeiten am Montag sehr konzentriert im Büro."
+        },
+        {
+          "id": 7,
+          "type": "sentence",
+          "prompt": "Ordne: (wegen der Hitze / abends / im Park / viele Menschen / spazieren gehen).",
+          "answer": "Viele Menschen gehen abends wegen der Hitze im Park spazieren."
+        },
+        {
+          "id": 8,
+          "type": "sentence",
+          "prompt": "Ordne: (schnell / gestern / zum Bahnhof / er / gelaufen ist).",
+          "answer": "Er ist gestern schnell zum Bahnhof gelaufen."
+        },
+        {
+          "id": 9,
+          "type": "gap",
+          "prompt": "In TeKaMoLo steht 'mit dem Zug' an der Stelle ________ (T/K/M/L).",
+          "answer": "M (Modal)"
+        },
+        {
+          "id": 10,
+          "type": "gap",
+          "prompt": "In TeKaMoLo steht 'wegen der Prüfung' an der Stelle ________ (T/K/M/L).",
+          "answer": "K (Kausal)"
+        },
+        {
+          "id": 11,
+          "type": "gap",
+          "prompt": "In TeKaMoLo steht 'morgen früh' an der Stelle ________ (T/K/M/L).",
+          "answer": "T (Temporal)"
+        },
+        {
+          "id": 12,
+          "type": "gap",
+          "prompt": "In TeKaMoLo steht 'in die Bibliothek' an der Stelle ________ (T/K/M/L).",
+          "answer": "L (Lokal)"
+        },
+        {
+          "id": 13,
+          "type": "sentence",
+          "prompt": "Beginne mit Temporal: 'Ich gehe heute wegen der Prüfung in die Bibliothek.'",
+          "answer": "Heute gehe ich wegen der Prüfung in die Bibliothek."
+        },
+        {
+          "id": 14,
+          "type": "sentence",
+          "prompt": "Beginne mit Lokal: 'Wir treffen uns morgen vor dem Rathaus.'",
+          "answer": "Vor dem Rathaus treffen wir uns morgen."
+        },
+        {
+          "id": 15,
+          "type": "sentence",
+          "prompt": "Ergänze Kausal: 'Ich fahre morgen [____] nach Casablanca.'",
+          "answer": "wegen eines Termins"
+        },
+        {
+          "id": 16,
+          "type": "sentence",
+          "prompt": "Ergänze Modal: 'Sie lernt abends [____] im Wohnzimmer.'",
+          "answer": "mit Kopfhörern / sehr ruhig"
+        },
+        {
+          "id": 17,
+          "type": "sentence",
+          "prompt": "Ordne: (allein / heute Abend / im Kino / einen Film / ich / sehe).",
+          "answer": "Ich sehe heute Abend allein im Kino einen Film."
+        },
+        {
+          "id": 18,
+          "type": "sentence",
+          "prompt": "Ordne: (aus Freude / laut / am Wochenende / im Stadion / die Fans / singen).",
+          "answer": "Die Fans singen am Wochenende aus Freude laut im Stadion."
+        },
+        {
+          "id": 19,
+          "type": "question",
+          "prompt": "Welche Frage beantwortet der Teil 'Mo' in TeKaMoLo?",
+          "answer": "Wie? (Modal)"
+        },
+        {
+          "id": 20,
+          "type": "writing",
+          "prompt": "Schreibe einen eigenen Satz mit allen 4 Elementen (T + K + M + L).",
+          "answer": "Ich fahre morgen wegen der Prüfung pünktlich mit dem Bus zum Goethe-Institut."
+        }
+      ],
+      "e_speaking": "Partnerübung: Erzählt euren letzten Wochenendausflug und baut bewusst Zeit (T), Grund (K), Art/Verkehrsmittel (M) und Ort (L) in jeden Satz ein."
+    }
+  ]
+}
