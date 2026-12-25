@@ -495,6 +495,7 @@ export function TwoPathHomeView({
               currentUser={currentUser}
               onBack={() => navigateSubview('overview')}
               onOpenPlacementTest={() => navigateSubview('placement-test')}
+              onOpenLogin={onOpenLogin}
             />
           )}
 

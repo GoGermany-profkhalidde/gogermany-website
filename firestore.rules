@@ -2582,6 +2582,83 @@ service cloud.firestore {
 
       allow delete: if isDozent() && isValidId(registrationId);
     }
+
+    // Approved active learner helper (request-constant single lookup keyed on request.auth.uid)
+    function isApprovedLearner() {
+      return isSignedInAccount()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.status == 'active';
+    }
+
+    // Standalone Validation Blueprint for /live_course_meet_rooms/{courseId}
+    function isValidLiveCourseMeetRoom(data, courseId) {
+      return data.keys().hasAll([
+          'id',
+          'meetUrl',
+          'nextSessionLabel',
+          'groupNote',
+          'updatedByUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'meetUrl',
+          'nextSessionLabel',
+          'groupNote',
+          'updatedByUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == courseId
+        && data.meetUrl is string
+        && data.meetUrl.size() <= 300
+        && (
+          data.meetUrl == ''
+          || data.meetUrl.matches('^https://meet\\.google\\.com/[a-zA-Z0-9_/?=&.\\-%#+]+$')
+        )
+        && data.nextSessionLabel is string
+        && data.nextSessionLabel.size() >= 1
+        && data.nextSessionLabel.size() <= 140
+        && data.groupNote is string
+        && data.groupNote.size() <= 600
+        && isValidId(data.updatedByUid)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /live_course_meet_rooms/{courseId} {
+      // Strictly hidden from unauthenticated guests and unapproved/pending/blocked accounts:
+      // Only Prof. Khalid (Dozent) or explicitly approved active participants may read Google Meet links.
+      allow get: if isValidId(courseId) && (isDozent() || isApprovedLearner());
+      allow list: if isDozent() || isApprovedLearner();
+
+      // Only verified allowlisted lecturers (Prof. Khalid) may configure Google Meet room links.
+      allow create: if isDozent()
+        && isValidId(courseId)
+        && isValidLiveCourseMeetRoom(incoming(), courseId)
+        && incoming().updatedByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isDozent()
+        && isValidId(courseId)
+        && isValidLiveCourseMeetRoom(incoming(), courseId)
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedByUid == request.auth.uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'meetUrl',
+          'nextSessionLabel',
+          'groupNote',
+          'updatedByUid',
+          'updatedAt'
+        ]);
+
+      allow delete: if isDozent() && isValidId(courseId);
+    }
   }
 }
 

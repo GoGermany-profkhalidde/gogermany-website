@@ -40,6 +40,22 @@ import {
   submitLiveCourseRegistration,
   type SubmittedLiveCourseRegistration,
 } from '../../utils/liveCourseRegistrationService';
+import {
+  countConfiguredMeetRooms,
+  LIVE_MEET_LOCKED_NOTICE,
+  type LiveCourseMeetRoomConfig,
+  type LiveCourseMeetRoomDraft,
+} from '../../utils/liveCourseMeetLogic';
+import {
+  fetchLiveCourseMeetRooms,
+  LIVE_COURSE_MEET_UPDATED_EVENT,
+  saveLiveCourseMeetRoom,
+} from '../../utils/liveCourseMeetService';
+import {
+  hasFullApprovedPlatformAccess,
+  resolvePlatformAccessState,
+} from '../../utils/platformAuthGuard';
+import { CourseMeetAccessBlock } from './CourseMeetAccessBlock';
 import { LiveCourseInfoA4PrintPortal } from './LiveCourseInfoA4PrintPortal';
 import { LiveCourseProgramAccordion } from './LiveCourseProgramAccordion';
 
@@ -47,12 +63,14 @@ interface HomeLiveCoursesViewProps {
   currentUser?: UserProfile | null;
   onBack: () => void;
   onOpenPlacementTest: () => void;
+  onOpenLogin?: (prompt?: string) => void;
 }
 
 export function HomeLiveCoursesView({
   currentUser,
   onBack,
   onOpenPlacementTest,
+  onOpenLogin,
 }: HomeLiveCoursesViewProps) {
   const intensiveCourses = getCoursesByCategory('intensive-evening');
   const examPrepCourses = getCoursesByCategory('exam-prep');
@@ -98,6 +116,60 @@ export function HomeLiveCoursesView({
     null
   );
   const previousTitleRef = useRef<string | null>(null);
+
+  const hasApprovedMeetAccess = hasFullApprovedPlatformAccess(currentUser);
+  const isAdmin = resolvePlatformAccessState(currentUser) === 'admin';
+  const [meetRooms, setMeetRooms] = useState<
+    Record<string, LiveCourseMeetRoomConfig>
+  >({});
+
+  useEffect(() => {
+    let active = true;
+
+    if (!hasApprovedMeetAccess) {
+      setMeetRooms({});
+      return () => {
+        active = false;
+      };
+    }
+
+    void fetchLiveCourseMeetRooms(currentUser).then((rooms) => {
+      if (active) {
+        setMeetRooms(rooms);
+      }
+    });
+
+    const handleRoomsUpdated = (event: Event) => {
+      if (!active || !hasApprovedMeetAccess) return;
+      const customEvent = event as CustomEvent<{
+        rooms?: Record<string, LiveCourseMeetRoomConfig>;
+      }>;
+      if (customEvent.detail?.rooms) {
+        setMeetRooms(customEvent.detail.rooms);
+      }
+    };
+
+    window.addEventListener(LIVE_COURSE_MEET_UPDATED_EVENT, handleRoomsUpdated);
+    return () => {
+      active = false;
+      window.removeEventListener(
+        LIVE_COURSE_MEET_UPDATED_EVENT,
+        handleRoomsUpdated
+      );
+    };
+  }, [hasApprovedMeetAccess, currentUser?.id, currentUser?.status, currentUser?.role]);
+
+  const handleSaveMeetRoom = async (
+    courseId: string,
+    draft: LiveCourseMeetRoomDraft
+  ) => {
+    const result = await saveLiveCourseMeetRoom(courseId, draft, currentUser);
+    setMeetRooms((prev) => ({
+      ...prev,
+      [courseId]: result.room,
+    }));
+    return { savedToCloud: result.savedToCloud };
+  };
 
   useEffect(() => {
     return () => {
@@ -324,6 +396,16 @@ export function HomeLiveCoursesView({
             </p>
           </div>
         </div>
+
+        {/* Google Meet Link-Integration (kein iframe-Embed; streng freigabegeschützt) */}
+        <CourseMeetAccessBlock
+          courseId={course.id}
+          courseTitleDe={course.titleDe}
+          currentUser={currentUser}
+          roomConfig={hasApprovedMeetAccess ? meetRooms[course.id] : null}
+          onSaveRoom={isAdmin ? handleSaveMeetRoom : undefined}
+          onOpenLogin={onOpenLogin}
+        />
       </article>
     );
   };
@@ -397,6 +479,52 @@ export function HomeLiveCoursesView({
             <span>Zeiten &amp; Preise nach Absprache</span>
           </div>
         </div>
+
+        {/* Kompakte Google-Meet-Zugangsinfo (freigeschaltet vs. geschützt) */}
+        {hasApprovedMeetAccess ? (
+          <div
+            data-testid="live-meet-status-banner-approved"
+            className="rounded-xl border border-emerald-400/35 bg-emerald-500/10 px-4 py-3 space-y-1.5"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-emerald-300">
+                <Video className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>
+                  {isAdmin
+                    ? 'Admin-Modus · Google-Meet-Links pro Kurs verwalten'
+                    : 'Google-Meet-Live-Zugang für deinen Account freigeschaltet'}
+                </span>
+              </span>
+              <span className="text-[11px] font-bold text-slate-300 tabular-nums">
+                {countConfiguredMeetRooms(meetRooms)} aktive Meet-Links
+              </span>
+            </div>
+            <p className="text-xs text-slate-200 leading-relaxed">
+              {isAdmin
+                ? 'Klicke unten bei jedem Kurs auf „Meet-Link bearbeiten“, um Google-Meet-Link, nächsten Termin („nach Absprache“) und Gruppen-Hinweis zu speichern.'
+                : 'Unten bei deinem Kurs findest du den direkten Button „Google Meet öffnen“ (neuer Tab) sowie den Kopier-Button für den Link.'}
+            </p>
+          </div>
+        ) : (
+          <div
+            data-testid="live-meet-status-banner-locked"
+            className="rounded-xl border border-[#FBBF24]/30 bg-[#0F172A]/85 px-4 py-3 space-y-1.5"
+          >
+            <p className="text-xs font-extrabold text-[#FBBF24]">
+              {LIVE_MEET_LOCKED_NOTICE.badgeDe}
+            </p>
+            <p className="text-xs text-slate-200 leading-relaxed">
+              {LIVE_MEET_LOCKED_NOTICE.bodyDe}
+            </p>
+            <p
+              dir="rtl"
+              lang="ar"
+              className="text-xs font-semibold text-[#FBBF24]/95 text-right border-t border-white/10 pt-1.5"
+            >
+              {LIVE_MEET_LOCKED_NOTICE.bodyAr}
+            </p>
+          </div>
+        )}
       </div>
 
       {/* 2B. AUFKLAPPBARE INFO-BOX FÜR JEDEN DER 4 LIVE-KURSE (DE + AR) */}
