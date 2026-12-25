@@ -976,7 +976,7 @@ body.gg-admin-unprotected [role="tab"] {
     color: #0f172a !important;
   }
 
-  body:not(.gg-admin-unprotected):not(.gg-printing-worksheet):not(.gg-printing-personal-worksheet):not(.gg-printing-dozenten-grammar):not(.gg-printing-dozenten-telc-exam):not(.gg-printing-dozenten-daily-vocab):not(.gg-printing-leseprobe) {
+  body:not(.gg-admin-unprotected):not(.gg-printing-worksheet):not(.gg-printing-personal-worksheet):not(.gg-printing-dozenten-grammar):not(.gg-printing-dozenten-telc-exam):not(.gg-printing-dozenten-daily-vocab):not(.gg-printing-leseprobe):not(.gg-printing-live-course-info) {
     display: none !important;
   }
 
@@ -1948,6 +1948,340 @@ body.gg-admin-unprotected [role="tab"] {
   body.gg-printing-leseprobe .gg-global-print-top-header {
     display: none !important;
   }
+
+  /* Dedicated DIN-A4 Print Letterhead Styles for Live Course Info PDF ("Deutsch online lernen") */
+  body.gg-printing-live-course-info {
+    display: block !important;
+    min-height: 100vh !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    user-select: text !important;
+    -webkit-user-select: text !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  body.gg-printing-live-course-info > *:not(#gg-live-course-info-print-root) {
+    display: none !important;
+  }
+
+  body.gg-printing-live-course-info #gg-live-course-info-print-root {
+    display: block !important;
+    width: 100% !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  body.gg-printing-live-course-info .gg-course-pdf-page {
+    position: relative;
+    width: 100%;
+    min-height: 264mm;
+    display: flex;
+    flex-direction: column;
+    background: #ffffff;
+    font-family: "DM Sans", "Cairo", system-ui, -apple-system, sans-serif;
+    color: #0f172a;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  body.gg-printing-live-course-info .gg-course-pdf-watermark {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) rotate(-24deg);
+    font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+    font-size: 76pt;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    color: #0f172a;
+    opacity: 0.045;
+    white-space: nowrap;
+    pointer-events: none;
+    user-select: none;
+    z-index: 0;
+  }
+
+  body.gg-printing-live-course-info .gg-course-pdf-content {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    gap: 11pt;
+  }
+
+  body.gg-printing-live-course-info .gg-course-pdf-letterhead {
+    display: flex;
+    flex-direction: column;
+    gap: 8pt;
+  }
+
+  body.gg-printing-live-course-info .gg-course-pdf-brand-row {
+    display: flex;
+    align-items: center;
+    gap: 12pt;
+  }
+
+  body.gg-printing-live-course-info .gg-course-pdf-logo {
+    width: 52pt;
+    height: 52pt;
+    border-radius: 9999px;
+    object-fit: cover;
+    flex-shrink: 0;
+    border: 2pt solid #b45309;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  body.gg-printing-live-course-info .gg-course-pdf-brand-text {
+    flex: 1;
+    min-width: 0;
+  }
+
+  body.gg-printing-live-course-info .gg-course-pdf-brand-title {
+    margin: 0;
+    font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+    font-size: 14.5pt;
+    font-weight: 900;
+    color: #0f172a;
+    line-height: 1.2;
+  }
+
+  body.gg-printing-live-course-info .gg-course-pdf-brand-sub {
+    margin: 2.5pt 0 0;
+    font-size: 9pt;
+    font-weight: 600;
+    color: #334155;
+  }
+
+  body.gg-printing-live-course-info .gg-course-pdf-doc-badge {
+    border: 1pt solid #cbd5e1;
+    border-radius: 5pt;
+    padding: 4pt 8pt;
+    font-size: 7.8pt;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #0f172a;
+    white-space: nowrap;
+  }
+
+  body.gg-printing-live-course-info .gg-course-pdf-tricolor {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    height: 3pt;
+    width: 100%;
+    border-radius: 2pt;
+    overflow: hidden;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  body.gg-printing-live-course-info .gg-course-pdf-tri-black {
+    background: #111827 !important;
+  }
+
+  body.gg-printing-live-course-info .gg-course-pdf-tri-red {
+    background: #dc2626 !important;
+  }
+
+  body.gg-printing-live-course-info .gg-course-pdf-tri-gold {
+    background: #eab308 !important;
+  }
+
+  body.gg-printing-live-course-info .gg-course-pdf-hero {
+    border: 1.2pt solid #0f172a;
+    border-radius: 7pt;
+    padding: 11pt 13pt;
+    background: transparent;
+  }
+
+  body.gg-printing-live-course-info .gg-course-pdf-eyebrow {
+    font-size: 8pt;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #b91c1c;
+    margin-bottom: 3pt;
+  }
+
+  body.gg-printing-live-course-info .gg-course-pdf-title-de {
+    margin: 0;
+    font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+    font-size: 17pt;
+    font-weight: 900;
+    color: #0f172a;
+    line-height: 1.2;
+  }
+
+  body.gg-printing-live-course-info .gg-course-pdf-title-ar {
+    margin: 4pt 0 0;
+    font-family: "Cairo", "DM Sans", system-ui, sans-serif;
+    font-size: 12.5pt;
+    font-weight: 700;
+    color: #92400e;
+    text-align: right;
+    line-height: 1.35;
+  }
+
+  body.gg-printing-live-course-info .gg-course-pdf-box {
+    border: 0.9pt solid #cbd5e1;
+    border-radius: 7pt;
+    padding: 10pt 12pt;
+    background: transparent;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  body.gg-printing-live-course-info .gg-course-pdf-box-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 10pt;
+    border-bottom: 0.8pt solid #e2e8f0;
+    padding-bottom: 5pt;
+    margin-bottom: 7pt;
+  }
+
+  body.gg-printing-live-course-info .gg-course-pdf-box-title-de {
+    margin: 0;
+    font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+    font-size: 10.5pt;
+    font-weight: 800;
+    color: #0f172a;
+  }
+
+  body.gg-printing-live-course-info .gg-course-pdf-box-title-ar {
+    font-family: "Cairo", system-ui, sans-serif;
+    font-size: 9.8pt;
+    font-weight: 700;
+    color: #92400e;
+  }
+
+  body.gg-printing-live-course-info .gg-course-pdf-p-de {
+    margin: 0;
+    font-size: 9.8pt;
+    line-height: 1.48;
+    color: #1e293b;
+  }
+
+  body.gg-printing-live-course-info .gg-course-pdf-p-ar {
+    margin: 5pt 0 0;
+    padding-top: 5pt;
+    border-top: 0.6pt dashed #e2e8f0;
+    font-family: "Cairo", system-ui, sans-serif;
+    font-size: 9.6pt;
+    font-weight: 600;
+    line-height: 1.5;
+    color: #334155;
+    text-align: right;
+  }
+
+  body.gg-printing-live-course-info .gg-course-pdf-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6pt;
+  }
+
+  body.gg-printing-live-course-info .gg-course-pdf-list-item {
+    border-bottom: 0.6pt solid #f1f5f9;
+    padding-bottom: 5.5pt;
+  }
+
+  body.gg-printing-live-course-info .gg-course-pdf-list-item:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+  }
+
+  body.gg-printing-live-course-info .gg-course-pdf-bullet-de {
+    font-size: 9.6pt;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.4;
+  }
+
+  body.gg-printing-live-course-info .gg-course-pdf-bullet-ar {
+    margin-top: 2pt;
+    font-family: "Cairo", system-ui, sans-serif;
+    font-size: 9.2pt;
+    font-weight: 600;
+    color: #475569;
+    text-align: right;
+    line-height: 1.42;
+  }
+
+  body.gg-printing-live-course-info .gg-course-pdf-highlight {
+    border: 1.1pt solid #0f172a;
+    border-left: 3.5pt solid #b45309;
+    border-radius: 7pt;
+    padding: 9pt 12pt;
+    background: transparent;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  body.gg-printing-live-course-info .gg-course-pdf-highlight-label {
+    font-size: 8.5pt;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #475569;
+    margin-bottom: 3pt;
+  }
+
+  body.gg-printing-live-course-info .gg-course-pdf-highlight-value {
+    font-family: "Plus Jakarta Sans", "Cairo", system-ui, sans-serif;
+    font-size: 11.5pt;
+    font-weight: 900;
+    color: #0f172a;
+  }
+
+  body.gg-printing-live-course-info .gg-course-pdf-next-step {
+    border: 1pt solid #15803d;
+    border-left: 3.5pt solid #15803d;
+    border-radius: 7pt;
+    padding: 9pt 12pt;
+    background: transparent;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  body.gg-printing-live-course-info .gg-course-pdf-next-head {
+    font-size: 9.2pt;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #166534;
+    margin-bottom: 4pt;
+  }
+
+  body.gg-printing-live-course-info .gg-course-pdf-footer {
+    margin-top: auto;
+    padding-top: 8pt;
+    border-top: 1pt solid #94a3b8;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6pt 12pt;
+    font-size: 8.2pt;
+    font-weight: 700;
+    color: #334155;
+  }
+
+  body.gg-printing-live-course-info .gg-course-pdf-footer-right {
+    font-weight: 800;
+    color: #0f172a;
+    white-space: nowrap;
+  }
 }
 
 /* Global On-Screen Centered Logo Filigran across all exercises, sheets & lessons */
@@ -1999,7 +2333,8 @@ body.gg-printing-dozenten-telc-exam .gg-global-logo-watermark,
 body.gg-printing-dozenten-grammar .gg-global-logo-watermark,
 body.gg-printing-dozenten-daily-vocab .gg-global-logo-watermark,
 body.gg-printing-worksheet .gg-global-logo-watermark,
-body.gg-printing-personal-worksheet .gg-global-logo-watermark {
+body.gg-printing-personal-worksheet .gg-global-logo-watermark,
+body.gg-printing-live-course-info .gg-global-logo-watermark {
   display: none;
 }
 

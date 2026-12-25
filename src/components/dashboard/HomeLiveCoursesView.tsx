@@ -14,11 +14,12 @@ import {
   Users,
   Video,
 } from 'lucide-react';
-import { type FormEvent, useRef, useState } from 'react';
+import { type FormEvent, useEffect, useRef, useState } from 'react';
 import type { UserProfile } from '../../types/account';
 import { DEFAULT_CONTACT_SETTINGS } from '../../utils/contactConfig';
 import {
   buildCourseSelectionSummary,
+  buildLiveCoursePdfDocumentModel,
   buildLiveCoursesAdviceWhatsAppHref,
   buildRegistrationWhatsAppHref,
   formatCoursePriceLabel,
@@ -39,6 +40,7 @@ import {
   submitLiveCourseRegistration,
   type SubmittedLiveCourseRegistration,
 } from '../../utils/liveCourseRegistrationService';
+import { LiveCourseInfoA4PrintPortal } from './LiveCourseInfoA4PrintPortal';
 import { LiveCourseProgramAccordion } from './LiveCourseProgramAccordion';
 
 interface HomeLiveCoursesViewProps {
@@ -92,6 +94,47 @@ export function HomeLiveCoursesView({
   const [submitting, setSubmitting] = useState(false);
   const [submittedRecord, setSubmittedRecord] =
     useState<SubmittedLiveCourseRegistration | null>(null);
+  const [printProgram, setPrintProgram] = useState<LiveCourseProgramInfo | null>(
+    null
+  );
+  const previousTitleRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    return () => {
+      document.body.classList.remove('gg-printing-live-course-info');
+      if (previousTitleRef.current !== null) {
+        document.title = previousTitleRef.current;
+        previousTitleRef.current = null;
+      }
+    };
+  }, []);
+
+  const handleDownloadProgramPdf = (program: LiveCourseProgramInfo) => {
+    setPrintProgram(program);
+    const pdfModel = buildLiveCoursePdfDocumentModel(program);
+
+    if (previousTitleRef.current === null) {
+      previousTitleRef.current = document.title;
+    }
+    document.title = pdfModel.documentTitle;
+    document.body.classList.add('gg-printing-live-course-info');
+
+    const handleAfterPrint = () => {
+      document.body.classList.remove('gg-printing-live-course-info');
+      if (previousTitleRef.current !== null) {
+        document.title = previousTitleRef.current;
+        previousTitleRef.current = null;
+      }
+    };
+
+    window.addEventListener('afterprint', handleAfterPrint, { once: true });
+
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        window.print();
+      });
+    });
+  };
 
   const handleSelectCourseByMeta = (courseId: string, courseTitle: string) => {
     setSelectedCourseId(courseId);
@@ -360,7 +403,11 @@ export function HomeLiveCoursesView({
       <LiveCourseProgramAccordion
         selectedCourseId={selectedCourseId}
         onInquireProgram={handleSelectProgram}
+        onDownloadProgramPdf={handleDownloadProgramPdf}
       />
+
+      {/* Verstecktes A4-Briefpapier-Layout (nur für @media print) */}
+      <LiveCourseInfoA4PrintPortal program={printProgram} />
 
       {/* 3A. KATEGORIE 1: LIVE-INTENSIV & ABENDKURSE (A1–C2) */}
       <div

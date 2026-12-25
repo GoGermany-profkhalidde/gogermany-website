@@ -7,6 +7,7 @@ import {
   formatCoursePriceLabel,
   formatCourseScheduleLabel,
   getCoursesByCategory,
+  buildLiveCoursePdfDocumentModel,
   LIVE_COURSE_BY_ARRANGEMENT,
   LIVE_COURSE_LEVEL_OPTIONS,
   LIVE_COURSE_MATRIX,
@@ -15,6 +16,54 @@ import {
   toggleExpandedProgramId,
   validateLiveCourseRegistration,
 } from './liveCourseCatalogLogic';
+
+test('buildLiveCoursePdfDocumentModel generates dynamic A4 letterhead content for each of the 4 courses without fixed prices/times', () => {
+  for (const program of LIVE_COURSE_PROGRAMS) {
+    const model = buildLiveCoursePdfDocumentModel(program);
+    assert.equal(model.programId, program.id);
+    assert.equal(model.letterheadTitle, 'GoGermany – Deutsch lernen mit Prof. Khalid');
+    assert.equal(
+      model.letterheadSubtitle,
+      'www.gogermany.eu · Live-Online-Kurse & Prüfungsvorbereitung'
+    );
+    assert.equal(model.watermarkText, 'GoGermany');
+    assert.equal(model.courseTitleDe, program.titleDe);
+    assert.equal(model.courseTitleAr, program.titleAr);
+    assert.equal(model.suitableForDe, program.suitableForDe);
+    assert.equal(model.suitableForAr, program.suitableForAr);
+    assert.ok(model.includedItems.length >= 4);
+    assert.ok(
+      model.includedItems.some((item) => item.de.includes('Zoom') && item.de.includes('Meet'))
+    );
+    assert.ok(
+      model.includedItems.some((item) => item.de.includes('PDF-Arbeitsblätter'))
+    );
+    assert.ok(
+      model.includedItems.some((item) => item.de.includes('gogermany.eu'))
+    );
+    assert.ok(
+      model.includedItems.some((item) => item.de.includes('Zweisprachige Erklärungen'))
+    );
+    assert.equal(
+      model.timesAndPricesText,
+      'Individuell nach Absprache mit Prof. Khalid (حسب الاتفاق)'
+    );
+    assert.equal(
+      model.nextStepDe,
+      'Schreib mir kurz auf WhatsApp mit dem Kurstitel, dann klären wir Gruppe, Uhrzeit und Preis.'
+    );
+    assert.ok(model.nextStepAr.includes('واتساب'));
+    assert.ok(model.footerContactLine.includes('WhatsApp'));
+    assert.ok(model.footerContactLine.includes('Telegram'));
+    assert.ok(model.footerContactLine.includes('@prof.khalid.de'));
+    assert.ok(model.footerContactLine.includes('www.gogermany.eu'));
+    assert.equal(model.footerArrangementNote, 'Zeit & Preis nach Absprache');
+
+    const serialized = JSON.stringify(model);
+    assert.equal(/\b(EUR|MAD)\b|€/.test(serialized), false);
+    assert.equal(/\b\d{2}:\d{2}\b/.test(serialized), false);
+  }
+});
 
 test('LIVE_COURSE_PROGRAMS defines all 4 requested courses with DE+AR included details, suitableFor, and "nach Absprache (حسب الاتفاق)"', () => {
   assert.deepEqual(

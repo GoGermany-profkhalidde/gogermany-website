@@ -161,6 +161,81 @@ export function toggleExpandedProgramId(
   return currentExpandedId === clickedId ? null : clickedId;
 }
 
+export interface LiveCoursePdfDocumentModel {
+  programId: string;
+  documentTitle: string;
+  letterheadTitle: string;
+  letterheadSubtitle: string;
+  watermarkText: string;
+  badgeDe: string;
+  courseTitleDe: string;
+  courseTitleAr: string;
+  suitableForDe: string;
+  suitableForAr: string;
+  includedItems: readonly { de: string; ar: string }[];
+  timesAndPricesText: string;
+  nextStepDe: string;
+  nextStepAr: string;
+  footerContactLine: string;
+  footerArrangementNote: string;
+}
+
+const BILINGUAL_EXPLANATION_ITEM = {
+  de: 'Zweisprachige Erklärungen auf Deutsch & Arabisch (DE / AR) für schnelles, sicheres Verstehen',
+  ar: 'شروحات واضحة ثنائية اللغة بالألمانية والعربية لضمان فهم سريع وثابت',
+} as const;
+
+export function buildLiveCoursePdfDocumentModel(
+  program: LiveCourseProgramInfo
+): LiveCoursePdfDocumentModel {
+  const safeSlug = program.titleDe
+    .replace(/[äÄ]/g, 'ae')
+    .replace(/[öÖ]/g, 'oe')
+    .replace(/[üÜ]/g, 'ue')
+    .replace(/ß/g, 'ss')
+    .replace(/[^a-zA-Z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+
+  const baseIncluded = program.includedDe.map((de, idx) => ({
+    de,
+    ar: program.includedAr[idx] ?? '',
+  }));
+
+  const hasBilingualBullet = baseIncluded.some(
+    (item) =>
+      item.de.toLowerCase().includes('zweisprachig') ||
+      item.de.includes('DE / AR') ||
+      item.de.includes('DE/AR')
+  );
+
+  const includedItems = hasBilingualBullet
+    ? baseIncluded
+    : [...baseIncluded, BILINGUAL_EXPLANATION_ITEM];
+
+  return {
+    programId: program.id,
+    documentTitle: `GoGermany-Kursinfo-${safeSlug}`,
+    letterheadTitle: 'GoGermany – Deutsch lernen mit Prof. Khalid',
+    letterheadSubtitle:
+      'www.gogermany.eu · Live-Online-Kurse & Prüfungsvorbereitung',
+    watermarkText: 'GoGermany',
+    badgeDe: `${program.number}. ${program.badgeDe}`,
+    courseTitleDe: program.titleDe,
+    courseTitleAr: program.titleAr,
+    suitableForDe: program.suitableForDe,
+    suitableForAr: program.suitableForAr,
+    includedItems,
+    timesAndPricesText:
+      'Individuell nach Absprache mit Prof. Khalid (حسب الاتفاق)',
+    nextStepDe:
+      'Schreib mir kurz auf WhatsApp mit dem Kurstitel, dann klären wir Gruppe, Uhrzeit und Preis.',
+    nextStepAr:
+      'راسلني باختصار عبر واتساب مع اسم الدورة، وسنتفق مباشرة على المجموعة والوقت والسعر.',
+    footerContactLine: `WhatsApp: ${DEFAULT_CONTACT_SETTINGS.whatsapp} · Telegram: t.me/ProfKhalidde · @prof.khalid.de · www.gogermany.eu`,
+    footerArrangementNote: 'Zeit & Preis nach Absprache',
+  };
+}
+
 export const LIVE_COURSE_LEVEL_OPTIONS = [
   'A1',
   'A2',
