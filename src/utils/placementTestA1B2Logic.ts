@@ -1,3 +1,4 @@
+import placementDiagnosisData from '../data/placementDiagnosisClusters.json';
 import {
   PLACEMENT_A1_B2_BANK,
   PLACEMENT_JSON_LEVELS,
@@ -309,143 +310,80 @@ export function buildA1B2PlacementVoiceMessageWhatsAppHref(
   return `${baseHref}?text=${encodeURIComponent(msg)}`;
 }
 
-export type PlacementWeakSpotClusterId =
-  | 'kasus-praepositionen'
-  | 'verben-tempus'
-  | 'nebensaetze-satzbau'
-  | 'passiv-konjunktiv'
-  | 'wortschatz-redewendungen';
+export type PlacementWeakSpotClusterId = keyof typeof placementDiagnosisData.clusters;
 
 export type PlacementSelfStudyTarget = 'learn' | 'exam' | 'self-study';
 
-export interface PlacementClusterMeta {
-  id: PlacementWeakSpotClusterId;
+export interface PlacementClusterJsonEntry {
   titleDe: string;
   titleAr: string;
-  explanationDe: string;
-  explanationAr: string;
+  recommendedModule: string;
+  tipDe: string;
+  tipAr: string;
+}
+
+export interface PlacementClusterMeta extends PlacementClusterJsonEntry {
+  id: PlacementWeakSpotClusterId;
   moduleLabelDe: string;
   moduleLabelAr: string;
   selfStudyTarget: PlacementSelfStudyTarget;
 }
 
+export const PLACEMENT_DIAGNOSIS_TOP_LIMIT = 3;
+
+const MODULE_LABEL_AR_BY_CLUSTER: Record<PlacementWeakSpotClusterId, string> = {
+  verb_conjugation: 'افتح وحدة تصريف الأفعال والأفعال الناقصة (تعلم ذاتيًا)',
+  cases_prepositions: 'افتح وحدة الإعراب وحروف الجر (تعلم ذاتيًا)',
+  questions_time_particles: 'افتح وحدة الحياة اليومية والتواصل (تعلم ذاتيًا)',
+  tempus_perfekt: 'افتح وحدة الماضي وبناء الجملة (تعلم ذاتيًا)',
+  sentence_structure: 'افتح قسم التحضير للامتحانات: Sprachbausteine',
+  passive_konjunktiv: 'افتح قسم التحضير للامتحانات: TELC · ÖSD · Goethe',
+  collocations_lexicon: 'افتح وحدة المفردات والتعابير الثابتة (تعلم ذاتيًا)',
+};
+
+function resolveSelfStudyTarget(
+  recommendedModule: string
+): PlacementSelfStudyTarget {
+  return recommendedModule.startsWith('Deutsch-Prüfungsvorbereitung')
+    ? 'exam'
+    : 'learn';
+}
+
 export const PLACEMENT_TOPIC_CLUSTERS: Record<
   PlacementWeakSpotClusterId,
   PlacementClusterMeta
-> = {
-  'kasus-praepositionen': {
-    id: 'kasus-praepositionen',
-    titleDe: 'Kasus & Präpositionen',
-    titleAr: 'الإعراب وحروف الجر',
-    explanationDe:
-      'Achte bei Verben und Präpositionen gezielt auf den richtigen Fall (Nominativ, Akkusativ, Dativ, Genitiv) sowie feste Verbindungen wie „helfen + Dativ“, „sich freuen auf“ oder „wegen / trotz + Genitiv“.',
-    explanationAr:
-      'انتبه مع الأفعال وحروف الجر إلى الحالة الإعرابية الصحيحة (Nominativ و Akkusativ و Dativ و Genitiv) والروابط الثابتة مثل helfen + Dativ و wegen/trotz + Genitiv.',
-    moduleLabelDe: 'Grammatik-Module: Kasus & Präpositionen öffnen',
-    moduleLabelAr: 'افتح وحدات الإعراب وحروف الجر (تعلم ذاتيًا)',
-    selfStudyTarget: 'learn',
+> = (
+  Object.entries(placementDiagnosisData.clusters) as [
+    PlacementWeakSpotClusterId,
+    PlacementClusterJsonEntry,
+  ][]
+).reduce(
+  (acc, [id, entry]) => {
+    acc[id] = {
+      id,
+      ...entry,
+      moduleLabelDe: entry.recommendedModule,
+      moduleLabelAr: MODULE_LABEL_AR_BY_CLUSTER[id],
+      selfStudyTarget: resolveSelfStudyTarget(entry.recommendedModule),
+    };
+    return acc;
   },
-  'verben-tempus': {
-    id: 'verben-tempus',
-    titleDe: 'Verben & Tempus',
-    titleAr: 'الأفعال والأزمنة',
-    explanationDe:
-      'Trainiere die sichere Verbkonjugation im Präsens, Modalverben, trennbare Verben sowie die richtige Perfekt-Bildung mit „haben“ oder „sein“.',
-    explanationAr:
-      'تدرّب على تصريف الأفعال في الحاضر، الأفعال المساعدة، الأفعال المنفصلة، والتمييز الصحيح في الماضي (Perfekt) بين haben و sein.',
-    moduleLabelDe: 'Grammatik-Module: Verben & Zeitformen öffnen',
-    moduleLabelAr: 'افتح وحدات الأفعال والأزمنة (تعلم ذاتيًا)',
-    selfStudyTarget: 'learn',
-  },
-  'nebensaetze-satzbau': {
-    id: 'nebensaetze-satzbau',
-    titleDe: 'Nebensätze & Satzbau',
-    titleAr: 'الجمل الفرعية وبناء الجملة',
-    explanationDe:
-      'Übe die Verbposition im Hauptsatz (Inversion nach „deshalb“) und im Nebensatz (Verb am Ende nach weil, dass, ob, obwohl, als, Relativpronomen) sowie Infinitivsätze (um / ohne ... zu).',
-    explanationAr:
-      'تدرّب على موقع الفعل في الجملة الرئيسية (الموقع الثاني بعد deshalb) وفي الجملة الفرعية (الفعل في النهاية بعد weil و dass و ob و obwohl و als) وجمل um/ohne ... zu.',
-    moduleLabelDe: 'Satzbau & Konnektoren üben (Deutsch selber lernen)',
-    moduleLabelAr: 'افتح تدريبات بناء الجملة والروابط (تعلم ذاتيًا)',
-    selfStudyTarget: 'learn',
-  },
-  'passiv-konjunktiv': {
-    id: 'passiv-konjunktiv',
-    titleDe: 'Passiv & Konjunktiv',
-    titleAr: 'المبني للمجهول وصيغة التمني (Konjunktiv)',
-    explanationDe:
-      'Wiederhole die Bildung des Vorgangspassivs (werden + Partizip II in Präsens, Präteritum und mit Modalverben) sowie den Konjunktiv II (würde + Infinitiv / hätte) für B1–B2-Prüfungen.',
-    explanationAr:
-      'راجع صياغة المبني للمجهول (werden + Partizip II في الحاضر والماضي ومع الأفعال المساعدة) وصيغة التمني Konjunktiv II المهمة جداً لامتحانات B1 و B2.',
-    moduleLabelDe: 'Prüfungstraining B1/B2: Passiv & Konjunktiv öffnen',
-    moduleLabelAr: 'افتح تدريب الامتحانات: المبني للمجهول و Konjunktiv',
-    selfStudyTarget: 'exam',
-  },
-  'wortschatz-redewendungen': {
-    id: 'wortschatz-redewendungen',
-    titleDe: 'Wortschatz & Redewendungen',
-    titleAr: 'المفردات والتعابير الثابتة',
-    explanationDe:
-      'Erweitere deinen aktiven Wortschatz gezielt mit festen Nomen-Verb-Verbindungen (z. B. eine Lösung finden), typischen Wendungen (es kommt darauf an) und sicheren Steigerungsformen.',
-    explanationAr:
-      'وسّع رصيدك اللغوي بالتعابير الثابتة والتركيبات الاسمية-الفعلية (مثل eine Lösung finden و es kommt darauf an) وصيغ المقارنة الصحيحة.',
-    moduleLabelDe: 'Wortschatz & Redewendungen öffnen (Deutsch selber lernen)',
-    moduleLabelAr: 'افتح وحدات المفردات والتعابير الثابتة (تعلم ذاتيًا)',
-    selfStudyTarget: 'learn',
-  },
-};
+  {} as Record<PlacementWeakSpotClusterId, PlacementClusterMeta>
+);
 
 /**
- * Vollständige, exakte Zuordnung aller 40 Einstufungsfragen (ID 1–40) zu einem Themen-Cluster.
+ * Vollständige, exakte Zuordnung aller 40 Einstufungsfragen (1–40)
+ * direkt aus `placementDiagnosisClusters.json` (`questionToCluster`).
  */
 export const PLACEMENT_QUESTION_CLUSTER_MAP: Readonly<
   Record<number, PlacementWeakSpotClusterId>
-> = {
-  // A1 (1–10)
-  1: 'verben-tempus',
-  2: 'verben-tempus',
-  3: 'kasus-praepositionen',
-  4: 'nebensaetze-satzbau',
-  5: 'verben-tempus',
-  6: 'kasus-praepositionen',
-  7: 'verben-tempus',
-  8: 'kasus-praepositionen',
-  9: 'kasus-praepositionen',
-  10: 'nebensaetze-satzbau',
-  // A2 (11–20)
-  11: 'verben-tempus',
-  12: 'nebensaetze-satzbau',
-  13: 'kasus-praepositionen',
-  14: 'kasus-praepositionen',
-  15: 'wortschatz-redewendungen',
-  16: 'nebensaetze-satzbau',
-  17: 'kasus-praepositionen',
-  18: 'verben-tempus',
-  19: 'kasus-praepositionen',
-  20: 'nebensaetze-satzbau',
-  // B1 (21–30)
-  21: 'passiv-konjunktiv',
-  22: 'nebensaetze-satzbau',
-  23: 'verben-tempus',
-  24: 'passiv-konjunktiv',
-  25: 'nebensaetze-satzbau',
-  26: 'nebensaetze-satzbau',
-  27: 'kasus-praepositionen',
-  28: 'nebensaetze-satzbau',
-  29: 'kasus-praepositionen',
-  30: 'nebensaetze-satzbau',
-  // B2 (31–40)
-  31: 'nebensaetze-satzbau',
-  32: 'wortschatz-redewendungen',
-  33: 'nebensaetze-satzbau',
-  34: 'nebensaetze-satzbau',
-  35: 'passiv-konjunktiv',
-  36: 'kasus-praepositionen',
-  37: 'wortschatz-redewendungen',
-  38: 'verben-tempus',
-  39: 'kasus-praepositionen',
-  40: 'passiv-konjunktiv',
-};
+> = Object.entries(placementDiagnosisData.questionToCluster).reduce(
+  (acc, [numKey, clusterId]) => {
+    acc[Number(numKey)] = clusterId as PlacementWeakSpotClusterId;
+    return acc;
+  },
+  {} as Record<number, PlacementWeakSpotClusterId>
+);
 
 export function getPlacementQuestionClusterId(
   question: Pick<PlacementA1B2Question, 'numericId' | 'globalNumber'>
@@ -453,7 +391,7 @@ export function getPlacementQuestionClusterId(
   return (
     PLACEMENT_QUESTION_CLUSTER_MAP[question.numericId] ??
     PLACEMENT_QUESTION_CLUSTER_MAP[question.globalNumber] ??
-    'nebensaetze-satzbau'
+    'sentence_structure'
   );
 }
 
@@ -464,8 +402,11 @@ export interface PlacementDiagnosisClusterItem {
   errorCount: number;
   questionNumbers: number[];
   affectedLevels: PlacementLevelId[];
+  tipDe: string;
+  tipAr: string;
   explanationDe: string;
   explanationAr: string;
+  recommendedModule: string;
   moduleLabelDe: string;
   moduleLabelAr: string;
   selfStudyTarget: PlacementSelfStudyTarget;
@@ -474,12 +415,18 @@ export interface PlacementDiagnosisClusterItem {
 export interface PlacementDiagnosisReport {
   totalWrongCount: number;
   answeredCount: number;
+  /** Automatisch die Top-3-Schwachstellen (nach Fehlerzahl absteigend). */
+  topClusters: PlacementDiagnosisClusterItem[];
+  /** Alias für die angezeigten Top-3-Schwachstellen. */
   clusters: PlacementDiagnosisClusterItem[];
+  /** Alle betroffenen Themen-Cluster (vollständig, nach Fehlerzahl sortiert). */
+  allClusters: PlacementDiagnosisClusterItem[];
 }
 
 export function buildPlacementDiagnosisReport(
   answersById: PlacementAnswerMap,
-  bank: readonly PlacementA1B2Question[] = PLACEMENT_A1_B2_BANK
+  bank: readonly PlacementA1B2Question[] = PLACEMENT_A1_B2_BANK,
+  topLimit: number = PLACEMENT_DIAGNOSIS_TOP_LIMIT
 ): PlacementDiagnosisReport {
   let answeredCount = 0;
   let totalWrongCount = 0;
@@ -515,7 +462,9 @@ export function buildPlacementDiagnosisReport(
     PLACEMENT_TOPIC_CLUSTERS
   ) as PlacementWeakSpotClusterId[];
 
-  const clusters: PlacementDiagnosisClusterItem[] = Array.from(grouped.entries())
+  const allClusters: PlacementDiagnosisClusterItem[] = Array.from(
+    grouped.entries()
+  )
     .map(([clusterId, data]) => {
       const meta = PLACEMENT_TOPIC_CLUSTERS[clusterId];
       return {
@@ -527,8 +476,11 @@ export function buildPlacementDiagnosisReport(
         affectedLevels: PLACEMENT_LEVEL_ORDER.filter((lvl) =>
           data.levels.has(lvl)
         ),
-        explanationDe: meta.explanationDe,
-        explanationAr: meta.explanationAr,
+        tipDe: meta.tipDe,
+        tipAr: meta.tipAr,
+        explanationDe: meta.tipDe,
+        explanationAr: meta.tipAr,
+        recommendedModule: meta.recommendedModule,
         moduleLabelDe: meta.moduleLabelDe,
         moduleLabelAr: meta.moduleLabelAr,
         selfStudyTarget: meta.selfStudyTarget,
@@ -536,13 +488,19 @@ export function buildPlacementDiagnosisReport(
     })
     .sort((a, b) => {
       if (b.errorCount !== a.errorCount) return b.errorCount - a.errorCount;
-      return clusterOrder.indexOf(a.clusterId) - clusterOrder.indexOf(b.clusterId);
+      return (
+        clusterOrder.indexOf(a.clusterId) - clusterOrder.indexOf(b.clusterId)
+      );
     });
+
+  const topClusters = allClusters.slice(0, topLimit);
 
   return {
     totalWrongCount,
     answeredCount,
-    clusters,
+    topClusters,
+    clusters: topClusters,
+    allClusters,
   };
 }
 

@@ -1,0 +1,95 @@
+{
+  "clusters": {
+    "verb_conjugation": {
+      "titleDe": "Verbkonjugation & Modalverben",
+      "titleAr": "تصريف الأفعال والأفعال الناقصة",
+      "recommendedModule": "Deutsch lernen für alle Niveaus (Präsens & Modalverben)",
+      "tipDe": "Endungen und unregelmäßige Stammformen (z. B. fahren -> fährt, können -> können) gezielt wiederholen.",
+      "tipAr": "راجع نهايات التصريف والأفعال غير المنتظمة مع التمارين."
+    },
+    "cases_prepositions": {
+      "titleDe": "Kasus, Artikel & Präpositionen",
+      "titleAr": "الإعراب، الأدوات وحروف الجر",
+      "recommendedModule": "Deutsch lernen für alle Niveaus (Kasus & Wechselpräpositionen)",
+      "tipDe": "Nach Verben und Präpositionen immer zuerst fragen: Wer? (Nom.), Wen/Was? (Akk.), Wem? (Dat.) oder Wessen? (Gen.).",
+      "tipAr": "اسأل دائمًا عن الحالة الإعرابية بعد الفعل أو حرف الجر."
+    },
+    "questions_time_particles": {
+      "titleDe": "Fragewörter, Zeitangaben & Partikeln",
+      "titleAr": "أدوات الاستفهام والظروف الزمنية",
+      "recommendedModule": "Deutsch lernen für alle Niveaus (Alltag & Kommunikation)",
+      "tipDe": "Feste Zeitmarker (am Montag, seit zwei Jahren) und Verbpositionen im Satz festigen.",
+      "tipAr": "ثبّت التعابير الزمنية وموقع الفعل في الجملة."
+    },
+    "tempus_perfekt": {
+      "titleDe": "Vergangenheit (Perfekt & Präteritum)",
+      "titleAr": "الأزمنة الماضية (Perfekt / Präteritum)",
+      "recommendedModule": "Deutsch lernen für alle Niveaus (Perfekt & Satzbau)",
+      "tipDe": "Merke dir: haben vs. sein (Bewegung/Zustandswechsel) sowie Partizip-II-Formen.",
+      "tipAr": "فرّق بين المساعدين haben و sein واحفظ التصريف الثالث."
+    },
+    "sentence_structure": {
+      "titleDe": "Satzbau, Konnektoren & Nebensätze",
+      "titleAr": "تركيب الجملة والروابط والجمل الثانوية",
+      "recommendedModule": "Deutsch-Prüfungsvorbereitung (Sprachbausteine)",
+      "tipDe": "Trenne Hauptsatz-Konnektoren (aber, deshalb) von Nebensatz-Konnektoren (weil, dass, obwohl, ob).",
+      "tipAr": "فرّق بين روابط الجملة الرئيسية والثانوية ومكان الفعل."
+    },
+    "passive_konjunktiv": {
+      "titleDe": "Passiv, Konjunktiv II & Infinitivkonstruktionen",
+      "titleAr": "المبني للمجهول، صيغة التمني والمصدر",
+      "recommendedModule": "Deutsch-Prüfungsvorbereitung (TELC · ÖSD · Goethe)",
+      "tipDe": "Strukturen wie würde + Infinitiv, wird + Partizip II und um/ohne ... zu mit Lückentexten trainieren.",
+      "tipAr": "تدرّب على صيغ المجهول والتمني وجمل المصدر."
+    },
+    "collocations_lexicon": {
+      "titleDe": "Wortschatz, Wendungen & Nomen-Verb",
+      "titleAr": "المفردات والتعابير الثابتة",
+      "recommendedModule": "Deutsch lernen für alle Niveaus (Wortschatz & Redewendungen)",
+      "tipDe": "Feste Verbindungen (sich interessieren für, eine Lösung finden, teilnehmen an) im Kontext lernen.",
+      "tipAr": "احفظ المتلازمات اللفظية وحروف الجر التابعة لها داخل جمل."
+    }
+  },
+  "questionToCluster": {
+    "1": "verb_conjugation",
+    "2": "verb_conjugation",
+    "3": "cases_prepositions",
+    "4": "questions_time_particles",
+    "5": "verb_conjugation",
+    "6": "questions_time_particles",
+    "7": "verb_conjugation",
+    "8": "cases_prepositions",
+    "9": "cases_prepositions",
+    "10": "sentence_structure",
+    "11": "tempus_perfekt",
+    "12": "sentence_structure",
+    "13": "cases_prepositions",
+    "14": "cases_prepositions",
+    "15": "collocations_lexicon",
+    "16": "sentence_structure",
+    "17": "questions_time_particles",
+    "18": "collocations_lexicon",
+    "19": "collocations_lexicon",
+    "20": "sentence_structure",
+    "21": "passive_konjunktiv",
+    "22": "sentence_structure",
+    "23": "tempus_perfekt",
+    "24": "passive_konjunktiv",
+    "25": "sentence_structure",
+    "26": "passive_konjunktiv",
+    "27": "collocations_lexicon",
+    "28": "sentence_structure",
+    "29": "cases_prepositions",
+    "30": "sentence_structure",
+    "31": "sentence_structure",
+    "32": "collocations_lexicon",
+    "33": "sentence_structure",
+    "34": "passive_konjunktiv",
+    "35": "passive_konjunktiv",
+    "36": "cases_prepositions",
+    "37": "collocations_lexicon",
+    "38": "collocations_lexicon",
+    "39": "cases_prepositions",
+    "40": "tempus_perfekt"
+  }
+}

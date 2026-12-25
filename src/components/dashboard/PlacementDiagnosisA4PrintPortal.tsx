@@ -141,27 +141,27 @@ export function PlacementDiagnosisA4PrintPortal({
             })}
           </section>
 
-          {/* 4. Detaillierter Diagnosebericht: Wo hängt es? (Themen-Cluster) */}
+          {/* 4. Detaillierter Diagnosebericht: Top-3-Schwachstellen */}
           <section className="gg-diag-pdf-section">
             <div className="gg-diag-pdf-sec-head">
               <h2 className="gg-diag-pdf-sec-title-de">
                 Diagnosebericht (Wo hängt es?)
-                {diagnosis.totalWrongCount > 0
-                  ? ` — ${diagnosis.totalWrongCount} Fehler in ${diagnosis.clusters.length} Bereichen`
+                {diagnosis.topClusters.length > 0
+                  ? ` — Top-${diagnosis.topClusters.length} Schwachstellen (${diagnosis.totalWrongCount} Fehler gesamt)`
                   : ''}
               </h2>
               <span dir="rtl" lang="ar" className="gg-diag-pdf-sec-title-ar">
-                تقرير التشخيص: أين تكمن الصعوبات؟
+                تقرير التشخيص: أبرز نقاط الضعف
               </span>
             </div>
 
-            {diagnosis.clusters.length > 0 ? (
+            {diagnosis.topClusters.length > 0 ? (
               <div className="gg-diag-pdf-cluster-list">
-                {diagnosis.clusters.map((cluster) => (
+                {diagnosis.topClusters.map((cluster, idx) => (
                   <div key={cluster.clusterId} className="gg-diag-pdf-cluster">
                     <div className="gg-diag-pdf-cluster-top">
                       <span className="gg-diag-pdf-cluster-name">
-                        {cluster.titleDe} ·{' '}
+                        {idx + 1}. {cluster.titleDe} ·{' '}
                         <span dir="rtl" lang="ar">
                           {cluster.titleAr}
                         </span>
@@ -173,13 +173,15 @@ export function PlacementDiagnosisA4PrintPortal({
                       </span>
                     </div>
 
-                    <p className="gg-diag-pdf-p-de">{cluster.explanationDe}</p>
+                    <p className="gg-diag-pdf-p-de">
+                      <strong>Tipp:</strong> {cluster.tipDe}
+                    </p>
                     <p dir="rtl" lang="ar" className="gg-diag-pdf-p-ar">
-                      {cluster.explanationAr}
+                      {cluster.tipAr}
                     </p>
                     <div className="gg-diag-pdf-module-hint">
-                      Übungsempfehlung („Deutsch selber lernen“):{' '}
-                      {cluster.moduleLabelDe}
+                      Empfohlenes Modul („Deutsch selber lernen“):{' '}
+                      {cluster.recommendedModule}
                     </div>
                   </div>
                 ))}

@@ -11,4 +11,4 @@
  *   - `false` : Die komplette GoGermany-Plattform ist wieder normal für alle
  *               Besucher und Schüler sichtbar.
  */
-export const MAINTENANCE_MODE = true;
+export const MAINTENANCE_MODE = false;

@@ -9,9 +9,9 @@ import {
   shouldShowMaintenanceScreen,
 } from './maintenanceGateLogic';
 
-test('MAINTENANCE_MODE is enabled as a single boolean configuration switch', () => {
+test('MAINTENANCE_MODE is disabled (false) so the platform is regularly accessible to all visitors', () => {
   assert.equal(typeof MAINTENANCE_MODE, 'boolean');
-  assert.equal(MAINTENANCE_MODE, true);
+  assert.equal(MAINTENANCE_MODE, false);
 });
 
 test('shouldShowMaintenanceScreen gates guests and students when enabled, and bypasses completely for Admin/Dozent', () => {

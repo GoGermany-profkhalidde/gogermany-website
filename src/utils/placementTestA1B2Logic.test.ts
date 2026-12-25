@@ -163,21 +163,24 @@ test('PLACEMENT_ORIENTATION_NOTICE and voice-message WhatsApp link provide bilin
   assert.ok(decoded.includes('A1'));
 });
 
-test('All 40 placement questions map cleanly to topic clusters and buildPlacementDiagnosisReport groups wrong answers accurately', () => {
+test('All 40 placement questions map via questionToCluster to the 7 JSON clusters and automatically surface the Top-3 weak spots', () => {
+  assert.equal(Object.keys(PLACEMENT_TOPIC_CLUSTERS).length, 7);
   assert.equal(Object.keys(PLACEMENT_QUESTION_CLUSTER_MAP).length, 40);
   for (const q of PLACEMENT_A1_B2_BANK) {
     const clusterId = getPlacementQuestionClusterId(q);
     assert.ok(PLACEMENT_TOPIC_CLUSTERS[clusterId], `Valid cluster for Q#${q.globalNumber}`);
   }
 
-  // Simulate wrong answers across 3 clusters:
-  // Kasus: #3 (a1-03), #13 (a2-03), #29 (b1-09) => 3 errors
-  // Passiv/Konjunktiv: #21 (b1-01), #24 (b1-04) => 2 errors
-  // Wortschatz: #32 (b2-02) => 1 error
-  // Plus 2 correct answers (#1, #2)
+  // Simulate wrong answers across 5 different clusters to verify automatic Top-3 ranking:
+  // 1. sentence_structure: #10, #12, #16, #22 => 4 errors (exam)
+  // 2. cases_prepositions: #3, #13, #29 => 3 errors (learn)
+  // 3. passive_konjunktiv: #21, #24 => 2 errors (exam)
+  // 4. verb_conjugation: #1 => 1 error (learn)
+  // 5. tempus_perfekt: #40 => 1 error (learn)
+  // Plus 2 correct answers (#2, #4)
   const answers: PlacementAnswerMap = {};
-  const wrongNumbers = new Set([3, 13, 29, 21, 24, 32]);
-  const correctNumbers = new Set([1, 2]);
+  const wrongNumbers = new Set([10, 12, 16, 22, 3, 13, 29, 21, 24, 1, 40]);
+  const correctNumbers = new Set([2, 4]);
   for (const q of PLACEMENT_A1_B2_BANK) {
     if (wrongNumbers.has(q.globalNumber)) {
       answers[q.id] = (q.correctIndex + 1) % 4;
@@ -187,32 +190,49 @@ test('All 40 placement questions map cleanly to topic clusters and buildPlacemen
   }
 
   const report = buildPlacementDiagnosisReport(answers);
-  assert.equal(report.answeredCount, 8);
-  assert.equal(report.totalWrongCount, 6);
+  assert.equal(report.answeredCount, 13);
+  assert.equal(report.totalWrongCount, 11);
+  assert.equal(report.allClusters.length, 5);
+  assert.equal(report.topClusters.length, 3);
   assert.equal(report.clusters.length, 3);
 
-  // Sorted by error count descending
-  assert.equal(report.clusters[0].clusterId, 'kasus-praepositionen');
-  assert.equal(report.clusters[0].errorCount, 3);
-  assert.deepEqual(report.clusters[0].questionNumbers, [3, 13, 29]);
-  assert.deepEqual(report.clusters[0].affectedLevels, ['A1', 'A2', 'B1']);
-  assert.equal(report.clusters[0].selfStudyTarget, 'learn');
+  // Top 1: sentence_structure (4 errors)
+  assert.equal(report.topClusters[0].clusterId, 'sentence_structure');
+  assert.equal(report.topClusters[0].titleDe, 'Satzbau, Konnektoren & Nebensätze');
+  assert.equal(report.topClusters[0].errorCount, 4);
+  assert.deepEqual(report.topClusters[0].questionNumbers, [10, 12, 16, 22]);
+  assert.deepEqual(report.topClusters[0].affectedLevels, ['A1', 'A2', 'B1']);
+  assert.equal(
+    report.topClusters[0].recommendedModule,
+    'Deutsch-Prüfungsvorbereitung (Sprachbausteine)'
+  );
+  assert.equal(report.topClusters[0].selfStudyTarget, 'exam');
+  assert.ok(report.topClusters[0].tipDe.includes('Hauptsatz-Konnektoren'));
+  assert.ok(report.topClusters[0].tipAr.length > 0);
 
-  assert.equal(report.clusters[1].clusterId, 'passiv-konjunktiv');
-  assert.equal(report.clusters[1].errorCount, 2);
-  assert.deepEqual(report.clusters[1].questionNumbers, [21, 24]);
-  assert.equal(report.clusters[1].selfStudyTarget, 'exam');
+  // Top 2: cases_prepositions (3 errors)
+  assert.equal(report.topClusters[1].clusterId, 'cases_prepositions');
+  assert.equal(report.topClusters[1].titleDe, 'Kasus, Artikel & Präpositionen');
+  assert.equal(report.topClusters[1].errorCount, 3);
+  assert.deepEqual(report.topClusters[1].questionNumbers, [3, 13, 29]);
+  assert.equal(
+    report.topClusters[1].recommendedModule,
+    'Deutsch lernen für alle Niveaus (Kasus & Wechselpräpositionen)'
+  );
+  assert.equal(report.topClusters[1].selfStudyTarget, 'learn');
 
-  assert.equal(report.clusters[2].clusterId, 'wortschatz-redewendungen');
-  assert.equal(report.clusters[2].errorCount, 1);
-  assert.deepEqual(report.clusters[2].questionNumbers, [32]);
+  // Top 3: passive_konjunktiv (2 errors)
+  assert.equal(report.topClusters[2].clusterId, 'passive_konjunktiv');
+  assert.equal(report.topClusters[2].errorCount, 2);
+  assert.deepEqual(report.topClusters[2].questionNumbers, [21, 24]);
+  assert.equal(report.topClusters[2].selfStudyTarget, 'exam');
 
-  // Verify A4 PDF model
+  // Verify A4 PDF model carries Top-3 weak spots cleanly
   const evaluation = evaluateFullPlacementTest(answers);
   const pdfModel = buildPlacementDiagnosisPdfModel(evaluation, report, '25.12.2026');
   assert.equal(pdfModel.letterheadTitle, 'GoGermany – Deutsch lernen mit Prof. Khalid');
   assert.equal(pdfModel.watermarkText, 'GoGermany');
-  assert.equal(pdfModel.diagnosis.clusters.length, 3);
+  assert.equal(pdfModel.diagnosis.topClusters.length, 3);
   assert.equal(pdfModel.dateLabel, '25.12.2026');
   assert.ok(pdfModel.footerContactLine.includes('WhatsApp'));
   assert.ok(pdfModel.footerContactLine.includes('www.gogermany.eu'));
