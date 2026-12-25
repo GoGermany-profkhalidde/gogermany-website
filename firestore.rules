@@ -2483,7 +2483,107 @@ service cloud.firestore {
 
       allow delete: if isDozent() && isValidId(chapterId);
     }
+
+    // Standalone Validation Blueprint for /live_course_registrations/{registrationId}
+    function isValidLiveCourseRegistration(data, registrationId) {
+      return data.keys().hasAll([
+          'id',
+          'courseSelection',
+          'fullName',
+          'email',
+          'phoneWhatsapp',
+          'currentLevel',
+          'paymentMethod',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'uid',
+          'courseSelection',
+          'courseId',
+          'slotId',
+          'fullName',
+          'email',
+          'phoneWhatsapp',
+          'currentLevel',
+          'paymentMethod',
+          'status',
+          'adminNote',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == registrationId
+        && (
+          !('uid' in data)
+          || data.uid == ''
+          || isValidId(data.uid)
+        )
+        && data.courseSelection is string
+        && data.courseSelection.size() >= 3
+        && data.courseSelection.size() <= 200
+        && isOptionalString(data, 'courseId', 80)
+        && isOptionalString(data, 'slotId', 80)
+        && data.fullName is string
+        && data.fullName.size() >= 2
+        && data.fullName.size() <= 120
+        && data.email is string
+        && data.email.size() >= 3
+        && data.email.size() <= 254
+        && data.phoneWhatsapp is string
+        && data.phoneWhatsapp.size() >= 6
+        && data.phoneWhatsapp.size() <= 40
+        && data.currentLevel in ['A1', 'A2', 'B1', 'B2', 'C1', 'Weiß ich noch nicht']
+        && data.paymentMethod in ['Banküberweisung (Marokko)', 'Cash Plus / Wafacash', 'Online-Zahlung']
+        && data.status in ['pending', 'confirmed', 'cancelled']
+        && isOptionalString(data, 'adminNote', 2000)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /live_course_registrations/{registrationId} {
+      // Strict PII isolation: only Prof. Khalid (Dozent) or the authenticated owner may read
+      allow get: if isDozent()
+        || (
+          isSignedIn()
+          && isValidId(registrationId)
+          && ('uid' in resource.data)
+          && resource.data.uid == request.auth.uid
+        );
+      allow list: if isDozent() || (isSignedIn() && resource.data.uid == request.auth.uid);
+
+      // Both visitors (guests) and signed-in learners may register for Live-Online-Kurse;
+      // status MUST start as 'pending' and adminNote must be empty.
+      allow create: if isValidId(registrationId)
+        && isValidLiveCourseRegistration(incoming(), registrationId)
+        && incoming().status == 'pending'
+        && (!('adminNote' in incoming()) || incoming().adminNote == '')
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          (!('uid' in incoming()) || incoming().uid == '')
+          || (isSignedIn() && incoming().uid == request.auth.uid)
+        );
+
+      // Only verified allowlisted lecturers (Prof. Khalid) may confirm, cancel, or annotate registrations
+      allow update: if isDozent()
+        && isValidId(registrationId)
+        && isValidLiveCourseRegistration(incoming(), registrationId)
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'status',
+          'adminNote',
+          'updatedAt'
+        ]);
+
+      allow delete: if isDozent() && isValidId(registrationId);
+    }
   }
 }
+
 
 

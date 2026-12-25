@@ -33,7 +33,10 @@ import {
 } from './utils/introVideoLogic';
 import { isDirectUrlAllowedForUser } from './utils/freemiumAccessLogic';
 import { FirstLoginWelcomeModal } from './components/FirstLoginWelcomeModal';
+import { MaintenanceModeScreen } from './components/MaintenanceModeScreen';
 import { WelcomeScreen } from './components/WelcomeScreen';
+import { MAINTENANCE_MODE } from './config/maintenanceConfig';
+import { shouldShowMaintenanceScreen } from './utils/maintenanceGateLogic';
 import {
   fetchWelcomePopupConfig,
   hasSeenWelcomeLocally,
@@ -1187,6 +1190,17 @@ export default function App() {
     });
   };
 
+  const openAdminAuthModal = () => {
+    setAuthInitialError(null);
+    setAuthInitialErrorCode(null);
+    setAuthInitialUnauthorizedDomain(null);
+    setAuthInitialAdminView(true);
+    setAuthStatusNotice(null);
+    setAuthAccessPrompt(null);
+    setAuthModalMode('login');
+    setAuthModalOpen(true);
+  };
+
   const handleLogout = () => {
     clearQuickStudentSession();
     clearCachedUserSession();
@@ -1296,6 +1310,10 @@ export default function App() {
 
   const isDozentUser = Boolean(
     currentUser && (currentUser.firebaseRole === 'dozent' || currentUser.role === 'admin')
+  );
+  const showMaintenanceScreen = shouldShowMaintenanceScreen(
+    MAINTENANCE_MODE,
+    currentUser
   );
   const hasApprovedAccess = hasFullApprovedPlatformAccess(currentUser);
 
@@ -2002,6 +2020,55 @@ export default function App() {
       }
     }, 150);
   };
+
+  if (showMaintenanceScreen) {
+    return (
+      <ContactProvider>
+        <MaintenanceModeScreen
+          currentUser={currentUser}
+          onOpenAdminLogin={openAdminAuthModal}
+          onLogout={currentUser ? handleLogout : undefined}
+        />
+
+        <AuthModal
+          open={authModalOpen}
+          initialMode={authModalMode}
+          initialAdminView={authInitialAdminView}
+          lang={uiLang}
+          defaultProvider={preferredProvider}
+          accessPrompt={authAccessPrompt}
+          initialError={authInitialError}
+          initialErrorCode={authInitialErrorCode}
+          initialUnauthorizedDomain={authInitialUnauthorizedDomain}
+          initialStatusNotice={authStatusNotice}
+          localProgressMap={progressMap}
+          onAuthFlowStart={() => {
+            authActionInFlightRef.current = true;
+          }}
+          onAuthFlowEnd={() => {
+            authActionInFlightRef.current = false;
+          }}
+          onClose={() => {
+            setAuthModalOpen(false);
+            setAuthInitialError(null);
+            setAuthInitialErrorCode(null);
+            setAuthInitialUnauthorizedDomain(null);
+            setAuthInitialAdminView(false);
+            setAuthStatusNotice(null);
+            setAuthAccessPrompt(null);
+          }}
+          onAuthenticated={applyAuthenticatedSession}
+          onOpenLegalDocument={openLegalDocument}
+        />
+
+        <LegalDocumentModal
+          open={legalModalOpen}
+          initialTab={legalModalTab}
+          onClose={() => setLegalModalOpen(false)}
+        />
+      </ContactProvider>
+    );
+  }
 
   return (
     <ContactProvider>

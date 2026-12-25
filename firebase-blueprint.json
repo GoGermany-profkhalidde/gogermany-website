@@ -861,6 +861,28 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "level", "bandNumber", "chapterNumber", "title", "payloadJson", "updatedByUid", "createdAt", "updatedAt"]
+    },
+    "LiveCourseRegistration": {
+      "title": "LiveCourseRegistration",
+      "description": "Live online group course or exam preparation registration submitted on the GoGermany 'Deutsch online lernen' view and managed exclusively by Prof. Khalid.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 4, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "maxLength": 128 },
+        "courseSelection": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "courseId": { "type": "string", "maxLength": 80 },
+        "slotId": { "type": "string", "maxLength": 80 },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "minLength": 3, "maxLength": 254 },
+        "phoneWhatsapp": { "type": "string", "minLength": 6, "maxLength": 40 },
+        "currentLevel": { "type": "string", "enum": ["A1", "A2", "B1", "B2", "C1", "Weiß ich noch nicht"] },
+        "paymentMethod": { "type": "string", "enum": ["Banküberweisung (Marokko)", "Cash Plus / Wafacash", "Online-Zahlung"] },
+        "status": { "type": "string", "enum": ["pending", "confirmed", "cancelled"] },
+        "adminNote": { "type": "string", "maxLength": 2000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "courseSelection", "fullName", "email", "phoneWhatsapp", "currentLevel", "paymentMethod", "status", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -939,6 +961,10 @@
     "/lehrbuch_chapters/{chapterId}": {
       "schema": { "$ref": "#/entities/LehrbuchChapterOverride" },
       "description": "Strictly admin-only customized chapter overrides for GoGermany Lehrbuch (A1-C2) managed exclusively by Prof. Khalid."
+    },
+    "/live_course_registrations/{registrationId}": {
+      "schema": { "$ref": "#/entities/LiveCourseRegistration" },
+      "description": "Live online course registrations submitted by guests or learners and reviewed/confirmed exclusively by Prof. Khalid."
     }
   }
 }
