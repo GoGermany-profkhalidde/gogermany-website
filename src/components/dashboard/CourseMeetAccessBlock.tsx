@@ -5,6 +5,7 @@ import {
   ExternalLink,
   Lock,
   LogIn,
+  MessageCircle,
   Pencil,
   Save,
   Video,
@@ -12,6 +13,7 @@ import {
 } from 'lucide-react';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import type { UserProfile } from '../../types/account';
+import { buildLiveCoursesAdviceWhatsAppHref } from '../../utils/liveCourseCatalogLogic';
 import {
   DEFAULT_NEXT_SESSION_LABEL,
   getSafeExternalMeetHref,
@@ -170,34 +172,18 @@ export function CourseMeetAccessBlock({
     }
   };
 
-  /* 1. NICHT FREIGESCHALTETE BESUCHER: Link bleibt streng verborgen (DE + AR Hinweis) */
+  /* 1. NICHT FREIGESCHALTETE BESUCHER: Link bleibt streng verborgen (DE + AR Hinweis + WhatsApp-CTA) */
   if (!accessView.canViewMeetLink) {
     return (
       <div
         data-testid={`course-meet-locked-${courseId}`}
-        className="rounded-xl border border-[#FBBF24]/25 bg-[#0F172A]/85 px-3.5 py-3 space-y-2"
+        className="rounded-xl border border-[#FBBF24]/25 bg-[#0F172A]/85 px-3.5 py-3 space-y-2.5"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#FBBF24]">
             <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>{LIVE_MEET_LOCKED_NOTICE.badgeDe}</span>
           </span>
-
-          {accessView.accessState === 'guest' && onOpenLogin && (
-            <button
-              type="button"
-              data-testid={`course-meet-login-btn-${courseId}`}
-              onClick={() =>
-                onOpenLogin(
-                  `Bitte melde dich an, um nach der Freischaltung den Google-Meet-Link für „${courseTitleDe}“ zu sehen.`
-                )
-              }
-              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-[#FBBF24]/40 bg-[#FBBF24]/10 hover:bg-[#FBBF24]/20 px-2.5 py-1 text-[11px] font-extrabold text-[#FBBF24] transition-colors cursor-pointer whitespace-nowrap"
-            >
-              <LogIn className="h-3 w-3 shrink-0" aria-hidden="true" />
-              <span>Anmelden</span>
-            </button>
-          )}
         </div>
 
         <p className="text-xs leading-relaxed text-slate-300">
@@ -210,6 +196,35 @@ export function CourseMeetAccessBlock({
         >
           {accessView.lockedNoticeAr}
         </p>
+
+        <div className="flex flex-wrap items-center gap-2 pt-0.5">
+          <a
+            href={buildLiveCoursesAdviceWhatsAppHref(courseTitleDe)}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-testid={`course-meet-whatsapp-btn-${courseId}`}
+            className="inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-lg bg-[#16A34A] hover:bg-[#15803D] px-3 py-1.5 text-xs font-extrabold text-white shadow-[0_4px_14px_rgba(22,163,74,0.28)] transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+          >
+            <MessageCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>Per WhatsApp anfragen</span>
+          </a>
+
+          {accessView.accessState === 'guest' && onOpenLogin && (
+            <button
+              type="button"
+              data-testid={`course-meet-login-btn-${courseId}`}
+              onClick={() =>
+                onOpenLogin(
+                  `Bitte melde dich an, um nach der Freischaltung den Google-Meet-Link für „${courseTitleDe}“ zu sehen.`
+                )
+              }
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[#FBBF24]/40 bg-[#FBBF24]/10 hover:bg-[#FBBF24]/20 px-3 py-1.5 text-xs font-extrabold text-[#FBBF24] transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <LogIn className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>Anmelden</span>
+            </button>
+          )}
+        </div>
       </div>
     );
   }

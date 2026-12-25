@@ -1,3 +1,4 @@
+import liveCoursesConfigRaw from '../data/liveCoursesConfig.json';
 import type { UserProfile } from '../types/account';
 import {
   LIVE_COURSE_BY_ARRANGEMENT,
@@ -15,7 +16,7 @@ export const LIVE_COURSE_MEET_LIMITS = {
   groupNoteMax: 600,
 } as const;
 
-export const DEFAULT_NEXT_SESSION_LABEL = LIVE_COURSE_BY_ARRANGEMENT.scheduleDe;
+export const DEFAULT_NEXT_SESSION_LABEL = `${LIVE_COURSE_BY_ARRANGEMENT.scheduleDe} / ${LIVE_COURSE_BY_ARRANGEMENT.scheduleAr}`;
 
 /**
  * Matches verbatim the regex enforced in `firebase-blueprint.json` and `firestore.rules`.
@@ -28,9 +29,9 @@ export const LIVE_MEET_LOCKED_NOTICE = {
   badgeDe: 'Google Meet · Freigabe nach Bestätigung',
   titleDe: 'Google-Meet-Link geschützt',
   bodyDe:
-    'Der Google-Meet-Zugangslink bleibt für nicht freigeschaltete Besucher verborgen und wird erst nach persönlicher Bestätigung und Freischaltung durch Prof. Khalid sichtbar.',
+    'Der Google-Meet-Link wird nach deiner Anmeldung und Freischaltung durch Prof. Khalid hier sichtbar.',
   bodyAr:
-    'يبقى رابط Google Meet مخفياً للزوار غير المفعّلين، ويظهر تلقائياً بعد تأكيد التسجيل والتفعيل الشخصي من طرف الأستاذ خالد.',
+    'سيظهر رابط Google Meet هنا تلقائياً بعد تسجيلك وتفعيل حسابك من طرف الأستاذ خالد.',
 } as const;
 
 export const LIVE_MEET_APPROVED_EMPTY_NOTICE = {
@@ -39,6 +40,16 @@ export const LIVE_MEET_APPROVED_EMPTY_NOTICE = {
   bodyAr:
     'حسابك مفعّل. سيقوم الأستاذ خالد بإضافة رابط Google Meet لهذه المجموعة قبل بداية الحصة.',
 } as const;
+
+export interface LiveCourseConfigEntry {
+  id: string;
+  levelCode: string;
+  titleDe: string;
+  titleAr: string;
+  meetUrl: string;
+  nextSessionLabel: string;
+  groupNote: string;
+}
 
 export interface LiveCourseMeetRoomConfig {
   courseId: string;
@@ -90,6 +101,43 @@ function stripControlChars(value: string | null | undefined): string {
 
 export function isKnownLiveCourseId(courseId: string): boolean {
   return LIVE_COURSE_MATRIX.some((item) => item.id === courseId);
+}
+
+/**
+ * True only for Prof. Khalid (Admin/Dozent) or students explicitly approved
+ * (`status === 'active'` or `isApproved === true` without being paused/rejected/deleted).
+ */
+export function hasApprovedLiveCourseMeetAccess(
+  user: UserProfile | null | undefined
+): boolean {
+  if (!user) return false;
+  if (hasFullApprovedPlatformAccess(user)) return true;
+  const state = resolvePlatformAccessState(user);
+  return state !== 'blocked' && user.isApproved === true;
+}
+
+/**
+ * Returns default Meet room configurations loaded from the editable `liveCoursesConfig.json` fallback file.
+ */
+export function getDefaultLiveCourseMeetRooms(): Record<
+  string,
+  LiveCourseMeetRoomConfig
+> {
+  const result: Record<string, LiveCourseMeetRoomConfig> = {};
+  const entries = Array.isArray(liveCoursesConfigRaw)
+    ? (liveCoursesConfigRaw as Partial<LiveCourseConfigEntry>[])
+    : [];
+
+  for (const item of entries) {
+    if (!item?.id || !isKnownLiveCourseId(item.id)) continue;
+    result[item.id] = sanitizeStoredMeetRoom(item.id, {
+      courseId: item.id,
+      meetUrl: item.meetUrl,
+      nextSessionLabel: item.nextSessionLabel,
+      groupNote: item.groupNote,
+    });
+  }
+  return result;
 }
 
 /**
@@ -232,7 +280,7 @@ export function resolveCourseMeetAccessView(
   room: LiveCourseMeetRoomConfig | null | undefined
 ): ResolvedCourseMeetAccessView {
   const accessState = resolvePlatformAccessState(user);
-  const canViewMeetLink = hasFullApprovedPlatformAccess(user);
+  const canViewMeetLink = hasApprovedLiveCourseMeetAccess(user);
   const canEditMeetRoom = accessState === 'admin';
 
   if (!canViewMeetLink) {

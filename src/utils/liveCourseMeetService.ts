@@ -20,16 +20,15 @@ import {
 } from '../firebase';
 import type { UserProfile } from '../types/account';
 import {
+  getDefaultLiveCourseMeetRooms,
+  hasApprovedLiveCourseMeetAccess,
   isKnownLiveCourseId,
   sanitizeStoredMeetRoom,
   validateLiveCourseMeetDraft,
   type LiveCourseMeetRoomConfig,
   type LiveCourseMeetRoomDraft,
 } from './liveCourseMeetLogic';
-import {
-  hasFullApprovedPlatformAccess,
-  resolvePlatformAccessState,
-} from './platformAuthGuard';
+import { resolvePlatformAccessState } from './platformAuthGuard';
 
 const LIVE_MEET_ROOMS_COLLECTION = 'live_course_meet_rooms';
 const LOCAL_CACHE_KEY = 'gogermany_live_course_meet_rooms_v1';
@@ -80,17 +79,20 @@ function writeLocalMeetRoomsCache(
 export async function fetchLiveCourseMeetRooms(
   user: UserProfile | null | undefined
 ): Promise<Record<string, LiveCourseMeetRoomConfig>> {
-  if (!hasFullApprovedPlatformAccess(user)) {
+  if (!hasApprovedLiveCourseMeetAccess(user)) {
     return {};
   }
 
-  const cached = readLocalMeetRoomsCache();
+  const baseRooms: Record<string, LiveCourseMeetRoomConfig> = {
+    ...getDefaultLiveCourseMeetRooms(),
+    ...readLocalMeetRoomsCache(),
+  };
 
   if (
     isFirestoreQuotaCircuitOpen() ||
     (typeof navigator !== 'undefined' && navigator.onLine === false)
   ) {
-    return cached;
+    return baseRooms;
   }
 
   try {
@@ -99,7 +101,7 @@ export async function fetchLiveCourseMeetRooms(
       limit(30)
     );
     const snap = await getDocs(roomsQuery);
-    const fromCloud: Record<string, LiveCourseMeetRoomConfig> = { ...cached };
+    const fromCloud: Record<string, LiveCourseMeetRoomConfig> = { ...baseRooms };
 
     snap.forEach((docSnap) => {
       const courseId = docSnap.id;
@@ -127,9 +129,9 @@ export async function fetchLiveCourseMeetRooms(
   } catch (error) {
     if (isFirestoreQuotaError(error)) {
       markFirestoreQuotaExhausted();
-      return cached;
+      return baseRooms;
     }
-    return cached;
+    return baseRooms;
   }
 }
 

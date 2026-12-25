@@ -42,6 +42,7 @@ import {
 } from '../../utils/liveCourseRegistrationService';
 import {
   countConfiguredMeetRooms,
+  hasApprovedLiveCourseMeetAccess,
   LIVE_MEET_LOCKED_NOTICE,
   type LiveCourseMeetRoomConfig,
   type LiveCourseMeetRoomDraft,
@@ -51,10 +52,7 @@ import {
   LIVE_COURSE_MEET_UPDATED_EVENT,
   saveLiveCourseMeetRoom,
 } from '../../utils/liveCourseMeetService';
-import {
-  hasFullApprovedPlatformAccess,
-  resolvePlatformAccessState,
-} from '../../utils/platformAuthGuard';
+import { resolvePlatformAccessState } from '../../utils/platformAuthGuard';
 import { CourseMeetAccessBlock } from './CourseMeetAccessBlock';
 import { LiveCourseInfoA4PrintPortal } from './LiveCourseInfoA4PrintPortal';
 import { LiveCourseProgramAccordion } from './LiveCourseProgramAccordion';
@@ -117,7 +115,7 @@ export function HomeLiveCoursesView({
   );
   const previousTitleRef = useRef<string | null>(null);
 
-  const hasApprovedMeetAccess = hasFullApprovedPlatformAccess(currentUser);
+  const hasApprovedMeetAccess = hasApprovedLiveCourseMeetAccess(currentUser);
   const isAdmin = resolvePlatformAccessState(currentUser) === 'admin';
   const [meetRooms, setMeetRooms] = useState<
     Record<string, LiveCourseMeetRoomConfig>
@@ -157,7 +155,13 @@ export function HomeLiveCoursesView({
         handleRoomsUpdated
       );
     };
-  }, [hasApprovedMeetAccess, currentUser?.id, currentUser?.status, currentUser?.role]);
+  }, [
+    hasApprovedMeetAccess,
+    currentUser?.id,
+    currentUser?.status,
+    currentUser?.isApproved,
+    currentUser?.role,
+  ]);
 
   const handleSaveMeetRoom = async (
     courseId: string,

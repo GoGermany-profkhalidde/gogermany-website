@@ -4,7 +4,9 @@ import type { UserProfile } from '../types/account';
 import {
   countConfiguredMeetRooms,
   DEFAULT_NEXT_SESSION_LABEL,
+  getDefaultLiveCourseMeetRooms,
   getSafeExternalMeetHref,
+  hasApprovedLiveCourseMeetAccess,
   LIVE_MEET_LOCKED_NOTICE,
   resolveCourseMeetAccessView,
   sanitizeStoredMeetRoom,
@@ -124,11 +126,44 @@ test('sanitizeStoredMeetRoom and countConfiguredMeetRooms ignore invalid URLs an
     groupNote: 'Test',
   });
   assert.equal(sanitizedInvalid.meetUrl, '');
-  assert.equal(sanitizedInvalid.nextSessionLabel, 'nach Absprache');
+  assert.equal(sanitizedInvalid.nextSessionLabel, DEFAULT_NEXT_SESSION_LABEL);
 
   const count = countConfiguredMeetRooms({
     'course-a1': sanitizedInvalid,
     'course-b1': SAMPLE_ROOM,
   });
   assert.equal(count, 1);
+});
+
+test('getDefaultLiveCourseMeetRooms loads all 8 editable live courses with bilingual schedule fallback', () => {
+  const defaults = getDefaultLiveCourseMeetRooms();
+  assert.equal(Object.keys(defaults).length, 8);
+  assert.equal(defaults['course-a1'].nextSessionLabel, DEFAULT_NEXT_SESSION_LABEL);
+  assert.equal(defaults['exam-goethe-oesd'].meetUrl, '');
+  assert.equal(
+    LIVE_MEET_LOCKED_NOTICE.bodyDe,
+    'Der Google-Meet-Link wird nach deiner Anmeldung und Freischaltung durch Prof. Khalid hier sichtbar.'
+  );
+});
+
+test('hasApprovedLiveCourseMeetAccess supports isApproved=true while blocking paused/rejected/deleted accounts', () => {
+  const approvedByFlag = createUser({ status: 'pending', isApproved: true });
+  assert.equal(hasApprovedLiveCourseMeetAccess(approvedByFlag), true);
+  assert.equal(
+    resolveCourseMeetAccessView(approvedByFlag, SAMPLE_ROOM).meetUrl,
+    SAMPLE_ROOM.meetUrl
+  );
+
+  const pausedEvenWithFlag = createUser({ status: 'paused', isApproved: true });
+  assert.equal(hasApprovedLiveCourseMeetAccess(pausedEvenWithFlag), false);
+  assert.equal(
+    resolveCourseMeetAccessView(pausedEvenWithFlag, SAMPLE_ROOM).meetUrl,
+    null
+  );
+
+  const rejectedEvenWithFlag = createUser({
+    status: 'rejected',
+    isApproved: true,
+  });
+  assert.equal(hasApprovedLiveCourseMeetAccess(rejectedEvenWithFlag), false);
 });
