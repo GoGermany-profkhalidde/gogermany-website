@@ -6,11 +6,16 @@ import {
 
 export type LiveCourseCategoryId = 'intensive-evening' | 'exam-prep';
 
-export interface LiveCourseScheduleSlot {
-  id: string;
-  labelDe: string;
-  nextStartDe: string;
-}
+export const LIVE_COURSE_BY_ARRANGEMENT = {
+  priceDe: 'nach Absprache',
+  priceAr: 'حسب الاتفاق',
+  scheduleDe: 'nach Absprache',
+  scheduleAr: 'حسب الاتفاق',
+  noticeDe:
+    'Zeiten und Preise für Live-Gruppenkurse sowie Einzel- oder Prüfungstraining werden individuell nach Absprache mit Prof. Khalid festgelegt.',
+  noticeAr:
+    'يتم تحديد أوقات وأسعار الدروس المباشرة في مجموعات أو الدروس الفردية والتحضير للامتحانات بشكل فردي حسب الاتفاق مع الأستاذ خالد.',
+} as const;
 
 export interface LiveCourseMatrixItem {
   id: string;
@@ -18,14 +23,12 @@ export interface LiveCourseMatrixItem {
   levelCode: string;
   titleDe: string;
   titleAr: string;
-  durationDe: string;
   groupSizeDe: string;
-  /** Leicht anpassbare Platzhalterpreise in MAD & EUR */
-  priceMad: number;
-  priceEur: number;
-  priceNoteDe: string;
+  priceLabelDe: string;
+  priceLabelAr: string;
+  scheduleLabelDe: string;
+  scheduleLabelAr: string;
   accent: 'gold' | 'red' | 'emerald';
-  slots: readonly LiveCourseScheduleSlot[];
 }
 
 export const LIVE_COURSE_LEVEL_OPTIONS = [
@@ -64,7 +67,7 @@ export type LiveCoursePaymentMethod =
   (typeof LIVE_COURSE_PAYMENT_METHODS)[number]['id'];
 
 /**
- * Zentrale Preis- und Kursmatrix (Platzhalter in MAD / EUR — direkt hier anpassbar).
+ * Zentrale Kursübersicht (Preise & Zeiten individuell nach Absprache mit Prof. Khalid).
  * Kategorie 1: Live-Intensiv & Abendkurse (A1–C2)
  * Kategorie 2: Prüfungsvorbereitung (Live-Training)
  */
@@ -76,17 +79,12 @@ export const LIVE_COURSE_MATRIX: readonly LiveCourseMatrixItem[] = [
     levelCode: 'A1',
     titleDe: 'A1 Grundstufe · Live-Kurs',
     titleAr: 'المستوى الأول A1 · تأسيس شامل من الصفر',
-    durationDe: '8 Wochen · 48 UE',
-    groupSizeDe: 'Max. 10 TN',
-    priceMad: 1200,
-    priceEur: 120,
-    priceNoteDe: 'pro Modul (inkl. PDF & Aufzeichnung)',
+    groupSizeDe: 'Kleingruppe oder Einzeltraining',
+    priceLabelDe: LIVE_COURSE_BY_ARRANGEMENT.priceDe,
+    priceLabelAr: LIVE_COURSE_BY_ARRANGEMENT.priceAr,
+    scheduleLabelDe: LIVE_COURSE_BY_ARRANGEMENT.scheduleDe,
+    scheduleLabelAr: LIVE_COURSE_BY_ARRANGEMENT.scheduleAr,
     accent: 'gold',
-    slots: [
-      { id: 'a1-mo-fr-18', labelDe: 'Mo–Fr · 18:00–20:00', nextStartDe: 'Start: 1. Montag im Monat' },
-      { id: 'a1-abend-20', labelDe: 'Mo/Mi/Fr · 20:00–21:30', nextStartDe: 'Start: 15. des Monats' },
-      { id: 'a1-we', labelDe: 'Wochenendkurs · Sa & So', nextStartDe: 'Start: Nächster Samstag' },
-    ],
   },
   {
     id: 'course-a2',
@@ -94,17 +92,12 @@ export const LIVE_COURSE_MATRIX: readonly LiveCourseMatrixItem[] = [
     levelCode: 'A2',
     titleDe: 'A2 Aufbaustufe · Live-Kurs',
     titleAr: 'المستوى الثاني A2 · تطوير القواعد والمحادثة',
-    durationDe: '8 Wochen · 48 UE',
-    groupSizeDe: 'Max. 10 TN',
-    priceMad: 1300,
-    priceEur: 130,
-    priceNoteDe: 'pro Modul (inkl. PDF & Aufzeichnung)',
+    groupSizeDe: 'Kleingruppe oder Einzeltraining',
+    priceLabelDe: LIVE_COURSE_BY_ARRANGEMENT.priceDe,
+    priceLabelAr: LIVE_COURSE_BY_ARRANGEMENT.priceAr,
+    scheduleLabelDe: LIVE_COURSE_BY_ARRANGEMENT.scheduleDe,
+    scheduleLabelAr: LIVE_COURSE_BY_ARRANGEMENT.scheduleAr,
     accent: 'gold',
-    slots: [
-      { id: 'a2-mo-fr-18', labelDe: 'Mo–Fr · 18:00–20:00', nextStartDe: 'Start: 1. Montag im Monat' },
-      { id: 'a2-di-do-20', labelDe: 'Di/Do/Sa · 20:00–21:30', nextStartDe: 'Start: Laufender Einstieg' },
-      { id: 'a2-we', labelDe: 'Wochenendkurs · Sa & So', nextStartDe: 'Start: Nächster Samstag' },
-    ],
   },
   {
     id: 'course-b1',
@@ -112,17 +105,12 @@ export const LIVE_COURSE_MATRIX: readonly LiveCourseMatrixItem[] = [
     levelCode: 'B1',
     titleDe: 'B1 Mittelstufe · Live-Kurs',
     titleAr: 'المستوى المتوسط B1 · للتكوين المهني والعمل',
-    durationDe: '8 Wochen · 56 UE',
-    groupSizeDe: 'Max. 10 TN',
-    priceMad: 1500,
-    priceEur: 150,
-    priceNoteDe: 'pro Modul (inkl. Briefkorrektur)',
+    groupSizeDe: 'Kleingruppe oder Einzeltraining',
+    priceLabelDe: LIVE_COURSE_BY_ARRANGEMENT.priceDe,
+    priceLabelAr: LIVE_COURSE_BY_ARRANGEMENT.priceAr,
+    scheduleLabelDe: LIVE_COURSE_BY_ARRANGEMENT.scheduleDe,
+    scheduleLabelAr: LIVE_COURSE_BY_ARRANGEMENT.scheduleAr,
     accent: 'gold',
-    slots: [
-      { id: 'b1-mo-fr-18', labelDe: 'Mo–Fr · 18:00–20:00', nextStartDe: 'Start: 1. Montag im Monat' },
-      { id: 'b1-abend-20', labelDe: 'Mo/Mi/Do · 20:00–21:45', nextStartDe: 'Start: 15. des Monats' },
-      { id: 'b1-we', labelDe: 'Wochenendkurs · Sa & So', nextStartDe: 'Start: Nächster Samstag' },
-    ],
   },
   {
     id: 'course-b2',
@@ -130,17 +118,12 @@ export const LIVE_COURSE_MATRIX: readonly LiveCourseMatrixItem[] = [
     levelCode: 'B2',
     titleDe: 'B2 Beruf & Zertifikat · Live-Kurs',
     titleAr: 'المستوى المتقدم B2 · للتمريض والتكوين والعمل بألمانيا',
-    durationDe: '10 Wochen · 64 UE',
-    groupSizeDe: 'Max. 8 TN',
-    priceMad: 1800,
-    priceEur: 180,
-    priceNoteDe: 'pro Modul (inkl. Einzelkorrektur)',
+    groupSizeDe: 'Kleingruppe oder Einzeltraining',
+    priceLabelDe: LIVE_COURSE_BY_ARRANGEMENT.priceDe,
+    priceLabelAr: LIVE_COURSE_BY_ARRANGEMENT.priceAr,
+    scheduleLabelDe: LIVE_COURSE_BY_ARRANGEMENT.scheduleDe,
+    scheduleLabelAr: LIVE_COURSE_BY_ARRANGEMENT.scheduleAr,
     accent: 'gold',
-    slots: [
-      { id: 'b2-mo-fr-19', labelDe: 'Mo–Fr · 19:00–21:00', nextStartDe: 'Start: 1. Montag im Monat' },
-      { id: 'b2-abend-20', labelDe: 'Di/Do/Fr · 20:00–21:45', nextStartDe: 'Start: 15. des Monats' },
-      { id: 'b2-we', labelDe: 'Wochenendkurs · Sa & So', nextStartDe: 'Start: Nächster Samstag' },
-    ],
   },
   {
     id: 'course-c1-c2',
@@ -148,16 +131,12 @@ export const LIVE_COURSE_MATRIX: readonly LiveCourseMatrixItem[] = [
     levelCode: 'C1/C2',
     titleDe: 'C1/C2 Hochschule & Oberstufe · Live-Kurs',
     titleAr: 'المستوى الأكاديمي C1/C2 · للجامعة والتخصص المهني',
-    durationDe: '10 Wochen · 60 UE',
-    groupSizeDe: 'Minigruppe (max. 6 TN)',
-    priceMad: 2200,
-    priceEur: 220,
-    priceNoteDe: 'pro Modul (inkl. Text- & Sprachcoaching)',
+    groupSizeDe: 'Minigruppe oder Einzelcoaching',
+    priceLabelDe: LIVE_COURSE_BY_ARRANGEMENT.priceDe,
+    priceLabelAr: LIVE_COURSE_BY_ARRANGEMENT.priceAr,
+    scheduleLabelDe: LIVE_COURSE_BY_ARRANGEMENT.scheduleDe,
+    scheduleLabelAr: LIVE_COURSE_BY_ARRANGEMENT.scheduleAr,
     accent: 'emerald',
-    slots: [
-      { id: 'c1-di-do-19', labelDe: 'Di & Do · 19:00–21:00', nextStartDe: 'Start: Nach Einstufung' },
-      { id: 'c1-we', labelDe: 'Wochenendkurs · Sa & So', nextStartDe: 'Start: 1. Samstag im Monat' },
-    ],
   },
 
   // --- KATEGORIE 2: Prüfungsvorbereitung (Live-Training) ---
@@ -167,16 +146,12 @@ export const LIVE_COURSE_MATRIX: readonly LiveCourseMatrixItem[] = [
     levelCode: 'B1 telc',
     titleDe: 'B1 telc Spezial',
     titleAr: 'التحضير المكثف لامتحان B1 telc (كتابي + شفوي)',
-    durationDe: '4 Wochen Intensiv-Sprint',
-    groupSizeDe: 'Max. 8 TN',
-    priceMad: 950,
-    priceEur: 95,
-    priceNoteDe: 'Komplettpaket (Modelltests + Mündlich)',
+    groupSizeDe: 'Schriftlich & Mündlich live',
+    priceLabelDe: LIVE_COURSE_BY_ARRANGEMENT.priceDe,
+    priceLabelAr: LIVE_COURSE_BY_ARRANGEMENT.priceAr,
+    scheduleLabelDe: LIVE_COURSE_BY_ARRANGEMENT.scheduleDe,
+    scheduleLabelAr: LIVE_COURSE_BY_ARRANGEMENT.scheduleAr,
     accent: 'red',
-    slots: [
-      { id: 'b1-telc-abend', labelDe: 'Mo/Mi/Fr · 19:30–21:15', nextStartDe: 'Start: Alle 2 Wochen' },
-      { id: 'b1-telc-we', labelDe: 'Wochenend-Sprint · Sa & So', nextStartDe: 'Start: Nächster Samstag' },
-    ],
   },
   {
     id: 'exam-b2-telc-masterclass',
@@ -184,17 +159,12 @@ export const LIVE_COURSE_MATRIX: readonly LiveCourseMatrixItem[] = [
     levelCode: 'B2 telc',
     titleDe: 'B2 telc MASTERCLASS',
     titleAr: 'ماستركلاس التحضير لامتحان B2 telc مع الأستاذ خالد',
-    durationDe: '5 Wochen Prüfungstraining',
-    groupSizeDe: 'Max. 8 TN',
-    priceMad: 1350,
-    priceEur: 135,
-    priceNoteDe: 'inkl. 5 Original-Simulationen & Korrektur',
+    groupSizeDe: 'Original-Simulationen & Korrektur',
+    priceLabelDe: LIVE_COURSE_BY_ARRANGEMENT.priceDe,
+    priceLabelAr: LIVE_COURSE_BY_ARRANGEMENT.priceAr,
+    scheduleLabelDe: LIVE_COURSE_BY_ARRANGEMENT.scheduleDe,
+    scheduleLabelAr: LIVE_COURSE_BY_ARRANGEMENT.scheduleAr,
     accent: 'red',
-    slots: [
-      { id: 'b2-telc-di-do', labelDe: 'Di & Do · 19:00–21:00', nextStartDe: 'Start: 1. & 15. im Monat' },
-      { id: 'b2-telc-intensiv', labelDe: 'Mo–Fr · 20:00–21:30', nextStartDe: 'Start: Nächster Montag' },
-      { id: 'b2-telc-we', labelDe: 'Wochenend-Masterclass · Sa & So', nextStartDe: 'Start: Nächster Samstag' },
-    ],
   },
   {
     id: 'exam-goethe-oesd',
@@ -202,22 +172,19 @@ export const LIVE_COURSE_MATRIX: readonly LiveCourseMatrixItem[] = [
     levelCode: 'Goethe / ÖSD',
     titleDe: 'Goethe / ÖSD Prüfungstraining',
     titleAr: 'التحضير الشامل لامتحانات Goethe و ÖSD (A1–C1)',
-    durationDe: '4 Wochen Modultraining',
-    groupSizeDe: 'Max. 8 TN',
-    priceMad: 1100,
-    priceEur: 110,
-    priceNoteDe: 'Lesen, Hören, Schreiben & Sprechen live',
+    groupSizeDe: 'Lesen, Hören, Schreiben & Sprechen',
+    priceLabelDe: LIVE_COURSE_BY_ARRANGEMENT.priceDe,
+    priceLabelAr: LIVE_COURSE_BY_ARRANGEMENT.priceAr,
+    scheduleLabelDe: LIVE_COURSE_BY_ARRANGEMENT.scheduleDe,
+    scheduleLabelAr: LIVE_COURSE_BY_ARRANGEMENT.scheduleAr,
     accent: 'red',
-    slots: [
-      { id: 'goethe-oesd-abend', labelDe: 'Mo & Mi · 19:00–21:00', nextStartDe: 'Start: Alle 2 Wochen' },
-      { id: 'goethe-oesd-we', labelDe: 'Wochenendkurs · Sa & So', nextStartDe: 'Start: Nächster Samstag' },
-    ],
   },
 ] as const;
 
 export const LIVE_COURSE_REGISTRATION_LIMITS = {
   courseSelectionMin: 3,
   courseSelectionMax: 200,
+  preferredScheduleMax: 140,
   fullNameMin: 2,
   fullNameMax: 120,
   emailMin: 3,
@@ -227,7 +194,12 @@ export const LIVE_COURSE_REGISTRATION_LIMITS = {
 } as const;
 
 export interface LiveCourseRegistrationInput {
-  courseSelection: string;
+  /** Optionaler gewählter Kurs aus der Übersicht */
+  selectedCourseTitle?: string;
+  /** Optionales Freitextfeld: "Wunschzeit / Hinweis (nach Absprache)" */
+  preferredScheduleNote?: string;
+  /** Abwärtskompatibles Kombi-Feld (optional) */
+  courseSelection?: string;
   courseId?: string;
   slotId?: string;
   fullName: string;
@@ -240,6 +212,8 @@ export interface LiveCourseRegistrationInput {
 
 export interface SanitizedLiveCourseRegistration {
   courseSelection: string;
+  selectedCourseTitle: string;
+  preferredScheduleNote: string;
   courseId: string;
   slotId: string;
   fullName: string;
@@ -255,15 +229,47 @@ export interface LiveCourseRegistrationValidation {
   value?: SanitizedLiveCourseRegistration;
 }
 
-export function formatCoursePriceLabel(item: Pick<LiveCourseMatrixItem, 'priceMad' | 'priceEur'>): string {
-  return `${item.priceMad.toLocaleString('de-DE')} MAD / ${item.priceEur} €`;
+export function formatCoursePriceLabel(
+  item?: Pick<LiveCourseMatrixItem, 'priceLabelDe'>
+): string {
+  return item?.priceLabelDe ?? LIVE_COURSE_BY_ARRANGEMENT.priceDe;
 }
 
-export function formatSelectedCourseSlot(
-  course: Pick<LiveCourseMatrixItem, 'titleDe'>,
-  slot: Pick<LiveCourseScheduleSlot, 'labelDe'>
+export function formatCourseScheduleLabel(
+  item?: Pick<LiveCourseMatrixItem, 'scheduleLabelDe'>
 ): string {
-  return `${course.titleDe} · ${slot.labelDe}`;
+  return item?.scheduleLabelDe ?? LIVE_COURSE_BY_ARRANGEMENT.scheduleDe;
+}
+
+export function buildCourseSelectionSummary(
+  selectedCourseTitle?: string,
+  preferredScheduleNote?: string,
+  fallbackSelection?: string
+): string {
+  const course = cleanInput(selectedCourseTitle, 100);
+  const note = cleanInput(
+    preferredScheduleNote,
+    LIVE_COURSE_REGISTRATION_LIMITS.preferredScheduleMax
+  );
+  const fallback = cleanInput(
+    fallbackSelection,
+    LIVE_COURSE_REGISTRATION_LIMITS.courseSelectionMax
+  );
+
+  let combined = '';
+  if (course && note) {
+    combined = `${course} · ${note}`;
+  } else if (course) {
+    combined = `${course} · nach Absprache`;
+  } else if (note) {
+    combined = `Nach Absprache · ${note}`;
+  } else if (fallback.length >= LIVE_COURSE_REGISTRATION_LIMITS.courseSelectionMin) {
+    combined = fallback;
+  } else {
+    combined = 'Live-Kurs · nach Absprache';
+  }
+
+  return combined.slice(0, LIVE_COURSE_REGISTRATION_LIMITS.courseSelectionMax);
 }
 
 export function getCoursesByCategory(category: LiveCourseCategoryId): LiveCourseMatrixItem[] {
@@ -283,12 +289,18 @@ export function validateLiveCourseRegistration(
 ): LiveCourseRegistrationValidation {
   const errors: Partial<Record<keyof LiveCourseRegistrationInput, string>> = {};
 
-  const courseSelection = cleanInput(
-    input.courseSelection,
-    LIVE_COURSE_REGISTRATION_LIMITS.courseSelectionMax
+  const selectedCourseTitle = cleanInput(input.selectedCourseTitle, 100);
+  const preferredScheduleNote = cleanInput(
+    input.preferredScheduleNote,
+    LIVE_COURSE_REGISTRATION_LIMITS.preferredScheduleMax
+  );
+  const courseSelection = buildCourseSelectionSummary(
+    selectedCourseTitle,
+    preferredScheduleNote,
+    input.courseSelection
   );
   const courseId = cleanInput(input.courseId, 80);
-  const slotId = cleanInput(input.slotId, 80);
+  const slotId = cleanInput(input.slotId, 80) || 'nach-absprache';
   const fullName = cleanInput(
     input.fullName,
     LIVE_COURSE_REGISTRATION_LIMITS.fullNameMax
@@ -305,11 +317,6 @@ export function validateLiveCourseRegistration(
     input.phoneWhatsapp,
     LIVE_COURSE_REGISTRATION_LIMITS.phoneMax
   );
-
-  if (courseSelection.length < LIVE_COURSE_REGISTRATION_LIMITS.courseSelectionMin) {
-    errors.courseSelection =
-      'Bitte wähle oben einen Kurs & Starttermin aus oder gib deinen Wunschkurs ein.';
-  }
 
   if (fullName.length < LIVE_COURSE_REGISTRATION_LIMITS.fullNameMin) {
     errors.fullName = 'Bitte gib deinen Vor- und Nachnamen ein.';
@@ -350,6 +357,8 @@ export function validateLiveCourseRegistration(
     errors: {},
     value: {
       courseSelection,
+      selectedCourseTitle,
+      preferredScheduleNote,
       courseId,
       slotId,
       fullName,
@@ -368,8 +377,8 @@ export function buildLiveCoursesAdviceWhatsAppHref(
   const baseHref =
     buildWhatsAppHref(whatsappNumber) ?? 'https://wa.me/212607949632';
   const text = selectedCourseText?.trim()
-    ? `Hallo Prof. Khalid, ich habe eine Frage zum Live-Online-Kurs "${selectedCourseText.trim()}" auf gogermany.eu.`
-    : 'Hallo Prof. Khalid, ich habe Fragen zu den GoGermany Live-Online-Kursen (A1–C2 & Prüfungsvorbereitung).';
+    ? `Hallo Prof. Khalid, ich interessiere mich für "${selectedCourseText.trim()}" (Zeiten & Preis nach Absprache) auf gogermany.eu.`
+    : 'Hallo Prof. Khalid, ich habe Fragen zu den GoGermany Live-Online-Kursen (Zeiten & Preise nach Absprache).';
   return `${baseHref}?text=${encodeURIComponent(text)}`;
 }
 
@@ -382,12 +391,12 @@ export function buildRegistrationWhatsAppHref(
   const message = [
     'Hallo Prof. Khalid, ich habe mich gerade über gogermany.eu angemeldet:',
     `Ref.: ${registration.referenceCode}`,
-    `Kurs & Termin: ${registration.courseSelection}`,
+    `Kurs / Wunschzeit: ${registration.courseSelection}`,
     `Name: ${registration.fullName}`,
     `Aktuelles Niveau: ${registration.currentLevel}`,
     `Zahlungsart: ${registration.paymentMethod}`,
     `WhatsApp/Tel.: ${registration.phoneWhatsapp}`,
-    'Bitte bestätigen Sie meinen Platz.',
+    'Bitte melden Sie sich für die individuelle Termin- und Preisabsprache.',
   ].join('\n');
   return `${baseHref}?text=${encodeURIComponent(message)}`;
 }

@@ -18,12 +18,14 @@ import { type FormEvent, useRef, useState } from 'react';
 import type { UserProfile } from '../../types/account';
 import { DEFAULT_CONTACT_SETTINGS } from '../../utils/contactConfig';
 import {
+  buildCourseSelectionSummary,
   buildLiveCoursesAdviceWhatsAppHref,
   buildRegistrationWhatsAppHref,
   formatCoursePriceLabel,
-  formatSelectedCourseSlot,
+  formatCourseScheduleLabel,
   getCoursesByCategory,
   getLiveCoursesTelegramHref,
+  LIVE_COURSE_BY_ARRANGEMENT,
   LIVE_COURSE_LEVEL_OPTIONS,
   LIVE_COURSE_PAYMENT_METHODS,
   validateLiveCourseRegistration,
@@ -31,7 +33,6 @@ import {
   type LiveCourseMatrixItem,
   type LiveCoursePaymentMethod,
   type LiveCourseRegistrationInput,
-  type LiveCourseScheduleSlot,
 } from '../../utils/liveCourseCatalogLogic';
 import {
   submitLiveCourseRegistration,
@@ -56,8 +57,8 @@ export function HomeLiveCoursesView({
   const formSectionRef = useRef<HTMLDivElement | null>(null);
 
   const [selectedCourseId, setSelectedCourseId] = useState<string>('');
-  const [selectedSlotId, setSelectedSlotId] = useState<string>('');
-  const [courseSelection, setCourseSelection] = useState<string>('');
+  const [selectedCourseTitle, setSelectedCourseTitle] = useState<string>('');
+  const [preferredScheduleNote, setPreferredScheduleNote] = useState<string>('');
   const [highlightForm, setHighlightForm] = useState(false);
 
   const [fullName, setFullName] = useState<string>(currentUser?.fullName ?? '');
@@ -90,16 +91,10 @@ export function HomeLiveCoursesView({
   const [submittedRecord, setSubmittedRecord] =
     useState<SubmittedLiveCourseRegistration | null>(null);
 
-  const handleSelectSlot = (
-    course: LiveCourseMatrixItem,
-    slot: LiveCourseScheduleSlot
-  ) => {
-    const formatted = formatSelectedCourseSlot(course, slot);
+  const handleSelectCourse = (course: LiveCourseMatrixItem) => {
     setSelectedCourseId(course.id);
-    setSelectedSlotId(slot.id);
-    setCourseSelection(formatted);
+    setSelectedCourseTitle(course.titleDe);
     setSubmittedRecord(null);
-    setFieldErrors((prev) => ({ ...prev, courseSelection: undefined }));
     setSubmitError(null);
     setHighlightForm(true);
 
@@ -120,9 +115,10 @@ export function HomeLiveCoursesView({
     setSubmitError(null);
 
     const payload: LiveCourseRegistrationInput = {
-      courseSelection,
+      selectedCourseTitle,
+      preferredScheduleNote,
       courseId: selectedCourseId,
-      slotId: selectedSlotId,
+      slotId: 'nach-absprache',
       fullName,
       email,
       emailConfirm,
@@ -195,7 +191,7 @@ export function HomeLiveCoursesView({
                 {course.levelCode}
               </span>
               <span className="text-[11px] font-semibold text-slate-400">
-                {course.durationDe} · {course.groupSizeDe}
+                {course.groupSizeDe}
               </span>
             </div>
 
@@ -211,61 +207,68 @@ export function HomeLiveCoursesView({
             </p>
           </div>
 
-          {/* Preisbox (MAD / EUR Platzhalter) */}
-          <div className="sm:text-right shrink-0 rounded-xl border border-white/10 bg-[#0F172A]/85 px-3.5 py-2">
-            <p className="font-display text-sm sm:text-base font-black text-emerald-400 tabular-nums whitespace-nowrap">
-              {formatCoursePriceLabel(course)}
-            </p>
-            <p className="text-[11px] font-medium text-slate-400">
-              {course.priceNoteDe}
-            </p>
-          </div>
+          <button
+            type="button"
+            data-testid={`select-course-${course.id}`}
+            aria-pressed={isCourseActive}
+            onClick={() => handleSelectCourse(course)}
+            className={`inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-extrabold transition-all cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24] ${
+              isCourseActive
+                ? 'border-[#FBBF24] bg-[#FBBF24] text-[#0B1120] shadow-[0_6px_18px_rgba(251,191,36,0.28)]'
+                : 'border-white/15 bg-[#0F172A]/90 text-slate-100 hover:border-[#FBBF24]/70 hover:bg-[#17253D]'
+            }`}
+          >
+            {isCourseActive ? (
+              <>
+                <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>Ausgewählt</span>
+              </>
+            ) : (
+              <>
+                <span>Kurs anfragen</span>
+                <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              </>
+            )}
+          </button>
         </div>
 
-        {/* Klickbare Starttermin-Chips */}
-        <div className="border-t border-white/10 pt-3 space-y-2">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-            <Calendar className="h-3.5 w-3.5 text-[#FBBF24]" aria-hidden="true" />
-            <span>Starttermin wählen (klicken zum Ausfüllen):</span>
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {course.slots.map((slot) => {
-              const isSelected =
-                selectedCourseId === course.id && selectedSlotId === slot.id;
-              return (
-                <button
-                  key={slot.id}
-                  type="button"
-                  data-testid={`schedule-chip-${slot.id}`}
-                  aria-pressed={isSelected}
-                  onClick={() => handleSelectSlot(course, slot)}
-                  className={`group inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-left text-xs font-extrabold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24] ${
-                    isSelected
-                      ? 'border-[#FBBF24] bg-[#FBBF24] text-[#0B1120] shadow-[0_6px_18px_rgba(251,191,36,0.28)]'
-                      : 'border-white/15 bg-[#0F172A]/90 text-slate-100 hover:border-[#FBBF24]/70 hover:bg-[#17253D]'
-                  }`}
-                >
-                  {isSelected ? (
-                    <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  ) : (
-                    <Calendar
-                      className="h-3.5 w-3.5 shrink-0 text-[#FBBF24]"
-                      aria-hidden="true"
-                    />
-                  )}
-                  <span className="flex flex-col leading-tight">
-                    <span>{slot.labelDe}</span>
-                    <span
-                      className={`text-[10px] font-semibold ${
-                        isSelected ? 'text-[#0B1120]/80' : 'text-emerald-300'
-                      }`}
-                    >
-                      {slot.nextStartDe}
-                    </span>
-                  </span>
-                </button>
-              );
-            })}
+        {/* Preis & Zeit / Termine: jeweils nach Absprache (DE + AR) */}
+        <div className="border-t border-white/10 pt-3 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div className="rounded-xl border border-white/10 bg-[#0F172A]/85 px-3.5 py-2.5 flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                Preis
+              </p>
+              <p className="font-display text-sm font-extrabold text-emerald-400">
+                {formatCoursePriceLabel(course)}
+              </p>
+            </div>
+            <p
+              dir="rtl"
+              lang="ar"
+              className="text-xs font-bold text-[#FBBF24] shrink-0"
+            >
+              {course.priceLabelAr}
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-white/10 bg-[#0F172A]/85 px-3.5 py-2.5 flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1">
+                <Calendar className="h-3 w-3 text-[#FBBF24]" aria-hidden="true" />
+                <span>Zeit / Termine</span>
+              </p>
+              <p className="font-display text-sm font-extrabold text-slate-100">
+                {formatCourseScheduleLabel(course)}
+              </p>
+            </div>
+            <p
+              dir="rtl"
+              lang="ar"
+              className="text-xs font-bold text-[#FBBF24] shrink-0"
+            >
+              {course.scheduleLabelAr}
+            </p>
           </div>
         </div>
       </article>
@@ -338,7 +341,7 @@ export function HomeLiveCoursesView({
           </div>
           <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-[#0F172A]/85 px-3 py-2.5 text-slate-200 font-semibold">
             <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" aria-hidden="true" />
-            <span>Klick auf Termin → direkt anmelden</span>
+            <span>Zeiten &amp; Preise nach Absprache</span>
           </div>
         </div>
       </div>
@@ -361,7 +364,7 @@ export function HomeLiveCoursesView({
             </p>
           </div>
           <span className="text-[11px] font-semibold text-slate-400">
-            Preise in MAD / EUR · flexibel anpassbar
+            Preise &amp; Termine: nach Absprache
           </span>
         </div>
 
@@ -447,7 +450,7 @@ export function HomeLiveCoursesView({
             <dl className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs sm:text-sm">
               <div className="rounded-xl border border-white/10 bg-[#0F172A]/70 p-3">
                 <dt className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                  Gewählter Kurs &amp; Termin
+                  Kurs &amp; Wunschzeit (nach Absprache)
                 </dt>
                 <dd className="font-extrabold text-[#FBBF24] mt-0.5">
                   {submittedRecord.courseSelection}
@@ -535,45 +538,72 @@ export function HomeLiveCoursesView({
               </p>
             </div>
 
+            {/* Zweisprachiger Hinweis zu Zeiten & Preisen nach Absprache */}
+            <div
+              data-testid="live-arrangement-notice"
+              className="rounded-xl border border-[#FBBF24]/25 bg-[#0F172A]/85 p-3.5 sm:p-4 space-y-2"
+            >
+              <p className="text-xs sm:text-sm leading-relaxed text-slate-100 font-medium">
+                {LIVE_COURSE_BY_ARRANGEMENT.noticeDe}
+              </p>
+              <p
+                dir="rtl"
+                lang="ar"
+                className="border-t border-white/10 pt-2 text-xs sm:text-sm leading-relaxed font-semibold text-[#FBBF24] text-right"
+              >
+                {LIVE_COURSE_BY_ARRANGEMENT.noticeAr}
+              </p>
+            </div>
+
             <form
               onSubmit={handleSubmit}
               noValidate
               className="space-y-4"
             >
-              {/* Feld 1: Gewählter Kurs & Termin */}
+              {/* Optionaler Hinweis, falls oben ein Kurs angeklickt wurde */}
+              {selectedCourseTitle && (
+                <div
+                  data-testid="live-selected-course-banner"
+                  className="flex items-center justify-between gap-2 rounded-xl border border-emerald-400/35 bg-emerald-500/10 px-3.5 py-2.5 text-xs sm:text-sm"
+                >
+                  <span className="font-bold text-emerald-200">
+                    Gewählter Kurs:{' '}
+                    <strong className="text-white">{selectedCourseTitle}</strong>{' '}
+                    <span className="text-emerald-300/90">(nach Absprache)</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedCourseId('');
+                      setSelectedCourseTitle('');
+                    }}
+                    className="text-xs font-bold text-slate-300 hover:text-white underline cursor-pointer shrink-0"
+                  >
+                    Entfernen
+                  </button>
+                </div>
+              )}
+
+              {/* Feld 1 (OPTIONAL): Wunschzeit / Hinweis (nach Absprache) */}
               <div className="space-y-1.5">
                 <label
-                  htmlFor="live-reg-course"
+                  htmlFor="live-reg-schedule-note"
                   className="block text-xs sm:text-sm font-extrabold text-slate-100"
                 >
-                  Gewählter Kurs &amp; Termin <span className="text-[#F87171]">*</span>
+                  Wunschzeit / Hinweis (nach Absprache){' '}
+                  <span className="text-[11px] font-semibold text-slate-400">
+                    (optional)
+                  </span>
                 </label>
                 <input
-                  id="live-reg-course"
-                  data-testid="live-reg-course-input"
+                  id="live-reg-schedule-note"
+                  data-testid="live-reg-schedule-note-input"
                   type="text"
-                  value={courseSelection}
-                  onChange={(e) => {
-                    setCourseSelection(e.target.value);
-                    setFieldErrors((prev) => ({ ...prev, courseSelection: undefined }));
-                  }}
-                  placeholder="Oben auf einen Termin-Chip klicken oder Wunschkurs eingeben..."
-                  className={`w-full rounded-xl border bg-[#0F172A] px-3.5 py-3 text-sm font-semibold text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#FBBF24] transition-colors ${
-                    fieldErrors.courseSelection
-                      ? 'border-[#EF4444]'
-                      : courseSelection
-                        ? 'border-emerald-400/55'
-                        : 'border-white/15'
-                  }`}
+                  value={preferredScheduleNote}
+                  onChange={(e) => setPreferredScheduleNote(e.target.value)}
+                  placeholder="z. B. Abends ab 19 Uhr, Wochenende oder Einzeltraining (optional)..."
+                  className="w-full rounded-xl border border-white/15 bg-[#0F172A] px-3.5 py-3 text-sm font-medium text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#FBBF24] transition-colors"
                 />
-                {fieldErrors.courseSelection && (
-                  <p
-                    role="alert"
-                    className="text-xs font-semibold text-[#FCA5A5]"
-                  >
-                    {fieldErrors.courseSelection}
-                  </p>
-                )}
               </div>
 
               {/* Feld 2 & Feld 4: Vorname & Nachname + Telefon/WhatsApp */}
@@ -812,7 +842,9 @@ export function HomeLiveCoursesView({
                 </button>
 
                 <a
-                  href={buildLiveCoursesAdviceWhatsAppHref(courseSelection)}
+                  href={buildLiveCoursesAdviceWhatsAppHref(
+                    buildCourseSelectionSummary(selectedCourseTitle, preferredScheduleNote)
+                  )}
                   target="_blank"
                   rel="noopener noreferrer"
                   data-testid="live-reg-whatsapp-advice-btn"

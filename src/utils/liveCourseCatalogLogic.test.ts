@@ -1,32 +1,26 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  buildCourseSelectionSummary,
   buildLiveCoursesAdviceWhatsAppHref,
   buildRegistrationWhatsAppHref,
   formatCoursePriceLabel,
-  formatSelectedCourseSlot,
+  formatCourseScheduleLabel,
   getCoursesByCategory,
+  LIVE_COURSE_BY_ARRANGEMENT,
   LIVE_COURSE_LEVEL_OPTIONS,
+  LIVE_COURSE_MATRIX,
   LIVE_COURSE_PAYMENT_METHODS,
   validateLiveCourseRegistration,
 } from './liveCourseCatalogLogic';
 
-test('Category 1 includes A1, A2, B1, B2, C1/C2 rows with MAD/EUR prices and clickable schedule slots', () => {
+test('All courses in Category 1 (A1–C2) and Category 2 (telc/Goethe/ÖSD) show "nach Absprache" / "حسب الاتفاق" without fixed EUR/MAD prices or fixed times', () => {
   const intensiveCourses = getCoursesByCategory('intensive-evening');
   assert.deepEqual(
     intensiveCourses.map((c) => c.levelCode),
     ['A1', 'A2', 'B1', 'B2', 'C1/C2']
   );
 
-  for (const course of intensiveCourses) {
-    assert.ok(course.priceMad > 0, `Expected MAD price for ${course.id}`);
-    assert.ok(course.priceEur > 0, `Expected EUR price for ${course.id}`);
-    assert.ok(course.slots.length >= 2, `Expected >=2 schedule chips for ${course.id}`);
-    assert.match(formatCoursePriceLabel(course), /MAD \/ \d+ €/);
-  }
-});
-
-test('Category 2 includes B1 telc Spezial, B2 telc MASTERCLASS, and Goethe / ÖSD Prüfungstraining', () => {
   const examCourses = getCoursesByCategory('exam-prep');
   assert.deepEqual(
     examCourses.map((c) => c.titleDe),
@@ -37,22 +31,48 @@ test('Category 2 includes B1 telc Spezial, B2 telc MASTERCLASS, and Goethe / ÖS
     ]
   );
 
-  for (const course of examCourses) {
-    assert.ok(course.slots.length >= 2);
+  for (const course of LIVE_COURSE_MATRIX) {
+    assert.equal(formatCoursePriceLabel(course), 'nach Absprache');
+    assert.equal(course.priceLabelAr, 'حسب الاتفاق');
+    assert.equal(formatCourseScheduleLabel(course), 'nach Absprache');
+    assert.equal(course.scheduleLabelAr, 'حسب الاتفاق');
+
+    const serialized = JSON.stringify(course);
+    assert.equal(/\b(EUR|MAD)\b|€/.test(serialized), false, `No fixed currency in ${course.id}`);
+    assert.equal(/\d{2}:\d{2}/.test(serialized), false, `No fixed clock times in ${course.id}`);
   }
+
+  assert.equal(
+    LIVE_COURSE_BY_ARRANGEMENT.noticeDe,
+    'Zeiten und Preise für Live-Gruppenkurse sowie Einzel- oder Prüfungstraining werden individuell nach Absprache mit Prof. Khalid festgelegt.'
+  );
+  assert.ok(LIVE_COURSE_BY_ARRANGEMENT.noticeAr.includes('حسب الاتفاق'));
 });
 
-test('formatSelectedCourseSlot builds clear pre-filled course + schedule label', () => {
-  const examCourses = getCoursesByCategory('exam-prep');
-  const b2Masterclass = examCourses[1];
-  const label = formatSelectedCourseSlot(b2Masterclass, b2Masterclass.slots[0]);
-  assert.equal(label, 'B2 telc MASTERCLASS · Di & Do · 19:00–21:00');
+test('buildCourseSelectionSummary combines optional course and schedule note cleanly with Firestore-safe default', () => {
+  assert.equal(
+    buildCourseSelectionSummary('', ''),
+    'Live-Kurs · nach Absprache'
+  );
+  assert.equal(
+    buildCourseSelectionSummary('B2 telc MASTERCLASS', ''),
+    'B2 telc MASTERCLASS · nach Absprache'
+  );
+  assert.equal(
+    buildCourseSelectionSummary('B2 telc MASTERCLASS', 'Abends ab 19 Uhr'),
+    'B2 telc MASTERCLASS · Abends ab 19 Uhr'
+  );
+  assert.equal(
+    buildCourseSelectionSummary('', 'Wochenende bevorzugt'),
+    'Nach Absprache · Wochenende bevorzugt'
+  );
 });
 
-test('validateLiveCourseRegistration enforces required fields, email confirmation match, phone, level, and payment method', () => {
-  // Missing fields rejected
+test('validateLiveCourseRegistration allows optional schedule note and enforces required contact fields', () => {
+  // Missing contact fields rejected, but empty schedule note does NOT cause an error
   const emptyRes = validateLiveCourseRegistration({
-    courseSelection: '',
+    selectedCourseTitle: '',
+    preferredScheduleNote: '',
     fullName: '',
     email: 'invalid',
     emailConfirm: '',
@@ -61,14 +81,32 @@ test('validateLiveCourseRegistration enforces required fields, email confirmatio
     paymentMethod: 'Banküberweisung (Marokko)',
   });
   assert.equal(emptyRes.ok, false);
-  assert.ok(emptyRes.errors.courseSelection);
+  assert.equal(emptyRes.errors.courseSelection, undefined);
+  assert.equal(emptyRes.errors.preferredScheduleNote, undefined);
   assert.ok(emptyRes.errors.fullName);
   assert.ok(emptyRes.errors.email);
   assert.ok(emptyRes.errors.phoneWhatsapp);
 
-  // Mismatched confirmation email rejected
+  // Valid submission with empty optional schedule note succeeds cleanly
+  const validOptionalRes = validateLiveCourseRegistration({
+    selectedCourseTitle: '',
+    preferredScheduleNote: '',
+    fullName: '  Youssef El Amrani  ',
+    email: 'Youssef@Example.com ',
+    emailConfirm: 'youssef@example.com',
+    phoneWhatsapp: '+212 6 55 44 33 22',
+    currentLevel: 'Weiß ich noch nicht',
+    paymentMethod: 'Online-Zahlung',
+  });
+  assert.equal(validOptionalRes.ok, true);
+  assert.equal(validOptionalRes.value?.courseSelection, 'Live-Kurs · nach Absprache');
+  assert.equal(validOptionalRes.value?.preferredScheduleNote, '');
+  assert.equal(validOptionalRes.value?.fullName, 'Youssef El Amrani');
+  assert.equal(validOptionalRes.value?.email, 'youssef@example.com');
+
+  // Mismatched confirmation email still rejected
   const mismatchRes = validateLiveCourseRegistration({
-    courseSelection: 'B1 telc Spezial · Mo/Mi/Fr · 19:30–21:15',
+    preferredScheduleNote: 'Abends',
     fullName: 'Sara Benali',
     email: 'sara@example.com',
     emailConfirm: 'other@example.com',
@@ -78,24 +116,6 @@ test('validateLiveCourseRegistration enforces required fields, email confirmatio
   });
   assert.equal(mismatchRes.ok, false);
   assert.ok(mismatchRes.errors.emailConfirm);
-
-  // Valid submission passes cleanly
-  const validRes = validateLiveCourseRegistration({
-    courseSelection: 'B2 telc MASTERCLASS · Di & Do · 19:00–21:00',
-    courseId: 'exam-b2-telc-masterclass',
-    slotId: 'b2-telc-di-do',
-    fullName: '  Youssef El Amrani  ',
-    email: 'Youssef@Example.com ',
-    emailConfirm: 'youssef@example.com',
-    phoneWhatsapp: '+212 6 55 44 33 22',
-    currentLevel: 'Weiß ich noch nicht',
-    paymentMethod: 'Online-Zahlung',
-  });
-  assert.equal(validRes.ok, true);
-  assert.equal(validRes.value?.fullName, 'Youssef El Amrani');
-  assert.equal(validRes.value?.email, 'youssef@example.com');
-  assert.equal(validRes.value?.currentLevel, 'Weiß ich noch nicht');
-  assert.equal(validRes.value?.paymentMethod, 'Online-Zahlung');
 });
 
 test('Level dropdown and payment methods match required options verbatim', () => {
@@ -118,15 +138,17 @@ test('Level dropdown and payment methods match required options verbatim', () =>
 });
 
 test('WhatsApp consultation and registration confirmation URLs encode fields safely', () => {
-  const adviceUrl = buildLiveCoursesAdviceWhatsAppHref('B1 Mittelstufe · Mo–Fr · 18:00–20:00');
+  const adviceUrl = buildLiveCoursesAdviceWhatsAppHref('B1 Mittelstufe · Live-Kurs');
   assert.match(adviceUrl, /^https:\/\/wa\.me\/212607949632\?text=/);
-  assert.ok(decodeURIComponent(adviceUrl).includes('B1 Mittelstufe'));
+  assert.ok(decodeURIComponent(adviceUrl).includes('nach Absprache'));
 
   const regUrl = buildRegistrationWhatsAppHref({
     referenceCode: 'GG-AB12CD',
-    courseSelection: 'B2 telc MASTERCLASS · Di & Do · 19:00–21:00',
+    courseSelection: 'B2 telc MASTERCLASS · Abends ab 19 Uhr',
+    selectedCourseTitle: 'B2 telc MASTERCLASS',
+    preferredScheduleNote: 'Abends ab 19 Uhr',
     courseId: 'exam-b2-telc-masterclass',
-    slotId: 'b2-telc-di-do',
+    slotId: 'nach-absprache',
     fullName: 'Amina Idrissi',
     email: 'amina@example.com',
     phoneWhatsapp: '+212 6 11 22 33 44',
