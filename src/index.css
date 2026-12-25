@@ -976,7 +976,7 @@ body.gg-admin-unprotected [role="tab"] {
     color: #0f172a !important;
   }
 
-  body:not(.gg-admin-unprotected):not(.gg-printing-worksheet):not(.gg-printing-personal-worksheet):not(.gg-printing-dozenten-grammar):not(.gg-printing-dozenten-telc-exam):not(.gg-printing-dozenten-daily-vocab):not(.gg-printing-leseprobe):not(.gg-printing-live-course-info) {
+  body:not(.gg-admin-unprotected):not(.gg-printing-worksheet):not(.gg-printing-personal-worksheet):not(.gg-printing-dozenten-grammar):not(.gg-printing-dozenten-telc-exam):not(.gg-printing-dozenten-daily-vocab):not(.gg-printing-leseprobe):not(.gg-printing-live-course-info):not(.gg-printing-placement-diagnosis) {
     display: none !important;
   }
 
@@ -2282,6 +2282,396 @@ body.gg-admin-unprotected [role="tab"] {
     color: #0f172a;
     white-space: nowrap;
   }
+
+  /* Dedicated DIN-A4 Print Letterhead Styles for Placement Test Diagnosis Report PDF */
+  body.gg-printing-placement-diagnosis {
+    display: block !important;
+    min-height: 100vh !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    user-select: text !important;
+    -webkit-user-select: text !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  body.gg-printing-placement-diagnosis > *:not(#gg-placement-diagnosis-print-root) {
+    display: none !important;
+  }
+
+  body.gg-printing-placement-diagnosis #gg-placement-diagnosis-print-root {
+    display: block !important;
+    width: 100% !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  body.gg-printing-placement-diagnosis .gg-diag-pdf-page {
+    position: relative;
+    width: 100%;
+    min-height: 262mm;
+    display: flex;
+    flex-direction: column;
+    background: #ffffff;
+    font-family: "DM Sans", "Cairo", system-ui, -apple-system, sans-serif;
+    color: #0f172a;
+  }
+
+  body.gg-printing-placement-diagnosis .gg-diag-pdf-watermark {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) rotate(-24deg);
+    font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+    font-size: 74pt;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    color: #0f172a;
+    opacity: 0.045;
+    white-space: nowrap;
+    pointer-events: none;
+    user-select: none;
+    z-index: 0;
+  }
+
+  body.gg-printing-placement-diagnosis .gg-diag-pdf-content {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    gap: 10pt;
+  }
+
+  body.gg-printing-placement-diagnosis .gg-diag-pdf-letterhead {
+    display: flex;
+    flex-direction: column;
+    gap: 7pt;
+  }
+
+  body.gg-printing-placement-diagnosis .gg-diag-pdf-brand-row {
+    display: flex;
+    align-items: center;
+    gap: 11pt;
+  }
+
+  body.gg-printing-placement-diagnosis .gg-diag-pdf-logo {
+    width: 48pt;
+    height: 48pt;
+    border-radius: 9999px;
+    object-fit: cover;
+    flex-shrink: 0;
+    border: 2pt solid #b45309;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  body.gg-printing-placement-diagnosis .gg-diag-pdf-brand-text {
+    flex: 1;
+    min-width: 0;
+  }
+
+  body.gg-printing-placement-diagnosis .gg-diag-pdf-brand-title {
+    margin: 0;
+    font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+    font-size: 13.5pt;
+    font-weight: 900;
+    color: #0f172a;
+    line-height: 1.2;
+  }
+
+  body.gg-printing-placement-diagnosis .gg-diag-pdf-brand-sub {
+    margin: 2pt 0 0;
+    font-size: 8.5pt;
+    font-weight: 600;
+    color: #334155;
+  }
+
+  body.gg-printing-placement-diagnosis .gg-diag-pdf-badge {
+    border: 1pt solid #cbd5e1;
+    border-radius: 5pt;
+    padding: 3.5pt 7.5pt;
+    font-size: 7.5pt;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #0f172a;
+    white-space: nowrap;
+  }
+
+  body.gg-printing-placement-diagnosis .gg-diag-pdf-tricolor {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    height: 3pt;
+    width: 100%;
+    border-radius: 2pt;
+    overflow: hidden;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  body.gg-printing-placement-diagnosis .gg-diag-pdf-tri-black {
+    background: #111827 !important;
+  }
+
+  body.gg-printing-placement-diagnosis .gg-diag-pdf-tri-red {
+    background: #dc2626 !important;
+  }
+
+  body.gg-printing-placement-diagnosis .gg-diag-pdf-tri-gold {
+    background: #eab308 !important;
+  }
+
+  body.gg-printing-placement-diagnosis .gg-diag-pdf-summary {
+    border: 1.2pt solid #0f172a;
+    border-radius: 7pt;
+    padding: 9pt 12pt;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12pt;
+    background: transparent;
+  }
+
+  body.gg-printing-placement-diagnosis .gg-diag-pdf-eyebrow {
+    font-size: 7.6pt;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: #b91c1c;
+    margin-bottom: 2pt;
+  }
+
+  body.gg-printing-placement-diagnosis .gg-diag-pdf-title-de {
+    margin: 0;
+    font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+    font-size: 13.5pt;
+    font-weight: 900;
+    color: #0f172a;
+    line-height: 1.25;
+  }
+
+  body.gg-printing-placement-diagnosis .gg-diag-pdf-title-ar {
+    margin: 3pt 0 0;
+    font-family: "Cairo", system-ui, sans-serif;
+    font-size: 10.5pt;
+    font-weight: 700;
+    color: #92400e;
+    text-align: right;
+  }
+
+  body.gg-printing-placement-diagnosis .gg-diag-pdf-score-box {
+    border: 1pt solid #0f172a;
+    border-radius: 6pt;
+    padding: 6pt 10pt;
+    text-align: center;
+    flex-shrink: 0;
+  }
+
+  body.gg-printing-placement-diagnosis .gg-diag-pdf-score-pct {
+    font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+    font-size: 16pt;
+    font-weight: 900;
+    color: #0f172a;
+    line-height: 1.1;
+  }
+
+  body.gg-printing-placement-diagnosis .gg-diag-pdf-score-sub {
+    font-size: 7.8pt;
+    font-weight: 700;
+    color: #334155;
+    margin-top: 2pt;
+  }
+
+  body.gg-printing-placement-diagnosis .gg-diag-pdf-levels-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 7pt;
+  }
+
+  body.gg-printing-placement-diagnosis .gg-diag-pdf-level-card {
+    border: 0.9pt solid #cbd5e1;
+    border-radius: 6pt;
+    padding: 7pt 8pt;
+    background: transparent;
+  }
+
+  body.gg-printing-placement-diagnosis .gg-diag-pdf-level-card-entry {
+    border: 1.4pt solid #b45309;
+  }
+
+  body.gg-printing-placement-diagnosis .gg-diag-pdf-level-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 9pt;
+    font-weight: 900;
+    color: #0f172a;
+    margin-bottom: 4pt;
+  }
+
+  body.gg-printing-placement-diagnosis .gg-diag-pdf-bar-track {
+    height: 4.5pt;
+    width: 100%;
+    border-radius: 999px;
+    background: #e2e8f0 !important;
+    overflow: hidden;
+    margin-bottom: 4pt;
+  }
+
+  body.gg-printing-placement-diagnosis .gg-diag-pdf-bar-fill-ok {
+    height: 100%;
+    background: #15803d !important;
+  }
+
+  body.gg-printing-placement-diagnosis .gg-diag-pdf-bar-fill-low {
+    height: 100%;
+    background: #dc2626 !important;
+  }
+
+  body.gg-printing-placement-diagnosis .gg-diag-pdf-level-meta {
+    font-size: 7.4pt;
+    font-weight: 700;
+    color: #334155;
+    display: flex;
+    justify-content: space-between;
+    gap: 4pt;
+  }
+
+  body.gg-printing-placement-diagnosis .gg-diag-pdf-entry-tag {
+    color: #92400e;
+    font-weight: 900;
+  }
+
+  body.gg-printing-placement-diagnosis .gg-diag-pdf-section {
+    border: 0.9pt solid #cbd5e1;
+    border-radius: 7pt;
+    padding: 9pt 11pt;
+    background: transparent;
+  }
+
+  body.gg-printing-placement-diagnosis .gg-diag-pdf-sec-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8pt;
+    border-bottom: 0.8pt solid #e2e8f0;
+    padding-bottom: 4.5pt;
+    margin-bottom: 7pt;
+  }
+
+  body.gg-printing-placement-diagnosis .gg-diag-pdf-sec-title-de {
+    margin: 0;
+    font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+    font-size: 10.2pt;
+    font-weight: 900;
+    color: #0f172a;
+  }
+
+  body.gg-printing-placement-diagnosis .gg-diag-pdf-sec-title-ar {
+    font-family: "Cairo", system-ui, sans-serif;
+    font-size: 9.4pt;
+    font-weight: 700;
+    color: #92400e;
+  }
+
+  body.gg-printing-placement-diagnosis .gg-diag-pdf-cluster-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6.5pt;
+  }
+
+  body.gg-printing-placement-diagnosis .gg-diag-pdf-cluster {
+    border: 0.75pt solid #cbd5e1;
+    border-left: 3pt solid #dc2626;
+    border-radius: 5pt;
+    padding: 6.5pt 8.5pt;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  body.gg-printing-placement-diagnosis .gg-diag-pdf-cluster-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8pt;
+    margin-bottom: 3pt;
+  }
+
+  body.gg-printing-placement-diagnosis .gg-diag-pdf-cluster-name {
+    font-size: 9.3pt;
+    font-weight: 900;
+    color: #0f172a;
+  }
+
+  body.gg-printing-placement-diagnosis .gg-diag-pdf-cluster-stats {
+    font-size: 8pt;
+    font-weight: 800;
+    color: #b91c1c;
+    white-space: nowrap;
+  }
+
+  body.gg-printing-placement-diagnosis .gg-diag-pdf-p-de {
+    margin: 0;
+    font-size: 8.6pt;
+    line-height: 1.42;
+    color: #1e293b;
+  }
+
+  body.gg-printing-placement-diagnosis .gg-diag-pdf-p-ar {
+    margin: 3.5pt 0 0;
+    padding-top: 3pt;
+    border-top: 0.5pt dashed #e2e8f0;
+    font-family: "Cairo", system-ui, sans-serif;
+    font-size: 8.5pt;
+    font-weight: 600;
+    line-height: 1.44;
+    color: #334155;
+    text-align: right;
+  }
+
+  body.gg-printing-placement-diagnosis .gg-diag-pdf-module-hint {
+    margin-top: 3.5pt;
+    font-size: 7.8pt;
+    font-weight: 800;
+    color: #166534;
+  }
+
+  body.gg-printing-placement-diagnosis .gg-diag-pdf-orientation {
+    border: 0.9pt solid #15803d;
+    border-left: 3.5pt solid #15803d;
+    border-radius: 6pt;
+    padding: 7.5pt 10pt;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  body.gg-printing-placement-diagnosis .gg-diag-pdf-orientation-head {
+    font-size: 8.4pt;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #166534;
+    margin-bottom: 3pt;
+  }
+
+  body.gg-printing-placement-diagnosis .gg-diag-pdf-footer {
+    margin-top: auto;
+    padding-top: 7pt;
+    border-top: 1pt solid #94a3b8;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6pt 10pt;
+    font-size: 7.8pt;
+    font-weight: 700;
+    color: #334155;
+  }
 }
 
 /* Global On-Screen Centered Logo Filigran across all exercises, sheets & lessons */
@@ -2334,7 +2724,8 @@ body.gg-printing-dozenten-grammar .gg-global-logo-watermark,
 body.gg-printing-dozenten-daily-vocab .gg-global-logo-watermark,
 body.gg-printing-worksheet .gg-global-logo-watermark,
 body.gg-printing-personal-worksheet .gg-global-logo-watermark,
-body.gg-printing-live-course-info .gg-global-logo-watermark {
+body.gg-printing-live-course-info .gg-global-logo-watermark,
+body.gg-printing-placement-diagnosis .gg-global-logo-watermark {
   display: none;
 }
 

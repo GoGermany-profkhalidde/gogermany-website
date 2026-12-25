@@ -230,6 +230,15 @@ export function TwoPathHomeView({
               onBack={() => navigateSubview('overview')}
               onOpenLiveCourses={() => navigateSubview('online-courses')}
               onOpenSelfStudy={() => navigateSubview('self-study')}
+              onOpenSelfStudyModule={(target) => {
+                if (target === 'learn') {
+                  onChooseLearnPath();
+                } else if (target === 'exam') {
+                  onChooseExamPath();
+                } else {
+                  navigateSubview('self-study');
+                }
+              }}
             />
           </main>
         )}

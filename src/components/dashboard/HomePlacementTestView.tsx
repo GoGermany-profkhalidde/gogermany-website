@@ -6,12 +6,15 @@ import {
   ChevronDown,
   ChevronUp,
   ClipboardCheck,
+  FileDown,
   MessageCircle,
+  Mic,
   RotateCcw,
+  Star,
   Video,
   XCircle,
 } from 'lucide-react';
-import { Fragment, useMemo, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   PLACEMENT_A1_B2_BANK,
   PLACEMENT_TEST_TITLE,
@@ -19,7 +22,10 @@ import {
   type PlacementLevelId,
 } from '../../data/placementTestA1B2Bank';
 import {
+  buildA1B2PlacementVoiceMessageWhatsAppHref,
   buildA1B2PlacementWhatsAppHref,
+  buildPlacementDiagnosisPdfModel,
+  buildPlacementDiagnosisReport,
   clearPlacementLevelAnswers,
   computeOverallPlacementProgress,
   computePlacementLevelStats,
@@ -27,13 +33,18 @@ import {
   getQuestionsByLevel,
   PLACEMENT_LEVEL_META,
   PLACEMENT_LEVEL_ORDER,
+  PLACEMENT_ORIENTATION_NOTICE,
   type PlacementAnswerMap,
+  type PlacementSelfStudyTarget,
 } from '../../utils/placementTestA1B2Logic';
+import { PlacementDiagnosisA4PrintPortal } from './PlacementDiagnosisA4PrintPortal';
+import { PlacementDiagnosisReportSection } from './PlacementDiagnosisReportSection';
 
 interface HomePlacementTestViewProps {
   onBack: () => void;
   onOpenLiveCourses: () => void;
   onOpenSelfStudy: () => void;
+  onOpenSelfStudyModule?: (target: PlacementSelfStudyTarget) => void;
 }
 
 const OPTION_LETTERS = ['A', 'B', 'C', 'D'] as const;
@@ -73,6 +84,7 @@ export function HomePlacementTestView({
   onBack,
   onOpenLiveCourses,
   onOpenSelfStudy,
+  onOpenSelfStudyModule,
 }: HomePlacementTestViewProps) {
   const [answersById, setAnswersById] = useState<PlacementAnswerMap>({});
   const [isAllEvaluated, setIsAllEvaluated] = useState(false);
@@ -119,6 +131,65 @@ export function HomePlacementTestView({
         ? evaluateFullPlacementTest(answersById, PLACEMENT_A1_B2_BANK)
         : null,
     [isAllEvaluated, answersById]
+  );
+
+  const diagnosisReport = useMemo(
+    () =>
+      isAllEvaluated
+        ? buildPlacementDiagnosisReport(answersById, PLACEMENT_A1_B2_BANK)
+        : null,
+    [isAllEvaluated, answersById]
+  );
+
+  const previousTitleRef = useRef<string | null>(null);
+
+  const cleanupDiagnosisPrintMode = useCallback(() => {
+    document.body.classList.remove('gg-printing-placement-diagnosis');
+    if (previousTitleRef.current !== null) {
+      document.title = previousTitleRef.current;
+      previousTitleRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => {
+    const handleAfterPrint = () => {
+      cleanupDiagnosisPrintMode();
+    };
+    window.addEventListener('afterprint', handleAfterPrint);
+    return () => {
+      window.removeEventListener('afterprint', handleAfterPrint);
+      cleanupDiagnosisPrintMode();
+    };
+  }, [cleanupDiagnosisPrintMode]);
+
+  const handlePrintDiagnosisPdf = useCallback(() => {
+    if (!fullEvaluation || !diagnosisReport) return;
+    const pdfModel = buildPlacementDiagnosisPdfModel(
+      fullEvaluation,
+      diagnosisReport
+    );
+    if (previousTitleRef.current === null) {
+      previousTitleRef.current = document.title;
+    }
+    document.title = pdfModel.documentTitle;
+    document.body.classList.add('gg-printing-placement-diagnosis');
+
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        window.print();
+      });
+    });
+  }, [fullEvaluation, diagnosisReport]);
+
+  const handleOpenWeakSpotModule = useCallback(
+    (target: PlacementSelfStudyTarget) => {
+      if (onOpenSelfStudyModule) {
+        onOpenSelfStudyModule(target);
+      } else {
+        onOpenSelfStudy();
+      }
+    },
+    [onOpenSelfStudyModule, onOpenSelfStudy]
   );
 
   const handleSelectOption = (questionId: string, optionIdx: number) => {
@@ -367,6 +438,7 @@ export function HomePlacementTestView({
 
         {/* GROSSE GESAMTERGEBNIS-BOX (NACH KLICK AUF "TEST AUSWERTEN") */}
         {isAllEvaluated && fullEvaluation && (
+          <div className="space-y-4">
           <section
             ref={overallResultRef}
             data-testid="placement-overall-result"
@@ -375,8 +447,11 @@ export function HomePlacementTestView({
           >
             <div className="flex flex-col md:flex-row md:items-start justify-between gap-4 border-b border-white/10 pb-5">
               <div className="space-y-1.5 min-w-0">
-                <p className="text-xs font-extrabold tracking-wider text-[#FBBF24]">
-                  GoGermany Einstufungsergebnis · نتيجة اختبار تحديد المستوى
+                <p
+                  data-testid="placement-entry-level-label"
+                  className="text-xs font-extrabold tracking-wider text-[#FBBF24]"
+                >
+                  Einstiegsniveau: {fullEvaluation.recommendedLevel} · مستوى البداية · GoGermany Einstufungsergebnis
                 </p>
                 <h2 className="font-display text-2xl sm:text-3xl font-black tracking-tight text-white text-balance">
                   {fullEvaluation.recommendedTitleDe}
@@ -400,17 +475,18 @@ export function HomePlacementTestView({
               </div>
             </div>
 
-            {/* 4-Stufen-Auswertung (A1, A2, B1, B2) */}
+            {/* 4-Stufen-Auswertung (A1, A2, B1, B2) mit Prozentbalken & Markierung des Einstiegsniveaus */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               {fullEvaluation.levelStats.map((stat) => {
-                const isRecommended = fullEvaluation.recommendedLevel === stat.level;
+                const isEntryLevel = fullEvaluation.recommendedLevel === stat.level;
                 return (
                   <div
                     key={stat.level}
                     data-testid={`placement-summary-${stat.level}`}
+                    data-entry-level={isEntryLevel ? 'true' : 'false'}
                     className={`rounded-xl border p-4 space-y-2.5 ${
-                      isRecommended
-                        ? 'border-[#FBBF24]/60 bg-[#0F172A]'
+                      isEntryLevel
+                        ? 'border-[#FBBF24] bg-[#0F172A] shadow-[0_0_20px_rgba(251,191,36,0.16)]'
                         : 'border-white/10 bg-[#0F172A]/80'
                     }`}
                   >
@@ -441,21 +517,27 @@ export function HomePlacementTestView({
                         {stat.correctCount} von {stat.total} richtig
                       </span>
                       <span
-                        className={`inline-flex items-center gap-1 font-bold ${
-                          stat.mastered
-                            ? 'text-emerald-300'
-                            : isRecommended
-                              ? 'text-[#FBBF24]'
+                        className={`inline-flex items-center gap-1 font-extrabold ${
+                          isEntryLevel
+                            ? 'text-[#FBBF24]'
+                            : stat.mastered
+                              ? 'text-emerald-300'
                               : 'text-slate-400'
                         }`}
                       >
-                        {stat.mastered ? (
+                        {isEntryLevel ? (
+                          <>
+                            <Star
+                              className="h-3.5 w-3.5 shrink-0 fill-[#FBBF24] text-[#FBBF24]"
+                              aria-hidden="true"
+                            />
+                            <span>Einstiegsniveau</span>
+                          </>
+                        ) : stat.mastered ? (
                           <>
                             <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                             <span>Sicher</span>
                           </>
-                        ) : isRecommended ? (
-                          <span>Empfohlen</span>
                         ) : (
                           <span>Üben</span>
                         )}
@@ -483,7 +565,7 @@ export function HomePlacementTestView({
               </p>
             </div>
 
-            {/* Die zwei Haupt-Aktionsbuttons + WhatsApp & Neustart */}
+            {/* Die Haupt-Aktionsbuttons + PDF speichern + WhatsApp & Neustart */}
             <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3 pt-1">
               <button
                 type="button"
@@ -503,6 +585,16 @@ export function HomePlacementTestView({
               >
                 <BookOpen className="h-4 w-4 shrink-0 text-emerald-300" aria-hidden="true" />
                 <span>Kostenlos üben (Deutsch selber lernen)</span>
+              </button>
+
+              <button
+                type="button"
+                data-testid="placement-save-pdf-btn"
+                onClick={handlePrintDiagnosisPdf}
+                className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl border border-[#FBBF24]/55 bg-[#0F172A] hover:bg-[#162137] px-4 py-2.5 text-xs sm:text-sm font-extrabold text-[#FBBF24] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24]"
+              >
+                <FileDown className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>Ergebnis als PDF speichern</span>
               </button>
 
               <a
@@ -617,6 +709,75 @@ export function HomePlacementTestView({
               )}
             </div>
           </section>
+
+          {/* DETAILLIERTER DIAGNOSEBERICHT (WO HÄNGT ES?) IN DE + AR */}
+          {diagnosisReport && (
+            <PlacementDiagnosisReportSection
+              diagnosis={diagnosisReport}
+              onOpenSelfStudyModule={handleOpenWeakSpotModule}
+              onSaveResultPdf={handlePrintDiagnosisPdf}
+            />
+          )}
+
+          {/* ZWEISPRACHIGER ORIENTIERUNGS-HINWEIS + SPRACHNACHRICHT AN PROF. KHALID (WHATSAPP) */}
+          <aside
+            data-testid="placement-orientation-voice-box"
+            aria-label="Hinweis zur ersten Orientierung und Sprachnachricht für die Gruppeneinteilung"
+            className="rounded-2xl border border-emerald-400/40 bg-[#1E293B]/95 p-5 sm:p-6 shadow-[0_12px_32px_rgba(0,0,0,0.34)] space-y-4"
+          >
+            <div className="flex items-start gap-3.5">
+              <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-emerald-400/40 bg-emerald-500/15 text-emerald-300">
+                <Mic className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <div className="space-y-1 min-w-0 flex-1">
+                <h3 className="font-display text-base sm:text-lg font-extrabold text-white leading-snug">
+                  {PLACEMENT_ORIENTATION_NOTICE.titleDe}
+                </h3>
+                <p
+                  dir="rtl"
+                  lang="ar"
+                  className="text-xs sm:text-sm font-bold text-[#FBBF24] text-left leading-snug"
+                >
+                  {PLACEMENT_ORIENTATION_NOTICE.titleAr}
+                </p>
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-white/10 bg-[#0F172A]/85 p-4 space-y-3">
+              <p className="text-xs sm:text-sm leading-relaxed text-slate-100 font-medium">
+                {PLACEMENT_ORIENTATION_NOTICE.bodyDe}
+              </p>
+              <p
+                dir="rtl"
+                lang="ar"
+                className="border-t border-white/10 pt-3 text-xs sm:text-sm leading-relaxed font-semibold text-[#FBBF24] text-right"
+              >
+                {PLACEMENT_ORIENTATION_NOTICE.bodyAr}
+              </p>
+            </div>
+
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-0.5">
+              <a
+                href={buildA1B2PlacementVoiceMessageWhatsAppHref(fullEvaluation)}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-testid="placement-voice-whatsapp-btn"
+                className="inline-flex min-h-[46px] items-center justify-center gap-2.5 rounded-xl bg-[#16A34A] hover:bg-[#15803D] px-5 py-3 text-xs sm:text-sm font-extrabold text-white shadow-[0_8px_22px_rgba(22,163,74,0.3)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+              >
+                <Mic className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>{PLACEMENT_ORIENTATION_NOTICE.buttonLabelDe}</span>
+              </a>
+
+              <p
+                dir="rtl"
+                lang="ar"
+                className="text-xs font-bold text-emerald-300 sm:text-right"
+              >
+                {PLACEMENT_ORIENTATION_NOTICE.buttonLabelAr}
+              </p>
+            </div>
+          </aside>
+          </div>
         )}
 
         {/* 2. ALLE 4 NIVEAU-ABSCHNITTE (A1, A2, B1, B2) SAUBER GRUPPIERT UNTEREINANDER */}
@@ -1017,6 +1178,12 @@ export function HomePlacementTestView({
           </button>
         </section>
       </div>
+
+      {/* Verstecktes helles GoGermany DIN-A4-Briefpapier für "Ergebnis als PDF speichern" */}
+      <PlacementDiagnosisA4PrintPortal
+        evaluation={fullEvaluation}
+        diagnosis={diagnosisReport}
+      />
     </div>
   );
 }

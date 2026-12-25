@@ -6,14 +6,21 @@ import {
   PLACEMENT_TEST_TOTAL_QUESTIONS,
 } from '../data/placementTestA1B2Bank';
 import {
+  buildA1B2PlacementVoiceMessageWhatsAppHref,
   buildA1B2PlacementWhatsAppHref,
+  buildPlacementDiagnosisPdfModel,
+  buildPlacementDiagnosisReport,
   clearPlacementLevelAnswers,
   computeOverallPlacementProgress,
   computePlacementLevelStats,
   evaluateFullPlacementTest,
+  getPlacementQuestionClusterId,
   getQuestionsByLevel,
   PLACEMENT_LEVEL_META,
   PLACEMENT_LEVEL_ORDER,
+  PLACEMENT_ORIENTATION_NOTICE,
+  PLACEMENT_QUESTION_CLUSTER_MAP,
+  PLACEMENT_TOPIC_CLUSTERS,
   type PlacementAnswerMap,
 } from './placementTestA1B2Logic';
 
@@ -135,4 +142,78 @@ test('clearPlacementLevelAnswers resets only the targeted level without touching
   assert.equal(afterResetA1['a1-02'], undefined);
   assert.equal(afterResetA1['a2-01'], 1);
   assert.equal(afterResetA1['b1-05'], 1);
+});
+
+test('PLACEMENT_ORIENTATION_NOTICE and voice-message WhatsApp link provide bilingual first-orientation notice and group allocation CTA', () => {
+  assert.ok(PLACEMENT_ORIENTATION_NOTICE.bodyDe.includes('erste Orientierung'));
+  assert.ok(PLACEMENT_ORIENTATION_NOTICE.bodyDe.includes('Gruppeneinteilung'));
+  assert.ok(PLACEMENT_ORIENTATION_NOTICE.bodyAr.includes('توجيهاً أولياً'));
+  assert.ok(PLACEMENT_ORIENTATION_NOTICE.bodyAr.includes('رسالة صوتية'));
+  assert.equal(
+    PLACEMENT_ORIENTATION_NOTICE.buttonLabelDe,
+    'Sprachnachricht an Prof. Khalid (WhatsApp)'
+  );
+
+  const evalRes = evaluateFullPlacementTest({});
+  const voiceUrl = buildA1B2PlacementVoiceMessageWhatsAppHref(evalRes);
+  assert.match(voiceUrl, /^https:\/\/wa\.me\/212607949632\?text=/);
+  const decoded = decodeURIComponent(voiceUrl);
+  assert.ok(decoded.includes('Sprachnachricht'));
+  assert.ok(decoded.includes('Gruppeneinteilung'));
+  assert.ok(decoded.includes('A1'));
+});
+
+test('All 40 placement questions map cleanly to topic clusters and buildPlacementDiagnosisReport groups wrong answers accurately', () => {
+  assert.equal(Object.keys(PLACEMENT_QUESTION_CLUSTER_MAP).length, 40);
+  for (const q of PLACEMENT_A1_B2_BANK) {
+    const clusterId = getPlacementQuestionClusterId(q);
+    assert.ok(PLACEMENT_TOPIC_CLUSTERS[clusterId], `Valid cluster for Q#${q.globalNumber}`);
+  }
+
+  // Simulate wrong answers across 3 clusters:
+  // Kasus: #3 (a1-03), #13 (a2-03), #29 (b1-09) => 3 errors
+  // Passiv/Konjunktiv: #21 (b1-01), #24 (b1-04) => 2 errors
+  // Wortschatz: #32 (b2-02) => 1 error
+  // Plus 2 correct answers (#1, #2)
+  const answers: PlacementAnswerMap = {};
+  const wrongNumbers = new Set([3, 13, 29, 21, 24, 32]);
+  const correctNumbers = new Set([1, 2]);
+  for (const q of PLACEMENT_A1_B2_BANK) {
+    if (wrongNumbers.has(q.globalNumber)) {
+      answers[q.id] = (q.correctIndex + 1) % 4;
+    } else if (correctNumbers.has(q.globalNumber)) {
+      answers[q.id] = q.correctIndex;
+    }
+  }
+
+  const report = buildPlacementDiagnosisReport(answers);
+  assert.equal(report.answeredCount, 8);
+  assert.equal(report.totalWrongCount, 6);
+  assert.equal(report.clusters.length, 3);
+
+  // Sorted by error count descending
+  assert.equal(report.clusters[0].clusterId, 'kasus-praepositionen');
+  assert.equal(report.clusters[0].errorCount, 3);
+  assert.deepEqual(report.clusters[0].questionNumbers, [3, 13, 29]);
+  assert.deepEqual(report.clusters[0].affectedLevels, ['A1', 'A2', 'B1']);
+  assert.equal(report.clusters[0].selfStudyTarget, 'learn');
+
+  assert.equal(report.clusters[1].clusterId, 'passiv-konjunktiv');
+  assert.equal(report.clusters[1].errorCount, 2);
+  assert.deepEqual(report.clusters[1].questionNumbers, [21, 24]);
+  assert.equal(report.clusters[1].selfStudyTarget, 'exam');
+
+  assert.equal(report.clusters[2].clusterId, 'wortschatz-redewendungen');
+  assert.equal(report.clusters[2].errorCount, 1);
+  assert.deepEqual(report.clusters[2].questionNumbers, [32]);
+
+  // Verify A4 PDF model
+  const evaluation = evaluateFullPlacementTest(answers);
+  const pdfModel = buildPlacementDiagnosisPdfModel(evaluation, report, '25.12.2026');
+  assert.equal(pdfModel.letterheadTitle, 'GoGermany – Deutsch lernen mit Prof. Khalid');
+  assert.equal(pdfModel.watermarkText, 'GoGermany');
+  assert.equal(pdfModel.diagnosis.clusters.length, 3);
+  assert.equal(pdfModel.dateLabel, '25.12.2026');
+  assert.ok(pdfModel.footerContactLine.includes('WhatsApp'));
+  assert.ok(pdfModel.footerContactLine.includes('www.gogermany.eu'));
 });
