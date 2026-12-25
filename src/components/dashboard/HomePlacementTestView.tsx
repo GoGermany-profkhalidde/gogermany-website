@@ -25,7 +25,6 @@ import {
   buildA1B2PlacementVoiceMessageWhatsAppHref,
   buildA1B2PlacementWhatsAppHref,
   buildPlacementDiagnosisPdfModel,
-  buildPlacementDiagnosisReport,
   clearPlacementLevelAnswers,
   computeOverallPlacementProgress,
   computePlacementLevelStats,
@@ -34,6 +33,7 @@ import {
   PLACEMENT_LEVEL_META,
   PLACEMENT_LEVEL_ORDER,
   PLACEMENT_ORIENTATION_NOTICE,
+  safeBuildPlacementDiagnosisReport,
   type PlacementAnswerMap,
   type PlacementSelfStudyTarget,
 } from '../../utils/placementTestA1B2Logic';
@@ -133,13 +133,16 @@ export function HomePlacementTestView({
     [isAllEvaluated, answersById]
   );
 
-  const diagnosisReport = useMemo(
+  const diagnosisOutcome = useMemo(
     () =>
       isAllEvaluated
-        ? buildPlacementDiagnosisReport(answersById, PLACEMENT_A1_B2_BANK)
-        : null,
+        ? safeBuildPlacementDiagnosisReport(answersById, PLACEMENT_A1_B2_BANK)
+        : { report: null, errorMessage: null },
     [isAllEvaluated, answersById]
   );
+
+  const diagnosisReport = diagnosisOutcome.report;
+  const diagnosisError = diagnosisOutcome.errorMessage;
 
   const previousTitleRef = useRef<string | null>(null);
 
@@ -589,6 +592,20 @@ export function HomePlacementTestView({
 
               <button
                 type="button"
+                data-testid="placement-jump-diagnosis-btn"
+                onClick={() => {
+                  document
+                    .getElementById('placement-diagnosis-section')
+                    ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }}
+                className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl border border-[#F87171]/55 bg-[#EF4444]/15 hover:bg-[#EF4444]/25 px-4 py-2.5 text-xs sm:text-sm font-extrabold text-[#FCA5A5] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F87171]"
+              >
+                <span>Diagnosebericht (Wo hängt es?)</span>
+                <ChevronDown className="h-4 w-4 shrink-0" aria-hidden="true" />
+              </button>
+
+              <button
+                type="button"
                 data-testid="placement-save-pdf-btn"
                 onClick={handlePrintDiagnosisPdf}
                 className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl border border-[#FBBF24]/55 bg-[#0F172A] hover:bg-[#162137] px-4 py-2.5 text-xs sm:text-sm font-extrabold text-[#FBBF24] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24]"
@@ -710,14 +727,13 @@ export function HomePlacementTestView({
             </div>
           </section>
 
-          {/* DETAILLIERTER DIAGNOSEBERICHT (WO HÄNGT ES?) IN DE + AR */}
-          {diagnosisReport && (
-            <PlacementDiagnosisReportSection
-              diagnosis={diagnosisReport}
-              onOpenSelfStudyModule={handleOpenWeakSpotModule}
-              onSaveResultPdf={handlePrintDiagnosisPdf}
-            />
-          )}
+          {/* DETAILLIERTER DIAGNOSEBERICHT (WO HÄNGT ES?) — IMMER SICHTBAR NACH "TEST AUSWERTEN" */}
+          <PlacementDiagnosisReportSection
+            diagnosis={diagnosisReport}
+            errorMessage={diagnosisError}
+            onOpenSelfStudyModule={handleOpenWeakSpotModule}
+            onSaveResultPdf={handlePrintDiagnosisPdf}
+          />
 
           {/* ZWEISPRACHIGER ORIENTIERUNGS-HINWEIS + SPRACHNACHRICHT AN PROF. KHALID (WHATSAPP) */}
           <aside

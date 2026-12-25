@@ -147,7 +147,9 @@ export function PlacementDiagnosisA4PrintPortal({
               <h2 className="gg-diag-pdf-sec-title-de">
                 Diagnosebericht (Wo hängt es?)
                 {diagnosis.topClusters.length > 0
-                  ? ` — Top-${diagnosis.topClusters.length} Schwachstellen (${diagnosis.totalWrongCount} Fehler gesamt)`
+                  ? diagnosis.mode === 'skipped'
+                    ? ` — Top-${diagnosis.topClusters.length} offene Themenbereiche (${diagnosis.skippedCount} übersprungen)`
+                    : ` — Top-${diagnosis.topClusters.length} Schwachstellen (${diagnosis.totalWrongCount} Fehler gesamt)`
                   : ''}
               </h2>
               <span dir="rtl" lang="ar" className="gg-diag-pdf-sec-title-ar">
@@ -167,7 +169,9 @@ export function PlacementDiagnosisA4PrintPortal({
                         </span>
                       </span>
                       <span className="gg-diag-pdf-cluster-stats">
-                        {cluster.errorCount} Fehler · Fragen{' '}
+                        {cluster.errorCount}{' '}
+                        {diagnosis.mode === 'skipped' ? 'offen' : 'Fehler'} ·
+                        Fragen{' '}
                         {cluster.questionNumbers.map((n) => `#${n}`).join(', ')}{' '}
                         ({cluster.affectedLevels.join(', ')})
                       </span>
@@ -186,26 +190,14 @@ export function PlacementDiagnosisA4PrintPortal({
                   </div>
                 ))}
               </div>
-            ) : diagnosis.answeredCount === 0 ? (
-              <div>
-                <p className="gg-diag-pdf-p-de">
-                  Es wurden noch keine Fragen angekreuzt. Beantworte die Aufgaben
-                  auf gogermany.eu, um eine automatische Themen-Diagnose zu
-                  erhalten.
-                </p>
-                <p dir="rtl" lang="ar" className="gg-diag-pdf-p-ar">
-                  لم تتم الإجابة على أي سؤال بعد. أجب عن الأسئلة في المنصة للحصول
-                  على تشخيص تلقائي لنقاط الضعف.
-                </p>
-              </div>
             ) : (
               <div>
                 <p className="gg-diag-pdf-p-de">
-                  Stark gemacht! In deinen {diagnosis.answeredCount}{' '}
-                  beantworteten Fragen wurden keine Fehler erkannt.
+                  Stark gemacht! Alle {diagnosis.answeredCount} Fragen wurden
+                  fehlerfrei beantwortet — keine Schwachstellen erkannt.
                 </p>
                 <p dir="rtl" lang="ar" className="gg-diag-pdf-p-ar">
-                  عمل رائع! لم يتم رصد أي أخطاء في الأسئلة التي أجبت عليها (
+                  عمل رائع! لم يتم رصد أي أخطاء في جميع الأسئلة (
                   {diagnosis.answeredCount} سؤالاً).
                 </p>
               </div>

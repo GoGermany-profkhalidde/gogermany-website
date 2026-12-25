@@ -164,7 +164,8 @@ test('PLACEMENT_ORIENTATION_NOTICE and voice-message WhatsApp link provide bilin
 });
 
 test('All 40 placement questions map via questionToCluster to the 7 JSON clusters and automatically surface the Top-3 weak spots', () => {
-  assert.equal(Object.keys(PLACEMENT_TOPIC_CLUSTERS).length, 7);
+  // 7 clusters from questionClusters.json + built-in 'general' ("Allgemein") fallback
+  assert.equal(Object.keys(PLACEMENT_TOPIC_CLUSTERS).length, 8);
   assert.equal(Object.keys(PLACEMENT_QUESTION_CLUSTER_MAP).length, 40);
   for (const q of PLACEMENT_A1_B2_BANK) {
     const clusterId = getPlacementQuestionClusterId(q);
@@ -236,4 +237,33 @@ test('All 40 placement questions map via questionToCluster to the 7 JSON cluster
   assert.equal(pdfModel.dateLabel, '25.12.2026');
   assert.ok(pdfModel.footerContactLine.includes('WhatsApp'));
   assert.ok(pdfModel.footerContactLine.includes('www.gogermany.eu'));
+});
+
+test('String(question.id) lookup, skipped questions, and incomplete mappings fall back cleanly to Allgemein without returning empty/null', () => {
+  // Direct String(question.id) lookup works for both numeric and string IDs
+  assert.equal(getPlacementQuestionClusterId({ id: 3 }), 'cases_prepositions');
+  assert.equal(getPlacementQuestionClusterId({ id: '21' }), 'passive_konjunktiv');
+
+  // Unmapped question ID falls back cleanly to 'general' ("Allgemein")
+  assert.equal(getPlacementQuestionClusterId({ id: 999 }), 'general');
+  assert.equal(PLACEMENT_TOPIC_CLUSTERS.general.titleDe, 'Allgemein');
+
+  // When all questions are skipped (0 answers), Diagnosis Report still produces Top-3 clusters in skipped mode
+  const skippedReport = buildPlacementDiagnosisReport({});
+  assert.equal(skippedReport.mode, 'skipped');
+  assert.equal(skippedReport.skippedCount, 40);
+  assert.equal(skippedReport.topClusters.length, 3);
+
+  // Incomplete mapping falls back cleanly to "Allgemein"
+  const incompleteMapReport = buildPlacementDiagnosisReport(
+    { 'a1-01': 1 }, // wrong answer on #1
+    PLACEMENT_A1_B2_BANK,
+    3,
+    {} // empty mapping forces fallback cluster
+  );
+  assert.equal(incompleteMapReport.mode, 'wrong');
+  assert.equal(incompleteMapReport.usedFallbackCluster, true);
+  assert.equal(incompleteMapReport.topClusters.length, 1);
+  assert.equal(incompleteMapReport.topClusters[0].clusterId, 'general');
+  assert.equal(incompleteMapReport.topClusters[0].titleDe, 'Allgemein');
 });

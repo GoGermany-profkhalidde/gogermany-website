@@ -6,17 +6,20 @@ import {
   ChevronDown,
   ChevronUp,
   FileDown,
+  Info,
   Target,
 } from 'lucide-react';
 import { useState } from 'react';
 import type {
   PlacementDiagnosisClusterItem,
+  PlacementDiagnosisMode,
   PlacementDiagnosisReport,
   PlacementSelfStudyTarget,
 } from '../../utils/placementTestA1B2Logic';
 
 interface PlacementDiagnosisReportSectionProps {
-  diagnosis: PlacementDiagnosisReport;
+  diagnosis: PlacementDiagnosisReport | null;
+  errorMessage?: string | null;
   onOpenSelfStudyModule: (target: PlacementSelfStudyTarget) => void;
   onSaveResultPdf: () => void;
 }
@@ -24,51 +27,58 @@ interface PlacementDiagnosisReportSectionProps {
 function DiagnosisClusterCard({
   cluster,
   rank,
+  mode,
   onOpenSelfStudyModule,
 }: {
   cluster: PlacementDiagnosisClusterItem;
   rank: number;
+  mode: PlacementDiagnosisMode;
   onOpenSelfStudyModule: (target: PlacementSelfStudyTarget) => void;
 }) {
+  const countLabel =
+    mode === 'skipped'
+      ? `${cluster.errorCount} offen / übersprungen`
+      : `${cluster.errorCount} Fehler`;
+
   return (
     <article
       data-testid={`diagnosis-cluster-${cluster.clusterId}`}
       className="rounded-xl border border-white/12 bg-[#0F172A]/88 p-4 sm:p-5 space-y-3.5"
     >
-      {/* Cluster-Kopf: Rang, Name DE/AR + Fehleranzahl + Fragenummern */}
-      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2.5">
-        <div className="space-y-1 min-w-0">
-          <div className="flex items-center gap-2">
-            <span className="font-display text-xs font-black text-[#FBBF24] tabular-nums">
-              {String(rank).padStart(2, '0')}
-            </span>
-            <h4 className="font-display text-base sm:text-lg font-extrabold text-white leading-snug">
-              {cluster.titleDe}
-            </h4>
+      {/* Cluster-Kopf: Rang, Name DE/AR + Fehler-/Offen-Anzahl */}
+      <div className="space-y-1.5">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div className="space-y-0.5 min-w-0 flex-1">
+            <div className="flex items-center gap-2">
+              <span className="font-display text-xs font-black text-[#FBBF24] tabular-nums">
+                {String(rank).padStart(2, '0')}
+              </span>
+              <h4 className="font-display text-base sm:text-lg font-extrabold text-white leading-snug">
+                {cluster.titleDe}
+              </h4>
+            </div>
+            <p
+              dir="rtl"
+              lang="ar"
+              className="text-xs sm:text-sm font-bold text-[#FBBF24] text-left"
+            >
+              {cluster.titleAr}
+            </p>
           </div>
-          <p
-            dir="rtl"
-            lang="ar"
-            className="text-xs sm:text-sm font-bold text-[#FBBF24] text-left"
-          >
-            {cluster.titleAr}
-          </p>
-        </div>
 
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs sm:text-right shrink-0 tabular-nums">
           <span
             data-testid={`diagnosis-error-count-${cluster.clusterId}`}
-            className="inline-flex items-center gap-1 font-extrabold text-[#FCA5A5]"
+            className="inline-flex items-center gap-1 text-xs font-extrabold text-[#FCA5A5] shrink-0 tabular-nums pt-0.5"
           >
             <AlertTriangle
               className="h-3.5 w-3.5 shrink-0 text-[#F87171]"
               aria-hidden="true"
             />
-            <span>{cluster.errorCount} Fehler</span>
+            <span>{countLabel}</span>
           </span>
-          <span aria-hidden="true" className="text-slate-600">
-            ·
-          </span>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs tabular-nums">
           <span
             data-testid={`diagnosis-questions-${cluster.clusterId}`}
             className="font-bold text-slate-200"
@@ -131,10 +141,85 @@ function DiagnosisClusterCard({
 
 export function PlacementDiagnosisReportSection({
   diagnosis,
+  errorMessage,
   onOpenSelfStudyModule,
   onSaveResultPdf,
 }: PlacementDiagnosisReportSectionProps) {
   const [showRemainingClusters, setShowRemainingClusters] = useState(false);
+
+  // Fehler-/Fallback-Anzeige: Niemals `null` zurückgeben!
+  if (errorMessage || !diagnosis) {
+    return (
+      <section
+        id="placement-diagnosis-section"
+        data-testid="placement-diagnosis-report"
+        aria-label="Diagnosebericht: Fallback-Hinweis"
+        className="scroll-mt-40 rounded-2xl border border-[#FBBF24]/55 bg-[#1E293B]/95 p-5 sm:p-7 shadow-[0_14px_36px_rgba(0,0,0,0.38)] space-y-4"
+      >
+        <div className="flex flex-col md:flex-row md:items-start justify-between gap-4 border-b border-white/10 pb-4">
+          <div className="flex items-start gap-3.5 min-w-0">
+            <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#FBBF24]/45 bg-[#FBBF24]/15 text-[#FBBF24]">
+              <Info className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <div className="space-y-1 min-w-0">
+              <h3 className="font-display text-lg sm:text-xl font-black tracking-tight text-white">
+                Diagnosebericht (Wo hängt es?) · Allgemein
+              </h3>
+              <p
+                dir="rtl"
+                lang="ar"
+                className="text-xs sm:text-sm font-bold text-[#FBBF24] text-left"
+              >
+                تقرير التشخيص التفصيلي · تنبيه عام
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            data-testid="diagnosis-save-pdf-btn"
+            onClick={onSaveResultPdf}
+            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[#FBBF24]/60 bg-[#0F172A] hover:bg-[#FBBF24] text-[#FBBF24] hover:text-[#0B1120] px-4 py-2.5 text-xs sm:text-sm font-extrabold transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+          >
+            <FileDown className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>Ergebnis als PDF speichern</span>
+          </button>
+        </div>
+
+        <div
+          data-testid="diagnosis-error-fallback"
+          className="rounded-xl border border-[#FBBF24]/40 bg-[#0F172A]/90 p-4 space-y-2.5"
+        >
+          <p className="text-sm font-bold text-white">
+            Die automatische Themen-Auswertung konnte gerade nicht vollständig geladen werden. Nutze bitte die Stufen-Übersicht oben und übe direkt im Bereich „Deutsch selber lernen“.
+          </p>
+          <p
+            dir="rtl"
+            lang="ar"
+            className="border-t border-white/10 pt-2.5 text-xs sm:text-sm font-semibold text-[#FBBF24] text-right"
+          >
+            تعذّر تحميل التحليل التفصيلي للمواضيع مؤقتاً. يمكنك الاعتماد على نتائج المستويات أعلاه والتدرب مباشرة في قسم «تعلم الألمانية ذاتياً».
+          </p>
+          {errorMessage && (
+            <p className="text-xs font-mono text-amber-200/80 pt-1">
+              Hinweis: {errorMessage}
+            </p>
+          )}
+        </div>
+
+        <button
+          type="button"
+          data-testid="diagnosis-open-self-study-fallback-btn"
+          onClick={() => onOpenSelfStudyModule('self-study')}
+          className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-emerald-400/45 bg-emerald-500/15 hover:bg-emerald-500/25 px-4 py-2 text-xs sm:text-sm font-extrabold text-emerald-100 transition-colors cursor-pointer"
+        >
+          <BookOpen className="h-4 w-4 shrink-0 text-emerald-300" aria-hidden="true" />
+          <span>Zu den Modulen „Deutsch selber lernen“</span>
+          <ArrowRight className="h-4 w-4 shrink-0 text-emerald-300" aria-hidden="true" />
+        </button>
+      </section>
+    );
+  }
 
   const topClusters = diagnosis.topClusters;
   const remainingClusters = diagnosis.allClusters.slice(topClusters.length);
@@ -142,9 +227,11 @@ export function PlacementDiagnosisReportSection({
 
   return (
     <section
+      id="placement-diagnosis-section"
       data-testid="placement-diagnosis-report"
+      data-diagnosis-mode={diagnosis.mode}
       aria-label="Diagnosebericht: Top-3-Schwachstellen"
-      className="rounded-2xl border border-[#F87171]/40 bg-[#1E293B]/95 p-5 sm:p-7 shadow-[0_14px_36px_rgba(0,0,0,0.38)] space-y-5"
+      className="scroll-mt-40 rounded-2xl border border-[#F87171]/45 bg-[#1E293B]/95 p-5 sm:p-7 shadow-[0_14px_36px_rgba(0,0,0,0.38)] space-y-5"
     >
       {/* Kopfzeile mit Titel DE/AR + Button "Ergebnis als PDF speichern" */}
       <div className="flex flex-col md:flex-row md:items-start justify-between gap-4 border-b border-white/10 pb-4">
@@ -154,7 +241,14 @@ export function PlacementDiagnosisReportSection({
           </span>
           <div className="space-y-1 min-w-0">
             <h3 className="font-display text-lg sm:text-xl font-black tracking-tight text-white">
-              Diagnosebericht (Wo hängt es?) · Top-{Math.min(3, Math.max(1, topClusters.length))} Schwachstellen
+              Diagnosebericht (Wo hängt es?)
+              {hasClusters
+                ? ` · Top-${Math.min(3, topClusters.length)} ${
+                    diagnosis.mode === 'skipped'
+                      ? 'Übungsbereiche'
+                      : 'Schwachstellen'
+                  }`
+                : ''}
             </h3>
             <p
               dir="rtl"
@@ -164,7 +258,7 @@ export function PlacementDiagnosisReportSection({
               تقرير التشخيص التفصيلي (أين تكمن الصعوبات؟) · أبرز نقاط الضعف
             </p>
             <p className="text-xs sm:text-sm text-slate-300 leading-relaxed pt-0.5">
-              {hasClusters ? (
+              {diagnosis.mode === 'wrong' ? (
                 <>
                   Automatische Auswertung deiner{' '}
                   <strong className="text-[#FCA5A5] tabular-nums">
@@ -181,11 +275,30 @@ export function PlacementDiagnosisReportSection({
                       : 'Schwachstellen'}
                   </strong>{' '}
                   mit DE/AR-Tipp und direktem Link unter „Deutsch selber lernen“.
+                  {diagnosis.skippedCount > 0 && (
+                    <span className="block text-xs text-slate-400 mt-1">
+                      Hinweis: Zusätzlich wurden {diagnosis.skippedCount}{' '}
+                      {diagnosis.skippedCount === 1 ? 'Frage' : 'Fragen'}{' '}
+                      übersprungen (offen).
+                    </span>
+                  )}
                 </>
-              ) : diagnosis.answeredCount === 0 ? (
-                'Kreuze mindestens eine Frage an und werte erneut aus, damit deine Top-3-Schwachstellen automatisch erkannt werden.'
+              ) : diagnosis.mode === 'skipped' ? (
+                <>
+                  Du hast{' '}
+                  <strong className="text-[#FBBF24] tabular-nums">
+                    {diagnosis.skippedCount}{' '}
+                    {diagnosis.skippedCount === 1 ? 'Frage' : 'Fragen'}
+                  </strong>{' '}
+                  übersprungen (keine falschen Antworten bei den angekreuzten
+                  Aufgaben). Hier sind die{' '}
+                  <strong className="text-white tabular-nums">
+                    Top-{topClusters.length} offenen Themenbereiche
+                  </strong>{' '}
+                  zum gezielten Nachholen:
+                </>
               ) : (
-                `Hervorragend! In deinen ${diagnosis.answeredCount} beantworteten Fragen wurden keine Fehler erkannt.`
+                `Hervorragend! Alle ${diagnosis.answeredCount} Fragen wurden fehlerfrei beantwortet — keine Schwachstellen erkannt.`
               )}
             </p>
           </div>
@@ -214,6 +327,7 @@ export function PlacementDiagnosisReportSection({
                 key={cluster.clusterId}
                 cluster={cluster}
                 rank={idx + 1}
+                mode={diagnosis.mode}
                 onOpenSelfStudyModule={onOpenSelfStudyModule}
               />
             ))}
@@ -253,6 +367,7 @@ export function PlacementDiagnosisReportSection({
                       key={cluster.clusterId}
                       cluster={cluster}
                       rank={topClusters.length + idx + 1}
+                      mode={diagnosis.mode}
                       onOpenSelfStudyModule={onOpenSelfStudyModule}
                     />
                   ))}
@@ -263,7 +378,7 @@ export function PlacementDiagnosisReportSection({
         </div>
       ) : (
         <div
-          data-testid="diagnosis-empty-state"
+          data-testid="diagnosis-perfect-state"
           className="rounded-xl border border-emerald-400/35 bg-[#0F172A]/85 p-4 sm:p-5 space-y-3"
         >
           <div className="flex items-start gap-3">
@@ -273,18 +388,16 @@ export function PlacementDiagnosisReportSection({
             />
             <div className="space-y-1.5 flex-1">
               <p className="text-sm font-bold text-white">
-                {diagnosis.answeredCount === 0
-                  ? 'Noch keine Fehler-Diagnose möglich'
-                  : 'Keine Schwachstellen in deinen beantworteten Fragen!'}
+                Perfekt! Keine Schwachstellen in allen {diagnosis.answeredCount}{' '}
+                Fragen erkannt.
               </p>
               <p
                 dir="rtl"
                 lang="ar"
                 className="text-xs sm:text-sm font-semibold text-[#FBBF24] text-right"
               >
-                {diagnosis.answeredCount === 0
-                  ? 'اختر إجاباتك في الأسئلة أولاً ثم اضغط على «تقييم الاختبار» لعرض تقرير التشخيص.'
-                  : 'ممتاز! لم تُسجّل أي أخطاء في الأسئلة التي أجبت عليها. يمكنك التدرب أكثر في قسم «تعلم الألمانية ذاتياً».'}
+                ممتاز جداً! لم تُسجّل أي أخطاء في جميع الأسئلة. يمكنك الانتقال
+                مباشرة إلى تدريبات B2 و C1 في قسم «تعلم الألمانية ذاتياً».
               </p>
             </div>
           </div>

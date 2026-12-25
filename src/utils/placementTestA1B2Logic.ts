@@ -1,4 +1,4 @@
-import placementDiagnosisData from '../data/placementDiagnosisClusters.json';
+import questionClustersJson from '../data/questionClusters.json';
 import {
   PLACEMENT_A1_B2_BANK,
   PLACEMENT_JSON_LEVELS,
@@ -310,7 +310,9 @@ export function buildA1B2PlacementVoiceMessageWhatsAppHref(
   return `${baseHref}?text=${encodeURIComponent(msg)}`;
 }
 
-export type PlacementWeakSpotClusterId = keyof typeof placementDiagnosisData.clusters;
+export type KnownPlacementClusterId = keyof typeof questionClustersJson.clusters;
+
+export type PlacementWeakSpotClusterId = KnownPlacementClusterId | 'general';
 
 export type PlacementSelfStudyTarget = 'learn' | 'exam' | 'self-study';
 
@@ -331,6 +333,20 @@ export interface PlacementClusterMeta extends PlacementClusterJsonEntry {
 
 export const PLACEMENT_DIAGNOSIS_TOP_LIMIT = 3;
 
+export const GENERAL_FALLBACK_CLUSTER: PlacementClusterMeta = {
+  id: 'general',
+  titleDe: 'Allgemein',
+  titleAr: 'عام · مراجعة شاملة',
+  recommendedModule: 'Deutsch lernen für alle Niveaus (Grundlagen & Wiederholung)',
+  moduleLabelDe: 'Deutsch lernen für alle Niveaus (Grundlagen & Wiederholung)',
+  moduleLabelAr: 'افتح وحدات الأساسيات والمراجعة العامة (تعلم ذاتيًا)',
+  tipDe:
+    'Wiederhole die betroffenen Aufgaben in Ruhe und festige die wichtigsten Strukturen Schritt für Schritt mit den Übungsmodulen.',
+  tipAr:
+    'راجع الأسئلة المعنية بهدوء وثبّت القواعد الأساسية خطوة بخطوة مع وحدات التمرين.',
+  selfStudyTarget: 'learn',
+};
+
 const MODULE_LABEL_AR_BY_CLUSTER: Record<PlacementWeakSpotClusterId, string> = {
   verb_conjugation: 'افتح وحدة تصريف الأفعال والأفعال الناقصة (تعلم ذاتيًا)',
   cases_prepositions: 'افتح وحدة الإعراب وحروف الجر (تعلم ذاتيًا)',
@@ -339,6 +355,7 @@ const MODULE_LABEL_AR_BY_CLUSTER: Record<PlacementWeakSpotClusterId, string> = {
   sentence_structure: 'افتح قسم التحضير للامتحانات: Sprachbausteine',
   passive_konjunktiv: 'افتح قسم التحضير للامتحانات: TELC · ÖSD · Goethe',
   collocations_lexicon: 'افتح وحدة المفردات والتعابير الثابتة (تعلم ذاتيًا)',
+  general: GENERAL_FALLBACK_CLUSTER.moduleLabelAr,
 };
 
 function resolveSelfStudyTarget(
@@ -353,46 +370,87 @@ export const PLACEMENT_TOPIC_CLUSTERS: Record<
   PlacementWeakSpotClusterId,
   PlacementClusterMeta
 > = (
-  Object.entries(placementDiagnosisData.clusters) as [
-    PlacementWeakSpotClusterId,
+  Object.entries(questionClustersJson?.clusters ?? {}) as [
+    KnownPlacementClusterId,
     PlacementClusterJsonEntry,
   ][]
 ).reduce(
   (acc, [id, entry]) => {
+    if (!entry) return acc;
     acc[id] = {
       id,
       ...entry,
       moduleLabelDe: entry.recommendedModule,
-      moduleLabelAr: MODULE_LABEL_AR_BY_CLUSTER[id],
-      selfStudyTarget: resolveSelfStudyTarget(entry.recommendedModule),
+      moduleLabelAr:
+        MODULE_LABEL_AR_BY_CLUSTER[id] ?? GENERAL_FALLBACK_CLUSTER.moduleLabelAr,
+      selfStudyTarget: resolveSelfStudyTarget(entry.recommendedModule ?? ''),
     };
     return acc;
   },
-  {} as Record<PlacementWeakSpotClusterId, PlacementClusterMeta>
+  { general: GENERAL_FALLBACK_CLUSTER } as Record<
+    PlacementWeakSpotClusterId,
+    PlacementClusterMeta
+  >
 );
 
 /**
- * Vollständige, exakte Zuordnung aller 40 Einstufungsfragen (1–40)
- * direkt aus `placementDiagnosisClusters.json` (`questionToCluster`).
+ * Vollständige Zuordnung aller 40 Einstufungsfragen (String-Keys "1"–"40")
+ * direkt aus `questionClusters.json` (`questionToCluster`).
  */
+export const PLACEMENT_QUESTION_TO_CLUSTER: Readonly<Record<string, string>> =
+  (questionClustersJson?.questionToCluster ?? {}) as Record<string, string>;
+
 export const PLACEMENT_QUESTION_CLUSTER_MAP: Readonly<
   Record<number, PlacementWeakSpotClusterId>
-> = Object.entries(placementDiagnosisData.questionToCluster).reduce(
+> = Object.entries(PLACEMENT_QUESTION_TO_CLUSTER).reduce(
   (acc, [numKey, clusterId]) => {
-    acc[Number(numKey)] = clusterId as PlacementWeakSpotClusterId;
+    const parsed = Number(numKey);
+    if (!Number.isNaN(parsed)) {
+      const resolved =
+        clusterId in PLACEMENT_TOPIC_CLUSTERS
+          ? (clusterId as PlacementWeakSpotClusterId)
+          : 'general';
+      acc[parsed] = resolved;
+    }
     return acc;
   },
   {} as Record<number, PlacementWeakSpotClusterId>
 );
 
 export function getPlacementQuestionClusterId(
-  question: Pick<PlacementA1B2Question, 'numericId' | 'globalNumber'>
+  question: {
+    id?: string | number;
+    numericId?: number;
+    globalNumber?: number;
+  },
+  questionToClusterMap: Readonly<Record<string, string>> = PLACEMENT_QUESTION_TO_CLUSTER,
+  clustersRegistry: Readonly<
+    Record<string, PlacementClusterMeta>
+  > = PLACEMENT_TOPIC_CLUSTERS
 ): PlacementWeakSpotClusterId {
-  return (
-    PLACEMENT_QUESTION_CLUSTER_MAP[question.numericId] ??
-    PLACEMENT_QUESTION_CLUSTER_MAP[question.globalNumber] ??
-    'sentence_structure'
-  );
+  const candidateKeys: string[] = [];
+  if (question.id !== undefined && question.id !== null) {
+    candidateKeys.push(String(question.id));
+  }
+  if (question.numericId !== undefined && question.numericId !== null) {
+    candidateKeys.push(String(question.numericId));
+  }
+  if (question.globalNumber !== undefined && question.globalNumber !== null) {
+    candidateKeys.push(String(question.globalNumber));
+  }
+
+  for (const key of candidateKeys) {
+    const rawClusterId = questionToClusterMap[key];
+    if (
+      typeof rawClusterId === 'string' &&
+      rawClusterId.length > 0 &&
+      Object.prototype.hasOwnProperty.call(clustersRegistry, rawClusterId)
+    ) {
+      return rawClusterId as PlacementWeakSpotClusterId;
+    }
+  }
+
+  return 'general';
 }
 
 export interface PlacementDiagnosisClusterItem {
@@ -400,6 +458,8 @@ export interface PlacementDiagnosisClusterItem {
   titleDe: string;
   titleAr: string;
   errorCount: number;
+  wrongCount: number;
+  skippedCount: number;
   questionNumbers: number[];
   affectedLevels: PlacementLevelId[];
   tipDe: string;
@@ -412,9 +472,14 @@ export interface PlacementDiagnosisClusterItem {
   selfStudyTarget: PlacementSelfStudyTarget;
 }
 
+export type PlacementDiagnosisMode = 'wrong' | 'skipped' | 'perfect';
+
 export interface PlacementDiagnosisReport {
+  mode: PlacementDiagnosisMode;
   totalWrongCount: number;
+  skippedCount: number;
   answeredCount: number;
+  usedFallbackCluster: boolean;
   /** Automatisch die Top-3-Schwachstellen (nach Fehlerzahl absteigend). */
   topClusters: PlacementDiagnosisClusterItem[];
   /** Alias für die angezeigten Top-3-Schwachstellen. */
@@ -426,82 +491,154 @@ export interface PlacementDiagnosisReport {
 export function buildPlacementDiagnosisReport(
   answersById: PlacementAnswerMap,
   bank: readonly PlacementA1B2Question[] = PLACEMENT_A1_B2_BANK,
-  topLimit: number = PLACEMENT_DIAGNOSIS_TOP_LIMIT
+  topLimit: number = PLACEMENT_DIAGNOSIS_TOP_LIMIT,
+  questionToClusterMap: Readonly<Record<string, string>> = PLACEMENT_QUESTION_TO_CLUSTER
 ): PlacementDiagnosisReport {
   let answeredCount = 0;
   let totalWrongCount = 0;
+  let skippedCount = 0;
+  let usedFallbackCluster = false;
 
-  const grouped = new Map<
+  const wrongGrouped = new Map<
+    PlacementWeakSpotClusterId,
+    { questionNumbers: number[]; levels: Set<PlacementLevelId> }
+  >();
+  const skippedGrouped = new Map<
     PlacementWeakSpotClusterId,
     { questionNumbers: number[]; levels: Set<PlacementLevelId> }
   >();
 
   for (const question of bank) {
     const selected = answersById[question.id];
-    if (
+    const isAnswered =
       typeof selected === 'number' &&
       selected >= 0 &&
-      selected < question.options.length
-    ) {
+      selected < question.options.length;
+
+    if (isAnswered) {
       answeredCount += 1;
       if (selected !== question.correctIndex) {
         totalWrongCount += 1;
-        const clusterId = getPlacementQuestionClusterId(question);
-        const existing = grouped.get(clusterId) ?? {
+        const clusterId = getPlacementQuestionClusterId(
+          question,
+          questionToClusterMap
+        );
+        if (clusterId === 'general') usedFallbackCluster = true;
+        const existing = wrongGrouped.get(clusterId) ?? {
           questionNumbers: [],
           levels: new Set<PlacementLevelId>(),
         };
         existing.questionNumbers.push(question.globalNumber);
         existing.levels.add(question.level);
-        grouped.set(clusterId, existing);
+        wrongGrouped.set(clusterId, existing);
       }
+    } else {
+      skippedCount += 1;
+      const clusterId = getPlacementQuestionClusterId(
+        question,
+        questionToClusterMap
+      );
+      if (clusterId === 'general') usedFallbackCluster = true;
+      const existing = skippedGrouped.get(clusterId) ?? {
+        questionNumbers: [],
+        levels: new Set<PlacementLevelId>(),
+      };
+      existing.questionNumbers.push(question.globalNumber);
+      existing.levels.add(question.level);
+      skippedGrouped.set(clusterId, existing);
     }
   }
+
+  const mode: PlacementDiagnosisMode =
+    totalWrongCount > 0
+      ? 'wrong'
+      : skippedCount > 0
+        ? 'skipped'
+        : 'perfect';
+
+  const sourceMap = mode === 'wrong' ? wrongGrouped : skippedGrouped;
 
   const clusterOrder = Object.keys(
     PLACEMENT_TOPIC_CLUSTERS
   ) as PlacementWeakSpotClusterId[];
 
-  const allClusters: PlacementDiagnosisClusterItem[] = Array.from(
-    grouped.entries()
-  )
-    .map(([clusterId, data]) => {
-      const meta = PLACEMENT_TOPIC_CLUSTERS[clusterId];
-      return {
-        clusterId,
-        titleDe: meta.titleDe,
-        titleAr: meta.titleAr,
-        errorCount: data.questionNumbers.length,
-        questionNumbers: data.questionNumbers.sort((a, b) => a - b),
-        affectedLevels: PLACEMENT_LEVEL_ORDER.filter((lvl) =>
-          data.levels.has(lvl)
-        ),
-        tipDe: meta.tipDe,
-        tipAr: meta.tipAr,
-        explanationDe: meta.tipDe,
-        explanationAr: meta.tipAr,
-        recommendedModule: meta.recommendedModule,
-        moduleLabelDe: meta.moduleLabelDe,
-        moduleLabelAr: meta.moduleLabelAr,
-        selfStudyTarget: meta.selfStudyTarget,
-      };
-    })
-    .sort((a, b) => {
-      if (b.errorCount !== a.errorCount) return b.errorCount - a.errorCount;
-      return (
-        clusterOrder.indexOf(a.clusterId) - clusterOrder.indexOf(b.clusterId)
-      );
-    });
+  const allClusters: PlacementDiagnosisClusterItem[] =
+    mode === 'perfect'
+      ? []
+      : Array.from(sourceMap.entries())
+          .map(([clusterId, data]) => {
+            const meta =
+              PLACEMENT_TOPIC_CLUSTERS[clusterId] ?? GENERAL_FALLBACK_CLUSTER;
+            const count = data.questionNumbers.length;
+            return {
+              clusterId: meta.id,
+              titleDe: meta.titleDe,
+              titleAr: meta.titleAr,
+              errorCount: count,
+              wrongCount: mode === 'wrong' ? count : 0,
+              skippedCount: mode === 'skipped' ? count : 0,
+              questionNumbers: data.questionNumbers.sort((a, b) => a - b),
+              affectedLevels: PLACEMENT_LEVEL_ORDER.filter((lvl) =>
+                data.levels.has(lvl)
+              ),
+              tipDe: meta.tipDe,
+              tipAr: meta.tipAr,
+              explanationDe: meta.tipDe,
+              explanationAr: meta.tipAr,
+              recommendedModule: meta.recommendedModule,
+              moduleLabelDe: meta.moduleLabelDe,
+              moduleLabelAr: meta.moduleLabelAr,
+              selfStudyTarget: meta.selfStudyTarget,
+            };
+          })
+          .sort((a, b) => {
+            if (b.errorCount !== a.errorCount) return b.errorCount - a.errorCount;
+            return (
+              clusterOrder.indexOf(a.clusterId) -
+              clusterOrder.indexOf(b.clusterId)
+            );
+          });
 
   const topClusters = allClusters.slice(0, topLimit);
 
   return {
+    mode,
     totalWrongCount,
+    skippedCount,
     answeredCount,
+    usedFallbackCluster,
     topClusters,
     clusters: topClusters,
     allClusters,
   };
+}
+
+export interface SafePlacementDiagnosisResult {
+  report: PlacementDiagnosisReport | null;
+  errorMessage: string | null;
+}
+
+export function safeBuildPlacementDiagnosisReport(
+  answersById: PlacementAnswerMap,
+  bank: readonly PlacementA1B2Question[] = PLACEMENT_A1_B2_BANK,
+  topLimit: number = PLACEMENT_DIAGNOSIS_TOP_LIMIT,
+  questionToClusterMap: Readonly<Record<string, string>> = PLACEMENT_QUESTION_TO_CLUSTER
+): SafePlacementDiagnosisResult {
+  try {
+    const report = buildPlacementDiagnosisReport(
+      answersById,
+      bank,
+      topLimit,
+      questionToClusterMap
+    );
+    return { report, errorMessage: null };
+  } catch (err) {
+    const detail =
+      err instanceof Error
+        ? err.message
+        : 'Unbekannter Fehler bei der Diagnose-Auswertung.';
+    return { report: null, errorMessage: detail };
+  }
 }
 
 export interface PlacementDiagnosisPdfModel {
