@@ -223,7 +223,19 @@ export function TwoPathHomeView({
           </div>
         </header>
 
+        {/* UNTERANSICHT 2: EINSTUFUNGSTEST GRATIS (VOLLBREITE FÜR STICKY HEADER & 40-FRAGEN-TEST) */}
+        {activeSubview === 'placement-test' && (
+          <main className="w-full">
+            <HomePlacementTestView
+              onBack={() => navigateSubview('overview')}
+              onOpenLiveCourses={() => navigateSubview('online-courses')}
+              onOpenSelfStudy={() => navigateSubview('self-study')}
+            />
+          </main>
+        )}
+
         {/* 2. HERO-BEREICH + 3 KLARE HAUPTFLÄCHEN IM DUNKEL-EDLEN STIL */}
+        {activeSubview !== 'placement-test' && (
         <main className="mx-auto max-w-[740px] px-4 sm:px-6 pt-8 sm:pt-11 pb-12 space-y-7">
           {/* Status-Banner für eingeloggte Schüler mit Wartestatus / Sperre */}
           {(accessState === 'pending' || accessState === 'blocked') && currentUser && (
@@ -457,15 +469,6 @@ export function TwoPathHomeView({
               currentUser={currentUser}
               onBack={() => navigateSubview('overview')}
               onOpenPlacementTest={() => navigateSubview('placement-test')}
-            />
-          )}
-
-          {/* UNTERANSICHT 2: EINSTUFUNGSTEST GRATIS (A1–B2 IN 5 MINUTEN) */}
-          {activeSubview === 'placement-test' && (
-            <HomePlacementTestView
-              onBack={() => navigateSubview('overview')}
-              onOpenLiveCourses={() => navigateSubview('online-courses')}
-              onOpenSelfStudy={() => navigateSubview('self-study')}
             />
           )}
 
@@ -779,6 +782,7 @@ export function TwoPathHomeView({
             </section>
           )}
         </main>
+        )}
       </div>
 
       {/* DUNKLE FUSSZEILE MIT DEZENTEM ADMIN-ZUGANG & BESUCHERZÄHLER */}

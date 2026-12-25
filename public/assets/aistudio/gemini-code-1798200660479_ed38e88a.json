@@ -1,0 +1,354 @@
+{
+  "title": "GoGermany Einstufungstest Deutsch (A1–B2)",
+  "totalQuestions": 40,
+  "levels": [
+    {
+      "level": "A1",
+      "label": "Niveau A1 – Anfänger",
+      "labelAr": "المستوى A1 – مبتدئ",
+      "questions": [
+        {
+          "id": 1,
+          "question": "Ich ___ aus Marokko und wohne jetzt in Fès.",
+          "questionAr": "أنا قادم من المغرب وأسكن الآن في فاس.",
+          "options": ["komme", "kommst", "kommt", "kommen"],
+          "correctIndex": 0,
+          "explanation": "Bei 'ich' endet das Verb im Präsens auf -e: ich komme."
+        },
+        {
+          "id": 2,
+          "question": "Wie ___ dein Name?",
+          "questionAr": "ما هو اسمك؟",
+          "options": ["bist", "ist", "sind", "sein"],
+          "correctIndex": 1,
+          "explanation": "'dein Name' ist 3. Person Singular -> ist."
+        },
+        {
+          "id": 3,
+          "question": "Wir kaufen ___ Tisch für das Wohnzimmer.",
+          "questionAr": "نحن نشتري طاولة لغرفة المعيشة.",
+          "options": ["ein", "eine", "einen", "einem"],
+          "correctIndex": 2,
+          "explanation": "'der Tisch' ist maskulin. Nach 'kaufen' steht der Akkusativ: einen Tisch."
+        },
+        {
+          "id": 4,
+          "question": "___ kommst du morgen nicht zum Kurs?",
+          "questionAr": "لماذا لا تأتي غدًا إلى الدورة؟",
+          "options": ["Wo", "Woher", "Warum", "Wer"],
+          "correctIndex": 2,
+          "explanation": "Nach dem Grund fragt man mit 'Warum'."
+        },
+        {
+          "id": 5,
+          "question": "Heute ___ es sehr warm.",
+          "questionAr": "الجو دافئ جدًا اليوم.",
+          "options": ["ist", "hat", "macht", "geht"],
+          "correctIndex": 0,
+          "explanation": "Beim Wetter benutzt man 'sein': Es ist warm."
+        },
+        {
+          "id": 6,
+          "question": "Der Deutschkurs beginnt ___ Montag um 18:00 Uhr.",
+          "questionAr": "تبدأ دورة اللغة الألمانية يوم الإثنين على الساعة 18:00.",
+          "options": ["um", "im", "am", "zu"],
+          "correctIndex": 2,
+          "explanation": "Bei Wochentagen steht die Präposition 'am'."
+        },
+        {
+          "id": 7,
+          "question": "Entschuldigung, ___ Sie bitte das Fenster öffnen?",
+          "questionAr": "عذرًا، هل يمكنك من فضلك فتح النافذة؟",
+          "options": ["kannst", "können", "kann", "könnt"],
+          "correctIndex": 1,
+          "explanation": "Bei der Höflichkeitsform 'Sie' lautet das Verb 'können'."
+        },
+        {
+          "id": 8,
+          "question": "Hast du Geschwister? – Ja, ich habe ___ Bruder.",
+          "questionAr": "هل لديك إخوة؟ – نعم، لدي أخ.",
+          "options": ["ein", "eine", "einen", "kein"],
+          "correctIndex": 2,
+          "explanation": "'haben' + Akkusativ -> 'der Bruder' wird zu 'einen Bruder'."
+        },
+        {
+          "id": 9,
+          "question": "Das ist nicht mein Buch, das ist ___ Buch.",
+          "questionAr": "هذا ليس كتابي، هذا كتابك.",
+          "options": ["dein", "deine", "deinen", "dir"],
+          "correctIndex": 0,
+          "explanation": "'das Buch' ist neutrum (Nominativ): dein Buch."
+        },
+        {
+          "id": 10,
+          "question": "Wir trinken gern Kaffee, ___ wir mögen keinen Tee.",
+          "questionAr": "نحن نحب شرب القهوة، لكننا لا نحب الشاي.",
+          "options": ["und", "oder", "aber", "denn"],
+          "correctIndex": 2,
+          "explanation": "Einen Gegensatz drückt man mit 'aber' aus."
+        }
+      ]
+    },
+    {
+      "level": "A2",
+      "label": "Niveau A2 – Grundlagen",
+      "labelAr": "المستوى A2 – أساسيات",
+      "questions": [
+        {
+          "id": 11,
+          "question": "Gestern ___ wir ins Kino gegangen.",
+          "questionAr": "ذهبنا أمس إلى السينما.",
+          "options": ["haben", "sind", "waren", "hatten"],
+          "correctIndex": 1,
+          "explanation": "Bewegungsverben wie 'gehen' bilden das Perfekt mit 'sein'."
+        },
+        {
+          "id": 12,
+          "question": "Er bleibt zu Hause, weil er heute krank ___.",
+          "questionAr": "هو يبقى في المنزل لأنه مريض اليوم.",
+          "options": ["ist", "bist", "hat", "wird"],
+          "correctIndex": 0,
+          "explanation": "Im Nebensatz mit 'weil' steht das konjugierte Verb ganz am Ende."
+        },
+        {
+          "id": 13,
+          "question": "Ich helfe ___ gern bei den Hausaufgaben.",
+          "questionAr": "أنا أساعدك بكل سرور في الواجبات المنزلية.",
+          "options": ["dich", "du", "dir", "dein"],
+          "correctIndex": 2,
+          "explanation": "Das Verb 'helfen' verlangt den Dativ: Ich helfe dir."
+        },
+        {
+          "id": 14,
+          "question": "Das Auto steht ___ der Garage.",
+          "questionAr": "السيارة متوقفة في المرآب.",
+          "options": ["in", "im", "ins", "auf"],
+          "correctIndex": 0,
+          "explanation": "Wo? (Dativ) + 'die Garage' -> in der Garage."
+        },
+        {
+          "id": 15,
+          "question": "Ich finde diesen Film ___ als den anderen.",
+          "questionAr": "أجد هذا الفيلم أفضل من الآخر.",
+          "options": ["gut", "besser", "am besten", "guter"],
+          "correctIndex": 1,
+          "explanation": "Der Komparativ von 'gut' ist 'besser' (mit 'als')."
+        },
+        {
+          "id": 16,
+          "question": "Sie hat mir gesagt, ___ sie morgen keine Zeit hat.",
+          "questionAr": "قالت لي إنه ليس لديها وقت غدًا.",
+          "options": ["weil", "dass", "obwohl", "wenn"],
+          "correctIndex": 1,
+          "explanation": "Nach 'sagen' folgt ein Nebensatz mit 'dass'."
+        },
+        {
+          "id": 17,
+          "question": "Ich lerne ___ zwei Jahren Deutsch.",
+          "questionAr": "أنا أتعلم اللغة الألمانية منذ سنتين.",
+          "options": ["vor", "für", "seit", "ab"],
+          "correctIndex": 2,
+          "explanation": "Für eine Handlung, die in der Vergangenheit begann und noch andauert, nutzt man 'seit' (+ Dativ)."
+        },
+        {
+          "id": 18,
+          "question": "Kannst du bitte das Licht ___? Es ist zu dunkel hier.",
+          "questionAr": "هل يمكنك من فضلك تشغيل الضوء؟ المكان مظلم جدًا هنا.",
+          "options": ["ausmachen", "anmachen", "zumachen", "aufmachen"],
+          "correctIndex": 1,
+          "explanation": "Licht einschalten = anmachen."
+        },
+        {
+          "id": 19,
+          "question": "Ich interessiere ___ sehr für Technik.",
+          "questionAr": "أنا مهتم جدًا بالتكنولوجيا.",
+          "options": ["mir", "mich", "sich", "ich"],
+          "correctIndex": 1,
+          "explanation": "Reflexivverb 'sich interessieren für' mit Akkusativ: ich interessiere mich."
+        },
+        {
+          "id": 20,
+          "question": "Es regnet stark. ___ nehme ich einen Regenschirm mit.",
+          "questionAr": "إنها تمطر بغزارة. لذلك آخذ مظلة معي.",
+          "options": ["Denn", "Weil", "Deshalb", "Aber"],
+          "correctIndex": 2,
+          "explanation": "'Deshalb' steht auf Position 1, danach folgt direkt das Verb (Inversion)."
+        }
+      ]
+    },
+    {
+      "level": "B1",
+      "label": "Niveau B1 – Fortgeschritten",
+      "labelAr": "المستوى B1 – متوسط",
+      "questions": [
+        {
+          "id": 21,
+          "question": "Wenn ich mehr Zeit hätte, ___ ich jeden Tag Sport machen.",
+          "questionAr": "لو كان لدي وقت أكثر، لمارست الرياضة كل يوم.",
+          "options": ["werde", "würde", "habe", "bin"],
+          "correctIndex": 1,
+          "explanation": "Konjunktiv II für irreale Wünsche/Bedingungen: würde + Infinitiv."
+        },
+        {
+          "id": 22,
+          "question": "Das ist der Mann, ___ ich gestern im Bahnhof getroffen habe.",
+          "questionAr": "هذا هو الرجل الذي التقيته أمس في المحطة.",
+          "options": ["der", "dem", "den", "dessen"],
+          "correctIndex": 2,
+          "explanation": "Relativpronomen im Akkusativ maskulin (jemanden treffen): den."
+        },
+        {
+          "id": 23,
+          "question": "Obwohl es kalt war, ___ wir einen langen Spaziergang gemacht.",
+          "questionAr": "رغم أن الجو كان باردًا، قمنا بنزهة طويلة.",
+          "options": ["haben", "sind", "hatten", "werden"],
+          "correctIndex": 0,
+          "explanation": "'einen Spaziergang machen' bildet das Perfekt mit 'haben'."
+        },
+        {
+          "id": 24,
+          "question": "Die E-Mail ___ sofort von dem Mitarbeiter beantwortet.",
+          "questionAr": "يتم الرد على البريد الإلكتروني فورًا من طرف الموظف.",
+          "options": ["hat", "wird", "ist", "wurde"],
+          "correctIndex": 1,
+          "explanation": "Vorgangspassiv Präsens: wird + Partizip II."
+        },
+        {
+          "id": 25,
+          "question": "Ich weiß nicht, ___ er morgen zur Besprechung kommt.",
+          "questionAr": "لا أعرف ما إذا كان سيأتي غدًا إلى الاجتماع.",
+          "options": ["dass", "ob", "wenn", "als"],
+          "correctIndex": 1,
+          "explanation": "Indirekte Ja/Nein-Fragen werden mit 'ob' eingeleitet."
+        },
+        {
+          "id": 26,
+          "question": "Sie lernt fleißig, ___ die B1-Prüfung zu bestehen.",
+          "questionAr": "هي تدرس باجتهاد لكي تنجح في امتحان B1.",
+          "options": ["damit", "um", "weil", "ohne"],
+          "correctIndex": 1,
+          "explanation": "Bei gleichem Subjekt benutzt man den Infinitivsatz mit 'um ... zu'."
+        },
+        {
+          "id": 27,
+          "question": "Ich freue mich schon sehr ___ unseren Urlaub.",
+          "questionAr": "أنا أتشوق كثيرًا لعطلتنا.",
+          "options": ["über", "auf", "an", "für"],
+          "correctIndex": 1,
+          "explanation": "Vorfreude auf etwas in der Zukunft = sich freuen auf (+ Akkusativ)."
+        },
+        {
+          "id": 28,
+          "question": "___ wir in Deutschland angekommen sind, haben wir zuerst eine Wohnung gesucht.",
+          "questionAr": "عندما وصلنا إلى ألمانيا، بحثنا أولاً عن شقة.",
+          "options": ["Wenn", "Als", "Wann", "Bis"],
+          "correctIndex": 1,
+          "explanation": "Für ein einmaliges Ereignis in der Vergangenheit benutzt man 'als'."
+        },
+        {
+          "id": 29,
+          "question": "Wegen ___ schlechten Wetters wurde das Spiel abgesagt.",
+          "questionAr": "بسبب الطقس السيئ تم إلغاء المباراة.",
+          "options": ["dem", "den", "des", "der"],
+          "correctIndex": 2,
+          "explanation": "Die Präposition 'wegen' verlangt den Genitiv: wegen des schlechten Wetters."
+        },
+        {
+          "id": 30,
+          "question": "Können Sie mir sagen, wo sich der Bahnhof ___?",
+          "questionAr": "هل يمكنك إخباري أين تقع محطة القطار؟",
+          "options": ["befindet", "befindest", "befinden", "steht"],
+          "correctIndex": 0,
+          "explanation": "Indirekte W-Frage: Das konjugierte Verb steht am Ende (sich befindet)."
+        }
+      ]
+    },
+    {
+      "level": "B2",
+      "label": "Niveau B2 – Selbstständig",
+      "labelAr": "المستوى B2 – متقدم",
+      "questions": [
+        {
+          "id": 31,
+          "question": "___ er viel Erfahrung hat, bekam er die Stelle leider nicht.",
+          "questionAr": "على الرغم من أن لديه خبرة كبيرة، إلا أنه لم يحصل على الوظيفة للأسف.",
+          "options": ["Trotzdem", "Obwohl", "Trotz", "Deshalb"],
+          "correctIndex": 1,
+          "explanation": "'Obwohl' leitet einen konzessiven Nebensatz ein (Verb am Ende)."
+        },
+        {
+          "id": 32,
+          "question": "Wir müssen eine Lösung ___, bevor das Projekt startet.",
+          "questionAr": "يجب علينا إيجاد حل قبل أن يبدأ المشروع.",
+          "options": ["finden", "machen", "tun", "setzen"],
+          "correctIndex": 0,
+          "explanation": "Feste Nomen-Verb-Verbindung: eine Lösung finden."
+        },
+        {
+          "id": 33,
+          "question": "Je mehr man übt, ___ sicherer spricht man Deutsch.",
+          "questionAr": "كلما تدربت أكثر، كلما تحدثت الألمانية بثقة أكبر.",
+          "options": ["als", "desto", "wie", "dass"],
+          "correctIndex": 1,
+          "explanation": "Doppelkonnektor für proportionale Steigerung: je ... desto / umso."
+        },
+        {
+          "id": 34,
+          "question": "Er verließ das Büro, ___ sich von seinen Kollegen zu verabschieden.",
+          "questionAr": "غادر المكتب دون أن يودع زملاءه.",
+          "options": ["statt", "ohne", "um", "damit"],
+          "correctIndex": 1,
+          "explanation": "Verneinung einer erwarteten Handlung: 'ohne ... zu + Infinitiv'."
+        },
+        {
+          "id": 35,
+          "question": "Der Bericht hätte schon gestern abgegeben ___ müssen.",
+          "questionAr": "كان ينبغي تسليم التقرير منذ أمس.",
+          "options": ["werden", "sein", "haben", "wird"],
+          "correctIndex": 0,
+          "explanation": "Passiv Perfekt/Konjunktiv II mit Modalverb: hätte + Partizip II + werden + müssen."
+        },
+        {
+          "id": 36,
+          "question": "Trotz ___ starken Regens fand die Veranstaltung statt.",
+          "questionAr": "على الرغم من المطر الغزير، أُقيم الحدث.",
+          "options": ["des", "dem", "den", "der"],
+          "correctIndex": 0,
+          "explanation": "'Trotz' + Genitiv (der Regen -> des starken Regens)."
+        },
+        {
+          "id": 37,
+          "question": "Es kommt darauf ___, wie gut man sich auf die Prüfung vorbereitet.",
+          "questionAr": "الأمر يعتمد على مدى جودة استعدادك للامتحان.",
+          "options": ["auf", "an", "in", "um"],
+          "correctIndex": 1,
+          "explanation": "Feste Wendung: es kommt darauf an (+ Nebensatz)."
+        },
+        {
+          "id": 38,
+          "question": "Er nahm an der Besprechung ___, um über die neuen Regeln zu sprechen.",
+          "questionAr": "شارك في الاجتماع للحديث عن القواعد الجديدة.",
+          "options": ["mit", "ein", "teil", "ab"],
+          "correctIndex": 2,
+          "explanation": "Trennbares Verb: teilnehmen an (+ Dativ)."
+        },
+        {
+          "id": 39,
+          "question": "___ der großen Nachfrage werden ab Montag zwei weitere Kurse angeboten.",
+          "questionAr": "نظرًا للطلب الكبير، سيتم تقديم دورتين إضافيتين ابتداءً من يوم الإثنين.",
+          "options": ["Aufgrund", "Trotz", "Wegen", "Während"],
+          "correctIndex": 0,
+          "explanation": "'Aufgrund' (+ Genitiv) drückt einen formellen Grund aus."
+        },
+        {
+          "id": 40,
+          "question": "Die Ergebnisse der Studie wurden gestern ___. ",
+          "questionAr": "تم نشر نتائج الدراسة أمس.",
+          "options": ["veröffentlicht", "veröffentlichen", "veröffentlichte", "veröffentlichend"],
+          "correctIndex": 0,
+          "explanation": "Passiv Präteritum: wurden + Partizip II (veröffentlicht)."
+        }
+      ]
+    }
+  ]
+}
