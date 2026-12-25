@@ -11,8 +11,52 @@ import {
   LIVE_COURSE_LEVEL_OPTIONS,
   LIVE_COURSE_MATRIX,
   LIVE_COURSE_PAYMENT_METHODS,
+  LIVE_COURSE_PROGRAMS,
+  toggleExpandedProgramId,
   validateLiveCourseRegistration,
 } from './liveCourseCatalogLogic';
+
+test('LIVE_COURSE_PROGRAMS defines all 4 requested courses with DE+AR included details, suitableFor, and "nach Absprache (حسب الاتفاق)"', () => {
+  assert.deepEqual(
+    LIVE_COURSE_PROGRAMS.map((p) => p.titleDe),
+    [
+      'Live-Gruppenkurse (A1–C1)',
+      'Prüfungsvorbereitung Live (telc / Goethe / ÖSD)',
+      'Einzelunterricht (1:1 Coaching)',
+      'Konversation & Grammatik-Boost',
+    ]
+  );
+
+  for (const program of LIVE_COURSE_PROGRAMS) {
+    assert.ok(program.includedDe.length >= 3, `${program.id} has >= 3 DE included items`);
+    assert.ok(program.includedAr.length >= 3, `${program.id} has >= 3 AR included items`);
+    const joinedDe = program.includedDe.join(' ');
+    assert.ok(joinedDe.includes('Zoom') || joinedDe.includes('Meet'));
+    assert.ok(joinedDe.includes('PDF-Arbeitsblätter'));
+    assert.ok(joinedDe.includes('gogermany.eu'));
+    assert.ok(program.suitableForDe.length > 20);
+    assert.ok(program.suitableForAr.length > 20);
+    assert.equal(program.scheduleAndPriceDe, 'nach Absprache');
+    assert.equal(program.scheduleAndPriceAr, 'حسب الاتفاق');
+
+    const serialized = JSON.stringify(program);
+    assert.equal(/\b(EUR|MAD)\b|€/.test(serialized), false, `No fixed currency in ${program.id}`);
+    assert.equal(/\b\d{2}:\d{2}\b/.test(serialized), false, `No fixed clock times in ${program.id}`);
+  }
+
+  assert.equal(
+    toggleExpandedProgramId(null, 'program-einzelunterricht'),
+    'program-einzelunterricht'
+  );
+  assert.equal(
+    toggleExpandedProgramId('program-einzelunterricht', 'program-einzelunterricht'),
+    null
+  );
+  assert.equal(
+    toggleExpandedProgramId('program-einzelunterricht', 'program-live-gruppenkurse'),
+    'program-live-gruppenkurse'
+  );
+});
 
 test('All courses in Category 1 (A1–C2) and Category 2 (telc/Goethe/ÖSD) show "nach Absprache" / "حسب الاتفاق" without fixed EUR/MAD prices or fixed times', () => {
   const intensiveCourses = getCoursesByCategory('intensive-evening');

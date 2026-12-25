@@ -31,6 +31,136 @@ export interface LiveCourseMatrixItem {
   accent: 'gold' | 'red' | 'emerald';
 }
 
+export interface LiveCourseProgramInfo {
+  id: string;
+  number: 1 | 2 | 3 | 4;
+  badgeDe: string;
+  titleDe: string;
+  titleAr: string;
+  shortTeaserDe: string;
+  includedDe: readonly string[];
+  includedAr: readonly string[];
+  suitableForDe: string;
+  suitableForAr: string;
+  scheduleAndPriceDe: string;
+  scheduleAndPriceAr: string;
+  accent: 'gold' | 'red' | 'emerald';
+}
+
+export const LIVE_COURSE_PROGRAMS: readonly LiveCourseProgramInfo[] = [
+  {
+    id: 'program-live-gruppenkurse',
+    number: 1,
+    badgeDe: 'A1–C1 · Live-Gruppe',
+    titleDe: 'Live-Gruppenkurse (A1–C1)',
+    titleAr: 'دروس مباشرة في مجموعات صغيرة (A1–C1)',
+    shortTeaserDe:
+      'Strukturierter Live-Unterricht in kleinen Gruppen mit Prof. Khalid von A1 bis C1.',
+    includedDe: [
+      'Live-Stunden per Zoom / Google Meet direkt mit Prof. Khalid in kleinen Gruppen',
+      'PDF-Arbeitsblätter, klare Grammatik-Übersichten und Wortschatzlisten zu jeder Einheit',
+      'Interaktive Übungen, Hausaufgaben & Wiederholungen direkt auf gogermany.eu',
+    ],
+    includedAr: [
+      'حصص مباشرة عبر Zoom أو Google Meet مع الأستاذ خالد في مجموعات صغيرة',
+      'أوراق عمل PDF، ملخصات واضحة للقواعد وقوائم المفردات لكل درس',
+      'تمارين تفاعلية وواجبات ومراجعات مباشرة على منصة gogermany.eu',
+    ],
+    suitableForDe:
+      'Geeignet für Lernende von Anfänger (A1) bis Oberstufe (C1), die regelmäßig im Team sprechen, Schritt für Schritt vorankommen und eine feste Lernstruktur möchten.',
+    suitableForAr:
+      'مناسبة للمتعلمين من مستوى المبتدئ (A1) حتى المتقدم (C1) الذين يرغبون في التعلم المنتظم والتحدث داخل مجموعة صغيرة وبمنهجية واضحة.',
+    scheduleAndPriceDe: LIVE_COURSE_BY_ARRANGEMENT.priceDe,
+    scheduleAndPriceAr: LIVE_COURSE_BY_ARRANGEMENT.priceAr,
+    accent: 'gold',
+  },
+  {
+    id: 'program-pruefungsvorbereitung-live',
+    number: 2,
+    badgeDe: 'telc · Goethe · ÖSD',
+    titleDe: 'Prüfungsvorbereitung Live (telc / Goethe / ÖSD)',
+    titleAr: 'التحضير المباشر للامتحانات (telc / Goethe / ÖSD)',
+    shortTeaserDe:
+      'Gezieltes Live-Training für alle Prüfungsteile (Schriftlich & Mündlich) mit Simulationen.',
+    includedDe: [
+      'Live-Stunden per Zoom / Google Meet mit echten Prüfungs-Simulationen (Lesen, Hören, Schreiben, Sprechen)',
+      'PDF-Arbeitsblätter, Redemittel-Listen, Modelltests & persönliche Korrektur deiner Texte',
+      'Prüfungsnahe Übungen und Trainingsmodule direkt auf gogermany.eu',
+    ],
+    includedAr: [
+      'حصص مباشرة عبر Zoom أو Google Meet مع محاكاة حقيقية للامتحان (القراءة، الاستماع، الكتابة، التحدث)',
+      'أوراق عمل PDF، عبارات جاهزة للامتحان، نماذج اختبارات وتصحيح شخصي لكتاباتك',
+      'تمارين مطابقة للامتحان ووحدات تدريبية مباشرة على منصة gogermany.eu',
+    ],
+    suitableForDe:
+      'Geeignet für Prüfungskandidatinnen und -kandidaten (B1, B2, C1), die gezielt für telc, Goethe oder ÖSD trainieren und sicher bestehen möchten.',
+    suitableForAr:
+      'مناسبة للمترشحين (B1، B2، C1) المقبلين على امتحان telc أو Goethe أو ÖSD والراغبين في النجاح بثقة.',
+    scheduleAndPriceDe: LIVE_COURSE_BY_ARRANGEMENT.priceDe,
+    scheduleAndPriceAr: LIVE_COURSE_BY_ARRANGEMENT.priceAr,
+    accent: 'red',
+  },
+  {
+    id: 'program-einzelunterricht',
+    number: 3,
+    badgeDe: '1:1 Coaching',
+    titleDe: 'Einzelunterricht (1:1 Coaching)',
+    titleAr: 'دروس فردية خاصة (تدريب 1:1)',
+    shortTeaserDe:
+      '100 % maßgeschneidertes Einzelcoaching im eigenen Tempo direkt mit Prof. Khalid.',
+    includedDe: [
+      'Persönliche 1:1 Live-Stunden per Zoom / Google Meet – voller Fokus auf deine Ziele',
+      'Individuell ausgewählte PDF-Arbeitsblätter, Feedback & dein eigener Lernplan',
+      'Passende Begleitübungen und gezielte Aufgaben direkt auf gogermany.eu',
+    ],
+    includedAr: [
+      'حصص فردية مباشرة 1:1 عبر Zoom أو Google Meet بتركيز كامل على أهدافك',
+      'أوراق عمل PDF مخصصة، تصحيح مباشر وخطة تعلم فردية تناسب مستواك',
+      'تمارين مرافقة وأنشطة مركزة مباشرة على منصة gogermany.eu',
+    ],
+    suitableForDe:
+      'Geeignet für Berufstätige, Pflegekräfte, Auszubildende und Lernende mit wenig Zeit, die maximale Flexibilität, schnelles Tempo oder Bewerbungs-Vorbereitung brauchen.',
+    suitableForAr:
+      'مناسبة للعاملين والممرضين والراغبين في التكوين المهني أو التحضير لمقابلات العمل ممن يحتاجون مرونة كاملة وتقدماً سريعاً.',
+    scheduleAndPriceDe: LIVE_COURSE_BY_ARRANGEMENT.priceDe,
+    scheduleAndPriceAr: LIVE_COURSE_BY_ARRANGEMENT.priceAr,
+    accent: 'emerald',
+  },
+  {
+    id: 'program-konversation-grammatik-boost',
+    number: 4,
+    badgeDe: 'Sprechen & Grammatik',
+    titleDe: 'Konversation & Grammatik-Boost',
+    titleAr: 'تقوية المحادثة والقواعد (Boost)',
+    shortTeaserDe:
+      'Sicher und flüssig sprechen mit direkter Korrektur und praxisnaher Grammatik.',
+    includedDe: [
+      'Interaktive Live-Stunden per Zoom / Google Meet mit viel Sprechzeit & sofortiger Korrektur',
+      'Kompakte PDF-Arbeitsblätter zu Satzbau, Fällen, Konnektoren & wichtigen Alltags-Dialogen',
+      'Praxisnahe Grammatik- und Sprechübungen direkt auf gogermany.eu',
+    ],
+    includedAr: [
+      'حصص تفاعلية مباشرة عبر Zoom أو Google Meet بمساحة كبيرة للتحدث وتصحيح فوري',
+      'أوراق عمل PDF مبسطة حول بناء الجملة، الحالات الإعرابية، الروابط وحوارات يومية',
+      'تمارين تطبيقية للقواعد والمحادثة مباشرة على منصة gogermany.eu',
+    ],
+    suitableForDe:
+      'Geeignet für Lernende ab A2/B1, die Deutsch bereits verstehen, aber flüssiger, sicherer und grammatikalisch sauberer im Alltag, Beruf oder in der Prüfung sprechen wollen.',
+    suitableForAr:
+      'مناسبة للمتعلمين انطلاقاً من مستوى A2/B1 الذين يفهمون الألمانية ويريدون التحدث بطلاقة وثقة وقواعد سليمة في الحياة اليومية والعمل.',
+    scheduleAndPriceDe: LIVE_COURSE_BY_ARRANGEMENT.priceDe,
+    scheduleAndPriceAr: LIVE_COURSE_BY_ARRANGEMENT.priceAr,
+    accent: 'gold',
+  },
+] as const;
+
+export function toggleExpandedProgramId(
+  currentExpandedId: string | null,
+  clickedId: string
+): string | null {
+  return currentExpandedId === clickedId ? null : clickedId;
+}
+
 export const LIVE_COURSE_LEVEL_OPTIONS = [
   'A1',
   'A2',

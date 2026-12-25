@@ -32,12 +32,14 @@ import {
   type LiveCourseLevelOption,
   type LiveCourseMatrixItem,
   type LiveCoursePaymentMethod,
+  type LiveCourseProgramInfo,
   type LiveCourseRegistrationInput,
 } from '../../utils/liveCourseCatalogLogic';
 import {
   submitLiveCourseRegistration,
   type SubmittedLiveCourseRegistration,
 } from '../../utils/liveCourseRegistrationService';
+import { LiveCourseProgramAccordion } from './LiveCourseProgramAccordion';
 
 interface HomeLiveCoursesViewProps {
   currentUser?: UserProfile | null;
@@ -91,9 +93,9 @@ export function HomeLiveCoursesView({
   const [submittedRecord, setSubmittedRecord] =
     useState<SubmittedLiveCourseRegistration | null>(null);
 
-  const handleSelectCourse = (course: LiveCourseMatrixItem) => {
-    setSelectedCourseId(course.id);
-    setSelectedCourseTitle(course.titleDe);
+  const handleSelectCourseByMeta = (courseId: string, courseTitle: string) => {
+    setSelectedCourseId(courseId);
+    setSelectedCourseTitle(courseTitle);
     setSubmittedRecord(null);
     setSubmitError(null);
     setHighlightForm(true);
@@ -108,6 +110,14 @@ export function HomeLiveCoursesView({
     window.setTimeout(() => {
       setHighlightForm(false);
     }, 1600);
+  };
+
+  const handleSelectCourse = (course: LiveCourseMatrixItem) => {
+    handleSelectCourseByMeta(course.id, course.titleDe);
+  };
+
+  const handleSelectProgram = (program: LiveCourseProgramInfo) => {
+    handleSelectCourseByMeta(program.id, program.titleDe);
   };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -345,6 +355,12 @@ export function HomeLiveCoursesView({
           </div>
         </div>
       </div>
+
+      {/* 2B. AUFKLAPPBARE INFO-BOX FÜR JEDEN DER 4 LIVE-KURSE (DE + AR) */}
+      <LiveCourseProgramAccordion
+        selectedCourseId={selectedCourseId}
+        onInquireProgram={handleSelectProgram}
+      />
 
       {/* 3A. KATEGORIE 1: LIVE-INTENSIV & ABENDKURSE (A1–C2) */}
       <div
