@@ -350,6 +350,84 @@ export function TwoPathHomeView({
                 </div>
               </section>
 
+              {/* SCHMALE SCHNELLZUGRIFFS-NAVIGATIONSZEILE DIREKT UNTER DER DREIFARBIGEN LINIE */}
+              <nav
+                data-testid="home-quick-nav-bar"
+                aria-label="Schnellzugriff: Online-Kurse, Einstufungstest und Selbstlernen"
+                className="w-full rounded-2xl border border-white/12 bg-[#1E293B]/90 p-1.5 shadow-[0_8px_24px_rgba(0,0,0,0.3)]"
+              >
+                <div className="grid grid-cols-3 gap-1.5">
+                  <button
+                    type="button"
+                    data-testid="quick-nav-online-courses"
+                    onClick={() => navigateSubview('online-courses')}
+                    className="flex min-h-[48px] flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-2 rounded-xl bg-[#FBBF24] hover:bg-[#F59E0B] px-2 sm:px-3.5 py-2 text-center text-[#0B1120] shadow-[0_4px_16px_rgba(251,191,36,0.26)] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24]"
+                  >
+                    <Video className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span className="flex flex-col leading-tight sm:text-left">
+                      <span className="text-[11px] sm:text-sm font-extrabold tracking-tight whitespace-nowrap">
+                        Online-Kurse
+                      </span>
+                      <span
+                        dir="rtl"
+                        lang="ar"
+                        className="text-[10px] sm:text-[11px] font-bold text-[#0B1120]/80 whitespace-nowrap"
+                      >
+                        دورات أونلاين
+                      </span>
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    data-testid="quick-nav-placement-test"
+                    onClick={() => navigateSubview('placement-test')}
+                    className="flex min-h-[48px] flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-2 rounded-xl border border-white/10 bg-[#0F172A]/85 hover:bg-[#243249] hover:border-[#F87171]/60 px-2 sm:px-3.5 py-2 text-center text-white transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F87171]"
+                  >
+                    <ClipboardCheck
+                      className="h-4 w-4 shrink-0 text-[#F87171]"
+                      aria-hidden="true"
+                    />
+                    <span className="flex flex-col leading-tight sm:text-left">
+                      <span className="text-[11px] sm:text-sm font-extrabold tracking-tight whitespace-nowrap">
+                        Einstufungstest
+                      </span>
+                      <span
+                        dir="rtl"
+                        lang="ar"
+                        className="text-[10px] sm:text-[11px] font-bold text-[#FBBF24] whitespace-nowrap"
+                      >
+                        اختبار المستوى
+                      </span>
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    data-testid="quick-nav-self-study"
+                    onClick={() => navigateSubview('self-study')}
+                    className="flex min-h-[48px] flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-2 rounded-xl border border-white/10 bg-[#0F172A]/85 hover:bg-[#243249] hover:border-[#FBBF24]/55 px-2 sm:px-3.5 py-2 text-center text-white transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24]"
+                  >
+                    <BookOpen
+                      className="h-4 w-4 shrink-0 text-[#FBBF24]"
+                      aria-hidden="true"
+                    />
+                    <span className="flex flex-col leading-tight sm:text-left">
+                      <span className="text-[11px] sm:text-sm font-extrabold tracking-tight whitespace-nowrap">
+                        Selbstlernen
+                      </span>
+                      <span
+                        dir="rtl"
+                        lang="ar"
+                        className="text-[10px] sm:text-[11px] font-bold text-[#FBBF24] whitespace-nowrap"
+                      >
+                        تعلم ذاتيًا
+                      </span>
+                    </span>
+                  </button>
+                </div>
+              </nav>
+
               {/* 2B. ZWEISPRACHIGE WILLKOMMENS-BOX (DEUTSCH & ARABISCH) + OPTIONALES BEGRÜSSUNGSVIDEO */}
               <section
                 data-testid="home-welcome-box"
