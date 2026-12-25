@@ -327,16 +327,33 @@ export function TwoPathHomeView({
                   DEUTSCH LERNEN MIT PROF. KHALID · FREIGABE NACH BESTÄTIGUNG
                 </p>
 
-                {/* Große fette Überschrift: Willkommen bei GOGERMANY */}
-                <h1 className="font-display font-black tracking-tight leading-[1.08] text-balance">
-                  <span className="block text-2xl sm:text-4xl font-extrabold text-white">
-                    Willkommen bei
-                  </span>
-                  <span className="mt-1 block text-4xl sm:text-6xl tracking-tight">
-                    <span className="text-[#F87171]">GO</span>
-                    <span className="text-white">GERMANY</span>
-                  </span>
-                </h1>
+                {/* Große fette Überschrift: Willkommen bei GOGERMANY + kompaktes Online-Kurse-Badge rechts daneben */}
+                <div className="relative flex flex-col items-center">
+                  <h1 className="font-display font-black tracking-tight leading-[1.08] text-balance">
+                    <span className="block text-2xl sm:text-4xl font-extrabold text-white">
+                      Willkommen bei
+                    </span>
+                    <span className="mt-1 block text-4xl sm:text-6xl tracking-tight">
+                      <span className="text-[#F87171]">GO</span>
+                      <span className="text-white">GERMANY</span>
+                    </span>
+                  </h1>
+
+                  <button
+                    type="button"
+                    data-testid="hero-online-courses-badge"
+                    onClick={() => navigateSubview('online-courses')}
+                    aria-label="Online-Kurse öffnen — Deutsch online lernen"
+                    className="group mt-3 md:mt-0 md:absolute md:left-full md:top-1/2 md:-translate-y-1/2 md:ml-4 inline-flex min-h-[40px] items-center gap-1.5 rounded-full border-[1.5px] border-[#FBBF24] bg-gradient-to-r from-[#DC2626] to-[#B91C1C] hover:from-[#EF4444] hover:to-[#DC2626] px-4 py-1.5 text-xs sm:text-sm font-extrabold tracking-tight text-white shadow-[0_6px_22px_rgba(220,38,38,0.42)] hover:shadow-[0_8px_26px_rgba(251,191,36,0.34)] md:-rotate-2 md:hover:rotate-0 transition-all duration-150 cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0F172A]"
+                  >
+                    <Video className="h-3.5 w-3.5 shrink-0 text-[#FBBF24]" aria-hidden="true" />
+                    <span>Online-Kurse</span>
+                    <ArrowRight
+                      className="h-3.5 w-3.5 shrink-0 text-[#FBBF24] transition-transform duration-150 group-hover:translate-x-0.5"
+                      aria-hidden="true"
+                    />
+                  </button>
+                </div>
 
                 {/* Feine horizontale 3-Farben-Trennlinie (Schwarz/Anthrazit – Rot – Gold) */}
                 <div
@@ -349,84 +366,6 @@ export function TwoPathHomeView({
                   <span className="h-full flex-1 bg-[#FBBF24]" />
                 </div>
               </section>
-
-              {/* SCHMALE SCHNELLZUGRIFFS-NAVIGATIONSZEILE DIREKT UNTER DER DREIFARBIGEN LINIE */}
-              <nav
-                data-testid="home-quick-nav-bar"
-                aria-label="Schnellzugriff: Online-Kurse, Einstufungstest und Selbstlernen"
-                className="w-full rounded-2xl border border-white/12 bg-[#1E293B]/90 p-1.5 shadow-[0_8px_24px_rgba(0,0,0,0.3)]"
-              >
-                <div className="grid grid-cols-3 gap-1.5">
-                  <button
-                    type="button"
-                    data-testid="quick-nav-online-courses"
-                    onClick={() => navigateSubview('online-courses')}
-                    className="flex min-h-[48px] flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-2 rounded-xl bg-[#FBBF24] hover:bg-[#F59E0B] px-2 sm:px-3.5 py-2 text-center text-[#0B1120] shadow-[0_4px_16px_rgba(251,191,36,0.26)] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24]"
-                  >
-                    <Video className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span className="flex flex-col leading-tight sm:text-left">
-                      <span className="text-[11px] sm:text-sm font-extrabold tracking-tight whitespace-nowrap">
-                        Online-Kurse
-                      </span>
-                      <span
-                        dir="rtl"
-                        lang="ar"
-                        className="text-[10px] sm:text-[11px] font-bold text-[#0B1120]/80 whitespace-nowrap"
-                      >
-                        دورات أونلاين
-                      </span>
-                    </span>
-                  </button>
-
-                  <button
-                    type="button"
-                    data-testid="quick-nav-placement-test"
-                    onClick={() => navigateSubview('placement-test')}
-                    className="flex min-h-[48px] flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-2 rounded-xl border border-white/10 bg-[#0F172A]/85 hover:bg-[#243249] hover:border-[#F87171]/60 px-2 sm:px-3.5 py-2 text-center text-white transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F87171]"
-                  >
-                    <ClipboardCheck
-                      className="h-4 w-4 shrink-0 text-[#F87171]"
-                      aria-hidden="true"
-                    />
-                    <span className="flex flex-col leading-tight sm:text-left">
-                      <span className="text-[11px] sm:text-sm font-extrabold tracking-tight whitespace-nowrap">
-                        Einstufungstest
-                      </span>
-                      <span
-                        dir="rtl"
-                        lang="ar"
-                        className="text-[10px] sm:text-[11px] font-bold text-[#FBBF24] whitespace-nowrap"
-                      >
-                        اختبار المستوى
-                      </span>
-                    </span>
-                  </button>
-
-                  <button
-                    type="button"
-                    data-testid="quick-nav-self-study"
-                    onClick={() => navigateSubview('self-study')}
-                    className="flex min-h-[48px] flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-2 rounded-xl border border-white/10 bg-[#0F172A]/85 hover:bg-[#243249] hover:border-[#FBBF24]/55 px-2 sm:px-3.5 py-2 text-center text-white transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24]"
-                  >
-                    <BookOpen
-                      className="h-4 w-4 shrink-0 text-[#FBBF24]"
-                      aria-hidden="true"
-                    />
-                    <span className="flex flex-col leading-tight sm:text-left">
-                      <span className="text-[11px] sm:text-sm font-extrabold tracking-tight whitespace-nowrap">
-                        Selbstlernen
-                      </span>
-                      <span
-                        dir="rtl"
-                        lang="ar"
-                        className="text-[10px] sm:text-[11px] font-bold text-[#FBBF24] whitespace-nowrap"
-                      >
-                        تعلم ذاتيًا
-                      </span>
-                    </span>
-                  </button>
-                </div>
-              </nav>
 
               {/* 2B. ZWEISPRACHIGE WILLKOMMENS-BOX (DEUTSCH & ARABISCH) + OPTIONALES BEGRÜSSUNGSVIDEO */}
               <section
