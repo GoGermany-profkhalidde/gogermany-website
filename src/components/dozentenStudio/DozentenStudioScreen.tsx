@@ -31,17 +31,9 @@ import {
   stopGermanGrammarSpeech,
 } from '../../utils/dozentenGrammarLogic';
 import { canAccessDozentenStudio } from '../../utils/dozentenStudioLogic';
-import {
-  exportDailyVocabPdf,
-  exportGrammarTopicPdf,
-  type PdfExportResult,
-} from '../../utils/dozentenPdfExporter';
+import { exportGrammarTopicPdf } from '../../utils/dozentenPdfExporter';
 import type { TelcExamPrintDocumentModel } from '../../types/telcExamPrintCenter';
-import type { DailyVocabPrintMode, DailyVocabSet } from '../../types/dailyVocab';
-import { DailyVocabA4PrintPortal } from './DailyVocabA4PrintPortal';
-import { DailyVocabStudioView } from './DailyVocabStudioView';
 import { GrammarA4PrintPortal } from './GrammarA4PrintPortal';
-import { GrammarDiktateReadingView } from './GrammarDiktateReadingView';
 import { GrammarExercisesHubView } from './GrammarExercisesHubView';
 import { GrammarGlossarView } from './GrammarGlossarView';
 import {
@@ -55,8 +47,6 @@ import { TelcExamA4PrintPortal } from './TelcExamA4PrintPortal';
 import { TelcExamPrintCenterView } from './TelcExamPrintCenterView';
 import { OralExaminerView } from '../oralExaminer/OralExaminerView';
 import { CourseAuthorStudioView } from './CourseAuthorStudioView';
-import { LehrbuchStudioView } from './LehrbuchStudioView';
-import { Lehrbuch3DViewerView } from './Lehrbuch3DViewerView';
 import { GrammarAZReferenceView } from './GrammarAZReferenceView';
 
 interface DozentenStudioScreenProps {
@@ -70,15 +60,11 @@ const MAIN_TABS: Array<{ id: GrammarStudioMainTab; label: string }> = [
   { id: 'grammatik', label: '1. Deutsche Grammatik (A–Z)' },
   { id: 'verblisten', label: '2. Verblisten & Tabellen' },
   { id: 'uebungen', label: '3. Online-Übungen (A1–C1)' },
-  { id: 'diktate', label: '4. Diktate, C-Test & Lesen' },
-  { id: 'glossar', label: '5. Grammatik-Glossar (A–Z)' },
+  { id: 'glossar', label: '4. Grammatik-Glossar (A–Z)' },
   { id: 'telc-druck', label: '🖨️ telc-Prüfungen drucken (A1–B2)' },
-  { id: 'wortschatz-taeglich', label: '📚 Täglicher Wortschatz (15 Wörter · A1–C2)' },
   { id: 'infografik-karten', label: '🎨 Infografik-Karten (A1–C1)' },
   { id: 'ki-pruefer', label: '🎤 KI-Prüfer (Mündlich telc)' },
   { id: 'kurse-editor', label: '📘 Eigene Kurse (A1–B2)' },
-  { id: 'lehrbuch', label: '📖 Lehrbuch (A1–C2)' },
-  { id: 'lehrbuch-3d', label: '🧊 3D-Lehrbuch (A1–C2 · erweitert)' },
 ];
 
 const LEVEL_FILTERS: Array<{ value: GrammarLevelFilter; label: string }> = [
@@ -94,7 +80,6 @@ const UMLAUT_KEYS = ['ä', 'ö', 'ü', 'ß', 'Ä', 'Ö', 'Ü'] as const;
 
 export function DozentenStudioScreen({
   currentUser,
-  legacyAdminToken,
   onBackAdmin,
   onBackHome,
 }: DozentenStudioScreenProps) {
@@ -142,13 +127,6 @@ export function DozentenStudioScreen({
     mode: 'exercises',
   }));
   const [telcPrintDoc, setTelcPrintDoc] = useState<TelcExamPrintDocumentModel | null>(null);
-  const [dailyVocabPrintState, setDailyVocabPrintState] = useState<{
-    vocabSet: DailyVocabSet | null;
-    mode: DailyVocabPrintMode;
-  }>({
-    vocabSet: null,
-    mode: 'study',
-  });
   const [grammarPdfExporting, setGrammarPdfExporting] =
     useState<GrammarPrintMode | null>(null);
   const [pdfNotice, setPdfNotice] = useState<string | null>(null);
@@ -191,7 +169,6 @@ export function DozentenStudioScreen({
       }
       document.body.classList.remove('gg-printing-dozenten-grammar');
       document.body.classList.remove('gg-printing-dozenten-telc-exam');
-      document.body.classList.remove('gg-printing-dozenten-daily-vocab');
       stopGermanGrammarSpeech();
     };
   }, []);
@@ -311,7 +288,6 @@ export function DozentenStudioScreen({
     window.requestAnimationFrame(() => {
       window.requestAnimationFrame(() => {
         document.body.classList.remove('gg-printing-dozenten-grammar');
-        document.body.classList.remove('gg-printing-dozenten-daily-vocab');
         document.body.classList.add('gg-printing-dozenten-telc-exam');
         window.addEventListener('afterprint', cleanup, { once: true });
         printTimeoutRef.current = window.setTimeout(cleanup, 3000);
@@ -319,17 +295,6 @@ export function DozentenStudioScreen({
       });
     });
   }, []);
-
-  const handlePrintDailyVocab = useCallback(
-    async (
-      vocabSet: DailyVocabSet,
-      mode: DailyVocabPrintMode
-    ): Promise<PdfExportResult> => {
-      setDailyVocabPrintState({ vocabSet, mode });
-      return exportDailyVocabPdf(vocabSet, mode);
-    },
-    []
-  );
 
   if (!hasAccess) {
     return (
@@ -410,20 +375,18 @@ export function DozentenStudioScreen({
                   </span>
                 </div>
                 <p className="text-[11px] text-slate-500 truncate hidden sm:block">
-                  {DOZENTEN_GRAMMAR_TOPICS.length} Grammatikthemen (je 30 Übungen), 5 Verblisten, B2-C-Tests &amp; DIN-A4-PDF · gogermany.eu
+                  {DOZENTEN_GRAMMAR_TOPICS.length} Grammatikthemen (je 30 Übungen), 5 Verblisten &amp; DIN-A4-PDF · gogermany.eu
                 </p>
               </div>
             </div>
           </div>
 
-          {/* Right Action Controls (Grammar tabs only; telc Print Center & Daily Vocab have their own dedicated DIN-A4 print actions) */}
+          {/* Right Action Controls (Grammar tabs only) */}
           <div className="flex flex-wrap items-center gap-1.5 w-full xl:w-auto max-w-full">
             {activeTab !== 'telc-druck' &&
-              activeTab !== 'wortschatz-taeglich' &&
               activeTab !== 'infografik-karten' &&
               activeTab !== 'ki-pruefer' &&
-              activeTab !== 'kurse-editor' &&
-              activeTab !== 'lehrbuch-3d' && (
+              activeTab !== 'kurse-editor' && (
               <>
                 <button
                   type="button"
@@ -510,14 +473,11 @@ export function DozentenStudioScreen({
               })}
             </nav>
 
-            {/* Level Filter + Realtime Search (Grammar tabs only; Print Center, Daily Vocab & Infographic Studio have their own configurators) */}
+            {/* Level Filter + Realtime Search (Grammar tabs only) */}
             {activeTab !== 'telc-druck' &&
-              activeTab !== 'wortschatz-taeglich' &&
               activeTab !== 'infografik-karten' &&
               activeTab !== 'ki-pruefer' &&
-              activeTab !== 'kurse-editor' &&
-              activeTab !== 'lehrbuch' &&
-              activeTab !== 'lehrbuch-3d' && (
+              activeTab !== 'kurse-editor' && (
               <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full xl:w-auto shrink-0">
                 <div
                   role="group"
@@ -577,12 +537,9 @@ export function DozentenStudioScreen({
       {/* Main Content Layout: Full-width for telc Print Center / Daily Vocabulary or Collapsible Left Topic Tree + Right Content Stage */}
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 pt-5">
         {pdfNotice &&
-          activeTab !== 'wortschatz-taeglich' &&
           activeTab !== 'infografik-karten' &&
           activeTab !== 'ki-pruefer' &&
-          activeTab !== 'kurse-editor' &&
-          activeTab !== 'lehrbuch' &&
-          activeTab !== 'lehrbuch-3d' && (
+          activeTab !== 'kurse-editor' && (
           <div
             role="status"
             data-testid="grammar-pdf-status-toast"
@@ -603,13 +560,6 @@ export function DozentenStudioScreen({
           <main className="w-full">
             <TelcExamPrintCenterView onPrintTelcExam={handlePrintTelcExam} />
           </main>
-        ) : activeTab === 'wortschatz-taeglich' ? (
-          <main className="w-full">
-            <DailyVocabStudioView
-              legacyAdminToken={legacyAdminToken}
-              onPrintDailyVocab={handlePrintDailyVocab}
-            />
-          </main>
         ) : activeTab === 'infografik-karten' ? (
           <main className="w-full">
             <InfographicCardStudioView />
@@ -621,14 +571,6 @@ export function DozentenStudioScreen({
         ) : activeTab === 'kurse-editor' ? (
           <main className="w-full">
             <CourseAuthorStudioView />
-          </main>
-        ) : activeTab === 'lehrbuch' ? (
-          <main className="w-full">
-            <LehrbuchStudioView />
-          </main>
-        ) : activeTab === 'lehrbuch-3d' ? (
-          <main className="w-full">
-            <Lehrbuch3DViewerView />
           </main>
         ) : (
           <>
@@ -869,13 +811,6 @@ export function DozentenStudioScreen({
               />
             )}
 
-            {activeTab === 'diktate' && (
-              <GrammarDiktateReadingView
-                showArabic={showArabic}
-                onFocusUmlautTarget={handleFocusUmlautTarget}
-              />
-            )}
-
             {activeTab === 'glossar' && (
               <GrammarGlossarView
                 searchQuery={searchQuery}
@@ -890,12 +825,9 @@ export function DozentenStudioScreen({
 
       {/* Floating Bottom-Right German Umlaut Bar (Grammar tabs) */}
       {activeTab !== 'telc-druck' &&
-        activeTab !== 'wortschatz-taeglich' &&
         activeTab !== 'infografik-karten' &&
         activeTab !== 'ki-pruefer' &&
-        activeTab !== 'kurse-editor' &&
-        activeTab !== 'lehrbuch' &&
-        activeTab !== 'lehrbuch-3d' && (
+        activeTab !== 'kurse-editor' && (
         <div
           role="toolbar"
           aria-label="Deutsche Sonderzeichen einfügen"
@@ -925,12 +857,6 @@ export function DozentenStudioScreen({
 
       {/* Separate DIN-A4 Print Sheet Portal (telc A1-B2 Exam & Teacher Solution Sheet + Oral Checklist) */}
       <TelcExamA4PrintPortal doc={telcPrintDoc} />
-
-      {/* Separate DIN-A4 Print Sheet Portal (Täglicher Wortschatz: Lernblatt & Übungsblatt + Lösungsblatt) */}
-      <DailyVocabA4PrintPortal
-        vocabSet={dailyVocabPrintState.vocabSet}
-        mode={dailyVocabPrintState.mode}
-      />
     </div>
   );
 }

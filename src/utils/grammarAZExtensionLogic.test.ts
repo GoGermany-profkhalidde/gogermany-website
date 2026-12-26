@@ -163,7 +163,7 @@ test('Print HTML strictly separates Student Sheet (zero answers) from Solution S
   assert.match(solutionsHtml, /den Kollegen/);
 });
 
-test('Bestandsschutz: Existing Dozenten-Studio grammar topics and navigation controls remain completely intact', () => {
+test('Bestandsschutz: Existing Dozenten-Studio grammar topics and cleaned-up navigation controls remain intact', () => {
   assert.ok(DOZENTEN_GRAMMAR_TOPICS.length >= 25, 'Existing grammar topics must not be removed');
   const studioSource = fs.readFileSync(
     path.resolve(process.cwd(), 'src/components/dozentenStudio/DozentenStudioScreen.tsx'),
@@ -171,5 +171,9 @@ test('Bestandsschutz: Existing Dozenten-Studio grammar topics and navigation con
   );
   assert.ok(studioSource.includes('Dozentenbereich'), 'Back button ← Dozentenbereich must stay intact');
   assert.ok(studioSource.includes("id: 'grammatik'"), 'Tab 1 grammatik must stay intact');
-  assert.ok(studioSource.includes("id: 'lehrbuch-3d'"), '3D-Lehrbuch tab must stay intact');
+  assert.ok(studioSource.includes("label: '4. Grammatik-Glossar (A–Z)'"), 'Glossar must be renumbered to 4.');
+  assert.equal(studioSource.includes("id: 'diktate'"), false, 'Diktate tab must be removed');
+  assert.equal(studioSource.includes("id: 'wortschatz-taeglich'"), false, 'Daily vocab tab must be removed');
+  assert.equal(studioSource.includes("id: 'lehrbuch'"), false, 'Lehrbuch tab must be removed');
+  assert.equal(studioSource.includes("id: 'lehrbuch-3d'"), false, '3D-Lehrbuch tab must be removed');
 });

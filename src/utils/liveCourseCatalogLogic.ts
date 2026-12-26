@@ -38,6 +38,8 @@ export interface LiveCourseProgramInfo {
   titleDe: string;
   titleAr: string;
   shortTeaserDe: string;
+  /** 2–3 ultrakurze Stichpunkte für die vereinfachte Kurskarte */
+  shortHighlightsDe: readonly string[];
   includedDe: readonly string[];
   includedAr: readonly string[];
   suitableForDe: string;
@@ -53,9 +55,14 @@ export const LIVE_COURSE_PROGRAMS: readonly LiveCourseProgramInfo[] = [
     number: 1,
     badgeDe: 'A1–C1 · Live-Gruppe',
     titleDe: 'Live-Gruppenkurse (A1–C1)',
-    titleAr: 'دروس مباشرة في مجموعات صغيرة (A1–C1)',
+    titleAr: 'دروس مباشرة في مجموعات (A1–C1)',
     shortTeaserDe:
       'Strukturierter Live-Unterricht in kleinen Gruppen mit Prof. Khalid von A1 bis C1.',
+    shortHighlightsDe: [
+      'Live per Google Meet',
+      'Kleine Gruppen (6–10 TN)',
+      'Inkl. PDF-Material & Übungen',
+    ],
     includedDe: [
       'Live-Stunden per Zoom / Google Meet direkt mit Prof. Khalid in kleinen Gruppen',
       'PDF-Arbeitsblätter, klare Grammatik-Übersichten und Wortschatzlisten zu jeder Einheit',
@@ -77,11 +84,16 @@ export const LIVE_COURSE_PROGRAMS: readonly LiveCourseProgramInfo[] = [
   {
     id: 'program-pruefungsvorbereitung-live',
     number: 2,
-    badgeDe: 'telc · Goethe · ÖSD',
+    badgeDe: 'B1–C1 · telc / Goethe / ÖSD',
     titleDe: 'Prüfungsvorbereitung Live (telc / Goethe / ÖSD)',
     titleAr: 'التحضير المباشر للامتحانات (telc / Goethe / ÖSD)',
     shortTeaserDe:
       'Gezieltes Live-Training für alle Prüfungsteile (Schriftlich & Mündlich) mit Simulationen.',
+    shortHighlightsDe: [
+      'Live per Google Meet',
+      'Schriftlich & Mündlich Training',
+      'Inkl. Modelltests & PDF-Material',
+    ],
     includedDe: [
       'Live-Stunden per Zoom / Google Meet mit echten Prüfungs-Simulationen (Lesen, Hören, Schreiben, Sprechen)',
       'PDF-Arbeitsblätter, Redemittel-Listen, Modelltests & persönliche Korrektur deiner Texte',
@@ -103,11 +115,16 @@ export const LIVE_COURSE_PROGRAMS: readonly LiveCourseProgramInfo[] = [
   {
     id: 'program-einzelunterricht',
     number: 3,
-    badgeDe: '1:1 Coaching',
+    badgeDe: 'A1–C2 · 1:1 Coaching',
     titleDe: 'Einzelunterricht (1:1 Coaching)',
-    titleAr: 'دروس فردية خاصة (تدريب 1:1)',
+    titleAr: 'دروس فردية خاصة (1:1)',
     shortTeaserDe:
       '100 % maßgeschneidertes Einzelcoaching im eigenen Tempo direkt mit Prof. Khalid.',
+    shortHighlightsDe: [
+      '1:1 Live per Google Meet',
+      'Flexibles Tempo & Wunschzeiten',
+      'Inkl. persönlicher Lernplan & PDF',
+    ],
     includedDe: [
       'Persönliche 1:1 Live-Stunden per Zoom / Google Meet – voller Fokus auf deine Ziele',
       'Individuell ausgewählte PDF-Arbeitsblätter, Feedback & dein eigener Lernplan',
@@ -129,11 +146,16 @@ export const LIVE_COURSE_PROGRAMS: readonly LiveCourseProgramInfo[] = [
   {
     id: 'program-konversation-grammatik-boost',
     number: 4,
-    badgeDe: 'Sprechen & Grammatik',
+    badgeDe: 'A2–C1 · Sprechen & Grammatik',
     titleDe: 'Konversation & Grammatik-Boost',
-    titleAr: 'تقوية المحادثة والقواعد (Boost)',
+    titleAr: 'تقوية المحادثة والقواعد',
     shortTeaserDe:
       'Sicher und flüssig sprechen mit direkter Korrektur und praxisnaher Grammatik.',
+    shortHighlightsDe: [
+      'Live per Google Meet',
+      'Viel Sprechzeit & direkte Korrektur',
+      'Inkl. PDF-Material (DE / AR)',
+    ],
     includedDe: [
       'Interaktive Live-Stunden per Zoom / Google Meet mit viel Sprechzeit & sofortiger Korrektur',
       'Kompakte PDF-Arbeitsblätter zu Satzbau, Fällen, Konnektoren & wichtigen Alltags-Dialogen',

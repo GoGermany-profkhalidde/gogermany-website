@@ -82,41 +82,44 @@ test('getLehrbuch3dFrameClasses returns distinct embedded and fullscreen layout 
   assert.ok(fullscreen.stage.includes('flex-1'));
 });
 
-test('Bestandsschutz: DozentenStudioScreen preserves all 11 existing tabs and adds 3D-Lehrbuch tab', () => {
+test('Navigation cleanup: DozentenStudioScreen keeps the 8 active tabs and removes the 4 retired tabs', () => {
   const studioSource = fs.readFileSync(
     path.resolve(process.cwd(), 'src/components/dozentenStudio/DozentenStudioScreen.tsx'),
     'utf8'
   );
 
-  const expectedExistingTabs = [
-    "id: 'grammatik'",
-    "id: 'verblisten'",
-    "id: 'uebungen'",
-    "id: 'diktate'",
-    "id: 'glossar'",
-    "id: 'telc-druck'",
-    "id: 'wortschatz-taeglich'",
-    "id: 'infografik-karten'",
-    "id: 'ki-pruefer'",
-    "id: 'kurse-editor'",
-    "id: 'lehrbuch'",
+  const expectedActiveTabs = [
+    "{ id: 'grammatik', label: '1. Deutsche Grammatik (A–Z)' }",
+    "{ id: 'verblisten', label: '2. Verblisten & Tabellen' }",
+    "{ id: 'uebungen', label: '3. Online-Übungen (A1–C1)' }",
+    "{ id: 'glossar', label: '4. Grammatik-Glossar (A–Z)' }",
+    "{ id: 'telc-druck', label: '🖨️ telc-Prüfungen drucken (A1–B2)' }",
+    "{ id: 'infografik-karten', label: '🎨 Infografik-Karten (A1–C1)' }",
+    "{ id: 'ki-pruefer', label: '🎤 KI-Prüfer (Mündlich telc)' }",
+    "{ id: 'kurse-editor', label: '📘 Eigene Kurse (A1–B2)' }",
   ];
 
-  for (const tabEntry of expectedExistingTabs) {
+  for (const tabEntry of expectedActiveTabs) {
     assert.ok(
       studioSource.includes(tabEntry),
-      `Existing Dozenten-Studio tab missing: ${tabEntry}`
+      `Required Dozenten-Studio tab missing: ${tabEntry}`
     );
   }
 
-  assert.ok(
-    studioSource.includes("id: 'lehrbuch-3d'"),
-    'New 3D-Lehrbuch tab id missing in DozentenStudioScreen.tsx'
-  );
-  assert.ok(
-    studioSource.includes('3D-Lehrbuch (A1–C2 · erweitert)'),
-    'New 3D-Lehrbuch tab label missing in DozentenStudioScreen.tsx'
-  );
+  const removedTabs = [
+    "id: 'diktate'",
+    "id: 'wortschatz-taeglich'",
+    "id: 'lehrbuch'",
+    "id: 'lehrbuch-3d'",
+  ];
+
+  for (const removed of removedTabs) {
+    assert.equal(
+      studioSource.includes(removed),
+      false,
+      `Removed Dozenten-Studio tab still present: ${removed}`
+    );
+  }
 });
 
 test('Standalone HTML /public/gogermany-gesamtbuch-a1-c2-3d-erweitert.html exists and is non-recursive', () => {

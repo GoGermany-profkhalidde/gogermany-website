@@ -77,6 +77,13 @@ test('LIVE_COURSE_PROGRAMS defines all 4 requested courses with DE+AR included d
   );
 
   for (const program of LIVE_COURSE_PROGRAMS) {
+    assert.ok(
+      program.shortHighlightsDe.length >= 2 && program.shortHighlightsDe.length <= 3,
+      `${program.id} has 2–3 short highlights`
+    );
+    for (const bullet of program.shortHighlightsDe) {
+      assert.ok(bullet.length <= 42, `Short bullet stays compact: ${bullet}`);
+    }
     assert.ok(program.includedDe.length >= 3, `${program.id} has >= 3 DE included items`);
     assert.ok(program.includedAr.length >= 3, `${program.id} has >= 3 AR included items`);
     const joinedDe = program.includedDe.join(' ');

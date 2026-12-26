@@ -5,15 +5,11 @@ export type GrammarStudioMainTab =
   | 'grammatik'
   | 'verblisten'
   | 'uebungen'
-  | 'diktate'
   | 'glossar'
   | 'telc-druck'
-  | 'wortschatz-taeglich'
   | 'infografik-karten'
   | 'ki-pruefer'
-  | 'kurse-editor'
-  | 'lehrbuch'
-  | 'lehrbuch-3d';
+  | 'kurse-editor';
 
 export type VerbListTabKey =
   | 'starkeVerben'
