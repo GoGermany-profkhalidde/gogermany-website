@@ -7,6 +7,15 @@ import { CheckCircle2, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { shouldShowApprovalNotification } from './utils/approvalNotificationLogic';
 import {
+  clearPendingDirectLinkRedirect,
+  consumePendingDirectLinkRedirect,
+  getDirectLinkAreaLabel,
+  resolveCanonicalDirectLinkRedirect,
+  savePendingDirectLinkRedirect,
+  shouldGateDirectLinkForGuest,
+} from './utils/guestDirectLinkWelcomeLogic';
+import { GuestDirectLinkAuthGate } from './components/common/GuestDirectLinkAuthGate';
+import {
   clearQuickStudentSession,
   saveQuickStudentSession,
 } from './utils/quickNameAuthLogic';
@@ -135,6 +144,7 @@ import { isLeseprobeA1RouteTarget } from './utils/leseprobeA1JsonLogic';
 import {
   isNonHomePublicDeepLink,
   parsePublicRouteFromLocation,
+  PUBLIC_ROUTE_CHANGE_EVENT,
   PUBLIC_ROUTE_PATHS,
   syncBrowserPublicPath,
 } from './utils/publicRouteLogic';
@@ -523,13 +533,34 @@ export default function App() {
     return shouldShowIntroVideoOnLoad();
   });
 
+  const [publicLocation, setPublicLocation] = useState<{
+    pathname: string;
+    search: string;
+    hash: string;
+  }>(() => ({
+    pathname: typeof window !== 'undefined' ? window.location.pathname : '/',
+    search: typeof window !== 'undefined' ? window.location.search : '',
+    hash: typeof window !== 'undefined' ? window.location.hash : '',
+  }));
+  const directLinkRedirectActiveRef = useRef(false);
+
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const syncPublicRouteFromHistory = () => {
+      const nextPathname = window.location.pathname;
+      const nextSearch = window.location.search;
+      const nextHash = window.location.hash;
+      setPublicLocation((prev) =>
+        prev.pathname === nextPathname &&
+        prev.search === nextSearch &&
+        prev.hash === nextHash
+          ? prev
+          : { pathname: nextPathname, search: nextSearch, hash: nextHash }
+      );
       const target = parsePublicRouteFromLocation(
-        window.location.pathname,
-        window.location.search,
-        window.location.hash
+        nextPathname,
+        nextSearch,
+        nextHash
       );
       if (!target) return;
       if (target.kind !== 'home') {
@@ -549,11 +580,40 @@ export default function App() {
     };
     window.addEventListener('popstate', syncPublicRouteFromHistory);
     window.addEventListener('hashchange', syncPublicRouteFromHistory);
+    window.addEventListener(PUBLIC_ROUTE_CHANGE_EVENT, syncPublicRouteFromHistory);
     return () => {
       window.removeEventListener('popstate', syncPublicRouteFromHistory);
       window.removeEventListener('hashchange', syncPublicRouteFromHistory);
+      window.removeEventListener(PUBLIC_ROUTE_CHANGE_EVENT, syncPublicRouteFromHistory);
     };
   }, []);
+
+  const showGuestDirectLinkGate = shouldGateDirectLinkForGuest({
+    isLoggedIn: Boolean(currentUser),
+    pathname: publicLocation.pathname,
+    search: publicLocation.search,
+    hash: publicLocation.hash,
+  });
+
+  // Remember the originally requested direct-link URL for guests so post-login/register
+  // redirects bring them back to the exact area (even across OAuth full-page redirects).
+  useEffect(() => {
+    if (!showGuestDirectLinkGate) return;
+    const canonicalTarget = resolveCanonicalDirectLinkRedirect(
+      publicLocation.pathname,
+      publicLocation.search,
+      publicLocation.hash
+    );
+    if (canonicalTarget) {
+      savePendingDirectLinkRedirect(canonicalTarget);
+    }
+    setIsIntroOpen(false);
+  }, [
+    showGuestDirectLinkGate,
+    publicLocation.pathname,
+    publicLocation.search,
+    publicLocation.hash,
+  ]);
 
   const [grammarVocabSettings, setGrammarVocabSettings] = useState<GrammarVocabAccessSettings>(
     DEFAULT_GRAMMAR_VOCAB_ACCESS_SETTINGS
@@ -976,9 +1036,30 @@ export default function App() {
       session.user.firebaseRole === 'dozent' ||
       isDozentEmail(session.user.email);
     if (options?.openAdmin && isSessionAdmin) {
+      clearPendingDirectLinkRedirect();
       setIsIntroOpen(false);
       setAuthModalOpen(false);
       setRoute({ view: 'admin' });
+    } else {
+      const pendingRedirectPath = consumePendingDirectLinkRedirect();
+      if (pendingRedirectPath) {
+        directLinkRedirectActiveRef.current = true;
+        setIsIntroOpen(false);
+        setAuthModalOpen(false);
+        syncBrowserPublicPath(pendingRedirectPath, 'replace');
+        if (pendingRedirectPath === PUBLIC_ROUTE_PATHS.leseprobeA1) {
+          setRoute({ view: 'leseprobe-a1' });
+        } else if (pendingRedirectPath === PUBLIC_ROUTE_PATHS.leseprobe) {
+          setRoute({ view: 'lehrbuch-leseprobe' });
+        } else {
+          setRoute({ view: 'welcome' });
+        }
+        if (typeof window !== 'undefined') {
+          window.setTimeout(() => {
+            window.dispatchEvent(new PopStateEvent('popstate'));
+          }, 0);
+        }
+      }
     }
 
     if (!isFirestoreQuotaCircuitOpen()) {
@@ -1215,7 +1296,13 @@ export default function App() {
   useEffect(() => {
     if (!currentUser) {
       welcomePopupHandledUidRef.current = null;
+      directLinkRedirectActiveRef.current = false;
       setFirstLoginWelcomeOpen(false);
+      return;
+    }
+    if (directLinkRedirectActiveRef.current) {
+      welcomePopupHandledUidRef.current = currentUser.id;
+      directLinkRedirectActiveRef.current = false;
       return;
     }
     const localSeen = hasSeenWelcomeLocally(currentUser.id);
@@ -1272,6 +1359,7 @@ export default function App() {
   };
 
   const handleLogout = () => {
+    clearPendingDirectLinkRedirect();
     clearQuickStudentSession();
     clearCachedUserSession();
     hydratedUidRef.current = null;
@@ -2140,6 +2228,83 @@ export default function App() {
     );
   }
 
+  if (showGuestDirectLinkGate) {
+    const areaLabel = getDirectLinkAreaLabel(
+      publicLocation.pathname,
+      publicLocation.search,
+      publicLocation.hash
+    );
+    const ensureSavedRedirect = () => {
+      const canonical = resolveCanonicalDirectLinkRedirect(
+        publicLocation.pathname,
+        publicLocation.search,
+        publicLocation.hash
+      );
+      if (canonical) {
+        savePendingDirectLinkRedirect(canonical);
+      }
+    };
+
+    return (
+      <ContactProvider>
+        <GuestDirectLinkAuthGate
+          areaLabel={areaLabel}
+          onOpenRegister={() => {
+            ensureSavedRedirect();
+            openAuthModal('register');
+          }}
+          onOpenLogin={() => {
+            ensureSavedRedirect();
+            openAuthModal('login');
+          }}
+          onGoHome={() => {
+            clearPendingDirectLinkRedirect();
+            syncBrowserPublicPath(PUBLIC_ROUTE_PATHS.home, 'push');
+            setRoute({ view: 'welcome' });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+        />
+
+        <AuthModal
+          open={authModalOpen}
+          initialMode={authModalMode}
+          initialAdminView={authInitialAdminView}
+          lang={uiLang}
+          defaultProvider={preferredProvider}
+          accessPrompt={authAccessPrompt}
+          initialError={authInitialError}
+          initialErrorCode={authInitialErrorCode}
+          initialUnauthorizedDomain={authInitialUnauthorizedDomain}
+          initialStatusNotice={authStatusNotice}
+          localProgressMap={progressMap}
+          onAuthFlowStart={() => {
+            authActionInFlightRef.current = true;
+          }}
+          onAuthFlowEnd={() => {
+            authActionInFlightRef.current = false;
+          }}
+          onClose={() => {
+            setAuthModalOpen(false);
+            setAuthInitialError(null);
+            setAuthInitialErrorCode(null);
+            setAuthInitialUnauthorizedDomain(null);
+            setAuthInitialAdminView(false);
+            setAuthStatusNotice(null);
+            setAuthAccessPrompt(null);
+          }}
+          onAuthenticated={applyAuthenticatedSession}
+          onOpenLegalDocument={openLegalDocument}
+        />
+
+        <LegalDocumentModal
+          open={legalModalOpen}
+          initialTab={legalModalTab}
+          onClose={() => setLegalModalOpen(false)}
+        />
+      </ContactProvider>
+    );
+  }
+
   return (
     <ContactProvider>
       <GlobalLogoWatermarkLayer
@@ -2237,6 +2402,7 @@ export default function App() {
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
           onOpenLogin={() => openAuthModal('login')}
+          onOpenRegister={() => openAuthModal('register')}
           onOpenCourseInquiry={handleOpenVipPortal}
         />
       )}

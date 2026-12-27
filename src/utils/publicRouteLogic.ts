@@ -583,6 +583,8 @@ export function getCurrentPublicDirectUrl(pathOverride?: string | null): string 
   return buildPublicDirectUrl(pathOverride ?? '/', null);
 }
 
+export const PUBLIC_ROUTE_CHANGE_EVENT = 'gogermany:public-route-change';
+
 /**
  * Updates the browser address bar URL via History API without triggering page reloads
  * or pushing redundant duplicate entries.
@@ -606,6 +608,7 @@ export function syncBrowserPublicPath(
     } else {
       window.history.pushState(null, '', targetPath);
     }
+    window.dispatchEvent(new Event(PUBLIC_ROUTE_CHANGE_EVENT));
   } catch {
     // Ignore SecurityError in sandboxed frames
   }

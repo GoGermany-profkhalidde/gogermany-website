@@ -312,6 +312,7 @@ export function StudentDashboardShell({
   grammarVocabLocked = false,
   careerStudioLocked = false,
   onOpenVipPortal,
+  onOpenRegister,
   onOpenLogin,
   onOpenProfile,
   onOpenAdminFolder,
@@ -1376,6 +1377,7 @@ export function StudentDashboardShell({
             scrollTop();
           }}
           onOpenLogin={onOpenLogin}
+          onOpenRegister={onOpenRegister}
           onOpenProfile={onOpenProfile}
           onOpenAdminFolder={onOpenAdminFolder}
           onOpenDozentenStudio={onOpenDozentenStudio}

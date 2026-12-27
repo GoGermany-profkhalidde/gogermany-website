@@ -60,6 +60,7 @@ interface TwoPathHomeViewProps {
   onChooseExamPath: () => void;
   onOpenCareerModal: () => void;
   onOpenLogin: (prompt?: string) => void;
+  onOpenRegister?: () => void;
   onOpenProfile: () => void;
   onOpenAdminFolder: () => void;
   onOpenDozentenStudio?: () => void;
@@ -79,6 +80,7 @@ export function TwoPathHomeView({
   onChooseExamPath,
   onOpenCareerModal,
   onOpenLogin,
+  onOpenRegister,
   onOpenProfile,
   onOpenAdminFolder,
   onOpenDozentenStudio,
@@ -285,6 +287,8 @@ export function TwoPathHomeView({
         {activeSubview === 'placement-test' && (
           <main className="w-full">
             <HomePlacementTestView
+              currentUser={currentUser}
+              onOpenRegister={onOpenRegister ?? (() => onOpenLogin())}
               onBack={() => navigateSubview('overview')}
               onOpenLiveCourses={() => navigateSubview('online-courses')}
               onOpenSelfStudy={() => navigateSubview('self-study')}

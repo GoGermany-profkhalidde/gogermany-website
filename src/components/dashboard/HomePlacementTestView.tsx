@@ -43,10 +43,13 @@ import {
   copyDirectLinkToClipboard,
   getCurrentPlacementTestDirectUrl,
 } from '../../utils/placementTestRouteLogic';
+import type { UserProfile } from '../../types/account';
 import { PlacementDiagnosisA4PrintPortal } from './PlacementDiagnosisA4PrintPortal';
 import { PlacementDiagnosisReportSection } from './PlacementDiagnosisReportSection';
 
 interface HomePlacementTestViewProps {
+  currentUser?: UserProfile | null;
+  onOpenRegister?: () => void;
   onBack: () => void;
   onOpenLiveCourses: () => void;
   onOpenSelfStudy: () => void;
@@ -87,6 +90,8 @@ function renderTextWithBlank(
 }
 
 export function HomePlacementTestView({
+  currentUser = null,
+  onOpenRegister,
   onBack,
   onOpenLiveCourses,
   onOpenSelfStudy,
@@ -360,7 +365,7 @@ export function HomePlacementTestView({
       </div>
 
       {/* HAUPTINHALT */}
-      <div className="mx-auto max-w-5xl px-4 sm:px-6 pt-6 sm:pt-8 pb-16 space-y-8">
+      <div className="mx-auto max-w-5xl px-4 sm:px-6 pt-6 sm:pt-8 pb-16 space-y-6 sm:space-y-8">
         {/* EINFÜHRUNGS-KOPF + NIVEAU-REITER [A1] [A2] [B1] [B2] */}
         <section
           aria-label="Übersicht Einstufungstest Deutsch (A1–B2)"

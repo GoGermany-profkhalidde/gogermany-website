@@ -28,6 +28,7 @@ interface LeseprobeA1RouteViewProps {
   currentUser: UserProfile | null;
   onBackHome: () => void;
   onOpenLogin: () => void;
+  onOpenRegister?: () => void;
   onOpenCourseInquiry: () => void;
 }
 
@@ -431,6 +432,7 @@ export function LeseprobeA1RouteView({
   currentUser,
   onBackHome,
   onOpenLogin,
+  onOpenRegister,
   onOpenCourseInquiry,
 }: LeseprobeA1RouteViewProps) {
   const book = useMemo(() => getPublicLeseprobeA1Book(), []);
