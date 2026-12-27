@@ -8,6 +8,8 @@ import {
 import type { ExamCenterProvider } from '../../types/examCenter';
 import type { LiveCefrLevel } from '../../types/liveAiGenerator';
 import { LIVE_LEVEL_METADATA } from '../../utils/liveAiPromptLogic';
+import { serializePublicRoutePath } from '../../utils/publicRouteLogic';
+import { DirectShareLinkButton } from '../common/DirectShareLinkButton';
 import { B1TelcSpezialCard } from '../telcSpezial/B1TelcSpezialCard';
 import { B2TelcSpezialCard } from '../telcSpezial/B2TelcSpezialCard';
 import { B2TelcSpezial2Card } from '../telcSpezial/B2TelcSpezial2Card';
@@ -38,15 +40,32 @@ export function TwoPathLevelSelector({
       className="mx-auto max-w-[760px] space-y-6"
     >
       <div className="space-y-2">
-        <button
-          type="button"
-          data-testid="step-back-home-btn"
-          onClick={onBackHome}
-          className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-extrabold text-slate-500 hover:text-[#162647] transition-colors cursor-pointer"
-        >
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          <span>Zurück zur Startseite</span>
-        </button>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <button
+            type="button"
+            data-testid="step-back-home-btn"
+            onClick={onBackHome}
+            className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-extrabold text-slate-500 hover:text-[#162647] transition-colors cursor-pointer"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            <span>Zurück zur Startseite</span>
+          </button>
+
+          <DirectShareLinkButton
+            path={serializePublicRoutePath(
+              isExam ? { kind: 'exam-level' } : { kind: 'learn-level' }
+            )}
+            shareTitle={
+              isExam
+                ? 'GoGermany · Prüfungsvorbereitung (A1–C2)'
+                : 'GoGermany · Deutsch lernen (A1–C2)'
+            }
+            variant="light"
+            size="sm"
+            showShareButton
+            testId={`step-level-copy-link-${mode}`}
+          />
+        </div>
 
         <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-[#162647]">
           {isExam
@@ -65,48 +84,73 @@ export function TwoPathLevelSelector({
         </p>
       </div>
 
-      {/* 6 CLEAR LEVEL BUTTONS: [ A1 ] [ A2 ] [ B1 ] [ B2 ] [ C1 ] [ C2 ] */}
+      {/* 6 CLEAR LEVEL CARDS: [ A1 ] [ A2 ] [ B1 ] [ B2 ] [ C1 ] [ C2 ] */}
       <div
         data-testid="step-level-grid"
         className="grid grid-cols-2 sm:grid-cols-3 gap-4"
       >
-        {LIVE_LEVEL_METADATA.map((item) => (
-          <button
-            key={item.level}
-            type="button"
-            data-testid={`step-level-${item.level}`}
-            onClick={() => onSelectLevel(item.level)}
-            className="group relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white p-5 sm:p-6 text-left shadow-[0_3px_14px_rgba(15,27,51,0.05)] hover:shadow-[0_10px_28px_rgba(15,27,51,0.10)] hover:-translate-y-0.5 hover:border-[#162647]/40 transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C81E1E]"
-          >
-            <span
-              aria-hidden="true"
-              className={`absolute inset-x-0 top-0 h-1.5 ${item.accentTop}`}
-            />
-
-            <div className="flex items-start justify-between gap-2 pt-1">
-              <span
-                className={`font-display text-3xl sm:text-4xl font-black tracking-tight leading-none ${item.badgeColor}`}
-              >
-                {item.level}
-              </span>
+        {LIVE_LEVEL_METADATA.map((item) => {
+          const cardPath = serializePublicRoutePath(
+            isExam
+              ? { kind: 'exam-provider', level: item.level }
+              : { kind: 'learn-workspace', level: item.level }
+          );
+          return (
+            <div
+              key={item.level}
+              className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/90 bg-white text-left shadow-[0_3px_14px_rgba(15,27,51,0.05)] hover:shadow-[0_10px_28px_rgba(15,27,51,0.10)] hover:-translate-y-0.5 hover:border-[#162647]/40 transition-all duration-150"
+            >
               <span
                 aria-hidden="true"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#F4F6FA] text-[#162647] group-hover:bg-[#162647] group-hover:text-white transition-colors"
-              >
-                <ArrowRight className="h-4 w-4" />
-              </span>
-            </div>
+                className={`absolute inset-x-0 top-0 h-1.5 ${item.accentTop}`}
+              />
 
-            <div className="mt-4 space-y-1">
-              <p className="text-sm sm:text-base font-extrabold text-[#162647]">
-                {item.labelDe}
-              </p>
-              <p dir="rtl" className="text-xs font-semibold text-slate-500">
-                {item.labelAr}
-              </p>
+              <button
+                type="button"
+                data-testid={`step-level-${item.level}`}
+                onClick={() => onSelectLevel(item.level)}
+                className="w-full flex-1 p-5 sm:p-6 pb-3 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#C81E1E]"
+              >
+                <div className="flex items-start justify-between gap-2 pt-1">
+                  <span
+                    className={`font-display text-3xl sm:text-4xl font-black tracking-tight leading-none ${item.badgeColor}`}
+                  >
+                    {item.level}
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#F4F6FA] text-[#162647] group-hover:bg-[#162647] group-hover:text-white transition-colors"
+                  >
+                    <ArrowRight className="h-4 w-4" />
+                  </span>
+                </div>
+
+                <div className="mt-4 space-y-1">
+                  <p className="text-sm sm:text-base font-extrabold text-[#162647]">
+                    {item.labelDe}
+                  </p>
+                  <p dir="rtl" className="text-xs font-semibold text-slate-500">
+                    {item.labelAr}
+                  </p>
+                </div>
+              </button>
+
+              <div className="px-4 sm:px-5 pb-3.5 pt-2 border-t border-slate-100 flex items-center justify-end">
+                <DirectShareLinkButton
+                  path={cardPath}
+                  shareTitle={
+                    isExam
+                      ? `GoGermany · Prüfungen ${item.level}`
+                      : `GoGermany · Deutsch lernen ${item.level}`
+                  }
+                  variant="light"
+                  size="xs"
+                  testId={`step-level-copy-${mode}-${item.level}`}
+                />
+              </div>
             </div>
-          </button>
-        ))}
+          );
+        })}
       </div>
 
       {isExam &&
@@ -199,26 +243,37 @@ export function TwoPathExamProviderSelector({
       className="mx-auto max-w-[680px] space-y-6"
     >
       <div className="space-y-2">
-        <div className="flex flex-wrap items-center gap-3 text-xs sm:text-sm font-extrabold text-slate-500">
-          <button
-            type="button"
-            data-testid="provider-back-levels-btn"
-            onClick={onBackToLevels}
-            className="inline-flex items-center gap-1.5 hover:text-[#162647] transition-colors cursor-pointer"
-          >
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            <span>Niveau ändern</span>
-          </button>
-          <span aria-hidden="true" className="text-slate-300">
-            ·
-          </span>
-          <button
-            type="button"
-            onClick={onBackHome}
-            className="hover:text-[#162647] transition-colors cursor-pointer"
-          >
-            Zur Startseite
-          </button>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-3 text-xs sm:text-sm font-extrabold text-slate-500">
+            <button
+              type="button"
+              data-testid="provider-back-levels-btn"
+              onClick={onBackToLevels}
+              className="inline-flex items-center gap-1.5 hover:text-[#162647] transition-colors cursor-pointer"
+            >
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              <span>Niveau ändern</span>
+            </button>
+            <span aria-hidden="true" className="text-slate-300">
+              ·
+            </span>
+            <button
+              type="button"
+              onClick={onBackHome}
+              className="hover:text-[#162647] transition-colors cursor-pointer"
+            >
+              Zur Startseite
+            </button>
+          </div>
+
+          <DirectShareLinkButton
+            path={serializePublicRoutePath({ kind: 'exam-provider', level })}
+            shareTitle={`GoGermany · Prüfungen ${level} (TELC · Goethe · ÖSD)`}
+            variant="light"
+            size="sm"
+            showShareButton
+            testId={`provider-step-copy-link-${level}`}
+          />
         </div>
 
         <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-[#162647]">
@@ -233,13 +288,16 @@ export function TwoPathExamProviderSelector({
       <div className="space-y-4">
         {PROVIDER_CARDS.map((prov) => {
           const Icon = prov.Icon;
+          const providerPath = serializePublicRoutePath({
+            kind: 'exam-workspace',
+            level,
+            provider: prov.id,
+            skill: null,
+          });
           return (
-            <button
+            <div
               key={prov.id}
-              type="button"
-              data-testid={`step-provider-${prov.id}`}
-              onClick={() => onSelectProvider(prov.id)}
-              className={`group relative w-full overflow-hidden rounded-2xl border p-5 sm:p-6 text-left transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C81E1E] ${
+              className={`group relative w-full overflow-hidden rounded-2xl border text-left transition-all duration-150 ${
                 prov.highlighted
                   ? 'border-[#C81E1E]/35 bg-white shadow-[0_6px_24px_rgba(200,30,30,0.08)] hover:shadow-[0_12px_32px_rgba(200,30,30,0.14)] hover:border-[#C81E1E]/60 hover:-translate-y-0.5'
                   : 'border-slate-200/90 bg-white shadow-[0_3px_14px_rgba(15,27,51,0.04)] hover:shadow-[0_10px_28px_rgba(15,27,51,0.09)] hover:border-[#162647]/40 hover:-translate-y-0.5'
@@ -256,58 +314,88 @@ export function TwoPathExamProviderSelector({
                 }`}
               />
 
-              <div className="flex items-center justify-between gap-4 pt-1">
-                <div className="flex items-start gap-4 min-w-0">
+              <button
+                type="button"
+                data-testid={`step-provider-${prov.id}`}
+                onClick={() => onSelectProvider(prov.id)}
+                className="w-full p-5 sm:p-6 pb-4 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#C81E1E]"
+              >
+                <div className="flex items-center justify-between gap-4 pt-1">
+                  <div className="flex items-start gap-4 min-w-0">
+                    <span
+                      className={`inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border ${
+                        prov.highlighted
+                          ? 'bg-[#FEF2F2] text-[#C81E1E] border-rose-200/80'
+                          : prov.id === 'goethe'
+                            ? 'bg-[#EFF6FF] text-[#162647] border-blue-200/70'
+                            : 'bg-[#FFFBEB] text-[#B45309] border-amber-200/80'
+                      }`}
+                    >
+                      <Icon className="h-6 w-6" aria-hidden="true" />
+                    </span>
+
+                    <div className="space-y-1 min-w-0">
+                      <div className="flex items-baseline gap-2 flex-wrap">
+                        <span
+                          className={`font-display font-black tracking-tight leading-none ${
+                            prov.highlighted
+                              ? 'text-2xl sm:text-3xl text-[#C81E1E]'
+                              : 'text-xl sm:text-2xl text-[#162647]'
+                          }`}
+                        >
+                          {prov.titlePrefix} {level}
+                        </span>
+                        {prov.highlighted && (
+                          <span className="text-xs font-extrabold text-[#B45309]">
+                            · Meistgewählt
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs sm:text-sm font-medium text-slate-600 leading-relaxed">
+                        {prov.subtitleDe}
+                      </p>
+                      <p dir="rtl" className="text-xs font-semibold text-slate-500">
+                        {prov.subtitleAr}
+                      </p>
+                    </div>
+                  </div>
+
                   <span
-                    className={`inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border ${
+                    aria-hidden="true"
+                    className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-colors ${
                       prov.highlighted
-                        ? 'bg-[#FEF2F2] text-[#C81E1E] border-rose-200/80'
-                        : prov.id === 'goethe'
-                          ? 'bg-[#EFF6FF] text-[#162647] border-blue-200/70'
-                          : 'bg-[#FFFBEB] text-[#B45309] border-amber-200/80'
+                        ? 'bg-[#C81E1E] text-white group-hover:bg-[#AE1919]'
+                        : 'bg-[#F4F6FA] text-[#162647] group-hover:bg-[#162647] group-hover:text-white'
                     }`}
                   >
-                    <Icon className="h-6 w-6" aria-hidden="true" />
+                    <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-0.5" />
                   </span>
-
-                  <div className="space-y-1 min-w-0">
-                    <div className="flex items-baseline gap-2 flex-wrap">
-                      <span
-                        className={`font-display font-black tracking-tight leading-none ${
-                          prov.highlighted
-                            ? 'text-2xl sm:text-3xl text-[#C81E1E]'
-                            : 'text-xl sm:text-2xl text-[#162647]'
-                        }`}
-                      >
-                        {prov.titlePrefix} {level}
-                      </span>
-                      {prov.highlighted && (
-                        <span className="text-xs font-extrabold text-[#B45309]">
-                          · Meistgewählt
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-xs sm:text-sm font-medium text-slate-600 leading-relaxed">
-                      {prov.subtitleDe}
-                    </p>
-                    <p dir="rtl" className="text-xs font-semibold text-slate-500">
-                      {prov.subtitleAr}
-                    </p>
-                  </div>
                 </div>
+              </button>
 
-                <span
-                  aria-hidden="true"
-                  className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-colors ${
+              <div className="px-5 sm:px-6 py-2.5 border-t border-slate-100 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2">
+                <DirectShareLinkButton
+                  path={providerPath}
+                  shareTitle={`GoGermany · ${prov.titlePrefix} ${level}`}
+                  variant="light"
+                  size="xs"
+                  showShareButton
+                  testId={`step-provider-copy-${prov.id}-${level}`}
+                />
+                <button
+                  type="button"
+                  onClick={() => onSelectProvider(prov.id)}
+                  className={`inline-flex items-center gap-1 text-xs font-extrabold cursor-pointer ${
                     prov.highlighted
-                      ? 'bg-[#C81E1E] text-white group-hover:bg-[#AE1919]'
-                      : 'bg-[#F4F6FA] text-[#162647] group-hover:bg-[#162647] group-hover:text-white'
+                      ? 'text-[#C81E1E] hover:text-[#AE1919]'
+                      : 'text-[#162647] hover:text-[#C81E1E]'
                   }`}
                 >
-                  <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-0.5" />
-                </span>
+                  <span>{prov.titlePrefix} {level} öffnen</span>
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
               </div>
-            </button>
+            </div>
           );
         })}
       </div>

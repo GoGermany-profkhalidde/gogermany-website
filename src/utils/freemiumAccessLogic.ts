@@ -156,7 +156,20 @@ export function isDirectUrlAllowedForUser(
     rawView === 'lehrbuch-leseprobe' ||
     rawView === 'leseprobe-a1' ||
     rawView === 'einstufungstest' ||
-    rawView === 'placement-test'
+    rawView === 'placement-test' ||
+    rawView === 'online-lernen' ||
+    rawView === 'online-kurse' ||
+    rawView === 'deutsch-online-lernen' ||
+    rawView === 'selber-lernen' ||
+    rawView === 'deutsch-selber-lernen' ||
+    rawView === 'deutsch-lernen' ||
+    rawView === 'pruefungen' ||
+    rawView === 'pruefungsvorbereitung' ||
+    rawView === 'telc-b1-spezial' ||
+    rawView === 'telc-b2-spezial' ||
+    rawView === 'telc-b2-schreiben' ||
+    rawView === 'telc-b2-spezial-2' ||
+    rawView === 'telc-b2-masterclass'
   ) {
     return { allowed: true, blockedAreaLabel: null };
   }

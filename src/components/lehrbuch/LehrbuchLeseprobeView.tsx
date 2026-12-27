@@ -19,7 +19,9 @@ import {
   buildPublicLeseprobeBook,
   type PublicLeseprobeChapter,
 } from '../../utils/lehrbuchLeseprobeLogic';
+import { PUBLIC_ROUTE_PATHS } from '../../utils/publicRouteLogic';
 import { LOGO_SRC } from '../BrandLogo';
+import { DirectShareLinkButton } from '../common/DirectShareLinkButton';
 
 interface LehrbuchLeseprobeViewProps {
   currentUser: UserProfile | null;
@@ -823,8 +825,17 @@ export function LehrbuchLeseprobeView({
             })}
           </nav>
 
-          {/* Zone 3: Eine ruhige Hauptaktion */}
-          <div className="flex items-center shrink-0">
+          {/* Zone 3: Direktlink & Hauptaktion */}
+          <div className="flex items-center gap-2 shrink-0">
+            <DirectShareLinkButton
+              path={PUBLIC_ROUTE_PATHS.leseprobe}
+              shareTitle="GoGermany · Lehrbuch Leseprobe (Band 1 · A1)"
+              variant="warm"
+              size="sm"
+              showShareButton
+              hideLabelOnMobile
+              testId="leseprobe-copy-link-btn"
+            />
             {currentUser ? (
               <button
                 type="button"

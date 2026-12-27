@@ -27,6 +27,8 @@ import {
   buildLearnLevelVocabCards,
   type SkillExerciseCard,
 } from '../../utils/skillSubpageLogic';
+import { serializePublicRoutePath } from '../../utils/publicRouteLogic';
+import { DirectShareLinkButton } from '../common/DirectShareLinkButton';
 import { LiveAiGrammarTrainer } from '../liveAi/LiveAiGrammarTrainer';
 
 export type LearnCategoryId = 'grammatik' | 'wortschatz' | 'redewendungen' | 'uebungen';
@@ -217,28 +219,39 @@ export function LearnLevelWorkspace({
             )}
           </div>
 
-          <div
-            role="tablist"
-            aria-label="Niveau wechseln"
-            className="inline-flex items-center gap-1 rounded-xl bg-[#F4F6FA] p-1 border border-slate-200/70"
-          >
-            {LEVELS.map((lvl) => (
-              <button
-                key={lvl}
-                type="button"
-                role="tab"
-                aria-selected={level === lvl}
-                data-testid={`learn-switch-level-${lvl}`}
-                onClick={() => onChangeLevel(lvl)}
-                className={`h-8 min-w-[44px] px-2.5 rounded-lg text-xs font-extrabold transition-colors cursor-pointer ${
-                  level === lvl
-                    ? 'bg-[#C81E1E] text-white shadow-xs'
-                    : 'text-[#162647] hover:bg-white'
-                }`}
-              >
-                {lvl}
-              </button>
-            ))}
+          <div className="flex flex-wrap items-center gap-2">
+            <DirectShareLinkButton
+              path={serializePublicRoutePath({ kind: 'learn-workspace', level })}
+              shareTitle={`GoGermany · Deutsch lernen (${level})`}
+              variant="light"
+              size="sm"
+              showShareButton
+              testId={`learn-workspace-copy-link-${level}`}
+            />
+
+            <div
+              role="tablist"
+              aria-label="Niveau wechseln"
+              className="inline-flex items-center gap-1 rounded-xl bg-[#F4F6FA] p-1 border border-slate-200/70"
+            >
+              {LEVELS.map((lvl) => (
+                <button
+                  key={lvl}
+                  type="button"
+                  role="tab"
+                  aria-selected={level === lvl}
+                  data-testid={`learn-switch-level-${lvl}`}
+                  onClick={() => onChangeLevel(lvl)}
+                  className={`h-8 min-w-[44px] px-2.5 rounded-lg text-xs font-extrabold transition-colors cursor-pointer ${
+                    level === lvl
+                      ? 'bg-[#C81E1E] text-white shadow-xs'
+                      : 'text-[#162647] hover:bg-white'
+                  }`}
+                >
+                  {lvl}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
 

@@ -20,7 +20,9 @@ import {
   getPublicLeseprobeA1Book,
   type PublicA1SampleChapter,
 } from '../../utils/leseprobeA1JsonLogic';
+import { PUBLIC_ROUTE_PATHS } from '../../utils/publicRouteLogic';
 import { LOGO_SRC } from '../BrandLogo';
+import { DirectShareLinkButton } from '../common/DirectShareLinkButton';
 
 interface LeseprobeA1RouteViewProps {
   currentUser: UserProfile | null;
@@ -552,8 +554,17 @@ export function LeseprobeA1RouteView({
             })}
           </nav>
 
-          {/* Zone 3: Drucken & PDF-Download */}
+          {/* Zone 3: Direktlink, Drucken & PDF-Download */}
           <div className="flex items-center gap-2 shrink-0">
+            <DirectShareLinkButton
+              path={PUBLIC_ROUTE_PATHS.leseprobeA1}
+              shareTitle="GoGermany · Leseprobe A1 (Band 1)"
+              variant="warm"
+              size="sm"
+              showShareButton
+              hideLabelOnMobile
+              testId="leseprobe-a1-copy-link-btn"
+            />
             <button
               type="button"
               data-testid="leseprobe-a1-print-btn"

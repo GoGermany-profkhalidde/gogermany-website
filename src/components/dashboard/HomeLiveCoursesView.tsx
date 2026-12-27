@@ -11,6 +11,8 @@ import {
   LIVE_COURSE_PROGRAMS,
   type LiveCourseProgramInfo,
 } from '../../utils/liveCourseCatalogLogic';
+import { PUBLIC_ROUTE_PATHS } from '../../utils/publicRouteLogic';
+import { DirectShareLinkButton } from '../common/DirectShareLinkButton';
 import { LiveCourseInfoA4PrintPortal } from './LiveCourseInfoA4PrintPortal';
 
 interface HomeLiveCoursesViewProps {
@@ -81,15 +83,26 @@ export function HomeLiveCoursesView({
           <span>← Zurück zur Startseite</span>
         </button>
 
-        <button
-          type="button"
-          data-testid="live-courses-open-placement-btn"
-          onClick={onOpenPlacementTest}
-          className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-[#F87171]/40 bg-[#F87171]/10 hover:bg-[#F87171]/20 px-3.5 py-2 text-xs font-extrabold text-[#FCA5A5] hover:text-white transition-colors cursor-pointer whitespace-nowrap"
-        >
-          <ClipboardCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>Einstufungstest gratis</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <DirectShareLinkButton
+            path={PUBLIC_ROUTE_PATHS.onlineCourses}
+            shareTitle="GoGermany · Deutsch online lernen"
+            variant="dark"
+            size="sm"
+            showShareButton
+            testId="live-courses-copy-link-btn"
+          />
+
+          <button
+            type="button"
+            data-testid="live-courses-open-placement-btn"
+            onClick={onOpenPlacementTest}
+            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-[#F87171]/40 bg-[#F87171]/10 hover:bg-[#F87171]/20 px-3.5 py-2 text-xs font-extrabold text-[#FCA5A5] hover:text-white transition-colors cursor-pointer whitespace-nowrap"
+          >
+            <ClipboardCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>Einstufungstest gratis</span>
+          </button>
+        </div>
       </div>
 
       {/* Kurze, klare Überschrift (DE + AR) */}

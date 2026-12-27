@@ -58,6 +58,8 @@ import { TelcLevelUnifiedWorkspace } from '../telcLevels/TelcLevelUnifiedWorkspa
 import { B1TelcSpezialCard } from '../telcSpezial/B1TelcSpezialCard';
 import { B2TelcSpezialCard } from '../telcSpezial/B2TelcSpezialCard';
 import { B2TelcSpezial2Card } from '../telcSpezial/B2TelcSpezial2Card';
+import { serializePublicRoutePath } from '../../utils/publicRouteLogic';
+import { DirectShareLinkButton } from '../common/DirectShareLinkButton';
 import { SkillLibraryView } from './SkillLibraryView';
 
 interface ExamWorkspaceHubProps {
@@ -287,6 +289,20 @@ export function ExamWorkspaceHub({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <DirectShareLinkButton
+              path={serializePublicRoutePath({
+                kind: 'exam-workspace',
+                level,
+                provider,
+                skill: activeSkill,
+              })}
+              shareTitle={`GoGermany · ${providerLabel} ${level}`}
+              variant="light"
+              size="sm"
+              showShareButton
+              testId={`exam-workspace-copy-link-${provider}-${level}`}
+            />
+
             {/* Level switcher */}
             <div
               role="tablist"

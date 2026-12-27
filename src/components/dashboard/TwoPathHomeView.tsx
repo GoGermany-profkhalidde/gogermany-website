@@ -28,9 +28,10 @@ import {
   type HomeSubviewId,
 } from '../../utils/homeLandingHubLogic';
 import {
-  isPlacementTestRouteTarget,
-  PLACEMENT_TEST_ROUTE_PATH,
-} from '../../utils/placementTestRouteLogic';
+  parsePublicRouteFromLocation,
+  PUBLIC_ROUTE_PATHS,
+  syncBrowserPublicPath,
+} from '../../utils/publicRouteLogic';
 import {
   hasFullApprovedPlatformAccess,
   resolvePlatformAccessState,
@@ -42,6 +43,7 @@ import {
   WELCOME_VIDEO_EVENT,
 } from '../../utils/welcomeVideoService';
 import { BrandLogo, LOGO_SRC } from '../BrandLogo';
+import { DirectShareLinkButton } from '../common/DirectShareLinkButton';
 import { FooterVisitorBar } from '../FooterVisitorBar';
 import { WelcomeVideoPlayerModal } from '../WelcomeVideoPlayerModal';
 import { HomeLiveCoursesView } from './HomeLiveCoursesView';
@@ -97,34 +99,41 @@ export function TwoPathHomeView({
     loadCachedWelcomeVideoUrl()
   );
   const [welcomeVideoOpen, setWelcomeVideoOpen] = useState(false);
-  const [activeSubview, setActiveSubview] = useState<HomeSubviewId>(() => {
-    if (
-      typeof window !== 'undefined' &&
-      isPlacementTestRouteTarget(
-        window.location.pathname,
-        window.location.search,
-        window.location.hash
-      )
-    ) {
-      return 'placement-test';
-    }
+  const resolveHomeSubviewFromLocation = (): HomeSubviewId => {
+    if (typeof window === 'undefined') return 'overview';
+    const parsed = parsePublicRouteFromLocation(
+      window.location.pathname,
+      window.location.search,
+      window.location.hash
+    );
+    if (parsed?.kind === 'online-courses') return 'online-courses';
+    if (parsed?.kind === 'placement-test') return 'placement-test';
+    if (parsed?.kind === 'self-study') return 'self-study';
     return 'overview';
-  });
+  };
+
+  const getPathForHomeSubview = (subview: HomeSubviewId): string => {
+    if (subview === 'online-courses') return PUBLIC_ROUTE_PATHS.onlineCourses;
+    if (subview === 'placement-test') return PUBLIC_ROUTE_PATHS.placementTest;
+    if (subview === 'self-study') return PUBLIC_ROUTE_PATHS.selfStudy;
+    return PUBLIC_ROUTE_PATHS.home;
+  };
+
+  const getShareTitleForHomeSubview = (subview: HomeSubviewId): string => {
+    if (subview === 'online-courses') return 'GoGermany · Deutsch online lernen';
+    if (subview === 'placement-test') return 'GoGermany · Einstufungstest Deutsch (A1–B2)';
+    if (subview === 'self-study') return 'GoGermany · Deutsch selber lernen';
+    return 'GoGermany · Deutsch lernen & Prüfungen';
+  };
+
+  const [activeSubview, setActiveSubview] = useState<HomeSubviewId>(
+    resolveHomeSubviewFromLocation
+  );
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const syncFromLocation = () => {
-      if (
-        isPlacementTestRouteTarget(
-          window.location.pathname,
-          window.location.search,
-          window.location.hash
-        )
-      ) {
-        setActiveSubview('placement-test');
-      } else {
-        setActiveSubview((prev) => (prev === 'placement-test' ? 'overview' : prev));
-      }
+      setActiveSubview(resolveHomeSubviewFromLocation());
     };
     window.addEventListener('popstate', syncFromLocation);
     window.addEventListener('hashchange', syncFromLocation);
@@ -135,24 +144,7 @@ export function TwoPathHomeView({
   }, []);
 
   const navigateSubview = (next: HomeSubviewId) => {
-    if (typeof window !== 'undefined') {
-      const currentlyOnPlacementUrl = isPlacementTestRouteTarget(
-        window.location.pathname,
-        window.location.search,
-        window.location.hash
-      );
-      if (next === 'placement-test') {
-        if (
-          window.location.pathname !== PLACEMENT_TEST_ROUTE_PATH ||
-          window.location.search ||
-          window.location.hash
-        ) {
-          window.history.pushState(null, '', PLACEMENT_TEST_ROUTE_PATH);
-        }
-      } else if (currentlyOnPlacementUrl) {
-        window.history.pushState(null, '', '/');
-      }
-    }
+    syncBrowserPublicPath(getPathForHomeSubview(next), 'push');
     setActiveSubview(next);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -206,6 +198,15 @@ export function TwoPathHomeView({
             <BrandLogo variant="dark" size="md" showSubtitle={false} />
 
             <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+              <DirectShareLinkButton
+                path={getPathForHomeSubview(activeSubview)}
+                shareTitle={getShareTitleForHomeSubview(activeSubview)}
+                variant="dark"
+                size="sm"
+                hideLabelOnMobile
+                testId="home-header-copy-link-btn"
+              />
+
               {/* Sprach-Button [ AR ] / [ DE ] */}
               {onChangeLang && (
                 <button
@@ -487,59 +488,76 @@ export function TwoPathHomeView({
                       ? 'text-[#F87171] group-hover:text-white'
                       : 'text-[#FBBF24] group-hover:text-white';
 
-                  return (
-                    <button
-                      key={tile.id}
-                      type="button"
-                      data-testid={tile.testId}
-                      onClick={() => navigateSubview(tile.id)}
-                      className={`group relative w-full overflow-hidden rounded-2xl border ${cardBorderClass} bg-[#1E293B]/95 p-5 sm:p-6 text-left shadow-[0_10px_28px_rgba(0,0,0,0.28)] hover:bg-[#243249] hover:-translate-y-0.5 hover:shadow-[0_16px_38px_rgba(0,0,0,0.40)] transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2`}
-                    >
-                      <div className="flex items-start justify-between gap-4">
-                        <div className="flex items-start gap-3.5 sm:gap-4 min-w-0">
-                          <span
-                            className={`inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#0F172A] border ${iconWrapClass}`}
-                          >
-                            {renderMainTileIcon(tile.id)}
-                          </span>
+                  const tileDirectPath = getPathForHomeSubview(tile.id);
 
-                          <div className="space-y-1 min-w-0">
-                            <h2 className="font-display text-lg sm:text-2xl font-extrabold tracking-tight text-white leading-snug">
-                              {tile.titleDe}
-                            </h2>
-                            <p
-                              dir="rtl"
-                              lang="ar"
-                              className="text-sm sm:text-base font-bold text-[#FBBF24] leading-snug text-left"
+                  return (
+                    <div
+                      key={tile.id}
+                      className={`group relative w-full overflow-hidden rounded-2xl border ${cardBorderClass} bg-[#1E293B]/95 text-left shadow-[0_10px_28px_rgba(0,0,0,0.28)] hover:bg-[#243249] hover:-translate-y-0.5 hover:shadow-[0_16px_38px_rgba(0,0,0,0.40)] transition-all duration-150`}
+                    >
+                      <button
+                        type="button"
+                        data-testid={tile.testId}
+                        onClick={() => navigateSubview(tile.id)}
+                        className="w-full p-5 sm:p-6 pb-4 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#FBBF24]"
+                      >
+                        <div className="flex items-start justify-between gap-4">
+                          <div className="flex items-start gap-3.5 sm:gap-4 min-w-0">
+                            <span
+                              className={`inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#0F172A] border ${iconWrapClass}`}
                             >
-                              {tile.titleAr}
-                            </p>
+                              {renderMainTileIcon(tile.id)}
+                            </span>
+
+                            <div className="space-y-1 min-w-0">
+                              <h2 className="font-display text-lg sm:text-2xl font-extrabold tracking-tight text-white leading-snug">
+                                {tile.titleDe}
+                              </h2>
+                              <p
+                                dir="rtl"
+                                lang="ar"
+                                className="text-sm sm:text-base font-bold text-[#FBBF24] leading-snug text-left"
+                              >
+                                {tile.titleAr}
+                              </p>
+                            </div>
                           </div>
+
+                          <span
+                            aria-hidden="true"
+                            className={`inline-flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl border bg-[#0F172A]/80 transition-colors ${arrowWrapClass}`}
+                          >
+                            <ArrowRight className="h-4 w-4 sm:h-5 sm:w-5 transition-transform group-hover:translate-x-0.5" />
+                          </span>
                         </div>
 
-                        <span
-                          aria-hidden="true"
-                          className={`inline-flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl border bg-[#0F172A]/80 transition-colors ${arrowWrapClass}`}
-                        >
-                          <ArrowRight className="h-4 w-4 sm:h-5 sm:w-5 transition-transform group-hover:translate-x-0.5" />
-                        </span>
-                      </div>
-
-                      <div className="mt-4 pt-3.5 border-t border-white/10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-4">
-                        <p className="text-xs sm:text-sm font-medium text-slate-300 flex-1 min-w-0">
+                        <p className="mt-3.5 text-xs sm:text-sm font-medium text-slate-300">
                           {tile.descriptionDe}
                         </p>
-                        <span
-                          className={`inline-flex shrink-0 items-center gap-1.5 text-xs sm:text-sm font-extrabold transition-colors whitespace-nowrap ${ctaTextClass}`}
+                      </button>
+
+                      <div className="px-5 sm:px-6 py-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-2.5 bg-[#0F172A]/25">
+                        <DirectShareLinkButton
+                          path={tileDirectPath}
+                          shareTitle={`GoGermany · ${tile.titleDe}`}
+                          variant="dark"
+                          size="xs"
+                          showShareButton
+                          testId={`home-tile-copy-link-${tile.id}`}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => navigateSubview(tile.id)}
+                          className={`inline-flex shrink-0 items-center gap-1.5 text-xs sm:text-sm font-extrabold transition-colors whitespace-nowrap cursor-pointer ${ctaTextClass}`}
                         >
                           <span>{tile.ctaDe}</span>
                           <ArrowRight
                             className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
                             aria-hidden="true"
                           />
-                        </span>
+                        </button>
                       </div>
-                    </button>
+                    </div>
                   );
                 })}
               </section>
@@ -561,8 +579,8 @@ export function TwoPathHomeView({
               aria-label="Deutsch selber lernen — alle 4 Lern- und Prüfungsbereiche"
               className="space-y-5"
             >
-              {/* Klarer Zurück-Button oben */}
-              <div className="flex items-center justify-between gap-3">
+              {/* Klarer Zurück-Button oben + Direktlink */}
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 <button
                   type="button"
                   data-testid="self-study-back-btn"
@@ -572,9 +590,19 @@ export function TwoPathHomeView({
                   <span>← Zurück</span>
                 </button>
 
-                <span className="text-xs font-extrabold uppercase tracking-wider text-[#FBBF24]">
-                  4 Lernbereiche
-                </span>
+                <div className="flex items-center gap-2.5">
+                  <DirectShareLinkButton
+                    path={PUBLIC_ROUTE_PATHS.selfStudy}
+                    shareTitle="GoGermany · Deutsch selber lernen"
+                    variant="dark"
+                    size="sm"
+                    showShareButton
+                    testId="self-study-copy-link-btn"
+                  />
+                  <span className="hidden sm:inline text-xs font-extrabold uppercase tracking-wider text-[#FBBF24]">
+                    4 Lernbereiche
+                  </span>
+                </div>
               </div>
 
               {/* Überschrift der Unteransicht */}
@@ -596,106 +624,136 @@ export function TwoPathHomeView({
 
               <div className="space-y-4">
                 {/* KARTE 1: DEUTSCH LERNEN FÜR ALLE NIVEAUS */}
-                <button
-                  type="button"
-                  data-testid="home-path-learn"
-                  onClick={onChooseLearnPath}
-                  className="group relative w-full overflow-hidden rounded-2xl border border-white/12 bg-[#1E293B]/95 p-5 sm:p-6 text-left shadow-[0_10px_28px_rgba(0,0,0,0.28)] hover:bg-[#243249] hover:border-[#FBBF24]/55 hover:-translate-y-0.5 hover:shadow-[0_16px_38px_rgba(0,0,0,0.40)] transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24]"
-                >
-                  <div className="flex items-start justify-between gap-4">
-                    <div className="flex items-start gap-3.5 sm:gap-4 min-w-0">
-                      <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#0F172A] text-[#FBBF24] border border-[#FBBF24]/30">
-                        <BookOpen className="h-5 w-5 sm:h-6 sm:w-6" aria-hidden="true" />
-                      </span>
+                <div className="group relative w-full overflow-hidden rounded-2xl border border-white/12 bg-[#1E293B]/95 text-left shadow-[0_10px_28px_rgba(0,0,0,0.28)] hover:bg-[#243249] hover:border-[#FBBF24]/55 hover:-translate-y-0.5 hover:shadow-[0_16px_38px_rgba(0,0,0,0.40)] transition-all duration-150">
+                  <button
+                    type="button"
+                    data-testid="home-path-learn"
+                    onClick={onChooseLearnPath}
+                    className="w-full p-5 sm:p-6 pb-4 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#FBBF24]"
+                  >
+                    <div className="flex items-start justify-between gap-4">
+                      <div className="flex items-start gap-3.5 sm:gap-4 min-w-0">
+                        <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#0F172A] text-[#FBBF24] border border-[#FBBF24]/30">
+                          <BookOpen className="h-5 w-5 sm:h-6 sm:w-6" aria-hidden="true" />
+                        </span>
 
-                      <div className="space-y-1 min-w-0">
-                        <h3 className="font-display text-lg sm:text-2xl font-extrabold tracking-tight text-white leading-snug">
-                          Deutsch lernen für alle Niveaus
-                        </h3>
-                        <p
-                          dir="rtl"
-                          className="text-sm sm:text-base font-bold text-[#FBBF24] leading-snug text-left"
-                        >
-                          تعلم اللغة الألمانية لجميع المستويات
-                        </p>
+                        <div className="space-y-1 min-w-0">
+                          <h3 className="font-display text-lg sm:text-2xl font-extrabold tracking-tight text-white leading-snug">
+                            Deutsch lernen für alle Niveaus
+                          </h3>
+                          <p
+                            dir="rtl"
+                            className="text-sm sm:text-base font-bold text-[#FBBF24] leading-snug text-left"
+                          >
+                            تعلم اللغة الألمانية لجميع المستويات
+                          </p>
+                        </div>
                       </div>
+
+                      <span
+                        aria-hidden="true"
+                        className="hidden sm:inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-[#0F172A]/80 text-slate-200 group-hover:bg-[#FBBF24] group-hover:text-[#0B1120] group-hover:border-[#FBBF24] transition-colors"
+                      >
+                        <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-0.5" />
+                      </span>
                     </div>
 
-                    <span
-                      aria-hidden="true"
-                      className="hidden sm:inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-[#0F172A]/80 text-slate-200 group-hover:bg-[#FBBF24] group-hover:text-[#0B1120] group-hover:border-[#FBBF24] transition-colors"
-                    >
-                      <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-0.5" />
-                    </span>
-                  </div>
-
-                  <div className="mt-4 pt-3.5 border-t border-white/10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-4">
-                    <p className="text-xs sm:text-sm font-medium text-slate-300 flex-1 min-w-0">
+                    <p className="mt-3.5 text-xs sm:text-sm font-medium text-slate-300">
                       A1 · A2 · B1 · B2 · C1 · C2 — Grammatik, Wortschatz, Redewendungen &amp; Übungen
                     </p>
-                    <span className="inline-flex shrink-0 items-center gap-1.5 text-xs sm:text-sm font-extrabold text-[#FBBF24] group-hover:text-white transition-colors whitespace-nowrap">
+                  </button>
+
+                  <div className="px-5 sm:px-6 py-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-2.5 bg-[#0F172A]/25">
+                    <DirectShareLinkButton
+                      path={PUBLIC_ROUTE_PATHS.learnLevel}
+                      shareTitle="GoGermany · Deutsch lernen (A1–C2)"
+                      variant="dark"
+                      size="xs"
+                      showShareButton
+                      testId="self-study-copy-link-learn"
+                    />
+                    <button
+                      type="button"
+                      onClick={onChooseLearnPath}
+                      className="inline-flex shrink-0 items-center gap-1.5 text-xs sm:text-sm font-extrabold text-[#FBBF24] group-hover:text-white transition-colors whitespace-nowrap cursor-pointer"
+                    >
                       <span>Niveau wählen</span>
                       <ArrowRight
                         className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
                         aria-hidden="true"
                       />
-                    </span>
+                    </button>
                   </div>
-                </button>
+                </div>
 
                 {/* KARTE 2: DEUTSCH-PRÜFUNGSVORBEREITUNG (MIT GROSSEM TELC) */}
-                <button
-                  type="button"
-                  data-testid="home-path-exam"
-                  onClick={onChooseExamPath}
-                  className="group relative w-full overflow-hidden rounded-2xl border border-[#F87171]/35 bg-[#1E293B]/95 p-5 sm:p-6 text-left shadow-[0_10px_28px_rgba(0,0,0,0.28)] hover:bg-[#243249] hover:border-[#F87171]/70 hover:-translate-y-0.5 hover:shadow-[0_16px_38px_rgba(0,0,0,0.42)] transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F87171]"
-                >
-                  <div className="flex items-start justify-between gap-4">
-                    <div className="flex items-start gap-3.5 sm:gap-4 min-w-0">
-                      <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#0F172A] text-[#F87171] border border-[#F87171]/35">
-                        <GraduationCap className="h-5 w-5 sm:h-6 sm:w-6" aria-hidden="true" />
-                      </span>
+                <div className="group relative w-full overflow-hidden rounded-2xl border border-[#F87171]/35 bg-[#1E293B]/95 text-left shadow-[0_10px_28px_rgba(0,0,0,0.28)] hover:bg-[#243249] hover:border-[#F87171]/70 hover:-translate-y-0.5 hover:shadow-[0_16px_38px_rgba(0,0,0,0.42)] transition-all duration-150">
+                  <button
+                    type="button"
+                    data-testid="home-path-exam"
+                    onClick={onChooseExamPath}
+                    className="w-full p-5 sm:p-6 pb-4 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#F87171]"
+                  >
+                    <div className="flex items-start justify-between gap-4">
+                      <div className="flex items-start gap-3.5 sm:gap-4 min-w-0">
+                        <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#0F172A] text-[#F87171] border border-[#F87171]/35">
+                          <GraduationCap className="h-5 w-5 sm:h-6 sm:w-6" aria-hidden="true" />
+                        </span>
 
-                      <div className="space-y-1 min-w-0">
-                        <h3 className="font-display text-lg sm:text-2xl font-extrabold tracking-tight text-white leading-snug">
-                          Deutsch-Prüfungsvorbereitung für alle:{' '}
-                          <span className="text-[#F87171] text-xl sm:text-[26px] tracking-wide font-black">
-                            TELC
-                          </span>{' '}
-                          <span className="text-slate-400 font-bold">·</span> ÖSD{' '}
-                          <span className="text-slate-400 font-bold">·</span> Goethe
-                        </h3>
-                        <p
-                          dir="rtl"
-                          className="text-sm sm:text-base font-bold text-[#FBBF24] leading-snug text-left"
-                        >
-                          التحضير لامتحانات اللغة الألمانية:{' '}
-                          <span className="text-[#F87171] font-black">TELC</span> · ÖSD · Goethe
-                        </p>
+                        <div className="space-y-1 min-w-0">
+                          <h3 className="font-display text-lg sm:text-2xl font-extrabold tracking-tight text-white leading-snug">
+                            Deutsch-Prüfungsvorbereitung für alle:{' '}
+                            <span className="text-[#F87171] text-xl sm:text-[26px] tracking-wide font-black">
+                              TELC
+                            </span>{' '}
+                            <span className="text-slate-400 font-bold">·</span> ÖSD{' '}
+                            <span className="text-slate-400 font-bold">·</span> Goethe
+                          </h3>
+                          <p
+                            dir="rtl"
+                            className="text-sm sm:text-base font-bold text-[#FBBF24] leading-snug text-left"
+                          >
+                            التحضير لامتحانات اللغة الألمانية:{' '}
+                            <span className="text-[#F87171] font-black">TELC</span> · ÖSD · Goethe
+                          </p>
+                        </div>
                       </div>
+
+                      <span
+                        aria-hidden="true"
+                        className="hidden sm:inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#F87171]/30 bg-[#0F172A]/80 text-[#F87171] group-hover:bg-[#EF4444] group-hover:text-white group-hover:border-[#EF4444] transition-colors"
+                      >
+                        <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-0.5" />
+                      </span>
                     </div>
 
-                    <span
-                      aria-hidden="true"
-                      className="hidden sm:inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#F87171]/30 bg-[#0F172A]/80 text-[#F87171] group-hover:bg-[#EF4444] group-hover:text-white group-hover:border-[#EF4444] transition-colors"
-                    >
-                      <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-0.5" />
-                    </span>
-                  </div>
-
-                  <div className="mt-4 pt-3.5 border-t border-white/10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-4">
-                    <p className="text-xs sm:text-sm font-medium text-slate-300 flex-1 min-w-0">
+                    <p className="mt-3.5 text-xs sm:text-sm font-medium text-slate-300">
                       A1 · A2 · B1 · B2 · C1 · C2 — TELC, Goethe &amp; ÖSD Modellprüfungen
                     </p>
-                    <span className="inline-flex shrink-0 items-center gap-1.5 text-xs sm:text-sm font-extrabold text-[#F87171] group-hover:text-white transition-colors whitespace-nowrap">
+                  </button>
+
+                  <div className="px-5 sm:px-6 py-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-2.5 bg-[#0F172A]/25">
+                    <DirectShareLinkButton
+                      path={PUBLIC_ROUTE_PATHS.examLevel}
+                      shareTitle="GoGermany · Prüfungsvorbereitung (TELC · ÖSD · Goethe)"
+                      variant="dark"
+                      size="xs"
+                      showShareButton
+                      testId="self-study-copy-link-exam"
+                    />
+                    <button
+                      type="button"
+                      onClick={onChooseExamPath}
+                      className="inline-flex shrink-0 items-center gap-1.5 text-xs sm:text-sm font-extrabold text-[#F87171] group-hover:text-white transition-colors whitespace-nowrap cursor-pointer"
+                    >
                       <span>Prüfung starten</span>
                       <ArrowRight
                         className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
                         aria-hidden="true"
                       />
-                    </span>
+                    </button>
                   </div>
-                </button>
+                </div>
 
                 {/* KARTE 3: AUSBILDUNG & BEWERBUNGS-STUDIO */}
                 <button

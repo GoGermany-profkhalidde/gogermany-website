@@ -132,7 +132,12 @@ import { LehrbuchLeseprobeView } from './components/lehrbuch/LehrbuchLeseprobeVi
 import { LeseprobeA1RouteView } from './components/lehrbuch/LeseprobeA1RouteView';
 import { isLeseprobeUrlTarget } from './utils/lehrbuchLeseprobeLogic';
 import { isLeseprobeA1RouteTarget } from './utils/leseprobeA1JsonLogic';
-import { isPlacementTestRouteTarget } from './utils/placementTestRouteLogic';
+import {
+  isNonHomePublicDeepLink,
+  parsePublicRouteFromLocation,
+  PUBLIC_ROUTE_PATHS,
+  syncBrowserPublicPath,
+} from './utils/publicRouteLogic';
 import { INITIAL_NOTIFICATIONS } from './data/categories';
 import { ALL_EXERCISES } from './data/exercises';
 import type {
@@ -350,7 +355,7 @@ function getInitialRequestedLockedCenter(): 'learning-center' | 'exam-center' | 
 function getInitialRequestedLevel(): ExamLevel | null {
   if (typeof window !== 'undefined') {
     if (
-      isPlacementTestRouteTarget(
+      isNonHomePublicDeepLink(
         window.location.pathname,
         window.location.search,
         window.location.hash
@@ -386,14 +391,21 @@ function getInitialRequestedLevel(): ExamLevel | null {
 
 function getInitialView(): ViewState {
   if (typeof window !== 'undefined') {
-    if (
-      isPlacementTestRouteTarget(
-        window.location.pathname,
-        window.location.search,
-        window.location.hash
-      )
-    ) {
-      return { view: 'welcome' };
+    const publicTarget = parsePublicRouteFromLocation(
+      window.location.pathname,
+      window.location.search,
+      window.location.hash
+    );
+    if (publicTarget) {
+      if (publicTarget.kind === 'leseprobe-a1') {
+        return { view: 'leseprobe-a1' };
+      }
+      if (publicTarget.kind === 'leseprobe') {
+        return { view: 'lehrbuch-leseprobe' };
+      }
+      if (publicTarget.kind !== 'home') {
+        return { view: 'welcome' };
+      }
     }
     if (isLeseprobeA1RouteTarget(window.location.search, window.location.pathname)) {
       return { view: 'leseprobe-a1' };
@@ -498,7 +510,7 @@ export default function App() {
   const [isIntroOpen, setIsIntroOpen] = useState<boolean>(() => {
     if (
       typeof window !== 'undefined' &&
-      (isPlacementTestRouteTarget(
+      (isNonHomePublicDeepLink(
         window.location.pathname,
         window.location.search,
         window.location.hash
@@ -513,23 +525,33 @@ export default function App() {
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    const syncDirectPlacementRoute = () => {
-      if (
-        isPlacementTestRouteTarget(
-          window.location.pathname,
-          window.location.search,
-          window.location.hash
-        )
-      ) {
+    const syncPublicRouteFromHistory = () => {
+      const target = parsePublicRouteFromLocation(
+        window.location.pathname,
+        window.location.search,
+        window.location.hash
+      );
+      if (!target) return;
+      if (target.kind !== 'home') {
         setIsIntroOpen(false);
-        setRoute((prev) => (prev.view === 'welcome' ? prev : { view: 'welcome' }));
       }
+      if (target.kind === 'leseprobe-a1') {
+        setRoute((prev) => (prev.view === 'leseprobe-a1' ? prev : { view: 'leseprobe-a1' }));
+        return;
+      }
+      if (target.kind === 'leseprobe') {
+        setRoute((prev) =>
+          prev.view === 'lehrbuch-leseprobe' ? prev : { view: 'lehrbuch-leseprobe' }
+        );
+        return;
+      }
+      setRoute((prev) => (prev.view === 'welcome' ? prev : { view: 'welcome' }));
     };
-    window.addEventListener('popstate', syncDirectPlacementRoute);
-    window.addEventListener('hashchange', syncDirectPlacementRoute);
+    window.addEventListener('popstate', syncPublicRouteFromHistory);
+    window.addEventListener('hashchange', syncPublicRouteFromHistory);
     return () => {
-      window.removeEventListener('popstate', syncDirectPlacementRoute);
-      window.removeEventListener('hashchange', syncDirectPlacementRoute);
+      window.removeEventListener('popstate', syncPublicRouteFromHistory);
+      window.removeEventListener('hashchange', syncPublicRouteFromHistory);
     };
   }, []);
 
@@ -2210,9 +2232,7 @@ export default function App() {
         <LeseprobeA1RouteView
           currentUser={currentUser}
           onBackHome={() => {
-            if (typeof window !== 'undefined') {
-              window.history.replaceState(null, '', '/');
-            }
+            syncBrowserPublicPath(PUBLIC_ROUTE_PATHS.home, 'push');
             setRoute({ view: 'welcome' });
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
@@ -2226,15 +2246,7 @@ export default function App() {
         <LehrbuchLeseprobeView
           currentUser={currentUser}
           onBackHome={() => {
-            if (typeof window !== 'undefined') {
-              const url = new URL(window.location.href);
-              if (
-                url.searchParams.has('view') ||
-                url.pathname.replace(/\/+$/, '').toLowerCase() === '/leseprobe'
-              ) {
-                window.history.replaceState(null, '', '/');
-              }
-            }
+            syncBrowserPublicPath(PUBLIC_ROUTE_PATHS.home, 'push');
             setRoute({ view: 'welcome' });
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
@@ -2692,6 +2704,7 @@ export default function App() {
           onOpenDozentenStudio={isDozentUser ? handleOpenDozentenStudio : undefined}
           onOpenOralExaminer={currentUser ? handleOpenOralExaminer : undefined}
           onOpenLeseprobe={() => {
+            syncBrowserPublicPath(PUBLIC_ROUTE_PATHS.leseprobe, 'push');
             setRoute({ view: 'lehrbuch-leseprobe' });
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}

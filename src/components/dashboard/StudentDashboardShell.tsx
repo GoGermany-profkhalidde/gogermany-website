@@ -49,7 +49,14 @@ import {
   type RoadmapStationId,
 } from '../../utils/studentDashboardLogic';
 import { BrandLogo } from '../BrandLogo';
+import { DirectShareLinkButton } from '../common/DirectShareLinkButton';
 import { FooterVisitorBar } from '../FooterVisitorBar';
+import {
+  parsePublicRouteFromLocation,
+  PUBLIC_ROUTE_PATHS,
+  serializePublicRoutePath,
+  syncBrowserPublicPath,
+} from '../../utils/publicRouteLogic';
 import { OnboardingVideoModal } from '../OnboardingVideoModal';
 import { FreemiumUnlockModal } from '../FreemiumUnlockModal';
 import { QuickStartTestView } from '../levelHub/QuickStartTestView';
@@ -188,6 +195,104 @@ function toEntryHubLevel(level: LiveCefrLevel): EntryHubLevel {
   return isEntryHubLevel(level) ? level : 'B2';
 }
 
+interface InitialShellPublicRouteState {
+  navState: TwoPathNavState;
+  activeB1TelcSpezial: boolean;
+  activeB2TelcSpezial: boolean;
+  b2SpezialInitialMode: 'default' | 'schreiben';
+  activeB2TelcSpezial2: boolean;
+}
+
+function resolveShellStateFromLocation(): InitialShellPublicRouteState {
+  const fallback: InitialShellPublicRouteState = {
+    navState: { step: 'home' },
+    activeB1TelcSpezial: false,
+    activeB2TelcSpezial: false,
+    b2SpezialInitialMode: 'default',
+    activeB2TelcSpezial2: false,
+  };
+  if (typeof window === 'undefined') return fallback;
+  const parsed = parsePublicRouteFromLocation(
+    window.location.pathname,
+    window.location.search,
+    window.location.hash
+  );
+  if (!parsed) return fallback;
+
+  switch (parsed.kind) {
+    case 'learn-level':
+      return { ...fallback, navState: { step: 'learn-level' } };
+    case 'learn-workspace':
+      return { ...fallback, navState: { step: 'learn-workspace', level: parsed.level } };
+    case 'exam-level':
+      return { ...fallback, navState: { step: 'exam-level' } };
+    case 'exam-provider':
+      return { ...fallback, navState: { step: 'exam-provider', level: parsed.level } };
+    case 'exam-workspace':
+      return {
+        ...fallback,
+        navState: {
+          step: 'exam-workspace',
+          level: parsed.level,
+          provider: parsed.provider,
+          skill: parsed.skill,
+        },
+      };
+    case 'telc-b1-spezial':
+      return {
+        ...fallback,
+        navState: { step: 'exam-level' },
+        activeB1TelcSpezial: true,
+      };
+    case 'telc-b2-spezial':
+      return {
+        ...fallback,
+        navState: { step: 'exam-level' },
+        activeB2TelcSpezial: true,
+        b2SpezialInitialMode: 'default',
+      };
+    case 'telc-b2-schreiben':
+      return {
+        ...fallback,
+        navState: { step: 'exam-level' },
+        activeB2TelcSpezial: true,
+        b2SpezialInitialMode: 'schreiben',
+      };
+    case 'telc-b2-spezial-2':
+      return {
+        ...fallback,
+        navState: { step: 'exam-level' },
+        activeB2TelcSpezial2: true,
+      };
+    default:
+      return fallback;
+  }
+}
+
+function getCanonicalPathForNavState(state: TwoPathNavState): string | null {
+  switch (state.step) {
+    case 'home':
+      return PUBLIC_ROUTE_PATHS.home;
+    case 'learn-level':
+      return serializePublicRoutePath({ kind: 'learn-level' });
+    case 'learn-workspace':
+      return serializePublicRoutePath({ kind: 'learn-workspace', level: state.level });
+    case 'exam-level':
+      return serializePublicRoutePath({ kind: 'exam-level' });
+    case 'exam-provider':
+      return serializePublicRoutePath({ kind: 'exam-provider', level: state.level });
+    case 'exam-workspace':
+      return serializePublicRoutePath({
+        kind: 'exam-workspace',
+        level: state.level,
+        provider: state.provider,
+        skill: state.skill,
+      });
+    case 'career-hub':
+      return null;
+  }
+}
+
 export function StudentDashboardShell({
   exercises,
   unreadNotifications = 0,
@@ -224,8 +329,12 @@ export function StudentDashboardShell({
     loadDashboardStore(userId)
   );
 
-  // Always start on the clean, distraction-free 3-Card Start Page
-  const [navState, setNavState] = useState<TwoPathNavState>({ step: 'home' });
+  const initialRouteState = resolveShellStateFromLocation();
+
+  // Deep-link aware start state (defaults to the clean 3-Card Start Page)
+  const [navState, setNavState] = useState<TwoPathNavState>(
+    () => initialRouteState.navState
+  );
   const [activePractice, setActivePractice] =
     useState<SplitScreenPracticePayload | null>(null);
   const [activeUnifiedExam, setActiveUnifiedExam] = useState<{
@@ -260,10 +369,44 @@ export function StudentDashboardShell({
   } | null>(null);
   const [activeTelcB2AlleTeile, setActiveTelcB2AlleTeile] =
     useState<ActiveTelcB2AlleTeileExercise | null>(null);
-  const [activeB1TelcSpezial, setActiveB1TelcSpezial] = useState<boolean>(false);
-  const [activeB2TelcSpezial, setActiveB2TelcSpezial] = useState<boolean>(false);
-  const [b2SpezialInitialMode, setB2SpezialInitialMode] = useState<'default' | 'schreiben'>('default');
-  const [activeB2TelcSpezial2, setActiveB2TelcSpezial2] = useState<boolean>(false);
+  const [activeB1TelcSpezial, setActiveB1TelcSpezial] = useState<boolean>(
+    () => initialRouteState.activeB1TelcSpezial
+  );
+  const [activeB2TelcSpezial, setActiveB2TelcSpezial] = useState<boolean>(
+    () => initialRouteState.activeB2TelcSpezial
+  );
+  const [b2SpezialInitialMode, setB2SpezialInitialMode] = useState<'default' | 'schreiben'>(
+    () => initialRouteState.b2SpezialInitialMode
+  );
+  const [activeB2TelcSpezial2, setActiveB2TelcSpezial2] = useState<boolean>(
+    () => initialRouteState.activeB2TelcSpezial2
+  );
+
+  // Sync Browser Back/Forward & hash navigation cleanly across all public sections
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handleHistoryChange = () => {
+      const next = resolveShellStateFromLocation();
+      setActivePractice(null);
+      setActiveUnifiedExam(null);
+      setActiveLiveAiExam(null);
+      setActiveTelcB2Official(null);
+      setActiveTelcB2LesenT1(null);
+      setActiveTelcB2AlleTeile(null);
+      setActiveTelcJuniorExam(null);
+      setActiveB1TelcSpezial(next.activeB1TelcSpezial);
+      setActiveB2TelcSpezial(next.activeB2TelcSpezial);
+      setB2SpezialInitialMode(next.b2SpezialInitialMode);
+      setActiveB2TelcSpezial2(next.activeB2TelcSpezial2);
+      setNavState(next.navState);
+    };
+    window.addEventListener('popstate', handleHistoryChange);
+    window.addEventListener('hashchange', handleHistoryChange);
+    return () => {
+      window.removeEventListener('popstate', handleHistoryChange);
+      window.removeEventListener('hashchange', handleHistoryChange);
+    };
+  }, []);
 
   const [hangmanModalLevel, setHangmanModalLevel] = useState<EntryHubLevel | null>(
     null
@@ -493,6 +636,51 @@ export function StudentDashboardShell({
     onSelectHubLevel(legacy);
   };
 
+  const navigateShellPublicState = (next: TwoPathNavState) => {
+    setNavState(next);
+    const canonicalPath = getCanonicalPathForNavState(next);
+    if (canonicalPath) {
+      syncBrowserPublicPath(canonicalPath, 'push');
+    }
+    scrollTop();
+  };
+
+  const openB1TelcSpezialView = () => {
+    setActiveB2TelcSpezial(false);
+    setActiveB2TelcSpezial2(false);
+    setActiveB1TelcSpezial(true);
+    syncBrowserPublicPath(PUBLIC_ROUTE_PATHS.telcB1Spezial, 'push');
+    scrollTop();
+  };
+
+  const openB2TelcSpezialView = (mode: 'default' | 'schreiben' = 'default') => {
+    setActiveB1TelcSpezial(false);
+    setActiveB2TelcSpezial2(false);
+    setB2SpezialInitialMode(mode);
+    setActiveB2TelcSpezial(true);
+    syncBrowserPublicPath(
+      mode === 'schreiben'
+        ? PUBLIC_ROUTE_PATHS.telcB2Schreiben
+        : PUBLIC_ROUTE_PATHS.telcB2Spezial,
+      'push'
+    );
+    scrollTop();
+  };
+
+  const openB2TelcSpezial2View = () => {
+    setActiveB1TelcSpezial(false);
+    setActiveB2TelcSpezial(false);
+    setActiveB2TelcSpezial2(true);
+    syncBrowserPublicPath(PUBLIC_ROUTE_PATHS.telcB2Spezial2, 'push');
+    scrollTop();
+  };
+
+  const restoreNavStateUrlAfterSpecial = () => {
+    const fallbackPath = getCanonicalPathForNavState(navState) ?? PUBLIC_ROUTE_PATHS.examLevel;
+    syncBrowserPublicPath(fallbackPath, 'push');
+    scrollTop();
+  };
+
   const goHome = () => {
     setActivePractice(null);
     setActiveUnifiedExam(null);
@@ -506,6 +694,7 @@ export function StudentDashboardShell({
     setActiveB2TelcSpezial2(false);
     setNavState({ step: 'home' });
     onSelectHubLevel(null);
+    syncBrowserPublicPath(PUBLIC_ROUTE_PATHS.home, 'push');
     scrollTop();
   };
 
@@ -1173,12 +1362,10 @@ export function StudentDashboardShell({
           onChangeLang={onChangeLang}
           onToggleNotifications={onToggleNotifications}
           onChooseLearnPath={() => {
-            setNavState({ step: 'learn-level' });
-            scrollTop();
+            navigateShellPublicState({ step: 'learn-level' });
           }}
           onChooseExamPath={() => {
-            setNavState({ step: 'exam-level' });
-            scrollTop();
+            navigateShellPublicState({ step: 'exam-level' });
           }}
           onOpenCareerModal={() => {
             if (!hasFullSkillAccess) {
@@ -1233,6 +1420,48 @@ export function StudentDashboardShell({
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
+              {(() => {
+                const currentShellPublicPath = activeB1TelcSpezial
+                  ? PUBLIC_ROUTE_PATHS.telcB1Spezial
+                  : activeB2TelcSpezial
+                    ? b2SpezialInitialMode === 'schreiben'
+                      ? PUBLIC_ROUTE_PATHS.telcB2Schreiben
+                      : PUBLIC_ROUTE_PATHS.telcB2Spezial
+                    : activeB2TelcSpezial2
+                      ? PUBLIC_ROUTE_PATHS.telcB2Spezial2
+                      : getCanonicalPathForNavState(navState);
+
+                if (!currentShellPublicPath) return null;
+
+                const shareTitle = activeB1TelcSpezial
+                  ? 'GoGermany · B1 telc Spezial'
+                  : activeB2TelcSpezial
+                    ? 'GoGermany · B2 telc Spezial'
+                    : activeB2TelcSpezial2
+                      ? 'GoGermany · B2 telc MASTERCLASS'
+                      : navState.step === 'learn-workspace'
+                        ? `GoGermany · Deutsch lernen ${navState.level}`
+                        : navState.step === 'exam-workspace'
+                          ? `GoGermany · ${navState.provider.toUpperCase()} ${navState.level}`
+                          : navState.step === 'exam-provider'
+                            ? `GoGermany · Prüfungen ${navState.level}`
+                            : navState.step === 'exam-level'
+                              ? 'GoGermany · Prüfungsvorbereitung (A1–C2)'
+                              : 'GoGermany · Deutsch lernen (A1–C2)';
+
+                return (
+                  <DirectShareLinkButton
+                    path={currentShellPublicPath}
+                    shareTitle={shareTitle}
+                    variant="dark"
+                    size="sm"
+                    showShareButton
+                    hideLabelOnMobile
+                    testId="shell-copy-link-btn"
+                  />
+                );
+              })()}
+
               {onChangeLang && (
                 <button
                   type="button"
@@ -1365,7 +1594,7 @@ export function StudentDashboardShell({
               isAdmin={isAdmin}
               onBack={() => {
                 setActiveB1TelcSpezial(false);
-                scrollTop();
+                restoreNavStateUrlAfterSpecial();
               }}
               onRequestUnlock={(areaLabel) => requestProtectedAccess(areaLabel)}
             />
@@ -1379,7 +1608,7 @@ export function StudentDashboardShell({
               onBack={() => {
                 setActiveB2TelcSpezial(false);
                 setB2SpezialInitialMode('default');
-                scrollTop();
+                restoreNavStateUrlAfterSpecial();
               }}
               onRequestUnlock={(areaLabel) => requestProtectedAccess(areaLabel)}
             />
@@ -1389,7 +1618,7 @@ export function StudentDashboardShell({
               isAdmin={isAdmin}
               onBack={() => {
                 setActiveB2TelcSpezial2(false);
-                scrollTop();
+                restoreNavStateUrlAfterSpecial();
               }}
               onRequestUnlock={(areaLabel) => requestProtectedAccess(areaLabel)}
             />
@@ -1418,8 +1647,7 @@ export function StudentDashboardShell({
               onBackHome={goHome}
               onSelectLevel={(level) => {
                 persistLevelSelection(level);
-                setNavState({ step: 'learn-workspace', level });
-                scrollTop();
+                navigateShellPublicState({ step: 'learn-workspace', level });
               }}
             />
           ) : navState.step === 'learn-workspace' ? (
@@ -1430,12 +1658,10 @@ export function StudentDashboardShell({
               grammarVocabLocked={grammarVocabLocked}
               onChangeLevel={(nextLevel) => {
                 persistLevelSelection(nextLevel);
-                setNavState({ step: 'learn-workspace', level: nextLevel });
-                scrollTop();
+                navigateShellPublicState({ step: 'learn-workspace', level: nextLevel });
               }}
               onBackToLevels={() => {
-                setNavState({ step: 'learn-level' });
-                scrollTop();
+                navigateShellPublicState({ step: 'learn-level' });
               }}
               onBackHome={goHome}
               onStartCard={handleStartSkillCard}
@@ -1463,80 +1689,33 @@ export function StudentDashboardShell({
               onBackHome={goHome}
               onSelectLevel={(level) => {
                 persistLevelSelection(level);
-                setNavState({ step: 'exam-provider', level });
-                scrollTop();
+                navigateShellPublicState({ step: 'exam-provider', level });
               }}
-              onOpenB1TelcSpezial={() => {
-                setActiveB2TelcSpezial(false);
-                setActiveB2TelcSpezial2(false);
-                setActiveB1TelcSpezial(true);
-                scrollTop();
-              }}
-              onOpenB2TelcSpezial={() => {
-                setActiveB1TelcSpezial(false);
-                setActiveB2TelcSpezial2(false);
-                setB2SpezialInitialMode('default');
-                setActiveB2TelcSpezial(true);
-                scrollTop();
-              }}
-              onOpenB2SchreibenSpezial={() => {
-                setActiveB1TelcSpezial(false);
-                setActiveB2TelcSpezial2(false);
-                setB2SpezialInitialMode('schreiben');
-                setActiveB2TelcSpezial(true);
-                scrollTop();
-              }}
-              onOpenB2TelcSpezial2={() => {
-                setActiveB1TelcSpezial(false);
-                setActiveB2TelcSpezial(false);
-                setActiveB2TelcSpezial2(true);
-                scrollTop();
-              }}
+              onOpenB1TelcSpezial={openB1TelcSpezialView}
+              onOpenB2TelcSpezial={() => openB2TelcSpezialView('default')}
+              onOpenB2SchreibenSpezial={() => openB2TelcSpezialView('schreiben')}
+              onOpenB2TelcSpezial2={openB2TelcSpezial2View}
             />
           ) : navState.step === 'exam-provider' ? (
             <TwoPathExamProviderSelector
               level={navState.level}
               onBackToLevels={() => {
-                setNavState({ step: 'exam-level' });
-                scrollTop();
+                navigateShellPublicState({ step: 'exam-level' });
               }}
               onBackHome={goHome}
               onSelectProvider={(provider) => {
                 persistLevelSelection(navState.level, provider);
-                setNavState({
+                navigateShellPublicState({
                   step: 'exam-workspace',
                   level: navState.level,
                   provider,
                   skill: null,
                 });
-                scrollTop();
               }}
-              onOpenB1TelcSpezial={() => {
-                setActiveB2TelcSpezial(false);
-                setActiveB2TelcSpezial2(false);
-                setActiveB1TelcSpezial(true);
-                scrollTop();
-              }}
-              onOpenB2TelcSpezial={() => {
-                setActiveB1TelcSpezial(false);
-                setActiveB2TelcSpezial2(false);
-                setB2SpezialInitialMode('default');
-                setActiveB2TelcSpezial(true);
-                scrollTop();
-              }}
-              onOpenB2SchreibenSpezial={() => {
-                setActiveB1TelcSpezial(false);
-                setActiveB2TelcSpezial2(false);
-                setB2SpezialInitialMode('schreiben');
-                setActiveB2TelcSpezial(true);
-                scrollTop();
-              }}
-              onOpenB2TelcSpezial2={() => {
-                setActiveB1TelcSpezial(false);
-                setActiveB2TelcSpezial(false);
-                setActiveB2TelcSpezial2(true);
-                scrollTop();
-              }}
+              onOpenB1TelcSpezial={openB1TelcSpezialView}
+              onOpenB2TelcSpezial={() => openB2TelcSpezialView('default')}
+              onOpenB2SchreibenSpezial={() => openB2TelcSpezialView('schreiben')}
+              onOpenB2TelcSpezial2={openB2TelcSpezial2View}
             />
           ) : navState.step === 'exam-workspace' ? (
             <ExamWorkspaceHub
@@ -1554,8 +1733,7 @@ export function StudentDashboardShell({
               telcB2AlleTeileProgress={telcB2AlleTeileProgress}
               telcJuniorProgress={telcJuniorProgress}
               onSelectSkill={(skill) => {
-                setNavState({ ...navState, skill });
-                scrollTop();
+                navigateShellPublicState({ ...navState, skill });
               }}
               onOpenUnifiedTrainer={(tab) => {
                 setActiveUnifiedExam({
@@ -1630,27 +1808,24 @@ export function StudentDashboardShell({
               }}
               onChangeLevel={(nextLevel) => {
                 persistLevelSelection(nextLevel, navState.provider);
-                setNavState({
+                navigateShellPublicState({
                   step: 'exam-workspace',
                   level: nextLevel,
                   provider: navState.provider,
                   skill: navState.skill,
                 });
-                scrollTop();
               }}
               onChangeProvider={(nextProvider) => {
                 persistLevelSelection(navState.level, nextProvider);
-                setNavState({
+                navigateShellPublicState({
                   step: 'exam-workspace',
                   level: navState.level,
                   provider: nextProvider,
                   skill: navState.skill,
                 });
-                scrollTop();
               }}
               onBackToProviders={() => {
-                setNavState({ step: 'exam-provider', level: navState.level });
-                scrollTop();
+                navigateShellPublicState({ step: 'exam-provider', level: navState.level });
               }}
               onBackHome={goHome}
               onStartCard={handleStartSkillCard}
@@ -1659,32 +1834,10 @@ export function StudentDashboardShell({
               onOpenFullExamCenter={() =>
                 launchCompleteExams(navState.level, navState.provider)
               }
-              onOpenB1TelcSpezial={() => {
-                setActiveB2TelcSpezial(false);
-                setActiveB2TelcSpezial2(false);
-                setActiveB1TelcSpezial(true);
-                scrollTop();
-              }}
-              onOpenB2TelcSpezial={() => {
-                setActiveB1TelcSpezial(false);
-                setActiveB2TelcSpezial2(false);
-                setB2SpezialInitialMode('default');
-                setActiveB2TelcSpezial(true);
-                scrollTop();
-              }}
-              onOpenB2SchreibenSpezial={() => {
-                setActiveB1TelcSpezial(false);
-                setActiveB2TelcSpezial2(false);
-                setB2SpezialInitialMode('schreiben');
-                setActiveB2TelcSpezial(true);
-                scrollTop();
-              }}
-              onOpenB2TelcSpezial2={() => {
-                setActiveB1TelcSpezial(false);
-                setActiveB2TelcSpezial(false);
-                setActiveB2TelcSpezial2(true);
-                scrollTop();
-              }}
+              onOpenB1TelcSpezial={openB1TelcSpezialView}
+              onOpenB2TelcSpezial={() => openB2TelcSpezialView('default')}
+              onOpenB2SchreibenSpezial={() => openB2TelcSpezialView('schreiben')}
+              onOpenB2TelcSpezial2={openB2TelcSpezial2View}
             />
           ) : navState.step === 'career-hub' ? (
             <CareerAusbildungWorkspace
