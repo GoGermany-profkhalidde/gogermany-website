@@ -1,0 +1,188 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { DEFAULT_NEWSROOM_ARTICLES } from '../data/newsroomDefaultArticles';
+import type { NewsroomArticle, NewsroomArticleInput } from '../types/newsroom';
+import {
+  buildNewsroomShareLinks,
+  filterNewsroomArticles,
+  formatGermanNewsDate,
+  isValidHttpsUrl,
+  mergeNewsroomArticles,
+  NEWSROOM_CATEGORIES,
+  sanitizeNewsroomArticleInput,
+  validateNewsroomArticleInput,
+} from './newsroomLogic';
+import {
+  parsePublicRouteFromLocation,
+  PUBLIC_ROUTE_PATHS,
+  serializePublicRoutePath,
+} from './publicRouteLogic';
+import { shouldGateDirectLinkForGuest } from './guestDirectLinkWelcomeLogic';
+import { isDirectUrlAllowedForUser } from './freemiumAccessLogic';
+
+test('DEFAULT_NEWSROOM_ARTICLES covers all 3 categories with valid bilingual content & official HTTPS sources', () => {
+  assert.equal(DEFAULT_NEWSROOM_ARTICLES.length, 6);
+  const byCat = {
+    'ausbildung-arbeit-visum': 0,
+    'alltag-gesellschaft': 0,
+    'deutsch-lernen': 0,
+  };
+
+  for (const item of DEFAULT_NEWSROOM_ARTICLES) {
+    byCat[item.category] += 1;
+    assert.equal(item.published, true);
+    assert.ok(item.titleDe.length >= 10);
+    assert.ok(item.summaryDe.length >= 40);
+    assert.ok(item.contextAr.length >= 20);
+    assert.ok(item.vocabulary.length >= 3 && item.vocabulary.length <= 5);
+    for (const pair of item.vocabulary) {
+      assert.ok(pair.de.trim().length > 0);
+      assert.ok(pair.ar.trim().length > 0);
+    }
+    assert.equal(isValidHttpsUrl(item.sourceUrl), true);
+  }
+
+  assert.equal(byCat['ausbildung-arbeit-visum'], 2);
+  assert.equal(byCat['alltag-gesellschaft'], 2);
+  assert.equal(byCat['deutsch-lernen'], 2);
+  assert.equal(NEWSROOM_CATEGORIES.length, 4);
+});
+
+test('filterNewsroomArticles filters by category, excludes drafts, and sorts newest first', () => {
+  const draft: NewsroomArticle = {
+    ...DEFAULT_NEWSROOM_ARTICLES[0],
+    id: 'draft-1',
+    published: false,
+    publishedDate: '2026-12-31',
+  };
+  const all = filterNewsroomArticles([draft, ...DEFAULT_NEWSROOM_ARTICLES], 'alle');
+  assert.equal(all.length, 6);
+  assert.equal(all.some((a) => a.id === 'draft-1'), false);
+
+  for (let i = 1; i < all.length; i += 1) {
+    assert.ok(all[i - 1].publishedDate >= all[i].publishedDate);
+  }
+
+  const ausbildung = filterNewsroomArticles(
+    [draft, ...DEFAULT_NEWSROOM_ARTICLES],
+    'ausbildung-arbeit-visum'
+  );
+  assert.equal(ausbildung.length, 2);
+  assert.ok(ausbildung.every((a) => a.category === 'ausbildung-arbeit-visum'));
+
+  const lernen = filterNewsroomArticles(DEFAULT_NEWSROOM_ARTICLES, 'deutsch-lernen');
+  assert.equal(lernen.length, 2);
+  assert.ok(lernen.every((a) => a.category === 'deutsch-lernen'));
+});
+
+test('mergeNewsroomArticles places newer Firestore items on top without duplicating IDs', () => {
+  const customNewest: NewsroomArticle = {
+    ...DEFAULT_NEWSROOM_ARTICLES[0],
+    id: 'custom-newest',
+    titleDe: 'Neue Meldung aus Berlin',
+    publishedDate: '2026-12-27',
+    isDefaultSeed: false,
+  };
+  const overrideSeed: NewsroomArticle = {
+    ...DEFAULT_NEWSROOM_ARTICLES[1],
+    titleDe: 'Aktualisierte Fassung',
+    isDefaultSeed: false,
+  };
+
+  const merged = mergeNewsroomArticles(
+    [customNewest, overrideSeed],
+    DEFAULT_NEWSROOM_ARTICLES
+  );
+  assert.equal(merged.length, DEFAULT_NEWSROOM_ARTICLES.length + 1);
+  assert.equal(merged[0].id, 'custom-newest');
+  const updated = merged.find((a) => a.id === overrideSeed.id);
+  assert.equal(updated?.titleDe, 'Aktualisierte Fassung');
+});
+
+test('validateNewsroomArticleInput validates required fields, vocab count, and HTTPS URLs', () => {
+  const validInput: NewsroomArticleInput = {
+    titleDe: 'Neue Ausbildungsplätze in der Pflege 2026',
+    summaryDe:
+      'Kliniken in Deutschland bieten in diesem Jahr deutlich mehr Ausbildungsplätze mit Sprachbegleitung an.',
+    contextAr: 'توفر المستشفيات الألمانية هذا العام المزيد من فرص التكوين المهني في التمريض مع دعم لغوي.',
+    category: 'ausbildung-arbeit-visum',
+    level: 'B1',
+    publishedDate: '2026-04-15',
+    vocabulary: [
+      { de: 'der Ausbildungsplatz', ar: 'مقعد التكوين المهني' },
+      { de: 'die Pflege', ar: 'التمريض' },
+      { de: 'die Sprachbegleitung', ar: 'المرافقة اللغوية' },
+    ],
+    sourceName: 'make-it-in-germany.com',
+    sourceUrl: 'https://www.make-it-in-germany.com/de/',
+    published: true,
+  };
+
+  assert.equal(validateNewsroomArticleInput(validInput).valid, true);
+
+  const badUrl = validateNewsroomArticleInput({
+    ...validInput,
+    sourceUrl: 'javascript:alert(1)',
+  });
+  assert.equal(badUrl.valid, false);
+
+  const httpUrl = validateNewsroomArticleInput({
+    ...validInput,
+    sourceUrl: 'http://example.com/news',
+  });
+  assert.equal(httpUrl.valid, false);
+
+  const tooFewVocab = validateNewsroomArticleInput({
+    ...validInput,
+    vocabulary: [
+      { de: 'eins', ar: 'واحد' },
+      { de: 'zwei', ar: 'اثنان' },
+    ],
+  });
+  assert.equal(tooFewVocab.valid, false);
+
+  const sanitized = sanitizeNewsroomArticleInput({
+    ...validInput,
+    vocabulary: [
+      ...validInput.vocabulary,
+      { de: 'vier', ar: 'أربعة' },
+      { de: 'fünf', ar: 'خمسة' },
+      { de: 'sechs', ar: 'ستة' },
+    ],
+  });
+  assert.equal(sanitized.vocabulary.length, 5);
+});
+
+test('formatGermanNewsDate and buildNewsroomShareLinks format cleanly', () => {
+  assert.equal(formatGermanNewsDate('2026-04-08'), '08.04.2026');
+  assert.equal(formatGermanNewsDate('invalid'), 'invalid');
+
+  const links = buildNewsroomShareLinks('https://www.gogermany.eu/newsroom');
+  assert.ok(links.whatsapp.startsWith('https://wa.me/?text='));
+  assert.ok(links.telegram.startsWith('https://t.me/share/url?'));
+  assert.ok(links.whatsapp.includes('gogermany.eu'));
+});
+
+test('/newsroom is 100% public and bypasses guest login walls across path, query, and hash', () => {
+  assert.equal(PUBLIC_ROUTE_PATHS.newsroom, '/newsroom');
+  assert.equal(serializePublicRoutePath({ kind: 'newsroom' }), '/newsroom');
+  assert.deepEqual(parsePublicRouteFromLocation('/newsroom', '', ''), { kind: 'newsroom' });
+  assert.deepEqual(parsePublicRouteFromLocation('/aktuelles', '', ''), { kind: 'newsroom' });
+  assert.deepEqual(parsePublicRouteFromLocation('/nachrichten', '', ''), { kind: 'newsroom' });
+  assert.deepEqual(parsePublicRouteFromLocation('/', '?view=newsroom', ''), { kind: 'newsroom' });
+  assert.deepEqual(parsePublicRouteFromLocation('/', '', '#/newsroom'), { kind: 'newsroom' });
+
+  assert.equal(
+    shouldGateDirectLinkForGuest({
+      isLoggedIn: false,
+      pathname: '/newsroom',
+      search: '',
+      hash: '',
+    }),
+    false
+  );
+  assert.equal(
+    isDirectUrlAllowedForUser(new URLSearchParams('view=newsroom'), null).allowed,
+    true
+  );
+});

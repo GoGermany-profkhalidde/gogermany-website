@@ -1,0 +1,482 @@
+import {
+  ArrowLeft,
+  BookOpen,
+  Check,
+  ExternalLink,
+  Link2,
+  LogIn,
+  MessageCircle,
+  Newspaper,
+  Send,
+  Settings2,
+  Share2,
+} from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { DEFAULT_NEWSROOM_ARTICLES } from '../../data/newsroomDefaultArticles';
+import type { PublicVisitorSummary, UserProfile } from '../../types/account';
+import type { NewsroomArticle, NewsroomCategoryFilter } from '../../types/newsroom';
+import { fetchPublicNewsroomArticles } from '../../utils/newsroomFirestoreService';
+import {
+  buildNewsroomShareLinks,
+  filterNewsroomArticles,
+  formatGermanNewsDate,
+  getNewsroomCategoryLabel,
+  NEWSROOM_CATEGORIES,
+} from '../../utils/newsroomLogic';
+import {
+  copyDirectLinkToClipboard,
+  getCurrentPublicDirectUrl,
+  PUBLIC_ROUTE_PATHS,
+} from '../../utils/publicRouteLogic';
+import { LOGO_SRC } from '../BrandLogo';
+import { DirectShareLinkButton } from '../common/DirectShareLinkButton';
+import { FooterVisitorBar } from '../FooterVisitorBar';
+
+interface NewsroomViewProps {
+  currentUser: UserProfile | null;
+  visitorSummary: PublicVisitorSummary;
+  onBackHome: () => void;
+  onOpenLogin: () => void;
+  onOpenAdminNewsroom?: () => void;
+  onOpenVisitorDetails: () => void;
+}
+
+export function NewsroomView({
+  currentUser,
+  visitorSummary,
+  onBackHome,
+  onOpenLogin,
+  onOpenAdminNewsroom,
+  onOpenVisitorDetails,
+}: NewsroomViewProps) {
+  const isAdmin = currentUser?.role === 'admin';
+  const [articles, setArticles] = useState<NewsroomArticle[]>(DEFAULT_NEWSROOM_ARTICLES);
+  const [loadingRemote, setLoadingRemote] = useState(true);
+  const [activeCategory, setActiveCategory] = useState<NewsroomCategoryFilter>('alle');
+  const [shareOpen, setShareOpen] = useState(false);
+  const [shareCopied, setShareCopied] = useState(false);
+  const sharePopoverRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    setLoadingRemote(true);
+    void fetchPublicNewsroomArticles()
+      .then((merged) => {
+        if (active) {
+          setArticles(merged);
+        }
+      })
+      .finally(() => {
+        if (active) {
+          setLoadingRemote(false);
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!shareOpen) return;
+    const handleClickOutside = (ev: MouseEvent) => {
+      if (sharePopoverRef.current && !sharePopoverRef.current.contains(ev.target as Node)) {
+        setShareOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [shareOpen]);
+
+  const directUrl = useMemo(
+    () => getCurrentPublicDirectUrl(PUBLIC_ROUTE_PATHS.newsroom),
+    []
+  );
+  const shareLinks = useMemo(() => buildNewsroomShareLinks(directUrl), [directUrl]);
+
+  const visibleArticles = useMemo(
+    () => filterNewsroomArticles(articles, activeCategory),
+    [articles, activeCategory]
+  );
+
+  const categoryCounts = useMemo(() => {
+    const published = articles.filter((a) => a.published);
+    return {
+      alle: published.length,
+      'ausbildung-arbeit-visum': published.filter((a) => a.category === 'ausbildung-arbeit-visum')
+        .length,
+      'alltag-gesellschaft': published.filter((a) => a.category === 'alltag-gesellschaft').length,
+      'deutsch-lernen': published.filter((a) => a.category === 'deutsch-lernen').length,
+    };
+  }, [articles]);
+
+  const handleCopySharePopover = async () => {
+    const ok = await copyDirectLinkToClipboard(directUrl);
+    if (ok) {
+      setShareCopied(true);
+      window.setTimeout(() => setShareCopied(false), 2200);
+    }
+  };
+
+  return (
+    <div
+      data-testid="newsroom-public-view"
+      className="min-h-screen flex flex-col bg-[#0F172A] text-slate-100"
+    >
+      {/* Top Header Bar */}
+      <header className="sticky top-0 z-30 border-b border-white/10 bg-[#0B1120]/95 backdrop-blur-md">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 sm:gap-3 px-3 sm:px-6 py-3">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+            <button
+              type="button"
+              data-testid="newsroom-back-home-btn"
+              aria-label="Zur Startseite"
+              onClick={onBackHome}
+              className="inline-flex h-8 w-8 sm:h-9 sm:w-auto items-center justify-center gap-1.5 rounded-xl border border-white/12 bg-white/[0.05] hover:bg-white/10 hover:border-[#FBBF24]/50 sm:px-3 text-xs font-bold text-slate-200 hover:text-white transition-colors cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24]"
+            >
+              <ArrowLeft className="h-3.5 w-3.5 text-[#FBBF24]" aria-hidden="true" />
+              <span className="hidden sm:inline">Startseite</span>
+            </button>
+
+            <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
+              <img
+                src={LOGO_SRC}
+                alt="GoGermany Logo"
+                referrerPolicy="no-referrer"
+                className="h-7 w-7 sm:h-8 sm:w-8 rounded-full object-cover ring-2 ring-[#FBBF24]/80 shrink-0"
+              />
+              <span className="whitespace-nowrap font-display text-[13px] sm:text-base font-extrabold tracking-tight text-white">
+                <span className="text-[#F87171]">GO</span>GERMANY
+                <span className="hidden sm:inline text-[#FBBF24] font-semibold"> Newsroom</span>
+              </span>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <DirectShareLinkButton
+              path={PUBLIC_ROUTE_PATHS.newsroom}
+              shareTitle="GoGermany Newsroom – Aktuelles aus Deutschland"
+              variant="dark"
+              size="sm"
+              hideLabelOnMobile
+              testId="newsroom-copy-link-btn"
+            />
+
+            <div ref={sharePopoverRef} className="relative">
+              <button
+                type="button"
+                data-testid="newsroom-share-menu-btn"
+                aria-expanded={shareOpen}
+                aria-label="Newsroom teilen"
+                onClick={() => setShareOpen((prev) => !prev)}
+                className="inline-flex h-8 w-8 sm:h-9 sm:w-auto items-center justify-center gap-1.5 rounded-xl border border-white/14 bg-white/[0.06] hover:bg-white/12 hover:border-[#FBBF24]/55 sm:px-3 text-xs font-bold text-slate-200 hover:text-white transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24]"
+              >
+                <Share2 className="h-3.5 w-3.5 text-[#FBBF24]" aria-hidden="true" />
+                <span className="hidden sm:inline">Teilen</span>
+              </button>
+
+              {shareOpen && (
+                <div
+                  data-testid="newsroom-share-popover"
+                  className="absolute right-0 mt-2 w-60 rounded-xl border border-white/15 bg-[#0B1426] p-2 shadow-2xl z-40"
+                >
+                  <p className="px-2.5 py-1.5 text-[11px] font-bold text-slate-400">
+                    Direktlink teilen (/newsroom)
+                  </p>
+                  <a
+                    href={shareLinks.whatsapp}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-testid="newsroom-share-whatsapp"
+                    className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-semibold text-slate-100 hover:bg-white/10 transition-colors"
+                  >
+                    <MessageCircle className="h-4 w-4 text-emerald-400 shrink-0" aria-hidden="true" />
+                    <span>Über WhatsApp teilen</span>
+                  </a>
+                  <a
+                    href={shareLinks.telegram}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-testid="newsroom-share-telegram"
+                    className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-semibold text-slate-100 hover:bg-white/10 transition-colors"
+                  >
+                    <Send className="h-4 w-4 text-sky-400 shrink-0" aria-hidden="true" />
+                    <span>Über Telegram teilen</span>
+                  </a>
+                  <button
+                    type="button"
+                    onClick={handleCopySharePopover}
+                    className="mt-0.5 flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs font-semibold text-slate-100 hover:bg-white/10 transition-colors cursor-pointer"
+                  >
+                    {shareCopied ? (
+                      <Check className="h-4 w-4 text-emerald-400 shrink-0" aria-hidden="true" />
+                    ) : (
+                      <Link2 className="h-4 w-4 text-[#FBBF24] shrink-0" aria-hidden="true" />
+                    )}
+                    <span>{shareCopied ? 'Link kopiert!' : 'Link für TikTok / Bio kopieren'}</span>
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {isAdmin && onOpenAdminNewsroom && (
+              <button
+                type="button"
+                data-testid="newsroom-open-admin-editor-btn"
+                onClick={onOpenAdminNewsroom}
+                className="inline-flex h-8 sm:h-9 items-center gap-1.5 rounded-xl border border-[#FBBF24]/50 bg-[#FBBF24]/15 hover:bg-[#FBBF24]/25 px-2.5 sm:px-3 text-xs font-extrabold text-[#FBBF24] transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <Settings2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span className="hidden md:inline">Meldungen verwalten</span>
+              </button>
+            )}
+
+            {!currentUser && (
+              <button
+                type="button"
+                onClick={onOpenLogin}
+                className="inline-flex h-8 sm:h-9 items-center gap-1.5 rounded-xl bg-[#DC2626] hover:bg-[#B91C1C] px-2.5 sm:px-3.5 text-xs font-extrabold text-white transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <LogIn className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>Anmelden</span>
+              </button>
+            )}
+          </div>
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <main className="flex-1 mx-auto w-full max-w-6xl px-4 sm:px-6 py-8 sm:py-11 space-y-8">
+        {/* Editorial Masthead */}
+        <section className="max-w-3xl space-y-3.5">
+          <div className="flex items-center gap-2 text-xs font-bold text-[#FBBF24]">
+            <Newspaper className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>GoGermany Redaktion · Öffentlich ohne Anmeldung</span>
+          </div>
+
+          <h1 className="font-display text-3xl sm:text-4xl lg:text-[42px] font-black tracking-tight text-white leading-[1.12] text-balance">
+            Newsroom – Aktuelles aus Deutschland
+          </h1>
+
+          <p className="text-sm sm:text-base leading-relaxed text-slate-300">
+            Relevante Entwicklungen zu Ausbildung, Arbeit, Visum, Alltag und Sprache in Deutschland
+            – kompakt auf Deutsch erklärt, mit arabischer Einordnung und wichtigen Vokabeln für
+            dein Sprachniveau.
+          </p>
+
+          <p
+            dir="rtl"
+            lang="ar"
+            className="text-sm sm:text-[15px] leading-relaxed font-medium text-[#FBBF24]/90 text-right"
+          >
+            غرفة أخبار GoGermany – أهم مستجدات ألمانيا في التكوين المهني، العمل، التأشيرة والحياة
+            اليومية، مشروحة بالألمانية مع خلاصة بالعربية وأهم المفردات لكل خبر.
+          </p>
+
+          {/* Signature Schwarz-Rot-Gold hairline */}
+          <div
+            aria-hidden="true"
+            className="pt-1 flex h-[3px] w-36 overflow-hidden rounded-full"
+          >
+            <span className="flex-1 bg-slate-500" />
+            <span className="flex-1 bg-[#EF4444]" />
+            <span className="flex-1 bg-[#FBBF24]" />
+          </div>
+        </section>
+
+        {/* Category Filter Bar */}
+        <nav
+          aria-label="Kategorien im Newsroom"
+          data-testid="newsroom-category-filters"
+          className="flex flex-wrap items-center gap-2 border-y border-white/10 py-4"
+        >
+          {NEWSROOM_CATEGORIES.map((cat) => {
+            const active = activeCategory === cat.id;
+            const count = categoryCounts[cat.id];
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                data-testid={`newsroom-filter-${cat.id}`}
+                aria-pressed={active}
+                onClick={() => setActiveCategory(cat.id)}
+                className={`inline-flex min-h-[40px] items-center gap-2 rounded-xl border px-3.5 py-2 text-xs sm:text-sm font-bold transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24] ${
+                  active
+                    ? 'border-[#FBBF24] bg-[#FBBF24] text-[#0B1120] shadow-[0_6px_18px_rgba(251,191,36,0.22)]'
+                    : 'border-white/12 bg-slate-900/80 text-slate-200 hover:border-[#FBBF24]/50 hover:text-white'
+                }`}
+              >
+                <span>{cat.labelDe}</span>
+                <span
+                  className={`font-mono text-[11px] tabular-nums ${
+                    active ? 'text-[#0B1120]/80' : 'text-slate-400'
+                  }`}
+                >
+                  ({count})
+                </span>
+              </button>
+            );
+          })}
+        </nav>
+
+        {/* Articles Feed */}
+        {visibleArticles.length === 0 ? (
+          <div
+            data-testid="newsroom-empty-state"
+            className="rounded-2xl border border-white/10 bg-slate-900/70 px-6 py-12 text-center space-y-2"
+          >
+            <p className="text-base font-bold text-white">
+              Keine Meldungen in dieser Kategorie gefunden.
+            </p>
+            <p className="text-sm text-slate-400">
+              Wähle „Alle“, um alle aktuellen Beiträge aus Deutschland anzuzeigen.
+            </p>
+          </div>
+        ) : (
+          <section
+            aria-label="Aktuelle Meldungen aus Deutschland"
+            data-testid="newsroom-articles-grid"
+            className="grid grid-cols-1 lg:grid-cols-2 gap-6"
+          >
+            {visibleArticles.map((article, idx) => {
+              const catLabel = getNewsroomCategoryLabel(article.category);
+              const isLead = idx === 0 && visibleArticles.length > 1;
+
+              return (
+                <article
+                  key={article.id}
+                  data-testid={`newsroom-card-${article.id}`}
+                  className={`flex flex-col justify-between rounded-2xl border border-white/10 bg-slate-900/85 hover:border-[#FBBF24]/40 transition-colors p-5 sm:p-6 ${
+                    isLead ? 'lg:col-span-2' : ''
+                  }`}
+                >
+                  <div className={isLead ? 'grid grid-cols-1 lg:grid-cols-12 gap-6' : 'space-y-4'}>
+                    {/* Editorial Text Column */}
+                    <div className={isLead ? 'lg:col-span-7 space-y-4' : 'space-y-4'}>
+                      {/* Clean unboxed metadata strip: Date · Category · CEFR Level */}
+                      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-slate-400">
+                        <time
+                          dateTime={article.publishedDate}
+                          className="font-mono font-semibold tabular-nums text-slate-300"
+                        >
+                          {formatGermanNewsDate(article.publishedDate)}
+                        </time>
+                        <span aria-hidden="true" className="text-slate-600">
+                          ·
+                        </span>
+                        <span className="font-semibold text-[#FBBF24]">{catLabel.de}</span>
+                        <span aria-hidden="true" className="text-slate-600">
+                          ·
+                        </span>
+                        <span className="font-mono font-bold text-[#F87171]">
+                          Niveau {article.level}
+                        </span>
+                      </div>
+
+                      {/* German Headline */}
+                      <h2
+                        className={`font-display font-extrabold tracking-tight text-white leading-snug text-balance ${
+                          isLead ? 'text-xl sm:text-2xl' : 'text-lg sm:text-xl'
+                        }`}
+                      >
+                        {article.titleDe}
+                      </h2>
+
+                      {/* German Summary */}
+                      <p className="text-sm sm:text-[15px] leading-relaxed text-slate-200">
+                        {article.summaryDe}
+                      </p>
+
+                      {/* Compact Arabic Contextual Note */}
+                      <div className="border-t border-white/10 pt-3">
+                        <p
+                          dir="rtl"
+                          lang="ar"
+                          className="text-sm leading-relaxed font-medium text-[#FBBF24]/95 text-right"
+                        >
+                          {article.contextAr}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Vocabulary + Official Source Column */}
+                    <div
+                      className={
+                        isLead
+                          ? 'lg:col-span-5 lg:border-l lg:border-white/10 lg:pl-6 flex flex-col justify-between gap-4'
+                          : 'border-t border-white/10 pt-4 space-y-4'
+                      }
+                    >
+                      {/* 3–5 Important DE–AR Vocabulary Pairs */}
+                      <div className="space-y-2.5">
+                        <div className="flex items-center justify-between gap-2 text-xs font-bold text-slate-300">
+                          <span className="inline-flex items-center gap-1.5">
+                            <BookOpen
+                              className="h-3.5 w-3.5 text-[#FBBF24]"
+                              aria-hidden="true"
+                            />
+                            Wichtige Vokabeln ({article.vocabulary.length})
+                          </span>
+                          <span dir="rtl" lang="ar" className="text-slate-400 font-semibold">
+                            مفردات مهمة
+                          </span>
+                        </div>
+
+                        <dl className="divide-y divide-white/[0.07] border-y border-white/[0.08]">
+                          {article.vocabulary.map((pair, vIdx) => (
+                            <div
+                              key={`${article.id}-vocab-${vIdx}`}
+                              className="flex items-baseline justify-between gap-3 py-2 text-xs sm:text-[13px]"
+                            >
+                              <dt className="font-semibold text-white">{pair.de}</dt>
+                              <dd
+                                dir="rtl"
+                                lang="ar"
+                                className="text-right font-medium text-slate-300 shrink-0 max-w-[55%]"
+                              >
+                                {pair.ar}
+                              </dd>
+                            </div>
+                          ))}
+                        </dl>
+                      </div>
+
+                      {/* Official Source Link */}
+                      <div className="flex items-center justify-between gap-3 pt-1">
+                        <span className="text-[11px] font-medium text-slate-400">
+                          Offizielle Quelle
+                        </span>
+                        <a
+                          href={article.sourceUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          data-testid={`newsroom-source-link-${article.id}`}
+                          className="inline-flex items-center gap-1.5 text-xs font-bold text-[#FBBF24] hover:text-amber-300 underline decoration-[#FBBF24]/40 underline-offset-4 transition-colors"
+                        >
+                          <span>{article.sourceName}</span>
+                          <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        </a>
+                      </div>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </section>
+        )}
+
+        {loadingRemote && (
+          <p className="text-center text-xs text-slate-400" aria-live="polite">
+            Aktuelle Redaktionsmeldungen werden synchronisiert…
+          </p>
+        )}
+      </main>
+
+      <FooterVisitorBar
+        variant="dark"
+        visitorSummary={visitorSummary}
+        isAdmin={isAdmin}
+        onOpenVisitorDetails={onOpenVisitorDetails}
+      />
+    </div>
+  );
+}

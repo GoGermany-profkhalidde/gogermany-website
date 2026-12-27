@@ -44,6 +44,7 @@ const OPEN_WITHOUT_LOGIN_ROUTE_KINDS = new Set<PublicRouteTarget['kind']>([
   'lehrbuch',
   'leseprobe',
   'leseprobe-a1',
+  'newsroom',
 ]);
 
 export interface GuestDirectLinkGateContext {
@@ -238,6 +239,11 @@ function formatAreaLabelFromTarget(target: PublicRouteTarget): DirectLinkAreaLab
       return {
         de: 'GoGermany Lehrbuch A1 · Leseprobe',
         ar: 'عينة القراءة من كتاب GoGermany A1',
+      };
+    case 'newsroom':
+      return {
+        de: 'Newsroom – Aktuelles aus Deutschland',
+        ar: 'غرفة الأخبار – مستجدات ألمانيا',
       };
     case 'home':
     default:

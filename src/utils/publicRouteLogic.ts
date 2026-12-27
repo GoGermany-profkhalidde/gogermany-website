@@ -25,6 +25,7 @@ export const PUBLIC_ROUTE_PATHS = {
   lehrbuch: '/lehrbuch',
   leseprobe: '/leseprobe',
   leseprobeA1: '/leseprobe-a1',
+  newsroom: '/newsroom',
 } as const;
 
 export type PublicRouteTarget =
@@ -50,7 +51,8 @@ export type PublicRouteTarget =
   | { kind: 'telc-b2-spezial-2' }
   | { kind: 'lehrbuch' }
   | { kind: 'leseprobe' }
-  | { kind: 'leseprobe-a1' };
+  | { kind: 'leseprobe-a1' }
+  | { kind: 'newsroom' };
 
 const PROTECTED_VIEW_VALUES = new Set([
   'admin',
@@ -226,6 +228,15 @@ function parsePublicPathOnly(normalizedPath: string): PublicRouteTarget | null {
 
   if (normalizedPath === '/leseprobe-a1') {
     return { kind: 'leseprobe-a1' };
+  }
+
+  if (
+    normalizedPath === '/newsroom' ||
+    normalizedPath === '/aktuelles' ||
+    normalizedPath === '/nachrichten' ||
+    normalizedPath === '/deutschland-news'
+  ) {
+    return { kind: 'newsroom' };
   }
 
   // Special public TELC workspaces (Set 01 free preview)
@@ -456,6 +467,14 @@ function parsePublicQueryParams(params: URLSearchParams): PublicRouteTarget | nu
   if (view === 'leseprobe-a1') {
     return { kind: 'leseprobe-a1' };
   }
+  if (
+    view === 'newsroom' ||
+    view === 'aktuelles' ||
+    view === 'nachrichten' ||
+    view === 'deutschland-news'
+  ) {
+    return { kind: 'newsroom' };
+  }
 
   return null;
 }
@@ -574,6 +593,8 @@ export function serializePublicRoutePath(target: PublicRouteTarget): string {
       return PUBLIC_ROUTE_PATHS.leseprobe;
     case 'leseprobe-a1':
       return PUBLIC_ROUTE_PATHS.leseprobeA1;
+    case 'newsroom':
+      return PUBLIC_ROUTE_PATHS.newsroom;
   }
 }
 

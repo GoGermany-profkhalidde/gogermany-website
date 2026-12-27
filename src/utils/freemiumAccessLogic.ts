@@ -172,7 +172,10 @@ export function isDirectUrlAllowedForUser(
     rawView === 'telc-b2-spezial' ||
     rawView === 'telc-b2-schreiben' ||
     rawView === 'telc-b2-spezial-2' ||
-    rawView === 'telc-b2-masterclass'
+    rawView === 'telc-b2-masterclass' ||
+    rawView === 'newsroom' ||
+    rawView === 'aktuelles' ||
+    rawView === 'nachrichten'
   ) {
     return { allowed: true, blockedAreaLabel: null };
   }

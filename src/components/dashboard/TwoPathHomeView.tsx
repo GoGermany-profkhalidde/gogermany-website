@@ -9,6 +9,7 @@ import {
   Lock,
   LogIn,
   MessageCircle,
+  Newspaper,
   Play,
   Settings2,
   Video,
@@ -63,6 +64,7 @@ interface TwoPathHomeViewProps {
   onOpenDozentenStudio?: () => void;
   onOpenOralExaminer?: () => void;
   onOpenLeseprobe?: () => void;
+  onOpenNewsroom?: () => void;
   onOpenVisitorDetails: () => void;
 }
 
@@ -83,6 +85,7 @@ export function TwoPathHomeView({
   onOpenDozentenStudio,
   onOpenOralExaminer,
   onOpenLeseprobe,
+  onOpenNewsroom,
   onOpenVisitorDetails,
 }: TwoPathHomeViewProps) {
   const isAdmin = currentUser?.role === 'admin';
@@ -376,7 +379,7 @@ export function TwoPathHomeView({
                   DEUTSCH LERNEN MIT PROF. KHALID · FREIGABE NACH BESTÄTIGUNG
                 </p>
 
-                {/* Große fette Überschrift: Willkommen bei GOGERMANY + kompaktes Online-Kurse-Badge rechts daneben */}
+                {/* Große fette Überschrift: Willkommen bei GOGERMANY + gespiegelte Buttons (Newsroom links, Online-Kurse rechts) */}
                 <div className="relative flex flex-col items-center">
                   <h1 className="font-display font-black tracking-tight leading-[1.08] text-balance">
                     <span className="block text-2xl sm:text-4xl font-extrabold text-white">
@@ -388,20 +391,41 @@ export function TwoPathHomeView({
                     </span>
                   </h1>
 
-                  <button
-                    type="button"
-                    data-testid="hero-online-courses-badge"
-                    onClick={() => navigateSubview('online-courses')}
-                    aria-label="Online-Kurse öffnen — Deutsch online lernen"
-                    className="group mt-3 md:mt-0 md:absolute md:left-full md:top-1/2 md:-translate-y-1/2 md:ml-4 inline-flex min-h-[40px] items-center gap-1.5 rounded-full border-[1.5px] border-[#FBBF24] bg-gradient-to-r from-[#DC2626] to-[#B91C1C] hover:from-[#EF4444] hover:to-[#DC2626] px-4 py-1.5 text-xs sm:text-sm font-extrabold tracking-tight text-white shadow-[0_6px_22px_rgba(220,38,38,0.42)] hover:shadow-[0_8px_26px_rgba(251,191,36,0.34)] md:-rotate-2 md:hover:rotate-0 transition-all duration-150 cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0F172A]"
-                  >
-                    <Video className="h-3.5 w-3.5 shrink-0 text-[#FBBF24]" aria-hidden="true" />
-                    <span>Online-Kurse</span>
-                    <ArrowRight
-                      className="h-3.5 w-3.5 shrink-0 text-[#FBBF24] transition-transform duration-150 group-hover:translate-x-0.5"
-                      aria-hidden="true"
-                    />
-                  </button>
+                  <div className="mt-3 flex flex-wrap items-center justify-center gap-2.5 md:mt-0 md:contents">
+                    {onOpenNewsroom && (
+                      <button
+                        type="button"
+                        data-testid="hero-newsroom-badge"
+                        onClick={onOpenNewsroom}
+                        aria-label="Newsroom öffnen — Aktuelles aus Deutschland"
+                        className="group md:absolute md:right-full md:top-1/2 md:-translate-y-1/2 md:mr-4 inline-flex min-h-[40px] items-center gap-1.5 rounded-full border-[1.5px] border-[#FBBF24]/90 bg-gradient-to-r from-[#1E293B] to-[#0F172A] hover:from-[#26354D] hover:to-[#162033] px-4 py-1.5 text-xs sm:text-sm font-extrabold tracking-tight text-white shadow-[0_6px_22px_rgba(15,23,42,0.5)] hover:shadow-[0_8px_26px_rgba(251,191,36,0.24)] md:rotate-2 md:hover:rotate-0 transition-all duration-150 cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0F172A]"
+                      >
+                        <Newspaper className="h-3.5 w-3.5 shrink-0 text-[#FBBF24]" aria-hidden="true" />
+                        <span className="text-white group-hover:text-[#FDE68A] transition-colors">
+                          Newsroom
+                        </span>
+                        <ArrowRight
+                          className="h-3.5 w-3.5 shrink-0 text-[#FBBF24] transition-transform duration-150 group-hover:translate-x-0.5"
+                          aria-hidden="true"
+                        />
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      data-testid="hero-online-courses-badge"
+                      onClick={() => navigateSubview('online-courses')}
+                      aria-label="Online-Kurse öffnen — Deutsch online lernen"
+                      className="group md:absolute md:left-full md:top-1/2 md:-translate-y-1/2 md:ml-4 inline-flex min-h-[40px] items-center gap-1.5 rounded-full border-[1.5px] border-[#FBBF24] bg-gradient-to-r from-[#DC2626] to-[#B91C1C] hover:from-[#EF4444] hover:to-[#DC2626] px-4 py-1.5 text-xs sm:text-sm font-extrabold tracking-tight text-white shadow-[0_6px_22px_rgba(220,38,38,0.42)] hover:shadow-[0_8px_26px_rgba(251,191,36,0.34)] md:-rotate-2 md:hover:rotate-0 transition-all duration-150 cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0F172A]"
+                    >
+                      <Video className="h-3.5 w-3.5 shrink-0 text-[#FBBF24]" aria-hidden="true" />
+                      <span>Online-Kurse</span>
+                      <ArrowRight
+                        className="h-3.5 w-3.5 shrink-0 text-[#FBBF24] transition-transform duration-150 group-hover:translate-x-0.5"
+                        aria-hidden="true"
+                      />
+                    </button>
+                  </div>
                 </div>
 
                 {/* Feine horizontale 3-Farben-Trennlinie (Schwarz/Anthrazit – Rot – Gold) */}

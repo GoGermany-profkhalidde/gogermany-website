@@ -72,6 +72,8 @@ import { GrammarVocabLockedScreen } from './components/grammarWorksheets/Grammar
 import { BewerbungsStudioScreen } from './components/careerStudio/BewerbungsStudioScreen';
 import { CareerStudioLockedScreen } from './components/careerStudio/CareerStudioLockedScreen';
 import { DozentenStudioScreen } from './components/dozentenStudio/DozentenStudioScreen';
+import { NewsroomView } from './components/newsroom/NewsroomView';
+import type { GrammarStudioMainTab } from './types/dozentenGrammarStudio';
 import { AusbildungMarokkoScreen } from './components/ausbildungMarokko/AusbildungMarokkoScreen';
 import { VipPortalModal } from './components/vip/VipPortalModal';
 import {
@@ -260,7 +262,7 @@ const VOCAB_MASTERY_STORAGE_KEY = 'gogermany-vocab-mastery-v1';
 type ViewState =
   | { view: 'welcome' }
   | { view: 'admin'; initialTab?: AdminFolderTab }
-  | { view: 'dozenten-studio' }
+  | { view: 'dozenten-studio'; initialTab?: GrammarStudioMainTab }
   | { view: 'oral-examiner' }
   | { view: 'provider-select'; level: ExamLevel }
   | { view: 'provider-workspace'; level: ExamLevel; provider: Exclude<ExamProvider, 'telc'> }
@@ -313,6 +315,9 @@ type ViewState =
     }
   | {
       view: 'leseprobe-a1';
+    }
+  | {
+      view: 'newsroom';
     };
 
 function isExamLevel(val: string | null): val is ExamLevel {
@@ -387,7 +392,10 @@ function getInitialRequestedLevel(): ExamLevel | null {
       params.get('view') === 'lehrbuch-leseprobe' ||
       params.get('view') === 'leseprobe-a1' ||
       params.get('view') === 'einstufungstest' ||
-      params.get('view') === 'placement-test'
+      params.get('view') === 'placement-test' ||
+      params.get('view') === 'newsroom' ||
+      params.get('view') === 'aktuelles' ||
+      params.get('view') === 'nachrichten'
     ) {
       return null;
     }
@@ -415,6 +423,9 @@ function getInitialView(): ViewState {
       }
       if (publicTarget.kind === 'lehrbuch' || publicTarget.kind === 'leseprobe') {
         return { view: 'lehrbuch-leseprobe' };
+      }
+      if (publicTarget.kind === 'newsroom') {
+        return { view: 'newsroom' };
       }
       if (publicTarget.kind !== 'home') {
         return { view: 'welcome' };
@@ -577,6 +588,10 @@ export default function App() {
         setRoute((prev) =>
           prev.view === 'lehrbuch-leseprobe' ? prev : { view: 'lehrbuch-leseprobe' }
         );
+        return;
+      }
+      if (target.kind === 'newsroom') {
+        setRoute((prev) => (prev.view === 'newsroom' ? prev : { view: 'newsroom' }));
         return;
       }
       setRoute((prev) => (prev.view === 'welcome' ? prev : { view: 'welcome' }));
@@ -1057,6 +1072,8 @@ export default function App() {
           pendingRedirectPath === PUBLIC_ROUTE_PATHS.leseprobe
         ) {
           setRoute({ view: 'lehrbuch-leseprobe' });
+        } else if (pendingRedirectPath === PUBLIC_ROUTE_PATHS.newsroom) {
+          setRoute({ view: 'newsroom' });
         } else if (pendingRedirectPath === PUBLIC_ROUTE_PATHS.selfStudyOralExaminer) {
           setRoute({ view: 'oral-examiner' });
         } else {
@@ -2325,7 +2342,8 @@ export default function App() {
         hideOnScreen={
           route.view === 'admin' ||
           route.view === 'lehrbuch-leseprobe' ||
-          route.view === 'leseprobe-a1'
+          route.view === 'leseprobe-a1' ||
+          route.view === 'newsroom'
         }
       />
       <NotificationPopover
@@ -2393,8 +2411,32 @@ export default function App() {
       {route.view === 'dozenten-studio' && isDozentUser && currentUser && (
         <DozentenStudioScreen
           currentUser={currentUser}
+          initialTab={route.initialTab}
           onBackAdmin={() => setRoute({ view: 'admin' })}
           onBackHome={() => setRoute({ view: 'welcome' })}
+        />
+      )}
+
+      {/* Öffentlicher Bereich: Newsroom – Aktuelles aus Deutschland (/newsroom) */}
+      {route.view === 'newsroom' && (
+        <NewsroomView
+          currentUser={currentUser}
+          visitorSummary={visitorSummary}
+          onBackHome={() => {
+            syncBrowserPublicPath(PUBLIC_ROUTE_PATHS.home, 'push');
+            setRoute({ view: 'welcome' });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+          onOpenLogin={() => openAuthModal('login')}
+          onOpenAdminNewsroom={
+            isDozentUser
+              ? () => {
+                  setRoute({ view: 'dozenten-studio', initialTab: 'newsroom' });
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }
+              : undefined
+          }
+          onOpenVisitorDetails={handleOpenVisitorDetails}
         />
       )}
 
@@ -2899,6 +2941,11 @@ export default function App() {
             setRoute({ view: 'lehrbuch-leseprobe' });
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
+          onOpenNewsroom={() => {
+            syncBrowserPublicPath(PUBLIC_ROUTE_PATHS.newsroom, 'push');
+            setRoute({ view: 'newsroom' });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
           onLogout={handleLogout}
           lockedLevelNotice={lockedLevelNotice}
           onDismissLockedNotice={() => setLockedLevelNotice(null)}
@@ -3216,7 +3263,8 @@ export default function App() {
               route.view !== 'admin' &&
               route.view !== 'grammar-worksheets' &&
               route.view !== 'career-studio' &&
-              route.view !== 'lehrbuch-leseprobe'
+              route.view !== 'lehrbuch-leseprobe' &&
+              route.view !== 'newsroom'
             }
             watermarkUserLabel={currentUser?.fullName || null}
             isAdminBypass={isDozentUser || shouldBypassContentProtection(currentUser)}

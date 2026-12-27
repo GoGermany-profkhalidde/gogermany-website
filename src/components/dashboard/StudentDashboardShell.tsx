@@ -172,6 +172,7 @@ export interface StudentDashboardShellProps {
   onOpenDozentenStudio?: () => void;
   onOpenOralExaminer?: () => void;
   onOpenLeseprobe?: () => void;
+  onOpenNewsroom?: () => void;
   onLogout: () => void;
   lockedLevelNotice?: string | null;
   onDismissLockedNotice?: () => void;
@@ -324,6 +325,7 @@ export function StudentDashboardShell({
   onOpenDozentenStudio,
   onOpenOralExaminer,
   onOpenLeseprobe,
+  onOpenNewsroom,
   onLogout,
   lockedLevelNotice,
   onDismissLockedNotice,
@@ -1391,6 +1393,7 @@ export function StudentDashboardShell({
           onOpenDozentenStudio={onOpenDozentenStudio}
           onOpenOralExaminer={onOpenOralExaminer}
           onOpenLeseprobe={onOpenLeseprobe}
+          onOpenNewsroom={onOpenNewsroom}
           onOpenVisitorDetails={onOpenVisitorDetails}
         />
         {renderSharedModals()}

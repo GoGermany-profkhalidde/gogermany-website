@@ -2586,6 +2586,110 @@ service cloud.firestore {
 
       allow delete: if isDozent() && isValidId(registrationId);
     }
+
+    // Standalone Validation Blueprint for /newsroom_articles/{articleId}
+    function isValidNewsroomArticle(data, articleId) {
+      return data.keys().hasAll([
+          'id',
+          'titleDe',
+          'summaryDe',
+          'contextAr',
+          'category',
+          'level',
+          'publishedDate',
+          'vocabulary',
+          'sourceName',
+          'sourceUrl',
+          'published',
+          'createdByUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'titleDe',
+          'summaryDe',
+          'contextAr',
+          'category',
+          'level',
+          'publishedDate',
+          'vocabulary',
+          'sourceName',
+          'sourceUrl',
+          'published',
+          'createdByUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == articleId
+        && data.titleDe is string
+        && data.titleDe.size() >= 4
+        && data.titleDe.size() <= 180
+        && data.summaryDe is string
+        && data.summaryDe.size() >= 20
+        && data.summaryDe.size() <= 1200
+        && data.contextAr is string
+        && data.contextAr.size() >= 10
+        && data.contextAr.size() <= 900
+        && data.category in ['ausbildung-arbeit-visum', 'alltag-gesellschaft', 'deutsch-lernen']
+        && data.level in ['A1', 'A2', 'B1', 'B2', 'C1']
+        && data.publishedDate is string
+        && data.publishedDate.size() == 10
+        && data.publishedDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.vocabulary is list
+        && data.vocabulary.size() >= 3
+        && data.vocabulary.size() <= 5
+        && data.vocabulary[0] is map
+        && data.sourceName is string
+        && data.sourceName.size() >= 2
+        && data.sourceName.size() <= 100
+        && data.sourceUrl is string
+        && data.sourceUrl.size() >= 10
+        && data.sourceUrl.size() <= 400
+        && data.sourceUrl.matches('^https://.+')
+        && data.published is bool
+        && isValidId(data.createdByUid)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /newsroom_articles/{articleId} {
+      // Published Newsroom articles are readable publicly without login; drafts are visible only to Prof. Khalid
+      allow get: if isDozent() || (isValidId(articleId) && resource.data.published == true);
+      allow list: if isDozent() || resource.data.published == true;
+
+      // Only verified allowlisted lecturers (Prof. Khalid) may create, edit, publish, or delete Newsroom articles
+      allow create: if isDozent()
+        && isValidId(articleId)
+        && isValidNewsroomArticle(incoming(), articleId)
+        && incoming().createdByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isDozent()
+        && isValidId(articleId)
+        && isValidNewsroomArticle(incoming(), articleId)
+        && incoming().id == existing().id
+        && incoming().createdByUid == existing().createdByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'titleDe',
+          'summaryDe',
+          'contextAr',
+          'category',
+          'level',
+          'publishedDate',
+          'vocabulary',
+          'sourceName',
+          'sourceUrl',
+          'published',
+          'updatedAt'
+        ]);
+
+      allow delete: if isDozent() && isValidId(articleId);
+    }
   }
 }
 

@@ -48,10 +48,12 @@ import { TelcExamPrintCenterView } from './TelcExamPrintCenterView';
 import { OralExaminerView } from '../oralExaminer/OralExaminerView';
 import { CourseAuthorStudioView } from './CourseAuthorStudioView';
 import { GrammarAZReferenceView } from './GrammarAZReferenceView';
+import { NewsroomAdminStudioView } from './NewsroomAdminStudioView';
 
 interface DozentenStudioScreenProps {
   currentUser: UserProfile | null;
   legacyAdminToken?: string | null;
+  initialTab?: GrammarStudioMainTab;
   onBackAdmin: () => void;
   onBackHome: () => void;
 }
@@ -65,6 +67,7 @@ const MAIN_TABS: Array<{ id: GrammarStudioMainTab; label: string }> = [
   { id: 'infografik-karten', label: '🎨 Infografik-Karten (A1–C1)' },
   { id: 'ki-pruefer', label: '🎤 KI-Prüfer (Mündlich telc)' },
   { id: 'kurse-editor', label: '📘 Eigene Kurse (A1–B2)' },
+  { id: 'newsroom', label: '📰 Newsroom (Aktuelles)' },
 ];
 
 const LEVEL_FILTERS: Array<{ value: GrammarLevelFilter; label: string }> = [
@@ -80,12 +83,15 @@ const UMLAUT_KEYS = ['ä', 'ö', 'ü', 'ß', 'Ä', 'Ö', 'Ü'] as const;
 
 export function DozentenStudioScreen({
   currentUser,
+  initialTab,
   onBackAdmin,
   onBackHome,
 }: DozentenStudioScreenProps) {
   const hasAccess = canAccessDozentenStudio(currentUser);
 
-  const [activeTab, setActiveTab] = useState<GrammarStudioMainTab>('grammatik');
+  const [activeTab, setActiveTab] = useState<GrammarStudioMainTab>(
+    initialTab ?? 'grammatik'
+  );
   const [levelFilter, setLevelFilter] = useState<GrammarLevelFilter>('ALLE');
   const [searchQuery, setSearchQuery] = useState('');
   const [showArabic, setShowArabic] = useState(false);
@@ -477,7 +483,8 @@ export function DozentenStudioScreen({
             {activeTab !== 'telc-druck' &&
               activeTab !== 'infografik-karten' &&
               activeTab !== 'ki-pruefer' &&
-              activeTab !== 'kurse-editor' && (
+              activeTab !== 'kurse-editor' &&
+              activeTab !== 'newsroom' && (
               <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full xl:w-auto shrink-0">
                 <div
                   role="group"
@@ -539,7 +546,8 @@ export function DozentenStudioScreen({
         {pdfNotice &&
           activeTab !== 'infografik-karten' &&
           activeTab !== 'ki-pruefer' &&
-          activeTab !== 'kurse-editor' && (
+          activeTab !== 'kurse-editor' &&
+          activeTab !== 'newsroom' && (
           <div
             role="status"
             data-testid="grammar-pdf-status-toast"
@@ -571,6 +579,10 @@ export function DozentenStudioScreen({
         ) : activeTab === 'kurse-editor' ? (
           <main className="w-full">
             <CourseAuthorStudioView />
+          </main>
+        ) : activeTab === 'newsroom' ? (
+          <main className="w-full">
+            <NewsroomAdminStudioView />
           </main>
         ) : (
           <>
@@ -827,7 +839,8 @@ export function DozentenStudioScreen({
       {activeTab !== 'telc-druck' &&
         activeTab !== 'infografik-karten' &&
         activeTab !== 'ki-pruefer' &&
-        activeTab !== 'kurse-editor' && (
+        activeTab !== 'kurse-editor' &&
+        activeTab !== 'newsroom' && (
         <div
           role="toolbar"
           aria-label="Deutsche Sonderzeichen einfügen"
