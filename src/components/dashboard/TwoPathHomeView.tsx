@@ -839,9 +839,7 @@ export function TwoPathHomeView({
                     if (currentUser && onOpenOralExaminer) {
                       onOpenOralExaminer();
                     } else {
-                      onOpenLogin(
-                        'Bitte melde dich an, um deinen mündlichen telc-Prüfer zu starten.'
-                      );
+                      syncBrowserPublicPath(PUBLIC_ROUTE_PATHS.selfStudyOralExaminer, 'push');
                     }
                   }}
                   className="group relative w-full overflow-hidden rounded-2xl border border-[#FBBF24]/55 bg-gradient-to-r from-[#0F172A] via-[#1C1917] to-[#1E1B18] p-5 sm:p-6 text-left shadow-[0_12px_32px_rgba(0,0,0,0.38)] hover:border-[#FBBF24] hover:-translate-y-0.5 hover:shadow-[0_18px_42px_rgba(200,30,30,0.28)] transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24]"

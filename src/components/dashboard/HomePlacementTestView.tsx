@@ -13,6 +13,7 @@ import {
   Mic,
   RotateCcw,
   Star,
+  UserPlus,
   Video,
   XCircle,
 } from 'lucide-react';
@@ -44,6 +45,11 @@ import {
   getCurrentPlacementTestDirectUrl,
 } from '../../utils/placementTestRouteLogic';
 import type { UserProfile } from '../../types/account';
+import {
+  GUEST_DIRECT_LINK_REGISTER_BTN_DE,
+  PLACEMENT_RESULT_REGISTER_CTA_AR,
+  PLACEMENT_RESULT_REGISTER_CTA_DE,
+} from '../../utils/guestDirectLinkWelcomeLogic';
 import { PlacementDiagnosisA4PrintPortal } from './PlacementDiagnosisA4PrintPortal';
 import { PlacementDiagnosisReportSection } from './PlacementDiagnosisReportSection';
 
@@ -627,6 +633,40 @@ export function HomePlacementTestView({
                 {fullEvaluation.examHintDe}
               </p>
             </div>
+
+            {/* Freundliche Registrierungsempfehlung am Ende des Tests (nur für Gäste) */}
+            {!currentUser && onOpenRegister && (
+              <div
+                data-testid="placement-result-register-cta"
+                className="rounded-xl border border-[#FBBF24]/45 bg-gradient-to-r from-[#131F3A] via-[#172544] to-[#131F3A] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-[0_8px_24px_rgba(251,191,36,0.12)]"
+              >
+                <div className="space-y-1.5 min-w-0">
+                  <p
+                    data-testid="placement-result-register-cta-de"
+                    className="text-sm sm:text-[15px] font-bold leading-relaxed text-white"
+                  >
+                    {PLACEMENT_RESULT_REGISTER_CTA_DE}
+                  </p>
+                  <p
+                    dir="rtl"
+                    lang="ar"
+                    className="text-xs sm:text-sm font-medium leading-relaxed text-[#FBBF24] text-right"
+                  >
+                    {PLACEMENT_RESULT_REGISTER_CTA_AR}
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  data-testid="placement-result-register-btn"
+                  onClick={onOpenRegister}
+                  className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-xl bg-[#FBBF24] hover:bg-[#F59E0B] px-5 py-2.5 text-sm font-extrabold text-[#0B1120] shadow-[0_6px_18px_rgba(251,191,36,0.28)] transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24]"
+                >
+                  <UserPlus className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>{GUEST_DIRECT_LINK_REGISTER_BTN_DE}</span>
+                </button>
+              </div>
+            )}
 
             {/* Die Haupt-Aktionsbuttons + PDF speichern + WhatsApp & Neustart */}
             <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3 pt-1">

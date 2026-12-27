@@ -1051,6 +1051,8 @@ export default function App() {
           setRoute({ view: 'leseprobe-a1' });
         } else if (pendingRedirectPath === PUBLIC_ROUTE_PATHS.leseprobe) {
           setRoute({ view: 'lehrbuch-leseprobe' });
+        } else if (pendingRedirectPath === PUBLIC_ROUTE_PATHS.selfStudyOralExaminer) {
+          setRoute({ view: 'oral-examiner' });
         } else {
           setRoute({ view: 'welcome' });
         }
@@ -2256,6 +2258,12 @@ export default function App() {
           onOpenLogin={() => {
             ensureSavedRedirect();
             openAuthModal('login');
+          }}
+          onGoSelfStudy={() => {
+            clearPendingDirectLinkRedirect();
+            syncBrowserPublicPath(PUBLIC_ROUTE_PATHS.selfStudy, 'push');
+            setRoute({ view: 'welcome' });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
           onGoHome={() => {
             clearPendingDirectLinkRedirect();

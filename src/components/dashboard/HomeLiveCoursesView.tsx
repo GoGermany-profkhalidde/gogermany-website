@@ -119,8 +119,14 @@ export function HomeLiveCoursesView({
             دورات أونلاين مباشرة مع الأستاذ خالد
           </p>
         </div>
-        <p className="text-xs font-semibold text-slate-400">
-          Live-Online-Kurse · Zeit &amp; Preis nach Absprache
+        <p
+          data-testid="live-courses-pricing-notice"
+          className="text-xs sm:text-sm font-semibold text-slate-300"
+        >
+          Live-Gruppenkurse &amp; Prüfungsvorbereitung mit Prof. Khalid ·{' '}
+          <span className="text-[#FBBF24] font-bold">
+            Termine &amp; Preise nach Absprache
+          </span>
         </p>
       </div>
 
@@ -225,6 +231,32 @@ export function HomeLiveCoursesView({
             </article>
           );
         })}
+      </div>
+
+      {/* Kompakte direkte Kursanfrage (Termine & Preise nach Absprache) */}
+      <div
+        data-testid="live-courses-inquiry-bar"
+        className="rounded-2xl border border-[#FBBF24]/25 bg-[#1E293B]/90 px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+      >
+        <div className="space-y-0.5">
+          <p className="text-sm font-extrabold text-white">
+            Persönliche Kursberatung · Termine &amp; Preise nach Absprache
+          </p>
+          <p dir="rtl" lang="ar" className="text-xs font-semibold text-[#FBBF24] text-left">
+            استشارة شخصية ومواعيد وأسعار حسب الاتفاق مع الأستاذ خالد
+          </p>
+        </div>
+
+        <a
+          href={buildLiveCoursesAdviceWhatsAppHref('Deutsch Online-Kurs (Individuelle Anfrage)')}
+          target="_blank"
+          rel="noopener noreferrer"
+          data-testid="live-courses-general-whatsapp-btn"
+          className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-2 rounded-xl bg-[#16A34A] hover:bg-[#15803D] px-4 py-2 text-xs sm:text-sm font-extrabold text-white shadow-[0_4px_16px_rgba(22,163,74,0.28)] transition-colors whitespace-nowrap"
+        >
+          <MessageCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>Per WhatsApp anfragen</span>
+        </a>
       </div>
 
       {/* Verstecktes A4-Briefpapier-Layout (nur für @media print bei Klick auf "Kurs-PDF") */}

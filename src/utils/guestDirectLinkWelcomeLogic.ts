@@ -1,15 +1,20 @@
 import {
-  isNonHomePublicDeepLink,
   parsePublicRouteFromLocation,
   serializePublicRoutePath,
   type PublicRouteTarget,
 } from './publicRouteLogic';
 
 export const GUEST_DIRECT_LINK_GATE_DE =
-  'Willkommen bei GoGermany! 👋 Schön, dass du da bist. Registriere dich jetzt kostenlos, um Zugang zu allen Übungen, dem Einstufungstest (A1–B2) und unseren umfangreichen Lernmaterialien zu erhalten.';
+  'Willkommen bei GoGermany! 👋 Alle Übungen, Prüfungstrainings und Materialien hier sind komplett kostenlos. Registriere dich kurz gratis, um sofort loszulegen.';
 
 export const GUEST_DIRECT_LINK_GATE_AR =
-  'مرحباً بك في GoGermany! 👋 سجّل حسابك مجاناً الآن للاستفادة الكاملة من التمارين واختبار تحديد المستوى والمحتوى التعليمي الغني.';
+  'مرحباً بك في GoGermany! 👋 جميع التمارين والتدريبات والمواد التعليمية هنا مجانية بالكامل. سجّل حسابك مجاناً في ثوانٍ وابدأ فوراً.';
+
+export const PLACEMENT_RESULT_REGISTER_CTA_DE =
+  'Möchtest du deinen Lernfortschritt speichern und alle kostenlosen Übungen nutzen? Registriere dich jetzt gratis bei GoGermany!';
+
+export const PLACEMENT_RESULT_REGISTER_CTA_AR =
+  'هل تريد حفظ تقدمك التعليمي والاستفادة من جميع التمارين المجانية؟ سجّل حسابك مجاناً الآن في GoGermany!';
 
 export const GUEST_DIRECT_LINK_REGISTER_BTN_DE = 'Kostenlos registrieren';
 export const GUEST_DIRECT_LINK_LOGIN_BTN_DE = 'Anmelden';
@@ -18,6 +23,25 @@ export const PENDING_DIRECT_LINK_REDIRECT_STORAGE_KEY =
   'gogermany-pending-direct-link-redirect-v1';
 
 const PENDING_REDIRECT_TTL_MS = 15 * 60 * 1000;
+
+/**
+ * Freemium access model for GoGermany's three main tiles:
+ * - `/` (home): open without login
+ * - `/einstufungstest` (placement-test): 100% open without login (with friendly registration CTA at end)
+ * - `/online-lernen` (online-courses): 100% open without login
+ * - `/selber-lernen` (self-study overview): 100% open without login so shared links show all 4 areas
+ *
+ * Opening any concrete self-study content/exercise area beneath `/selber-lernen`
+ * (`/deutsch-lernen*`, `/pruefungen*`, `/selber-lernen/ausbildung-studio`,
+ * `/selber-lernen/muendlicher-pruefer`, `/leseprobe*`) requires a free account
+ * when logged out, and automatically redirects right back to that exact area after login.
+ */
+const OPEN_WITHOUT_LOGIN_ROUTE_KINDS = new Set<PublicRouteTarget['kind']>([
+  'home',
+  'placement-test',
+  'online-courses',
+  'self-study',
+]);
 
 export interface GuestDirectLinkGateContext {
   isLoggedIn: boolean;
@@ -52,12 +76,19 @@ const PROVIDER_LABELS: Record<'telc' | 'goethe' | 'oesd', string> = {
 };
 
 /**
- * Returns true if an unauthenticated visitor is attempting to open a shared
- * non-home public direct link (e.g. /einstufungstest, /online-lernen,
- * /selber-lernen, /deutsch-lernen/*, /pruefungen/*, /leseprobe, /leseprobe-a1,
- * ?view=..., #/...).
+ * Returns true ONLY when an unauthenticated visitor attempts to open a concrete
+ * self-study content or exercise area (e.g. `/deutsch-lernen`, `/deutsch-lernen/b1`,
+ * `/pruefungen`, `/pruefungen/telc/b2`, `/pruefungen/telc-b1-spezial`,
+ * `/selber-lernen/ausbildung-studio`, `/selber-lernen/muendlicher-pruefer`,
+ * `/leseprobe`, `/leseprobe-a1`).
  *
- * The start page (`/`) and logged-in users are never gated here.
+ * Returns false for:
+ * - Logged-in users
+ * - Home start page (`/`)
+ * - Einstufungstest gratis (`/einstufungstest`) — 100% open without login
+ * - Deutsch online lernen (`/online-lernen`) — 100% open without login
+ * - Deutsch selber lernen overview (`/selber-lernen`) — overview open without login
+ * - Protected admin/dozent routes (handled by admin/auth guards)
  */
 export function shouldGateDirectLinkForGuest(
   ctx: GuestDirectLinkGateContext
@@ -65,13 +96,22 @@ export function shouldGateDirectLinkForGuest(
   if (ctx.isLoggedIn) {
     return false;
   }
-  return isNonHomePublicDeepLink(ctx.pathname, ctx.search ?? '', ctx.hash ?? '');
+  const parsed = parsePublicRouteFromLocation(
+    ctx.pathname,
+    ctx.search ?? '',
+    ctx.hash ?? ''
+  );
+  if (!parsed) {
+    return false;
+  }
+  return !OPEN_WITHOUT_LOGIN_ROUTE_KINDS.has(parsed.kind);
 }
 
 /**
- * Resolves any non-home public direct link (clean path, `?view=...`, `#/...`)
+ * Resolves a gated self-study content direct link (clean path, `?view=...`, `#/...`)
  * into its canonical pathname to redirect to right after login/registration.
- * Returns `null` for the home page (`/`) or protected/unknown routes.
+ * Returns `null` for open pages (`/`, `/einstufungstest`, `/online-lernen`, `/selber-lernen`)
+ * or protected/unknown routes.
  */
 export function resolveCanonicalDirectLinkRedirect(
   pathname: string = '/',
@@ -79,14 +119,14 @@ export function resolveCanonicalDirectLinkRedirect(
   hash: string = ''
 ): string | null {
   const parsed = parsePublicRouteFromLocation(pathname, search, hash);
-  if (!parsed || parsed.kind === 'home') {
+  if (!parsed || OPEN_WITHOUT_LOGIN_ROUTE_KINDS.has(parsed.kind)) {
     return null;
   }
   return serializePublicRoutePath(parsed);
 }
 
 /**
- * Human-friendly bilingual label for the requested direct-link area shown
+ * Human-friendly bilingual label for the requested self-study content area shown
  * cleanly as context on the welcoming registration card.
  */
 export function getDirectLinkAreaLabel(
@@ -120,6 +160,16 @@ function formatAreaLabelFromTarget(target: PublicRouteTarget): DirectLinkAreaLab
       return {
         de: 'Deutsch selber lernen',
         ar: 'التعلم الذاتي للغة الألمانية',
+      };
+    case 'self-study-career':
+      return {
+        de: 'Ausbildung & Bewerbungs-Studio',
+        ar: 'التكوين المهني واستوديو السيرة الذاتية',
+      };
+    case 'self-study-oral-examiner':
+      return {
+        de: 'KI-Prüfer (Mündlich telc)',
+        ar: 'الممتحن الشفوي الذكي telc',
       };
     case 'learn-level':
       return {
@@ -213,7 +263,7 @@ function getDefaultStorages(): KeyValueStorageLike[] {
 }
 
 /**
- * Persists the canonical direct-link destination so both same-page auth
+ * Persists the canonical self-study destination so both same-page auth
  * and full-page OAuth redirects return the user to their exact requested URL.
  */
 export function savePendingDirectLinkRedirect(

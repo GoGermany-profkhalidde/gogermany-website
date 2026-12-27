@@ -264,6 +264,11 @@ function resolveShellStateFromLocation(): InitialShellPublicRouteState {
         navState: { step: 'exam-level' },
         activeB2TelcSpezial2: true,
       };
+    case 'self-study-career':
+      return {
+        ...fallback,
+        navState: { step: 'career-hub' },
+      };
     default:
       return fallback;
   }
@@ -289,7 +294,7 @@ function getCanonicalPathForNavState(state: TwoPathNavState): string | null {
         skill: state.skill,
       });
     case 'career-hub':
-      return null;
+      return PUBLIC_ROUTE_PATHS.selfStudyCareer;
   }
 }
 
@@ -1369,12 +1374,15 @@ export function StudentDashboardShell({
             navigateShellPublicState({ step: 'exam-level' });
           }}
           onOpenCareerModal={() => {
+            if (!currentUser) {
+              syncBrowserPublicPath(PUBLIC_ROUTE_PATHS.selfStudyCareer, 'push');
+              return;
+            }
             if (!hasFullSkillAccess) {
               requestProtectedAccess('Ausbildung & Bewerbungs-Studio');
               return;
             }
-            setNavState({ step: 'career-hub' });
-            scrollTop();
+            navigateShellPublicState({ step: 'career-hub' });
           }}
           onOpenLogin={onOpenLogin}
           onOpenRegister={onOpenRegister}

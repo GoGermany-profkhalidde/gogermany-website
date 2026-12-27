@@ -13,12 +13,12 @@ export interface GuestDirectLinkAuthGateProps {
   onOpenRegister: () => void;
   onOpenLogin: () => void;
   onGoHome: () => void;
+  onGoSelfStudy?: () => void;
 }
 
 /**
  * Mandatory, welcoming registration/login gate shown whenever an unauthenticated
- * visitor opens a shared direct link on gogermany.eu (e.g. /einstufungstest,
- * /online-lernen, /selber-lernen, /pruefungen/*, /leseprobe).
+ * visitor opens a concrete self-study content/exercise area on gogermany.eu.
  *
  * Content stays locked behind this gate until the visitor registers or signs in,
  * after which App.tsx immediately reveals the originally requested URL.
@@ -28,6 +28,7 @@ export function GuestDirectLinkAuthGate({
   onOpenRegister,
   onOpenLogin,
   onGoHome,
+  onGoSelfStudy,
 }: GuestDirectLinkAuthGateProps) {
   return (
     <div
@@ -174,14 +175,26 @@ export function GuestDirectLinkAuthGate({
                 </span>
               </span>
 
-              <button
-                type="button"
-                onClick={onGoHome}
-                data-testid="guest-gate-home-btn"
-                className="inline-flex items-center gap-1 font-semibold text-slate-300 hover:text-white underline underline-offset-4 transition-colors cursor-pointer shrink-0"
-              >
-                <span>Zur Startseite</span>
-              </button>
+              <div className="flex items-center gap-3 shrink-0">
+                {onGoSelfStudy && (
+                  <button
+                    type="button"
+                    onClick={onGoSelfStudy}
+                    data-testid="guest-gate-self-study-btn"
+                    className="inline-flex items-center gap-1 font-semibold text-amber-200 hover:text-white underline underline-offset-4 transition-colors cursor-pointer shrink-0"
+                  >
+                    <span>Zur Übersicht</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={onGoHome}
+                  data-testid="guest-gate-home-btn"
+                  className="inline-flex items-center gap-1 font-semibold text-slate-300 hover:text-white underline underline-offset-4 transition-colors cursor-pointer shrink-0"
+                >
+                  <span>Zur Startseite</span>
+                </button>
+              </div>
             </div>
           </div>
         </section>
