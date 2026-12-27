@@ -1,9 +1,11 @@
 import { LEHRBUCH_BAND_1_A1 } from '../data/lehrbuchA1';
+import { LEHRBUCH_VOLUMES } from './lehrbuchLogic';
 import type {
   LehrbuchDialogueLine,
   LehrbuchExamBridge,
   LehrbuchExerciseBlock,
   LehrbuchGrammarTable,
+  LehrbuchLevel,
   LehrbuchPhraseItem,
   LehrbuchStolperfalle,
 } from '../types/lehrbuch';
@@ -270,15 +272,159 @@ export function buildPublicLeseprobeBook(): PublicLeseprobeBook {
   };
 }
 
+export type LehrbuchExamProviderFilter = 'all' | 'telc' | 'goethe' | 'oesd';
+
+export interface PublicLehrbuchChapterMeta {
+  id: string;
+  chapterNumber: number;
+  title: string;
+  subtitle: string;
+  taskCount: number;
+  isFreeSample: boolean;
+}
+
+export interface PublicLehrbuchModelTestSummary {
+  title: string;
+  examFormat: string;
+  durationMinutes: number;
+  maxPoints: number;
+  readingTitle: string;
+  itemCount: number;
+  providers: Array<'telc' | 'goethe' | 'oesd'>;
+}
+
+export interface PublicLehrbuchVolumeSummary {
+  bandNumber: number;
+  level: LehrbuchLevel;
+  title: string;
+  subtitle: string;
+  subtitleAr: string;
+  targetDescription: string;
+  examFocus: string;
+  status: 'free-sample' | 'course-unlocked';
+  statusLabelDe: string;
+  statusLabelAr: string;
+  chapterCount: number;
+  totalExercises: number;
+  sampleChapterCount: number;
+  chapters: PublicLehrbuchChapterMeta[];
+  modelTest: PublicLehrbuchModelTestSummary;
+}
+
+const VOLUME_SUBTITLE_AR: Record<LehrbuchLevel, string> = {
+  A1: 'المستوى التأسيسي: الحياة اليومية، التعارف، التسوق، السكن، الصحة وبداية الماضي',
+  A2: 'مستوى البناء: العمل، السفر، المواعيد، الخدمات، الشكاوى البسيطة والحياة اليومية',
+  B1: 'المستوى المتوسط: النقاش، الرأي، المهنة، الثقافة والتحضير الكامل لامتحان B1',
+  B2: 'مستوى الإتقان المهني: الحجاج، الكتابة الرسمية، التكوين المهني و telc / Goethe B2',
+  C1: 'المستوى الأكاديمي والجامعي: النصوص العلمية، الأسلوب الرسمي وامتحان C1 Hochschule',
+  C2: 'المستوى الأعلى للإتقان: الأسلوب الرفيع، التحليل الدقيق والخطاب المهني والعلمي',
+};
+
+function detectExamProviders(text: string): Array<'telc' | 'goethe' | 'oesd'> {
+  const lower = text.toLowerCase();
+  const providers: Array<'telc' | 'goethe' | 'oesd'> = [];
+  if (lower.includes('telc')) providers.push('telc');
+  if (lower.includes('goethe') || lower.includes('start deutsch')) providers.push('goethe');
+  if (lower.includes('ösd') || lower.includes('osd') || lower.includes('oesd')) {
+    providers.push('oesd');
+  }
+  return providers.length > 0 ? providers : ['telc', 'goethe', 'oesd'];
+}
+
 /**
- * Checks whether the current browser location targets the public Leseprobe route.
+ * Builds the strictly public 6-volume GoGermany Lehrbuch catalog (Band 1 A1 – Band 6 C2).
+ * Never exposes exercise answers or explanations.
+ */
+export function buildPublicLehrbuchCatalog(): PublicLehrbuchVolumeSummary[] {
+  return LEHRBUCH_VOLUMES.map((volume) => {
+    const isBand1 = volume.bandNumber === 1;
+    const chapters: PublicLehrbuchChapterMeta[] = volume.chapters.map((chapter) => ({
+      id: chapter.id,
+      chapterNumber: chapter.chapterNumber,
+      title: chapter.title,
+      subtitle: chapter.subtitle,
+      taskCount: chapter.exerciseBlocks.reduce((sum, block) => sum + block.items.length, 0),
+      isFreeSample: isBand1 && chapter.chapterNumber <= 3,
+    }));
+
+    const totalExercises = chapters.reduce((sum, ch) => sum + ch.taskCount, 0);
+    const mt = volume.appendix.modelTest;
+    const providers = detectExamProviders(`${volume.examFocus} ${mt.examFormat} ${mt.title}`);
+
+    return {
+      bandNumber: volume.bandNumber,
+      level: volume.level,
+      title: volume.title,
+      subtitle: volume.subtitle,
+      subtitleAr: VOLUME_SUBTITLE_AR[volume.level],
+      targetDescription: volume.targetDescription,
+      examFocus: volume.examFocus,
+      status: isBand1 ? 'free-sample' : 'course-unlocked',
+      statusLabelDe: isBand1 ? 'Kostenlose Leseprobe verfügbar' : 'Im Kurs freigeschaltet',
+      statusLabelAr: isBand1 ? 'عينة قراءة مجانية متاحة' : 'متاح داخل الدورة',
+      chapterCount: chapters.length,
+      totalExercises,
+      sampleChapterCount: isBand1 ? Math.min(3, chapters.length) : 0,
+      chapters,
+      modelTest: {
+        title: mt.title,
+        examFormat: mt.examFormat,
+        durationMinutes: mt.durationMinutes,
+        maxPoints: mt.maxPoints,
+        readingTitle: mt.readingTitle,
+        itemCount: mt.items.length,
+        providers,
+      },
+    };
+  });
+}
+
+export function filterPublicModelExamsByProvider(
+  catalog: readonly PublicLehrbuchVolumeSummary[],
+  provider: LehrbuchExamProviderFilter
+): PublicLehrbuchVolumeSummary[] {
+  if (provider === 'all') return [...catalog];
+  return catalog.filter((vol) => vol.modelTest.providers.includes(provider));
+}
+
+export interface LehrbuchShareTargets {
+  url: string;
+  whatsappHref: string;
+  telegramHref: string;
+}
+
+export function buildLehrbuchShareLinks(
+  url: string,
+  title: string = 'GoGermany Lehrbuch (A1–C2) & Kostenlose Leseprobe Band 1 (A1)'
+): LehrbuchShareTargets {
+  const shareText = `${title} — ${url}`;
+  return {
+    url,
+    whatsappHref: `https://wa.me/?text=${encodeURIComponent(shareText)}`,
+    telegramHref: `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(title)}`,
+  };
+}
+
+/**
+ * Checks whether the current browser location targets the public Lehrbuch / Leseprobe route.
  */
 export function isLeseprobeUrlTarget(search: string, pathname: string): boolean {
   const params = new URLSearchParams(search);
   const rawView = (params.get('view') ?? '').trim().toLowerCase();
-  if (rawView === 'leseprobe' || rawView === 'lehrbuch-leseprobe') {
+  if (
+    rawView === 'lehrbuch' ||
+    rawView === 'lehrbuch-a1-c2' ||
+    rawView === 'leseprobe' ||
+    rawView === 'lehrbuch-leseprobe'
+  ) {
     return true;
   }
   const normalizedPath = pathname.replace(/\/+$/, '').toLowerCase();
-  return normalizedPath === '/leseprobe' || normalizedPath === '/lehrbuch-leseprobe';
+  return (
+    normalizedPath === '/lehrbuch' ||
+    normalizedPath === '/lehrbuch-a1-c2' ||
+    normalizedPath === '/lehrbuch-reihe' ||
+    normalizedPath === '/leseprobe' ||
+    normalizedPath === '/lehrbuch-leseprobe'
+  );
 }

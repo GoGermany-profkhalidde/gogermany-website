@@ -152,6 +152,9 @@ export function isDirectUrlAllowedForUser(
 
   const rawView = (params.get('view') ?? '').trim().toLowerCase();
   if (
+    rawView === 'lehrbuch' ||
+    rawView === 'lehrbuch-a1-c2' ||
+    rawView === 'lehrbuch-reihe' ||
     rawView === 'leseprobe' ||
     rawView === 'lehrbuch-leseprobe' ||
     rawView === 'leseprobe-a1' ||

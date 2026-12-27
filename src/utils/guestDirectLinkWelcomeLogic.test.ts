@@ -59,6 +59,11 @@ describe('guestDirectLinkWelcomeLogic (GoGermany 3-tile freemium access model)',
       { pathname: '/selber-lernen' },
       { pathname: '/', search: '?view=selber-lernen' },
       { pathname: '/', hash: '#/selber-lernen' },
+      { pathname: '/lehrbuch' },
+      { pathname: '/', search: '?view=lehrbuch' },
+      { pathname: '/', hash: '#/lehrbuch' },
+      { pathname: '/leseprobe' },
+      { pathname: '/leseprobe-a1' },
     ];
 
     for (const testCase of openGuestCases) {
@@ -116,8 +121,6 @@ describe('guestDirectLinkWelcomeLogic (GoGermany 3-tile freemium access model)',
       { pathname: '/pruefungen/telc-b2-spezial-2' },
       { pathname: '/selber-lernen/ausbildung-studio' },
       { pathname: '/selber-lernen/muendlicher-pruefer' },
-      { pathname: '/leseprobe' },
-      { pathname: '/leseprobe-a1' },
       { pathname: '/', search: '?view=pruefungen&level=b2&provider=telc' },
       { pathname: '/', hash: '#/deutsch-lernen/b1' },
     ];
@@ -159,6 +162,9 @@ describe('guestDirectLinkWelcomeLogic (GoGermany 3-tile freemium access model)',
     assert.equal(resolveCanonicalDirectLinkRedirect('/einstufungstest'), null);
     assert.equal(resolveCanonicalDirectLinkRedirect('/online-lernen'), null);
     assert.equal(resolveCanonicalDirectLinkRedirect('/selber-lernen'), null);
+    assert.equal(resolveCanonicalDirectLinkRedirect('/lehrbuch'), null);
+    assert.equal(resolveCanonicalDirectLinkRedirect('/leseprobe'), null);
+    assert.equal(resolveCanonicalDirectLinkRedirect('/leseprobe-a1'), null);
     assert.equal(resolveCanonicalDirectLinkRedirect('/admin'), null);
 
     assert.equal(resolveCanonicalDirectLinkRedirect('/deutsch-lernen/b1'), '/deutsch-lernen/b1');
@@ -178,7 +184,6 @@ describe('guestDirectLinkWelcomeLogic (GoGermany 3-tile freemium access model)',
       resolveCanonicalDirectLinkRedirect('/selber-lernen/muendlicher-pruefer'),
       '/selber-lernen/muendlicher-pruefer'
     );
-    assert.equal(resolveCanonicalDirectLinkRedirect('/leseprobe'), '/leseprobe');
   });
 
   it('persists, loads, consumes, and expires pending self-study redirects cleanly', () => {

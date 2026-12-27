@@ -41,6 +41,9 @@ const OPEN_WITHOUT_LOGIN_ROUTE_KINDS = new Set<PublicRouteTarget['kind']>([
   'placement-test',
   'online-courses',
   'self-study',
+  'lehrbuch',
+  'leseprobe',
+  'leseprobe-a1',
 ]);
 
 export interface GuestDirectLinkGateContext {
@@ -220,6 +223,11 @@ function formatAreaLabelFromTarget(target: PublicRouteTarget): DirectLinkAreaLab
       return {
         de: 'B2 telc Masterclass · 71 Themen-Sets',
         ar: 'ماستركلاس telc B2 · 71 موضوعاً',
+      };
+    case 'lehrbuch':
+      return {
+        de: 'GoGermany Lehrbuch (A1–C2) & Leseprobe',
+        ar: 'سلسلة كتب GoGermany (A1–C2) وعينة القراءة',
       };
     case 'leseprobe':
       return {

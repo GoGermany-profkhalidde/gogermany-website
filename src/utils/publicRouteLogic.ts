@@ -22,6 +22,7 @@ export const PUBLIC_ROUTE_PATHS = {
   telcB2Spezial2: '/pruefungen/telc-b2-spezial-2',
   selfStudyCareer: '/selber-lernen/ausbildung-studio',
   selfStudyOralExaminer: '/selber-lernen/muendlicher-pruefer',
+  lehrbuch: '/lehrbuch',
   leseprobe: '/leseprobe',
   leseprobeA1: '/leseprobe-a1',
 } as const;
@@ -47,6 +48,7 @@ export type PublicRouteTarget =
   | { kind: 'telc-b2-spezial' }
   | { kind: 'telc-b2-schreiben' }
   | { kind: 'telc-b2-spezial-2' }
+  | { kind: 'lehrbuch' }
   | { kind: 'leseprobe' }
   | { kind: 'leseprobe-a1' };
 
@@ -208,6 +210,14 @@ function parsePublicPathOnly(normalizedPath: string): PublicRouteTarget | null {
     normalizedPath === '/muendlicher-pruefer'
   ) {
     return { kind: 'self-study-oral-examiner' };
+  }
+
+  if (
+    normalizedPath === '/lehrbuch' ||
+    normalizedPath === '/lehrbuch-a1-c2' ||
+    normalizedPath === '/lehrbuch-reihe'
+  ) {
+    return { kind: 'lehrbuch' };
   }
 
   if (normalizedPath === '/leseprobe' || normalizedPath === '/lehrbuch-leseprobe') {
@@ -437,6 +447,9 @@ function parsePublicQueryParams(params: URLSearchParams): PublicRouteTarget | nu
     return { kind: 'telc-b2-spezial-2' };
   }
 
+  if (view === 'lehrbuch' || view === 'lehrbuch-a1-c2') {
+    return { kind: 'lehrbuch' };
+  }
   if (view === 'leseprobe' || view === 'lehrbuch-leseprobe') {
     return { kind: 'leseprobe' };
   }
@@ -555,6 +568,8 @@ export function serializePublicRoutePath(target: PublicRouteTarget): string {
       return PUBLIC_ROUTE_PATHS.telcB2Schreiben;
     case 'telc-b2-spezial-2':
       return PUBLIC_ROUTE_PATHS.telcB2Spezial2;
+    case 'lehrbuch':
+      return PUBLIC_ROUTE_PATHS.lehrbuch;
     case 'leseprobe':
       return PUBLIC_ROUTE_PATHS.leseprobe;
     case 'leseprobe-a1':

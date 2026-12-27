@@ -93,6 +93,12 @@ test('parsePublicRouteFromLocation resolves all primary public routes and aliase
   assert.deepEqual(parsePublicRouteFromLocation('/telc-b2-masterclass', '', ''), {
     kind: 'telc-b2-spezial-2',
   });
+  assert.deepEqual(parsePublicRouteFromLocation('/lehrbuch', '', ''), {
+    kind: 'lehrbuch',
+  });
+  assert.deepEqual(parsePublicRouteFromLocation('/lehrbuch-a1-c2', '', ''), {
+    kind: 'lehrbuch',
+  });
   assert.deepEqual(parsePublicRouteFromLocation('/leseprobe', '', ''), {
     kind: 'leseprobe',
   });
@@ -128,6 +134,12 @@ test('parsePublicRouteFromLocation supports query params and hash routes', () =>
     level: 'B2',
     skill: null,
   });
+  assert.deepEqual(parsePublicRouteFromLocation('/', '?view=lehrbuch', ''), {
+    kind: 'lehrbuch',
+  });
+  assert.deepEqual(parsePublicRouteFromLocation('/', '', '#/lehrbuch'), {
+    kind: 'lehrbuch',
+  });
   assert.deepEqual(parsePublicRouteFromLocation('/', '', '#/?view=selber-lernen'), {
     kind: 'self-study',
   });
@@ -151,6 +163,7 @@ test('serializePublicRoutePath round-trips every public target cleanly', () => {
     { kind: 'telc-b2-spezial' },
     { kind: 'telc-b2-schreiben' },
     { kind: 'telc-b2-spezial-2' },
+    { kind: 'lehrbuch' },
     { kind: 'leseprobe' },
     { kind: 'leseprobe-a1' },
   ];
@@ -199,6 +212,10 @@ test('protected admin / studio routes are NEVER matched as public deep links', (
   );
   assert.equal(
     isDirectUrlAllowedForUser(new URLSearchParams('view=pruefungen'), null).allowed,
+    true
+  );
+  assert.equal(
+    isDirectUrlAllowedForUser(new URLSearchParams('view=lehrbuch'), null).allowed,
     true
   );
 });

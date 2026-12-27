@@ -1,27 +1,49 @@
 import {
   ArrowLeft,
   ArrowRight,
+  Award,
   BookOpen,
   Check,
+  ChevronLeft,
+  ChevronRight,
+  Copy,
+  FileCheck2,
+  Layers,
   Lock,
   LogIn,
+  MessageCircle,
   MessageSquare,
+  ScrollText,
   Send,
+  Share2,
   UserPlus,
 } from 'lucide-react';
-import { type ReactNode, useEffect, useMemo, useState } from 'react';
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import type { UserProfile } from '../../types/account';
+import type { LehrbuchLevel } from '../../types/lehrbuch';
 import {
   DEFAULT_CONTACT_SETTINGS,
   resolveTelegramHref,
 } from '../../utils/contactConfig';
 import {
+  buildLehrbuchShareLinks,
+  buildPublicLehrbuchCatalog,
   buildPublicLeseprobeBook,
   type PublicLeseprobeChapter,
 } from '../../utils/lehrbuchLeseprobeLogic';
-import { PUBLIC_ROUTE_PATHS } from '../../utils/publicRouteLogic';
+import { hasFullApprovedPlatformAccess } from '../../utils/platformAuthGuard';
+import {
+  copyDirectLinkToClipboard,
+  getCurrentPublicDirectUrl,
+  PUBLIC_ROUTE_PATHS,
+} from '../../utils/publicRouteLogic';
 import { LOGO_SRC } from '../BrandLogo';
 import { DirectShareLinkButton } from '../common/DirectShareLinkButton';
+import {
+  LehrbuchModelExamsRegisterSheet,
+  LehrbuchSolutionsRegisterSheet,
+  LehrbuchVolumesOverviewSheet,
+} from './LehrbuchCatalogSections';
 
 interface LehrbuchLeseprobeViewProps {
   currentUser: UserProfile | null;
@@ -29,7 +51,10 @@ interface LehrbuchLeseprobeViewProps {
   onOpenLogin: () => void;
   onOpenRegister: () => void;
   onOpenCourseInquiry: () => void;
+  onOpenExamCenter?: (level: LehrbuchLevel, provider: 'telc' | 'goethe' | 'oesd') => void;
 }
+
+type LehrbuchHubTab = 'sample' | 'volumes' | 'solutions' | 'exams';
 
 type JumpTargetId =
   | 'leseprobe-cover'
@@ -172,6 +197,7 @@ function ChapterSheets({
   author,
   solutionLockNotice,
   solutionLockNoticeAr,
+  visiblePart = 'both',
 }: {
   chapter: PublicLeseprobeChapter;
   totalPages: number;
@@ -179,6 +205,7 @@ function ChapterSheets({
   author: string;
   solutionLockNotice: string;
   solutionLockNoticeAr: string;
+  visiblePart?: 'both' | 'abc' | 'de';
 }) {
   const chapterCode = String(chapter.chapterNumber).padStart(2, '0');
   const letterOptions = ['A', 'B', 'C', 'D'];
@@ -186,6 +213,7 @@ function ChapterSheets({
   return (
     <div className="space-y-6 sm:space-y-8">
       {/* BUCHSEITE 1 DES KAPITELS: BAUSTEINE A, B & C */}
+      {(visiblePart === 'both' || visiblePart === 'abc') && (
       <BookPageSheet
         id={`leseprobe-kap-${chapter.chapterNumber}`}
         testId={`leseprobe-chapter-${chapter.chapterNumber}-sheet-abc`}
@@ -520,8 +548,10 @@ function ChapterSheets({
           </div>
         </section>
       </BookPageSheet>
+      )}
 
       {/* BUCHSEITE 2 DES KAPITELS: BAUSTEINE D (OHNE LÖSUNGEN) & E */}
+      {(visiblePart === 'both' || visiblePart === 'de') && (
       <BookPageSheet
         testId={`leseprobe-chapter-${chapter.chapterNumber}-sheet-de`}
         pageNumber={chapter.exercisePage}
@@ -698,6 +728,7 @@ function ChapterSheets({
           )}
         </section>
       </BookPageSheet>
+      )}
     </div>
   );
 }
@@ -708,20 +739,86 @@ export function LehrbuchLeseprobeView({
   onOpenLogin,
   onOpenRegister,
   onOpenCourseInquiry,
+  onOpenExamCenter,
 }: LehrbuchLeseprobeViewProps) {
   const book = useMemo(() => buildPublicLeseprobeBook(), []);
+  const catalog = useMemo(() => buildPublicLehrbuchCatalog(), []);
+  const hasCourseAccess = hasFullApprovedPlatformAccess(currentUser);
+
+  const [activeTab, setActiveTab] = useState<LehrbuchHubTab>('sample');
+  const [solutionsInitialLevel, setSolutionsInitialLevel] = useState<LehrbuchLevel>('A1');
+  const [readingMode, setReadingMode] = useState<'flip' | 'scroll'>('flip');
+  const [currentPage, setCurrentPage] = useState<number>(book.coverPage);
   const [activeJump, setActiveJump] = useState<JumpTargetId>('leseprobe-cover');
+  const [shareMenuOpen, setShareMenuOpen] = useState(false);
+  const [shareCopied, setShareCopied] = useState(false);
+  const shareMenuRef = useRef<HTMLDivElement | null>(null);
 
   const telegramHref =
     resolveTelegramHref(DEFAULT_CONTACT_SETTINGS.telegram) ?? 'https://t.me/ProfKhalidde';
 
-  const jumpTo = (targetId: JumpTargetId) => {
-    setActiveJump(targetId);
-    const el = document.getElementById(targetId);
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
+  const canonicalShareUrl = useMemo(
+    () => getCurrentPublicDirectUrl(PUBLIC_ROUTE_PATHS.lehrbuch),
+    []
+  );
+  const shareLinks = useMemo(
+    () =>
+      buildLehrbuchShareLinks(
+        canonicalShareUrl,
+        'GoGermany Lehrbuch (A1–C2) & Kostenlose Leseprobe Band 1 (A1)'
+      ),
+    [canonicalShareUrl]
+  );
+
+  const pageNumberForJump = (targetId: JumpTargetId): number => {
+    if (targetId === 'leseprobe-cover') return book.coverPage;
+    if (targetId === 'leseprobe-toc') return book.tocPage;
+    if (targetId === 'leseprobe-kap-1') return book.chapters[0]?.startPage ?? 3;
+    if (targetId === 'leseprobe-kap-2') return book.chapters[1]?.startPage ?? 5;
+    if (targetId === 'leseprobe-kap-3') return book.chapters[2]?.startPage ?? 7;
+    return book.ctaPage;
   };
+
+  const jumpIdForPage = (pageNum: number): JumpTargetId => {
+    if (pageNum <= book.coverPage) return 'leseprobe-cover';
+    if (pageNum === book.tocPage) return 'leseprobe-toc';
+    if (pageNum <= (book.chapters[0]?.exercisePage ?? 4)) return 'leseprobe-kap-1';
+    if (pageNum <= (book.chapters[1]?.exercisePage ?? 6)) return 'leseprobe-kap-2';
+    if (pageNum <= (book.chapters[2]?.exercisePage ?? 8)) return 'leseprobe-kap-3';
+    return 'leseprobe-cta';
+  };
+
+  const goToPage = (nextPage: number) => {
+    const clamped = Math.max(1, Math.min(book.totalPages, nextPage));
+    setCurrentPage(clamped);
+    setActiveJump(jumpIdForPage(clamped));
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const jumpTo = (targetId: JumpTargetId) => {
+    setActiveTab('sample');
+    setActiveJump(targetId);
+    if (readingMode === 'flip') {
+      goToPage(pageNumberForJump(targetId));
+      return;
+    }
+    requestAnimationFrame(() => {
+      const el = document.getElementById(targetId);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
+  };
+
+  const hubTabs: Array<{ id: LehrbuchHubTab; label: string; shortLabel: string }> = useMemo(
+    () => [
+      { id: 'sample', label: 'Leseprobe Band 1 (A1)', shortLabel: 'Leseprobe A1' },
+      { id: 'volumes', label: 'Alle 6 Bände (A1–C2)', shortLabel: '6 Bände' },
+      { id: 'solutions', label: 'Lösungsblätter', shortLabel: 'Lösungen' },
+      { id: 'exams', label: 'Modellprüfungen', shortLabel: 'Prüfungen' },
+    ],
+    []
+  );
 
   const navItems: Array<{ id: JumpTargetId; label: string }> = useMemo(
     () => [
@@ -730,13 +827,47 @@ export function LehrbuchLeseprobeView({
       { id: 'leseprobe-kap-1', label: 'Kap. 1' },
       { id: 'leseprobe-kap-2', label: 'Kap. 2' },
       { id: 'leseprobe-kap-3', label: 'Kap. 3' },
-      { id: 'leseprobe-cta', label: 'Vollversion' },
+      { id: 'leseprobe-cta', label: 'Abschluss' },
     ],
     []
   );
 
+  // Close share popover on outside click
   useEffect(() => {
-    if (typeof window === 'undefined' || typeof IntersectionObserver === 'undefined') {
+    if (!shareMenuOpen) return;
+    const handleOutside = (event: MouseEvent) => {
+      if (shareMenuRef.current && !shareMenuRef.current.contains(event.target as Node)) {
+        setShareMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, [shareMenuOpen]);
+
+  // Arrow-key page flipping in flip mode
+  useEffect(() => {
+    if (activeTab !== 'sample' || readingMode !== 'flip') return;
+    const handleKey = (event: KeyboardEvent) => {
+      const tag = (event.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (event.key === 'ArrowRight' && currentPage < book.totalPages) {
+        goToPage(currentPage + 1);
+      } else if (event.key === 'ArrowLeft' && currentPage > 1) {
+        goToPage(currentPage - 1);
+      }
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [activeTab, readingMode, currentPage, book.totalPages]);
+
+  // IntersectionObserver for scroll mode
+  useEffect(() => {
+    if (
+      activeTab !== 'sample' ||
+      readingMode !== 'scroll' ||
+      typeof window === 'undefined' ||
+      typeof IntersectionObserver === 'undefined'
+    ) {
       return;
     }
     const ids: JumpTargetId[] = [
@@ -763,21 +894,421 @@ export function LehrbuchLeseprobeView({
       if (el) observer.observe(el);
     }
     return () => observer.disconnect();
-  }, []);
+  }, [activeTab, readingMode]);
+
+  const handleCopyShareInMenu = async () => {
+    const ok = await copyDirectLinkToClipboard(canonicalShareUrl);
+    if (ok) {
+      setShareCopied(true);
+      window.setTimeout(() => setShareCopied(false), 2200);
+    }
+  };
+
+  const renderCoverSheet = () => (
+    <BookPageSheet
+      id="leseprobe-cover"
+      testId="leseprobe-cover-page"
+      pageNumber={book.coverPage}
+      totalPages={book.totalPages}
+      showRunningHeader={false}
+      domain={book.domain}
+      author={book.author}
+    >
+      <div className="flex flex-col items-center text-center py-3 sm:py-6">
+        {/* Rundes GoGermany-Logo */}
+        <img
+          src={LOGO_SRC}
+          alt="GoGermany — Prof. Khalid"
+          referrerPolicy="no-referrer"
+          className="h-20 w-20 sm:h-24 sm:w-24 rounded-full object-cover ring-2 ring-stone-200 shadow-sm"
+        />
+
+        <p className="mt-4 sm:mt-5 font-mono text-[11px] sm:text-xs font-semibold uppercase tracking-[0.22em] text-[#B91C1C]">
+          {book.subtitle}
+        </p>
+
+        <h1 className="mt-3 max-w-2xl font-['Playfair_Display',Georgia,serif] font-bold tracking-tight text-stone-950 text-balance">
+          <span className="block text-3xl sm:text-[42px] leading-[1.12]">
+            GoGermany Lehrbuch
+          </span>
+          <span className="mt-1.5 block text-xl sm:text-[28px] font-semibold leading-[1.22] text-stone-800">
+            Band 1 (A1) – Einstieg in die deutsche Sprache
+          </span>
+        </h1>
+
+        {/* Feine Schwarz-Rot-Gold Trennlinie */}
+        <div aria-hidden="true" className="mt-5 flex h-[3px] w-32 overflow-hidden">
+          <span className="flex-1 bg-[#111827]" />
+          <span className="flex-1 bg-[#B91C1C]" />
+          <span className="flex-1 bg-[#D97706]" />
+        </div>
+
+        <p className="mt-5 max-w-xl text-sm sm:text-[15px] leading-relaxed text-stone-600">
+          Systematischer Grundkurs mit arabischer und marokkanisch-arabischer (Darija)
+          Sprachbrücke – Dialoge, Wortschatz, Grammatik, Schüleraufgaben &amp; Prüfungstraining.
+        </p>
+
+        <p
+          dir="rtl"
+          lang="ar"
+          className="mt-2 max-w-xl font-['Cairo',sans-serif] text-sm sm:text-[15px] leading-relaxed font-medium text-stone-600"
+        >
+          دورة تأسيسية منهجية مع جسر لغوي بالعربية والدارجة المغربية – حوارات، مفردات، قواعد،
+          تمارين للطلبة وتدريب على الامتحانات.
+        </p>
+
+        {/* Buch-Impressum / Metadaten-Leiste */}
+        <dl className="mt-6 sm:mt-7 grid w-full max-w-xl grid-cols-1 sm:grid-cols-3 gap-4 border-y border-stone-200 py-4 text-left sm:text-center">
+          <div>
+            <dt className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-stone-400">
+              Prüfungsziele
+            </dt>
+            <dd className="mt-1 text-xs sm:text-sm font-semibold text-stone-900">
+              {book.examTargets}
+            </dd>
+          </div>
+          <div>
+            <dt className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-stone-400">
+              Autor
+            </dt>
+            <dd className="mt-1 text-xs sm:text-sm font-semibold text-stone-900">
+              {book.author}
+            </dd>
+          </div>
+          <div>
+            <dt className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-stone-400">
+              Offizielle Plattform
+            </dt>
+            <dd className="mt-1 font-mono text-xs sm:text-sm font-semibold text-stone-900">
+              {book.domain}
+            </dd>
+          </div>
+        </dl>
+
+        {/* Direkter Einstieg in Buch & Inhaltsverzeichnis */}
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+          <button
+            type="button"
+            data-testid="leseprobe-start-reading-btn"
+            onClick={() => jumpTo('leseprobe-kap-1')}
+            className="inline-flex h-11 items-center gap-2 rounded-md bg-stone-900 hover:bg-stone-800 px-5 text-sm font-semibold text-white transition-colors cursor-pointer"
+          >
+            <BookOpen className="h-4 w-4" aria-hidden="true" />
+            <span>Kapitel 1 lesen</span>
+          </button>
+          <button
+            type="button"
+            data-testid="leseprobe-jump-toc-btn"
+            onClick={() => jumpTo('leseprobe-toc')}
+            className="inline-flex h-11 items-center gap-2 rounded-md border border-stone-300 bg-white hover:bg-stone-50 px-5 text-sm font-semibold text-stone-800 transition-colors cursor-pointer"
+          >
+            <span>Inhaltsverzeichnis →</span>
+          </button>
+        </div>
+      </div>
+    </BookPageSheet>
+  );
+
+  const renderTocSheet = () => (
+    <BookPageSheet
+      id="leseprobe-toc"
+      testId="leseprobe-toc-page"
+      pageNumber={book.tocPage}
+      totalPages={book.totalPages}
+      runningHeaderRight="Inhaltsverzeichnis"
+      domain={book.domain}
+      author={book.author}
+    >
+      <div className="space-y-6">
+        <div className="border-b border-stone-300 pb-4">
+          <p className="font-mono text-xs font-semibold uppercase tracking-[0.18em] text-[#B91C1C]">
+            Übersicht · Kostenlose Leseprobe
+          </p>
+          <h2 className="mt-1.5 font-['Playfair_Display',Georgia,serif] text-2xl sm:text-3xl font-bold text-stone-950">
+            Inhaltsverzeichnis (Kapitel 1–3)
+          </h2>
+          <p className="mt-1 text-sm text-stone-600">
+            Klicken Sie auf ein Kapitel, um direkt zur entsprechenden Buchseite zu blättern.
+          </p>
+        </div>
+
+        <nav aria-label="Inhaltsverzeichnis Kapitel 1 bis 3" className="divide-y divide-stone-200">
+          {book.chapters.map((chapter) => {
+            const targetId = `leseprobe-kap-${chapter.chapterNumber}` as JumpTargetId;
+            return (
+              <button
+                key={chapter.id}
+                type="button"
+                data-testid={`leseprobe-toc-kap-${chapter.chapterNumber}`}
+                onClick={() => jumpTo(targetId)}
+                className="group flex w-full items-baseline justify-between gap-4 py-4 text-left transition-colors hover:bg-[#FAF8F4] px-2 -mx-2 rounded-xs cursor-pointer"
+              >
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-baseline gap-2.5">
+                    <span className="font-mono text-xs font-bold tabular-nums text-[#B91C1C]">
+                      0{chapter.chapterNumber}
+                    </span>
+                    <span className="font-['Playfair_Display',Georgia,serif] text-lg sm:text-xl font-bold text-stone-950 group-hover:text-[#B91C1C] transition-colors">
+                      {chapter.title}
+                    </span>
+                  </div>
+                  <p className="mt-1 pl-7 text-xs sm:text-sm text-stone-600">
+                    {chapter.subtitle}
+                  </p>
+                  <p className="mt-1 pl-7 font-mono text-[11px] text-stone-500">
+                    Bausteine A–E · {chapter.totalExercises} Schüleraufgaben · ohne Lösungen
+                  </p>
+                </div>
+
+                <div className="hidden sm:block flex-1 max-w-[120px] border-b border-dotted border-stone-300" />
+
+                <span className="shrink-0 font-mono text-xs sm:text-sm font-semibold tabular-nums text-stone-700 group-hover:text-stone-950">
+                  S. {chapter.startPage}–{chapter.exercisePage}
+                </span>
+              </button>
+            );
+          })}
+
+          <button
+            type="button"
+            data-testid="leseprobe-toc-cta"
+            onClick={() => jumpTo('leseprobe-cta')}
+            className="group flex w-full items-baseline justify-between gap-4 py-4 text-left transition-colors hover:bg-[#FAF8F4] px-2 -mx-2 rounded-xs cursor-pointer"
+          >
+            <div className="min-w-0 flex-1">
+              <div className="flex items-baseline gap-2.5">
+                <span className="font-mono text-xs font-bold text-stone-400">++</span>
+                <span className="font-['Playfair_Display',Georgia,serif] text-base sm:text-lg font-bold text-stone-900 group-hover:text-[#B91C1C] transition-colors">
+                  Komplettes Lehrbuch (A1–C2), Lösungsblätter &amp; Prüfungstraining sichern
+                </span>
+              </div>
+            </div>
+            <span className="shrink-0 font-mono text-xs sm:text-sm font-semibold tabular-nums text-stone-600">
+              S. {book.ctaPage}
+            </span>
+          </button>
+        </nav>
+
+        {/* Aufbau jedes Kapitels */}
+        <div className="border-t border-stone-200 pt-5 space-y-2.5">
+          <p className="text-xs font-bold uppercase tracking-[0.14em] text-stone-500">
+            Fester Aufbau jedes Kapitels (5 Bausteine)
+          </p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1.5 text-xs sm:text-sm text-stone-700">
+            <p>
+              <strong className="font-mono text-[#B91C1C]">A.</strong> Einstieg, Mini-Dialog &amp; DE/AR/Darija-Brücke
+            </p>
+            <p>
+              <strong className="font-mono text-[#B91C1C]">B.</strong> Wortschatz-Tabelle (Deutsch · Arabisch · Darija)
+            </p>
+            <p>
+              <strong className="font-mono text-[#B91C1C]">C.</strong> Grammatik im Kontext &amp; typische Stolperfallen
+            </p>
+            <p>
+              <strong className="font-mono text-[#B91C1C]">D.</strong> Übungsteil (Schüleraufgaben ohne Lösungen)
+            </p>
+            <p className="sm:col-span-2">
+              <strong className="font-mono text-[#B91C1C]">E.</strong> Sprech- &amp; Prüfungsaufgabe (telc / Goethe / ÖSD)
+            </p>
+          </div>
+        </div>
+      </div>
+    </BookPageSheet>
+  );
+
+  const renderCtaSheet = () => (
+    <BookPageSheet
+      id="leseprobe-cta"
+      testId="leseprobe-cta-banner"
+      pageNumber={book.ctaPage}
+      totalPages={book.totalPages}
+      runningHeaderRight="Gesamtausgabe & Kursanmeldung"
+      domain={book.domain}
+      author={book.author}
+    >
+      <div className="py-4 sm:py-8 space-y-6">
+        <div className="flex items-center gap-3.5">
+          <img
+            src={LOGO_SRC}
+            alt="GoGermany — Prof. Khalid"
+            referrerPolicy="no-referrer"
+            className="h-14 w-14 shrink-0 rounded-full object-cover ring-2 ring-stone-200"
+          />
+          <div>
+            <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-[#B91C1C]">
+              Ende der kostenlosen Leseprobe · Band 1 (A1)
+            </p>
+            <p className="text-xs sm:text-sm text-stone-500">
+              GoGermany Sprachschule · {book.author} · {book.domain}
+            </p>
+          </div>
+        </div>
+
+        <div className="space-y-3 border-t border-stone-200 pt-5">
+          <h2 className="font-['Playfair_Display',Georgia,serif] text-2xl sm:text-3xl font-bold tracking-tight text-stone-950 leading-snug">
+            {book.ctaHeadline}
+          </h2>
+          <p className="text-sm sm:text-base leading-relaxed text-stone-700">
+            Im vollständigen GoGermany-Kurs erhalten Sie alle 6 Bände (A1 bis C2), die
+            separaten Lösungsblätter mit Erklärungen zu allen Aufgaben sowie systematisches
+            Prüfungstraining für telc, Goethe-Zertifikat und ÖSD.
+          </p>
+          <p
+            dir="rtl"
+            lang="ar"
+            className="font-['Cairo',sans-serif] text-sm sm:text-[15px] leading-relaxed font-medium text-stone-700 text-right"
+          >
+            احصل على سلسلة كتب GoGermany الكاملة (الأجزاء الستة من A1 إلى C2)، مع أوراق الحلول
+            المنفصلة والشرح النحوي، بالإضافة إلى التدريب المنهجي لامتحانات telc و Goethe و ÖSD
+            تحت إشراف الأستاذ خالد.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 border-y border-stone-200 py-4 text-xs sm:text-sm text-stone-700">
+          <div className="flex items-start gap-2">
+            <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#B91C1C]" aria-hidden="true" />
+            <span>Komplette Lehrbuch-Reihe Band 1–6 (A1 bis C2)</span>
+          </div>
+          <div className="flex items-start gap-2">
+            <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#B91C1C]" aria-hidden="true" />
+            <span>Alle Lösungsblätter &amp; Korrekturen im Kurs</span>
+          </div>
+          <div className="flex items-start gap-2">
+            <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#B91C1C]" aria-hidden="true" />
+            <span>telc, Goethe &amp; ÖSD Modellprüfungen</span>
+          </div>
+        </div>
+
+        {/* Aktionen: Kursanfrage (rot) & Telegram (weiß/blau umrandet) */}
+        <div className="flex flex-wrap items-center gap-3 pt-1">
+          <button
+            type="button"
+            data-testid="leseprobe-cta-inquiry-btn"
+            onClick={onOpenCourseInquiry}
+            className="inline-flex h-11 items-center gap-2 rounded-md bg-[#B91C1C] hover:bg-[#991B1B] px-5 text-sm font-semibold text-white transition-colors cursor-pointer"
+          >
+            <MessageSquare className="h-4 w-4" aria-hidden="true" />
+            <span>Kursanfrage senden</span>
+          </button>
+
+          <a
+            href={telegramHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-testid="leseprobe-cta-telegram-link"
+            className="inline-flex h-11 items-center gap-2 rounded-md border border-[#0284C7] bg-white hover:bg-sky-50 px-5 text-sm font-semibold text-[#0369A1] transition-colors"
+          >
+            <Send className="h-4 w-4 text-[#0284C7]" aria-hidden="true" />
+            <span>Telegram (Prof. Khalid)</span>
+          </a>
+
+          {!currentUser && (
+            <button
+              type="button"
+              data-testid="leseprobe-cta-register-btn"
+              onClick={onOpenRegister}
+              className="inline-flex h-11 items-center gap-2 rounded-md bg-stone-900 hover:bg-stone-800 px-5 text-sm font-semibold text-white transition-colors cursor-pointer"
+            >
+              <UserPlus className="h-4 w-4" aria-hidden="true" />
+              <span>Kostenlos registrieren</span>
+            </button>
+          )}
+        </div>
+
+        {/* Direktzugriff auf die übrigen Verlagsregister */}
+        <div className="border-t border-stone-200 pt-4 flex flex-wrap items-center gap-2.5 text-xs">
+          <span className="font-mono uppercase tracking-[0.14em] text-stone-500">
+            Weiter entdecken:
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab('volumes');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            className="inline-flex items-center gap-1.5 rounded-sm border border-stone-300 bg-[#FAF8F4] hover:bg-stone-100 px-3 py-1.5 font-semibold text-stone-800 transition-colors cursor-pointer"
+          >
+            <Layers className="h-3.5 w-3.5 text-[#B91C1C]" aria-hidden="true" />
+            <span>Alle 6 Bände (A1–C2)</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab('solutions');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            className="inline-flex items-center gap-1.5 rounded-sm border border-stone-300 bg-[#FAF8F4] hover:bg-stone-100 px-3 py-1.5 font-semibold text-stone-800 transition-colors cursor-pointer"
+          >
+            <FileCheck2 className="h-3.5 w-3.5 text-[#B91C1C]" aria-hidden="true" />
+            <span>Lösungsblätter</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab('exams');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            className="inline-flex items-center gap-1.5 rounded-sm border border-stone-300 bg-[#FAF8F4] hover:bg-stone-100 px-3 py-1.5 font-semibold text-stone-800 transition-colors cursor-pointer"
+          >
+            <Award className="h-3.5 w-3.5 text-[#D97706]" aria-hidden="true" />
+            <span>Modellprüfungen (telc · Goethe · ÖSD)</span>
+          </button>
+        </div>
+      </div>
+    </BookPageSheet>
+  );
+
+  const renderFlipModeActivePage = () => {
+    if (currentPage === book.coverPage) return renderCoverSheet();
+    if (currentPage === book.tocPage) return renderTocSheet();
+    if (currentPage === book.ctaPage) return renderCtaSheet();
+
+    for (const chapter of book.chapters) {
+      if (currentPage === chapter.startPage) {
+        return (
+          <ChapterSheets
+            key={`${chapter.id}-abc`}
+            chapter={chapter}
+            totalPages={book.totalPages}
+            domain={book.domain}
+            author={book.author}
+            solutionLockNotice={book.solutionLockNotice}
+            solutionLockNoticeAr={book.solutionLockNoticeAr}
+            visiblePart="abc"
+          />
+        );
+      }
+      if (currentPage === chapter.exercisePage) {
+        return (
+          <ChapterSheets
+            key={`${chapter.id}-de`}
+            chapter={chapter}
+            totalPages={book.totalPages}
+            domain={book.domain}
+            author={book.author}
+            solutionLockNotice={book.solutionLockNotice}
+            solutionLockNoticeAr={book.solutionLockNoticeAr}
+            visiblePart="de"
+          />
+        );
+      }
+    }
+    return renderCoverSheet();
+  };
 
   return (
     <div
       data-testid="lehrbuch-leseprobe-view"
       className="min-h-screen bg-[#F3EFE7] text-stone-900"
     >
-      {/* KOMPAKTE 3-ZONEN VERLAGS-NAVIGATIONSLEISTE */}
+      {/* EDLE VERLAGS-NAVIGATIONSLEISTE */}
       <header
         data-testid="leseprobe-topbar"
         className="sticky top-0 z-30 border-b border-stone-200/90 bg-[#FAF8F4]/95 backdrop-blur-md"
       >
-        <div className="mx-auto flex h-14 max-w-[1040px] items-center justify-between gap-3 px-4 sm:px-6">
+        <div className="mx-auto flex h-14 max-w-[1060px] items-center justify-between gap-2 sm:gap-3 px-3 sm:px-6">
           {/* Zone 1: Rückweg & GoGermany Buchmarke */}
-          <div className="flex items-center gap-3 min-w-0">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <button
               type="button"
               data-testid="leseprobe-back-home-btn"
@@ -796,51 +1327,95 @@ export function LehrbuchLeseprobeView({
                 className="h-7 w-7 shrink-0 rounded-full object-cover ring-1 ring-stone-300"
               />
               <span className="truncate font-['Playfair_Display',Georgia,serif] text-sm font-bold text-stone-900">
-                Leseprobe · Band 1 (A1)
+                <span className="sm:hidden">Lehrbuch A1–C2</span>
+                <span className="hidden sm:inline">GoGermany Lehrbuch (A1–C2)</span>
               </span>
             </div>
           </div>
 
-          {/* Zone 2: Kapitel-Schnellnavigation (Desktop) */}
-          <nav
-            aria-label="Kapitel-Navigation der Leseprobe"
-            className="hidden md:flex items-center gap-5"
-          >
-            {navItems.map((item) => {
-              const isActive = activeJump === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => jumpTo(item.id)}
-                  className={`py-1 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap border-b-2 ${
-                    isActive
-                      ? 'border-[#B91C1C] text-stone-950'
-                      : 'border-transparent text-stone-500 hover:text-stone-900'
-                  }`}
-                >
-                  {item.label}
-                </button>
-              );
-            })}
-          </nav>
-
-          {/* Zone 3: Direktlink & Hauptaktion */}
-          <div className="flex items-center gap-2 shrink-0">
+          {/* Zone 2: Direktlink kopieren, Teilen-Menü (WhatsApp/Telegram/TikTok) & Login */}
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <DirectShareLinkButton
-              path={PUBLIC_ROUTE_PATHS.leseprobe}
-              shareTitle="GoGermany · Lehrbuch Leseprobe (Band 1 · A1)"
+              path={PUBLIC_ROUTE_PATHS.lehrbuch}
+              shareTitle="GoGermany Lehrbuch (A1–C2) & Kostenlose Leseprobe Band 1 (A1)"
               variant="warm"
               size="sm"
-              showShareButton
               hideLabelOnMobile
               testId="leseprobe-copy-link-btn"
             />
+
+            {/* Teilen-Dropdown für WhatsApp, Telegram & TikTok */}
+            <div ref={shareMenuRef} className="relative">
+              <button
+                type="button"
+                data-testid="lehrbuch-share-menu-btn"
+                aria-expanded={shareMenuOpen}
+                aria-haspopup="menu"
+                onClick={() => setShareMenuOpen((prev) => !prev)}
+                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-stone-300 bg-white hover:bg-stone-50 hover:border-stone-400 px-2.5 sm:px-3 text-xs font-bold text-stone-700 hover:text-stone-950 transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <Share2 className="h-3.5 w-3.5 text-[#B91C1C]" aria-hidden="true" />
+                <span className="hidden sm:inline">Teilen</span>
+              </button>
+
+              {shareMenuOpen && (
+                <div
+                  role="menu"
+                  data-testid="lehrbuch-share-menu-popover"
+                  className="absolute right-0 mt-2 w-60 rounded-md border border-stone-200 bg-white p-2 shadow-xl z-40 space-y-1 text-left"
+                >
+                  <p className="px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-stone-400">
+                    Direktlink teilen (/lehrbuch)
+                  </p>
+                  <a
+                    role="menuitem"
+                    href={shareLinks.whatsappHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-testid="lehrbuch-share-whatsapp"
+                    onClick={() => setShareMenuOpen(false)}
+                    className="flex items-center gap-2.5 rounded-sm px-2.5 py-2 text-xs font-semibold text-stone-800 hover:bg-[#FAF8F4] transition-colors"
+                  >
+                    <MessageCircle className="h-4 w-4 text-emerald-600 shrink-0" aria-hidden="true" />
+                    <span>Über WhatsApp teilen</span>
+                  </a>
+                  <a
+                    role="menuitem"
+                    href={shareLinks.telegramHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-testid="lehrbuch-share-telegram"
+                    onClick={() => setShareMenuOpen(false)}
+                    className="flex items-center gap-2.5 rounded-sm px-2.5 py-2 text-xs font-semibold text-stone-800 hover:bg-[#FAF8F4] transition-colors"
+                  >
+                    <Send className="h-4 w-4 text-[#0284C7] shrink-0" aria-hidden="true" />
+                    <span>Über Telegram teilen</span>
+                  </a>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    data-testid="lehrbuch-share-tiktok-copy"
+                    onClick={handleCopyShareInMenu}
+                    className="flex w-full items-center gap-2.5 rounded-sm px-2.5 py-2 text-xs font-semibold text-stone-800 hover:bg-[#FAF8F4] transition-colors cursor-pointer text-left"
+                  >
+                    {shareCopied ? (
+                      <Check className="h-4 w-4 text-emerald-600 shrink-0" aria-hidden="true" />
+                    ) : (
+                      <Copy className="h-4 w-4 text-stone-500 shrink-0" aria-hidden="true" />
+                    )}
+                    <span>
+                      {shareCopied ? 'Link kopiert (TikTok / Bio)!' : 'Link für TikTok kopieren'}
+                    </span>
+                  </button>
+                </div>
+              )}
+            </div>
+
             {currentUser ? (
               <button
                 type="button"
                 onClick={onBackHome}
-                className="inline-flex h-9 items-center gap-1.5 rounded-md bg-stone-900 hover:bg-stone-800 px-3.5 text-xs font-semibold text-white transition-colors cursor-pointer whitespace-nowrap"
+                className="inline-flex h-9 items-center gap-1.5 rounded-md bg-stone-900 hover:bg-stone-800 px-3 text-xs font-semibold text-white transition-colors cursor-pointer whitespace-nowrap"
               >
                 <span>Zur Plattform</span>
               </button>
@@ -849,7 +1424,7 @@ export function LehrbuchLeseprobeView({
                 type="button"
                 data-testid="leseprobe-header-login-btn"
                 onClick={onOpenLogin}
-                className="inline-flex h-9 items-center gap-1.5 rounded-md bg-stone-900 hover:bg-stone-800 px-3.5 text-xs font-semibold text-white transition-colors cursor-pointer whitespace-nowrap"
+                className="inline-flex h-9 items-center gap-1.5 rounded-md bg-stone-900 hover:bg-stone-800 px-3 text-xs font-semibold text-white transition-colors cursor-pointer whitespace-nowrap"
               >
                 <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Anmelden</span>
@@ -858,357 +1433,221 @@ export function LehrbuchLeseprobeView({
           </div>
         </div>
 
-        {/* Kompakte mobile Kapitel-Schnellnavigation */}
+        {/* 4 VERLAGS-REGISTER: Leseprobe · Alle 6 Bände · Lösungsblätter · Modellprüfungen */}
         <nav
-          aria-label="Mobile Kapitel-Navigation"
-          className="flex md:hidden items-center justify-between gap-1 border-t border-stone-200/80 px-3 py-1.5 overflow-x-auto"
+          role="tablist"
+          aria-label="Bereiche des GoGermany Lehrbuchs"
+          className="border-t border-stone-200/80 bg-white/80"
         >
-          {navItems.map((item) => {
-            const isActive = activeJump === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => jumpTo(item.id)}
-                className={`px-2 py-1 text-[11px] font-semibold whitespace-nowrap transition-colors cursor-pointer border-b-2 ${
-                  isActive
-                    ? 'border-[#B91C1C] text-stone-950'
-                    : 'border-transparent text-stone-500'
-                }`}
-              >
-                {item.label}
-              </button>
-            );
-          })}
+          <div className="mx-auto flex max-w-[1060px] items-center gap-1 sm:gap-2 overflow-x-auto px-3 sm:px-6">
+            {hubTabs.map((tab) => {
+              const isActive = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  data-testid={`lehrbuch-tab-${tab.id}`}
+                  onClick={() => {
+                    setActiveTab(tab.id);
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                  className={`py-2.5 px-2.5 sm:px-3.5 text-xs sm:text-[13px] font-semibold whitespace-nowrap border-b-2 transition-colors cursor-pointer ${
+                    isActive
+                      ? 'border-[#B91C1C] text-stone-950'
+                      : 'border-transparent text-stone-500 hover:text-stone-900'
+                  }`}
+                >
+                  <span className="sm:hidden">{tab.shortLabel}</span>
+                  <span className="hidden sm:inline">{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
         </nav>
       </header>
 
-      {/* BUCHSEITEN-STAPEL (DIN A4 VERLAGS-LAYOUT) */}
-      <main className="mx-auto max-w-[920px] px-3 sm:px-6 py-5 sm:py-8 space-y-6 sm:space-y-8">
-        {/* SEITE 1: DECKBLATT */}
-        <BookPageSheet
-          id="leseprobe-cover"
-          testId="leseprobe-cover-page"
-          pageNumber={book.coverPage}
-          totalPages={book.totalPages}
-          showRunningHeader={false}
-          domain={book.domain}
-          author={book.author}
-        >
-          <div className="flex flex-col items-center text-center py-3 sm:py-6">
-            {/* Rundes GoGermany-Logo */}
-            <img
-              src={LOGO_SRC}
-              alt="GoGermany — Prof. Khalid"
-              referrerPolicy="no-referrer"
-              className="h-20 w-20 sm:h-24 sm:w-24 rounded-full object-cover ring-2 ring-stone-200 shadow-sm"
-            />
-
-            <p className="mt-4 sm:mt-5 font-mono text-[11px] sm:text-xs font-semibold uppercase tracking-[0.22em] text-[#B91C1C]">
-              {book.subtitle}
-            </p>
-
-            <h1 className="mt-3 max-w-2xl font-['Playfair_Display',Georgia,serif] font-bold tracking-tight text-stone-950 text-balance">
-              <span className="block text-3xl sm:text-[42px] leading-[1.12]">
-                GoGermany Lehrbuch
-              </span>
-              <span className="mt-1.5 block text-xl sm:text-[28px] font-semibold leading-[1.22] text-stone-800">
-                Band 1 (A1) – Einstieg in die deutsche Sprache
-              </span>
-            </h1>
-
-            {/* Feine Schwarz-Rot-Gold Trennlinie */}
-            <div aria-hidden="true" className="mt-5 flex h-[3px] w-32 overflow-hidden">
-              <span className="flex-1 bg-[#111827]" />
-              <span className="flex-1 bg-[#B91C1C]" />
-              <span className="flex-1 bg-[#D97706]" />
-            </div>
-
-            <p className="mt-5 max-w-xl text-sm sm:text-[15px] leading-relaxed text-stone-600">
-              Systematischer Grundkurs Deutsch für Lernende mit arabischer und
-              marokkanisch-arabischer (Darija) Sprachbrücke — mit Dialogen, Wortschatz,
-              Grammatik, Schüleraufgaben und Prüfungstraining.
-            </p>
-
-            <p
-              dir="rtl"
-              lang="ar"
-              className="mt-2 max-w-xl font-['Cairo',sans-serif] text-sm sm:text-[15px] leading-relaxed font-medium text-stone-600"
+      {/* HAUPTBEREICH IM EDLEN VERLAGS-STIL */}
+      <main className="mx-auto max-w-[920px] px-3 sm:px-6 py-5 sm:py-8 space-y-5 sm:space-y-6">
+        {activeTab === 'sample' && (
+          <>
+            {/* Kompakte Kapitel- & Blättermodus-Leiste für Band 1 (A1) */}
+            <div
+              data-testid="leseprobe-reader-toolbar"
+              className="mx-auto flex max-w-[840px] flex-wrap items-center justify-between gap-2.5 rounded-sm border border-stone-200/90 bg-[#FAF8F4] px-3.5 py-2.5 text-xs"
             >
-              نموذج مجاني للقراءة من كتاب GoGermany التعليمي (المستوى A1 · الفصول 1–3) مع شرح
-              بالعربية والدارجة المغربية وتمارين تطبيقية للطلبة.
-            </p>
+              <nav
+                aria-label="Kapitel-Schnellnavigation Band 1 (A1)"
+                className="flex items-center gap-1 sm:gap-2 overflow-x-auto"
+              >
+                {navItems.map((item) => {
+                  const isActive = activeJump === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      data-testid={`leseprobe-jump-${item.id}`}
+                      onClick={() => jumpTo(item.id)}
+                      className={`rounded-sm px-2.5 py-1 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                        isActive
+                          ? 'bg-stone-900 text-white'
+                          : 'text-stone-600 hover:bg-stone-200/70 hover:text-stone-950'
+                      }`}
+                    >
+                      {item.label}
+                    </button>
+                  );
+                })}
+              </nav>
 
-            {/* Buch-Impressum / Verlagsdaten */}
-            <dl className="mt-6 sm:mt-7 grid w-full max-w-xl grid-cols-1 sm:grid-cols-3 gap-4 border-y border-stone-200 py-4 text-left sm:text-center">
-              <div>
-                <dt className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-stone-400">
-                  Prüfungsziele
-                </dt>
-                <dd className="mt-1 text-xs sm:text-sm font-semibold text-stone-900">
-                  {book.examTargets}
-                </dd>
-              </div>
-              <div>
-                <dt className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-stone-400">
-                  Autor
-                </dt>
-                <dd className="mt-1 text-xs sm:text-sm font-semibold text-stone-900">
-                  {book.author}
-                </dd>
-              </div>
-              <div>
-                <dt className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-stone-400">
-                  Offizielle Plattform
-                </dt>
-                <dd className="mt-1 font-mono text-xs sm:text-sm font-semibold text-stone-900">
-                  {book.domain}
-                </dd>
-              </div>
-            </dl>
-
-            {/* Direkter Einstieg in Buch & Inhaltsverzeichnis */}
-            <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
               <button
                 type="button"
-                data-testid="leseprobe-start-reading-btn"
-                onClick={() => jumpTo('leseprobe-kap-1')}
-                className="inline-flex h-11 items-center gap-2 rounded-md bg-stone-900 hover:bg-stone-800 px-5 text-sm font-semibold text-white transition-colors cursor-pointer"
+                data-testid="leseprobe-reading-mode-toggle"
+                onClick={() =>
+                  setReadingMode((prev) => (prev === 'flip' ? 'scroll' : 'flip'))
+                }
+                className="inline-flex items-center gap-1.5 rounded-sm border border-stone-300 bg-white hover:bg-stone-50 px-2.5 py-1 text-[11px] font-semibold text-stone-700 transition-colors cursor-pointer whitespace-nowrap"
               >
-                <BookOpen className="h-4 w-4" aria-hidden="true" />
-                <span>Kapitel 1 lesen</span>
-              </button>
-              <button
-                type="button"
-                data-testid="leseprobe-jump-toc-btn"
-                onClick={() => jumpTo('leseprobe-toc')}
-                className="inline-flex h-11 items-center gap-2 rounded-md border border-stone-300 bg-white hover:bg-stone-50 px-5 text-sm font-semibold text-stone-800 transition-colors cursor-pointer"
-              >
-                <span>Inhaltsverzeichnis</span>
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                {readingMode === 'flip' ? (
+                  <>
+                    <ScrollText className="h-3.5 w-3.5 text-[#B91C1C]" aria-hidden="true" />
+                    <span>Alle Seiten anzeigen</span>
+                  </>
+                ) : (
+                  <>
+                    <BookOpen className="h-3.5 w-3.5 text-[#B91C1C]" aria-hidden="true" />
+                    <span>Blättermodus</span>
+                  </>
+                )}
               </button>
             </div>
-          </div>
-        </BookPageSheet>
 
-        {/* SEITE 2: KLICKBARES INHALTSVERZEICHNIS (KAPITEL 1–3) */}
-        <BookPageSheet
-          id="leseprobe-toc"
-          testId="leseprobe-toc-page"
-          pageNumber={book.tocPage}
-          totalPages={book.totalPages}
-          runningHeaderRight="Inhaltsverzeichnis"
-          domain={book.domain}
-          author={book.author}
-        >
-          <div className="space-y-6">
-            <div className="border-b border-stone-300 pb-4">
-              <p className="font-mono text-xs font-semibold uppercase tracking-[0.18em] text-[#B91C1C]">
-                Übersicht · Kostenlose Leseprobe
-              </p>
-              <h2 className="mt-1.5 font-['Playfair_Display',Georgia,serif] text-2xl sm:text-3xl font-bold text-stone-950">
-                Inhaltsverzeichnis (Kapitel 1–3)
-              </h2>
-              <p className="mt-1 text-sm text-stone-600">
-                Klicken Sie auf ein Kapitel, um direkt zur entsprechenden Buchseite zu springen.
-              </p>
-            </div>
+            {readingMode === 'flip' ? (
+              <>
+                {renderFlipModeActivePage()}
 
-            <nav aria-label="Inhaltsverzeichnis Kapitel 1 bis 3" className="divide-y divide-stone-200">
-              {book.chapters.map((chapter) => {
-                const targetId = `leseprobe-kap-${chapter.chapterNumber}` as JumpTargetId;
-                return (
+                {/* Interaktive Blätter-Navigation unter der Buchseite */}
+                <div
+                  data-testid="leseprobe-flip-controls"
+                  className="mx-auto flex max-w-[840px] flex-wrap items-center justify-between gap-3 rounded-sm border border-stone-200 bg-white px-4 py-3 shadow-xs"
+                >
                   <button
-                    key={chapter.id}
                     type="button"
-                    data-testid={`leseprobe-toc-kap-${chapter.chapterNumber}`}
-                    onClick={() => jumpTo(targetId)}
-                    className="group flex w-full items-baseline justify-between gap-4 py-4 text-left transition-colors hover:bg-[#FAF8F4] px-2 -mx-2 rounded-xs cursor-pointer"
+                    data-testid="leseprobe-prev-page-btn"
+                    disabled={currentPage <= 1}
+                    onClick={() => goToPage(currentPage - 1)}
+                    className="inline-flex h-10 items-center gap-1.5 rounded-md border border-stone-300 bg-white hover:bg-stone-50 disabled:opacity-40 disabled:cursor-not-allowed px-3.5 text-xs sm:text-sm font-semibold text-stone-800 transition-colors cursor-pointer"
                   >
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-baseline gap-2.5">
-                        <span className="font-mono text-xs font-bold tabular-nums text-[#B91C1C]">
-                          0{chapter.chapterNumber}
-                        </span>
-                        <span className="font-['Playfair_Display',Georgia,serif] text-lg sm:text-xl font-bold text-stone-950 group-hover:text-[#B91C1C] transition-colors">
-                          {chapter.title}
-                        </span>
-                      </div>
-                      <p className="mt-1 pl-7 text-xs sm:text-sm text-stone-600">
-                        {chapter.subtitle}
-                      </p>
-                      <p className="mt-1 pl-7 font-mono text-[11px] text-stone-500">
-                        Bausteine A–E · {chapter.totalExercises} Schüleraufgaben · ohne Lösungen
-                      </p>
-                    </div>
-
-                    <div className="hidden sm:block flex-1 max-w-[120px] border-b border-dotted border-stone-300" />
-
-                    <span className="shrink-0 font-mono text-xs sm:text-sm font-semibold tabular-nums text-stone-700 group-hover:text-stone-950">
-                      S. {chapter.startPage}–{chapter.exercisePage}
-                    </span>
+                    <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                    <span>Vorherige Seite</span>
                   </button>
-                );
-              })}
 
-              <button
-                type="button"
-                data-testid="leseprobe-toc-cta"
-                onClick={() => jumpTo('leseprobe-cta')}
-                className="group flex w-full items-baseline justify-between gap-4 py-4 text-left transition-colors hover:bg-[#FAF8F4] px-2 -mx-2 rounded-xs cursor-pointer"
-              >
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-baseline gap-2.5">
-                    <span className="font-mono text-xs font-bold text-stone-400">++</span>
-                    <span className="font-['Playfair_Display',Georgia,serif] text-base sm:text-lg font-bold text-stone-900 group-hover:text-[#B91C1C] transition-colors">
-                      Komplettes Lehrbuch (A1–C2) &amp; Lösungsblätter sichern
-                    </span>
+                  <div className="flex items-center gap-1.5" aria-label="Seitenauswahl">
+                    {Array.from({ length: book.totalPages }, (_, i) => i + 1).map((pageNum) => {
+                      const active = pageNum === currentPage;
+                      return (
+                        <button
+                          key={pageNum}
+                          type="button"
+                          aria-label={`Zu Seite ${pageNum} blättern`}
+                          aria-current={active ? 'page' : undefined}
+                          onClick={() => goToPage(pageNum)}
+                          className={`h-7 min-w-[28px] rounded-sm font-mono text-xs font-semibold tabular-nums transition-colors cursor-pointer ${
+                            active
+                              ? 'bg-[#B91C1C] text-white'
+                              : 'bg-[#FAF8F4] text-stone-600 hover:bg-stone-200'
+                          }`}
+                        >
+                          {pageNum}
+                        </button>
+                      );
+                    })}
                   </div>
+
+                  <button
+                    type="button"
+                    data-testid="leseprobe-next-page-btn"
+                    disabled={currentPage >= book.totalPages}
+                    onClick={() => goToPage(currentPage + 1)}
+                    className="inline-flex h-10 items-center gap-1.5 rounded-md bg-stone-900 hover:bg-stone-800 disabled:opacity-40 disabled:cursor-not-allowed px-3.5 text-xs sm:text-sm font-semibold text-white transition-colors cursor-pointer"
+                  >
+                    <span>Nächste Seite</span>
+                    <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                  </button>
                 </div>
-                <span className="shrink-0 font-mono text-xs sm:text-sm font-semibold tabular-nums text-stone-600">
-                  S. {book.ctaPage}
-                </span>
-              </button>
-            </nav>
-
-            {/* Aufbau jedes Kapitels */}
-            <div className="border-t border-stone-200 pt-5 space-y-2.5">
-              <p className="text-xs font-bold uppercase tracking-[0.14em] text-stone-500">
-                Fester Aufbau jedes Kapitels (5 Bausteine)
-              </p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1.5 text-xs sm:text-sm text-stone-700">
-                <p>
-                  <strong className="font-mono text-[#B91C1C]">A.</strong> Einstieg, Mini-Dialog &amp; DE/AR/Darija-Brücke
-                </p>
-                <p>
-                  <strong className="font-mono text-[#B91C1C]">B.</strong> Wortschatz-Tabelle (Deutsch · Arabisch · Darija)
-                </p>
-                <p>
-                  <strong className="font-mono text-[#B91C1C]">C.</strong> Grammatik im Kontext &amp; typische Stolperfallen
-                </p>
-                <p>
-                  <strong className="font-mono text-[#B91C1C]">D.</strong> Übungsteil (Schüleraufgaben ohne Lösungen)
-                </p>
-                <p className="sm:col-span-2">
-                  <strong className="font-mono text-[#B91C1C]">E.</strong> Sprech- &amp; Prüfungsaufgabe (telc / Goethe / ÖSD)
-                </p>
+              </>
+            ) : (
+              <div className="space-y-6 sm:space-y-8">
+                {renderCoverSheet()}
+                {renderTocSheet()}
+                {book.chapters.map((chapter) => (
+                  <ChapterSheets
+                    key={chapter.id}
+                    chapter={chapter}
+                    totalPages={book.totalPages}
+                    domain={book.domain}
+                    author={book.author}
+                    solutionLockNotice={book.solutionLockNotice}
+                    solutionLockNoticeAr={book.solutionLockNoticeAr}
+                    visiblePart="both"
+                  />
+                ))}
+                {renderCtaSheet()}
               </div>
-            </div>
-          </div>
-        </BookPageSheet>
+            )}
+          </>
+        )}
 
-        {/* SEITEN 3–8: KAPITEL 1 BIS 3 */}
-        {book.chapters.map((chapter) => (
-          <ChapterSheets
-            key={chapter.id}
-            chapter={chapter}
-            totalPages={book.totalPages}
+        {activeTab === 'volumes' && (
+          <LehrbuchVolumesOverviewSheet
+            catalog={catalog}
+            hasCourseAccess={hasCourseAccess}
             domain={book.domain}
             author={book.author}
-            solutionLockNotice={book.solutionLockNotice}
-            solutionLockNoticeAr={book.solutionLockNoticeAr}
+            telegramHref={telegramHref}
+            onOpenBand1Sample={() => {
+              setActiveTab('sample');
+              setReadingMode('flip');
+              goToPage(book.coverPage);
+            }}
+            onOpenSolutionsForLevel={(level) => {
+              setSolutionsInitialLevel(level);
+              setActiveTab('solutions');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onOpenModelExams={() => {
+              setActiveTab('exams');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onOpenCourseInquiry={onOpenCourseInquiry}
           />
-        ))}
+        )}
 
-        {/* SEITE 9: DEZENTER CONVERSION-CTA AM ENDE VON KAPITEL 3 */}
-        <BookPageSheet
-          id="leseprobe-cta"
-          testId="leseprobe-cta-banner"
-          pageNumber={book.ctaPage}
-          totalPages={book.totalPages}
-          runningHeaderRight="Gesamtausgabe & Kursanmeldung"
-          domain={book.domain}
-          author={book.author}
-        >
-          <div className="py-4 sm:py-8 space-y-6">
-            <div className="flex items-center gap-3.5">
-              <img
-                src={LOGO_SRC}
-                alt="GoGermany — Prof. Khalid"
-                referrerPolicy="no-referrer"
-                className="h-14 w-14 shrink-0 rounded-full object-cover ring-2 ring-stone-200"
-              />
-              <div>
-                <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-[#B91C1C]">
-                  Ende der kostenlosen Leseprobe · Band 1 (A1)
-                </p>
-                <p className="text-xs sm:text-sm text-stone-500">
-                  GoGermany Sprachschule · {book.author} · {book.domain}
-                </p>
-              </div>
-            </div>
+        {activeTab === 'solutions' && (
+          <LehrbuchSolutionsRegisterSheet
+            key={solutionsInitialLevel}
+            catalog={catalog}
+            initialLevel={solutionsInitialLevel}
+            hasCourseAccess={hasCourseAccess}
+            domain={book.domain}
+            author={book.author}
+            telegramHref={telegramHref}
+            onOpenLogin={onOpenLogin}
+            onOpenCourseInquiry={onOpenCourseInquiry}
+          />
+        )}
 
-            <div className="space-y-3 border-t border-stone-200 pt-5">
-              <h2 className="font-['Playfair_Display',Georgia,serif] text-2xl sm:text-3xl font-bold tracking-tight text-stone-950 leading-snug">
-                {book.ctaHeadline}
-              </h2>
-              <p className="text-sm sm:text-base leading-relaxed text-stone-700">
-                Im vollständigen GoGermany-Kurs erhalten Sie alle 6 Bände (A1 bis C2), die
-                separaten Lösungsblätter mit Erklärungen zu allen Aufgaben sowie systematisches
-                Prüfungstraining für telc, Goethe-Zertifikat und ÖSD.
-              </p>
-              <p
-                dir="rtl"
-                lang="ar"
-                className="font-['Cairo',sans-serif] text-sm sm:text-[15px] leading-relaxed font-medium text-stone-700 text-right"
-              >
-                احصل على سلسلة كتب GoGermany الكاملة (من A1 إلى C2) مع أوراق الحلول والتصحيح
-                والتحضير الشامل لامتحانات telc و Goethe و ÖSD تحت إشراف الأستاذ خالد.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 border-y border-stone-200 py-4 text-xs sm:text-sm text-stone-700">
-              <div className="flex items-start gap-2">
-                <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#B91C1C]" aria-hidden="true" />
-                <span>Komplette Lehrbuch-Reihe Band 1–6 (A1 bis C2)</span>
-              </div>
-              <div className="flex items-start gap-2">
-                <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#B91C1C]" aria-hidden="true" />
-                <span>Alle Lösungsblätter &amp; Korrekturen im Kurs</span>
-              </div>
-              <div className="flex items-start gap-2">
-                <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#B91C1C]" aria-hidden="true" />
-                <span>telc, Goethe &amp; ÖSD Modellprüfungen</span>
-              </div>
-            </div>
-
-            {/* Aktionen: Kursanfrage / Telegram / Anmeldung */}
-            <div className="flex flex-wrap items-center gap-3 pt-1">
-              <button
-                type="button"
-                data-testid="leseprobe-cta-inquiry-btn"
-                onClick={onOpenCourseInquiry}
-                className="inline-flex h-11 items-center gap-2 rounded-md bg-[#B91C1C] hover:bg-[#991B1B] px-5 text-sm font-semibold text-white transition-colors cursor-pointer"
-              >
-                <MessageSquare className="h-4 w-4" aria-hidden="true" />
-                <span>Kursanfrage senden</span>
-              </button>
-
-              <a
-                href={telegramHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                data-testid="leseprobe-cta-telegram-link"
-                className="inline-flex h-11 items-center gap-2 rounded-md border border-stone-300 bg-white hover:bg-stone-50 px-5 text-sm font-semibold text-stone-900 transition-colors"
-              >
-                <Send className="h-4 w-4 text-[#0284C7]" aria-hidden="true" />
-                <span>Telegram (Prof. Khalid)</span>
-              </a>
-
-              {!currentUser && (
-                <button
-                  type="button"
-                  data-testid="leseprobe-cta-register-btn"
-                  onClick={onOpenRegister}
-                  className="inline-flex h-11 items-center gap-2 rounded-md bg-stone-900 hover:bg-stone-800 px-5 text-sm font-semibold text-white transition-colors cursor-pointer"
-                >
-                  <UserPlus className="h-4 w-4" aria-hidden="true" />
-                  <span>Jetzt anmelden</span>
-                </button>
-              )}
-            </div>
-          </div>
-        </BookPageSheet>
+        {activeTab === 'exams' && (
+          <LehrbuchModelExamsRegisterSheet
+            catalog={catalog}
+            domain={book.domain}
+            author={book.author}
+            telegramHref={telegramHref}
+            onOpenExamCenter={onOpenExamCenter}
+            onOpenCourseInquiry={onOpenCourseInquiry}
+          />
+        )}
       </main>
     </div>
   );

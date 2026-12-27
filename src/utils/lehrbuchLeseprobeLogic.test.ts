@@ -3,7 +3,10 @@ import test from 'node:test';
 import { LEHRBUCH_BAND_1_A1 } from '../data/lehrbuchA1';
 import { isDirectUrlAllowedForUser } from './freemiumAccessLogic';
 import {
+  buildLehrbuchShareLinks,
+  buildPublicLehrbuchCatalog,
   buildPublicLeseprobeBook,
+  filterPublicModelExamsByProvider,
   isLeseprobeUrlTarget,
   LESEPROBE_AUTHOR,
   LESEPROBE_BOOK_TITLE,
@@ -98,15 +101,59 @@ test('strict zero-solution guarantee: NO answer or explanation keys or strings l
   }
 });
 
-test('public Leseprobe URL routing works for guests without login', () => {
+test('public Leseprobe & Lehrbuch URL routing works for guests without login', () => {
   assert.equal(isLeseprobeUrlTarget('?view=leseprobe', '/'), true);
   assert.equal(isLeseprobeUrlTarget('?view=lehrbuch-leseprobe', '/'), true);
+  assert.equal(isLeseprobeUrlTarget('?view=lehrbuch', '/'), true);
+  assert.equal(isLeseprobeUrlTarget('', '/lehrbuch'), true);
+  assert.equal(isLeseprobeUrlTarget('', '/lehrbuch/'), true);
+  assert.equal(isLeseprobeUrlTarget('', '/lehrbuch-a1-c2'), true);
   assert.equal(isLeseprobeUrlTarget('', '/leseprobe'), true);
   assert.equal(isLeseprobeUrlTarget('', '/leseprobe/'), true);
   assert.equal(isLeseprobeUrlTarget('', '/'), false);
   assert.equal(isLeseprobeUrlTarget('?view=dozenten-studio', '/'), false);
 
-  const guestGuard = isDirectUrlAllowedForUser(new URLSearchParams('view=leseprobe'), null);
+  const guestGuard = isDirectUrlAllowedForUser(new URLSearchParams('view=lehrbuch'), null);
   assert.equal(guestGuard.allowed, true);
   assert.equal(guestGuard.blockedAreaLabel, null);
+});
+
+test('buildPublicLehrbuchCatalog lists all 6 volumes (A1–C2) with exact statuses and zero leaked solutions', () => {
+  const catalog = buildPublicLehrbuchCatalog();
+  assert.equal(catalog.length, 6);
+  assert.deepEqual(
+    catalog.map((v) => v.level),
+    ['A1', 'A2', 'B1', 'B2', 'C1', 'C2']
+  );
+  assert.equal(catalog[0].status, 'free-sample');
+  assert.equal(catalog[0].sampleChapterCount, 3);
+  assert.equal(catalog[0].statusLabelDe, 'Kostenlose Leseprobe verfügbar');
+  for (const vol of catalog.slice(1)) {
+    assert.equal(vol.status, 'course-unlocked');
+    assert.equal(vol.sampleChapterCount, 0);
+    assert.equal(vol.statusLabelDe, 'Im Kurs freigeschaltet');
+    assert.ok(vol.chapterCount >= 4, `Band ${vol.bandNumber} has chapters`);
+    assert.ok(vol.totalExercises > 0, `Band ${vol.bandNumber} has task count`);
+  }
+
+  const serialized = JSON.stringify(catalog);
+  assert.equal(serialized.includes('"answer"'), false, 'Catalog must never contain answers');
+  assert.equal(serialized.includes('"explanation"'), false, 'Catalog must never contain explanations');
+});
+
+test('filterPublicModelExamsByProvider filters across telc, Goethe-Zertifikat, and ÖSD', () => {
+  const catalog = buildPublicLehrbuchCatalog();
+  assert.equal(filterPublicModelExamsByProvider(catalog, 'all').length, 6);
+  assert.ok(filterPublicModelExamsByProvider(catalog, 'telc').length >= 4);
+  assert.ok(filterPublicModelExamsByProvider(catalog, 'goethe').length >= 4);
+  assert.ok(filterPublicModelExamsByProvider(catalog, 'oesd').length >= 4);
+});
+
+test('buildLehrbuchShareLinks produces WhatsApp and Telegram share URLs pointing to /lehrbuch', () => {
+  const links = buildLehrbuchShareLinks('https://www.gogermany.eu/lehrbuch');
+  assert.equal(links.url, 'https://www.gogermany.eu/lehrbuch');
+  assert.ok(links.whatsappHref.startsWith('https://wa.me/?text='));
+  assert.ok(links.whatsappHref.includes(encodeURIComponent('https://www.gogermany.eu/lehrbuch')));
+  assert.ok(links.telegramHref.startsWith('https://t.me/share/url?url='));
+  assert.ok(links.telegramHref.includes(encodeURIComponent('https://www.gogermany.eu/lehrbuch')));
 });

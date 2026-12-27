@@ -146,6 +146,7 @@ import {
   parsePublicRouteFromLocation,
   PUBLIC_ROUTE_CHANGE_EVENT,
   PUBLIC_ROUTE_PATHS,
+  serializePublicRoutePath,
   syncBrowserPublicPath,
 } from './utils/publicRouteLogic';
 import { INITIAL_NOTIFICATIONS } from './data/categories';
@@ -380,6 +381,8 @@ function getInitialRequestedLevel(): ExamLevel | null {
       params.get('view') === 'deutschland-center' ||
       params.get('view') === 'pronunciation-trainer' ||
       params.get('view') === 'ausbildung-marokko' ||
+      params.get('view') === 'lehrbuch' ||
+      params.get('view') === 'lehrbuch-a1-c2' ||
       params.get('view') === 'leseprobe' ||
       params.get('view') === 'lehrbuch-leseprobe' ||
       params.get('view') === 'leseprobe-a1' ||
@@ -410,7 +413,7 @@ function getInitialView(): ViewState {
       if (publicTarget.kind === 'leseprobe-a1') {
         return { view: 'leseprobe-a1' };
       }
-      if (publicTarget.kind === 'leseprobe') {
+      if (publicTarget.kind === 'lehrbuch' || publicTarget.kind === 'leseprobe') {
         return { view: 'lehrbuch-leseprobe' };
       }
       if (publicTarget.kind !== 'home') {
@@ -570,7 +573,7 @@ export default function App() {
         setRoute((prev) => (prev.view === 'leseprobe-a1' ? prev : { view: 'leseprobe-a1' }));
         return;
       }
-      if (target.kind === 'leseprobe') {
+      if (target.kind === 'lehrbuch' || target.kind === 'leseprobe') {
         setRoute((prev) =>
           prev.view === 'lehrbuch-leseprobe' ? prev : { view: 'lehrbuch-leseprobe' }
         );
@@ -1049,7 +1052,10 @@ export default function App() {
         syncBrowserPublicPath(pendingRedirectPath, 'replace');
         if (pendingRedirectPath === PUBLIC_ROUTE_PATHS.leseprobeA1) {
           setRoute({ view: 'leseprobe-a1' });
-        } else if (pendingRedirectPath === PUBLIC_ROUTE_PATHS.leseprobe) {
+        } else if (
+          pendingRedirectPath === PUBLIC_ROUTE_PATHS.lehrbuch ||
+          pendingRedirectPath === PUBLIC_ROUTE_PATHS.leseprobe
+        ) {
           setRoute({ view: 'lehrbuch-leseprobe' });
         } else if (pendingRedirectPath === PUBLIC_ROUTE_PATHS.selfStudyOralExaminer) {
           setRoute({ view: 'oral-examiner' });
@@ -2415,7 +2421,7 @@ export default function App() {
         />
       )}
 
-      {/* Öffentliche Leseprobe: GoGermany Lehrbuch Band 1 (A1), Kapitel 1–3 im echten Buch-Layout (ohne Login zugänglich) */}
+      {/* Öffentlicher Bereich: GoGermany Lehrbuch (A1–C2), Lösungsblätter & Prüfungstraining (/lehrbuch & /leseprobe) */}
       {route.view === 'lehrbuch-leseprobe' && (
         <LehrbuchLeseprobeView
           currentUser={currentUser}
@@ -2427,6 +2433,17 @@ export default function App() {
           onOpenLogin={() => openAuthModal('login')}
           onOpenRegister={() => openAuthModal('register')}
           onOpenCourseInquiry={handleOpenVipPortal}
+          onOpenExamCenter={(level, provider) => {
+            const targetPath = serializePublicRoutePath({
+              kind: 'exam-workspace',
+              level,
+              provider,
+              skill: null,
+            });
+            syncBrowserPublicPath(targetPath, 'push');
+            setRoute({ view: 'welcome' });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
         />
       )}
 
@@ -2878,7 +2895,7 @@ export default function App() {
           onOpenDozentenStudio={isDozentUser ? handleOpenDozentenStudio : undefined}
           onOpenOralExaminer={currentUser ? handleOpenOralExaminer : undefined}
           onOpenLeseprobe={() => {
-            syncBrowserPublicPath(PUBLIC_ROUTE_PATHS.leseprobe, 'push');
+            syncBrowserPublicPath(PUBLIC_ROUTE_PATHS.lehrbuch, 'push');
             setRoute({ view: 'lehrbuch-leseprobe' });
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
