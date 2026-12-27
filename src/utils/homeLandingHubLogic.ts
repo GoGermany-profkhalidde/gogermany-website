@@ -24,6 +24,7 @@ export interface HomeMainTileSpec {
   descriptionDe: string;
   ctaDe: string;
   accent: 'gold' | 'red' | 'emerald';
+  imageSrc: string;
   imageAltDe: string;
 }
 
@@ -37,6 +38,8 @@ export const HOME_MAIN_TILES: readonly HomeMainTileSpec[] = [
     descriptionDe: 'Live-Gruppenkurse & Prüfungsvorbereitung mit Prof. Khalid',
     ctaDe: 'Kurse & Termine',
     accent: 'gold',
+    imageSrc:
+      '/assets/aistudio/Gemini_Generated_Image_841897b4b3560748_935618c7.jpeg',
     imageAltDe:
       'Gruppen-Videokonferenz am Laptop mit freundlichem Lehrer und lächelnden Lernenden',
   },
@@ -50,6 +53,8 @@ export const HOME_MAIN_TILES: readonly HomeMainTileSpec[] = [
       'Teste dein aktuelles Deutsch-Niveau (A1–B2) kostenlos in 5 Minuten',
     ctaDe: 'Test starten',
     accent: 'red',
+    imageSrc:
+      '/assets/aistudio/Gemini_Generated_Image_1e5b502ff24741d1_49d5f9b6.jpeg',
     imageAltDe:
       'Konzentrierter junger Mann am Laptop bei einem Online-Einstufungstest',
   },
@@ -63,8 +68,10 @@ export const HOME_MAIN_TILES: readonly HomeMainTileSpec[] = [
       'A1–C2, telc/Goethe/ÖSD, Ausbildung-Studio & mündlicher Prüfer',
     ctaDe: 'Bereiche öffnen',
     accent: 'emerald',
+    imageSrc:
+      '/assets/aistudio/Gemini_Generated_Image_1e5b502ff24741d1__1__1d52a424.jpeg',
     imageAltDe:
-      'Junge Frau beim Selbststudium mit Laptop, Büchern und Notizen am Schreibtisch',
+      'Junge Frau beim Selbststudium mit Buch, Notizheft und Tablet am Schreibtisch',
   },
 ] as const;
 

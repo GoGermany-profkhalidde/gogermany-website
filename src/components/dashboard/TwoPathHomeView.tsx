@@ -14,9 +14,6 @@ import {
   Video,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import onlineLernenTilePhoto from '../../assets/images/online_lernen_tile_1798385807436.jpg';
-import einstufungstestTilePhoto from '../../assets/images/einstufungstest_tile_1798385807919.jpg';
-import selberLernenTilePhoto from '../../assets/images/selber_lernen_tile_1798385808428.jpg';
 import type { PublicVisitorSummary, UserProfile } from '../../types/account';
 import type { UiLanguage } from '../../types/exam';
 import {
@@ -25,7 +22,6 @@ import {
 } from '../../utils/contactConfig';
 import {
   HOME_MAIN_TILES,
-  type HomeMainTileId,
   type HomeSubviewId,
 } from '../../utils/homeLandingHubLogic';
 import {
@@ -150,12 +146,6 @@ export function TwoPathHomeView({
     syncBrowserPublicPath(getPathForHomeSubview(next), 'push');
     setActiveSubview(next);
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const mainTilePhotos: Record<HomeMainTileId, string> = {
-    'online-courses': onlineLernenTilePhoto,
-    'placement-test': einstufungstestTilePhoto,
-    'self-study': selberLernenTilePhoto,
   };
 
   useEffect(() => {
@@ -502,20 +492,25 @@ export function TwoPathHomeView({
                         type="button"
                         data-testid={tile.testId}
                         onClick={() => navigateSubview(tile.id)}
-                        className="w-full p-5 sm:p-6 pb-4 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#FBBF24]"
+                        className="w-full p-4 sm:p-5 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#FBBF24]"
                       >
-                        <div className="flex items-start gap-3.5 sm:gap-5">
+                        <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-5">
                           <div
-                            className={`h-[76px] w-[76px] sm:h-24 sm:w-24 shrink-0 overflow-hidden rounded-[14px] border ${photoBorderClass} bg-[#0F172A] shadow-sm`}
+                            className={`relative w-full h-[148px] sm:w-[236px] sm:h-[136px] shrink-0 overflow-hidden rounded-[15px] border ${photoBorderClass} bg-[#0F172A] shadow-md`}
                           >
                             <img
-                              src={mainTilePhotos[tile.id]}
+                              src={tile.imageSrc}
                               alt={tile.imageAltDe}
                               data-testid={`home-tile-photo-${tile.id}`}
                               loading="eager"
                               decoding="async"
                               referrerPolicy="no-referrer"
-                              className="h-full w-full object-cover object-center transition-transform duration-200 group-hover:scale-[1.03]"
+                              className="h-full w-full object-cover object-center transition-transform duration-300 group-hover:scale-[1.03]"
+                            />
+                            <div
+                              aria-hidden="true"
+                              data-testid={`home-tile-photo-gradient-${tile.id}`}
+                              className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-[#0B1120]/80 via-[#0B1120]/30 to-transparent"
                             />
                           </div>
 
@@ -542,7 +537,7 @@ export function TwoPathHomeView({
                               </span>
                             </div>
 
-                            <p className="mt-2 text-xs sm:text-sm font-medium text-slate-300 leading-relaxed">
+                            <p className="mt-2 sm:mt-2.5 text-xs sm:text-sm font-medium text-slate-300 leading-relaxed">
                               {tile.descriptionDe}
                             </p>
                           </div>
