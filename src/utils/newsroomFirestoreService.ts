@@ -23,7 +23,9 @@ import {
 import { DEFAULT_NEWSROOM_ARTICLES } from '../data/newsroomDefaultArticles';
 import type { NewsroomArticle, NewsroomArticleInput, NewsroomVocabPair } from '../types/newsroom';
 import {
+  isValidNewsroomImageUrl,
   mergeNewsroomArticles,
+  resolveNewsroomSourceBrand,
   sanitizeNewsroomArticleInput,
   sortNewsroomArticlesDesc,
   VALID_NEWSROOM_CATEGORY_IDS,
@@ -56,6 +58,7 @@ function parseArticleDoc(id: string, data: DocumentData): NewsroomArticle | null
   const contextAr = typeof data.contextAr === 'string' ? data.contextAr.trim() : '';
   const sourceName = typeof data.sourceName === 'string' ? data.sourceName.trim() : '';
   const sourceUrl = typeof data.sourceUrl === 'string' ? data.sourceUrl.trim() : '';
+  const rawImageUrl = typeof data.imageUrl === 'string' ? data.imageUrl.trim() : '';
   const publishedDate =
     typeof data.publishedDate === 'string' ? data.publishedDate.trim() : '';
 
@@ -68,6 +71,13 @@ function parseArticleDoc(id: string, data: DocumentData): NewsroomArticle | null
     : 'ausbildung-arbeit-visum';
   const level = VALID_NEWSROOM_LEVELS.includes(data.level) ? data.level : 'B1';
   const vocabulary = parseVocabList(data.vocabulary);
+  const sourceBrand = resolveNewsroomSourceBrand(
+    typeof data.sourceBrand === 'string' ? data.sourceBrand : undefined,
+    sourceName,
+    sourceUrl
+  );
+  const imageUrl =
+    rawImageUrl && isValidNewsroomImageUrl(rawImageUrl) ? rawImageUrl : undefined;
 
   return {
     id,
@@ -78,8 +88,10 @@ function parseArticleDoc(id: string, data: DocumentData): NewsroomArticle | null
     level,
     publishedDate: publishedDate || new Date().toISOString().slice(0, 10),
     vocabulary,
+    sourceBrand,
     sourceName: sourceName || 'gogermany.eu',
     sourceUrl,
+    imageUrl,
     published: data.published !== false,
     isDefaultSeed: false,
     createdByUid: typeof data.createdByUid === 'string' ? data.createdByUid : undefined,
@@ -198,6 +210,10 @@ export async function saveNewsroomArticle(
   const articleId = isUpdate ? existingArticleId!.trim() : generateSafeNewsroomId();
   const docPath = `${NEWSROOM_COLLECTION}/${articleId}`;
   const ref = doc(db, NEWSROOM_COLLECTION, articleId);
+  const resolvedBrand =
+    clean.sourceBrand ??
+    resolveNewsroomSourceBrand(undefined, clean.sourceName, clean.sourceUrl);
+  const resolvedImageUrl = clean.imageUrl ?? '';
 
   try {
     if (isUpdate) {
@@ -209,8 +225,10 @@ export async function saveNewsroomArticle(
         level: clean.level,
         publishedDate: clean.publishedDate,
         vocabulary: clean.vocabulary,
+        sourceBrand: resolvedBrand,
         sourceName: clean.sourceName,
         sourceUrl: clean.sourceUrl,
+        imageUrl: resolvedImageUrl,
         published: clean.published !== false,
         updatedAt: serverTimestamp(),
       });
@@ -224,8 +242,10 @@ export async function saveNewsroomArticle(
         level: clean.level,
         publishedDate: clean.publishedDate,
         vocabulary: clean.vocabulary,
+        sourceBrand: resolvedBrand,
         sourceName: clean.sourceName,
         sourceUrl: clean.sourceUrl,
+        imageUrl: resolvedImageUrl,
         published: clean.published !== false,
         createdByUid: uid,
         createdAt: serverTimestamp(),
@@ -242,8 +262,10 @@ export async function saveNewsroomArticle(
       level: clean.level,
       publishedDate: clean.publishedDate,
       vocabulary: clean.vocabulary,
+      sourceBrand: resolvedBrand,
       sourceName: clean.sourceName,
       sourceUrl: clean.sourceUrl,
+      imageUrl: resolvedImageUrl || undefined,
       published: clean.published !== false,
       isDefaultSeed: false,
       createdByUid: uid,

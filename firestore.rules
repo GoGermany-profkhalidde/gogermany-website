@@ -2614,8 +2614,10 @@ service cloud.firestore {
           'level',
           'publishedDate',
           'vocabulary',
+          'sourceBrand',
           'sourceName',
           'sourceUrl',
+          'imageUrl',
           'published',
           'createdByUid',
           'createdAt',
@@ -2641,6 +2643,7 @@ service cloud.firestore {
         && data.vocabulary.size() >= 3
         && data.vocabulary.size() <= 5
         && data.vocabulary[0] is map
+        && (!('sourceBrand' in data) || data.sourceBrand in ['dw', 'tagesschau', 'zdfheute', 'make-it-in-germany', 'gogermany'])
         && data.sourceName is string
         && data.sourceName.size() >= 2
         && data.sourceName.size() <= 100
@@ -2648,6 +2651,7 @@ service cloud.firestore {
         && data.sourceUrl.size() >= 10
         && data.sourceUrl.size() <= 400
         && data.sourceUrl.matches('^https://.+')
+        && (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 500 && (data.imageUrl == '' || data.imageUrl.matches('^(https://.+|/src/assets/.+|/assets/.+)$'))))
         && data.published is bool
         && isValidId(data.createdByUid)
         && data.createdAt is timestamp
@@ -2682,8 +2686,10 @@ service cloud.firestore {
           'level',
           'publishedDate',
           'vocabulary',
+          'sourceBrand',
           'sourceName',
           'sourceUrl',
+          'imageUrl',
           'published',
           'updatedAt'
         ]);

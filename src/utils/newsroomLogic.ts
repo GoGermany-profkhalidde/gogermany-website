@@ -4,6 +4,7 @@ import type {
   NewsroomCategoryFilter,
   NewsroomCategoryId,
   NewsroomLevel,
+  NewsroomSourceBrand,
   NewsroomVocabPair,
 } from '../types/newsroom';
 
@@ -55,6 +56,90 @@ export const VALID_NEWSROOM_LEVELS: readonly NewsroomLevel[] = [
   'C1',
 ];
 
+export interface NewsroomSourceBrandMeta {
+  id: NewsroomSourceBrand;
+  label: string;
+  shortLabel: string;
+  monogram: string;
+  defaultSourceName: string;
+  defaultSourceUrl: string;
+}
+
+export const NEWSROOM_SOURCE_BRANDS: readonly NewsroomSourceBrandMeta[] = [
+  {
+    id: 'dw',
+    label: 'DW (Deutsche Welle)',
+    shortLabel: 'DW',
+    monogram: 'DW',
+    defaultSourceName: 'dw.com',
+    defaultSourceUrl: 'https://learngerman.dw.com/de/',
+  },
+  {
+    id: 'tagesschau',
+    label: 'tagesschau',
+    shortLabel: 'tagesschau',
+    monogram: 'ts',
+    defaultSourceName: 'tagesschau.de',
+    defaultSourceUrl: 'https://www.tagesschau.de/',
+  },
+  {
+    id: 'zdfheute',
+    label: 'ZDFheute',
+    shortLabel: 'ZDFheute',
+    monogram: 'ZDF',
+    defaultSourceName: 'zdf.de/nachrichten',
+    defaultSourceUrl: 'https://www.zdf.de/nachrichten',
+  },
+  {
+    id: 'make-it-in-germany',
+    label: 'Make it in Germany',
+    shortLabel: 'Make it in Germany',
+    monogram: 'DE',
+    defaultSourceName: 'make-it-in-germany.com',
+    defaultSourceUrl: 'https://www.make-it-in-germany.com/de/',
+  },
+  {
+    id: 'gogermany',
+    label: 'GoGermany (Eigene Meldung)',
+    shortLabel: 'GoGermany',
+    monogram: 'GG',
+    defaultSourceName: 'gogermany.eu',
+    defaultSourceUrl: 'https://www.gogermany.eu/newsroom',
+  },
+] as const;
+
+export const VALID_NEWSROOM_SOURCE_BRANDS: readonly NewsroomSourceBrand[] = [
+  'dw',
+  'tagesschau',
+  'zdfheute',
+  'make-it-in-germany',
+  'gogermany',
+];
+
+export const NEWSROOM_DEFAULT_IMAGE_PATHS = {
+  officeVisa: '/src/assets/images/newsroom_office_visa_1798392849907.jpg',
+  ausbildungCraft: '/src/assets/images/newsroom_ausbildung_craft_1798392851590.jpg',
+  trainCommute: '/src/assets/images/newsroom_train_commute_1798392851630.jpg',
+  cityhallDigital: '/src/assets/images/newsroom_cityhall_digital_1798392851613.jpg',
+  audioLearning: '/src/assets/images/newsroom_audio_learning_1798392851547.jpg',
+  universityStudy: '/src/assets/images/newsroom_university_study_1798392853359.jpg',
+} as const;
+
+export function getDefaultNewsroomImageForCategory(
+  category: NewsroomCategoryId
+): string {
+  switch (category) {
+    case 'ausbildung-arbeit-visum':
+      return NEWSROOM_DEFAULT_IMAGE_PATHS.ausbildungCraft;
+    case 'alltag-gesellschaft':
+      return NEWSROOM_DEFAULT_IMAGE_PATHS.trainCommute;
+    case 'deutsch-lernen':
+      return NEWSROOM_DEFAULT_IMAGE_PATHS.universityStudy;
+    default:
+      return NEWSROOM_DEFAULT_IMAGE_PATHS.officeVisa;
+  }
+}
+
 export const NEWSROOM_FIELD_LIMITS = {
   titleDeMin: 4,
   titleDeMax: 180,
@@ -65,6 +150,7 @@ export const NEWSROOM_FIELD_LIMITS = {
   sourceNameMin: 2,
   sourceNameMax: 100,
   sourceUrlMax: 400,
+  imageUrlMax: 500,
   vocabMin: 3,
   vocabMax: 5,
   vocabTermMax: 120,
@@ -83,10 +169,74 @@ export function getNewsroomCategoryLabel(category: NewsroomCategoryId): {
   return { de: 'Aktuelles', ar: 'أخبار ألمانيا' };
 }
 
+export function getNewsroomSourceBrandMeta(
+  brand: NewsroomSourceBrand
+): NewsroomSourceBrandMeta {
+  return (
+    NEWSROOM_SOURCE_BRANDS.find((b) => b.id === brand) ??
+    NEWSROOM_SOURCE_BRANDS[NEWSROOM_SOURCE_BRANDS.length - 1]
+  );
+}
+
+/**
+ * Resolves the broadcaster/source brand for an article.
+ * Uses explicit `sourceBrand` when valid, otherwise infers cleanly from `sourceUrl` or `sourceName`.
+ */
+export function resolveNewsroomSourceBrand(
+  sourceBrand?: NewsroomSourceBrand | string,
+  sourceName = '',
+  sourceUrl = ''
+): NewsroomSourceBrand {
+  if (
+    sourceBrand &&
+    VALID_NEWSROOM_SOURCE_BRANDS.includes(sourceBrand as NewsroomSourceBrand)
+  ) {
+    return sourceBrand as NewsroomSourceBrand;
+  }
+  const haystack = `${sourceName} ${sourceUrl}`.toLowerCase();
+  if (haystack.includes('dw.com') || haystack.includes('deutsche welle')) {
+    return 'dw';
+  }
+  if (haystack.includes('tagesschau')) {
+    return 'tagesschau';
+  }
+  if (haystack.includes('zdf.de') || haystack.includes('zdfheute')) {
+    return 'zdfheute';
+  }
+  if (haystack.includes('make-it-in-germany')) {
+    return 'make-it-in-germany';
+  }
+  return 'gogermany';
+}
+
 export function isValidHttpsUrl(url: string): boolean {
   const trimmed = url.trim();
   if (!trimmed || trimmed.length > NEWSROOM_FIELD_LIMITS.sourceUrlMax) {
     return false;
+  }
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'https:' && Boolean(parsed.hostname);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Validates an optional Newsroom image URL:
+ * empty string is valid (falls back to category editorial photo),
+ * otherwise accepts HTTPS URLs or bundled local `/src/assets/` / `/assets/` paths.
+ */
+export function isValidNewsroomImageUrl(url?: string): boolean {
+  const trimmed = (url ?? '').trim();
+  if (!trimmed) return true;
+  if (trimmed.length > NEWSROOM_FIELD_LIMITS.imageUrlMax) return false;
+  if (
+    (trimmed.startsWith('/src/assets/') || trimmed.startsWith('/assets/')) &&
+    !trimmed.includes('..') &&
+    !/\s/.test(trimmed)
+  ) {
+    return true;
   }
   try {
     const parsed = new URL(trimmed);
@@ -156,6 +306,20 @@ export function sanitizeNewsroomArticleInput(
 
   const fallbackDate = new Date().toISOString().slice(0, 10);
   const dateStr = (raw.publishedDate ?? '').trim();
+  const sourceName = (raw.sourceName ?? '')
+    .trim()
+    .slice(0, NEWSROOM_FIELD_LIMITS.sourceNameMax);
+  const sourceUrl = (raw.sourceUrl ?? '')
+    .trim()
+    .slice(0, NEWSROOM_FIELD_LIMITS.sourceUrlMax);
+  const imageUrl = (raw.imageUrl ?? '')
+    .trim()
+    .slice(0, NEWSROOM_FIELD_LIMITS.imageUrlMax);
+  const sourceBrand = resolveNewsroomSourceBrand(
+    raw.sourceBrand,
+    sourceName,
+    sourceUrl
+  );
 
   return {
     titleDe: (raw.titleDe ?? '').trim().slice(0, NEWSROOM_FIELD_LIMITS.titleDeMax),
@@ -167,8 +331,10 @@ export function sanitizeNewsroomArticleInput(
     level: VALID_NEWSROOM_LEVELS.includes(raw.level) ? raw.level : 'B1',
     publishedDate: ISO_DATE_PATTERN.test(dateStr) ? dateStr : fallbackDate,
     vocabulary: cleanVocab,
-    sourceName: (raw.sourceName ?? '').trim().slice(0, NEWSROOM_FIELD_LIMITS.sourceNameMax),
-    sourceUrl: (raw.sourceUrl ?? '').trim().slice(0, NEWSROOM_FIELD_LIMITS.sourceUrlMax),
+    sourceBrand,
+    sourceName,
+    sourceUrl,
+    imageUrl,
     published: raw.published !== false,
   };
 }
@@ -201,6 +367,9 @@ export function validateNewsroomArticleInput(
   }
   if (!isValidHttpsUrl(clean.sourceUrl)) {
     errors.push('Bitte einen gültigen HTTPS-Quellenlink eingeben (https://...).');
+  }
+  if (!isValidNewsroomImageUrl(clean.imageUrl)) {
+    errors.push('Die optionale Bild-URL muss mit https:// beginnen (oder leer bleiben).');
   }
 
   return {

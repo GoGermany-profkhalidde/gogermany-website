@@ -20,6 +20,7 @@ import type {
   NewsroomArticleInput,
   NewsroomCategoryId,
   NewsroomLevel,
+  NewsroomSourceBrand,
   NewsroomVocabPair,
 } from '../../types/newsroom';
 import {
@@ -30,13 +31,17 @@ import {
 import {
   formatGermanNewsDate,
   getNewsroomCategoryLabel,
+  getNewsroomSourceBrandMeta,
   NEWSROOM_CATEGORIES,
   NEWSROOM_FIELD_LIMITS,
+  NEWSROOM_SOURCE_BRANDS,
+  resolveNewsroomSourceBrand,
   VALID_NEWSROOM_LEVELS,
   validateNewsroomArticleInput,
 } from '../../utils/newsroomLogic';
 import { PUBLIC_ROUTE_PATHS } from '../../utils/publicRouteLogic';
 import { DirectShareLinkButton } from '../common/DirectShareLinkButton';
+import { NewsroomSourceBadge } from '../newsroom/NewsroomSourceBadge';
 
 function buildEmptyForm(): NewsroomArticleInput {
   return {
@@ -51,8 +56,10 @@ function buildEmptyForm(): NewsroomArticleInput {
       { de: '', ar: '' },
       { de: '', ar: '' },
     ],
+    sourceBrand: 'tagesschau',
     sourceName: 'tagesschau.de',
     sourceUrl: 'https://www.tagesschau.de/',
+    imageUrl: '',
     published: true,
   };
 }
@@ -70,8 +77,14 @@ function articleToForm(article: NewsroomArticle): NewsroomArticleInput {
     level: article.level,
     publishedDate: article.publishedDate,
     vocabulary: paddedVocab.slice(0, NEWSROOM_FIELD_LIMITS.vocabMax),
+    sourceBrand: resolveNewsroomSourceBrand(
+      article.sourceBrand,
+      article.sourceName,
+      article.sourceUrl
+    ),
     sourceName: article.sourceName,
     sourceUrl: article.sourceUrl,
+    imageUrl: article.imageUrl ?? '',
     published: article.published,
   };
 }
@@ -159,6 +172,23 @@ export function NewsroomAdminStudioView() {
       return {
         ...prev,
         vocabulary: prev.vocabulary.filter((_, idx) => idx !== index),
+      };
+    });
+  };
+
+  const handleSourceBrandChange = (nextBrand: NewsroomSourceBrand) => {
+    const nextMeta = getNewsroomSourceBrandMeta(nextBrand);
+    setForm((prev) => {
+      const prevMeta = getNewsroomSourceBrandMeta(prev.sourceBrand ?? 'gogermany');
+      const isDefaultName =
+        !prev.sourceName.trim() || prev.sourceName.trim() === prevMeta.defaultSourceName;
+      const isDefaultUrl =
+        !prev.sourceUrl.trim() || prev.sourceUrl.trim() === prevMeta.defaultSourceUrl;
+      return {
+        ...prev,
+        sourceBrand: nextBrand,
+        sourceName: isDefaultName ? nextMeta.defaultSourceName : prev.sourceName,
+        sourceUrl: isDefaultUrl ? nextMeta.defaultSourceUrl : prev.sourceUrl,
       };
     });
   };
@@ -571,47 +601,106 @@ export function NewsroomAdminStudioView() {
             </div>
           </div>
 
-          {/* Official Source */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            <div>
-              <label
-                htmlFor="news-source-name"
-                className="block text-xs font-bold text-slate-700 mb-1"
-              >
-                Offizielle Quelle (Name) *
-              </label>
-              <input
-                id="news-source-name"
-                type="text"
-                maxLength={NEWSROOM_FIELD_LIMITS.sourceNameMax}
-                value={form.sourceName}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, sourceName: e.target.value }))
-                }
-                placeholder="z. B. tagesschau.de, dw.com, make-it-in-germany.com"
-                className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-900 focus:outline-none focus:border-red-600"
-                required
+          {/* Source / Broadcaster Dropdown + Official Source Fields */}
+          <div className="space-y-3.5 rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-800">
+                Quelle / Sender & Titelbild
+              </h4>
+              <NewsroomSourceBadge
+                brand={form.sourceBrand ?? 'gogermany'}
+                sourceUrl={form.sourceUrl || 'https://www.gogermany.eu/newsroom'}
+                sourceName={form.sourceName}
+                compact
               />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label
+                  htmlFor="news-source-brand"
+                  className="block text-xs font-bold text-slate-700 mb-1"
+                >
+                  Quelle / Sender *
+                </label>
+                <select
+                  id="news-source-brand"
+                  data-testid="newsroom-admin-source-brand"
+                  value={form.sourceBrand ?? 'gogermany'}
+                  onChange={(e) =>
+                    handleSourceBrandChange(e.target.value as NewsroomSourceBrand)
+                  }
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-900 focus:outline-none focus:border-red-600"
+                >
+                  {NEWSROOM_SOURCE_BRANDS.map((brand) => (
+                    <option key={brand.id} value={brand.id}>
+                      {brand.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="news-source-name"
+                  className="block text-xs font-bold text-slate-700 mb-1"
+                >
+                  Anzeigename Quelle *
+                </label>
+                <input
+                  id="news-source-name"
+                  type="text"
+                  maxLength={NEWSROOM_FIELD_LIMITS.sourceNameMax}
+                  value={form.sourceName}
+                  onChange={(e) =>
+                    setForm((prev) => ({ ...prev, sourceName: e.target.value }))
+                  }
+                  placeholder="z. B. tagesschau.de, dw.com"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-900 focus:outline-none focus:border-red-600"
+                  required
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="news-source-url"
+                  className="block text-xs font-bold text-slate-700 mb-1"
+                >
+                  Quellen-URL (https://...) *
+                </label>
+                <input
+                  id="news-source-url"
+                  type="url"
+                  maxLength={NEWSROOM_FIELD_LIMITS.sourceUrlMax}
+                  value={form.sourceUrl}
+                  onChange={(e) =>
+                    setForm((prev) => ({ ...prev, sourceUrl: e.target.value }))
+                  }
+                  placeholder="https://www.tagesschau.de/..."
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:outline-none focus:border-red-600"
+                  required
+                />
+              </div>
             </div>
 
             <div>
               <label
-                htmlFor="news-source-url"
+                htmlFor="news-image-url"
                 className="block text-xs font-bold text-slate-700 mb-1"
               >
-                Quellen-URL (https://...) *
+                Bild-URL (optional, 16:9)
               </label>
               <input
-                id="news-source-url"
+                id="news-image-url"
+                data-testid="newsroom-admin-image-url"
                 type="url"
-                maxLength={NEWSROOM_FIELD_LIMITS.sourceUrlMax}
-                value={form.sourceUrl}
+                maxLength={NEWSROOM_FIELD_LIMITS.imageUrlMax}
+                value={form.imageUrl ?? ''}
                 onChange={(e) =>
-                  setForm((prev) => ({ ...prev, sourceUrl: e.target.value }))
+                  setForm((prev) => ({ ...prev, imageUrl: e.target.value }))
                 }
-                placeholder="https://www.tagesschau.de/..."
-                className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:outline-none focus:border-red-600"
-                required
+                placeholder="Optional: https://... (leer lassen für passendes GoGermany-Themenbild)"
+                className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-red-600"
               />
             </div>
           </div>

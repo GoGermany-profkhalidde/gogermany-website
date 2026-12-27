@@ -22,6 +22,7 @@ import {
   formatGermanNewsDate,
   getNewsroomCategoryLabel,
   NEWSROOM_CATEGORIES,
+  resolveNewsroomSourceBrand,
 } from '../../utils/newsroomLogic';
 import {
   copyDirectLinkToClipboard,
@@ -31,6 +32,8 @@ import {
 import { LOGO_SRC } from '../BrandLogo';
 import { DirectShareLinkButton } from '../common/DirectShareLinkButton';
 import { FooterVisitorBar } from '../FooterVisitorBar';
+import { resolveNewsroomArticleImageSrc } from './newsroomImageAssets';
+import { NewsroomSourceBadge } from './NewsroomSourceBadge';
 
 interface NewsroomViewProps {
   currentUser: UserProfile | null;
@@ -55,6 +58,7 @@ export function NewsroomView({
   const [activeCategory, setActiveCategory] = useState<NewsroomCategoryFilter>('alle');
   const [shareOpen, setShareOpen] = useState(false);
   const [shareCopied, setShareCopied] = useState(false);
+  const [brokenImages, setBrokenImages] = useState<Record<string, boolean>>({});
   const sharePopoverRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -340,121 +344,178 @@ export function NewsroomView({
             {visibleArticles.map((article, idx) => {
               const catLabel = getNewsroomCategoryLabel(article.category);
               const isLead = idx === 0 && visibleArticles.length > 1;
+              const brand = resolveNewsroomSourceBrand(
+                article.sourceBrand,
+                article.sourceName,
+                article.sourceUrl
+              );
+              const coverSrc = resolveNewsroomArticleImageSrc(article);
+              const imageFailed = Boolean(brokenImages[article.id]);
 
               return (
                 <article
                   key={article.id}
                   data-testid={`newsroom-card-${article.id}`}
-                  className={`flex flex-col justify-between rounded-2xl border border-white/10 bg-slate-900/85 hover:border-[#FBBF24]/40 transition-colors p-5 sm:p-6 ${
+                  className={`group flex flex-col overflow-hidden rounded-2xl border border-white/10 bg-slate-900/85 hover:border-[#FBBF24]/45 transition-colors ${
                     isLead ? 'lg:col-span-2' : ''
                   }`}
                 >
-                  <div className={isLead ? 'grid grid-cols-1 lg:grid-cols-12 gap-6' : 'space-y-4'}>
-                    {/* Editorial Text Column */}
-                    <div className={isLead ? 'lg:col-span-7 space-y-4' : 'space-y-4'}>
-                      {/* Clean unboxed metadata strip: Date · Category · CEFR Level */}
-                      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-slate-400">
-                        <time
-                          dateTime={article.publishedDate}
-                          className="font-mono font-semibold tabular-nums text-slate-300"
-                        >
-                          {formatGermanNewsDate(article.publishedDate)}
-                        </time>
-                        <span aria-hidden="true" className="text-slate-600">
-                          ·
-                        </span>
-                        <span className="font-semibold text-[#FBBF24]">{catLabel.de}</span>
-                        <span aria-hidden="true" className="text-slate-600">
-                          ·
-                        </span>
-                        <span className="font-mono font-bold text-[#F87171]">
-                          Niveau {article.level}
-                        </span>
-                      </div>
-
-                      {/* German Headline */}
-                      <h2
-                        className={`font-display font-extrabold tracking-tight text-white leading-snug text-balance ${
-                          isLead ? 'text-xl sm:text-2xl' : 'text-lg sm:text-xl'
-                        }`}
+                  {/* 16:9 Editorial Header Photo with subtle dark bottom gradient & clickable broadcaster badge */}
+                  <div
+                    className={`relative w-full overflow-hidden bg-slate-950 ${
+                      isLead ? 'aspect-video lg:aspect-[21/9] max-h-[340px]' : 'aspect-video'
+                    }`}
+                  >
+                    {!imageFailed ? (
+                      <img
+                        src={coverSrc}
+                        alt={article.titleDe}
+                        loading={idx < 2 ? 'eager' : 'lazy'}
+                        referrerPolicy="no-referrer"
+                        onError={() =>
+                          setBrokenImages((prev) => ({ ...prev, [article.id]: true }))
+                        }
+                        className="h-full w-full object-cover object-center transition-transform duration-300 group-hover:scale-[1.02]"
+                      />
+                    ) : (
+                      <div
+                        aria-hidden="true"
+                        className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#0F172A] via-[#1E293B] to-[#0B1120]"
                       >
-                        {article.titleDe}
-                      </h2>
-
-                      {/* German Summary */}
-                      <p className="text-sm sm:text-[15px] leading-relaxed text-slate-200">
-                        {article.summaryDe}
-                      </p>
-
-                      {/* Compact Arabic Contextual Note */}
-                      <div className="border-t border-white/10 pt-3">
-                        <p
-                          dir="rtl"
-                          lang="ar"
-                          className="text-sm leading-relaxed font-medium text-[#FBBF24]/95 text-right"
-                        >
-                          {article.contextAr}
-                        </p>
+                        <Newspaper className="h-10 w-10 text-[#FBBF24]/35" />
                       </div>
-                    </div>
+                    )}
 
-                    {/* Vocabulary + Official Source Column */}
+                    {/* Measured bottom dark gradient scrim for smooth transition into card body */}
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/20 to-slate-950/25"
+                    />
+
+                    {/* Clickable Source / Broadcaster Badge (top-left) */}
+                    <div className="absolute top-3 left-3 z-10">
+                      <NewsroomSourceBadge
+                        brand={brand}
+                        sourceUrl={article.sourceUrl}
+                        sourceName={article.sourceName}
+                        testId={`newsroom-brand-badge-${article.id}`}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Card Body */}
+                  <div className="flex-1 p-5 sm:p-6">
                     <div
                       className={
-                        isLead
-                          ? 'lg:col-span-5 lg:border-l lg:border-white/10 lg:pl-6 flex flex-col justify-between gap-4'
-                          : 'border-t border-white/10 pt-4 space-y-4'
+                        isLead ? 'grid grid-cols-1 lg:grid-cols-12 gap-6 h-full' : 'space-y-4'
                       }
                     >
-                      {/* 3–5 Important DE–AR Vocabulary Pairs */}
-                      <div className="space-y-2.5">
-                        <div className="flex items-center justify-between gap-2 text-xs font-bold text-slate-300">
-                          <span className="inline-flex items-center gap-1.5">
-                            <BookOpen
-                              className="h-3.5 w-3.5 text-[#FBBF24]"
-                              aria-hidden="true"
-                            />
-                            Wichtige Vokabeln ({article.vocabulary.length})
+                      {/* Editorial Text Column */}
+                      <div className={isLead ? 'lg:col-span-7 space-y-4' : 'space-y-4'}>
+                        {/* Clean unboxed metadata strip: Date · Category · CEFR Level */}
+                        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-slate-400">
+                          <time
+                            dateTime={article.publishedDate}
+                            className="font-mono font-semibold tabular-nums text-slate-300"
+                          >
+                            {formatGermanNewsDate(article.publishedDate)}
+                          </time>
+                          <span aria-hidden="true" className="text-slate-600">
+                            ·
                           </span>
-                          <span dir="rtl" lang="ar" className="text-slate-400 font-semibold">
-                            مفردات مهمة
+                          <span className="font-semibold text-[#FBBF24]">{catLabel.de}</span>
+                          <span aria-hidden="true" className="text-slate-600">
+                            ·
+                          </span>
+                          <span className="font-mono font-bold text-[#F87171]">
+                            Niveau {article.level}
                           </span>
                         </div>
 
-                        <dl className="divide-y divide-white/[0.07] border-y border-white/[0.08]">
-                          {article.vocabulary.map((pair, vIdx) => (
-                            <div
-                              key={`${article.id}-vocab-${vIdx}`}
-                              className="flex items-baseline justify-between gap-3 py-2 text-xs sm:text-[13px]"
-                            >
-                              <dt className="font-semibold text-white">{pair.de}</dt>
-                              <dd
-                                dir="rtl"
-                                lang="ar"
-                                className="text-right font-medium text-slate-300 shrink-0 max-w-[55%]"
-                              >
-                                {pair.ar}
-                              </dd>
-                            </div>
-                          ))}
-                        </dl>
+                        {/* German Headline */}
+                        <h2
+                          className={`font-display font-extrabold tracking-tight text-white leading-snug text-balance ${
+                            isLead ? 'text-xl sm:text-2xl' : 'text-lg sm:text-xl'
+                          }`}
+                        >
+                          {article.titleDe}
+                        </h2>
+
+                        {/* German Summary */}
+                        <p className="text-sm sm:text-[15px] leading-relaxed text-slate-200">
+                          {article.summaryDe}
+                        </p>
+
+                        {/* Compact Arabic Contextual Note */}
+                        <div className="border-t border-white/10 pt-3">
+                          <p
+                            dir="rtl"
+                            lang="ar"
+                            className="text-sm leading-relaxed font-medium text-[#FBBF24]/95 text-right"
+                          >
+                            {article.contextAr}
+                          </p>
+                        </div>
                       </div>
 
-                      {/* Official Source Link */}
-                      <div className="flex items-center justify-between gap-3 pt-1">
-                        <span className="text-[11px] font-medium text-slate-400">
-                          Offizielle Quelle
-                        </span>
-                        <a
-                          href={article.sourceUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          data-testid={`newsroom-source-link-${article.id}`}
-                          className="inline-flex items-center gap-1.5 text-xs font-bold text-[#FBBF24] hover:text-amber-300 underline decoration-[#FBBF24]/40 underline-offset-4 transition-colors"
-                        >
-                          <span>{article.sourceName}</span>
-                          <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                        </a>
+                      {/* Vocabulary + Official Source Column */}
+                      <div
+                        className={
+                          isLead
+                            ? 'lg:col-span-5 lg:border-l lg:border-white/10 lg:pl-6 flex flex-col justify-between gap-4'
+                            : 'border-t border-white/10 pt-4 space-y-4'
+                        }
+                      >
+                        {/* 3–5 Important DE–AR Vocabulary Pairs */}
+                        <div className="space-y-2.5">
+                          <div className="flex items-center justify-between gap-2 text-xs font-bold text-slate-300">
+                            <span className="inline-flex items-center gap-1.5">
+                              <BookOpen
+                                className="h-3.5 w-3.5 text-[#FBBF24]"
+                                aria-hidden="true"
+                              />
+                              Wichtige Vokabeln ({article.vocabulary.length})
+                            </span>
+                            <span dir="rtl" lang="ar" className="text-slate-400 font-semibold">
+                              مفردات مهمة
+                            </span>
+                          </div>
+
+                          <dl className="divide-y divide-white/[0.07] border-y border-white/[0.08]">
+                            {article.vocabulary.map((pair, vIdx) => (
+                              <div
+                                key={`${article.id}-vocab-${vIdx}`}
+                                className="flex items-baseline justify-between gap-3 py-2 text-xs sm:text-[13px]"
+                              >
+                                <dt className="font-semibold text-white">{pair.de}</dt>
+                                <dd
+                                  dir="rtl"
+                                  lang="ar"
+                                  className="text-right font-medium text-slate-300 shrink-0 max-w-[55%]"
+                                >
+                                  {pair.ar}
+                                </dd>
+                              </div>
+                            ))}
+                          </dl>
+                        </div>
+
+                        {/* Official Source Link */}
+                        <div className="flex items-center justify-between gap-3 pt-1">
+                          <span className="text-[11px] font-medium text-slate-400">
+                            Offizielle Quelle
+                          </span>
+                          <a
+                            href={article.sourceUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            data-testid={`newsroom-source-link-${article.id}`}
+                            className="inline-flex items-center gap-1.5 text-xs font-bold text-[#FBBF24] hover:text-amber-300 underline decoration-[#FBBF24]/40 underline-offset-4 transition-colors"
+                          >
+                            <span>{article.sourceName}</span>
+                            <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          </a>
+                        </div>
                       </div>
                     </div>
                   </div>

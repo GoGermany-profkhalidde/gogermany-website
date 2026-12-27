@@ -6,9 +6,13 @@ import {
   buildNewsroomShareLinks,
   filterNewsroomArticles,
   formatGermanNewsDate,
+  getDefaultNewsroomImageForCategory,
   isValidHttpsUrl,
+  isValidNewsroomImageUrl,
   mergeNewsroomArticles,
   NEWSROOM_CATEGORIES,
+  NEWSROOM_SOURCE_BRANDS,
+  resolveNewsroomSourceBrand,
   sanitizeNewsroomArticleInput,
   validateNewsroomArticleInput,
 } from './newsroomLogic';
@@ -20,13 +24,14 @@ import {
 import { shouldGateDirectLinkForGuest } from './guestDirectLinkWelcomeLogic';
 import { isDirectUrlAllowedForUser } from './freemiumAccessLogic';
 
-test('DEFAULT_NEWSROOM_ARTICLES covers all 3 categories with valid bilingual content & official HTTPS sources', () => {
+test('DEFAULT_NEWSROOM_ARTICLES covers all 3 categories with valid bilingual content, sourceBrand, and 16:9 imageUrl', () => {
   assert.equal(DEFAULT_NEWSROOM_ARTICLES.length, 6);
   const byCat = {
     'ausbildung-arbeit-visum': 0,
     'alltag-gesellschaft': 0,
     'deutsch-lernen': 0,
   };
+  const brands = new Set<string>();
 
   for (const item of DEFAULT_NEWSROOM_ARTICLES) {
     byCat[item.category] += 1;
@@ -40,12 +45,43 @@ test('DEFAULT_NEWSROOM_ARTICLES covers all 3 categories with valid bilingual con
       assert.ok(pair.ar.trim().length > 0);
     }
     assert.equal(isValidHttpsUrl(item.sourceUrl), true);
+    assert.ok(item.sourceBrand);
+    brands.add(item.sourceBrand!);
+    assert.ok(item.imageUrl && item.imageUrl.startsWith('/src/assets/images/newsroom_'));
+    assert.equal(isValidNewsroomImageUrl(item.imageUrl), true);
   }
 
   assert.equal(byCat['ausbildung-arbeit-visum'], 2);
   assert.equal(byCat['alltag-gesellschaft'], 2);
   assert.equal(byCat['deutsch-lernen'], 2);
   assert.equal(NEWSROOM_CATEGORIES.length, 4);
+  assert.equal(NEWSROOM_SOURCE_BRANDS.length, 5);
+  assert.ok(brands.has('dw'));
+  assert.ok(brands.has('tagesschau'));
+  assert.ok(brands.has('zdfheute'));
+  assert.ok(brands.has('make-it-in-germany'));
+});
+
+test('resolveNewsroomSourceBrand respects explicit brand and infers all 5 broadcasters cleanly', () => {
+  assert.equal(resolveNewsroomSourceBrand('zdfheute', 'dw.com', 'https://dw.com'), 'zdfheute');
+  assert.equal(resolveNewsroomSourceBrand(undefined, 'dw.com', 'https://learngerman.dw.com/de/'), 'dw');
+  assert.equal(resolveNewsroomSourceBrand(undefined, 'tagesschau.de', 'https://www.tagesschau.de/inland'), 'tagesschau');
+  assert.equal(resolveNewsroomSourceBrand(undefined, 'ZDFheute', 'https://www.zdf.de/nachrichten'), 'zdfheute');
+  assert.equal(
+    resolveNewsroomSourceBrand(undefined, 'make-it-in-germany.com', 'https://www.make-it-in-germany.com/de/'),
+    'make-it-in-germany'
+  );
+  assert.equal(resolveNewsroomSourceBrand(undefined, 'gogermany.eu', 'https://www.gogermany.eu/newsroom'), 'gogermany');
+});
+
+test('isValidNewsroomImageUrl validates optional custom HTTPS URLs and bundled assets safely', () => {
+  assert.equal(isValidNewsroomImageUrl(''), true);
+  assert.equal(isValidNewsroomImageUrl(undefined), true);
+  assert.equal(isValidNewsroomImageUrl('https://cdn.example.de/news-cover.jpg'), true);
+  assert.equal(isValidNewsroomImageUrl(getDefaultNewsroomImageForCategory('alltag-gesellschaft')), true);
+  assert.equal(isValidNewsroomImageUrl('http://insecure.example.com/img.jpg'), false);
+  assert.equal(isValidNewsroomImageUrl('javascript:alert(1)'), false);
+  assert.equal(isValidNewsroomImageUrl('/src/assets/../secret.txt'), false);
 });
 
 test('filterNewsroomArticles filters by category, excludes drafts, and sorts newest first', () => {
@@ -99,7 +135,7 @@ test('mergeNewsroomArticles places newer Firestore items on top without duplicat
   assert.equal(updated?.titleDe, 'Aktualisierte Fassung');
 });
 
-test('validateNewsroomArticleInput validates required fields, vocab count, and HTTPS URLs', () => {
+test('validateNewsroomArticleInput validates required fields, vocab count, HTTPS source URLs, and optional imageUrl', () => {
   const validInput: NewsroomArticleInput = {
     titleDe: 'Neue Ausbildungsplätze in der Pflege 2026',
     summaryDe:
@@ -113,12 +149,20 @@ test('validateNewsroomArticleInput validates required fields, vocab count, and H
       { de: 'die Pflege', ar: 'التمريض' },
       { de: 'die Sprachbegleitung', ar: 'المرافقة اللغوية' },
     ],
+    sourceBrand: 'make-it-in-germany',
     sourceName: 'make-it-in-germany.com',
     sourceUrl: 'https://www.make-it-in-germany.com/de/',
+    imageUrl: 'https://cdn.example.de/pflege.jpg',
     published: true,
   };
 
   assert.equal(validateNewsroomArticleInput(validInput).valid, true);
+
+  const badImageUrl = validateNewsroomArticleInput({
+    ...validInput,
+    imageUrl: 'javascript:alert(1)',
+  });
+  assert.equal(badImageUrl.valid, false);
 
   const badUrl = validateNewsroomArticleInput({
     ...validInput,
@@ -151,6 +195,7 @@ test('validateNewsroomArticleInput validates required fields, vocab count, and H
     ],
   });
   assert.equal(sanitized.vocabulary.length, 5);
+  assert.equal(sanitized.sourceBrand, 'make-it-in-germany');
 });
 
 test('formatGermanNewsDate and buildNewsroomShareLinks format cleanly', () => {
