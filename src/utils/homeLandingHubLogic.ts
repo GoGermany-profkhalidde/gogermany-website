@@ -24,6 +24,7 @@ export interface HomeMainTileSpec {
   descriptionDe: string;
   ctaDe: string;
   accent: 'gold' | 'red' | 'emerald';
+  imageAltDe: string;
 }
 
 export const HOME_MAIN_TILES: readonly HomeMainTileSpec[] = [
@@ -36,6 +37,8 @@ export const HOME_MAIN_TILES: readonly HomeMainTileSpec[] = [
     descriptionDe: 'Live-Gruppenkurse & Prüfungsvorbereitung mit Prof. Khalid',
     ctaDe: 'Kurse & Termine',
     accent: 'gold',
+    imageAltDe:
+      'Gruppen-Videokonferenz am Laptop mit freundlichem Lehrer und lächelnden Lernenden',
   },
   {
     id: 'placement-test',
@@ -47,6 +50,8 @@ export const HOME_MAIN_TILES: readonly HomeMainTileSpec[] = [
       'Teste dein aktuelles Deutsch-Niveau (A1–B2) kostenlos in 5 Minuten',
     ctaDe: 'Test starten',
     accent: 'red',
+    imageAltDe:
+      'Konzentrierter junger Mann am Laptop bei einem Online-Einstufungstest',
   },
   {
     id: 'self-study',
@@ -58,6 +63,8 @@ export const HOME_MAIN_TILES: readonly HomeMainTileSpec[] = [
       'A1–C2, telc/Goethe/ÖSD, Ausbildung-Studio & mündlicher Prüfer',
     ctaDe: 'Bereiche öffnen',
     accent: 'emerald',
+    imageAltDe:
+      'Junge Frau beim Selbststudium mit Laptop, Büchern und Notizen am Schreibtisch',
   },
 ] as const;
 

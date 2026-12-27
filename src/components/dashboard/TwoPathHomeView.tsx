@@ -3,11 +3,9 @@ import {
   Bell,
   BookOpen,
   Briefcase,
-  ClipboardCheck,
   Clock,
   FolderLock,
   GraduationCap,
-  Layers,
   Lock,
   LogIn,
   MessageCircle,
@@ -16,6 +14,9 @@ import {
   Video,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import onlineLernenTilePhoto from '../../assets/images/online_lernen_tile_1798385807436.jpg';
+import einstufungstestTilePhoto from '../../assets/images/einstufungstest_tile_1798385807919.jpg';
+import selberLernenTilePhoto from '../../assets/images/selber_lernen_tile_1798385808428.jpg';
 import type { PublicVisitorSummary, UserProfile } from '../../types/account';
 import type { UiLanguage } from '../../types/exam';
 import {
@@ -151,14 +152,10 @@ export function TwoPathHomeView({
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const renderMainTileIcon = (id: HomeMainTileId) => {
-    if (id === 'online-courses') {
-      return <Video className="h-5 w-5 sm:h-6 sm:w-6" aria-hidden="true" />;
-    }
-    if (id === 'placement-test') {
-      return <ClipboardCheck className="h-5 w-5 sm:h-6 sm:w-6" aria-hidden="true" />;
-    }
-    return <Layers className="h-5 w-5 sm:h-6 sm:w-6" aria-hidden="true" />;
+  const mainTilePhotos: Record<HomeMainTileId, string> = {
+    'online-courses': onlineLernenTilePhoto,
+    'placement-test': einstufungstestTilePhoto,
+    'self-study': selberLernenTilePhoto,
   };
 
   useEffect(() => {
@@ -477,10 +474,12 @@ export function TwoPathHomeView({
                         ? 'border-[#FBBF24]/30 hover:border-[#FBBF24]/70 focus-visible:ring-[#FBBF24]'
                         : 'border-white/12 hover:border-[#FBBF24]/55 focus-visible:ring-[#FBBF24]';
 
-                  const iconWrapClass =
+                  const photoBorderClass =
                     tile.accent === 'red'
-                      ? 'text-[#F87171] border-[#F87171]/35'
-                      : 'text-[#FBBF24] border-[#FBBF24]/30';
+                      ? 'border-[#F87171]/45'
+                      : tile.accent === 'emerald'
+                        ? 'border-emerald-400/45'
+                        : 'border-[#FBBF24]/45';
 
                   const arrowWrapClass =
                     tile.accent === 'red'
@@ -505,39 +504,49 @@ export function TwoPathHomeView({
                         onClick={() => navigateSubview(tile.id)}
                         className="w-full p-5 sm:p-6 pb-4 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#FBBF24]"
                       >
-                        <div className="flex items-start justify-between gap-4">
-                          <div className="flex items-start gap-3.5 sm:gap-4 min-w-0">
-                            <span
-                              className={`inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#0F172A] border ${iconWrapClass}`}
-                            >
-                              {renderMainTileIcon(tile.id)}
-                            </span>
-
-                            <div className="space-y-1 min-w-0">
-                              <h2 className="font-display text-lg sm:text-2xl font-extrabold tracking-tight text-white leading-snug">
-                                {tile.titleDe}
-                              </h2>
-                              <p
-                                dir="rtl"
-                                lang="ar"
-                                className="text-sm sm:text-base font-bold text-[#FBBF24] leading-snug text-left"
-                              >
-                                {tile.titleAr}
-                              </p>
-                            </div>
+                        <div className="flex items-start gap-3.5 sm:gap-5">
+                          <div
+                            className={`h-[76px] w-[76px] sm:h-24 sm:w-24 shrink-0 overflow-hidden rounded-[14px] border ${photoBorderClass} bg-[#0F172A] shadow-sm`}
+                          >
+                            <img
+                              src={mainTilePhotos[tile.id]}
+                              alt={tile.imageAltDe}
+                              data-testid={`home-tile-photo-${tile.id}`}
+                              loading="eager"
+                              decoding="async"
+                              referrerPolicy="no-referrer"
+                              className="h-full w-full object-cover object-center transition-transform duration-200 group-hover:scale-[1.03]"
+                            />
                           </div>
 
-                          <span
-                            aria-hidden="true"
-                            className={`inline-flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl border bg-[#0F172A]/80 transition-colors ${arrowWrapClass}`}
-                          >
-                            <ArrowRight className="h-4 w-4 sm:h-5 sm:w-5 transition-transform group-hover:translate-x-0.5" />
-                          </span>
-                        </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-start justify-between gap-3">
+                              <div className="space-y-1 min-w-0">
+                                <h2 className="font-display text-lg sm:text-2xl font-extrabold tracking-tight text-white leading-snug">
+                                  {tile.titleDe}
+                                </h2>
+                                <p
+                                  dir="rtl"
+                                  lang="ar"
+                                  className="text-sm sm:text-base font-bold text-[#FBBF24] leading-snug text-left"
+                                >
+                                  {tile.titleAr}
+                                </p>
+                              </div>
 
-                        <p className="mt-3.5 text-xs sm:text-sm font-medium text-slate-300">
-                          {tile.descriptionDe}
-                        </p>
+                              <span
+                                aria-hidden="true"
+                                className={`inline-flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl border bg-[#0F172A]/80 transition-colors ${arrowWrapClass}`}
+                              >
+                                <ArrowRight className="h-4 w-4 sm:h-5 sm:w-5 transition-transform group-hover:translate-x-0.5" />
+                              </span>
+                            </div>
+
+                            <p className="mt-2 text-xs sm:text-sm font-medium text-slate-300 leading-relaxed">
+                              {tile.descriptionDe}
+                            </p>
+                          </div>
+                        </div>
                       </button>
 
                       <div className="px-5 sm:px-6 py-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-2.5 bg-[#0F172A]/25">

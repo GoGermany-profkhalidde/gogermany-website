@@ -153,7 +153,12 @@ test('Bestandsschutz: TwoPathHomeView preserves hero branding, welcome box, and 
   assert.ok(source.includes('home-path-career'), 'Tile 3 (Ausbildung & Bewerbungs-Studio) preserved');
   assert.ok(source.includes('home-oral-examiner-tile'), 'Tile 4 (Mündlich telc Prüfer) preserved');
 
-  // New 3 main start-page tiles + back navigation present
+  // New 3 main start-page tiles + realistic square photos + back navigation present
   assert.ok(source.includes('HOME_MAIN_TILES'), 'Uses HOME_MAIN_TILES spec');
+  assert.ok(source.includes('home-tile-photo-'), 'Renders realistic square photos in the 3 main tiles');
+  assert.ok(source.includes('object-cover object-center'), 'Uses object-cover object-center for tile photos');
   assert.ok(source.includes('self-study-back-btn'), 'Back button in self-study subview present');
+  for (const tile of HOME_MAIN_TILES) {
+    assert.ok(tile.imageAltDe.length > 15, `Tile ${tile.id} must have descriptive German alt text`);
+  }
 });
