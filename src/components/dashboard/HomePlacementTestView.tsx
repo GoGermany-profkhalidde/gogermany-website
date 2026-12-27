@@ -2,10 +2,12 @@ import {
   ArrowLeft,
   Award,
   BookOpen,
+  Check,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
   ClipboardCheck,
+  Copy,
   FileDown,
   MessageCircle,
   Mic,
@@ -37,6 +39,10 @@ import {
   type PlacementAnswerMap,
   type PlacementSelfStudyTarget,
 } from '../../utils/placementTestA1B2Logic';
+import {
+  copyDirectLinkToClipboard,
+  getCurrentPlacementTestDirectUrl,
+} from '../../utils/placementTestRouteLogic';
 import { PlacementDiagnosisA4PrintPortal } from './PlacementDiagnosisA4PrintPortal';
 import { PlacementDiagnosisReportSection } from './PlacementDiagnosisReportSection';
 
@@ -98,8 +104,32 @@ export function HomePlacementTestView({
   });
   const [activeJumpLevel, setActiveJumpLevel] = useState<PlacementLevelId>('A1');
   const [showAllExplanations, setShowAllExplanations] = useState(false);
+  const [linkCopied, setLinkCopied] = useState(false);
 
   const overallResultRef = useRef<HTMLDivElement | null>(null);
+  const copyFeedbackTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyFeedbackTimerRef.current !== null) {
+        window.clearTimeout(copyFeedbackTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleCopyDirectLink = useCallback(async () => {
+    const directUrl = getCurrentPlacementTestDirectUrl();
+    const copied = await copyDirectLinkToClipboard(directUrl);
+    if (!copied) return;
+    setLinkCopied(true);
+    if (copyFeedbackTimerRef.current !== null) {
+      window.clearTimeout(copyFeedbackTimerRef.current);
+    }
+    copyFeedbackTimerRef.current = window.setTimeout(() => {
+      setLinkCopied(false);
+      copyFeedbackTimerRef.current = null;
+    }, 2400);
+  }, []);
 
   const questionsByLevel = useMemo(() => {
     const map: Record<PlacementLevelId, PlacementA1B2Question[]> = {
@@ -355,9 +385,34 @@ export function HomePlacementTestView({
               </div>
             </div>
 
-            <div className="text-xs font-semibold text-slate-300 sm:text-right shrink-0 space-y-0.5 tabular-nums">
-              <p className="text-white font-extrabold">4 Stufen · 40 Fragen</p>
-              <p>A1 · A2 · B1 · B2 · Kostenlos</p>
+            <div className="flex flex-col sm:items-end gap-2.5 shrink-0">
+              <div className="text-xs font-semibold text-slate-300 sm:text-right space-y-0.5 tabular-nums">
+                <p className="text-white font-extrabold">4 Stufen · 40 Fragen</p>
+                <p>A1 · A2 · B1 · B2 · Kostenlos</p>
+              </div>
+              <button
+                type="button"
+                data-testid="placement-copy-link-btn"
+                onClick={() => void handleCopyDirectLink()}
+                aria-label="Direktlink zum Einstufungstest kopieren"
+                className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border px-3.5 text-xs font-extrabold transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24] ${
+                  linkCopied
+                    ? 'border-emerald-400/60 bg-emerald-500/15 text-emerald-300'
+                    : 'border-[#FBBF24]/50 bg-[#0F172A] hover:bg-[#162137] hover:border-[#FBBF24] text-[#FBBF24]'
+                }`}
+              >
+                {linkCopied ? (
+                  <>
+                    <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>Link kopiert</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>Link kopieren</span>
+                  </>
+                )}
+              </button>
             </div>
           </div>
 

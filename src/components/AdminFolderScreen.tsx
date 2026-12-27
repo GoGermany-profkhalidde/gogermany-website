@@ -6,11 +6,13 @@ import {
   BookOpen,
   Check,
   CheckCircle2,
+  ClipboardCheck,
   Clock,
   Compass,
   Copy,
   Crown,
   Download,
+  ExternalLink,
   Eye,
   FileText,
   FolderLock,
@@ -99,6 +101,10 @@ import { AdminVipPanel } from './admin/AdminVipPanel';
 import { AdminGrammarVocabAccessCard } from './admin/AdminGrammarVocabAccessCard';
 import { AdminCareerStudioAccessCard } from './admin/AdminCareerStudioAccessCard';
 import { LiveMonitoringDashboard } from './admin/LiveMonitoringDashboard';
+import {
+  copyDirectLinkToClipboard,
+  getCurrentPlacementTestDirectUrl,
+} from '../utils/placementTestRouteLogic';
 
 export type AdminFolderTab =
   | 'students'
@@ -165,8 +171,10 @@ export function AdminFolderScreen({
   const [feedback, setFeedback] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [copiedPinUid, setCopiedPinUid] = useState<string | null>(null);
+  const [placementLinkCopied, setPlacementLinkCopied] = useState(false);
   const [liveOnlineCount, setLiveOnlineCount] = useState<number | null>(null);
   const [liveSnapshot, setLiveSnapshot] = useState<LiveMonitoringSnapshot | null>(null);
+  const placementDirectUrl = getCurrentPlacementTestDirectUrl();
 
   // Filters
   const [search, setSearch] = useState('');
@@ -339,6 +347,15 @@ export function AdminFolderScreen({
     } catch {
       // Clipboard API unavailable in restricted contexts
     }
+  };
+
+  const handleCopyPlacementDirectLink = async () => {
+    const copied = await copyDirectLinkToClipboard(placementDirectUrl);
+    if (!copied) return;
+    setPlacementLinkCopied(true);
+    window.setTimeout(() => {
+      setPlacementLinkCopied(false);
+    }, 2400);
   };
 
   const handleToggleAllowedLevel = (lvl: LanguageLevelCode) => {
@@ -1178,21 +1195,102 @@ export function AdminFolderScreen({
               </button>
             </div>
 
-            <button
-              type="button"
-              onClick={() => {
-                void loadList();
-                void loadActivity();
-              }}
-              className="inline-flex w-fit items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 whitespace-nowrap"
-            >
-              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Aktualisieren</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <button
+                type="button"
+                data-testid="admin-toolbar-copy-placement-link-btn"
+                onClick={() => void handleCopyPlacementDirectLink()}
+                aria-label="Direktlink zum Einstufungstest kopieren"
+                className={`inline-flex w-fit items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-bold transition-colors whitespace-nowrap cursor-pointer ${
+                  placementLinkCopied
+                    ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
+                    : 'border-amber-300 bg-amber-50 text-[#111E36] hover:bg-amber-100'
+                }`}
+              >
+                {placementLinkCopied ? (
+                  <>
+                    <Check className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
+                    <span>Link kopiert</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-3.5 w-3.5 text-[#B45309]" aria-hidden="true" />
+                    <span>Einstufungstest-Link</span>
+                  </>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  void loadList();
+                  void loadActivity();
+                }}
+                className="inline-flex w-fit items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 whitespace-nowrap"
+              >
+                <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Aktualisieren</span>
+              </button>
+            </div>
           </div>
 
           {activeTab === 'students' ? (
             <div className="space-y-4 p-6 pt-4">
+              <div
+                data-testid="admin-placement-link-card"
+                className="flex flex-col gap-3 rounded-xl border border-amber-200/80 bg-gradient-to-r from-[#111E36] via-[#162647] to-[#1D3158] p-4 text-white sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div className="flex items-start gap-3 min-w-0">
+                  <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#FBBF24]/40 bg-[#0B1426] text-[#FBBF24]">
+                    <ClipboardCheck className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0 space-y-1">
+                    <p className="text-sm font-extrabold text-white">
+                      Öffentlicher Direktlink: Einstufungstest Deutsch (A1–B2)
+                    </p>
+                    <p className="text-xs text-slate-300">
+                      Direkt teilbar für Interessenten &amp; Schüler – sofort startbar ohne Login.
+                    </p>
+                    <p className="truncate font-mono text-xs text-[#FBBF24]">
+                      {placementDirectUrl}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    data-testid="admin-copy-placement-link-btn"
+                    onClick={() => void handleCopyPlacementDirectLink()}
+                    className={`inline-flex h-9 items-center gap-1.5 rounded-lg px-3.5 text-xs font-extrabold transition-colors cursor-pointer whitespace-nowrap ${
+                      placementLinkCopied
+                        ? 'bg-emerald-500 text-white'
+                        : 'bg-[#FBBF24] text-[#0B1426] hover:bg-[#F59E0B]'
+                    }`}
+                  >
+                    {placementLinkCopied ? (
+                      <>
+                        <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Link kopiert</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Link kopieren</span>
+                      </>
+                    )}
+                  </button>
+                  <a
+                    href={placementDirectUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-3 text-xs font-bold text-white hover:bg-white/20 transition-colors whitespace-nowrap"
+                  >
+                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Öffnen</span>
+                  </a>
+                </div>
+              </div>
+
               <AdminGrammarVocabAccessCard onOpenGrammarVocabPreview={onOpenGrammarVocab} />
               <AdminCareerStudioAccessCard onOpenCareerStudioPreview={onOpenCareerStudio} />
 

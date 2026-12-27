@@ -132,6 +132,7 @@ import { LehrbuchLeseprobeView } from './components/lehrbuch/LehrbuchLeseprobeVi
 import { LeseprobeA1RouteView } from './components/lehrbuch/LeseprobeA1RouteView';
 import { isLeseprobeUrlTarget } from './utils/lehrbuchLeseprobeLogic';
 import { isLeseprobeA1RouteTarget } from './utils/leseprobeA1JsonLogic';
+import { isPlacementTestRouteTarget } from './utils/placementTestRouteLogic';
 import { INITIAL_NOTIFICATIONS } from './data/categories';
 import { ALL_EXERCISES } from './data/exercises';
 import type {
@@ -348,6 +349,15 @@ function getInitialRequestedLockedCenter(): 'learning-center' | 'exam-center' | 
 
 function getInitialRequestedLevel(): ExamLevel | null {
   if (typeof window !== 'undefined') {
+    if (
+      isPlacementTestRouteTarget(
+        window.location.pathname,
+        window.location.search,
+        window.location.hash
+      )
+    ) {
+      return null;
+    }
     const params = new URLSearchParams(window.location.search);
     if (
       params.get('view') === 'exam-center' ||
@@ -357,7 +367,9 @@ function getInitialRequestedLevel(): ExamLevel | null {
       params.get('view') === 'ausbildung-marokko' ||
       params.get('view') === 'leseprobe' ||
       params.get('view') === 'lehrbuch-leseprobe' ||
-      params.get('view') === 'leseprobe-a1'
+      params.get('view') === 'leseprobe-a1' ||
+      params.get('view') === 'einstufungstest' ||
+      params.get('view') === 'placement-test'
     ) {
       return null;
     }
@@ -374,6 +386,15 @@ function getInitialRequestedLevel(): ExamLevel | null {
 
 function getInitialView(): ViewState {
   if (typeof window !== 'undefined') {
+    if (
+      isPlacementTestRouteTarget(
+        window.location.pathname,
+        window.location.search,
+        window.location.hash
+      )
+    ) {
+      return { view: 'welcome' };
+    }
     if (isLeseprobeA1RouteTarget(window.location.search, window.location.pathname)) {
       return { view: 'leseprobe-a1' };
     }
@@ -477,13 +498,40 @@ export default function App() {
   const [isIntroOpen, setIsIntroOpen] = useState<boolean>(() => {
     if (
       typeof window !== 'undefined' &&
-      (isLeseprobeA1RouteTarget(window.location.search, window.location.pathname) ||
+      (isPlacementTestRouteTarget(
+        window.location.pathname,
+        window.location.search,
+        window.location.hash
+      ) ||
+        isLeseprobeA1RouteTarget(window.location.search, window.location.pathname) ||
         isLeseprobeUrlTarget(window.location.search, window.location.pathname))
     ) {
       return false;
     }
     return shouldShowIntroVideoOnLoad();
   });
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const syncDirectPlacementRoute = () => {
+      if (
+        isPlacementTestRouteTarget(
+          window.location.pathname,
+          window.location.search,
+          window.location.hash
+        )
+      ) {
+        setIsIntroOpen(false);
+        setRoute((prev) => (prev.view === 'welcome' ? prev : { view: 'welcome' }));
+      }
+    };
+    window.addEventListener('popstate', syncDirectPlacementRoute);
+    window.addEventListener('hashchange', syncDirectPlacementRoute);
+    return () => {
+      window.removeEventListener('popstate', syncDirectPlacementRoute);
+      window.removeEventListener('hashchange', syncDirectPlacementRoute);
+    };
+  }, []);
 
   const [grammarVocabSettings, setGrammarVocabSettings] = useState<GrammarVocabAccessSettings>(
     DEFAULT_GRAMMAR_VOCAB_ACCESS_SETTINGS

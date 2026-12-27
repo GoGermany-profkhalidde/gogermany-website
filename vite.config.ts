@@ -43,6 +43,11 @@ export default defineConfig(({mode}) => {
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
           }
+          const distIndexHtml = path.resolve(distDir, 'index.html');
+          const dist404Html = path.resolve(distDir, '404.html');
+          if (fs.existsSync(distIndexHtml)) {
+            fs.copyFileSync(distIndexHtml, dist404Html);
+          }
         },
       },
     ],

@@ -154,7 +154,9 @@ export function isDirectUrlAllowedForUser(
   if (
     rawView === 'leseprobe' ||
     rawView === 'lehrbuch-leseprobe' ||
-    rawView === 'leseprobe-a1'
+    rawView === 'leseprobe-a1' ||
+    rawView === 'einstufungstest' ||
+    rawView === 'placement-test'
   ) {
     return { allowed: true, blockedAreaLabel: null };
   }

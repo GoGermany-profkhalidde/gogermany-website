@@ -28,6 +28,10 @@ import {
   type HomeSubviewId,
 } from '../../utils/homeLandingHubLogic';
 import {
+  isPlacementTestRouteTarget,
+  PLACEMENT_TEST_ROUTE_PATH,
+} from '../../utils/placementTestRouteLogic';
+import {
   hasFullApprovedPlatformAccess,
   resolvePlatformAccessState,
 } from '../../utils/platformAuthGuard';
@@ -93,9 +97,62 @@ export function TwoPathHomeView({
     loadCachedWelcomeVideoUrl()
   );
   const [welcomeVideoOpen, setWelcomeVideoOpen] = useState(false);
-  const [activeSubview, setActiveSubview] = useState<HomeSubviewId>('overview');
+  const [activeSubview, setActiveSubview] = useState<HomeSubviewId>(() => {
+    if (
+      typeof window !== 'undefined' &&
+      isPlacementTestRouteTarget(
+        window.location.pathname,
+        window.location.search,
+        window.location.hash
+      )
+    ) {
+      return 'placement-test';
+    }
+    return 'overview';
+  });
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const syncFromLocation = () => {
+      if (
+        isPlacementTestRouteTarget(
+          window.location.pathname,
+          window.location.search,
+          window.location.hash
+        )
+      ) {
+        setActiveSubview('placement-test');
+      } else {
+        setActiveSubview((prev) => (prev === 'placement-test' ? 'overview' : prev));
+      }
+    };
+    window.addEventListener('popstate', syncFromLocation);
+    window.addEventListener('hashchange', syncFromLocation);
+    return () => {
+      window.removeEventListener('popstate', syncFromLocation);
+      window.removeEventListener('hashchange', syncFromLocation);
+    };
+  }, []);
 
   const navigateSubview = (next: HomeSubviewId) => {
+    if (typeof window !== 'undefined') {
+      const currentlyOnPlacementUrl = isPlacementTestRouteTarget(
+        window.location.pathname,
+        window.location.search,
+        window.location.hash
+      );
+      if (next === 'placement-test') {
+        if (
+          window.location.pathname !== PLACEMENT_TEST_ROUTE_PATH ||
+          window.location.search ||
+          window.location.hash
+        ) {
+          window.history.pushState(null, '', PLACEMENT_TEST_ROUTE_PATH);
+        }
+      } else if (currentlyOnPlacementUrl) {
+        window.history.pushState(null, '', '/');
+      }
+    }
     setActiveSubview(next);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };

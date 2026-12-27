@@ -3462,6 +3462,7 @@ async function createApp(): Promise<http.Server> {
         })
       );
       app.get('*', (_req, res) => {
+        res.status(200);
         res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
         res.sendFile(indexFile);
       });
