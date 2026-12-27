@@ -7,12 +7,14 @@ import {
   ChevronLeft,
   ChevronRight,
   Copy,
+  Download,
   FileCheck2,
   Layers,
   Lock,
   LogIn,
   MessageCircle,
   MessageSquare,
+  Printer,
   ScrollText,
   Send,
   Share2,
@@ -26,11 +28,13 @@ import {
   resolveTelegramHref,
 } from '../../utils/contactConfig';
 import {
-  buildLehrbuchShareLinks,
-  buildPublicLehrbuchCatalog,
-  buildPublicLeseprobeBook,
-  type PublicLeseprobeChapter,
-} from '../../utils/lehrbuchLeseprobeLogic';
+  buildPublicBand1SampleBook,
+  buildPublicGesamtausgabeCatalog,
+  buildTonerSavingStudentPrintHtml,
+  type PublicStudentChapter,
+  triggerTonerSavingDownload,
+} from '../../utils/lehrbuchGesamtausgabeLogic';
+import { buildLehrbuchShareLinks } from '../../utils/lehrbuchLeseprobeLogic';
 import { hasFullApprovedPlatformAccess } from '../../utils/platformAuthGuard';
 import {
   copyDirectLinkToClipboard,
@@ -91,7 +95,7 @@ function BookPageSheet({
     <article
       id={id}
       data-testid={testId}
-      className="relative mx-auto w-full max-w-[840px] scroll-mt-24 overflow-hidden rounded-sm border border-stone-200/90 bg-white text-stone-900 shadow-[0_14px_38px_rgba(28,25,23,0.06)]"
+      className="gg-leseprobe-print-page relative mx-auto w-full max-w-[840px] scroll-mt-24 overflow-hidden rounded-sm border border-stone-200/90 bg-white text-stone-900 shadow-[0_14px_38px_rgba(28,25,23,0.06)]"
     >
       {/* Schwarz-Rot-Gold Verlags-Akzentlinie */}
       <div aria-hidden="true" className="flex h-[3px] w-full">
@@ -112,7 +116,7 @@ function BookPageSheet({
           className="h-56 w-56 sm:h-72 sm:w-72 rounded-full object-cover grayscale"
         />
         <span className="mt-4 font-['Playfair_Display',Georgia,serif] text-2xl sm:text-3xl font-bold tracking-[0.22em] text-stone-900 uppercase">
-          {domain}
+          {domain} · {author}
         </span>
       </div>
 
@@ -199,7 +203,7 @@ function ChapterSheets({
   solutionLockNoticeAr,
   visiblePart = 'both',
 }: {
-  chapter: PublicLeseprobeChapter;
+  chapter: PublicStudentChapter;
   totalPages: number;
   domain: string;
   author: string;
@@ -414,24 +418,41 @@ function ChapterSheets({
             ))}
           </div>
 
-          {/* Wichtige Redemittel */}
+          {/* Schwerpunkte & Übungstypen im Kapitel */}
           <div className="pt-1">
             <p className="mb-2 text-xs font-bold uppercase tracking-[0.14em] text-stone-600">
-              Wichtige Redemittel im Alltag
+              Grammatik- &amp; Übungsschwerpunkte in Kapitel {chapter.chapterNumber}
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 border-t border-stone-200 pt-2.5 text-xs sm:text-sm">
-              {chapter.phrases.map((phrase, idx) => (
-                <div key={idx} className="pb-2 border-b border-stone-100 space-y-0.5">
-                  <p className="font-semibold text-stone-900">{phrase.de}</p>
-                  <p
-                    dir="rtl"
-                    lang="ar"
-                    className="font-['Cairo',sans-serif] text-xs sm:text-sm text-stone-600 text-right"
-                  >
-                    {phrase.ar}
-                  </p>
-                </div>
-              ))}
+              <div className="space-y-1">
+                <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#B91C1C]">
+                  Grammatik &amp; Strukturen
+                </p>
+                <ul className="space-y-1 text-stone-800">
+                  {chapter.grammarFocus.map((item, idx) => (
+                    <li key={idx} className="flex items-start gap-1.5">
+                      <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#B91C1C]" aria-hidden="true" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div className="space-y-1">
+                <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-stone-500">
+                  Übungstypen &amp; Prüfungsbezug
+                </p>
+                <ul className="space-y-1 text-stone-800">
+                  {chapter.exerciseTypes.map((item, idx) => (
+                    <li key={idx} className="flex items-start gap-1.5">
+                      <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-stone-500" aria-hidden="true" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="pt-1 text-[11px] font-semibold text-stone-600">
+                  Prüfung: {chapter.examReference}
+                </p>
+              </div>
             </div>
           </div>
         </section>
@@ -539,9 +560,9 @@ function ChapterSheets({
                 >
                   <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
                     <span className="text-stone-500 line-through">✗ {item.wrong}</span>
-                    <span className="font-semibold text-emerald-800">✓ {item.correct}</span>
+                    <span className="font-semibold text-emerald-800">✓ {item.right}</span>
                   </div>
-                  <p className="text-xs text-stone-600">{item.tipDe}</p>
+                  <p className="text-xs text-stone-600">{item.note}</p>
                 </div>
               ))}
             </div>
@@ -605,8 +626,8 @@ function ChapterSheets({
                     const numLabel = String(item.num).padStart(2, '0');
                     const isWritingTask =
                       block.kind === 'satzbau' ||
-                      block.kind === 'fehlerkorrektur' ||
-                      block.kind === 'umformung';
+                      block.kind === 'formular' ||
+                      block.kind === 'produktion';
 
                     return (
                       <li
@@ -741,18 +762,44 @@ export function LehrbuchLeseprobeView({
   onOpenCourseInquiry,
   onOpenExamCenter,
 }: LehrbuchLeseprobeViewProps) {
-  const book = useMemo(() => buildPublicLeseprobeBook(), []);
-  const catalog = useMemo(() => buildPublicLehrbuchCatalog(), []);
+  const book = useMemo(() => buildPublicBand1SampleBook(), []);
+  const catalog = useMemo(() => buildPublicGesamtausgabeCatalog(), []);
   const hasCourseAccess = hasFullApprovedPlatformAccess(currentUser);
 
   const [activeTab, setActiveTab] = useState<LehrbuchHubTab>('sample');
   const [solutionsInitialLevel, setSolutionsInitialLevel] = useState<LehrbuchLevel>('A1');
+  const [examsInitialLevel, setExamsInitialLevel] = useState<LehrbuchLevel>('A1');
   const [readingMode, setReadingMode] = useState<'flip' | 'scroll'>('flip');
   const [currentPage, setCurrentPage] = useState<number>(book.coverPage);
   const [activeJump, setActiveJump] = useState<JumpTargetId>('leseprobe-cover');
   const [shareMenuOpen, setShareMenuOpen] = useState(false);
   const [shareCopied, setShareCopied] = useState(false);
   const shareMenuRef = useRef<HTMLDivElement | null>(null);
+
+  // Enable clean, toner-saving A4 @media print rules while inside the Lehrbuch view
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    document.body.classList.add('gg-printing-leseprobe');
+    return () => {
+      document.body.classList.remove('gg-printing-leseprobe');
+    };
+  }, []);
+
+  const handlePrintCurrentView = () => {
+    if (typeof window !== 'undefined' && typeof window.print === 'function') {
+      window.print();
+    }
+  };
+
+  const handleDownloadBand1SamplePrintSheet = () => {
+    const payload = buildTonerSavingStudentPrintHtml({
+      mode: 'band1-sample',
+      hasCourseAccess,
+    });
+    if (payload) {
+      triggerTonerSavingDownload(payload);
+    }
+  };
 
   const telegramHref =
     resolveTelegramHref(DEFAULT_CONTACT_SETTINGS.telegram) ?? 'https://t.me/ProfKhalidde';
@@ -815,7 +862,7 @@ export function LehrbuchLeseprobeView({
       { id: 'sample', label: 'Leseprobe Band 1 (A1)', shortLabel: 'Leseprobe A1' },
       { id: 'volumes', label: 'Alle 6 Bände (A1–C2)', shortLabel: '6 Bände' },
       { id: 'solutions', label: 'Lösungsblätter', shortLabel: 'Lösungen' },
-      { id: 'exams', label: 'Modellprüfungen', shortLabel: 'Prüfungen' },
+      { id: 'exams', label: 'Prüfungstraining', shortLabel: 'Prüfungen' },
     ],
     []
   );
@@ -1301,10 +1348,10 @@ export function LehrbuchLeseprobeView({
       data-testid="lehrbuch-leseprobe-view"
       className="min-h-screen bg-[#F3EFE7] text-stone-900"
     >
-      {/* EDLE VERLAGS-NAVIGATIONSLEISTE */}
+      {/* EDLE VERLAGS-NAVIGATIONSLEISTE (IM DRUCK AUSGEBLENDET) */}
       <header
         data-testid="leseprobe-topbar"
-        className="sticky top-0 z-30 border-b border-stone-200/90 bg-[#FAF8F4]/95 backdrop-blur-md"
+        className="gg-no-print sticky top-0 z-30 border-b border-stone-200/90 bg-[#FAF8F4]/95 backdrop-blur-md"
       >
         <div className="mx-auto flex h-14 max-w-[1060px] items-center justify-between gap-2 sm:gap-3 px-3 sm:px-6">
           {/* Zone 1: Rückweg & GoGermany Buchmarke */}
@@ -1333,8 +1380,19 @@ export function LehrbuchLeseprobeView({
             </div>
           </div>
 
-          {/* Zone 2: Direktlink kopieren, Teilen-Menü (WhatsApp/Telegram/TikTok) & Login */}
+          {/* Zone 2: PDF/Drucken, Direktlink kopieren, Teilen-Menü (WhatsApp/Telegram/TikTok) & Login */}
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <button
+              type="button"
+              data-testid="lehrbuch-print-btn"
+              onClick={handlePrintCurrentView}
+              title="Tonersparende Druck- & PDF-Ansicht (weißer Hintergrund, Wasserzeichen www.gogermany.eu)"
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-stone-300 bg-white hover:bg-stone-50 hover:border-stone-400 px-2.5 sm:px-3 text-xs font-bold text-stone-700 hover:text-stone-950 transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <Printer className="h-3.5 w-3.5 text-[#B91C1C]" aria-hidden="true" />
+              <span className="hidden md:inline">PDF / Drucken</span>
+            </button>
+
             <DirectShareLinkButton
               path={PUBLIC_ROUTE_PATHS.lehrbuch}
               shareTitle="GoGermany Lehrbuch (A1–C2) & Kostenlose Leseprobe Band 1 (A1)"
@@ -1472,10 +1530,10 @@ export function LehrbuchLeseprobeView({
       <main className="mx-auto max-w-[920px] px-3 sm:px-6 py-5 sm:py-8 space-y-5 sm:space-y-6">
         {activeTab === 'sample' && (
           <>
-            {/* Kompakte Kapitel- & Blättermodus-Leiste für Band 1 (A1) */}
+            {/* Kompakte Kapitel-, Blättermodus- & Druck-Leiste für Band 1 (A1) */}
             <div
               data-testid="leseprobe-reader-toolbar"
-              className="mx-auto flex max-w-[840px] flex-wrap items-center justify-between gap-2.5 rounded-sm border border-stone-200/90 bg-[#FAF8F4] px-3.5 py-2.5 text-xs"
+              className="gg-no-print mx-auto flex max-w-[840px] flex-wrap items-center justify-between gap-2.5 rounded-sm border border-stone-200/90 bg-[#FAF8F4] px-3.5 py-2.5 text-xs"
             >
               <nav
                 aria-label="Kapitel-Schnellnavigation Band 1 (A1)"
@@ -1501,26 +1559,38 @@ export function LehrbuchLeseprobeView({
                 })}
               </nav>
 
-              <button
-                type="button"
-                data-testid="leseprobe-reading-mode-toggle"
-                onClick={() =>
-                  setReadingMode((prev) => (prev === 'flip' ? 'scroll' : 'flip'))
-                }
-                className="inline-flex items-center gap-1.5 rounded-sm border border-stone-300 bg-white hover:bg-stone-50 px-2.5 py-1 text-[11px] font-semibold text-stone-700 transition-colors cursor-pointer whitespace-nowrap"
-              >
-                {readingMode === 'flip' ? (
-                  <>
-                    <ScrollText className="h-3.5 w-3.5 text-[#B91C1C]" aria-hidden="true" />
-                    <span>Alle Seiten anzeigen</span>
-                  </>
-                ) : (
-                  <>
-                    <BookOpen className="h-3.5 w-3.5 text-[#B91C1C]" aria-hidden="true" />
-                    <span>Blättermodus</span>
-                  </>
-                )}
-              </button>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  data-testid="leseprobe-download-pdf-btn"
+                  onClick={handleDownloadBand1SamplePrintSheet}
+                  className="inline-flex items-center gap-1.5 rounded-sm border border-stone-300 bg-white hover:bg-stone-50 px-2.5 py-1 text-[11px] font-semibold text-stone-700 transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  <Download className="h-3.5 w-3.5 text-[#B91C1C]" aria-hidden="true" />
+                  <span>Druckblatt (PDF)</span>
+                </button>
+
+                <button
+                  type="button"
+                  data-testid="leseprobe-reading-mode-toggle"
+                  onClick={() =>
+                    setReadingMode((prev) => (prev === 'flip' ? 'scroll' : 'flip'))
+                  }
+                  className="inline-flex items-center gap-1.5 rounded-sm border border-stone-300 bg-white hover:bg-stone-50 px-2.5 py-1 text-[11px] font-semibold text-stone-700 transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  {readingMode === 'flip' ? (
+                    <>
+                      <ScrollText className="h-3.5 w-3.5 text-[#B91C1C]" aria-hidden="true" />
+                      <span>Alle Seiten anzeigen</span>
+                    </>
+                  ) : (
+                    <>
+                      <BookOpen className="h-3.5 w-3.5 text-[#B91C1C]" aria-hidden="true" />
+                      <span>Blättermodus</span>
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
 
             {readingMode === 'flip' ? (
@@ -1530,7 +1600,7 @@ export function LehrbuchLeseprobeView({
                 {/* Interaktive Blätter-Navigation unter der Buchseite */}
                 <div
                   data-testid="leseprobe-flip-controls"
-                  className="mx-auto flex max-w-[840px] flex-wrap items-center justify-between gap-3 rounded-sm border border-stone-200 bg-white px-4 py-3 shadow-xs"
+                  className="gg-no-print mx-auto flex max-w-[840px] flex-wrap items-center justify-between gap-3 rounded-sm border border-stone-200 bg-white px-4 py-3 shadow-xs"
                 >
                   <button
                     type="button"
@@ -1606,21 +1676,31 @@ export function LehrbuchLeseprobeView({
             domain={book.domain}
             author={book.author}
             telegramHref={telegramHref}
-            onOpenBand1Sample={() => {
+            onOpenBand1Sample={(chapterNumber) => {
               setActiveTab('sample');
               setReadingMode('flip');
-              goToPage(book.coverPage);
+              if (chapterNumber === 1) {
+                goToPage(book.chapters[0]?.startPage ?? 3);
+              } else if (chapterNumber === 2) {
+                goToPage(book.chapters[1]?.startPage ?? 5);
+              } else if (chapterNumber === 3) {
+                goToPage(book.chapters[2]?.startPage ?? 7);
+              } else {
+                goToPage(book.coverPage);
+              }
             }}
             onOpenSolutionsForLevel={(level) => {
               setSolutionsInitialLevel(level);
               setActiveTab('solutions');
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
-            onOpenModelExams={() => {
+            onOpenModelExamsForLevel={(level) => {
+              setExamsInitialLevel(level);
               setActiveTab('exams');
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
             onOpenCourseInquiry={onOpenCourseInquiry}
+            onPrintCurrentView={handlePrintCurrentView}
           />
         )}
 
@@ -1640,12 +1720,15 @@ export function LehrbuchLeseprobeView({
 
         {activeTab === 'exams' && (
           <LehrbuchModelExamsRegisterSheet
+            key={examsInitialLevel}
             catalog={catalog}
+            initialLevel={examsInitialLevel}
             domain={book.domain}
             author={book.author}
             telegramHref={telegramHref}
             onOpenExamCenter={onOpenExamCenter}
             onOpenCourseInquiry={onOpenCourseInquiry}
+            onPrintCurrentView={handlePrintCurrentView}
           />
         )}
       </main>

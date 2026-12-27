@@ -994,11 +994,13 @@ body.gg-admin-unprotected [role="tab"] {
     display: none !important;
   }
 
-  body.gg-printing-leseprobe [data-testid="leseprobe-a1-route-view"] {
+  body.gg-printing-leseprobe [data-testid="leseprobe-a1-route-view"],
+  body.gg-printing-leseprobe [data-testid="lehrbuch-leseprobe-view"] {
     background: #ffffff !important;
   }
 
-  body.gg-printing-leseprobe [data-testid="leseprobe-a1-route-view"] main {
+  body.gg-printing-leseprobe [data-testid="leseprobe-a1-route-view"] main,
+  body.gg-printing-leseprobe [data-testid="lehrbuch-leseprobe-view"] main {
     max-width: none !important;
     padding: 0 !important;
     margin: 0 !important;
