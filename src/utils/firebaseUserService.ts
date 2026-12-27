@@ -116,6 +116,21 @@ function capRecordEntries<T>(
   return Object.fromEntries(entries);
 }
 
+const VALID_TARGET_LEVELS_SET = new Set<string>(['A1', 'A2', 'B1', 'B2', 'C1', 'C2']);
+const VALID_PROVIDERS_SET = new Set<string>(['telc', 'goethe', 'oesd']);
+
+function sanitizeListOfMaps<T>(input: unknown, maxLen: number): T[] {
+  if (!Array.isArray(input)) return [];
+  const filtered: T[] = [];
+  for (const item of input) {
+    if (item && typeof item === 'object' && !Array.isArray(item)) {
+      filtered.push(item as T);
+      if (filtered.length >= maxLen) break;
+    }
+  }
+  return filtered;
+}
+
 /**
  * Checks whether an `updateDoc` failure on `users/{uid}` happened because the document
  * does not exist yet in Firestore (which Firestore Rules reports as `permission-denied`
@@ -143,6 +158,17 @@ async function tryCreateMissingOwnUserDocForUpdate(
       return true;
     }
 
+    const safeTargetLevel =
+      typeof patchPayload.targetLevel === 'string' &&
+      VALID_TARGET_LEVELS_SET.has(patchPayload.targetLevel)
+        ? patchPayload.targetLevel
+        : 'C1';
+    const safePreferredProvider =
+      typeof patchPayload.preferredProvider === 'string' &&
+      VALID_PROVIDERS_SET.has(patchPayload.preferredProvider)
+        ? patchPayload.preferredProvider
+        : 'telc';
+
     const bootstrapDoc: Record<string, unknown> = {
       uid,
       name: sanitizeUserName(
@@ -164,36 +190,26 @@ async function tryCreateMissingOwnUserDocForUpdate(
       updatedAt: serverTimestamp(),
       lastLoginAt: serverTimestamp(),
       loginCount: 1,
-      targetLevel:
-        typeof patchPayload.targetLevel === 'string' ? patchPayload.targetLevel : 'C1',
-      preferredProvider:
-        typeof patchPayload.preferredProvider === 'string'
-          ? patchPayload.preferredProvider
-          : 'telc',
+      targetLevel: safeTargetLevel,
+      preferredProvider: safePreferredProvider,
       uiLanguage: patchPayload.uiLanguage === 'ar' ? 'ar' : 'de',
       notes: '',
       progressMap:
         patchPayload.progressMap && typeof patchPayload.progressMap === 'object'
-          ? patchPayload.progressMap
+          ? capRecordEntries(patchPayload.progressMap as Record<string, unknown>, 600)
           : {},
       writingDrafts:
         patchPayload.writingDrafts && typeof patchPayload.writingDrafts === 'object'
-          ? patchPayload.writingDrafts
+          ? capRecordEntries(patchPayload.writingDrafts as Record<string, unknown>, 200)
           : {},
       vocabMastery:
         patchPayload.vocabMastery && typeof patchPayload.vocabMastery === 'object'
-          ? patchPayload.vocabMastery
+          ? capRecordEntries(patchPayload.vocabMastery as Record<string, unknown>, 1000)
           : {},
-      writingEvaluations: Array.isArray(patchPayload.writingEvaluations)
-        ? patchPayload.writingEvaluations
-        : [],
-      speakingEvaluations: Array.isArray(patchPayload.speakingEvaluations)
-        ? patchPayload.speakingEvaluations
-        : [],
-      simulationHistory: Array.isArray(patchPayload.simulationHistory)
-        ? patchPayload.simulationHistory
-        : [],
-      assignments: Array.isArray(patchPayload.assignments) ? patchPayload.assignments : [],
+      writingEvaluations: sanitizeListOfMaps(patchPayload.writingEvaluations, 30),
+      speakingEvaluations: sanitizeListOfMaps(patchPayload.speakingEvaluations, 30),
+      simulationHistory: sanitizeListOfMaps(patchPayload.simulationHistory, 40),
+      assignments: sanitizeListOfMaps(patchPayload.assignments, 50),
     };
 
     await setDoc(userRef, stripUndefinedDeep(bootstrapDoc));
@@ -523,7 +539,7 @@ export async function authenticateFirestoreUserWithApproval(
     } catch (error) {
       if (isFirestoreQuotaError(error)) {
         markFirestoreQuotaExhausted();
-      } else {
+      } else if (!(await tryCreateMissingOwnUserDocForUpdate(uid, updatePayload))) {
         handleFirestoreError(error, OperationType.UPDATE, userPath);
       }
     }
@@ -676,29 +692,29 @@ export async function syncFirestoreUserProgress(
   if (patch.writingDrafts) {
     payload.writingDrafts = capRecordEntries(patch.writingDrafts, 200);
   }
-  if (patch.preferredProvider) {
+  if (patch.preferredProvider && VALID_PROVIDERS_SET.has(patch.preferredProvider)) {
     payload.preferredProvider = patch.preferredProvider;
   }
-  if (patch.uiLanguage) {
+  if (patch.uiLanguage === 'de' || patch.uiLanguage === 'ar') {
     payload.uiLanguage = patch.uiLanguage;
   }
   if (patch.vocabMastery) {
     payload.vocabMastery = capRecordEntries(patch.vocabMastery, 1000);
   }
   if (patch.writingEvaluations) {
-    payload.writingEvaluations = patch.writingEvaluations.slice(0, 30);
+    payload.writingEvaluations = sanitizeListOfMaps(patch.writingEvaluations, 30);
   }
   if (patch.speakingEvaluations) {
-    payload.speakingEvaluations = patch.speakingEvaluations.slice(0, 30);
+    payload.speakingEvaluations = sanitizeListOfMaps(patch.speakingEvaluations, 30);
   }
   if (patch.simulationHistory) {
-    payload.simulationHistory = patch.simulationHistory.slice(0, 40);
+    payload.simulationHistory = sanitizeListOfMaps(patch.simulationHistory, 40);
   }
   if (patch.assignments) {
-    payload.assignments = patch.assignments.slice(0, 50);
+    payload.assignments = sanitizeListOfMaps(patch.assignments, 50);
   }
 
-  if (isFirestoreQuotaCircuitOpen()) {
+  if (Object.keys(payload).length <= 1 || isFirestoreQuotaCircuitOpen()) {
     return;
   }
 

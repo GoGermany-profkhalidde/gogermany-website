@@ -95,6 +95,11 @@ test('sanitizePhotoUrl blocks non-https schemes and sanitizeUserName bounds leng
     sanitizePhotoUrl('https://lh3.googleusercontent.com/a/photo=s96-c'),
     'https://lh3.googleusercontent.com/a/photo=s96-c'
   );
+  assert.equal(
+    sanitizePhotoUrl('HTTPS://lh3.googleusercontent.com/a/photo=s96-c'),
+    'https://lh3.googleusercontent.com/a/photo=s96-c'
+  );
+  assert.equal(sanitizePhotoUrl('https://example.com/a\nphoto.png'), '');
   assert.equal(sanitizePhotoUrl('javascript:alert(1)'), '');
   assert.equal(sanitizePhotoUrl('http://insecure.example/a.png'), '');
   assert.equal(sanitizePhotoUrl(null), '');

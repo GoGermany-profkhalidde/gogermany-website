@@ -204,63 +204,65 @@ service cloud.firestore {
     // Standalone Validation Blueprint for verified lecturer partial updates on /users/{uid}.
     // Strictly validates every modified lecturer-editable field (type, size, regex/enum) and server timestamp,
     // without failing on unrelated untouched legacy fields in existing participant dossiers.
-    function isValidDozentUserUpdate(data, prev) {
+    function isValidDozentUserUpdate(data, changed) {
       return data.updatedAt is timestamp
         && data.updatedAt == request.time
-        && (!('name' in data) || (data.name is string && data.name.size() >= 1 && data.name.size() <= 120) || ('name' in prev && data.name == prev.name))
-        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 40) || ('phone' in prev && data.phone == prev.phone))
-        && (!('loginIdentifier' in data) || (data.loginIdentifier is string && data.loginIdentifier.size() <= 120) || ('loginIdentifier' in prev && data.loginIdentifier == prev.loginIdentifier))
-        && (!('studentPin' in data) || (data.studentPin is string && data.studentPin.size() == 6 && data.studentPin.matches('^[0-9]{6}$')) || ('studentPin' in prev && data.studentPin == prev.studentPin))
-        && (!('targetLevel' in data) || data.targetLevel in ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'] || ('targetLevel' in prev && data.targetLevel == prev.targetLevel))
-        && (!('status' in data) || data.status in ['pending', 'active', 'paused', 'rejected', 'deleted'] || ('status' in prev && data.status == prev.status))
-        && (isValidAllowedLevels(data) || ('allowedLevels' in prev && data.allowedLevels == prev.allowedLevels))
-        && (!('allowLearningCenter' in data) || data.allowLearningCenter is bool || ('allowLearningCenter' in prev && data.allowLearningCenter == prev.allowLearningCenter))
-        && (!('allowExamCenter' in data) || data.allowExamCenter is bool || ('allowExamCenter' in prev && data.allowExamCenter == prev.allowExamCenter))
-        && (!('allowGrammarVocab' in data) || data.allowGrammarVocab is bool || ('allowGrammarVocab' in prev && data.allowGrammarVocab == prev.allowGrammarVocab))
-        && (!('allowCareerStudio' in data) || data.allowCareerStudio is bool || ('allowCareerStudio' in prev && data.allowCareerStudio == prev.allowCareerStudio))
-        && (!('vipStatus' in data) || data.vipStatus in ['none', 'pending', 'approved', 'rejected'] || ('vipStatus' in prev && data.vipStatus == prev.vipStatus))
-        && (!('isApproved' in data) || data.isApproved is bool || ('isApproved' in prev && data.isApproved == prev.isApproved))
-        && (!('approvalNotificationUnread' in data) || data.approvalNotificationUnread is bool || ('approvalNotificationUnread' in prev && data.approvalNotificationUnread == prev.approvalNotificationUnread))
-        && (!('approvedAt' in data) || data.approvedAt == request.time || ('approvedAt' in prev && data.approvedAt == prev.approvedAt))
-        && (isOptionalString(data, 'notes', 4000) || ('notes' in prev && data.notes == prev.notes))
-        && (isOptionalMap(data, 'progressMap', 600) || ('progressMap' in prev && data.progressMap == prev.progressMap))
-        && (isOptionalListOfMaps(data, 'assignments', 50) || ('assignments' in prev && data.assignments == prev.assignments));
+        && (!('name' in changed) || ('name' in data && data.name is string && data.name.size() >= 1 && data.name.size() <= 120))
+        && (!('phone' in changed) || isOptionalString(data, 'phone', 40))
+        && (!('loginIdentifier' in changed) || isOptionalString(data, 'loginIdentifier', 120))
+        && (!('studentPin' in changed) || ('studentPin' in data && data.studentPin is string && data.studentPin.size() == 6 && data.studentPin.matches('^[0-9]{6}$')))
+        && (!('targetLevel' in changed) || ('targetLevel' in data && data.targetLevel in ['A1', 'A2', 'B1', 'B2', 'C1', 'C2']))
+        && (!('status' in changed) || ('status' in data && data.status in ['pending', 'active', 'paused', 'rejected', 'deleted']))
+        && (!('allowedLevels' in changed) || isValidAllowedLevels(data))
+        && (!('allowLearningCenter' in changed) || ('allowLearningCenter' in data && data.allowLearningCenter is bool))
+        && (!('allowExamCenter' in changed) || ('allowExamCenter' in data && data.allowExamCenter is bool))
+        && (!('allowGrammarVocab' in changed) || ('allowGrammarVocab' in data && data.allowGrammarVocab is bool))
+        && (!('allowCareerStudio' in changed) || ('allowCareerStudio' in data && data.allowCareerStudio is bool))
+        && (!('vipStatus' in changed) || ('vipStatus' in data && data.vipStatus in ['none', 'pending', 'approved', 'rejected']))
+        && (!('isApproved' in changed) || ('isApproved' in data && data.isApproved is bool))
+        && (!('approvalNotificationUnread' in changed) || ('approvalNotificationUnread' in data && data.approvalNotificationUnread is bool))
+        && (!('approvedAt' in changed) || ('approvedAt' in data && data.approvedAt == request.time))
+        && (!('notes' in changed) || isOptionalString(data, 'notes', 4000))
+        && (!('progressMap' in changed) || isOptionalMap(data, 'progressMap', 600))
+        && (!('assignments' in changed) || isOptionalListOfMaps(data, 'assignments', 50));
     }
 
     // Standalone Validation Blueprint for signed-in owner partial updates on /users/{uid}.
     // Strictly validates every modified owner-editable field (type, size, regex/enum, collection caps)
     // and server timestamp, without failing on unrelated untouched legacy fields in existing user documents.
-    function isValidOwnerUserUpdate(data, prev) {
+    function isValidOwnerUserUpdate(data, changed) {
       return data.updatedAt is timestamp
         && data.updatedAt == request.time
-        && (!('name' in data) || (data.name is string && data.name.size() >= 1 && data.name.size() <= 120) || ('name' in prev && data.name == prev.name))
-        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 40) || ('phone' in prev && data.phone == prev.phone))
-        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 1024 && (data.photoURL == '' || data.photoURL.matches('^https://.*'))) || ('photoURL' in prev && data.photoURL == prev.photoURL))
-        && (!('role' in data) || data.role in ['teilnehmer', 'dozent'] || ('role' in prev && data.role == prev.role))
-        && (!('status' in data) || data.status in ['pending', 'active', 'paused', 'rejected', 'deleted'] || ('status' in prev && data.status == prev.status))
-        && (!('lastLoginAt' in data) || data.lastLoginAt == request.time || ('lastLoginAt' in prev && data.lastLoginAt == prev.lastLoginAt))
-        && (!('loginCount' in data) || (data.loginCount is int && data.loginCount >= 0 && data.loginCount <= 1000000) || ('loginCount' in prev && data.loginCount == prev.loginCount))
-        && (!('targetLevel' in data) || data.targetLevel in ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'] || ('targetLevel' in prev && data.targetLevel == prev.targetLevel))
-        && (!('preferredProvider' in data) || data.preferredProvider in ['telc', 'goethe', 'oesd'] || ('preferredProvider' in prev && data.preferredProvider == prev.preferredProvider))
-        && (!('uiLanguage' in data) || data.uiLanguage in ['de', 'ar'] || ('uiLanguage' in prev && data.uiLanguage == prev.uiLanguage))
-        && (isValidAllowedLevels(data) || ('allowedLevels' in prev && data.allowedLevels == prev.allowedLevels))
-        && (!('allowLearningCenter' in data) || data.allowLearningCenter is bool || ('allowLearningCenter' in prev && data.allowLearningCenter == prev.allowLearningCenter))
-        && (!('allowExamCenter' in data) || data.allowExamCenter is bool || ('allowExamCenter' in prev && data.allowExamCenter == prev.allowExamCenter))
-        && (!('allowGrammarVocab' in data) || data.allowGrammarVocab is bool || ('allowGrammarVocab' in prev && data.allowGrammarVocab == prev.allowGrammarVocab))
-        && (!('allowCareerStudio' in data) || data.allowCareerStudio is bool || ('allowCareerStudio' in prev && data.allowCareerStudio == prev.allowCareerStudio))
-        && (!('vipStatus' in data) || data.vipStatus in ['none', 'pending', 'approved', 'rejected'] || ('vipStatus' in prev && data.vipStatus == prev.vipStatus))
-        && (!('isApproved' in data) || data.isApproved is bool || ('isApproved' in prev && data.isApproved == prev.isApproved))
-        && (!('approvalNotificationUnread' in data) || data.approvalNotificationUnread is bool || ('approvalNotificationUnread' in prev && data.approvalNotificationUnread == prev.approvalNotificationUnread))
-        && (!('approvedAt' in data) || data.approvedAt == request.time || ('approvedAt' in prev && data.approvedAt == prev.approvedAt))
-        && (!('welcomeSeen' in data) || data.welcomeSeen is bool || ('welcomeSeen' in prev && data.welcomeSeen == prev.welcomeSeen))
-        && (isOptionalString(data, 'notes', 4000) || ('notes' in prev && data.notes == prev.notes))
-        && (isOptionalMap(data, 'progressMap', 600) || ('progressMap' in prev && data.progressMap == prev.progressMap))
-        && (isOptionalMap(data, 'writingDrafts', 200) || ('writingDrafts' in prev && data.writingDrafts == prev.writingDrafts))
-        && (isOptionalMap(data, 'vocabMastery', 1000) || ('vocabMastery' in prev && data.vocabMastery == prev.vocabMastery))
-        && (isOptionalListOfMaps(data, 'writingEvaluations', 30) || ('writingEvaluations' in prev && data.writingEvaluations == prev.writingEvaluations))
-        && (isOptionalListOfMaps(data, 'speakingEvaluations', 30) || ('speakingEvaluations' in prev && data.speakingEvaluations == prev.speakingEvaluations))
-        && (isOptionalListOfMaps(data, 'simulationHistory', 40) || ('simulationHistory' in prev && data.simulationHistory == prev.simulationHistory))
-        && (isOptionalListOfMaps(data, 'assignments', 50) || ('assignments' in prev && data.assignments == prev.assignments));
+        && (!('name' in changed) || ('name' in data && data.name is string && data.name.size() >= 1 && data.name.size() <= 120))
+        && (!('phone' in changed) || isOptionalString(data, 'phone', 40))
+        && (!('loginIdentifier' in changed) || isOptionalString(data, 'loginIdentifier', 120))
+        && (!('authMethod' in changed) || ('authMethod' in data && data.authMethod in ['password', 'google']))
+        && (!('photoURL' in changed) || ('photoURL' in data && data.photoURL is string && data.photoURL.size() <= 1024 && (data.photoURL == '' || data.photoURL.matches('^https://.*'))))
+        && (!('role' in changed) || ('role' in data && data.role in ['teilnehmer', 'dozent']))
+        && (!('status' in changed) || ('status' in data && data.status in ['pending', 'active', 'paused', 'rejected', 'deleted']))
+        && (!('lastLoginAt' in changed) || ('lastLoginAt' in data && data.lastLoginAt == request.time))
+        && (!('loginCount' in changed) || ('loginCount' in data && data.loginCount is int && data.loginCount >= 0 && data.loginCount <= 1000000))
+        && (!('targetLevel' in changed) || ('targetLevel' in data && data.targetLevel in ['A1', 'A2', 'B1', 'B2', 'C1', 'C2']))
+        && (!('preferredProvider' in changed) || ('preferredProvider' in data && data.preferredProvider in ['telc', 'goethe', 'oesd']))
+        && (!('uiLanguage' in changed) || ('uiLanguage' in data && data.uiLanguage in ['de', 'ar']))
+        && (!('allowedLevels' in changed) || isValidAllowedLevels(data))
+        && (!('allowLearningCenter' in changed) || ('allowLearningCenter' in data && data.allowLearningCenter is bool))
+        && (!('allowExamCenter' in changed) || ('allowExamCenter' in data && data.allowExamCenter is bool))
+        && (!('allowGrammarVocab' in changed) || ('allowGrammarVocab' in data && data.allowGrammarVocab is bool))
+        && (!('allowCareerStudio' in changed) || ('allowCareerStudio' in data && data.allowCareerStudio is bool))
+        && (!('vipStatus' in changed) || ('vipStatus' in data && data.vipStatus in ['none', 'pending', 'approved', 'rejected']))
+        && (!('isApproved' in changed) || ('isApproved' in data && data.isApproved is bool))
+        && (!('approvalNotificationUnread' in changed) || ('approvalNotificationUnread' in data && data.approvalNotificationUnread is bool))
+        && (!('approvedAt' in changed) || ('approvedAt' in data && data.approvedAt == request.time))
+        && (!('welcomeSeen' in changed) || ('welcomeSeen' in data && data.welcomeSeen is bool))
+        && (!('notes' in changed) || isOptionalString(data, 'notes', 4000))
+        && (!('progressMap' in changed) || isOptionalMap(data, 'progressMap', 600))
+        && (!('writingDrafts' in changed) || isOptionalMap(data, 'writingDrafts', 200))
+        && (!('vocabMastery' in changed) || isOptionalMap(data, 'vocabMastery', 1000))
+        && (!('writingEvaluations' in changed) || isOptionalListOfMaps(data, 'writingEvaluations', 30))
+        && (!('speakingEvaluations' in changed) || isOptionalListOfMaps(data, 'speakingEvaluations', 30))
+        && (!('simulationHistory' in changed) || isOptionalListOfMaps(data, 'simulationHistory', 40))
+        && (!('assignments' in changed) || isOptionalListOfMaps(data, 'assignments', 50));
     }
 
     function isValidPendingLearnerFlags(data) {
@@ -322,7 +324,7 @@ service cloud.firestore {
         // and can never overwrite immutable fields (uid, email, role, createdAt) or inject shadow keys.
         isDozent()
         && isValidId(uid)
-        && isValidDozentUserUpdate(request.resource.data, resource.data)
+        && isValidDozentUserUpdate(request.resource.data, request.resource.data.diff(resource.data).affectedKeys())
         && (!('uid' in resource.data) || request.resource.data.uid == resource.data.uid)
         && (!('email' in resource.data) || request.resource.data.email == resource.data.email)
         && (!('role' in resource.data) || request.resource.data.role == resource.data.role)
@@ -351,7 +353,7 @@ service cloud.firestore {
       ) || (
         isSignedInAccount()
         && isValidId(uid)
-        && isValidOwnerUserUpdate(request.resource.data, resource.data)
+        && isValidOwnerUserUpdate(request.resource.data, request.resource.data.diff(resource.data).affectedKeys())
         && (!('uid' in resource.data) || request.resource.data.uid == resource.data.uid)
         && (!('email' in resource.data) || request.resource.data.email == resource.data.email)
         && (!('createdAt' in resource.data) || request.resource.data.createdAt == resource.data.createdAt)
@@ -363,7 +365,7 @@ service cloud.firestore {
             && resource.data.status in ['pending', 'active']
             && request.resource.data.status == resource.data.status
             && (!('role' in resource.data) || request.resource.data.role == resource.data.role)
-            && (!('lastLoginAt' in request.resource.data) || request.resource.data.lastLoginAt == request.time || ('lastLoginAt' in resource.data && request.resource.data.lastLoginAt == resource.data.lastLoginAt))
+            && (!('lastLoginAt' in request.resource.data.diff(resource.data).affectedKeys()) || request.resource.data.lastLoginAt == request.time)
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
               'name',
               'phone',
@@ -416,14 +418,16 @@ service cloud.firestore {
           || (
             isOwner(uid)
             && isDozent()
-            && (!('role' in request.resource.data) || request.resource.data.role == 'dozent' || ('role' in resource.data && request.resource.data.role == resource.data.role))
-            && (!('status' in request.resource.data) || request.resource.data.status == 'active' || ('status' in resource.data && request.resource.data.status == resource.data.status))
-            && (!('lastLoginAt' in request.resource.data) || request.resource.data.lastLoginAt == request.time || ('lastLoginAt' in resource.data && request.resource.data.lastLoginAt == resource.data.lastLoginAt))
+            && (!('role' in request.resource.data.diff(resource.data).affectedKeys()) || request.resource.data.role == 'dozent')
+            && (!('status' in request.resource.data.diff(resource.data).affectedKeys()) || request.resource.data.status == 'active')
+            && (!('lastLoginAt' in request.resource.data.diff(resource.data).affectedKeys()) || request.resource.data.lastLoginAt == request.time)
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
               'role',
               'status',
               'name',
               'phone',
+              'loginIdentifier',
+              'authMethod',
               'photoURL',
               'updatedAt',
               'lastLoginAt',

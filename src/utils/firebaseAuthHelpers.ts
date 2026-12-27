@@ -55,9 +55,9 @@ export function sanitizeUserName(name?: string | null, email?: string | null): s
 
 export function sanitizePhotoUrl(photoURL?: string | null): string {
   const trimmed = (photoURL || '').trim();
-  if (!trimmed) return '';
+  if (!trimmed || /[\r\n]/.test(trimmed)) return '';
   if (/^https:\/\/.+/i.test(trimmed) && trimmed.length <= 1024) {
-    return trimmed;
+    return trimmed.replace(/^https:\/\//i, 'https://');
   }
   return '';
 }
