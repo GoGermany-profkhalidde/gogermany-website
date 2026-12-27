@@ -31,7 +31,6 @@ import {
   UserCheck,
   UserPlus,
   Users,
-  Video,
   XCircle,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -99,12 +98,10 @@ import { AdminExerciseStudioPanel } from './admin/AdminExerciseStudioPanel';
 import { AdminVipPanel } from './admin/AdminVipPanel';
 import { AdminGrammarVocabAccessCard } from './admin/AdminGrammarVocabAccessCard';
 import { AdminCareerStudioAccessCard } from './admin/AdminCareerStudioAccessCard';
-import { AdminLiveCoursesMeetPanel } from './admin/AdminLiveCoursesMeetPanel';
 import { LiveMonitoringDashboard } from './admin/LiveMonitoringDashboard';
 
 export type AdminFolderTab =
   | 'students'
-  | 'live-courses-meet'
   | 'exercise-studio'
   | 'vip'
   | 'learning-center-cms'
@@ -1022,21 +1019,6 @@ export function AdminFolderScreen({
               <button
                 type="button"
                 role="tab"
-                data-testid="admin-tab-live-courses-meet"
-                aria-selected={activeTab === 'live-courses-meet'}
-                onClick={() => setActiveTab('live-courses-meet')}
-                className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-extrabold transition-colors whitespace-nowrap ${
-                  activeTab === 'live-courses-meet'
-                    ? 'bg-[#0B1120] text-[#FBBF24] shadow-sm ring-1 ring-[#FBBF24]/60'
-                    : 'text-emerald-800 hover:bg-emerald-50 hover:text-emerald-950'
-                }`}
-              >
-                <Video className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Live-Kurse &amp; Meet-Links</span>
-              </button>
-              <button
-                type="button"
-                role="tab"
                 data-testid="admin-tab-exercise-studio"
                 aria-selected={activeTab === 'exercise-studio'}
                 onClick={() => setActiveTab('exercise-studio')}
@@ -1491,23 +1473,7 @@ export function AdminFolderScreen({
           </div>
         )}
 
-        {activeTab === 'live-courses-meet' ? (
-          <div className="mt-6">
-            <AdminLiveCoursesMeetPanel
-              adminEmail={adminEmail}
-              adminName={adminName}
-              students={students}
-              savingStudent={saving}
-              onToggleStudentApproval={(studentId, approve, studentName) =>
-                handleQuickStatusChange(
-                  studentId,
-                  approve ? 'active' : 'paused',
-                  studentName
-                )
-              }
-            />
-          </div>
-        ) : activeTab === 'exercise-studio' ? (
+        {activeTab === 'exercise-studio' ? (
           <div className="mt-6">
             <AdminExerciseStudioPanel />
           </div>

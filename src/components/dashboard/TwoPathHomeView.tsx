@@ -492,10 +492,8 @@ export function TwoPathHomeView({
           {/* UNTERANSICHT 1: DEUTSCH ONLINE LERNEN (LIVE-GRUPPENKURSE & TERMINE) */}
           {activeSubview === 'online-courses' && (
             <HomeLiveCoursesView
-              currentUser={currentUser}
               onBack={() => navigateSubview('overview')}
               onOpenPlacementTest={() => navigateSubview('placement-test')}
-              onOpenLogin={onOpenLogin}
             />
           )}
 

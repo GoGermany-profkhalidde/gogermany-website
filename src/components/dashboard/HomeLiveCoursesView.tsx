@@ -2,112 +2,30 @@ import {
   Check,
   ClipboardCheck,
   FileDown,
-  Lock,
-  LogIn,
   MessageCircle,
-  Video,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import type { UserProfile } from '../../types/account';
 import {
   buildLiveCoursePdfDocumentModel,
   buildLiveCoursesAdviceWhatsAppHref,
-  LIVE_COURSE_MATRIX,
   LIVE_COURSE_PROGRAMS,
   type LiveCourseProgramInfo,
 } from '../../utils/liveCourseCatalogLogic';
-import {
-  countConfiguredMeetRooms,
-  hasApprovedLiveCourseMeetAccess,
-  type LiveCourseMeetRoomConfig,
-  type LiveCourseMeetRoomDraft,
-} from '../../utils/liveCourseMeetLogic';
-import {
-  fetchLiveCourseMeetRooms,
-  LIVE_COURSE_MEET_UPDATED_EVENT,
-  saveLiveCourseMeetRoom,
-} from '../../utils/liveCourseMeetService';
-import { resolvePlatformAccessState } from '../../utils/platformAuthGuard';
-import { CourseMeetAccessBlock } from './CourseMeetAccessBlock';
 import { LiveCourseInfoA4PrintPortal } from './LiveCourseInfoA4PrintPortal';
 
 interface HomeLiveCoursesViewProps {
-  currentUser?: UserProfile | null;
   onBack: () => void;
   onOpenPlacementTest: () => void;
-  onOpenLogin?: (prompt?: string) => void;
 }
 
 export function HomeLiveCoursesView({
-  currentUser,
   onBack,
   onOpenPlacementTest,
-  onOpenLogin,
 }: HomeLiveCoursesViewProps) {
   const [printProgram, setPrintProgram] = useState<LiveCourseProgramInfo | null>(
     null
   );
   const previousTitleRef = useRef<string | null>(null);
-
-  const hasApprovedMeetAccess = hasApprovedLiveCourseMeetAccess(currentUser);
-  const isAdmin = resolvePlatformAccessState(currentUser) === 'admin';
-  const [meetRooms, setMeetRooms] = useState<
-    Record<string, LiveCourseMeetRoomConfig>
-  >({});
-
-  useEffect(() => {
-    let active = true;
-
-    if (!hasApprovedMeetAccess) {
-      setMeetRooms({});
-      return () => {
-        active = false;
-      };
-    }
-
-    void fetchLiveCourseMeetRooms(currentUser).then((rooms) => {
-      if (active) {
-        setMeetRooms(rooms);
-      }
-    });
-
-    const handleRoomsUpdated = (event: Event) => {
-      if (!active || !hasApprovedMeetAccess) return;
-      const customEvent = event as CustomEvent<{
-        rooms?: Record<string, LiveCourseMeetRoomConfig>;
-      }>;
-      if (customEvent.detail?.rooms) {
-        setMeetRooms(customEvent.detail.rooms);
-      }
-    };
-
-    window.addEventListener(LIVE_COURSE_MEET_UPDATED_EVENT, handleRoomsUpdated);
-    return () => {
-      active = false;
-      window.removeEventListener(
-        LIVE_COURSE_MEET_UPDATED_EVENT,
-        handleRoomsUpdated
-      );
-    };
-  }, [
-    hasApprovedMeetAccess,
-    currentUser?.id,
-    currentUser?.status,
-    currentUser?.isApproved,
-    currentUser?.role,
-  ]);
-
-  const handleSaveMeetRoom = async (
-    courseId: string,
-    draft: LiveCourseMeetRoomDraft
-  ) => {
-    const result = await saveLiveCourseMeetRoom(courseId, draft, currentUser);
-    setMeetRooms((prev) => ({
-      ...prev,
-      [courseId]: result.room,
-    }));
-    return { savedToCloud: result.savedToCloud };
-  };
 
   useEffect(() => {
     return () => {
@@ -189,7 +107,7 @@ export function HomeLiveCoursesView({
           </p>
         </div>
         <p className="text-xs font-semibold text-slate-400">
-          Live per Google Meet · Zeit &amp; Preis nach Absprache
+          Live-Online-Kurse · Zeit &amp; Preis nach Absprache
         </p>
       </div>
 
@@ -295,86 +213,6 @@ export function HomeLiveCoursesView({
           );
         })}
       </div>
-
-      {/* Google-Meet-Zugang: Kompakter 1-Zeilen-Hinweis für Besucher ODER freigeschaltete Räume für Teilnehmer/Admin */}
-      {hasApprovedMeetAccess ? (
-        <div
-          data-testid="live-meet-approved-section"
-          className="space-y-3 border-t border-white/10 pt-5"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-            <h3 className="inline-flex items-center gap-2 font-display text-base sm:text-lg font-extrabold text-white">
-              <Video className="h-4 w-4 text-emerald-400" aria-hidden="true" />
-              <span>
-                {isAdmin
-                  ? 'Google Meet · Kurs-Links verwalten'
-                  : 'Google Meet · Dein freigeschalteter Live-Zugang'}
-              </span>
-            </h3>
-            <span className="text-xs font-bold text-emerald-300 tabular-nums">
-              {countConfiguredMeetRooms(meetRooms)} aktive Links
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {LIVE_COURSE_MATRIX.map((course) => (
-              <div
-                key={course.id}
-                data-testid={`live-matrix-row-${course.id}`}
-                className="rounded-2xl border border-white/10 bg-[#1E293B]/80 p-4 space-y-2.5"
-              >
-                <div className="flex items-baseline justify-between gap-2">
-                  <h4 className="font-display text-sm font-extrabold text-white">
-                    {course.titleDe}
-                  </h4>
-                  <span className="text-xs font-bold text-[#FBBF24] shrink-0">
-                    {course.levelCode}
-                  </span>
-                </div>
-                <CourseMeetAccessBlock
-                  courseId={course.id}
-                  courseTitleDe={course.titleDe}
-                  currentUser={currentUser}
-                  roomConfig={meetRooms[course.id] ?? null}
-                  onSaveRoom={isAdmin ? handleSaveMeetRoom : undefined}
-                  onOpenLogin={onOpenLogin}
-                />
-              </div>
-            ))}
-          </div>
-        </div>
-      ) : (
-        <div
-          data-testid="live-meet-status-banner-locked"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#0F172A]/85 px-4 py-3"
-        >
-          <div className="flex items-center gap-2.5 min-w-0">
-            <Lock className="h-4 w-4 shrink-0 text-[#FBBF24]" aria-hidden="true" />
-            <p className="text-xs text-slate-300 leading-relaxed">
-              <span className="font-bold text-white">Google Meet:</span> Nach deiner Anmeldung &amp; Freischaltung durch Prof. Khalid erscheint dein Link hier.{' '}
-              <span dir="rtl" lang="ar" className="text-[#FBBF24] font-semibold">
-                رابط Google Meet يظهر بعد التفعيل
-              </span>
-            </p>
-          </div>
-
-          {onOpenLogin && (
-            <button
-              type="button"
-              data-testid="live-meet-login-shortcut-btn"
-              onClick={() =>
-                onOpenLogin(
-                  'Melde dich an, um nach der Freischaltung deine Google-Meet-Links zu sehen.'
-                )
-              }
-              className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-xl border border-[#FBBF24]/40 bg-[#FBBF24]/10 hover:bg-[#FBBF24]/20 px-3.5 py-1.5 text-xs font-extrabold text-[#FBBF24] transition-colors cursor-pointer whitespace-nowrap"
-            >
-              <LogIn className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>Anmelden</span>
-            </button>
-          )}
-        </div>
-      )}
 
       {/* Verstecktes A4-Briefpapier-Layout (nur für @media print bei Klick auf "Kurs-PDF") */}
       <LiveCourseInfoA4PrintPortal program={printProgram} />
