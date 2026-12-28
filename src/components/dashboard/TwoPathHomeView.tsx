@@ -1,19 +1,16 @@
 import {
   ArrowRight,
-  Bell,
   BookOpen,
   Clock,
   FolderLock,
-  LogIn,
   MessageCircle,
-  Newspaper,
   Play,
   Settings2,
-  Video,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { PublicVisitorSummary, UserProfile } from '../../types/account';
 import type { UiLanguage } from '../../types/exam';
+import type { ExamCenterProvider } from '../../types/examCenter';
 import type { LiveCefrLevel } from '../../types/liveAiGenerator';
 import {
   buildWhatsAppHref,
@@ -23,6 +20,17 @@ import {
   HOME_MAIN_TILES,
   type HomeSubviewId,
 } from '../../utils/homeLandingHubLogic';
+import {
+  parseOsdSelectionFromSearch,
+  PRIMARY_NAV_ITEMS,
+  QUICK_BADGE_ITEMS,
+  resolveActivePrimaryNavId,
+  resolveActiveQuickBadgeId,
+  serializeOsdSelectionToPath,
+  type GlobalPrimaryNavId,
+  type OsdPortalSelection,
+  type QuickBadgeId,
+} from '../../utils/osdPortalNavigationLogic';
 import {
   parsePublicRouteFromLocation,
   PUBLIC_ROUTE_CHANGE_EVENT,
@@ -40,13 +48,14 @@ import {
   parseWelcomeVideoUrl,
   WELCOME_VIDEO_EVENT,
 } from '../../utils/welcomeVideoService';
-import { BrandLogo, LOGO_SRC } from '../BrandLogo';
+import { LOGO_SRC } from '../BrandLogo';
 import { DirectShareLinkButton } from '../common/DirectShareLinkButton';
 import { FooterVisitorBar } from '../FooterVisitorBar';
+import { GoGermanyGlobalNav } from '../navigation/GoGermanyGlobalNav';
 import { WelcomeVideoPlayerModal } from '../WelcomeVideoPlayerModal';
 import { HomeLiveCoursesView } from './HomeLiveCoursesView';
 import { HomePlacementTestView } from './HomePlacementTestView';
-import { SelfStudyDrilldownView } from './SelfStudyDrilldownView';
+import { OsdTwoColumnPortalView } from './OsdTwoColumnPortalView';
 
 interface TwoPathHomeViewProps {
   currentUser: UserProfile | null;
@@ -61,10 +70,16 @@ interface TwoPathHomeViewProps {
     level: LiveCefrLevel,
     area: SelfStudyLevelAreaId
   ) => void;
+  onLaunchExamProvider?: (
+    provider: ExamCenterProvider,
+    level: LiveCefrLevel,
+    skill?: 'hoeren' | 'lesen' | 'schreiben' | 'sprechen' | null
+  ) => void;
   onOpenCareerModal: () => void;
   onOpenLogin: (prompt?: string) => void;
   onOpenRegister?: () => void;
   onOpenProfile: () => void;
+  onLogout?: () => void;
   onOpenAdminFolder: () => void;
   onOpenDozentenStudio?: () => void;
   onOpenOralExaminer?: () => void;
@@ -83,10 +98,12 @@ export function TwoPathHomeView({
   onChooseLearnPath,
   onChooseExamPath,
   onSelectSelfStudyLevelArea,
+  onLaunchExamProvider,
   onOpenCareerModal,
   onOpenLogin,
   onOpenRegister,
   onOpenProfile,
+  onLogout,
   onOpenAdminFolder,
   onOpenDozentenStudio,
   onOpenOralExaminer,
@@ -97,8 +114,6 @@ export function TwoPathHomeView({
   const isAdmin = currentUser?.role === 'admin';
   const accessState = resolvePlatformAccessState(currentUser);
   const hasApprovedAccess = hasFullApprovedPlatformAccess(currentUser);
-  const userInitial =
-    currentUser?.fullName?.trim().charAt(0).toUpperCase() || 'G';
   const whatsappHref =
     buildWhatsAppHref(DEFAULT_CONTACT_SETTINGS.whatsapp) ??
     'https://wa.me/212607949632';
@@ -107,6 +122,7 @@ export function TwoPathHomeView({
     loadCachedWelcomeVideoUrl()
   );
   const [welcomeVideoOpen, setWelcomeVideoOpen] = useState(false);
+
   const resolveHomeSubviewFromLocation = (): HomeSubviewId => {
     if (typeof window === 'undefined') return 'overview';
     const parsed = parsePublicRouteFromLocation(
@@ -127,26 +143,22 @@ export function TwoPathHomeView({
     return PUBLIC_ROUTE_PATHS.home;
   };
 
-  const getShareTitleForHomeSubview = (subview: HomeSubviewId): string => {
-    if (subview === 'online-courses') return 'GoGermany · Deutsch online lernen';
-    if (subview === 'placement-test') return 'GoGermany · Einstufungstest Deutsch (A1–B2)';
-    if (subview === 'self-study') return 'GoGermany · Deutsch selber lernen';
-    return 'GoGermany · Deutsch lernen & Prüfungen';
-  };
-
   const [activeSubview, setActiveSubview] = useState<HomeSubviewId>(
     resolveHomeSubviewFromLocation
   );
-  const [selectedSelfStudyLevel, setSelectedSelfStudyLevel] =
-    useState<LiveCefrLevel | null>(null);
+  const [osdSelection, setOsdSelection] = useState<OsdPortalSelection>(() =>
+    typeof window !== 'undefined'
+      ? parseOsdSelectionFromSearch(window.location.search)
+      : { kind: 'level-overview', level: 'A1' }
+  );
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const syncFromLocation = () => {
       const next = resolveHomeSubviewFromLocation();
       setActiveSubview(next);
-      if (next !== 'self-study') {
-        setSelectedSelfStudyLevel(null);
+      if (next === 'self-study') {
+        setOsdSelection(parseOsdSelectionFromSearch(window.location.search));
       }
     };
     window.addEventListener('popstate', syncFromLocation);
@@ -160,13 +172,104 @@ export function TwoPathHomeView({
   }, []);
 
   const navigateSubview = (next: HomeSubviewId) => {
-    if (next !== 'self-study') {
-      setSelectedSelfStudyLevel(null);
+    if (next === 'self-study') {
+      const defaultSel: OsdPortalSelection = { kind: 'level-overview', level: 'A1' };
+      setOsdSelection(defaultSel);
+      syncBrowserPublicPath(serializeOsdSelectionToPath(defaultSel), 'push');
+      setActiveSubview('self-study');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
     }
     syncBrowserPublicPath(getPathForHomeSubview(next), 'push');
     setActiveSubview(next);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
+
+  const navigateToOsdSelection = (nextSelection: OsdPortalSelection) => {
+    setOsdSelection(nextSelection);
+    setActiveSubview('self-study');
+    syncBrowserPublicPath(serializeOsdSelectionToPath(nextSelection), 'push');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleGlobalPrimaryNav = (navId: GlobalPrimaryNavId) => {
+    switch (navId) {
+      case 'start':
+        navigateSubview('overview');
+        return;
+      case 'deutsch-lernen':
+        navigateToOsdSelection({ kind: 'level-overview', level: 'A1' });
+        return;
+      case 'pruefungen':
+        navigateToOsdSelection({
+          kind: 'exam-provider',
+          provider: 'telc',
+          level: 'B1',
+        });
+        return;
+      case 'newsroom':
+        if (onOpenNewsroom) {
+          onOpenNewsroom();
+        } else {
+          syncBrowserPublicPath(PUBLIC_ROUTE_PATHS.newsroom, 'push');
+        }
+        return;
+      case 'online-kurse':
+        navigateSubview('online-courses');
+        return;
+      default: {
+        const fallback = PRIMARY_NAV_ITEMS.find((i) => i.id === navId);
+        if (fallback) syncBrowserPublicPath(fallback.targetPath, 'push');
+      }
+    }
+  };
+
+  const handleGlobalQuickBadge = (badgeId: QuickBadgeId) => {
+    if (badgeId === 'est') {
+      navigateSubview('placement-test');
+      return;
+    }
+    if (badgeId === 'ausbildung-studio') {
+      navigateToOsdSelection({ kind: 'ausbildung-studio' });
+      return;
+    }
+    if (badgeId === 'telc' || badgeId === 'goethe' || badgeId === 'oesd') {
+      const currentLevel =
+        osdSelection.kind === 'exam-provider'
+          ? osdSelection.level
+          : osdSelection.kind === 'level-overview' ||
+              osdSelection.kind === 'level-area'
+            ? osdSelection.level
+            : 'B1';
+      navigateToOsdSelection({
+        kind: 'exam-provider',
+        provider: badgeId,
+        level: currentLevel,
+      });
+      return;
+    }
+    navigateToOsdSelection({ kind: 'level-overview', level: badgeId });
+  };
+
+  const activeNavId = resolveActivePrimaryNavId(
+    activeSubview === 'online-courses'
+      ? { screen: 'online-courses' }
+      : activeSubview === 'placement-test'
+        ? { screen: 'placement-test' }
+        : activeSubview === 'self-study'
+          ? { screen: 'osd-portal', selection: osdSelection }
+          : { screen: 'home' }
+  );
+
+  const activeQuickBadgeId = resolveActiveQuickBadgeId(
+    activeSubview === 'online-courses'
+      ? { screen: 'online-courses' }
+      : activeSubview === 'placement-test'
+        ? { screen: 'placement-test' }
+        : activeSubview === 'self-study'
+          ? { screen: 'osd-portal', selection: osdSelection }
+          : { screen: 'home' }
+  );
 
   useEffect(() => {
     let active = true;
@@ -198,97 +301,23 @@ export function TwoPathHomeView({
       className="min-h-screen flex flex-col justify-between bg-gradient-to-b from-[#0B1120] via-[#0F172A] to-[#131C31] text-slate-100"
     >
       <div>
-        {/* 1. DUNKLES GOGERMANY MARKEN-HEADER-DESIGN */}
-        <header
-          data-testid="home-dark-header"
-          className="sticky top-0 z-30 border-b border-white/10 bg-[#0B1120]/95 backdrop-blur-md"
-        >
-          <div className="mx-auto max-w-6xl px-4 sm:px-6 py-3 flex items-center justify-between gap-4">
-            <BrandLogo variant="dark" size="md" showSubtitle={false} />
-
-            <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
-              <DirectShareLinkButton
-                path={getPathForHomeSubview(activeSubview)}
-                shareTitle={getShareTitleForHomeSubview(activeSubview)}
-                variant="dark"
-                size="sm"
-                hideLabelOnMobile
-                testId="home-header-copy-link-btn"
-              />
-
-              {/* Sprach-Button [ AR ] / [ DE ] */}
-              {onChangeLang && (
-                <button
-                  type="button"
-                  data-testid="home-lang-toggle-btn"
-                  onClick={() => onChangeLang(lang === 'de' ? 'ar' : 'de')}
-                  aria-label={
-                    lang === 'de'
-                      ? 'Sprache auf Arabisch umstellen'
-                      : 'Sprache auf Deutsch umstellen'
-                  }
-                  className="inline-flex h-10 min-w-[44px] items-center justify-center rounded-xl border border-white/15 bg-white/[0.06] hover:bg-white/12 hover:border-[#FBBF24]/50 px-3 text-xs font-extrabold tracking-wider text-slate-100 transition-colors cursor-pointer whitespace-nowrap"
-                >
-                  {lang === 'de' ? 'AR' : 'DE'}
-                </button>
-              )}
-
-              {/* Benachrichtigungs-Glocke (nur für Admin/Dozent, wenn Anfragen vorliegen) */}
-              {isAdmin && onToggleNotifications && unreadNotifications > 0 && (
-                <button
-                  type="button"
-                  data-testid="home-notifications-btn"
-                  onClick={onToggleNotifications}
-                  aria-label={`${unreadNotifications} offene Benachrichtigungen`}
-                  className="relative inline-flex h-10 items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.06] hover:bg-white/12 hover:border-[#FBBF24]/50 px-3 text-xs font-extrabold text-slate-100 transition-colors cursor-pointer whitespace-nowrap"
-                >
-                  <Bell className="h-4 w-4 text-[#FBBF24]" aria-hidden="true" />
-                  <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#EF4444] px-1.5 text-[11px] font-black text-white tabular-nums">
-                    {unreadNotifications}
-                  </span>
-                </button>
-              )}
-
-              {/* Roter Button [ Dozent ] (nur für Admin/Dozent -> Teilnehmer-Ordner & Live-Besucher) */}
-              {isAdmin && (
-                <button
-                  type="button"
-                  data-testid="home-dozent-header-btn"
-                  onClick={onOpenAdminFolder}
-                  className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#DC2626] hover:bg-[#B91C1C] px-3.5 text-xs sm:text-sm font-extrabold text-white shadow-[0_4px_14px_rgba(220,38,38,0.35)] transition-colors cursor-pointer whitespace-nowrap"
-                >
-                  <FolderLock className="h-4 w-4 text-white" aria-hidden="true" />
-                  <span>Dozent</span>
-                </button>
-              )}
-
-              {/* Rundes Profil-Avatar-Symbol (eingeloggt) oder Anmelden / Registrieren (Gast) */}
-              {currentUser ? (
-                <button
-                  type="button"
-                  data-testid="home-profile-btn"
-                  onClick={onOpenProfile}
-                  aria-label={`Mein Profil öffnen (${currentUser.fullName})`}
-                  title={currentUser.fullName}
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-full border-2 border-[#FBBF24]/70 bg-[#1E293B] hover:bg-[#27354C] text-sm font-extrabold text-white shadow-xs transition-colors cursor-pointer shrink-0"
-                >
-                  <span aria-hidden="true">{userInitial}</span>
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  data-testid="home-login-btn"
-                  onClick={() => onOpenLogin()}
-                  className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#FBBF24] hover:bg-[#F59E0B] px-4 text-xs sm:text-sm font-extrabold text-[#0B1120] shadow-[0_4px_16px_rgba(251,191,36,0.22)] transition-colors cursor-pointer whitespace-nowrap"
-                >
-                  <LogIn className="h-4 w-4" aria-hidden="true" />
-                  <span className="sm:hidden">Anmelden</span>
-                  <span className="hidden sm:inline">Anmelden / Registrieren</span>
-                </button>
-              )}
-            </div>
-          </div>
-        </header>
+        {/* 1. GLOBALE GOGERMANY HAUPTNAVIGATION + ÖSD-SCHNELL-AUSWAHL-LEISTE */}
+        <GoGermanyGlobalNav
+          currentUser={currentUser}
+          lang={lang}
+          activeNavId={activeNavId}
+          activeQuickBadgeId={activeQuickBadgeId}
+          unreadNotifications={unreadNotifications}
+          onChangeLang={onChangeLang}
+          onToggleNotifications={onToggleNotifications}
+          onSelectPrimaryNav={handleGlobalPrimaryNav}
+          onSelectQuickBadge={handleGlobalQuickBadge}
+          onOpenLogin={() => onOpenLogin()}
+          onOpenProfile={onOpenProfile}
+          onLogout={onLogout}
+          onOpenAdminFolder={onOpenAdminFolder}
+          onOpenDozentenStudio={onOpenDozentenStudio}
+        />
 
         {/* UNTERANSICHT 2: EINSTUFUNGSTEST GRATIS (VOLLBREITE FÜR STICKY HEADER & 40-FRAGEN-TEST) */}
         {activeSubview === 'placement-test' && (
@@ -312,11 +341,11 @@ export function TwoPathHomeView({
           </main>
         )}
 
-        {/* 2. HERO-BEREICH + 3 KLARE HAUPTFLÄCHEN IM DUNKEL-EDLEN STIL */}
+        {/* 2. HERO-BEREICH + 3 KLARE HAUPTFLÄCHEN ODER 2-SPALTEN-DETAILANSICHT */}
         {activeSubview !== 'placement-test' && (
         <main
-          className={`mx-auto px-4 sm:px-6 pt-8 sm:pt-11 pb-12 space-y-7 ${
-            activeSubview === 'self-study' ? 'max-w-5xl' : 'max-w-[740px]'
+          className={`mx-auto px-4 sm:px-6 pt-7 sm:pt-10 pb-12 space-y-7 ${
+            activeSubview === 'self-study' ? 'max-w-6xl' : 'max-w-[740px]'
           }`}
         >
           {/* Status-Banner für eingeloggte Schüler mit Wartestatus / Sperre */}
@@ -400,8 +429,8 @@ export function TwoPathHomeView({
                   DEUTSCH LERNEN MIT PROF. KHALID · FREIGABE NACH BESTÄTIGUNG
                 </p>
 
-                {/* Große fette Überschrift: Willkommen bei GOGERMANY + gespiegelte Buttons (Newsroom links, Online-Kurse rechts) */}
-                <div className="relative flex flex-col items-center">
+                {/* Ruhige, fokussierte Überschrift: Willkommen bei GOGERMANY */}
+                <div className="flex flex-col items-center">
                   <h1 className="font-display font-black tracking-tight leading-[1.08] text-balance">
                     <span className="block text-2xl sm:text-4xl font-extrabold text-white">
                       Willkommen bei
@@ -411,42 +440,6 @@ export function TwoPathHomeView({
                       <span className="text-white">GERMANY</span>
                     </span>
                   </h1>
-
-                  <div className="mt-3 flex flex-wrap items-center justify-center gap-2.5 md:mt-0 md:contents">
-                    {onOpenNewsroom && (
-                      <button
-                        type="button"
-                        data-testid="hero-newsroom-badge"
-                        onClick={onOpenNewsroom}
-                        aria-label="Newsroom öffnen — Aktuelles aus Deutschland"
-                        className="group md:absolute md:right-full md:top-1/2 md:-translate-y-1/2 md:mr-4 inline-flex min-h-[40px] items-center gap-1.5 rounded-full border-[1.5px] border-[#FBBF24]/90 bg-gradient-to-r from-[#1E293B] to-[#0F172A] hover:from-[#26354D] hover:to-[#162033] px-4 py-1.5 text-xs sm:text-sm font-extrabold tracking-tight text-white shadow-[0_6px_22px_rgba(15,23,42,0.5)] hover:shadow-[0_8px_26px_rgba(251,191,36,0.24)] md:rotate-2 md:hover:rotate-0 transition-all duration-150 cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0F172A]"
-                      >
-                        <Newspaper className="h-3.5 w-3.5 shrink-0 text-[#FBBF24]" aria-hidden="true" />
-                        <span className="text-white group-hover:text-[#FDE68A] transition-colors">
-                          Newsroom
-                        </span>
-                        <ArrowRight
-                          className="h-3.5 w-3.5 shrink-0 text-[#FBBF24] transition-transform duration-150 group-hover:translate-x-0.5"
-                          aria-hidden="true"
-                        />
-                      </button>
-                    )}
-
-                    <button
-                      type="button"
-                      data-testid="hero-online-courses-badge"
-                      onClick={() => navigateSubview('online-courses')}
-                      aria-label="Online-Kurse öffnen — Deutsch online lernen"
-                      className="group md:absolute md:left-full md:top-1/2 md:-translate-y-1/2 md:ml-4 inline-flex min-h-[40px] items-center gap-1.5 rounded-full border-[1.5px] border-[#FBBF24] bg-gradient-to-r from-[#DC2626] to-[#B91C1C] hover:from-[#EF4444] hover:to-[#DC2626] px-4 py-1.5 text-xs sm:text-sm font-extrabold tracking-tight text-white shadow-[0_6px_22px_rgba(220,38,38,0.42)] hover:shadow-[0_8px_26px_rgba(251,191,36,0.34)] md:-rotate-2 md:hover:rotate-0 transition-all duration-150 cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0F172A]"
-                    >
-                      <Video className="h-3.5 w-3.5 shrink-0 text-[#FBBF24]" aria-hidden="true" />
-                      <span>Online-Kurse</span>
-                      <ArrowRight
-                        className="h-3.5 w-3.5 shrink-0 text-[#FBBF24] transition-transform duration-150 group-hover:translate-x-0.5"
-                        aria-hidden="true"
-                      />
-                    </button>
-                  </div>
                 </div>
 
                 {/* Feine horizontale 3-Farben-Trennlinie (Schwarz/Anthrazit – Rot – Gold) */}
@@ -589,6 +582,30 @@ export function TwoPathHomeView({
                         </div>
                       </button>
 
+                      {/* Kleiner Badge-Einstieg direkt in der Kachel „Deutsch selber lernen“ */}
+                      {tile.id === 'self-study' && (
+                        <div
+                          data-testid="home-self-study-mini-badges"
+                          className="px-4 sm:px-5 pb-3.5 pt-1 flex flex-wrap items-center gap-1.5"
+                        >
+                          {QUICK_BADGE_ITEMS.filter((item) => item.id !== 'est').map(
+                            (badge) => (
+                              <button
+                                key={badge.id}
+                                type="button"
+                                data-testid={`home-tile-quick-${badge.id}`}
+                                onClick={() => handleGlobalQuickBadge(badge.id)}
+                                className="inline-flex min-h-[30px] items-center rounded-lg border border-white/12 bg-[#0F172A]/85 hover:border-[#FBBF24]/75 hover:bg-[#1A2742] px-2.5 py-1 text-[11px] font-extrabold text-slate-200 hover:text-[#FBBF24] transition-colors cursor-pointer whitespace-nowrap"
+                              >
+                                {badge.id === 'ausbildung-studio'
+                                  ? 'Ausbildung-Studio'
+                                  : badge.code}
+                              </button>
+                            )
+                          )}
+                        </div>
+                      )}
+
                       <div className="px-5 sm:px-6 py-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-2.5 bg-[#0F172A]/25">
                         <DirectShareLinkButton
                           path={tileDirectPath}
@@ -625,16 +642,15 @@ export function TwoPathHomeView({
             />
           )}
 
-          {/* UNTERANSICHT 3: DEUTSCH SELBER LERNEN (2-STUFIGER DRILL-DOWN: NIVEAUS + AUSBILDUNG-STUDIO -> EINZELBEREICHE) */}
+          {/* UNTERANSICHT 3: EINHEITLICHES ZWEI-SPALTEN-PORTAL (ÖSD-ART: NIVEAUS, BEREICHE, AUSBILDUNG & PRÜFUNGEN) */}
           {activeSubview === 'self-study' && (
-            <SelfStudyDrilldownView
+            <OsdTwoColumnPortalView
               currentUser={currentUser}
               hasApprovedAccess={hasApprovedAccess}
-              selectedLevel={selectedSelfStudyLevel}
-              onSelectLevel={setSelectedSelfStudyLevel}
+              selection={osdSelection}
+              onChangeSelection={navigateToOsdSelection}
               onBackHome={() => navigateSubview('overview')}
-              onOpenAusbildungStudio={onOpenCareerModal}
-              onSelectLevelArea={(level, area) => {
+              onLaunchLevelArea={(level, area) => {
                 if (onSelectSelfStudyLevelArea) {
                   onSelectSelfStudyLevelArea(level, area);
                   return;
@@ -647,6 +663,16 @@ export function TwoPathHomeView({
                   onChooseLearnPath();
                 }
               }}
+              onLaunchExamProvider={(provider, level, skill) => {
+                if (onLaunchExamProvider) {
+                  onLaunchExamProvider(provider, level, skill);
+                  return;
+                }
+                onChooseExamPath();
+              }}
+              onLaunchAusbildungStudio={onOpenCareerModal}
+              onOpenLeseprobe={onOpenLeseprobe}
+              onOpenOralExaminer={onOpenOralExaminer}
             />
           )}
         </main>

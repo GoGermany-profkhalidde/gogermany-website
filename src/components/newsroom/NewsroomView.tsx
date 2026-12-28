@@ -32,10 +32,16 @@ import {
   copyDirectLinkToClipboard,
   getCurrentPublicDirectUrl,
   PUBLIC_ROUTE_PATHS,
+  syncBrowserPublicPath,
 } from '../../utils/publicRouteLogic';
-import { LOGO_SRC } from '../BrandLogo';
+import {
+  serializeOsdSelectionToPath,
+  type GlobalPrimaryNavId,
+  type QuickBadgeId,
+} from '../../utils/osdPortalNavigationLogic';
 import { DirectShareLinkButton } from '../common/DirectShareLinkButton';
 import { FooterVisitorBar } from '../FooterVisitorBar';
+import { GoGermanyGlobalNav } from '../navigation/GoGermanyGlobalNav';
 import { resolveNewsroomArticleImageSrc } from './newsroomImageAssets';
 import { NewsroomSourceBadge } from './NewsroomSourceBadge';
 import { TelcBulletinsSection } from './TelcBulletinsSection';
@@ -131,41 +137,94 @@ export function NewsroomView({
     }
   };
 
+  const handleNewsroomPrimaryNav = (navId: GlobalPrimaryNavId) => {
+    if (navId === 'newsroom') return;
+    if (navId === 'start') {
+      onBackHome();
+      return;
+    }
+    if (navId === 'online-kurse') {
+      syncBrowserPublicPath(PUBLIC_ROUTE_PATHS.onlineCourses, 'push');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    if (navId === 'pruefungen') {
+      syncBrowserPublicPath(
+        serializeOsdSelectionToPath({
+          kind: 'exam-provider',
+          provider: 'telc',
+          level: 'B1',
+        }),
+        'push'
+      );
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    syncBrowserPublicPath(
+      serializeOsdSelectionToPath({ kind: 'level-overview', level: 'A1' }),
+      'push'
+    );
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleNewsroomQuickBadge = (badgeId: QuickBadgeId) => {
+    if (badgeId === 'est') {
+      syncBrowserPublicPath(PUBLIC_ROUTE_PATHS.placementTest, 'push');
+    } else if (badgeId === 'ausbildung-studio') {
+      syncBrowserPublicPath(
+        serializeOsdSelectionToPath({ kind: 'ausbildung-studio' }),
+        'push'
+      );
+    } else if (badgeId === 'telc' || badgeId === 'goethe' || badgeId === 'oesd') {
+      syncBrowserPublicPath(
+        serializeOsdSelectionToPath({
+          kind: 'exam-provider',
+          provider: badgeId,
+          level: 'B1',
+        }),
+        'push'
+      );
+    } else {
+      syncBrowserPublicPath(
+        serializeOsdSelectionToPath({ kind: 'level-overview', level: badgeId }),
+        'push'
+      );
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   return (
     <div
       data-testid="newsroom-public-view"
       className="min-h-screen flex flex-col bg-[#0F172A] text-slate-100"
     >
-      {/* Top Header Bar */}
-      <header className="sticky top-0 z-30 border-b border-white/10 bg-[#0B1120]/95 backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 sm:gap-3 px-3 sm:px-6 py-3">
-          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-            <button
-              type="button"
-              data-testid="newsroom-back-home-btn"
-              aria-label="Zur Startseite"
-              onClick={onBackHome}
-              className="inline-flex h-8 w-8 sm:h-9 sm:w-auto items-center justify-center gap-1.5 rounded-xl border border-white/12 bg-white/[0.05] hover:bg-white/10 hover:border-[#FBBF24]/50 sm:px-3 text-xs font-bold text-slate-200 hover:text-white transition-colors cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24]"
-            >
-              <ArrowLeft className="h-3.5 w-3.5 text-[#FBBF24]" aria-hidden="true" />
-              <span className="hidden sm:inline">Startseite</span>
-            </button>
+      {/* Globale GoGermany Navigation + ÖSD-Schnell-Auswahl-Leiste */}
+      <GoGermanyGlobalNav
+        currentUser={currentUser}
+        activeNavId="newsroom"
+        activeQuickBadgeId={null}
+        onSelectPrimaryNav={handleNewsroomPrimaryNav}
+        onSelectQuickBadge={handleNewsroomQuickBadge}
+        onOpenLogin={onOpenLogin}
+        onOpenDozentenStudio={onOpenAdminNewsroom}
+      />
 
-            <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
-              <img
-                src={LOGO_SRC}
-                alt="GoGermany Logo"
-                referrerPolicy="no-referrer"
-                className="h-7 w-7 sm:h-8 sm:w-8 rounded-full object-cover ring-2 ring-[#FBBF24]/80 shrink-0"
-              />
-              <span className="whitespace-nowrap font-display text-[13px] sm:text-base font-extrabold tracking-tight text-white">
-                <span className="text-[#F87171]">GO</span>GERMANY
-                <span className="hidden sm:inline text-[#FBBF24] font-semibold"> Newsroom</span>
-              </span>
-            </div>
-          </div>
+      {/* Main Content */}
+      <main className="flex-1 mx-auto w-full max-w-6xl px-4 sm:px-6 py-7 sm:py-10 space-y-8">
+        {/* Newsroom-Aktionsleiste (Zurück, Link kopieren, Teilen, Admin-Editor) */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <button
+            type="button"
+            data-testid="newsroom-back-home-btn"
+            aria-label="Zur Startseite"
+            onClick={onBackHome}
+            className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-white/12 bg-white/[0.05] hover:bg-white/10 hover:border-[#FBBF24]/50 px-3 text-xs font-bold text-slate-200 hover:text-white transition-colors cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24]"
+          >
+            <ArrowLeft className="h-3.5 w-3.5 text-[#FBBF24]" aria-hidden="true" />
+            <span>Startseite</span>
+          </button>
 
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             <DirectShareLinkButton
               path={PUBLIC_ROUTE_PATHS.newsroom}
               shareTitle="GoGermany Newsroom – Aktuelles aus Deutschland"
@@ -182,10 +241,10 @@ export function NewsroomView({
                 aria-expanded={shareOpen}
                 aria-label="Newsroom teilen"
                 onClick={() => setShareOpen((prev) => !prev)}
-                className="inline-flex h-8 w-8 sm:h-9 sm:w-auto items-center justify-center gap-1.5 rounded-xl border border-white/14 bg-white/[0.06] hover:bg-white/12 hover:border-[#FBBF24]/55 sm:px-3 text-xs font-bold text-slate-200 hover:text-white transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24]"
+                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-white/14 bg-white/[0.06] hover:bg-white/12 hover:border-[#FBBF24]/55 px-3 text-xs font-bold text-slate-200 hover:text-white transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24]"
               >
                 <Share2 className="h-3.5 w-3.5 text-[#FBBF24]" aria-hidden="true" />
-                <span className="hidden sm:inline">Teilen</span>
+                <span>Teilen</span>
               </button>
 
               {shareOpen && (
@@ -237,29 +296,14 @@ export function NewsroomView({
                 type="button"
                 data-testid="newsroom-open-admin-editor-btn"
                 onClick={onOpenAdminNewsroom}
-                className="inline-flex h-8 sm:h-9 items-center gap-1.5 rounded-xl border border-[#FBBF24]/50 bg-[#FBBF24]/15 hover:bg-[#FBBF24]/25 px-2.5 sm:px-3 text-xs font-extrabold text-[#FBBF24] transition-colors cursor-pointer whitespace-nowrap"
+                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#FBBF24]/50 bg-[#FBBF24]/15 hover:bg-[#FBBF24]/25 px-3 text-xs font-extrabold text-[#FBBF24] transition-colors cursor-pointer whitespace-nowrap"
               >
                 <Settings2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span className="hidden md:inline">Meldungen verwalten</span>
-              </button>
-            )}
-
-            {!currentUser && (
-              <button
-                type="button"
-                onClick={onOpenLogin}
-                className="inline-flex h-8 sm:h-9 items-center gap-1.5 rounded-xl bg-[#DC2626] hover:bg-[#B91C1C] px-2.5 sm:px-3.5 text-xs font-extrabold text-white transition-colors cursor-pointer whitespace-nowrap"
-              >
-                <LogIn className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>Anmelden</span>
+                <span>Meldungen verwalten</span>
               </button>
             )}
           </div>
         </div>
-      </header>
-
-      {/* Main Content */}
-      <main className="flex-1 mx-auto w-full max-w-6xl px-4 sm:px-6 py-8 sm:py-11 space-y-8">
         {/* Editorial Masthead */}
         <section className="max-w-3xl space-y-3.5">
           <div className="flex items-center gap-2 text-xs font-bold text-[#FBBF24]">

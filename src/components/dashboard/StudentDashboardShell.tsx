@@ -133,7 +133,15 @@ import {
   LearnLevelWorkspace,
   type LearnCategoryId,
 } from './LearnLevelWorkspace';
+import {
+  resolveActivePrimaryNavId,
+  resolveActiveQuickBadgeId,
+  serializeOsdSelectionToPath,
+  type GlobalPrimaryNavId,
+  type QuickBadgeId,
+} from '../../utils/osdPortalNavigationLogic';
 import type { SelfStudyLevelAreaId } from '../../utils/selfStudyDrilldownLogic';
+import { GoGermanyGlobalNav } from '../navigation/GoGermanyGlobalNav';
 import { SplitScreenPracticeView } from './SplitScreenPracticeView';
 import { TwoPathHomeView } from './TwoPathHomeView';
 import {
@@ -1476,6 +1484,15 @@ export function StudentDashboardShell({
             navigateShellPublicState({ step: 'exam-level' });
           }}
           onSelectSelfStudyLevelArea={handleSelectSelfStudyLevelArea}
+          onLaunchExamProvider={(provider, level, skill) => {
+            persistLevelSelection(level, provider);
+            navigateShellPublicState({
+              step: 'exam-workspace',
+              level,
+              provider,
+              skill: skill ?? null,
+            });
+          }}
           onOpenCareerModal={() => {
             if (!currentUser) {
               syncBrowserPublicPath(PUBLIC_ROUTE_PATHS.selfStudyCareer, 'push');
@@ -1490,6 +1507,7 @@ export function StudentDashboardShell({
           onOpenLogin={onOpenLogin}
           onOpenRegister={onOpenRegister}
           onOpenProfile={onOpenProfile}
+          onLogout={onLogout}
           onOpenAdminFolder={onOpenAdminFolder}
           onOpenDozentenStudio={onOpenDozentenStudio}
           onOpenOralExaminer={onOpenOralExaminer}
@@ -1508,176 +1526,146 @@ export function StudentDashboardShell({
       className="min-h-screen flex flex-col justify-between bg-[#F4F6FA] text-[#162647]"
     >
       <div>
-        {/* DUNKLE GOGERMANY MARKEN-NAVIGATIONSLEISTE AUF ALLEN UNTERSEITEN */}
-        <header className="sticky top-0 z-30 border-b border-white/10 bg-[#0B1120]/95 backdrop-blur-md">
-          <div className="mx-auto max-w-[1160px] px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3 min-w-0">
-              <button
-                type="button"
-                data-testid="shell-logo-home-btn"
-                onClick={goHome}
-                aria-label="GoGermany – Zur Startseite"
-                className="rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24] cursor-pointer shrink-0"
-              >
-                <BrandLogo variant="dark" size="md" showSubtitle={false} />
-              </button>
+        {/* GLOBALE GOGERMANY HAUPTNAVIGATION + ÖSD-SCHNELL-AUSWAHL-LEISTE AUF ALLEN UNTERSEITEN */}
+        {(() => {
+          const shellActiveNavId = resolveActivePrimaryNavId(
+            navState.step === 'exam-workspace' ||
+              navState.step === 'exam-level' ||
+              navState.step === 'exam-provider' ||
+              activeB1TelcSpezial ||
+              activeB2TelcSpezial ||
+              activeB2TelcSpezial2
+              ? { screen: 'exam-workspace' }
+              : navState.step === 'career-hub'
+                ? { screen: 'career-hub' }
+                : { screen: 'learn-workspace' }
+          );
 
-              <button
-                type="button"
-                data-testid="shell-home-link"
-                onClick={goHome}
-                className="hidden sm:inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/12 bg-white/[0.06] hover:bg-white/12 px-3 text-xs font-extrabold text-slate-100 transition-colors cursor-pointer whitespace-nowrap"
-              >
-                <Home className="h-3.5 w-3.5 text-[#FBBF24]" aria-hidden="true" />
-                <span>Startseite</span>
-              </button>
-            </div>
+          const shellActiveQuickBadgeId = resolveActiveQuickBadgeId(
+            activeB1TelcSpezial || activeB2TelcSpezial || activeB2TelcSpezial2
+              ? { screen: 'exam-workspace', provider: 'telc', level: activeB1TelcSpezial ? 'B1' : 'B2' }
+              : navState.step === 'exam-workspace'
+                ? { screen: 'exam-workspace', provider: navState.provider, level: navState.level }
+                : navState.step === 'exam-provider'
+                  ? { screen: 'exam-provider', level: navState.level }
+                  : navState.step === 'learn-workspace'
+                    ? { screen: 'learn-workspace', level: navState.level }
+                    : navState.step === 'career-hub'
+                      ? { screen: 'career-hub' }
+                      : { screen: 'home' }
+          );
 
-            <div className="flex items-center gap-2 shrink-0">
-              {(() => {
-                const currentShellPublicPath = activeB1TelcSpezial
-                  ? PUBLIC_ROUTE_PATHS.telcB1Spezial
-                  : activeB2TelcSpezial
-                    ? b2SpezialInitialMode === 'schreiben'
-                      ? PUBLIC_ROUTE_PATHS.telcB2Schreiben
-                      : PUBLIC_ROUTE_PATHS.telcB2Spezial
-                    : activeB2TelcSpezial2
-                      ? PUBLIC_ROUTE_PATHS.telcB2Spezial2
-                      : getCanonicalPathForNavState(navState);
+          const clearShellOverlays = () => {
+            setActivePractice(null);
+            setActiveUnifiedExam(null);
+            setActiveLiveAiExam(null);
+            setActiveTelcB2Official(null);
+            setActiveTelcB2LesenT1(null);
+            setActiveTelcB2AlleTeile(null);
+            setActiveB1TelcSpezial(false);
+            setActiveB2TelcSpezial(false);
+            setB2SpezialInitialMode('default');
+            setActiveB2TelcSpezial2(false);
+          };
 
-                if (!currentShellPublicPath) return null;
+          const handleShellPrimaryNav = (navId: GlobalPrimaryNavId) => {
+            clearShellOverlays();
+            if (navId === 'start') {
+              goHome();
+              return;
+            }
+            if (navId === 'newsroom') {
+              if (onOpenNewsroom) {
+                onOpenNewsroom();
+              } else {
+                syncBrowserPublicPath(PUBLIC_ROUTE_PATHS.newsroom, 'push');
+              }
+              return;
+            }
+            if (navId === 'online-kurse') {
+              syncBrowserPublicPath(PUBLIC_ROUTE_PATHS.onlineCourses, 'push');
+              setNavState({ step: 'home' });
+              scrollTop();
+              return;
+            }
+            if (navId === 'pruefungen') {
+              syncBrowserPublicPath(
+                serializeOsdSelectionToPath({
+                  kind: 'exam-provider',
+                  provider: 'telc',
+                  level: 'B1',
+                }),
+                'push'
+              );
+              setNavState({ step: 'home' });
+              scrollTop();
+              return;
+            }
+            syncBrowserPublicPath(
+              serializeOsdSelectionToPath({ kind: 'level-overview', level: 'A1' }),
+              'push'
+            );
+            setNavState({ step: 'home' });
+            scrollTop();
+          };
 
-                const shareTitle = activeB1TelcSpezial
-                  ? 'GoGermany · B1 telc Spezial'
-                  : activeB2TelcSpezial
-                    ? 'GoGermany · B2 telc Spezial'
-                    : activeB2TelcSpezial2
-                      ? 'GoGermany · B2 telc MASTERCLASS'
-                      : navState.step === 'learn-workspace'
-                        ? `GoGermany · Deutsch lernen ${navState.level}`
-                        : navState.step === 'exam-workspace'
-                          ? `GoGermany · ${navState.provider.toUpperCase()} ${navState.level}`
-                          : navState.step === 'exam-provider'
-                            ? `GoGermany · Prüfungen ${navState.level}`
-                            : navState.step === 'exam-level'
-                              ? 'GoGermany · Prüfungsvorbereitung (A1–C2)'
-                              : 'GoGermany · Deutsch lernen (A1–C2)';
+          const handleShellQuickBadge = (badgeId: QuickBadgeId) => {
+            clearShellOverlays();
+            if (badgeId === 'est') {
+              syncBrowserPublicPath(PUBLIC_ROUTE_PATHS.placementTest, 'push');
+              setNavState({ step: 'home' });
+              scrollTop();
+              return;
+            }
+            if (badgeId === 'ausbildung-studio') {
+              syncBrowserPublicPath(
+                serializeOsdSelectionToPath({ kind: 'ausbildung-studio' }),
+                'push'
+              );
+              setNavState({ step: 'home' });
+              scrollTop();
+              return;
+            }
+            if (badgeId === 'telc' || badgeId === 'goethe' || badgeId === 'oesd') {
+              syncBrowserPublicPath(
+                serializeOsdSelectionToPath({
+                  kind: 'exam-provider',
+                  provider: badgeId,
+                  level: 'B1',
+                }),
+                'push'
+              );
+              setNavState({ step: 'home' });
+              scrollTop();
+              return;
+            }
+            syncBrowserPublicPath(
+              serializeOsdSelectionToPath({ kind: 'level-overview', level: badgeId }),
+              'push'
+            );
+            setNavState({ step: 'home' });
+            scrollTop();
+          };
 
-                return (
-                  <DirectShareLinkButton
-                    path={currentShellPublicPath}
-                    shareTitle={shareTitle}
-                    variant="dark"
-                    size="sm"
-                    showShareButton
-                    hideLabelOnMobile
-                    testId="shell-copy-link-btn"
-                  />
-                );
-              })()}
-
-              {onChangeLang && (
-                <button
-                  type="button"
-                  data-testid="shell-lang-toggle-btn"
-                  onClick={() => onChangeLang(lang === 'de' ? 'ar' : 'de')}
-                  aria-label={lang === 'de' ? 'Auf Arabisch wechseln' : 'Auf Deutsch wechseln'}
-                  className="inline-flex h-9 items-center justify-center rounded-xl border border-white/15 bg-white/[0.06] hover:bg-white/12 px-3 text-xs font-extrabold tracking-wider text-slate-100 transition-colors cursor-pointer whitespace-nowrap"
-                >
-                  {lang === 'de' ? 'AR' : 'DE'}
-                </button>
-              )}
-
-              {isAdmin && onToggleNotifications && unreadNotifications > 0 && (
-                <button
-                  type="button"
-                  data-testid="shell-notif-btn"
-                  onClick={onToggleNotifications}
-                  aria-label={`${unreadNotifications} Benachrichtigungen`}
-                  className="relative inline-flex h-9 items-center gap-1 rounded-xl border border-white/15 bg-white/[0.06] hover:bg-white/12 px-2.5 text-xs font-extrabold text-slate-100 transition-colors cursor-pointer"
-                >
-                  <Bell className="h-4 w-4 text-[#FBBF24]" aria-hidden="true" />
-                  <span className="tabular-nums text-[11px] font-black text-[#FBBF24]">
-                    {unreadNotifications}
-                  </span>
-                </button>
-              )}
-
-              {currentUser && onOpenOralExaminer && (
-                <button
-                  type="button"
-                  data-testid="shell-oral-examiner-btn"
-                  onClick={onOpenOralExaminer}
-                  className="hidden sm:inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#FBBF24]/50 bg-[#C81E1E] hover:bg-[#A81818] px-3 text-xs font-extrabold text-white transition-colors cursor-pointer whitespace-nowrap"
-                >
-                  <span>🎤 KI-Prüfer</span>
-                </button>
-              )}
-
-              {isAdmin && onOpenDozentenStudio && (
-                <button
-                  type="button"
-                  data-testid="shell-dozenten-studio-btn"
-                  onClick={onOpenDozentenStudio}
-                  className="hidden md:inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#FBBF24]/40 bg-[#FBBF24]/15 px-3 text-xs font-extrabold text-[#FDE68A] hover:bg-[#FBBF24]/25 transition-colors cursor-pointer whitespace-nowrap"
-                >
-                  <Settings2 className="h-3.5 w-3.5 text-[#FBBF24]" aria-hidden="true" />
-                  <span>Studio</span>
-                </button>
-              )}
-
-              {isAdmin && (
-                <button
-                  type="button"
-                  data-testid="shell-admin-folder-btn"
-                  onClick={onOpenAdminFolder}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#DC2626] hover:bg-[#B91C1C] px-3 text-xs font-extrabold text-white shadow-xs transition-colors cursor-pointer whitespace-nowrap"
-                >
-                  <FolderLock className="h-3.5 w-3.5 text-white" aria-hidden="true" />
-                  <span>Dozent</span>
-                </button>
-              )}
-
-              {currentUser ? (
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    data-testid="shell-profile-btn"
-                    onClick={onOpenProfile}
-                    title={currentUser.fullName}
-                    className="inline-flex h-9 sm:h-10 items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.08] hover:bg-white/15 px-3 text-xs sm:text-sm font-bold text-white transition-colors cursor-pointer"
-                  >
-                    <User className="h-4 w-4 text-[#FBBF24]" aria-hidden="true" />
-                    <span className="max-w-[110px] truncate">
-                      {firstName ?? 'Mein Konto'}
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    data-testid="shell-logout-btn"
-                    onClick={onLogout}
-                    aria-label="Abmelden"
-                    title="Abmelden"
-                    className="inline-flex h-9 sm:h-10 w-9 sm:w-10 items-center justify-center rounded-full border border-white/15 bg-white/[0.06] text-slate-300 hover:bg-rose-500/20 hover:text-rose-200 hover:border-rose-400/40 transition-colors cursor-pointer"
-                  >
-                    <LogOut className="h-4 w-4" aria-hidden="true" />
-                  </button>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  data-testid="shell-login-btn"
-                  onClick={() => onOpenLogin()}
-                  className="inline-flex h-9 sm:h-10 items-center gap-1.5 rounded-xl bg-[#FBBF24] hover:bg-[#F59E0B] px-3.5 sm:px-4 text-xs sm:text-sm font-extrabold text-[#0B1120] shadow-xs transition-colors cursor-pointer whitespace-nowrap"
-                >
-                  <LogIn className="h-4 w-4" aria-hidden="true" />
-                  <span className="sm:hidden">Anmelden</span>
-                  <span className="hidden sm:inline">Anmelden / Registrieren</span>
-                </button>
-              )}
-            </div>
-          </div>
-        </header>
+          return (
+            <GoGermanyGlobalNav
+              currentUser={currentUser}
+              lang={lang}
+              activeNavId={shellActiveNavId}
+              activeQuickBadgeId={shellActiveQuickBadgeId}
+              unreadNotifications={unreadNotifications}
+              onChangeLang={onChangeLang}
+              onToggleNotifications={onToggleNotifications}
+              onSelectPrimaryNav={handleShellPrimaryNav}
+              onSelectQuickBadge={handleShellQuickBadge}
+              onOpenLogin={() => onOpenLogin()}
+              onOpenProfile={onOpenProfile}
+              onLogout={onLogout}
+              onOpenAdminFolder={onOpenAdminFolder}
+              onOpenDozentenStudio={onOpenDozentenStudio}
+            />
+          );
+        })()}
 
         {/* MAIN STEP CONTAINER */}
         <main className="mx-auto w-full max-w-[1160px] px-4 sm:px-6 py-6 sm:py-8 space-y-5">
