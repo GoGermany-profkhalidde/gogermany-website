@@ -14,7 +14,7 @@ import {
   Sparkles,
   Volume2,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { Exercise } from '../../types/exam';
 import type { LiveCefrLevel } from '../../types/liveAiGenerator';
 import { isEntryHubLevel, type EntryHubLevel } from '../../utils/levelHubCatalog';
@@ -35,6 +35,7 @@ export type LearnCategoryId = 'grammatik' | 'wortschatz' | 'redewendungen' | 'ue
 
 interface LearnLevelWorkspaceProps {
   level: LiveCefrLevel;
+  initialCategory?: LearnCategoryId | null;
   exercises: Exercise[];
   hasFullAccess: boolean;
   grammarVocabLocked: boolean;
@@ -63,6 +64,7 @@ function speakGerman(text: string) {
 
 export function LearnLevelWorkspace({
   level,
+  initialCategory = null,
   exercises,
   hasFullAccess,
   grammarVocabLocked,
@@ -77,7 +79,13 @@ export function LearnLevelWorkspace({
   onOpenFullVocab,
   onOpenQuickTest,
 }: LearnLevelWorkspaceProps) {
-  const [activeCategory, setActiveCategory] = useState<LearnCategoryId | null>(null);
+  const [activeCategory, setActiveCategory] = useState<LearnCategoryId | null>(
+    initialCategory
+  );
+
+  useEffect(() => {
+    setActiveCategory(initialCategory);
+  }, [initialCategory, level]);
   const legacyLevel: EntryHubLevel = isEntryHubLevel(level) ? level : 'B2';
 
   const grammarCards = useMemo(

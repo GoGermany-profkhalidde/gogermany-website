@@ -2,11 +2,8 @@ import {
   ArrowRight,
   Bell,
   BookOpen,
-  Briefcase,
   Clock,
   FolderLock,
-  GraduationCap,
-  Lock,
   LogIn,
   MessageCircle,
   Newspaper,
@@ -17,6 +14,7 @@ import {
 import { useEffect, useState } from 'react';
 import type { PublicVisitorSummary, UserProfile } from '../../types/account';
 import type { UiLanguage } from '../../types/exam';
+import type { LiveCefrLevel } from '../../types/liveAiGenerator';
 import {
   buildWhatsAppHref,
   DEFAULT_CONTACT_SETTINGS,
@@ -27,9 +25,11 @@ import {
 } from '../../utils/homeLandingHubLogic';
 import {
   parsePublicRouteFromLocation,
+  PUBLIC_ROUTE_CHANGE_EVENT,
   PUBLIC_ROUTE_PATHS,
   syncBrowserPublicPath,
 } from '../../utils/publicRouteLogic';
+import type { SelfStudyLevelAreaId } from '../../utils/selfStudyDrilldownLogic';
 import {
   hasFullApprovedPlatformAccess,
   resolvePlatformAccessState,
@@ -46,6 +46,7 @@ import { FooterVisitorBar } from '../FooterVisitorBar';
 import { WelcomeVideoPlayerModal } from '../WelcomeVideoPlayerModal';
 import { HomeLiveCoursesView } from './HomeLiveCoursesView';
 import { HomePlacementTestView } from './HomePlacementTestView';
+import { SelfStudyDrilldownView } from './SelfStudyDrilldownView';
 
 interface TwoPathHomeViewProps {
   currentUser: UserProfile | null;
@@ -56,6 +57,10 @@ interface TwoPathHomeViewProps {
   onToggleNotifications?: () => void;
   onChooseLearnPath: () => void;
   onChooseExamPath: () => void;
+  onSelectSelfStudyLevelArea?: (
+    level: LiveCefrLevel,
+    area: SelfStudyLevelAreaId
+  ) => void;
   onOpenCareerModal: () => void;
   onOpenLogin: (prompt?: string) => void;
   onOpenRegister?: () => void;
@@ -77,6 +82,7 @@ export function TwoPathHomeView({
   onToggleNotifications,
   onChooseLearnPath,
   onChooseExamPath,
+  onSelectSelfStudyLevelArea,
   onOpenCareerModal,
   onOpenLogin,
   onOpenRegister,
@@ -131,21 +137,32 @@ export function TwoPathHomeView({
   const [activeSubview, setActiveSubview] = useState<HomeSubviewId>(
     resolveHomeSubviewFromLocation
   );
+  const [selectedSelfStudyLevel, setSelectedSelfStudyLevel] =
+    useState<LiveCefrLevel | null>(null);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const syncFromLocation = () => {
-      setActiveSubview(resolveHomeSubviewFromLocation());
+      const next = resolveHomeSubviewFromLocation();
+      setActiveSubview(next);
+      if (next !== 'self-study') {
+        setSelectedSelfStudyLevel(null);
+      }
     };
     window.addEventListener('popstate', syncFromLocation);
     window.addEventListener('hashchange', syncFromLocation);
+    window.addEventListener(PUBLIC_ROUTE_CHANGE_EVENT, syncFromLocation);
     return () => {
       window.removeEventListener('popstate', syncFromLocation);
       window.removeEventListener('hashchange', syncFromLocation);
+      window.removeEventListener(PUBLIC_ROUTE_CHANGE_EVENT, syncFromLocation);
     };
   }, []);
 
   const navigateSubview = (next: HomeSubviewId) => {
+    if (next !== 'self-study') {
+      setSelectedSelfStudyLevel(null);
+    }
     syncBrowserPublicPath(getPathForHomeSubview(next), 'push');
     setActiveSubview(next);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -297,7 +314,11 @@ export function TwoPathHomeView({
 
         {/* 2. HERO-BEREICH + 3 KLARE HAUPTFLÄCHEN IM DUNKEL-EDLEN STIL */}
         {activeSubview !== 'placement-test' && (
-        <main className="mx-auto max-w-[740px] px-4 sm:px-6 pt-8 sm:pt-11 pb-12 space-y-7">
+        <main
+          className={`mx-auto px-4 sm:px-6 pt-8 sm:pt-11 pb-12 space-y-7 ${
+            activeSubview === 'self-study' ? 'max-w-5xl' : 'max-w-[740px]'
+          }`}
+        >
           {/* Status-Banner für eingeloggte Schüler mit Wartestatus / Sperre */}
           {(accessState === 'pending' || accessState === 'blocked') && currentUser && (
             <div
@@ -604,352 +625,29 @@ export function TwoPathHomeView({
             />
           )}
 
-          {/* UNTERANSICHT 3: DEUTSCH SELBER LERNEN (ALLE 4 BESTEHENDEN KACHELN UNVERÄNDERT) */}
+          {/* UNTERANSICHT 3: DEUTSCH SELBER LERNEN (2-STUFIGER DRILL-DOWN: NIVEAUS + AUSBILDUNG-STUDIO -> EINZELBEREICHE) */}
           {activeSubview === 'self-study' && (
-            <section
-              data-testid="home-self-study-view"
-              aria-label="Deutsch selber lernen — alle 4 Lern- und Prüfungsbereiche"
-              className="space-y-5"
-            >
-              {/* Klarer Zurück-Button oben + Direktlink */}
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <button
-                  type="button"
-                  data-testid="self-study-back-btn"
-                  onClick={() => navigateSubview('overview')}
-                  className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-white/15 bg-white/[0.06] hover:bg-white/12 hover:border-[#FBBF24]/55 px-4 py-2 text-xs sm:text-sm font-extrabold text-slate-100 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24]"
-                >
-                  <span>← Zurück</span>
-                </button>
-
-                <div className="flex items-center gap-2.5">
-                  <DirectShareLinkButton
-                    path={PUBLIC_ROUTE_PATHS.selfStudy}
-                    shareTitle="GoGermany · Deutsch selber lernen"
-                    variant="dark"
-                    size="sm"
-                    showShareButton
-                    testId="self-study-copy-link-btn"
-                  />
-                  <span className="hidden sm:inline text-xs font-extrabold uppercase tracking-wider text-[#FBBF24]">
-                    4 Lernbereiche
-                  </span>
-                </div>
-              </div>
-
-              {/* Überschrift der Unteransicht */}
-              <div className="rounded-2xl border border-white/12 bg-[#1E293B]/90 p-5 shadow-[0_10px_26px_rgba(0,0,0,0.26)] space-y-1.5">
-                <h2 className="font-display text-xl sm:text-2xl font-extrabold tracking-tight text-white">
-                  Deutsch selber lernen
-                </h2>
-                <p
-                  dir="rtl"
-                  lang="ar"
-                  className="text-sm sm:text-base font-bold text-[#FBBF24] text-left"
-                >
-                  تعلم الألمانية ذاتيًا · اختر مسارك من الأقسام الأربعة
-                </p>
-                <p className="text-xs sm:text-sm text-slate-300">
-                  A1–C2, telc/Goethe/ÖSD, Ausbildung-Studio &amp; mündlicher Prüfer
-                </p>
-              </div>
-
-              <div className="space-y-4">
-                {/* KARTE 1: DEUTSCH LERNEN FÜR ALLE NIVEAUS */}
-                <div className="group relative w-full overflow-hidden rounded-2xl border border-white/12 bg-[#1E293B]/95 text-left shadow-[0_10px_28px_rgba(0,0,0,0.28)] hover:bg-[#243249] hover:border-[#FBBF24]/55 hover:-translate-y-0.5 hover:shadow-[0_16px_38px_rgba(0,0,0,0.40)] transition-all duration-150">
-                  <button
-                    type="button"
-                    data-testid="home-path-learn"
-                    onClick={onChooseLearnPath}
-                    className="w-full p-5 sm:p-6 pb-4 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#FBBF24]"
-                  >
-                    <div className="flex items-start justify-between gap-4">
-                      <div className="flex items-start gap-3.5 sm:gap-4 min-w-0">
-                        <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#0F172A] text-[#FBBF24] border border-[#FBBF24]/30">
-                          <BookOpen className="h-5 w-5 sm:h-6 sm:w-6" aria-hidden="true" />
-                        </span>
-
-                        <div className="space-y-1 min-w-0">
-                          <h3 className="font-display text-lg sm:text-2xl font-extrabold tracking-tight text-white leading-snug">
-                            Deutsch lernen für alle Niveaus
-                          </h3>
-                          <p
-                            dir="rtl"
-                            className="text-sm sm:text-base font-bold text-[#FBBF24] leading-snug text-left"
-                          >
-                            تعلم اللغة الألمانية لجميع المستويات
-                          </p>
-                        </div>
-                      </div>
-
-                      <span
-                        aria-hidden="true"
-                        className="hidden sm:inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-[#0F172A]/80 text-slate-200 group-hover:bg-[#FBBF24] group-hover:text-[#0B1120] group-hover:border-[#FBBF24] transition-colors"
-                      >
-                        <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-0.5" />
-                      </span>
-                    </div>
-
-                    <p className="mt-3.5 text-xs sm:text-sm font-medium text-slate-300">
-                      A1 · A2 · B1 · B2 · C1 · C2 — Grammatik, Wortschatz, Redewendungen &amp; Übungen
-                    </p>
-                  </button>
-
-                  <div className="px-5 sm:px-6 py-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-2.5 bg-[#0F172A]/25">
-                    <DirectShareLinkButton
-                      path={PUBLIC_ROUTE_PATHS.learnLevel}
-                      shareTitle="GoGermany · Deutsch lernen (A1–C2)"
-                      variant="dark"
-                      size="xs"
-                      showShareButton
-                      testId="self-study-copy-link-learn"
-                    />
-                    <button
-                      type="button"
-                      onClick={onChooseLearnPath}
-                      className="inline-flex shrink-0 items-center gap-1.5 text-xs sm:text-sm font-extrabold text-[#FBBF24] group-hover:text-white transition-colors whitespace-nowrap cursor-pointer"
-                    >
-                      <span>Niveau wählen</span>
-                      <ArrowRight
-                        className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
-                        aria-hidden="true"
-                      />
-                    </button>
-                  </div>
-                </div>
-
-                {/* KARTE 2: DEUTSCH-PRÜFUNGSVORBEREITUNG (MIT GROSSEM TELC) */}
-                <div className="group relative w-full overflow-hidden rounded-2xl border border-[#F87171]/35 bg-[#1E293B]/95 text-left shadow-[0_10px_28px_rgba(0,0,0,0.28)] hover:bg-[#243249] hover:border-[#F87171]/70 hover:-translate-y-0.5 hover:shadow-[0_16px_38px_rgba(0,0,0,0.42)] transition-all duration-150">
-                  <button
-                    type="button"
-                    data-testid="home-path-exam"
-                    onClick={onChooseExamPath}
-                    className="w-full p-5 sm:p-6 pb-4 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#F87171]"
-                  >
-                    <div className="flex items-start justify-between gap-4">
-                      <div className="flex items-start gap-3.5 sm:gap-4 min-w-0">
-                        <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#0F172A] text-[#F87171] border border-[#F87171]/35">
-                          <GraduationCap className="h-5 w-5 sm:h-6 sm:w-6" aria-hidden="true" />
-                        </span>
-
-                        <div className="space-y-1 min-w-0">
-                          <h3 className="font-display text-lg sm:text-2xl font-extrabold tracking-tight text-white leading-snug">
-                            Deutsch-Prüfungsvorbereitung für alle:{' '}
-                            <span className="text-[#F87171] text-xl sm:text-[26px] tracking-wide font-black">
-                              TELC
-                            </span>{' '}
-                            <span className="text-slate-400 font-bold">·</span> ÖSD{' '}
-                            <span className="text-slate-400 font-bold">·</span> Goethe
-                          </h3>
-                          <p
-                            dir="rtl"
-                            className="text-sm sm:text-base font-bold text-[#FBBF24] leading-snug text-left"
-                          >
-                            التحضير لامتحانات اللغة الألمانية:{' '}
-                            <span className="text-[#F87171] font-black">TELC</span> · ÖSD · Goethe
-                          </p>
-                        </div>
-                      </div>
-
-                      <span
-                        aria-hidden="true"
-                        className="hidden sm:inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#F87171]/30 bg-[#0F172A]/80 text-[#F87171] group-hover:bg-[#EF4444] group-hover:text-white group-hover:border-[#EF4444] transition-colors"
-                      >
-                        <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-0.5" />
-                      </span>
-                    </div>
-
-                    <p className="mt-3.5 text-xs sm:text-sm font-medium text-slate-300">
-                      A1 · A2 · B1 · B2 · C1 · C2 — TELC, Goethe &amp; ÖSD Modellprüfungen
-                    </p>
-                  </button>
-
-                  <div className="px-5 sm:px-6 py-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-2.5 bg-[#0F172A]/25">
-                    <DirectShareLinkButton
-                      path={PUBLIC_ROUTE_PATHS.examLevel}
-                      shareTitle="GoGermany · Prüfungsvorbereitung (TELC · ÖSD · Goethe)"
-                      variant="dark"
-                      size="xs"
-                      showShareButton
-                      testId="self-study-copy-link-exam"
-                    />
-                    <button
-                      type="button"
-                      onClick={onChooseExamPath}
-                      className="inline-flex shrink-0 items-center gap-1.5 text-xs sm:text-sm font-extrabold text-[#F87171] group-hover:text-white transition-colors whitespace-nowrap cursor-pointer"
-                    >
-                      <span>Prüfung starten</span>
-                      <ArrowRight
-                        className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
-                        aria-hidden="true"
-                      />
-                    </button>
-                  </div>
-                </div>
-
-                {/* KARTE 3: AUSBILDUNG & BEWERBUNGS-STUDIO */}
-                <button
-                  type="button"
-                  data-testid="home-path-career"
-                  onClick={onOpenCareerModal}
-                  className="group relative w-full overflow-hidden rounded-2xl border border-[#FBBF24]/30 bg-[#1E293B]/95 p-5 sm:p-6 text-left shadow-[0_10px_28px_rgba(0,0,0,0.28)] hover:bg-[#243249] hover:border-[#FBBF24]/70 hover:-translate-y-0.5 hover:shadow-[0_16px_38px_rgba(0,0,0,0.40)] transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24]"
-                >
-                  <div className="flex items-start justify-between gap-4">
-                    <div className="flex items-start gap-3.5 sm:gap-4 min-w-0">
-                      <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#0F172A] text-[#FBBF24] border border-[#FBBF24]/30">
-                        <Briefcase className="h-5 w-5 sm:h-6 sm:w-6" aria-hidden="true" />
-                      </span>
-
-                      <div className="space-y-1 min-w-0">
-                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                          <h3 className="font-display text-lg sm:text-2xl font-extrabold tracking-tight text-white leading-snug">
-                            Ausbildung &amp; Bewerbungs-Studio
-                          </h3>
-                          {!hasApprovedAccess && (
-                            <span
-                              data-testid="home-career-lock-badge"
-                              className="inline-flex items-center gap-1 text-xs font-bold text-[#FBBF24]"
-                            >
-                              <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-                              <span>Anmeldung erforderlich</span>
-                            </span>
-                          )}
-                        </div>
-                        <p
-                          dir="rtl"
-                          className="text-sm sm:text-base font-bold text-[#FBBF24] leading-snug text-left"
-                        >
-                          التكوين المهني في ألمانيا واستوديو السيرة الذاتية
-                        </p>
-                      </div>
-                    </div>
-
-                    <span
-                      aria-hidden="true"
-                      className="hidden sm:inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#FBBF24]/30 bg-[#0F172A]/80 text-[#FBBF24] group-hover:bg-[#FBBF24] group-hover:text-[#0B1120] group-hover:border-[#FBBF24] transition-colors"
-                    >
-                      {hasApprovedAccess ? (
-                        <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-0.5" />
-                      ) : (
-                        <Lock className="h-4 w-4" />
-                      )}
-                    </span>
-                  </div>
-
-                  <div className="mt-4 pt-3.5 border-t border-white/10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-4">
-                    <p className="text-xs sm:text-sm font-medium text-slate-300 flex-1 min-w-0">
-                      Ausbildungsplätze finden, Lebenslauf &amp; Anschreiben erstellen, Vorstellungsgespräch trainieren
-                    </p>
-                    <span className="inline-flex shrink-0 items-center gap-1.5 text-xs sm:text-sm font-extrabold text-[#FBBF24] group-hover:text-white transition-colors whitespace-nowrap">
-                      {hasApprovedAccess ? (
-                        <>
-                          <span>Studio öffnen</span>
-                          <ArrowRight
-                            className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
-                            aria-hidden="true"
-                          />
-                        </>
-                      ) : (
-                        <>
-                          <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>Freischalten</span>
-                        </>
-                      )}
-                    </span>
-                  </div>
-                </button>
-
-                {/* KARTE 4: WILLKOMMEN BEI DEINEM PRÜFER (MÜNDLICH TELC) IN SCHWARZ-ROT-GOLD MIT PROF. KHALID LOGO */}
-                <button
-                  type="button"
-                  data-testid="home-oral-examiner-tile"
-                  onClick={() => {
-                    if (currentUser && onOpenOralExaminer) {
-                      onOpenOralExaminer();
-                    } else {
-                      syncBrowserPublicPath(PUBLIC_ROUTE_PATHS.selfStudyOralExaminer, 'push');
-                    }
-                  }}
-                  className="group relative w-full overflow-hidden rounded-2xl border border-[#FBBF24]/55 bg-gradient-to-r from-[#0F172A] via-[#1C1917] to-[#1E1B18] p-5 sm:p-6 text-left shadow-[0_12px_32px_rgba(0,0,0,0.38)] hover:border-[#FBBF24] hover:-translate-y-0.5 hover:shadow-[0_18px_42px_rgba(200,30,30,0.28)] transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24]"
-                >
-                  {/* Schwarz-Rot-Gold Akzentlinie */}
-                  <div
-                    aria-hidden="true"
-                    className="absolute inset-x-0 top-0 h-1 flex"
-                  >
-                    <span className="flex-1 bg-[#0F172A]" />
-                    <span className="flex-1 bg-[#C81E1E]" />
-                    <span className="flex-1 bg-[#FBBF24]" />
-                  </div>
-
-                  <div className="flex items-start justify-between gap-4">
-                    <div className="flex items-start gap-3.5 sm:gap-4 min-w-0">
-                      <img
-                        src={LOGO_SRC}
-                        alt="GoGermany Prüfer — Prof. Khalid"
-                        referrerPolicy="no-referrer"
-                        className="h-13 w-13 sm:h-14 sm:w-14 shrink-0 rounded-full object-cover ring-2 ring-[#FBBF24] shadow-[0_0_20px_rgba(251,191,36,0.32)]"
-                      />
-
-                      <div className="space-y-1 min-w-0">
-                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                          <h3 className="font-display text-lg sm:text-2xl font-extrabold tracking-tight text-white leading-snug">
-                            🎤 Willkommen bei deinem Prüfer (Mündlich telc)
-                          </h3>
-                          {(!currentUser || !onOpenOralExaminer) && (
-                            <span className="inline-flex items-center gap-1 text-xs font-bold text-[#FBBF24]">
-                              <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-                              <span>Nach Anmeldung verfügbar</span>
-                            </span>
-                          )}
-                        </div>
-                        <p
-                          dir="rtl"
-                          lang="ar"
-                          className="text-sm sm:text-base font-bold text-[#FBBF24] leading-snug text-left"
-                        >
-                          مرحباً بك مع ممتحنك الشفوي ·{' '}
-                          <span className="text-[#F87171] font-black">telc B1 &amp; B2</span>
-                        </p>
-                      </div>
-                    </div>
-
-                    <span
-                      aria-hidden="true"
-                      className="hidden sm:inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#FBBF24]/45 bg-[#C81E1E] text-white group-hover:bg-[#FBBF24] group-hover:text-[#0F172A] group-hover:border-[#FBBF24] transition-colors"
-                    >
-                      {currentUser && onOpenOralExaminer ? (
-                        <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-0.5" />
-                      ) : (
-                        <Lock className="h-4 w-4" />
-                      )}
-                    </span>
-                  </div>
-
-                  <div className="mt-4 pt-3.5 border-t border-white/10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-4">
-                    <p className="text-xs sm:text-sm font-medium text-slate-300 flex-1 min-w-0">
-                      Offizieller telc-Ablauf (Teil 1 · Teil 2 · Teil 3) · Sprachausgabe &amp; Bewertung DE + AR · Kostenlos
-                    </p>
-                    <span className="inline-flex shrink-0 items-center gap-1.5 text-xs sm:text-sm font-extrabold text-[#FBBF24] group-hover:text-white transition-colors whitespace-nowrap">
-                      {currentUser && onOpenOralExaminer ? (
-                        <>
-                          <span>Prüfung starten</span>
-                          <ArrowRight
-                            className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
-                            aria-hidden="true"
-                          />
-                        </>
-                      ) : (
-                        <>
-                          <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>Anmelden &amp; starten</span>
-                        </>
-                      )}
-                    </span>
-                  </div>
-                </button>
-              </div>
-            </section>
+            <SelfStudyDrilldownView
+              currentUser={currentUser}
+              hasApprovedAccess={hasApprovedAccess}
+              selectedLevel={selectedSelfStudyLevel}
+              onSelectLevel={setSelectedSelfStudyLevel}
+              onBackHome={() => navigateSubview('overview')}
+              onOpenAusbildungStudio={onOpenCareerModal}
+              onSelectLevelArea={(level, area) => {
+                if (onSelectSelfStudyLevelArea) {
+                  onSelectSelfStudyLevelArea(level, area);
+                  return;
+                }
+                if (area === 'pruefungstraining') {
+                  onChooseExamPath();
+                } else if (area === 'sprechen' && currentUser && onOpenOralExaminer) {
+                  onOpenOralExaminer();
+                } else {
+                  onChooseLearnPath();
+                }
+              }}
+            />
           )}
         </main>
         )}

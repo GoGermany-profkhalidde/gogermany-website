@@ -129,7 +129,11 @@ import { B2TelcSpezialWorkspace } from '../telcSpezial/B2TelcSpezialWorkspace';
 import { B2TelcSpezial2Workspace } from '../telcSpezial/B2TelcSpezial2Workspace';
 import { CareerAusbildungWorkspace } from './CareerAusbildungWorkspace';
 import { ExamWorkspaceHub } from './ExamWorkspaceHub';
-import { LearnLevelWorkspace } from './LearnLevelWorkspace';
+import {
+  LearnLevelWorkspace,
+  type LearnCategoryId,
+} from './LearnLevelWorkspace';
+import type { SelfStudyLevelAreaId } from '../../utils/selfStudyDrilldownLogic';
 import { SplitScreenPracticeView } from './SplitScreenPracticeView';
 import { TwoPathHomeView } from './TwoPathHomeView';
 import {
@@ -181,7 +185,11 @@ export interface StudentDashboardShellProps {
 type TwoPathNavState =
   | { step: 'home' }
   | { step: 'learn-level' }
-  | { step: 'learn-workspace'; level: LiveCefrLevel }
+  | {
+      step: 'learn-workspace';
+      level: LiveCefrLevel;
+      initialCategory?: LearnCategoryId | null;
+    }
   | { step: 'exam-level' }
   | { step: 'exam-provider'; level: LiveCefrLevel }
   | {
@@ -704,6 +712,98 @@ export function StudentDashboardShell({
     onSelectHubLevel(null);
     syncBrowserPublicPath(PUBLIC_ROUTE_PATHS.home, 'push');
     scrollTop();
+  };
+
+  const goToSelfStudyLevels = () => {
+    setActivePractice(null);
+    setActiveUnifiedExam(null);
+    setActiveLiveAiExam(null);
+    setActiveTelcB2Official(null);
+    setActiveTelcB2LesenT1(null);
+    setActiveTelcB2AlleTeile(null);
+    setActiveB1TelcSpezial(false);
+    setActiveB2TelcSpezial(false);
+    setB2SpezialInitialMode('default');
+    setActiveB2TelcSpezial2(false);
+    syncBrowserPublicPath(PUBLIC_ROUTE_PATHS.selfStudy, 'push');
+    setNavState({ step: 'home' });
+    scrollTop();
+  };
+
+  const handleSelectSelfStudyLevelArea = (
+    level: LiveCefrLevel,
+    area: SelfStudyLevelAreaId
+  ) => {
+    persistLevelSelection(level);
+    switch (area) {
+      case 'grammatik':
+        navigateShellPublicState({
+          step: 'learn-workspace',
+          level,
+          initialCategory: 'grammatik',
+        });
+        return;
+      case 'wortschatz':
+        navigateShellPublicState({
+          step: 'learn-workspace',
+          level,
+          initialCategory: 'wortschatz',
+        });
+        return;
+      case 'uebungsblaetter':
+        navigateShellPublicState({
+          step: 'learn-workspace',
+          level,
+          initialCategory: 'uebungen',
+        });
+        return;
+      case 'hoeren':
+        navigateShellPublicState({
+          step: 'exam-workspace',
+          level,
+          provider: 'telc',
+          skill: 'hoeren',
+        });
+        return;
+      case 'lesen':
+        navigateShellPublicState({
+          step: 'exam-workspace',
+          level,
+          provider: 'telc',
+          skill: 'lesen',
+        });
+        return;
+      case 'schreiben':
+        navigateShellPublicState({
+          step: 'exam-workspace',
+          level,
+          provider: 'telc',
+          skill: 'schreiben',
+        });
+        return;
+      case 'sprechen':
+        if (level === 'B1' || level === 'B2') {
+          if (currentUser && onOpenOralExaminer) {
+            onOpenOralExaminer();
+          } else {
+            syncBrowserPublicPath(PUBLIC_ROUTE_PATHS.selfStudyOralExaminer, 'push');
+          }
+          return;
+        }
+        navigateShellPublicState({
+          step: 'exam-workspace',
+          level,
+          provider: 'telc',
+          skill: 'sprechen',
+        });
+        return;
+      case 'pruefungstraining':
+        navigateShellPublicState({
+          step: 'exam-provider',
+          level,
+        });
+        return;
+    }
   };
 
   const openTelcB2AlleTeileById = (
@@ -1375,6 +1475,7 @@ export function StudentDashboardShell({
           onChooseExamPath={() => {
             navigateShellPublicState({ step: 'exam-level' });
           }}
+          onSelectSelfStudyLevelArea={handleSelectSelfStudyLevelArea}
           onOpenCareerModal={() => {
             if (!currentUser) {
               syncBrowserPublicPath(PUBLIC_ROUTE_PATHS.selfStudyCareer, 'push');
@@ -1666,16 +1767,19 @@ export function StudentDashboardShell({
           ) : navState.step === 'learn-workspace' ? (
             <LearnLevelWorkspace
               level={navState.level}
+              initialCategory={navState.initialCategory ?? null}
               exercises={exercises}
               hasFullAccess={hasFullSkillAccess}
               grammarVocabLocked={grammarVocabLocked}
               onChangeLevel={(nextLevel) => {
                 persistLevelSelection(nextLevel);
-                navigateShellPublicState({ step: 'learn-workspace', level: nextLevel });
+                navigateShellPublicState({
+                  step: 'learn-workspace',
+                  level: nextLevel,
+                  initialCategory: navState.initialCategory ?? null,
+                });
               }}
-              onBackToLevels={() => {
-                navigateShellPublicState({ step: 'learn-level' });
-              }}
+              onBackToLevels={goToSelfStudyLevels}
               onBackHome={goHome}
               onStartCard={handleStartSkillCard}
               onUnlockRequest={handleUnlockSkillCard}
@@ -1712,9 +1816,7 @@ export function StudentDashboardShell({
           ) : navState.step === 'exam-provider' ? (
             <TwoPathExamProviderSelector
               level={navState.level}
-              onBackToLevels={() => {
-                navigateShellPublicState({ step: 'exam-level' });
-              }}
+              onBackToLevels={goToSelfStudyLevels}
               onBackHome={goHome}
               onSelectProvider={(provider) => {
                 persistLevelSelection(navState.level, provider);
@@ -1857,6 +1959,7 @@ export function StudentDashboardShell({
               careerStudioLocked={careerStudioLocked}
               isLoggedIn={Boolean(currentUser)}
               onBackHome={goHome}
+              onBackToLevels={goToSelfStudyLevels}
               onOpenAusbildungMarokko={onOpenAusbildungMarokko}
               onOpenCareerStudio={onOpenCareerStudio}
               onOpenDeutschlandCenter={

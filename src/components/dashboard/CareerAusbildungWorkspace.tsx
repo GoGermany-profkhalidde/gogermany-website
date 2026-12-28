@@ -2,6 +2,7 @@ import {
   ArrowLeft,
   ArrowRight,
   Briefcase,
+  ChevronRight,
   Compass,
   Crown,
   FileCheck2,
@@ -15,6 +16,7 @@ interface CareerAusbildungWorkspaceProps {
   careerStudioLocked: boolean;
   isLoggedIn: boolean;
   onBackHome: () => void;
+  onBackToLevels?: () => void;
   onOpenAusbildungMarokko?: () => void;
   onOpenCareerStudio?: (tool?: 'home' | 'cv' | 'cover-letter') => void;
   onOpenDeutschlandCenter?: () => void;
@@ -26,6 +28,7 @@ export function CareerAusbildungWorkspace({
   careerStudioLocked,
   isLoggedIn,
   onBackHome,
+  onBackToLevels,
   onOpenAusbildungMarokko,
   onOpenCareerStudio,
   onOpenDeutschlandCenter,
@@ -51,17 +54,48 @@ export function CareerAusbildungWorkspace({
       data-testid="career-ausbildung-workspace"
       className="mx-auto max-w-4xl space-y-6"
     >
-      {/* TOP BAR WITH CLEAR "← ZURÜCK ZUR STARTSEITE" */}
-      <div className="rounded-2xl border border-slate-200/90 bg-white px-4 py-4 sm:px-6 shadow-[0_2px_12px_rgba(15,27,51,0.04)] space-y-2.5">
-        <button
-          type="button"
-          data-testid="career-back-home-btn"
-          onClick={onBackHome}
-          className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-extrabold text-slate-500 hover:text-[#162647] transition-colors cursor-pointer"
-        >
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          <span>Zurück zur Startseite</span>
-        </button>
+      {/* TOP BAR WITH BREADCRUMB ("Deutsch selber lernen -> Ausbildung-Studio") & "← ZURÜCK ZU DEN NIVEAUS" */}
+      <div className="rounded-2xl border border-slate-200/90 bg-white px-4 py-4 sm:px-6 shadow-[0_2px_12px_rgba(15,27,51,0.04)] space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              data-testid="career-back-to-levels-btn"
+              onClick={onBackToLevels ?? onBackHome}
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-slate-200 bg-[#F8FAFC] hover:border-[#162647]/35 hover:bg-slate-100 px-3.5 py-1.5 text-xs sm:text-sm font-extrabold text-[#162647] transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <ArrowLeft className="h-4 w-4 text-[#C81E1E]" aria-hidden="true" />
+              <span>Zurück zu den Niveaus</span>
+            </button>
+
+            <nav
+              aria-label="Breadcrumb"
+              data-testid="career-breadcrumb"
+              className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-slate-500"
+            >
+              <button
+                type="button"
+                onClick={onBackToLevels ?? onBackHome}
+                className="hover:text-[#162647] transition-colors cursor-pointer whitespace-nowrap"
+              >
+                Deutsch selber lernen
+              </button>
+              <ChevronRight className="h-3.5 w-3.5 text-slate-400 shrink-0" aria-hidden="true" />
+              <span className="font-extrabold text-[#162647] whitespace-nowrap">
+                Ausbildung-Studio
+              </span>
+            </nav>
+          </div>
+
+          <button
+            type="button"
+            data-testid="career-back-home-btn"
+            onClick={onBackHome}
+            className="text-xs font-extrabold text-slate-500 hover:text-[#162647] transition-colors cursor-pointer whitespace-nowrap"
+          >
+            Startseite
+          </button>
+        </div>
 
         <div className="space-y-1">
           <h1
