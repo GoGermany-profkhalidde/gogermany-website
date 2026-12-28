@@ -2634,8 +2634,8 @@ service cloud.firestore {
         && data.contextAr is string
         && data.contextAr.size() >= 10
         && data.contextAr.size() <= 900
-        && data.category in ['ausbildung-arbeit-visum', 'alltag-gesellschaft', 'deutsch-lernen']
-        && data.level in ['A1', 'A2', 'B1', 'B2', 'C1']
+        && data.category in ['telc-pruefungen', 'goethe-zertifikat', 'oesd', 'ausbildung-arbeit-visum', 'alltag-gesellschaft', 'deutsch-lernen']
+        && data.level in ['A1', 'A2', 'B1', 'B2', 'C1', 'C2']
         && data.publishedDate is string
         && data.publishedDate.size() == 10
         && data.publishedDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
@@ -2643,7 +2643,7 @@ service cloud.firestore {
         && data.vocabulary.size() >= 3
         && data.vocabulary.size() <= 5
         && data.vocabulary[0] is map
-        && (!('sourceBrand' in data) || data.sourceBrand in ['dw', 'tagesschau', 'zdfheute', 'make-it-in-germany', 'gogermany'])
+        && (!('sourceBrand' in data) || data.sourceBrand in ['telc', 'goethe-institut', 'oesd', 'dw', 'tagesschau', 'zdfheute', 'make-it-in-germany', 'gogermany'])
         && data.sourceName is string
         && data.sourceName.size() >= 2
         && data.sourceName.size() <= 100
@@ -2695,6 +2695,110 @@ service cloud.firestore {
         ]);
 
       allow delete: if isDozent() && isValidId(articleId);
+    }
+
+    // Standalone Validation Blueprint for /telc_bulletins/{bulletinId}
+    function isValidTelcBulletin(data, bulletinId) {
+      return data.keys().hasAll([
+          'id',
+          'titleDe',
+          'standLabel',
+          'category',
+          'levelTag',
+          'status',
+          'sourceUrl',
+          'summaryDe',
+          'summaryAr',
+          'sortDate',
+          'createdByUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'titleDe',
+          'standLabel',
+          'category',
+          'levelTag',
+          'status',
+          'sourceUrl',
+          'sourceLabel',
+          'summaryDe',
+          'summaryAr',
+          'marokkoNote',
+          'sortDate',
+          'createdByUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == bulletinId
+        && data.titleDe is string
+        && data.titleDe.size() >= 4
+        && data.titleDe.size() <= 180
+        && data.standLabel is string
+        && data.standLabel.size() >= 4
+        && data.standLabel.size() <= 32
+        && data.category in ['termine-fristen', 'digital-aussenstellen', 'b1-b2-pflege', 'marokko-check']
+        && data.levelTag in ['A1', 'A2', 'B1', 'B2', 'B1 / B2', 'B2 Pflege', 'C1', 'C2', 'A1–C2']
+        && data.status in ['entwurf', 'bestaetigt', 'hinweis']
+        && data.sourceUrl is string
+        && data.sourceUrl.size() >= 10
+        && data.sourceUrl.size() <= 400
+        && data.sourceUrl.matches('^https://.+')
+        && isOptionalString(data, 'sourceLabel', 100)
+        && data.summaryDe is string
+        && data.summaryDe.size() >= 15
+        && data.summaryDe.size() <= 1000
+        && data.summaryAr is string
+        && data.summaryAr.size() >= 10
+        && data.summaryAr.size() <= 1000
+        && isOptionalString(data, 'marokkoNote', 600)
+        && data.sortDate is string
+        && data.sortDate.size() == 10
+        && data.sortDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && isValidId(data.createdByUid)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /telc_bulletins/{bulletinId} {
+      // Public visitors on /newsroom may read ONLY released telc bulletins ('bestaetigt' or 'hinweis').
+      // Drafts ('entwurf') remain strictly private to Prof. Khalid until released.
+      allow get: if isDozent()
+        || (isValidId(bulletinId) && resource.data.status in ['bestaetigt', 'hinweis']);
+      allow list: if isDozent() || resource.data.status in ['bestaetigt', 'hinweis'];
+
+      allow create: if isDozent()
+        && isValidId(bulletinId)
+        && isValidTelcBulletin(incoming(), bulletinId)
+        && incoming().createdByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isDozent()
+        && isValidId(bulletinId)
+        && isValidTelcBulletin(incoming(), bulletinId)
+        && incoming().id == existing().id
+        && incoming().createdByUid == existing().createdByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'titleDe',
+          'standLabel',
+          'category',
+          'levelTag',
+          'status',
+          'sourceUrl',
+          'sourceLabel',
+          'summaryDe',
+          'summaryAr',
+          'marokkoNote',
+          'sortDate',
+          'updatedAt'
+        ]);
+
+      allow delete: if isDozent() && isValidId(bulletinId);
     }
   }
 }

@@ -23,6 +23,24 @@ export const NEWSROOM_CATEGORIES: readonly NewsroomCategoryMeta[] = [
     labelAr: 'الكل',
   },
   {
+    id: 'telc-pruefungen',
+    labelDe: 'telc Prüfungen',
+    shortLabelDe: 'telc Prüfungen',
+    labelAr: 'امتحانات telc',
+  },
+  {
+    id: 'goethe-zertifikat',
+    labelDe: 'Goethe-Zertifikat',
+    shortLabelDe: 'Goethe-Zertifikat',
+    labelAr: 'شهادة غوته (Goethe)',
+  },
+  {
+    id: 'oesd',
+    labelDe: 'ÖSD',
+    shortLabelDe: 'ÖSD',
+    labelAr: 'امتحانات ÖSD',
+  },
+  {
     id: 'ausbildung-arbeit-visum',
     labelDe: 'Ausbildung, Arbeit & Visum',
     shortLabelDe: 'Ausbildung & Visum',
@@ -43,6 +61,9 @@ export const NEWSROOM_CATEGORIES: readonly NewsroomCategoryMeta[] = [
 ] as const;
 
 export const VALID_NEWSROOM_CATEGORY_IDS: readonly NewsroomCategoryId[] = [
+  'telc-pruefungen',
+  'goethe-zertifikat',
+  'oesd',
   'ausbildung-arbeit-visum',
   'alltag-gesellschaft',
   'deutsch-lernen',
@@ -54,6 +75,7 @@ export const VALID_NEWSROOM_LEVELS: readonly NewsroomLevel[] = [
   'B1',
   'B2',
   'C1',
+  'C2',
 ];
 
 export interface NewsroomSourceBrandMeta {
@@ -63,9 +85,37 @@ export interface NewsroomSourceBrandMeta {
   monogram: string;
   defaultSourceName: string;
   defaultSourceUrl: string;
+  isOfficialExamProvider?: boolean;
 }
 
 export const NEWSROOM_SOURCE_BRANDS: readonly NewsroomSourceBrandMeta[] = [
+  {
+    id: 'telc',
+    label: 'telc (telc.net)',
+    shortLabel: 'telc',
+    monogram: 'telc',
+    defaultSourceName: 'telc.net',
+    defaultSourceUrl: 'https://www.telc.net/',
+    isOfficialExamProvider: true,
+  },
+  {
+    id: 'goethe-institut',
+    label: 'Goethe-Institut (goethe.de)',
+    shortLabel: 'Goethe-Institut',
+    monogram: 'GI',
+    defaultSourceName: 'goethe.de',
+    defaultSourceUrl: 'https://www.goethe.de/de/spr/prf.html',
+    isOfficialExamProvider: true,
+  },
+  {
+    id: 'oesd',
+    label: 'ÖSD (osd.at)',
+    shortLabel: 'ÖSD',
+    monogram: 'ÖSD',
+    defaultSourceName: 'osd.at',
+    defaultSourceUrl: 'https://www.osd.at/',
+    isOfficialExamProvider: true,
+  },
   {
     id: 'dw',
     label: 'DW (Deutsche Welle)',
@@ -109,6 +159,9 @@ export const NEWSROOM_SOURCE_BRANDS: readonly NewsroomSourceBrandMeta[] = [
 ] as const;
 
 export const VALID_NEWSROOM_SOURCE_BRANDS: readonly NewsroomSourceBrand[] = [
+  'telc',
+  'goethe-institut',
+  'oesd',
   'dw',
   'tagesschau',
   'zdfheute',
@@ -117,6 +170,9 @@ export const VALID_NEWSROOM_SOURCE_BRANDS: readonly NewsroomSourceBrand[] = [
 ];
 
 export const NEWSROOM_DEFAULT_IMAGE_PATHS = {
+  telcExam: '/src/assets/images/newsroom_telc_exam_1798463382339.jpg',
+  goetheExam: '/src/assets/images/newsroom_goethe_exam_1798463383063.jpg',
+  oesdExam: '/src/assets/images/newsroom_oesd_exam_1798463385281.jpg',
   officeVisa: '/src/assets/images/newsroom_office_visa_1798392849907.jpg',
   ausbildungCraft: '/src/assets/images/newsroom_ausbildung_craft_1798392851590.jpg',
   trainCommute: '/src/assets/images/newsroom_train_commute_1798392851630.jpg',
@@ -129,6 +185,12 @@ export function getDefaultNewsroomImageForCategory(
   category: NewsroomCategoryId
 ): string {
   switch (category) {
+    case 'telc-pruefungen':
+      return NEWSROOM_DEFAULT_IMAGE_PATHS.telcExam;
+    case 'goethe-zertifikat':
+      return NEWSROOM_DEFAULT_IMAGE_PATHS.goetheExam;
+    case 'oesd':
+      return NEWSROOM_DEFAULT_IMAGE_PATHS.oesdExam;
     case 'ausbildung-arbeit-visum':
       return NEWSROOM_DEFAULT_IMAGE_PATHS.ausbildungCraft;
     case 'alltag-gesellschaft':
@@ -138,6 +200,14 @@ export function getDefaultNewsroomImageForCategory(
     default:
       return NEWSROOM_DEFAULT_IMAGE_PATHS.officeVisa;
   }
+}
+
+export function isExamCategory(category: NewsroomCategoryId): boolean {
+  return (
+    category === 'telc-pruefungen' ||
+    category === 'goethe-zertifikat' ||
+    category === 'oesd'
+  );
 }
 
 export const NEWSROOM_FIELD_LIMITS = {
@@ -179,7 +249,7 @@ export function getNewsroomSourceBrandMeta(
 }
 
 /**
- * Resolves the broadcaster/source brand for an article.
+ * Resolves the broadcaster/exam-provider source brand for an article.
  * Uses explicit `sourceBrand` when valid, otherwise infers cleanly from `sourceUrl` or `sourceName`.
  */
 export function resolveNewsroomSourceBrand(
@@ -194,6 +264,15 @@ export function resolveNewsroomSourceBrand(
     return sourceBrand as NewsroomSourceBrand;
   }
   const haystack = `${sourceName} ${sourceUrl}`.toLowerCase();
+  if (haystack.includes('telc.net') || /\btelc\b/.test(haystack)) {
+    return 'telc';
+  }
+  if (haystack.includes('goethe.de') || haystack.includes('goethe-institut')) {
+    return 'goethe-institut';
+  }
+  if (haystack.includes('osd.at') || haystack.includes('ösd') || /\boesd\b/.test(haystack)) {
+    return 'oesd';
+  }
   if (haystack.includes('dw.com') || haystack.includes('deutsche welle')) {
     return 'dw';
   }

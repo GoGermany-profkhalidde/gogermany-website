@@ -24,9 +24,12 @@ import {
 import { shouldGateDirectLinkForGuest } from './guestDirectLinkWelcomeLogic';
 import { isDirectUrlAllowedForUser } from './freemiumAccessLogic';
 
-test('DEFAULT_NEWSROOM_ARTICLES covers all 3 categories with valid bilingual content, sourceBrand, and 16:9 imageUrl', () => {
-  assert.equal(DEFAULT_NEWSROOM_ARTICLES.length, 6);
+test('DEFAULT_NEWSROOM_ARTICLES covers all 6 categories (exams + Germany news) with valid bilingual content, sourceBrand, and 16:9 imageUrl', () => {
+  assert.equal(DEFAULT_NEWSROOM_ARTICLES.length, 9);
   const byCat = {
+    'telc-pruefungen': 0,
+    'goethe-zertifikat': 0,
+    oesd: 0,
     'ausbildung-arbeit-visum': 0,
     'alltag-gesellschaft': 0,
     'deutsch-lernen': 0,
@@ -51,18 +54,31 @@ test('DEFAULT_NEWSROOM_ARTICLES covers all 3 categories with valid bilingual con
     assert.equal(isValidNewsroomImageUrl(item.imageUrl), true);
   }
 
+  assert.equal(byCat['telc-pruefungen'], 1);
+  assert.equal(byCat['goethe-zertifikat'], 1);
+  assert.equal(byCat.oesd, 1);
   assert.equal(byCat['ausbildung-arbeit-visum'], 2);
   assert.equal(byCat['alltag-gesellschaft'], 2);
   assert.equal(byCat['deutsch-lernen'], 2);
-  assert.equal(NEWSROOM_CATEGORIES.length, 4);
-  assert.equal(NEWSROOM_SOURCE_BRANDS.length, 5);
+  assert.equal(NEWSROOM_CATEGORIES.length, 7);
+  assert.equal(NEWSROOM_SOURCE_BRANDS.length, 8);
+  assert.ok(brands.has('telc'));
+  assert.ok(brands.has('goethe-institut'));
+  assert.ok(brands.has('oesd'));
   assert.ok(brands.has('dw'));
   assert.ok(brands.has('tagesschau'));
   assert.ok(brands.has('zdfheute'));
   assert.ok(brands.has('make-it-in-germany'));
 });
 
-test('resolveNewsroomSourceBrand respects explicit brand and infers all 5 broadcasters cleanly', () => {
+test('resolveNewsroomSourceBrand respects explicit brand and infers all 8 official exam & media sources cleanly', () => {
+  assert.equal(resolveNewsroomSourceBrand('telc', 'dw.com', 'https://dw.com'), 'telc');
+  assert.equal(resolveNewsroomSourceBrand(undefined, 'telc.net', 'https://www.telc.net/'), 'telc');
+  assert.equal(
+    resolveNewsroomSourceBrand(undefined, 'goethe.de', 'https://www.goethe.de/de/spr/prf.html'),
+    'goethe-institut'
+  );
+  assert.equal(resolveNewsroomSourceBrand(undefined, 'osd.at', 'https://www.osd.at/'), 'oesd');
   assert.equal(resolveNewsroomSourceBrand('zdfheute', 'dw.com', 'https://dw.com'), 'zdfheute');
   assert.equal(resolveNewsroomSourceBrand(undefined, 'dw.com', 'https://learngerman.dw.com/de/'), 'dw');
   assert.equal(resolveNewsroomSourceBrand(undefined, 'tagesschau.de', 'https://www.tagesschau.de/inland'), 'tagesschau');
@@ -78,13 +94,16 @@ test('isValidNewsroomImageUrl validates optional custom HTTPS URLs and bundled a
   assert.equal(isValidNewsroomImageUrl(''), true);
   assert.equal(isValidNewsroomImageUrl(undefined), true);
   assert.equal(isValidNewsroomImageUrl('https://cdn.example.de/news-cover.jpg'), true);
+  assert.equal(isValidNewsroomImageUrl(getDefaultNewsroomImageForCategory('telc-pruefungen')), true);
+  assert.equal(isValidNewsroomImageUrl(getDefaultNewsroomImageForCategory('goethe-zertifikat')), true);
+  assert.equal(isValidNewsroomImageUrl(getDefaultNewsroomImageForCategory('oesd')), true);
   assert.equal(isValidNewsroomImageUrl(getDefaultNewsroomImageForCategory('alltag-gesellschaft')), true);
   assert.equal(isValidNewsroomImageUrl('http://insecure.example.com/img.jpg'), false);
   assert.equal(isValidNewsroomImageUrl('javascript:alert(1)'), false);
   assert.equal(isValidNewsroomImageUrl('/src/assets/../secret.txt'), false);
 });
 
-test('filterNewsroomArticles filters by category, excludes drafts, and sorts newest first', () => {
+test('filterNewsroomArticles filters by exam & news category, excludes drafts, and sorts newest first', () => {
   const draft: NewsroomArticle = {
     ...DEFAULT_NEWSROOM_ARTICLES[0],
     id: 'draft-1',
@@ -92,12 +111,24 @@ test('filterNewsroomArticles filters by category, excludes drafts, and sorts new
     publishedDate: '2026-12-31',
   };
   const all = filterNewsroomArticles([draft, ...DEFAULT_NEWSROOM_ARTICLES], 'alle');
-  assert.equal(all.length, 6);
+  assert.equal(all.length, 9);
   assert.equal(all.some((a) => a.id === 'draft-1'), false);
 
   for (let i = 1; i < all.length; i += 1) {
     assert.ok(all[i - 1].publishedDate >= all[i].publishedDate);
   }
+
+  const telcOnly = filterNewsroomArticles(DEFAULT_NEWSROOM_ARTICLES, 'telc-pruefungen');
+  assert.equal(telcOnly.length, 1);
+  assert.equal(telcOnly[0].sourceBrand, 'telc');
+
+  const goetheOnly = filterNewsroomArticles(DEFAULT_NEWSROOM_ARTICLES, 'goethe-zertifikat');
+  assert.equal(goetheOnly.length, 1);
+  assert.equal(goetheOnly[0].sourceBrand, 'goethe-institut');
+
+  const oesdOnly = filterNewsroomArticles(DEFAULT_NEWSROOM_ARTICLES, 'oesd');
+  assert.equal(oesdOnly.length, 1);
+  assert.equal(oesdOnly[0].sourceBrand, 'oesd');
 
   const ausbildung = filterNewsroomArticles(
     [draft, ...DEFAULT_NEWSROOM_ARTICLES],

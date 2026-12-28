@@ -1,3 +1,6 @@
+import telcExamImg from '../../assets/images/newsroom_telc_exam_1798463382339.jpg';
+import goetheExamImg from '../../assets/images/newsroom_goethe_exam_1798463383063.jpg';
+import oesdExamImg from '../../assets/images/newsroom_oesd_exam_1798463385281.jpg';
 import officeVisaImg from '../../assets/images/newsroom_office_visa_1798392849907.jpg';
 import ausbildungCraftImg from '../../assets/images/newsroom_ausbildung_craft_1798392851590.jpg';
 import trainCommuteImg from '../../assets/images/newsroom_train_commute_1798392851630.jpg';
@@ -11,6 +14,9 @@ import {
 } from '../../utils/newsroomLogic';
 
 const BUNDLED_IMAGE_MAP: Record<string, string> = {
+  [NEWSROOM_DEFAULT_IMAGE_PATHS.telcExam]: telcExamImg,
+  [NEWSROOM_DEFAULT_IMAGE_PATHS.goetheExam]: goetheExamImg,
+  [NEWSROOM_DEFAULT_IMAGE_PATHS.oesdExam]: oesdExamImg,
   [NEWSROOM_DEFAULT_IMAGE_PATHS.officeVisa]: officeVisaImg,
   [NEWSROOM_DEFAULT_IMAGE_PATHS.ausbildungCraft]: ausbildungCraftImg,
   [NEWSROOM_DEFAULT_IMAGE_PATHS.trainCommute]: trainCommuteImg,

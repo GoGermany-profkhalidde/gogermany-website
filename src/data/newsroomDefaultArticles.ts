@@ -8,6 +8,78 @@ import { NEWSROOM_DEFAULT_IMAGE_PATHS } from '../utils/newsroomLogic';
  */
 export const DEFAULT_NEWSROOM_ARTICLES: NewsroomArticle[] = [
   {
+    id: 'default-telc-pruefungen-termine-formate-2026',
+    titleDe: 'telc Prüfungen A1–C2 & Pflege: Offizielle Modelltests, Anmeldefristen und Prüfungsformate im Überblick',
+    summaryDe:
+      'Für telc Deutsch B1, B2 sowie telc Deutsch B1·B2 Pflege gelten an den lizenzierten Prüfungszentren verbindliche Anmeldefristen – meist 4 bis 6 Wochen vor dem Prüfungstermin. Wer sich rechtzeitig über die offiziellen Modelltests auf telc.net vorbereitet, kennt die genauen Zeitfenster für Leseverstehen, Sprachbausteine, Hören, Schreiben und den mündlichen Teil.',
+    contextAr:
+      'لامتحانات telc (من A1 إلى C2 وخصوصاً B1 وB2 وB2 للتمريض) آجال تسجيل محددة عادةً قبل 4 إلى 6 أسابيع من يوم الامتحان لدى المراكز المعتمدة. التدرّب المبكر على النماذج الرسمية في موقع telc.net يضمن معرفة دقيقة ببنية الاختبار الكتابي والشفهي.',
+    category: 'telc-pruefungen',
+    level: 'B2',
+    publishedDate: '2026-12-26',
+    vocabulary: [
+      { de: 'die Anmeldefrist', ar: 'أجل / آخر موعد للتسجيل' },
+      { de: 'der Modelltest', ar: 'نموذج الامتحان الرسمي' },
+      { de: 'die Sprachbausteine (Pl.)', ar: 'قسم القواعد وبناء الجمل (في telc)' },
+      { de: 'das Prüfungszentrum', ar: 'مركز الامتحان المعتمد' },
+      { de: 'die Prüfungsgebühr', ar: 'رسوم الامتحان' },
+    ],
+    sourceBrand: 'telc',
+    sourceName: 'telc.net',
+    sourceUrl: 'https://www.telc.net/sprachpruefungen/deutsch/',
+    imageUrl: NEWSROOM_DEFAULT_IMAGE_PATHS.telcExam,
+    published: true,
+    isDefaultSeed: true,
+  },
+  {
+    id: 'default-goethe-zertifikat-module-uebung-2026',
+    titleDe: 'Goethe-Zertifikat A1–C2: Modulare Prüfungsteile, Gebühren-Hinweise und kostenlose Übungssätze',
+    summaryDe:
+      'Ab Niveau B1 lassen sich die vier Module Lesen, Hören, Schreiben und Sprechen beim Goethe-Zertifikat einzeln oder kombiniert ablegen. Falls ein Modul nicht beim ersten Versuch bestanden wird, muss nur dieser Teil wiederholt werden. Aktuelle Termine, örtliche Gebühren und offizielle Übungssätze stehen direkt auf goethe.de bereit.',
+    contextAr:
+      'ابتداءً من مستوى B1 يمكن اجتياز وحدات شهادة غوته الأربع (القراءة، الاستماع، الكتابة، المحادثة) مجتمعة أو بشكل منفصل، وعند عدم النجاح في وحدة واحدة يُعاد فقط الجزء المعني. المواعيد والرسوم المحلية والنماذج المجانية منشورة رسمياً على goethe.de.',
+    category: 'goethe-zertifikat',
+    level: 'B1',
+    publishedDate: '2026-12-25',
+    vocabulary: [
+      { de: 'das Modul / modular', ar: 'الوحدة الامتحانية / بنظام الوحدات' },
+      { de: 'ablegen (eine Prüfung)', ar: 'يجتاز (امتحاناً)' },
+      { de: 'wiederholen', ar: 'يُعيد (جزءاً من الامتحان)' },
+      { de: 'der Übungssatz', ar: 'سلسلة تمارين / نموذج تدريبي رسمي' },
+      { de: 'das Zeugnis / das Zertifikat', ar: 'الشهادة الرسمية' },
+    ],
+    sourceBrand: 'goethe-institut',
+    sourceName: 'goethe.de',
+    sourceUrl: 'https://www.goethe.de/de/spr/prf.html',
+    imageUrl: NEWSROOM_DEFAULT_IMAGE_PATHS.goetheExam,
+    published: true,
+    isDefaultSeed: true,
+  },
+  {
+    id: 'default-oesd-zertifikat-anerkennung-modellsaetze-2026',
+    titleDe: 'ÖSD Zertifikat A1–C2: Anerkennung für Visum & Studium, Prüfungszentren und mündliche Vorbereitung',
+    summaryDe:
+      'Die Prüfungen des Österreichischen Sprachdiploms Deutsch (ÖSD) sind in Deutschland, Österreich und der Schweiz für Visumsanträge, Ausbildung und Hochschulzugang (z. B. C1/C2) anerkannt. Auf osd.at finden Kandidatinnen und Kandidaten das weltweite Prüfungszentren-Verzeichnis sowie offizielle Modellsätze mit Hördateien.',
+    contextAr:
+      'شهادات ÖSD النمساوية معترف بها في ألمانيا والنمسا وسويسرا لطلبات التأشيرة، التكوين المهني والدراسة الجامعية (مثل C1 وC2). يوفّر الموقع الرسمي osd.at لائحة المراكز المعتمدة دولياً مع نماذج رسمية وملفات صوتية للتحضير.',
+    category: 'oesd',
+    level: 'C1',
+    publishedDate: '2026-12-24',
+    vocabulary: [
+      { de: 'das Sprachdiplom', ar: 'دبلوم / شهادة اللغة' },
+      { de: 'der Hochschulzugang', ar: 'الولوج إلى الجامعة' },
+      { de: 'die Anerkennung', ar: 'الاعتراف الرسمي بالشهادة' },
+      { de: 'der Modellsatz', ar: 'نموذج اختبار رسمي' },
+      { de: 'die mündliche Prüfung', ar: 'الامتحان الشفهي' },
+    ],
+    sourceBrand: 'oesd',
+    sourceName: 'osd.at',
+    sourceUrl: 'https://www.osd.at/pruefungen/',
+    imageUrl: NEWSROOM_DEFAULT_IMAGE_PATHS.oesdExam,
+    published: true,
+    isDefaultSeed: true,
+  },
+  {
     id: 'default-chancenkarte-fachkraefte-2026',
     titleDe: 'Chancenkarte & Fachkräfteeinwanderung: Mehr digitale Verfahren für Bewerber aus dem Ausland',
     summaryDe:

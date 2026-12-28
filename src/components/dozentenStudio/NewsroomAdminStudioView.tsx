@@ -42,6 +42,7 @@ import {
 import { PUBLIC_ROUTE_PATHS } from '../../utils/publicRouteLogic';
 import { DirectShareLinkButton } from '../common/DirectShareLinkButton';
 import { NewsroomSourceBadge } from '../newsroom/NewsroomSourceBadge';
+import { TelcBulletinQuickEntryPanel } from './TelcBulletinQuickEntryPanel';
 
 function buildEmptyForm(): NewsroomArticleInput {
   return {
@@ -94,6 +95,7 @@ const EDITABLE_CATEGORIES = NEWSROOM_CATEGORIES.filter(
 );
 
 export function NewsroomAdminStudioView() {
+  const [activeSubTab, setActiveSubTab] = useState<'articles' | 'telc'>('telc');
   const [articles, setArticles] = useState<NewsroomArticle[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -187,6 +189,33 @@ export function NewsroomAdminStudioView() {
       return {
         ...prev,
         sourceBrand: nextBrand,
+        sourceName: isDefaultName ? nextMeta.defaultSourceName : prev.sourceName,
+        sourceUrl: isDefaultUrl ? nextMeta.defaultSourceUrl : prev.sourceUrl,
+      };
+    });
+  };
+
+  const handleCategoryChange = (nextCategory: NewsroomCategoryId) => {
+    const examBrandMap: Partial<Record<NewsroomCategoryId, NewsroomSourceBrand>> = {
+      'telc-pruefungen': 'telc',
+      'goethe-zertifikat': 'goethe-institut',
+      oesd: 'oesd',
+    };
+    const suggestedBrand = examBrandMap[nextCategory];
+    setForm((prev) => {
+      if (!suggestedBrand) {
+        return { ...prev, category: nextCategory };
+      }
+      const prevMeta = getNewsroomSourceBrandMeta(prev.sourceBrand ?? 'gogermany');
+      const nextMeta = getNewsroomSourceBrandMeta(suggestedBrand);
+      const isDefaultName =
+        !prev.sourceName.trim() || prev.sourceName.trim() === prevMeta.defaultSourceName;
+      const isDefaultUrl =
+        !prev.sourceUrl.trim() || prev.sourceUrl.trim() === prevMeta.defaultSourceUrl;
+      return {
+        ...prev,
+        category: nextCategory,
+        sourceBrand: suggestedBrand,
         sourceName: isDefaultName ? nextMeta.defaultSourceName : prev.sourceName,
         sourceUrl: isDefaultUrl ? nextMeta.defaultSourceUrl : prev.sourceUrl,
       };
@@ -323,6 +352,57 @@ export function NewsroomAdminStudioView() {
         </div>
       </div>
 
+      {/* Sub-navigation: telc-Meldungen Schnell-Erfassung vs. Newsroom-Beiträge (inkl. telc / Goethe / ÖSD) */}
+      <div
+        role="tablist"
+        aria-label="Newsroom Redaktionsbereiche"
+        className="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-white p-2 shadow-xs"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeSubTab === 'telc'}
+          data-testid="newsroom-admin-tab-telc"
+          onClick={() => setActiveSubTab('telc')}
+          className={`inline-flex min-h-[40px] items-center gap-2 rounded-xl px-4 py-2 text-xs sm:text-sm font-extrabold transition-colors cursor-pointer ${
+            activeSubTab === 'telc'
+              ? 'bg-red-600 text-white shadow-xs'
+              : 'text-slate-700 hover:bg-slate-100'
+          }`}
+        >
+          <span
+            className={`rounded px-1.5 py-0.5 font-mono text-[10px] font-black ${
+              activeSubTab === 'telc'
+                ? 'bg-white/20 text-white'
+                : 'bg-red-100 text-red-700'
+            }`}
+          >
+            telc
+          </span>
+          <span>telc-Meldungen (Schnell-Erfassung · Entwurf → Freigabe)</span>
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeSubTab === 'articles'}
+          data-testid="newsroom-admin-tab-articles"
+          onClick={() => setActiveSubTab('articles')}
+          className={`inline-flex min-h-[40px] items-center gap-2 rounded-xl px-4 py-2 text-xs sm:text-sm font-extrabold transition-colors cursor-pointer ${
+            activeSubTab === 'articles'
+              ? 'bg-slate-900 text-amber-300 shadow-xs'
+              : 'text-slate-700 hover:bg-slate-100'
+          }`}
+        >
+          <Newspaper className="w-4 h-4 shrink-0" aria-hidden="true" />
+          <span>Newsroom-Beiträge (telc, Goethe, ÖSD & Deutschland)</span>
+        </button>
+      </div>
+
+      {activeSubTab === 'telc' ? (
+        <TelcBulletinQuickEntryPanel />
+      ) : (
+        <>
       {statusNotice && (
         <div
           role="status"
@@ -408,12 +488,10 @@ export function NewsroomAdminStudioView() {
               </label>
               <select
                 id="news-category"
+                data-testid="newsroom-admin-category"
                 value={form.category}
                 onChange={(e) =>
-                  setForm((prev) => ({
-                    ...prev,
-                    category: e.target.value as NewsroomCategoryId,
-                  }))
+                  handleCategoryChange(e.target.value as NewsroomCategoryId)
                 }
                 className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-900 focus:outline-none focus:border-red-600"
               >
@@ -894,13 +972,16 @@ export function NewsroomAdminStudioView() {
               Kuratierte Basis-Meldungen ({DEFAULT_NEWSROOM_ARTICLES.length})
             </p>
             <p className="text-amber-900/90 leading-relaxed">
-              Die {DEFAULT_NEWSROOM_ARTICLES.length} vorbefüllten GoGermany-Meldungen (je 2 pro
-              Kategorie) sorgen dafür, dass der Newsroom immer professionell gefüllt ist. Alle von
-              dir gespeicherten Meldungen werden automatisch nach Datum ganz oben angezeigt.
+              Die {DEFAULT_NEWSROOM_ARTICLES.length} vorbefüllten GoGermany-Meldungen (inkl. telc,
+              Goethe-Zertifikat, ÖSD sowie Deutschland-Themen) sorgen dafür, dass der Newsroom immer
+              professionell gefüllt ist. Alle von dir gespeicherten Meldungen werden automatisch nach
+              Datum ganz oben angezeigt.
             </p>
           </div>
         </div>
       </div>
+        </>
+      )}
     </section>
   );
 }

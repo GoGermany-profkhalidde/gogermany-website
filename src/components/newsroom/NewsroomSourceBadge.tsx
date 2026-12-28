@@ -19,6 +19,27 @@ const BRAND_STYLES: Record<
     icon: string;
   }
 > = {
+  telc: {
+    container:
+      'border-[#EF4444]/75 bg-[#2A090D]/94 hover:bg-[#3F0D14] hover:border-[#F87171] text-white',
+    monogram: 'bg-[#DC2626] text-white',
+    labelText: 'text-red-50',
+    icon: 'text-[#FCA5A5]',
+  },
+  'goethe-institut': {
+    container:
+      'border-[#34D399]/70 bg-[#05291E]/94 hover:bg-[#083D2C] hover:border-[#6EE7B7] text-white',
+    monogram: 'bg-[#16A34A] text-white',
+    labelText: 'text-emerald-50',
+    icon: 'text-[#6EE7B7]',
+  },
+  oesd: {
+    container:
+      'border-[#60A5FA]/70 bg-[#0A1C3C]/94 hover:bg-[#112B59] hover:border-[#93C5FD] text-white',
+    monogram: 'bg-gradient-to-r from-[#1D4ED8] via-[#1D4ED8] to-[#DC2626] text-white',
+    labelText: 'text-blue-50',
+    icon: 'text-[#93C5FD]',
+  },
   dw: {
     container:
       'border-[#38BDF8]/60 bg-[#06244A]/92 hover:bg-[#093266] hover:border-[#7DD3FC] text-white',
@@ -57,7 +78,7 @@ const BRAND_STYLES: Record<
 };
 
 /**
- * Pure text/CSS broadcaster & source badge (no copied external logo images).
+ * Pure text/CSS broadcaster & official exam-provider badge (no copied external logo images).
  * Clickable link directly to the official source URL.
  */
 export function NewsroomSourceBadge({
@@ -70,11 +91,17 @@ export function NewsroomSourceBadge({
   const meta = getNewsroomSourceBrandMeta(brand);
   const style = BRAND_STYLES[brand];
   const displayLabel =
-    brand === 'dw'
-      ? 'DW · Deutsche Welle'
-      : brand === 'gogermany' && sourceName && sourceName.toLowerCase() !== 'gogermany.eu'
-        ? `GoGermany · ${sourceName}`
-        : meta.shortLabel;
+    brand === 'telc'
+      ? 'telc · telc.net'
+      : brand === 'goethe-institut'
+        ? 'Goethe-Institut · goethe.de'
+        : brand === 'oesd'
+          ? 'ÖSD · osd.at'
+          : brand === 'dw'
+            ? 'DW · Deutsche Welle'
+            : brand === 'gogermany' && sourceName && sourceName.toLowerCase() !== 'gogermany.eu'
+              ? `GoGermany · ${sourceName}`
+              : meta.shortLabel;
 
   return (
     <a
@@ -96,6 +123,18 @@ export function NewsroomSourceBadge({
           <span className="flex-1 bg-[#111827]" />
           <span className="flex-1 bg-[#DC2626]" />
           <span className="flex-1 bg-[#FACC15]" />
+        </span>
+      ) : brand === 'oesd' ? (
+        <span
+          aria-hidden="true"
+          className="inline-flex h-4 items-center overflow-hidden rounded-[4px] ring-1 ring-white/25 shrink-0"
+        >
+          <span className="inline-flex h-full items-center bg-[#1D4ED8] px-1 font-mono text-[9.5px] font-black text-white">
+            ÖS
+          </span>
+          <span className="inline-flex h-full items-center bg-[#DC2626] px-1 font-mono text-[9.5px] font-black text-white">
+            D
+          </span>
         </span>
       ) : (
         <span

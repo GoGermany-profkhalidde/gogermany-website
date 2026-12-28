@@ -13,17 +13,21 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { DEFAULT_NEWSROOM_ARTICLES } from '../../data/newsroomDefaultArticles';
+import { DEFAULT_TELC_BULLETINS } from '../../data/telcDefaultBulletins';
 import type { PublicVisitorSummary, UserProfile } from '../../types/account';
 import type { NewsroomArticle, NewsroomCategoryFilter } from '../../types/newsroom';
+import type { TelcBulletin } from '../../types/telcBulletins';
 import { fetchPublicNewsroomArticles } from '../../utils/newsroomFirestoreService';
 import {
   buildNewsroomShareLinks,
   filterNewsroomArticles,
   formatGermanNewsDate,
   getNewsroomCategoryLabel,
+  isExamCategory,
   NEWSROOM_CATEGORIES,
   resolveNewsroomSourceBrand,
 } from '../../utils/newsroomLogic';
+import { fetchPublicTelcBulletins } from '../../utils/telcBulletinFirestoreService';
 import {
   copyDirectLinkToClipboard,
   getCurrentPublicDirectUrl,
@@ -34,6 +38,7 @@ import { DirectShareLinkButton } from '../common/DirectShareLinkButton';
 import { FooterVisitorBar } from '../FooterVisitorBar';
 import { resolveNewsroomArticleImageSrc } from './newsroomImageAssets';
 import { NewsroomSourceBadge } from './NewsroomSourceBadge';
+import { TelcBulletinsSection } from './TelcBulletinsSection';
 
 interface NewsroomViewProps {
   currentUser: UserProfile | null;
@@ -54,6 +59,7 @@ export function NewsroomView({
 }: NewsroomViewProps) {
   const isAdmin = currentUser?.role === 'admin';
   const [articles, setArticles] = useState<NewsroomArticle[]>(DEFAULT_NEWSROOM_ARTICLES);
+  const [telcBulletins, setTelcBulletins] = useState<TelcBulletin[]>(DEFAULT_TELC_BULLETINS);
   const [loadingRemote, setLoadingRemote] = useState(true);
   const [activeCategory, setActiveCategory] = useState<NewsroomCategoryFilter>('alle');
   const [shareOpen, setShareOpen] = useState(false);
@@ -64,10 +70,11 @@ export function NewsroomView({
   useEffect(() => {
     let active = true;
     setLoadingRemote(true);
-    void fetchPublicNewsroomArticles()
-      .then((merged) => {
+    void Promise.all([fetchPublicNewsroomArticles(), fetchPublicTelcBulletins()])
+      .then(([mergedArticles, mergedBulletins]) => {
         if (active) {
-          setArticles(merged);
+          setArticles(mergedArticles);
+          setTelcBulletins(mergedBulletins);
         }
       })
       .finally(() => {
@@ -106,6 +113,9 @@ export function NewsroomView({
     const published = articles.filter((a) => a.published);
     return {
       alle: published.length,
+      'telc-pruefungen': published.filter((a) => a.category === 'telc-pruefungen').length,
+      'goethe-zertifikat': published.filter((a) => a.category === 'goethe-zertifikat').length,
+      oesd: published.filter((a) => a.category === 'oesd').length,
       'ausbildung-arbeit-visum': published.filter((a) => a.category === 'ausbildung-arbeit-visum')
         .length,
       'alltag-gesellschaft': published.filter((a) => a.category === 'alltag-gesellschaft').length,
@@ -287,7 +297,13 @@ export function NewsroomView({
           </div>
         </section>
 
-        {/* Category Filter Bar */}
+        {/* Exclusive top-anchored „telc-Meldungen (Nichts verpassen)“ section */}
+        <TelcBulletinsSection
+          bulletins={telcBulletins}
+          newsroomDirectUrl={directUrl}
+        />
+
+        {/* Category Filter Bar (Official German Exams + Germany News) */}
         <nav
           aria-label="Kategorien im Newsroom"
           data-testid="newsroom-category-filters"
@@ -332,18 +348,19 @@ export function NewsroomView({
               Keine Meldungen in dieser Kategorie gefunden.
             </p>
             <p className="text-sm text-slate-400">
-              Wähle „Alle“, um alle aktuellen Beiträge aus Deutschland anzuzeigen.
+              Wähle „Alle“, um alle aktuellen Prüfungs- und Deutschland-Meldungen anzuzeigen.
             </p>
           </div>
         ) : (
           <section
-            aria-label="Aktuelle Meldungen aus Deutschland"
+            aria-label="Aktuelle Meldungen aus Deutschland und Deutschprüfungen"
             data-testid="newsroom-articles-grid"
             className="grid grid-cols-1 lg:grid-cols-2 gap-6"
           >
             {visibleArticles.map((article, idx) => {
               const catLabel = getNewsroomCategoryLabel(article.category);
               const isLead = idx === 0 && visibleArticles.length > 1;
+              const isExam = isExamCategory(article.category);
               const brand = resolveNewsroomSourceBrand(
                 article.sourceBrand,
                 article.sourceName,
@@ -360,7 +377,7 @@ export function NewsroomView({
                     isLead ? 'lg:col-span-2' : ''
                   }`}
                 >
-                  {/* 16:9 Editorial Header Photo with subtle dark bottom gradient & clickable broadcaster badge */}
+                  {/* 16:9 Editorial Header Photo with subtle dark bottom gradient & clickable source/exam badge */}
                   <div
                     className={`relative w-full overflow-hidden bg-slate-950 ${
                       isLead ? 'aspect-video lg:aspect-[21/9] max-h-[340px]' : 'aspect-video'
@@ -392,7 +409,7 @@ export function NewsroomView({
                       className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/20 to-slate-950/25"
                     />
 
-                    {/* Clickable Source / Broadcaster Badge (top-left) */}
+                    {/* Clickable Source / Exam Provider Badge (top-left) */}
                     <div className="absolute top-3 left-3 z-10">
                       <NewsroomSourceBadge
                         brand={brand}
@@ -474,10 +491,12 @@ export function NewsroomView({
                                 className="h-3.5 w-3.5 text-[#FBBF24]"
                                 aria-hidden="true"
                               />
-                              Wichtige Vokabeln ({article.vocabulary.length})
+                              {isExam
+                                ? `Prüfungsvokabeln (${article.vocabulary.length})`
+                                : `Wichtige Vokabeln (${article.vocabulary.length})`}
                             </span>
                             <span dir="rtl" lang="ar" className="text-slate-400 font-semibold">
-                              مفردات مهمة
+                              {isExam ? 'مصطلحات الامتحان' : 'مفردات مهمة'}
                             </span>
                           </div>
 
@@ -500,19 +519,25 @@ export function NewsroomView({
                           </dl>
                         </div>
 
-                        {/* Official Source Link */}
-                        <div className="flex items-center justify-between gap-3 pt-1">
+                        {/* Official Source / Exam Page Link */}
+                        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                           <span className="text-[11px] font-medium text-slate-400">
-                            Offizielle Quelle
+                            {isExam ? 'Offizielle Prüfungsseite' : 'Offizielle Quelle'}
                           </span>
                           <a
                             href={article.sourceUrl}
                             target="_blank"
                             rel="noopener noreferrer"
                             data-testid={`newsroom-source-link-${article.id}`}
-                            className="inline-flex items-center gap-1.5 text-xs font-bold text-[#FBBF24] hover:text-amber-300 underline decoration-[#FBBF24]/40 underline-offset-4 transition-colors"
+                            className={
+                              isExam
+                                ? 'inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[#FBBF24]/45 bg-[#FBBF24]/12 hover:bg-[#FBBF24]/22 px-3 py-1.5 text-xs font-extrabold text-[#FBBF24] hover:text-amber-200 transition-colors whitespace-nowrap'
+                                : 'inline-flex items-center gap-1.5 text-xs font-bold text-[#FBBF24] hover:text-amber-300 underline decoration-[#FBBF24]/40 underline-offset-4 transition-colors'
+                            }
                           >
-                            <span>{article.sourceName}</span>
+                            <span>
+                              {isExam ? `Zur Prüfungsseite (${article.sourceName})` : article.sourceName}
+                            </span>
                             <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                           </a>
                         </div>
