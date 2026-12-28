@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { DEFAULT_NEWSROOM_ARTICLES } from '../../data/newsroomDefaultArticles';
+import type { UserProfile } from '../../types/account';
 import type {
   NewsroomArticle,
   NewsroomArticleInput,
@@ -40,9 +41,11 @@ import {
   validateNewsroomArticleInput,
 } from '../../utils/newsroomLogic';
 import { PUBLIC_ROUTE_PATHS } from '../../utils/publicRouteLogic';
+import { canViewTelcSourceRadar } from '../../utils/telcSourceRadarData';
 import { DirectShareLinkButton } from '../common/DirectShareLinkButton';
 import { NewsroomSourceBadge } from '../newsroom/NewsroomSourceBadge';
 import { TelcBulletinQuickEntryPanel } from './TelcBulletinQuickEntryPanel';
+import { TelcSourceRadarBox } from './TelcSourceRadarBox';
 
 function buildEmptyForm(): NewsroomArticleInput {
   return {
@@ -94,7 +97,14 @@ const EDITABLE_CATEGORIES = NEWSROOM_CATEGORIES.filter(
   (c): c is typeof c & { id: NewsroomCategoryId } => c.id !== 'alle'
 );
 
-export function NewsroomAdminStudioView() {
+interface NewsroomAdminStudioViewProps {
+  currentUser?: UserProfile | null;
+}
+
+export function NewsroomAdminStudioView({
+  currentUser,
+}: NewsroomAdminStudioViewProps = {}) {
+  const showSourceRadar = canViewTelcSourceRadar(currentUser);
   const [activeSubTab, setActiveSubTab] = useState<'articles' | 'telc'>('telc');
   const [articles, setArticles] = useState<NewsroomArticle[]>([]);
   const [loading, setLoading] = useState(true);
@@ -351,6 +361,9 @@ export function NewsroomAdminStudioView() {
           </button>
         </div>
       </div>
+
+      {/* Prof. Khalid Only: Quellen-Radar (telc-Meldungen & Google Alerts) */}
+      {showSourceRadar && <TelcSourceRadarBox />}
 
       {/* Sub-navigation: telc-Meldungen Schnell-Erfassung vs. Newsroom-Beiträge (inkl. telc / Goethe / ÖSD) */}
       <div

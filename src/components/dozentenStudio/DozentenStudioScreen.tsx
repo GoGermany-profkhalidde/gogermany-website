@@ -582,7 +582,7 @@ export function DozentenStudioScreen({
           </main>
         ) : activeTab === 'newsroom' ? (
           <main className="w-full">
-            <NewsroomAdminStudioView />
+            <NewsroomAdminStudioView currentUser={currentUser} />
           </main>
         ) : (
           <>
