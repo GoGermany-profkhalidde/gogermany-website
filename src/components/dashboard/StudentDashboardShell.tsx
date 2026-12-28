@@ -1588,7 +1588,25 @@ export function StudentDashboardShell({
               scrollTop();
               return;
             }
-            if (navId === 'pruefungen') {
+            if (navId === 'ausbildung-studio') {
+              syncBrowserPublicPath(
+                serializeOsdSelectionToPath({ kind: 'ausbildung-studio' }),
+                'push'
+              );
+              setNavState({ step: 'home' });
+              scrollTop();
+              return;
+            }
+            if (navId === 'die-pruefungen') {
+              syncBrowserPublicPath(
+                serializeOsdSelectionToPath({ kind: 'exams-overview' }),
+                'push'
+              );
+              setNavState({ step: 'home' });
+              scrollTop();
+              return;
+            }
+            if (navId === 'pruefungen-machen') {
               syncBrowserPublicPath(
                 serializeOsdSelectionToPath({
                   kind: 'exam-provider',
@@ -1658,6 +1676,12 @@ export function StudentDashboardShell({
               onToggleNotifications={onToggleNotifications}
               onSelectPrimaryNav={handleShellPrimaryNav}
               onSelectQuickBadge={handleShellQuickBadge}
+              onSelectOsdSelection={(selection) => {
+                clearShellOverlays();
+                syncBrowserPublicPath(serializeOsdSelectionToPath(selection), 'push');
+                setNavState({ step: 'home' });
+                scrollTop();
+              }}
               onOpenLogin={() => onOpenLogin()}
               onOpenProfile={onOpenProfile}
               onLogout={onLogout}

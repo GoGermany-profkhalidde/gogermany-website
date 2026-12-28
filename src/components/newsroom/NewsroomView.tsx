@@ -4,7 +4,6 @@ import {
   Check,
   ExternalLink,
   Link2,
-  LogIn,
   MessageCircle,
   Newspaper,
   Send,
@@ -148,7 +147,23 @@ export function NewsroomView({
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
-    if (navId === 'pruefungen') {
+    if (navId === 'ausbildung-studio') {
+      syncBrowserPublicPath(
+        serializeOsdSelectionToPath({ kind: 'ausbildung-studio' }),
+        'push'
+      );
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    if (navId === 'die-pruefungen') {
+      syncBrowserPublicPath(
+        serializeOsdSelectionToPath({ kind: 'exams-overview' }),
+        'push'
+      );
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    if (navId === 'pruefungen-machen') {
       syncBrowserPublicPath(
         serializeOsdSelectionToPath({
           kind: 'exam-provider',
@@ -196,9 +211,9 @@ export function NewsroomView({
   return (
     <div
       data-testid="newsroom-public-view"
-      className="min-h-screen flex flex-col bg-[#0F172A] text-slate-100"
+      className="min-h-screen flex flex-col bg-[#F8FAFC] text-[#0F2B5B]"
     >
-      {/* Globale GoGermany Navigation + ÖSD-Schnell-Auswahl-Leiste */}
+      {/* Globale GoGermany Mikro-Leiste + Blauer Haupt-Header */}
       <GoGermanyGlobalNav
         currentUser={currentUser}
         activeNavId="newsroom"
@@ -209,138 +224,143 @@ export function NewsroomView({
         onOpenDozentenStudio={onOpenAdminNewsroom}
       />
 
-      {/* Main Content */}
-      <main className="flex-1 mx-auto w-full max-w-6xl px-4 sm:px-6 py-7 sm:py-10 space-y-8">
-        {/* Newsroom-Aktionsleiste (Zurück, Link kopieren, Teilen, Admin-Editor) */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <button
-            type="button"
-            data-testid="newsroom-back-home-btn"
-            aria-label="Zur Startseite"
-            onClick={onBackHome}
-            className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-white/12 bg-white/[0.05] hover:bg-white/10 hover:border-[#FBBF24]/50 px-3 text-xs font-bold text-slate-200 hover:text-white transition-colors cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24]"
-          >
-            <ArrowLeft className="h-3.5 w-3.5 text-[#FBBF24]" aria-hidden="true" />
-            <span>Startseite</span>
-          </button>
+      {/* Heller Hero-Banner im einheitlichen GoGermany/osd.at-Stil */}
+      <section className="w-full border-b border-slate-200 bg-gradient-to-b from-[#EDF2F7] via-[#F4F7FB] to-[#F8FAFC]">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 py-6 sm:py-8 space-y-5">
+          {/* Aktionsleiste: Zurück, Link kopieren, Teilen, Admin-Editor */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <button
+              type="button"
+              data-testid="newsroom-back-home-btn"
+              aria-label="Zur Startseite"
+              onClick={onBackHome}
+              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white hover:border-[#0F2B5B] hover:bg-slate-50 px-3 text-xs font-bold text-[#0F2B5B] transition-colors cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F2B5B]"
+            >
+              <ArrowLeft className="h-3.5 w-3.5 text-[#0F2B5B]" aria-hidden="true" />
+              <span>Startseite</span>
+            </button>
 
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <DirectShareLinkButton
-              path={PUBLIC_ROUTE_PATHS.newsroom}
-              shareTitle="GoGermany Newsroom – Aktuelles aus Deutschland"
-              variant="dark"
-              size="sm"
-              hideLabelOnMobile
-              testId="newsroom-copy-link-btn"
-            />
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <DirectShareLinkButton
+                path={PUBLIC_ROUTE_PATHS.newsroom}
+                shareTitle="GoGermany.eu Newsroom – Aktuelles aus Deutschland"
+                variant="light"
+                size="sm"
+                hideLabelOnMobile
+                testId="newsroom-copy-link-btn"
+              />
 
-            <div ref={sharePopoverRef} className="relative">
-              <button
-                type="button"
-                data-testid="newsroom-share-menu-btn"
-                aria-expanded={shareOpen}
-                aria-label="Newsroom teilen"
-                onClick={() => setShareOpen((prev) => !prev)}
-                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-white/14 bg-white/[0.06] hover:bg-white/12 hover:border-[#FBBF24]/55 px-3 text-xs font-bold text-slate-200 hover:text-white transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24]"
-              >
-                <Share2 className="h-3.5 w-3.5 text-[#FBBF24]" aria-hidden="true" />
-                <span>Teilen</span>
-              </button>
-
-              {shareOpen && (
-                <div
-                  data-testid="newsroom-share-popover"
-                  className="absolute right-0 mt-2 w-60 rounded-xl border border-white/15 bg-[#0B1426] p-2 shadow-2xl z-40"
+              <div ref={sharePopoverRef} className="relative">
+                <button
+                  type="button"
+                  data-testid="newsroom-share-menu-btn"
+                  aria-expanded={shareOpen}
+                  aria-label="Newsroom teilen"
+                  onClick={() => setShareOpen((prev) => !prev)}
+                  className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white hover:border-[#0F2B5B] px-3 text-xs font-bold text-[#0F2B5B] transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F2B5B]"
                 >
-                  <p className="px-2.5 py-1.5 text-[11px] font-bold text-slate-400">
-                    Direktlink teilen (/newsroom)
-                  </p>
-                  <a
-                    href={shareLinks.whatsapp}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    data-testid="newsroom-share-whatsapp"
-                    className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-semibold text-slate-100 hover:bg-white/10 transition-colors"
+                  <Share2 className="h-3.5 w-3.5 text-[#0F2B5B]" aria-hidden="true" />
+                  <span>Teilen</span>
+                </button>
+
+                {shareOpen && (
+                  <div
+                    data-testid="newsroom-share-popover"
+                    className="absolute right-0 mt-2 w-60 rounded-xl border border-slate-200 bg-white p-2 shadow-xl z-40"
                   >
-                    <MessageCircle className="h-4 w-4 text-emerald-400 shrink-0" aria-hidden="true" />
-                    <span>Über WhatsApp teilen</span>
-                  </a>
-                  <a
-                    href={shareLinks.telegram}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    data-testid="newsroom-share-telegram"
-                    className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-semibold text-slate-100 hover:bg-white/10 transition-colors"
-                  >
-                    <Send className="h-4 w-4 text-sky-400 shrink-0" aria-hidden="true" />
-                    <span>Über Telegram teilen</span>
-                  </a>
-                  <button
-                    type="button"
-                    onClick={handleCopySharePopover}
-                    className="mt-0.5 flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs font-semibold text-slate-100 hover:bg-white/10 transition-colors cursor-pointer"
-                  >
-                    {shareCopied ? (
-                      <Check className="h-4 w-4 text-emerald-400 shrink-0" aria-hidden="true" />
-                    ) : (
-                      <Link2 className="h-4 w-4 text-[#FBBF24] shrink-0" aria-hidden="true" />
-                    )}
-                    <span>{shareCopied ? 'Link kopiert!' : 'Link für TikTok / Bio kopieren'}</span>
-                  </button>
-                </div>
+                    <p className="px-2.5 py-1.5 text-[11px] font-bold text-slate-500">
+                      Direktlink teilen (/newsroom)
+                    </p>
+                    <a
+                      href={shareLinks.whatsapp}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      data-testid="newsroom-share-whatsapp"
+                      className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition-colors"
+                    >
+                      <MessageCircle className="h-4 w-4 text-emerald-600 shrink-0" aria-hidden="true" />
+                      <span>Über WhatsApp teilen</span>
+                    </a>
+                    <a
+                      href={shareLinks.telegram}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      data-testid="newsroom-share-telegram"
+                      className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition-colors"
+                    >
+                      <Send className="h-4 w-4 text-sky-600 shrink-0" aria-hidden="true" />
+                      <span>Über Telegram teilen</span>
+                    </a>
+                    <button
+                      type="button"
+                      onClick={handleCopySharePopover}
+                      className="mt-0.5 flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+                    >
+                      {shareCopied ? (
+                        <Check className="h-4 w-4 text-emerald-600 shrink-0" aria-hidden="true" />
+                      ) : (
+                        <Link2 className="h-4 w-4 text-[#0F2B5B] shrink-0" aria-hidden="true" />
+                      )}
+                      <span>{shareCopied ? 'Link kopiert!' : 'Link für TikTok / Bio kopieren'}</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {isAdmin && onOpenAdminNewsroom && (
+                <button
+                  type="button"
+                  data-testid="newsroom-open-admin-editor-btn"
+                  onClick={onOpenAdminNewsroom}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#EAB308] hover:bg-[#D4AF37] px-3 text-xs font-extrabold text-[#0F2B5B] transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  <Settings2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>Meldungen verwalten</span>
+                </button>
               )}
             </div>
+          </div>
 
-            {isAdmin && onOpenAdminNewsroom && (
-              <button
-                type="button"
-                data-testid="newsroom-open-admin-editor-btn"
-                onClick={onOpenAdminNewsroom}
-                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#FBBF24]/50 bg-[#FBBF24]/15 hover:bg-[#FBBF24]/25 px-3 text-xs font-extrabold text-[#FBBF24] transition-colors cursor-pointer whitespace-nowrap"
-              >
-                <Settings2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>Meldungen verwalten</span>
-              </button>
-            )}
+          {/* Editorial Masthead */}
+          <div className="max-w-3xl space-y-3">
+            <div className="flex items-center gap-2 text-xs font-bold text-[#9A6F00]">
+              <Newspaper className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>GoGermany Redaktion · Öffentlich ohne Anmeldung</span>
+            </div>
+
+            <h1 className="font-display text-2xl sm:text-4xl font-black tracking-tight text-[#0F2B5B] leading-[1.12] text-balance">
+              Newsroom – Aktuelles aus Deutschland
+            </h1>
+
+            <p className="text-sm sm:text-base leading-relaxed text-slate-600">
+              Relevante Entwicklungen zu telc, Goethe-Zertifikat, ÖSD, Ausbildung, Arbeit, Visum
+              und Alltag in Deutschland – kompakt auf Deutsch erklärt, mit arabischer Einordnung
+              und wichtigen Vokabeln.
+            </p>
+
+            <p
+              dir="rtl"
+              lang="ar"
+              className="text-sm sm:text-[15px] leading-relaxed font-semibold text-[#0F2B5B] text-right"
+            >
+              غرفة أخبار GoGermany – أهم مستجدات ألمانيا والامتحانات الرسمية في التكوين المهني،
+              العمل، التأشيرة والحياة اليومية، مشروحة بالألمانية مع خلاصة بالعربية وأهم المفردات.
+            </p>
+
+            <div
+              aria-hidden="true"
+              className="pt-1 flex h-[3px] w-36 overflow-hidden rounded-full"
+            >
+              <span className="flex-1 bg-[#0F172A]" />
+              <span className="flex-1 bg-[#DC2626]" />
+              <span className="flex-1 bg-[#EAB308]" />
+            </div>
           </div>
         </div>
-        {/* Editorial Masthead */}
-        <section className="max-w-3xl space-y-3.5">
-          <div className="flex items-center gap-2 text-xs font-bold text-[#FBBF24]">
-            <Newspaper className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>GoGermany Redaktion · Öffentlich ohne Anmeldung</span>
-          </div>
+      </section>
 
-          <h1 className="font-display text-3xl sm:text-4xl lg:text-[42px] font-black tracking-tight text-white leading-[1.12] text-balance">
-            Newsroom – Aktuelles aus Deutschland
-          </h1>
-
-          <p className="text-sm sm:text-base leading-relaxed text-slate-300">
-            Relevante Entwicklungen zu Ausbildung, Arbeit, Visum, Alltag und Sprache in Deutschland
-            – kompakt auf Deutsch erklärt, mit arabischer Einordnung und wichtigen Vokabeln für
-            dein Sprachniveau.
-          </p>
-
-          <p
-            dir="rtl"
-            lang="ar"
-            className="text-sm sm:text-[15px] leading-relaxed font-medium text-[#FBBF24]/90 text-right"
-          >
-            غرفة أخبار GoGermany – أهم مستجدات ألمانيا في التكوين المهني، العمل، التأشيرة والحياة
-            اليومية، مشروحة بالألمانية مع خلاصة بالعربية وأهم المفردات لكل خبر.
-          </p>
-
-          {/* Signature Schwarz-Rot-Gold hairline */}
-          <div
-            aria-hidden="true"
-            className="pt-1 flex h-[3px] w-36 overflow-hidden rounded-full"
-          >
-            <span className="flex-1 bg-slate-500" />
-            <span className="flex-1 bg-[#EF4444]" />
-            <span className="flex-1 bg-[#FBBF24]" />
-          </div>
-        </section>
-
+      {/* Main Content */}
+      <main className="flex-1 mx-auto w-full max-w-6xl px-4 sm:px-6 py-7 sm:py-10 space-y-8">
         {/* Exclusive top-anchored „telc-Meldungen (Nichts verpassen)“ section */}
         <TelcBulletinsSection
           bulletins={telcBulletins}
@@ -351,7 +371,7 @@ export function NewsroomView({
         <nav
           aria-label="Kategorien im Newsroom"
           data-testid="newsroom-category-filters"
-          className="flex flex-wrap items-center gap-2 border-y border-white/10 py-4"
+          className="flex flex-wrap items-center gap-2 border-y border-slate-200 py-4"
         >
           {NEWSROOM_CATEGORIES.map((cat) => {
             const active = activeCategory === cat.id;
@@ -363,16 +383,16 @@ export function NewsroomView({
                 data-testid={`newsroom-filter-${cat.id}`}
                 aria-pressed={active}
                 onClick={() => setActiveCategory(cat.id)}
-                className={`inline-flex min-h-[40px] items-center gap-2 rounded-xl border px-3.5 py-2 text-xs sm:text-sm font-bold transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24] ${
+                className={`inline-flex min-h-[40px] items-center gap-2 rounded-xl border px-3.5 py-2 text-xs sm:text-sm font-bold transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F2B5B] ${
                   active
-                    ? 'border-[#FBBF24] bg-[#FBBF24] text-[#0B1120] shadow-[0_6px_18px_rgba(251,191,36,0.22)]'
-                    : 'border-white/12 bg-slate-900/80 text-slate-200 hover:border-[#FBBF24]/50 hover:text-white'
+                    ? 'border-[#0F2B5B] bg-[#0F2B5B] text-white shadow-xs'
+                    : 'border-slate-200 bg-white text-slate-700 hover:border-[#0F2B5B]/50 hover:text-[#0F2B5B]'
                 }`}
               >
                 <span>{cat.labelDe}</span>
                 <span
                   className={`font-mono text-[11px] tabular-nums ${
-                    active ? 'text-[#0B1120]/80' : 'text-slate-400'
+                    active ? 'text-[#EAB308]' : 'text-slate-400'
                   }`}
                 >
                   ({count})
@@ -386,12 +406,12 @@ export function NewsroomView({
         {visibleArticles.length === 0 ? (
           <div
             data-testid="newsroom-empty-state"
-            className="rounded-2xl border border-white/10 bg-slate-900/70 px-6 py-12 text-center space-y-2"
+            className="rounded-2xl border border-slate-200 bg-white px-6 py-12 text-center space-y-2 shadow-xs"
           >
-            <p className="text-base font-bold text-white">
+            <p className="text-base font-bold text-[#0F2B5B]">
               Keine Meldungen in dieser Kategorie gefunden.
             </p>
-            <p className="text-sm text-slate-400">
+            <p className="text-sm text-slate-500">
               Wähle „Alle“, um alle aktuellen Prüfungs- und Deutschland-Meldungen anzuzeigen.
             </p>
           </div>
@@ -417,13 +437,13 @@ export function NewsroomView({
                 <article
                   key={article.id}
                   data-testid={`newsroom-card-${article.id}`}
-                  className={`group flex flex-col overflow-hidden rounded-2xl border border-white/10 bg-slate-900/85 hover:border-[#FBBF24]/45 transition-colors ${
+                  className={`group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_2px_10px_rgba(15,43,91,0.05)] hover:border-[#0F2B5B]/40 hover:shadow-md transition-all ${
                     isLead ? 'lg:col-span-2' : ''
                   }`}
                 >
-                  {/* 16:9 Editorial Header Photo with subtle dark bottom gradient & clickable source/exam badge */}
+                  {/* 16:9 Editorial Header Photo with subtle bottom gradient & clickable source/exam badge */}
                   <div
-                    className={`relative w-full overflow-hidden bg-slate-950 ${
+                    className={`relative w-full overflow-hidden bg-slate-100 ${
                       isLead ? 'aspect-video lg:aspect-[21/9] max-h-[340px]' : 'aspect-video'
                     }`}
                   >
@@ -441,16 +461,15 @@ export function NewsroomView({
                     ) : (
                       <div
                         aria-hidden="true"
-                        className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#0F172A] via-[#1E293B] to-[#0B1120]"
+                        className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#EDF2F7] to-[#E2E8F0]"
                       >
-                        <Newspaper className="h-10 w-10 text-[#FBBF24]/35" />
+                        <Newspaper className="h-10 w-10 text-slate-400" />
                       </div>
                     )}
 
-                    {/* Measured bottom dark gradient scrim for smooth transition into card body */}
                     <div
                       aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/20 to-slate-950/25"
+                      className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0F2B5B]/50 via-transparent to-[#0F2B5B]/20"
                     />
 
                     {/* Clickable Source / Exam Provider Badge (top-left) */}
@@ -473,46 +492,42 @@ export function NewsroomView({
                     >
                       {/* Editorial Text Column */}
                       <div className={isLead ? 'lg:col-span-7 space-y-4' : 'space-y-4'}>
-                        {/* Clean unboxed metadata strip: Date · Category · CEFR Level */}
-                        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-slate-400">
+                        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-slate-500">
                           <time
                             dateTime={article.publishedDate}
-                            className="font-mono font-semibold tabular-nums text-slate-300"
+                            className="font-mono font-semibold tabular-nums text-slate-600"
                           >
                             {formatGermanNewsDate(article.publishedDate)}
                           </time>
-                          <span aria-hidden="true" className="text-slate-600">
+                          <span aria-hidden="true" className="text-slate-300">
                             ·
                           </span>
-                          <span className="font-semibold text-[#FBBF24]">{catLabel.de}</span>
-                          <span aria-hidden="true" className="text-slate-600">
+                          <span className="font-bold text-[#9A6F00]">{catLabel.de}</span>
+                          <span aria-hidden="true" className="text-slate-300">
                             ·
                           </span>
-                          <span className="font-mono font-bold text-[#F87171]">
+                          <span className="font-mono font-bold text-[#C81E1E]">
                             Niveau {article.level}
                           </span>
                         </div>
 
-                        {/* German Headline */}
                         <h2
-                          className={`font-display font-extrabold tracking-tight text-white leading-snug text-balance ${
+                          className={`font-display font-extrabold tracking-tight text-[#0F2B5B] leading-snug text-balance ${
                             isLead ? 'text-xl sm:text-2xl' : 'text-lg sm:text-xl'
                           }`}
                         >
                           {article.titleDe}
                         </h2>
 
-                        {/* German Summary */}
-                        <p className="text-sm sm:text-[15px] leading-relaxed text-slate-200">
+                        <p className="text-sm sm:text-[15px] leading-relaxed text-slate-700">
                           {article.summaryDe}
                         </p>
 
-                        {/* Compact Arabic Contextual Note */}
-                        <div className="border-t border-white/10 pt-3">
+                        <div className="border-t border-slate-100 pt-3">
                           <p
                             dir="rtl"
                             lang="ar"
-                            className="text-sm leading-relaxed font-medium text-[#FBBF24]/95 text-right"
+                            className="text-sm leading-relaxed font-semibold text-[#0F2B5B] text-right"
                           >
                             {article.contextAr}
                           </p>
@@ -523,38 +538,37 @@ export function NewsroomView({
                       <div
                         className={
                           isLead
-                            ? 'lg:col-span-5 lg:border-l lg:border-white/10 lg:pl-6 flex flex-col justify-between gap-4'
-                            : 'border-t border-white/10 pt-4 space-y-4'
+                            ? 'lg:col-span-5 lg:border-l lg:border-slate-200 lg:pl-6 flex flex-col justify-between gap-4'
+                            : 'border-t border-slate-100 pt-4 space-y-4'
                         }
                       >
-                        {/* 3–5 Important DE–AR Vocabulary Pairs */}
                         <div className="space-y-2.5">
-                          <div className="flex items-center justify-between gap-2 text-xs font-bold text-slate-300">
+                          <div className="flex items-center justify-between gap-2 text-xs font-bold text-[#0F2B5B]">
                             <span className="inline-flex items-center gap-1.5">
                               <BookOpen
-                                className="h-3.5 w-3.5 text-[#FBBF24]"
+                                className="h-3.5 w-3.5 text-[#9A6F00]"
                                 aria-hidden="true"
                               />
                               {isExam
                                 ? `Prüfungsvokabeln (${article.vocabulary.length})`
                                 : `Wichtige Vokabeln (${article.vocabulary.length})`}
                             </span>
-                            <span dir="rtl" lang="ar" className="text-slate-400 font-semibold">
+                            <span dir="rtl" lang="ar" className="text-slate-500 font-semibold">
                               {isExam ? 'مصطلحات الامتحان' : 'مفردات مهمة'}
                             </span>
                           </div>
 
-                          <dl className="divide-y divide-white/[0.07] border-y border-white/[0.08]">
+                          <dl className="divide-y divide-slate-100 border-y border-slate-200">
                             {article.vocabulary.map((pair, vIdx) => (
                               <div
                                 key={`${article.id}-vocab-${vIdx}`}
                                 className="flex items-baseline justify-between gap-3 py-2 text-xs sm:text-[13px]"
                               >
-                                <dt className="font-semibold text-white">{pair.de}</dt>
+                                <dt className="font-bold text-[#0F2B5B]">{pair.de}</dt>
                                 <dd
                                   dir="rtl"
                                   lang="ar"
-                                  className="text-right font-medium text-slate-300 shrink-0 max-w-[55%]"
+                                  className="text-right font-medium text-slate-600 shrink-0 max-w-[55%]"
                                 >
                                   {pair.ar}
                                 </dd>
@@ -563,9 +577,8 @@ export function NewsroomView({
                           </dl>
                         </div>
 
-                        {/* Official Source / Exam Page Link */}
                         <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                          <span className="text-[11px] font-medium text-slate-400">
+                          <span className="text-[11px] font-medium text-slate-500">
                             {isExam ? 'Offizielle Prüfungsseite' : 'Offizielle Quelle'}
                           </span>
                           <a
@@ -575,8 +588,8 @@ export function NewsroomView({
                             data-testid={`newsroom-source-link-${article.id}`}
                             className={
                               isExam
-                                ? 'inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[#FBBF24]/45 bg-[#FBBF24]/12 hover:bg-[#FBBF24]/22 px-3 py-1.5 text-xs font-extrabold text-[#FBBF24] hover:text-amber-200 transition-colors whitespace-nowrap'
-                                : 'inline-flex items-center gap-1.5 text-xs font-bold text-[#FBBF24] hover:text-amber-300 underline decoration-[#FBBF24]/40 underline-offset-4 transition-colors'
+                                ? 'inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-slate-300 bg-[#F8FAFC] hover:border-[#0F2B5B] px-3 py-1.5 text-xs font-extrabold text-[#0F2B5B] transition-colors whitespace-nowrap'
+                                : 'inline-flex items-center gap-1.5 text-xs font-bold text-[#0F2B5B] hover:text-[#9A6F00] underline decoration-slate-300 underline-offset-4 transition-colors'
                             }
                           >
                             <span>
@@ -595,14 +608,14 @@ export function NewsroomView({
         )}
 
         {loadingRemote && (
-          <p className="text-center text-xs text-slate-400" aria-live="polite">
+          <p className="text-center text-xs text-slate-500" aria-live="polite">
             Aktuelle Redaktionsmeldungen werden synchronisiert…
           </p>
         )}
       </main>
 
       <FooterVisitorBar
-        variant="dark"
+        variant="light"
         visitorSummary={visitorSummary}
         isAdmin={isAdmin}
         onOpenVisitorDetails={onOpenVisitorDetails}
