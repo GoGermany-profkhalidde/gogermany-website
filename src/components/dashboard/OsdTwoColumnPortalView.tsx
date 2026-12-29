@@ -775,6 +775,22 @@ export function OsdTwoColumnPortalView({
                           {card.telcNewsroomLinkLabelDe}
                         </button>
                       )}
+                      {card.provider === 'oesd' && (
+                        <button
+                          type="button"
+                          data-testid="osd-overview-oesd-b2-shortcut-btn"
+                          onClick={() =>
+                            handleSelectAndCloseMobile({
+                              kind: 'exam-provider',
+                              provider: 'oesd',
+                              level: 'B2',
+                            })
+                          }
+                          className="w-full text-center text-xs font-bold text-[#0F2B5B] hover:text-[#9A6F00] hover:underline cursor-pointer py-1"
+                        >
+                          ÖSD B2 – Test 1, Test 2 &amp; Test 3 öffnen →
+                        </button>
+                      )}
                     </div>
                   </div>
                 ))}
@@ -929,8 +945,12 @@ export function OsdTwoColumnPortalView({
             {selection.kind === 'exam-provider' && (
               <div
                 data-testid={`osd-exam-provider-actions-${selection.provider}-${selection.level}`}
-                className="space-y-3.5"
+                className="space-y-4"
               >
+                {selection.provider === 'oesd' && selection.level === 'B2' && (
+                  <OesdB2ModelTestsSection />
+                )}
+
                 <h3 className="font-display text-lg font-extrabold text-[#0F2B5B]">
                   Prüfungsteile trainieren ({detailSpec.heroTitleDe})
                 </h3>
@@ -1038,12 +1058,6 @@ export function OsdTwoColumnPortalView({
                         onLaunchExamProvider('oesd', 'B1', null)
                       }
                     />
-                  </div>
-                )}
-
-                {selection.provider === 'oesd' && selection.level === 'B2' && (
-                  <div className="pt-2">
-                    <OesdB2ModelTestsSection />
                   </div>
                 )}
               </div>

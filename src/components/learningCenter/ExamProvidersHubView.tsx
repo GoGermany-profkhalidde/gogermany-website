@@ -28,6 +28,7 @@ import type {
 } from '../../types/learningCenter';
 import { ALL_SKILL_LESSONS } from '../../utils/learningCenterQuiz';
 import { speakGermanText } from './LearningCenterSpeech';
+import { OesdB2ModelTestsSection } from '../oesdB2/OesdB2ModelTestsSection';
 
 interface ExamProvidersHubViewProps {
   mode: 'pruefungsvorbereitung' | 'telc' | 'goethe' | 'oesd' | 'modellpruefungen';
@@ -315,6 +316,7 @@ export function ExamProvidersHubView({
 
     return (
       <div className="space-y-6" data-testid="modellpruefungen-view">
+        {level === 'B2' && simProvider === 'oesd' && <OesdB2ModelTestsSection />}
         <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 space-y-4">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="space-y-1">
@@ -528,6 +530,7 @@ export function ExamProvidersHubView({
 
   return (
     <div className="space-y-6" data-testid={`exam-provider-view-${mode}`}>
+      {mode === 'oesd' && level === 'B2' && <OesdB2ModelTestsSection />}
       <article className="rounded-2xl border border-slate-200 bg-white overflow-hidden">
         {/* Header */}
         <div className="border-b border-slate-200 bg-slate-50/80 px-5 py-4 sm:px-6 flex flex-wrap items-start justify-between gap-4">

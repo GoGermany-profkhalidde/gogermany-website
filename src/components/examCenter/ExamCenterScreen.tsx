@@ -58,6 +58,7 @@ import { ExamSkillDrillView } from './ExamSkillDrillView';
 import { ExamRedemittelVaultView } from './ExamRedemittelVaultView';
 import { ExamStrategyHubView } from './ExamStrategyHubView';
 import { TelcSimulatorHub } from '../telcSimulator/TelcSimulatorHub';
+import { OesdB2ModelTestsSection } from '../oesdB2/OesdB2ModelTestsSection';
 import {
   filterSkillItemsForProvider,
   getOesdB2LesenHint,
@@ -440,6 +441,12 @@ export const ExamCenterScreen: React.FC<ExamCenterScreenProps> = ({
                 })}
               </div>
             </section>
+
+            {/* ÖSD B2 MODELLTESTS (TEST 1, TEST 2, TEST 3) */}
+            {selectedLevel === 'B2' &&
+              (selectedProvider === 'oesd' || selectedProvider === 'all') && (
+                <OesdB2ModelTestsSection />
+              )}
 
             {/* COMPLETE 5-SECTION MODEL SIMULATIONS (A1-C2) */}
             <section

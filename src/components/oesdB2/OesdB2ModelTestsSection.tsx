@@ -51,10 +51,20 @@ function renderSkillIcon(skillId: OesdB2SkillId) {
   }
 }
 
-export function OesdB2ModelTestsSection() {
+interface OesdB2ModelTestsSectionProps {
+  initialSkill?: OesdB2SkillId;
+}
+
+export function OesdB2ModelTestsSection({ initialSkill }: OesdB2ModelTestsSectionProps = {}) {
   const [selectedTestId, setSelectedTestId] = useState<OesdB2TestId>('test-1');
-  const [activeSkill, setActiveSkill] = useState<OesdB2SkillId>('lesen');
+  const [activeSkill, setActiveSkill] = useState<OesdB2SkillId>(initialSkill ?? 'lesen');
   const [showPrintModal, setShowPrintModal] = useState(false);
+
+  useEffect(() => {
+    if (initialSkill) {
+      setActiveSkill(initialSkill);
+    }
+  }, [initialSkill]);
 
   const [answersByTest, setAnswersByTest] = useState<Record<OesdB2TestId, OesdB2TestUserAnswers>>(
     () => ({
@@ -130,6 +140,7 @@ export function OesdB2ModelTestsSection() {
 
   return (
     <section
+      id="oesd-b2-model-tests"
       data-testid="oesd-b2-model-tests-section"
       className="rounded-2xl border border-slate-200 bg-white shadow-xs overflow-hidden"
     >
@@ -140,7 +151,7 @@ export function OesdB2ModelTestsSection() {
             GoGermany.club · Offizielle ÖSD-B2-Modelltests (Tests 1–3)
           </p>
           <h2 className="text-lg sm:text-xl font-extrabold text-white">
-            ÖSD Zertifikat B2 · Interaktive Modellprüfungen
+            ÖSD Zertifikat B2 · Test 1, Test 2 &amp; Test 3
           </h2>
           <p className="text-xs text-blue-100">
             Alle 4 offiziellen Fertigkeiten (Lesen, Hören inkl. Transkription, Schreiben, Sprechen) mit direkter Auswertung und Schwarz-Weiß-Druckblatt.
@@ -199,7 +210,9 @@ export function OesdB2ModelTestsSection() {
                       </span>
                     )}
                   </div>
-                  <h3 className="text-sm font-extrabold text-[#0F2B5B]">{modelTest.title}</h3>
+                  <h3 className="text-sm font-extrabold text-[#0F2B5B]">
+                    ÖSD B2 – Test {modelTest.testNumber}
+                  </h3>
                   <p className="text-xs text-slate-600 leading-snug">{modelTest.subtitle}</p>
                 </div>
 

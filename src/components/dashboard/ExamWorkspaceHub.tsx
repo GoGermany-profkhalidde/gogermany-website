@@ -565,6 +565,8 @@ export function ExamWorkspaceHub({
         />
       ) : (
         <div className="space-y-6">
+          {provider === 'oesd' && level === 'B2' && <OesdB2ModelTestsSection />}
+
           <div
             data-testid="exam-6-tiles-grid"
             className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
@@ -681,8 +683,6 @@ export function ExamWorkspaceHub({
               onRequestUnlock={onUnlockArea}
             />
           )}
-
-          {provider === 'oesd' && level === 'B2' && <OesdB2ModelTestsSection />}
         </div>
       )}
     </section>

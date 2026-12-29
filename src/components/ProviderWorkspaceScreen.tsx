@@ -36,6 +36,7 @@ import type {
 import { pickText, t } from '../utils/i18n';
 import { BrandLogo } from './BrandLogo';
 import { FooterVisitorBar } from './FooterVisitorBar';
+import { OesdB2ModelTestsSection } from './oesdB2/OesdB2ModelTestsSection';
 
 export type ProviderWorkspaceTab =
   | 'overview'
@@ -464,8 +465,11 @@ export function ProviderWorkspaceScreen({
             </div>
           </section>
 
+          {/* FULL INTERACTIVE ÖSD B2 MODEL TESTS (TEST 1, TEST 2, TEST 3) */}
+          {provider === 'oesd' && level === 'B2' && <OesdB2ModelTestsSection />}
+
           {/* Non-A1 Structural Preview (Admin only for Goethe/ÖSD A2 & C1) */}
-          {!a1Dataset && (
+          {!a1Dataset && !(provider === 'oesd' && level === 'B2') && (
             <section className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 space-y-6">
               <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
                 <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" aria-hidden="true" />
