@@ -27,7 +27,9 @@ import type {
 } from '../../types/oesdB1Library';
 import { checkOesdB1AnswerMatch } from '../../utils/oesdB1LibraryLogic';
 import {
+  getCachedOesdB1WorksheetSync,
   OesdB1WorksheetApiError,
+  type OesdB1WorksheetSource,
   requestOesdB1Worksheet,
 } from '../../utils/oesdB1WorksheetClient';
 
@@ -61,9 +63,26 @@ export function OesdB1WorksheetModal({
   onClose,
   onMarkCompleted,
 }: OesdB1WorksheetModalProps) {
-  const [worksheet, setWorksheet] = useState<OesdB1GeneratedWorksheet | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const initialCachedWorksheet = useMemo(
+    () =>
+      getCachedOesdB1WorksheetSync({
+        module: card.module,
+        part: card.part,
+        topicId: card.id,
+      }),
+    [card.id, card.module, card.part]
+  );
+
+  const [worksheet, setWorksheet] = useState<OesdB1GeneratedWorksheet | null>(
+    initialCachedWorksheet
+  );
+  const [worksheetSource, setWorksheetSource] = useState<OesdB1WorksheetSource | null>(
+    initialCachedWorksheet ? 'local-cache' : null
+  );
+  const [fallbackDetail, setFallbackDetail] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState<boolean>(!initialCachedWorksheet);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [errorDetail, setErrorDetail] = useState<string | null>(null);
   const [viewTab, setViewTab] = useState<SheetViewTab>('interactive');
   const [selectedAnswers, setSelectedAnswers] = useState<Record<number, string>>({});
   const [showEvaluation, setShowEvaluation] = useState(false);
@@ -72,29 +91,37 @@ export function OesdB1WorksheetModal({
   const requestSeqRef = useRef(0);
 
   const loadWorksheet = useCallback(
-    async (seedSuffix: number) => {
+    async (seedSuffix: number, forceRefresh = false) => {
       const seq = ++requestSeqRef.current;
 
       setIsLoading(true);
       setErrorMessage(null);
+      setErrorDetail(null);
+      setFallbackDetail(null);
       setSelectedAnswers({});
       setShowEvaluation(false);
       setViewTab('interactive');
 
       try {
-        const result = await requestOesdB1Worksheet({
-          module: card.module,
-          part: card.part,
-          topicId: card.id,
-          topicTitleDe: card.titleDe,
-          topicTitleAr: card.titleAr,
-          categoryDe: card.categoryDe,
-          focusDe: card.focusDe,
-          taskFormatDe: card.taskFormatDe,
-          variantSeed: seedSuffix === 1 ? 'initial' : `v${seedSuffix}-${Date.now().toString(36)}`,
-        });
+        const result = await requestOesdB1Worksheet(
+          {
+            module: card.module,
+            part: card.part,
+            topicId: card.id,
+            topicTitleDe: card.titleDe,
+            topicTitleAr: card.titleAr,
+            categoryDe: card.categoryDe,
+            focusDe: card.focusDe,
+            taskFormatDe: card.taskFormatDe,
+            variantSeed:
+              seedSuffix === 1 ? 'initial' : `v${seedSuffix}-${Date.now().toString(36)}`,
+          },
+          { forceRefresh }
+        );
         if (mountedRef.current && seq === requestSeqRef.current) {
-          setWorksheet(result);
+          setWorksheet(result.worksheet);
+          setWorksheetSource(result.source);
+          setFallbackDetail(result.fallbackDetail ?? null);
           setIsLoading(false);
         }
       } catch (err) {
@@ -102,8 +129,11 @@ export function OesdB1WorksheetModal({
           err instanceof OesdB1WorksheetApiError
             ? err.message
             : 'Die ÖSD-B1-Übung konnte gerade nicht generiert werden. Bitte versuche es erneut.';
+        const detail =
+          err instanceof OesdB1WorksheetApiError ? err.detail : 'Netzwerkfehler · Unbekannter Grund';
         if (mountedRef.current && seq === requestSeqRef.current) {
           setErrorMessage(message);
+          setErrorDetail(detail);
           setIsLoading(false);
         }
       }
@@ -113,11 +143,23 @@ export function OesdB1WorksheetModal({
 
   useEffect(() => {
     mountedRef.current = true;
-    void loadWorksheet(1);
+    if (initialCachedWorksheet) {
+      setWorksheet(initialCachedWorksheet);
+      setWorksheetSource('local-cache');
+      setFallbackDetail(null);
+      setErrorMessage(null);
+      setErrorDetail(null);
+      setSelectedAnswers({});
+      setShowEvaluation(false);
+      setViewTab('interactive');
+      setIsLoading(false);
+    } else {
+      void loadWorksheet(1, false);
+    }
     return () => {
       mountedRef.current = false;
     };
-  }, [loadWorksheet]);
+  }, [initialCachedWorksheet, loadWorksheet]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -226,7 +268,11 @@ export function OesdB1WorksheetModal({
   const handleRegenerate = () => {
     const next = variantCounter + 1;
     setVariantCounter(next);
-    void loadWorksheet(next);
+    void loadWorksheet(next, true);
+  };
+
+  const handleRetry = () => {
+    void loadWorksheet(variantCounter, false);
   };
 
   const formattedDate = new Intl.DateTimeFormat('de-DE', {
@@ -455,16 +501,25 @@ export function OesdB1WorksheetModal({
             <div className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-50 text-rose-700 border border-rose-200">
               <AlertCircle className="h-6 w-6" aria-hidden="true" />
             </div>
-            <div className="space-y-1.5 max-w-lg mx-auto">
+            <div className="space-y-2 max-w-lg mx-auto">
               <h3 className="font-display text-lg font-extrabold text-[#0F2B5B]">
                 Übung konnte nicht geladen werden
               </h3>
               <p className="text-sm text-slate-600 leading-relaxed">{errorMessage}</p>
+              {errorDetail && (
+                <p
+                  data-testid="oesd-ws-error-detail"
+                  className="inline-block rounded-lg border border-slate-200 bg-slate-50 px-3 py-1 text-[11px] font-mono font-semibold text-slate-500"
+                >
+                  Grund: {errorDetail}
+                </p>
+              )}
             </div>
             <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
               <button
                 type="button"
-                onClick={handleRegenerate}
+                data-testid="oesd-ws-retry-btn"
+                onClick={handleRetry}
                 className="inline-flex items-center gap-2 rounded-xl bg-[#0F2B5B] hover:bg-[#163B77] text-white px-4 py-2.5 text-sm font-extrabold transition-colors cursor-pointer"
               >
                 <RefreshCw className="h-4 w-4" aria-hidden="true" />
@@ -482,7 +537,32 @@ export function OesdB1WorksheetModal({
         )}
 
         {!isLoading && !errorMessage && worksheet && (
-          <div className="space-y-8 print:space-y-0">
+          <div className="space-y-6 print:space-y-0">
+            {worksheetSource === 'local-fallback' && fallbackDetail && (
+              <div
+                data-testid="oesd-ws-fallback-notice"
+                className="print:hidden rounded-xl border border-amber-200 bg-amber-50 shadow-md px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs text-amber-950"
+              >
+                <div className="space-y-0.5">
+                  <p className="font-bold">
+                    Lokale Beispielaufgabe geladen — alle Aufgaben, Auswertung &amp; Lösungsblatt
+                    stehen sofort bereit.
+                  </p>
+                  <p className="text-[11px] text-amber-900/80 font-mono">
+                    Hinweis: {fallbackDetail}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleRegenerate}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-white hover:bg-amber-100/70 px-3 py-1.5 text-[11px] font-extrabold text-[#0F2B5B] transition-colors cursor-pointer shrink-0"
+                >
+                  <RefreshCw className="h-3 w-3" aria-hidden="true" />
+                  <span>Per KI neu laden</span>
+                </button>
+              </div>
+            )}
+
             {/* ==================== PAGE 1+: AUFGABENBLATT (INTERAKTIV + DRUCKBAR) ==================== */}
             {showWorksheetSection && (
               <article
