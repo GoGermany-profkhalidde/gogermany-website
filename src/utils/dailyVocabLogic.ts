@@ -964,10 +964,26 @@ function isIntegratedBackendOrigin(origin: string): boolean {
   }
 }
 
+function isDisallowedConfiguredApiBase(url: string): boolean {
+  if (!url) return false;
+  try {
+    const hostname = new URL(url).hostname.toLowerCase();
+    return (
+      hostname === 'gogermany.eu' ||
+      hostname.endsWith('.gogermany.eu') ||
+      hostname === 'gogermany.club' ||
+      hostname === 'www.gogermany.club'
+    );
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Builds an ordered, deduplicated list of full endpoint URLs for Daily Vocabulary generation:
  * - On static hosts (e.g. https://gogermany.club, https://www.gogermany.club, *.github.io),
- *   calls the Cloud Run backend directly (never tests non-existent /api/... on gogermany.club).
+ *   calls the Cloud Run backend directly (never tests non-existent /api/... on gogermany.club
+ *   or the deprecated gogermany.eu domain).
  * - On integrated backend hosts (localhost, 127.0.0.1, *.run.app), tries same-origin first,
  *   then configured VITE_API_BASE_URL / Cloud Run fallback if distinct.
  */
@@ -988,11 +1004,14 @@ export function buildDailyVocabEndpointCandidates(
     pushUnique(`${currentOrigin}${normalizedPath}`);
   }
 
-  const configuredBase = isValidHttpBaseUrl(
+  const rawConfiguredBase = isValidHttpBaseUrl(
     options?.apiBaseOverride !== undefined
       ? options.apiBaseOverride
       : readOptionalViteEnv('VITE_API_BASE_URL')
   );
+  const configuredBase = isDisallowedConfiguredApiBase(rawConfiguredBase)
+    ? ''
+    : rawConfiguredBase;
   if (configuredBase) {
     pushUnique(`${configuredBase}${normalizedPath}`);
   }

@@ -22,6 +22,10 @@ import type {
   VocabMasteryRecord,
   WritingAiEvaluation,
 } from '../types/exam';
+import {
+  DEFAULT_CLOUD_RUN_API_BASE,
+  isDisallowedRemoteApiBase,
+} from './selectionTranslateLogic.ts';
 
 const VISITOR_ID_STORAGE_KEY = 'gogermany-visitor-id-v1';
 
@@ -86,10 +90,15 @@ export function resolveApiUrl(
       ? baseOverride
       : (import.meta as ImportMeta & { env?: Record<string, string | undefined> }).env
           ?.VITE_API_BASE_URL || '';
-  const base = rawBase.trim().replace(/\/+$/, '');
+  const base = isDisallowedRemoteApiBase(rawBase) ? '' : rawBase.trim().replace(/\/+$/, '');
   // Enforce HTTPS for non-local remote API bases (App Store ATS & Android Play Store compliance)
   if (/^https:\/\/[^/\s]+/i.test(base) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(base)) {
     return `${base}${normalizedPath}`;
+  }
+  // When running on static hosts (e.g. https://gogermany.club) without an explicit override,
+  // always route /api calls to the real Cloud Run backend instead of relative static paths.
+  if (baseOverride === undefined) {
+    return `${DEFAULT_CLOUD_RUN_API_BASE}${normalizedPath}`;
   }
   return normalizedPath;
 }
@@ -118,7 +127,7 @@ export function hasConfiguredApiBackend(
       ? baseOverride
       : (import.meta as ImportMeta & { env?: Record<string, string | undefined> }).env
           ?.VITE_API_BASE_URL || '';
-  const base = rawBase.trim().replace(/\/+$/, '');
+  const base = isDisallowedRemoteApiBase(rawBase) ? '' : rawBase.trim().replace(/\/+$/, '');
   return /^https:\/\/[^/\s]+/i.test(base) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(base);
 }
 
@@ -128,6 +137,7 @@ export const BACKEND_UNAVAILABLE_MESSAGE =
 async function apiFetch(path: string, init?: RequestInit): Promise<Response> {
   try {
     return await fetch(resolveApiUrl(path), {
+      mode: 'cors',
       credentials: 'include',
       ...init,
     });

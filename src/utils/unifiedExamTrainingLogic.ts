@@ -17,6 +17,7 @@ import type {
   UnifiedWritingRedemittelGroup,
   UnifiedWritingSection,
 } from '../types/unifiedExamTraining';
+import { resolveApiUrl } from './apiClient';
 import { providerHasSprachbausteineModule } from './examProviderModuleRules';
 
 export const ALL_UNIFIED_THEME_BLUEPRINTS: UnifiedThemeBlueprint[] = [
@@ -954,9 +955,10 @@ export async function evaluateUnifiedWriting(
     : null;
 
   try {
-    const res = await fetch('/api/exam-center/evaluate-writing', {
+    const res = await fetch(resolveApiUrl('/api/exam-center/evaluate-writing'), {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      mode: 'cors',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
       signal: controller?.signal,
       body: JSON.stringify({
         level: set.level,

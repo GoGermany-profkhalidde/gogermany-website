@@ -177,12 +177,39 @@ test('formatOesdB1ErrorDetail and shouldUseFreeSampleFallback handle 404, 429, n
   assert.equal(shouldUseFreeSampleFallback(400, 'BAD_REQUEST'), false);
 });
 
-test('buildOesdB1EndpointCandidates routes static gogermany.club directly to Cloud Run and localhost to same-origin first', () => {
+test('buildOesdB1EndpointCandidates routes static gogermany.club directly to Cloud Run and localhost to same-origin first', async () => {
+  const { resolveApiUrl } = await import('./apiClient.ts');
+
   const staticHostUrls = buildOesdB1EndpointCandidates('/api/ai/oesd-b1-worksheet', {
     origin: 'https://www.gogermany.club',
     apiBaseOverride: '',
   });
   assert.deepEqual(staticHostUrls, [`${DEFAULT_CLOUD_RUN_API_BASE}/api/ai/oesd-b1-worksheet`]);
+
+  // Legacy gogermany.eu or static gogermany.club env overrides must be ignored in favor of Cloud Run
+  const legacyOverrideUrls = buildOesdB1EndpointCandidates('/api/ai/oesd-b1-worksheet', {
+    origin: 'https://gogermany.club',
+    apiBaseOverride: 'https://gogermany.eu',
+  });
+  assert.deepEqual(legacyOverrideUrls, [`${DEFAULT_CLOUD_RUN_API_BASE}/api/ai/oesd-b1-worksheet`]);
+
+  const staticSelfOverrideUrls = buildOesdB1EndpointCandidates('/api/ai/oesd-b1-worksheet', {
+    origin: 'https://gogermany.club',
+    apiBaseOverride: 'https://gogermany.club',
+  });
+  assert.deepEqual(staticSelfOverrideUrls, [
+    `${DEFAULT_CLOUD_RUN_API_BASE}/api/ai/oesd-b1-worksheet`,
+  ]);
+
+  // General resolveApiUrl on gogermany.club / www.gogermany.club also routes to Cloud Run
+  assert.equal(
+    resolveApiUrl('/api/ai/evaluate-b2-schreiben', undefined, 'gogermany.club'),
+    `${DEFAULT_CLOUD_RUN_API_BASE}/api/ai/evaluate-b2-schreiben`
+  );
+  assert.equal(
+    resolveApiUrl('/api/exam-center/evaluate-writing', undefined, 'www.gogermany.club'),
+    `${DEFAULT_CLOUD_RUN_API_BASE}/api/exam-center/evaluate-writing`
+  );
 
   const localUrls = buildOesdB1EndpointCandidates('/api/ai/oesd-b1-worksheet', {
     origin: 'http://localhost:3000',

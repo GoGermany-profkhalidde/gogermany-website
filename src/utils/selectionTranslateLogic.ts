@@ -158,10 +158,30 @@ export const DEFAULT_CLOUD_RUN_API_BASE =
   'https://gogermany-deutsch-lernen-mit-prof-khalid-559258379333.europe-west2.run.app';
 
 /**
+ * Rejects deprecated gogermany.eu domains and static frontend origins (gogermany.club / www.gogermany.club)
+ * so API calls never target non-existent /api routes on static hosting or the old domain.
+ */
+export function isDisallowedRemoteApiBase(url: string): boolean {
+  const trimmed = (url || '').trim();
+  if (!trimmed) return false;
+  try {
+    const host = new URL(trimmed).hostname.toLowerCase();
+    return (
+      host === 'gogermany.eu' ||
+      host.endsWith('.gogermany.eu') ||
+      host === 'gogermany.club' ||
+      host === 'www.gogermany.club'
+    );
+  } catch {
+    return /(?:^|\/\/)(?:[a-z0-9-]+\.)*gogermany\.eu(?:[:/]|$)/i.test(trimmed);
+  }
+}
+
+/**
  * Resolves the API URL for Markieren & Verstehen:
  * - On integrated backend hosts (localhost, 127.0.0.1, *.run.app), hits the same origin directly.
- * - On static hosts (e.g. gogermany.club / GitHub Pages), uses VITE_API_BASE_URL if set,
- *   or falls back to GoGermany's live Cloud Run backend URL.
+ * - On static hosts (e.g. gogermany.club / GitHub Pages), uses VITE_API_BASE_URL if valid and not
+ *   pointing to the legacy domain or static frontend, otherwise falls back to GoGermany's live Cloud Run backend.
  */
 export function resolveSelectionTranslateApiUrl(
   path: string,
@@ -186,12 +206,13 @@ export function resolveSelectionTranslateApiUrl(
     }
   }
 
-  const envBase =
+  const rawEnvBase =
     baseOverride !== undefined
       ? baseOverride
       : (import.meta as ImportMeta & { env?: Record<string, string | undefined> }).env
           ?.VITE_API_BASE_URL || '';
-  const cleanedBase = (envBase || DEFAULT_CLOUD_RUN_API_BASE).trim().replace(/\/+$/, '');
+  const sanitizedEnvBase = isDisallowedRemoteApiBase(rawEnvBase) ? '' : rawEnvBase;
+  const cleanedBase = (sanitizedEnvBase || DEFAULT_CLOUD_RUN_API_BASE).trim().replace(/\/+$/, '');
 
   if (
     /^https:\/\/[^/\s]+/i.test(cleanedBase) ||

@@ -42,6 +42,7 @@ import {
   getWordCountStatus,
   insertTextAtCursor,
 } from '../../utils/b2SchreibenLogic';
+import { resolveApiUrl } from '../../utils/apiClient';
 
 interface B2SchreibenWorkbenchProps {
   topic: B2SchreibenTopic;
@@ -185,9 +186,10 @@ export function B2SchreibenWorkbench({
 
     setAiLoading(true);
     try {
-      const res = await fetch('/api/ai/evaluate-b2-schreiben', {
+      const res = await fetch(resolveApiUrl('/api/ai/evaluate-b2-schreiben'), {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        mode: 'cors',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({
           topicId: topic.id,
           topicTitle: topic.title,

@@ -188,12 +188,17 @@ const SESSION_SECRET = loadOrCreateSessionSecret(DATA_DIR);
 const GITHUB_PAGES_ORIGIN_PATTERN =
   /^https:\/\/[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?\.github\.io$/i;
 
+const GOGERMANY_CLUB_ORIGIN_PATTERN =
+  /^https:\/\/(?:[a-z0-9-]+\.)?gogermany\.club$/i;
+
+const DEFAULT_ALLOWED_CORS_ORIGINS: readonly string[] = [
+  'https://gogermany.club',
+  'https://www.gogermany.club',
+  'https://gogermany-deutsch-lernen-mit-prof-khalid-559258379333.europe-west2.run.app',
+];
+
 function buildAllowedCorsOrigins(): Set<string> {
-  const origins = new Set<string>([
-    'https://gogermany.club',
-    'https://www.gogermany.club',
-    'https://gogermany-deutsch-lernen-mit-prof-khalid-559258379333.europe-west2.run.app',
-  ]);
+  const origins = new Set<string>(DEFAULT_ALLOWED_CORS_ORIGINS);
   if (!IS_PRODUCTION_MODE) {
     origins.add('http://localhost:3000');
     origins.add('http://localhost:5173');
@@ -226,10 +231,13 @@ const RUN_APP_ORIGIN_PATTERN =
 
 function isAllowedCorsOrigin(origin?: string): boolean {
   if (!origin) return true;
-  if (ALLOWED_CORS_ORIGINS.has(origin)) return true;
-  if (LOCALHOST_ORIGIN_PATTERN.test(origin)) return true;
-  if (GITHUB_PAGES_ORIGIN_PATTERN.test(origin)) return true;
-  if (RUN_APP_ORIGIN_PATTERN.test(origin)) return true;
+  const normalized = origin.trim().replace(/\/+$/, '');
+  if (!normalized) return true;
+  if (ALLOWED_CORS_ORIGINS.has(normalized)) return true;
+  if (GOGERMANY_CLUB_ORIGIN_PATTERN.test(normalized)) return true;
+  if (LOCALHOST_ORIGIN_PATTERN.test(normalized)) return true;
+  if (GITHUB_PAGES_ORIGIN_PATTERN.test(normalized)) return true;
+  if (RUN_APP_ORIGIN_PATTERN.test(normalized)) return true;
   return false;
 }
 
@@ -546,14 +554,18 @@ async function createApp(): Promise<http.Server> {
     next();
   });
 
-  const applyDailyVocabCorsHeaders = (req: Request, res: Response, next: NextFunction) => {
-    const origin = typeof req.headers.origin === 'string' ? req.headers.origin : '';
+  const applyApiCorsHeaders = (req: Request, res: Response, next: NextFunction) => {
+    const origin =
+      typeof req.headers.origin === 'string'
+        ? req.headers.origin.trim().replace(/\/+$/, '')
+        : '';
     if (origin && isAllowedCorsOrigin(origin)) {
       res.setHeader('Access-Control-Allow-Origin', origin);
       res.setHeader('Vary', 'Origin');
-      res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-      res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+      res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
+      res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, Accept');
       res.setHeader('Access-Control-Allow-Credentials', 'true');
+      res.setHeader('Access-Control-Max-Age', '86400');
     }
     if (req.method === 'OPTIONS') {
       res.status(204).end();
@@ -562,10 +574,9 @@ async function createApp(): Promise<http.Server> {
     next();
   };
 
-  app.use('/api/ai/daily-vocab', applyDailyVocabCorsHeaders);
-  app.use('/api/daily-vocab', applyDailyVocabCorsHeaders);
+  app.use('/api', applyApiCorsHeaders);
   app.use('/api', apiCorsMiddleware);
-  app.options('/api/*', apiCorsMiddleware);
+  app.options('/api/*', applyApiCorsHeaders);
 
   // Apply larger JSON body parser specifically to audio upload & speaking voice turn routes
   app.use('/api/admin/audio', largeBodyJson);

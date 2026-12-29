@@ -3,6 +3,7 @@ import type {
   InfographicLevel,
   InfographicTopicId,
 } from '../types/infographicCard';
+import { resolveApiUrl } from './apiClient';
 import {
   buildPresetInfographicCard,
   createRandomInfographicSeed,
@@ -55,9 +56,10 @@ export async function requestGenerateInfographicCard(
   const timer = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
   try {
-    const response = await fetch('/api/ai/infographic-card', {
+    const response = await fetch(resolveApiUrl('/api/ai/infographic-card'), {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      mode: 'cors',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify({
         level: req.level,
         topicId: req.topicId,

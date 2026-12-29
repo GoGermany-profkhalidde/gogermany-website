@@ -375,11 +375,17 @@ async function fetchJsonWithTimeout(
   const timeoutId = globalThis.setTimeout(() => controller.abort(), timeoutMs);
   try {
     let response: Response;
+    const isCrossOrigin =
+      /^https?:\/\//i.test(url) &&
+      (typeof window === 'undefined' || !url.startsWith(window.location.origin));
     try {
       response = await fetch(url, {
         method: 'POST',
+        mode: 'cors',
+        credentials: isCrossOrigin ? 'omit' : 'same-origin',
         headers: {
           'Content-Type': 'application/json',
+          Accept: 'application/json',
         },
         body: JSON.stringify(body),
         signal: controller.signal,
