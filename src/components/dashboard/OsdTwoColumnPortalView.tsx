@@ -35,6 +35,7 @@ import {
 import { getOesdB2LesenHint } from '../../utils/examProviderModuleRules';
 import { DirectShareLinkButton } from '../common/DirectShareLinkButton';
 import { OesdB1ThemenLibrarySection } from '../oesdB1/OesdB1ThemenLibrarySection';
+import { OesdB2ModelTestsSection } from '../oesdB2/OesdB2ModelTestsSection';
 
 interface OsdTwoColumnPortalViewProps {
   currentUser: UserProfile | null;
@@ -1037,6 +1038,12 @@ export function OsdTwoColumnPortalView({
                         onLaunchExamProvider('oesd', 'B1', null)
                       }
                     />
+                  </div>
+                )}
+
+                {selection.provider === 'oesd' && selection.level === 'B2' && (
+                  <div className="pt-2">
+                    <OesdB2ModelTestsSection />
                   </div>
                 )}
               </div>

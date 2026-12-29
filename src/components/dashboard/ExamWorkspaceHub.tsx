@@ -42,6 +42,7 @@ import {
   type SkillSubpageId,
 } from '../../utils/skillSubpageLogic';
 import { OesdB1ThemenLibrarySection } from '../oesdB1/OesdB1ThemenLibrarySection';
+import { OesdB2ModelTestsSection } from '../oesdB2/OesdB2ModelTestsSection';
 import {
   filterSkillItemsForProvider,
   getOesdB2LesenHint,
@@ -680,6 +681,8 @@ export function ExamWorkspaceHub({
               onRequestUnlock={onUnlockArea}
             />
           )}
+
+          {provider === 'oesd' && level === 'B2' && <OesdB2ModelTestsSection />}
         </div>
       )}
     </section>
