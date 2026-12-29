@@ -1,0 +1,215 @@
+import {
+  OESD_B1_MODULES,
+  OESD_B1_THEMEN_CATALOG,
+} from '../data/oesdB1ThemenCatalog.ts';
+import type {
+  OesdB1CompletionMap,
+  OesdB1GeneratedWorksheet,
+  OesdB1ModuleId,
+  OesdB1ModuleMeta,
+  OesdB1PartFilter,
+  OesdB1PartFilterCounts,
+  OesdB1PartKey,
+  OesdB1StatusFilter,
+  OesdB1TopicCard,
+  OesdB1TopicSeed,
+  OesdB1WorksheetTaskType,
+} from '../types/oesdB1Library.ts';
+
+export const OESD_B1_PART_LABELS: Record<OesdB1PartKey, string> = {
+  teil1: 'Teil 1',
+  teil2: 'Teil 2',
+  teil3: 'Teil 3',
+  teil4: 'Teil 4',
+};
+
+export const OESD_B1_STATUS_FILTER_OPTIONS: readonly {
+  id: OesdB1StatusFilter;
+  labelDe: string;
+}[] = [
+  { id: 'all', labelDe: 'Alle' },
+  { id: 'not_started', labelDe: 'Noch nicht begonnen' },
+  { id: 'completed', labelDe: 'Erledigt' },
+] as const;
+
+export function getOesdB1CompletionKey(moduleId: OesdB1ModuleId, topicId: string): string {
+  return `${moduleId}:${topicId}`;
+}
+
+export function getOesdB1ModuleMeta(moduleId: OesdB1ModuleId): OesdB1ModuleMeta {
+  const found = OESD_B1_MODULES.find((item) => item.id === moduleId);
+  return found ?? OESD_B1_MODULES[0];
+}
+
+export function getOesdB1PartFilterCounts(
+  topics: readonly OesdB1TopicSeed[] = OESD_B1_THEMEN_CATALOG
+): OesdB1PartFilterCounts {
+  const counts: OesdB1PartFilterCounts = {
+    all: topics.length,
+    teil1: 0,
+    teil2: 0,
+    teil3: 0,
+    teil4: 0,
+  };
+  for (const topic of topics) {
+    counts[topic.part] += 1;
+  }
+  return counts;
+}
+
+/**
+ * Returns all 82 topic cards for the selected official ÖSD B1 module in exact catalog order:
+ * - The first set of EACH part (partIndex === 1: Teil 1 #1, Teil 2 #1, Teil 3 #1, Teil 4 #1)
+ *   is permanently free to test (`isFreeSample: true`).
+ * - All remaining 78 sets carry the clean GoGermany badge and follow GoGermany Freemium/Pro gating.
+ * - Logged-in / approved members (`hasFullAccess = true`) unlock all 82 sets immediately.
+ */
+export function getOesdB1ModuleCards(
+  moduleId: OesdB1ModuleId,
+  hasFullAccess: boolean,
+  completionMap: OesdB1CompletionMap = {},
+  topics: readonly OesdB1TopicSeed[] = OESD_B1_THEMEN_CATALOG
+): OesdB1TopicCard[] {
+  const moduleMeta = getOesdB1ModuleMeta(moduleId);
+
+  return topics.map<OesdB1TopicCard>((seed) => {
+    const isFreeSample = seed.partIndex === 1;
+    const partFormat = moduleMeta.partFormats[seed.part];
+    const completion = completionMap[getOesdB1CompletionKey(moduleId, seed.id)];
+    return {
+      ...seed,
+      module: moduleId,
+      partLabelDe: OESD_B1_PART_LABELS[seed.part],
+      taskFormatDe: partFormat.shortFormatDe,
+      durationHintMin: partFormat.durationHintMin,
+      isFreeSample,
+      showGoGermanyBadge: !isFreeSample,
+      isUnlocked: isFreeSample || hasFullAccess,
+      completion,
+    };
+  });
+}
+
+export function filterOesdB1Cards(
+  cards: readonly OesdB1TopicCard[],
+  partFilter: OesdB1PartFilter,
+  searchQuery: string,
+  statusFilter: OesdB1StatusFilter = 'all'
+): OesdB1TopicCard[] {
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+
+  return cards.filter((card) => {
+    if (partFilter !== 'all' && card.part !== partFilter) {
+      return false;
+    }
+
+    const isCompleted = Boolean(card.completion);
+    if (statusFilter === 'completed' && !isCompleted) {
+      return false;
+    }
+    if (statusFilter === 'not_started' && isCompleted) {
+      return false;
+    }
+
+    if (!normalizedQuery) {
+      return true;
+    }
+
+    const haystack = [
+      String(card.number),
+      `#${card.number}`,
+      String(card.partIndex),
+      `set ${card.partIndex}`,
+      card.partLabelDe,
+      card.titleDe,
+      card.titleAr,
+      card.categoryDe,
+      card.focusDe,
+      card.taskFormatDe,
+      ...card.keywords,
+    ]
+      .join(' ')
+      .toLowerCase();
+
+    return haystack.includes(normalizedQuery);
+  });
+}
+
+export function getOesdB1FilterBarItems(
+  counts: OesdB1PartFilterCounts = getOesdB1PartFilterCounts()
+): readonly { id: OesdB1PartFilter; labelDe: string; count: number }[] {
+  return [
+    { id: 'all', labelDe: `Alle Teile (${counts.all})`, count: counts.all },
+    { id: 'teil1', labelDe: `Teil 1 (${counts.teil1})`, count: counts.teil1 },
+    { id: 'teil2', labelDe: `Teil 2 (${counts.teil2})`, count: counts.teil2 },
+    { id: 'teil3', labelDe: `Teil 3 (${counts.teil3})`, count: counts.teil3 },
+    { id: 'teil4', labelDe: `Teil 4 (${counts.teil4})`, count: counts.teil4 },
+  ] as const;
+}
+
+export function isValidOesdB1Module(value: string): value is OesdB1ModuleId {
+  return value === 'lesen' || value === 'hoeren' || value === 'schreiben' || value === 'sprechen';
+}
+
+export function isValidOesdB1Part(value: string): value is OesdB1PartKey {
+  return value === 'teil1' || value === 'teil2' || value === 'teil3' || value === 'teil4';
+}
+
+export function checkOesdB1AnswerMatch(
+  selectedOption: string | undefined,
+  correctAnswer: string,
+  taskType: OesdB1WorksheetTaskType
+): boolean {
+  if (!selectedOption || !correctAnswer) return false;
+  const userNorm = selectedOption.trim().toLowerCase();
+  const corrNorm = correctAnswer.trim().toLowerCase();
+
+  if (userNorm === corrNorm) return true;
+
+  if (taskType === 'richtig_falsch') {
+    const u = userNorm.startsWith('r') ? 'richtig' : userNorm.startsWith('f') ? 'falsch' : userNorm;
+    const c = corrNorm.startsWith('r') ? 'richtig' : corrNorm.startsWith('f') ? 'falsch' : corrNorm;
+    return u === c;
+  }
+
+  if (taskType === 'ja_nein') {
+    const u = userNorm.startsWith('ja') ? 'ja' : userNorm.startsWith('nein') ? 'nein' : userNorm;
+    const c = corrNorm.startsWith('ja') ? 'ja' : corrNorm.startsWith('nein') ? 'nein' : corrNorm;
+    return u === c;
+  }
+
+  if (taskType === 'multiple_choice') {
+    const uLetter = userNorm.match(/^([a-c])\s*[).:\-]?/)?.[1];
+    const cLetter = corrNorm.match(/^([a-c])\s*[).:\-]?/)?.[1];
+    if (uLetter && cLetter) return uLetter === cLetter;
+    return corrNorm.includes(userNorm) || userNorm.includes(corrNorm);
+  }
+
+  if (taskType === 'zuordnung') {
+    const extractLetter = (s: string) =>
+      s.replace(/^anzeige\s+/i, '').trim().match(/^([a-h]|0)\b/i)?.[1]?.toLowerCase() ?? s;
+    return extractLetter(userNorm) === extractLetter(corrNorm);
+  }
+
+  return false;
+}
+
+export function validateOesdB1WorksheetShape(
+  candidate: unknown
+): candidate is OesdB1GeneratedWorksheet {
+  if (!candidate || typeof candidate !== 'object') return false;
+  const w = candidate as Partial<OesdB1GeneratedWorksheet>;
+  return (
+    typeof w.worksheetId === 'string' &&
+    w.worksheetId.length > 0 &&
+    typeof w.topicTitleDe === 'string' &&
+    w.topicTitleDe.length > 0 &&
+    typeof w.instructionsDe === 'string' &&
+    w.instructionsDe.length > 0 &&
+    Array.isArray(w.tasks) &&
+    w.tasks.length > 0 &&
+    Boolean(w.solutionSheet) &&
+    Array.isArray(w.solutionSheet?.answers) &&
+    w.solutionSheet.answers.length > 0
+  );
+}

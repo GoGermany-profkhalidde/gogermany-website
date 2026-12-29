@@ -41,6 +41,7 @@ import {
   type SkillExerciseCard,
   type SkillSubpageId,
 } from '../../utils/skillSubpageLogic';
+import { OesdB1ThemenLibrarySection } from '../oesdB1/OesdB1ThemenLibrarySection';
 import {
   filterSkillItemsForProvider,
   getOesdB2LesenHint,
@@ -668,6 +669,13 @@ export function ExamWorkspaceHub({
             <TelcThemenTrainerPanel
               defaultLevel={level === 'C1' ? 'C1_Hochschule' : 'B1'}
               compactHeader
+              hasFullAccess={hasFullAccess}
+              onRequestUnlock={onUnlockArea}
+            />
+          )}
+
+          {provider === 'oesd' && level === 'B1' && (
+            <OesdB1ThemenLibrarySection
               hasFullAccess={hasFullAccess}
               onRequestUnlock={onUnlockArea}
             />

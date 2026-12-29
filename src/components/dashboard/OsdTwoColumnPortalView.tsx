@@ -34,6 +34,7 @@ import {
 } from '../../utils/selfStudyDrilldownLogic';
 import { getOesdB2LesenHint } from '../../utils/examProviderModuleRules';
 import { DirectShareLinkButton } from '../common/DirectShareLinkButton';
+import { OesdB1ThemenLibrarySection } from '../oesdB1/OesdB1ThemenLibrarySection';
 
 interface OsdTwoColumnPortalViewProps {
   currentUser: UserProfile | null;
@@ -1027,6 +1028,17 @@ export function OsdTwoColumnPortalView({
                     );
                   })}
                 </div>
+
+                {selection.provider === 'oesd' && selection.level === 'B1' && (
+                  <div className="pt-2">
+                    <OesdB1ThemenLibrarySection
+                      hasFullAccess={hasApprovedAccess}
+                      onRequestUnlock={() =>
+                        onLaunchExamProvider('oesd', 'B1', null)
+                      }
+                    />
+                  </div>
+                )}
               </div>
             )}
 

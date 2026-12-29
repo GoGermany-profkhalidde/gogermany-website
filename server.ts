@@ -58,6 +58,11 @@ import {
   generateExtraBilingualExercises,
   simulateTopicDialogueWithAi,
 } from './server/learningCenterAi.ts';
+import { generateOesdB1WorksheetWithAi } from './server/oesdB1WorksheetAi.ts';
+import {
+  isValidOesdB1Module,
+  isValidOesdB1Part,
+} from './src/utils/oesdB1LibraryLogic.ts';
 import { generateDailyVocabWithAi } from './server/dailyVocabAi.ts';
 import { generateInfographicCardWithAi } from './server/infographicCardAi.ts';
 import {
@@ -3159,6 +3164,77 @@ async function createApp(): Promise<http.Server> {
       }
       res.status(502).json({
         error: 'Neue Prüfungsaufgabe konnte nicht erstellt werden. Bitte versuche es erneut.',
+        errorCode: 'UPSTREAM_ERROR',
+      });
+    }
+  });
+
+  app.post('/api/ai/oesd-b1-worksheet', async (req, res) => {
+    const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+    const limit = liveAiRateLimiter.check(`oesd-b1-ws:${clientIp}`);
+    if (!limit.allowed) {
+      res.status(429).json({
+        error: `Zu viele Anfragen in kurzer Zeit. Bitte warte ${limit.retryAfterSeconds} Sekunden und versuche es erneut.`,
+        errorCode: 'QUOTA_EXCEEDED',
+      });
+      return;
+    }
+
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const rawModule = typeof body.module === 'string' ? body.module.trim().toLowerCase() : '';
+    const rawPart = typeof body.part === 'string' ? body.part.trim().toLowerCase() : '';
+    const topicId = typeof body.topicId === 'string' ? body.topicId.trim().slice(0, 64) : '';
+    const topicTitleDe =
+      typeof body.topicTitleDe === 'string' ? body.topicTitleDe.trim().slice(0, 160) : '';
+    const topicTitleAr =
+      typeof body.topicTitleAr === 'string' ? body.topicTitleAr.trim().slice(0, 180) : '';
+    const categoryDe =
+      typeof body.categoryDe === 'string' ? body.categoryDe.trim().slice(0, 80) : 'Alltag';
+    const focusDe =
+      typeof body.focusDe === 'string' ? body.focusDe.trim().slice(0, 200) : '';
+    const taskFormatDe =
+      typeof body.taskFormatDe === 'string' ? body.taskFormatDe.trim().slice(0, 120) : '';
+    const variantSeed =
+      typeof body.variantSeed === 'string' ? body.variantSeed.trim().slice(0, 40) : undefined;
+
+    if (!isValidOesdB1Module(rawModule)) {
+      res.status(400).json({
+        error: 'Ungültiges ÖSD-B1-Modul. Erlaubt sind nur Lesen, Hören, Schreiben oder Sprechen.',
+      });
+      return;
+    }
+    if (!isValidOesdB1Part(rawPart)) {
+      res.status(400).json({ error: 'Ungültiger Prüfungsteil (Teil 1 bis Teil 4).' });
+      return;
+    }
+    if (!topicId || !topicTitleDe) {
+      res.status(400).json({ error: 'Thema und Themen-ID sind erforderlich.' });
+      return;
+    }
+
+    try {
+      const worksheet = await generateOesdB1WorksheetWithAi({
+        module: rawModule,
+        part: rawPart,
+        topicId,
+        topicTitleDe,
+        topicTitleAr,
+        categoryDe,
+        focusDe,
+        taskFormatDe,
+        variantSeed,
+      });
+      res.json(worksheet);
+    } catch (err) {
+      if (err instanceof AssistantApiError) {
+        res.status(err.status).json({
+          error: err.message,
+          errorCode: err.errorCode ?? 'UPSTREAM_ERROR',
+        });
+        return;
+      }
+      res.status(502).json({
+        error: 'Die ÖSD-B1-Übung konnte nicht erzeugt werden. Bitte versuche es erneut.',
         errorCode: 'UPSTREAM_ERROR',
       });
     }
