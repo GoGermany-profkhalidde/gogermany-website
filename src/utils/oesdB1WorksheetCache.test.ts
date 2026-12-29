@@ -10,9 +10,12 @@ import {
   writeWorksheetToLocalCache,
 } from './oesdB1WorksheetCache.ts';
 import {
+  buildOesdB1EndpointCandidates,
   formatOesdB1ErrorDetail,
+  parseOesdB1AssistantFallbackJson,
   shouldUseFreeSampleFallback,
 } from './oesdB1WorksheetClient.ts';
+import { DEFAULT_CLOUD_RUN_API_BASE } from './selectionTranslateLogic.ts';
 
 function createMockStorage(): Storage {
   const store = new Map<string, string>();
@@ -156,16 +159,98 @@ test('module-adapted fallbacks for Hören, Schreiben, and Sprechen pass shape va
   }
 });
 
-test('formatOesdB1ErrorDetail and shouldUseFreeSampleFallback handle 429, network, timeout, 5xx, and 400', () => {
+test('formatOesdB1ErrorDetail and shouldUseFreeSampleFallback handle 404, 429, network, timeout, 5xx, and 400', () => {
+  assert.equal(formatOesdB1ErrorDetail(404, 'NOT_FOUND'), 'HTTP 404 · Endpunkt nicht gefunden');
+  assert.equal(formatOesdB1ErrorDetail(404, 'MODEL_NOT_FOUND'), 'HTTP 404 · Modell nicht gefunden');
   assert.equal(formatOesdB1ErrorDetail(429, 'QUOTA_EXCEEDED'), 'HTTP 429 · Rate exceeded');
   assert.equal(formatOesdB1ErrorDetail(0, 'NETWORK_ERROR'), 'Netzwerkfehler · Server nicht erreichbar');
   assert.equal(formatOesdB1ErrorDetail(408, 'TIMEOUT'), 'HTTP 408 · Zeitüberschreitung');
   assert.equal(formatOesdB1ErrorDetail(502, 'UPSTREAM_ERROR'), 'HTTP 502 · UPSTREAM ERROR');
   assert.equal(formatOesdB1ErrorDetail(400, 'BAD_REQUEST'), 'HTTP 400 · BAD REQUEST');
 
+  assert.equal(shouldUseFreeSampleFallback(404, 'NOT_FOUND'), true);
+  assert.equal(shouldUseFreeSampleFallback(404, 'HTML_RESPONSE'), true);
   assert.equal(shouldUseFreeSampleFallback(429, 'QUOTA_EXCEEDED'), true);
   assert.equal(shouldUseFreeSampleFallback(0, 'NETWORK_ERROR'), true);
   assert.equal(shouldUseFreeSampleFallback(408, 'TIMEOUT'), true);
   assert.equal(shouldUseFreeSampleFallback(502, 'UPSTREAM_ERROR'), true);
   assert.equal(shouldUseFreeSampleFallback(400, 'BAD_REQUEST'), false);
+});
+
+test('buildOesdB1EndpointCandidates routes static gogermany.eu directly to Cloud Run and localhost to same-origin first', () => {
+  const staticHostUrls = buildOesdB1EndpointCandidates('/api/ai/oesd-b1-worksheet', {
+    origin: 'https://www.gogermany.eu',
+    apiBaseOverride: '',
+  });
+  assert.deepEqual(staticHostUrls, [`${DEFAULT_CLOUD_RUN_API_BASE}/api/ai/oesd-b1-worksheet`]);
+
+  const localUrls = buildOesdB1EndpointCandidates('/api/ai/oesd-b1-worksheet', {
+    origin: 'http://localhost:3000',
+    apiBaseOverride: '',
+  });
+  assert.equal(localUrls[0], 'http://localhost:3000/api/ai/oesd-b1-worksheet');
+  assert.equal(localUrls[1], `${DEFAULT_CLOUD_RUN_API_BASE}/api/ai/oesd-b1-worksheet`);
+});
+
+test('parseOesdB1AssistantFallbackJson extracts valid ÖSD B1 worksheet from fenced assistant JSON', () => {
+  const fenced = [
+    '```json',
+    JSON.stringify({
+      durationMinutes: 15,
+      maxPoints: 10,
+      instructionsDe: 'Lesen Sie den Text über das Deutsche Museum.',
+      instructionsAr: 'اقرأ النص حول المتحف الألماني.',
+      stimulusHeading: 'Besuch im Deutschen Museum',
+      contextNoteDe: 'ÖSD ZB1',
+      passages: [
+        {
+          label: 'Informationstext',
+          title: 'Eine Führung durch das Deutsche Museum',
+          body: 'Auf einer Insel in München liegt das Deutsche Museum mit spannenden Technik-Ausstellungen.',
+        },
+      ],
+      guidelinePoints: [],
+      usefulPhrases: [],
+      tasks: [
+        {
+          number: 1,
+          prompt: 'Wo liegt das Deutsche Museum?',
+          taskType: 'multiple_choice',
+          options: ['a) Auf einer Insel in München', 'b) In Berlin', 'c) In Wien'],
+          points: 2,
+        },
+      ],
+      solutionSheet: {
+        sheetTitleDe: 'Lösungsblatt Teil 2',
+        answers: [
+          {
+            number: 1,
+            correctAnswer: 'a) Auf einer Insel in München',
+            explanationDe: 'Der Text nennt eine Insel in München.',
+            explanationAr: 'يذكر النص أن المتحف يقع على جزيرة في ميونخ.',
+          },
+        ],
+        assessmentCriteriaDe: ['2 Punkte'],
+        examTipDe: 'Schlüsselwörter markieren.',
+        examTipAr: 'حدد الكلمات المفتاحية.',
+      },
+    }),
+    '```',
+  ].join('\n');
+
+  const parsed = parseOesdB1AssistantFallbackJson(fenced, {
+    module: 'lesen',
+    part: 'teil2',
+    topicId: 'zb1-t2-01',
+    topicTitleDe: 'Eine Führung durch das Deutsche Museum',
+    topicTitleAr: 'جولة إرشادية في المتحف الألماني',
+    categoryDe: 'Kultur & Wissenschaft',
+    focusDe: 'Museumsbesuch',
+    taskFormatDe: 'Multiple Choice a/b/c (5 Aufg.)',
+  });
+
+  assert.ok(parsed, 'Expected fenced assistant JSON to parse into a valid worksheet');
+  assert.equal(validateOesdB1WorksheetShape(parsed), true);
+  assert.equal(parsed.topicTitleDe, 'Eine Führung durch das Deutsche Museum');
+  assert.equal(parsed.tasks.length, 1);
 });

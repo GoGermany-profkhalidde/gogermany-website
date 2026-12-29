@@ -219,6 +219,40 @@ function extractInteractionText(interaction: unknown): string {
 
 const MAX_CACHED_WORKSHEETS = 120;
 const initialWorksheetCache = new Map<string, OesdB1GeneratedWorksheet>();
+const DEPRECATED_MODEL_RE = /gemini-1\.5|gemini-pro\b|gemini-2\.0/i;
+
+interface OesdB1ModelCandidate {
+  model: string;
+  thinkingLevel: 'minimal' | 'low';
+}
+
+function resolveOesdB1ModelCandidates(): OesdB1ModelCandidate[] {
+  const candidates: OesdB1ModelCandidate[] = [];
+  const rawCustom = (process.env.GEMINI_MODEL || '').trim();
+  const customMatch = rawCustom.match(/^(?:models\/)?(gemini-[a-z0-9][a-z0-9._-]{2,60})$/i);
+  if (customMatch && !DEPRECATED_MODEL_RE.test(customMatch[1])) {
+    const customModel = customMatch[1];
+    const supportsMinimal =
+      /gemini-helium|flash-lite/i.test(customModel);
+    candidates.push({
+      model: customModel,
+      thinkingLevel: supportsMinimal ? 'minimal' : 'low',
+    });
+  }
+
+  const defaults: OesdB1ModelCandidate[] = [
+    { model: 'gemini-helium', thinkingLevel: 'minimal' },
+    { model: 'gemini-3.5-flash-lite', thinkingLevel: 'minimal' },
+    { model: 'gemini-4-hydrogen', thinkingLevel: 'low' },
+  ];
+
+  for (const item of defaults) {
+    if (!candidates.some((existing) => existing.model === item.model)) {
+      candidates.push(item);
+    }
+  }
+  return candidates;
+}
 
 export async function generateOesdB1WorksheetWithAi(
   request: OesdB1WorksheetRequest
@@ -282,52 +316,92 @@ Achte darauf, dass alle Texte, Aufgaben und das separate Lösungsblatt direkt in
   });
 
   let rawJsonText = '';
-  try {
-    const interaction = await ai.interactions.create({
-      model: 'gemini-helium',
-      system_instruction: systemInstruction,
-      input: userPrompt,
-      store: false,
-      generation_config: {
-        thinking_level: 'minimal',
-        temperature: 0.7,
-      },
-      response_format: {
-        type: 'text',
-        mime_type: 'application/json',
-        schema: WORKSHEET_RESPONSE_SCHEMA,
-      },
-    });
+  const modelCandidates = resolveOesdB1ModelCandidates();
+  let lastError: AssistantApiError | null = null;
 
-    rawJsonText = extractInteractionText(interaction);
-  } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
-    const status =
-      typeof (err as { status?: unknown })?.status === 'number'
-        ? (err as { status: number }).status
-        : 502;
+  for (let i = 0; i < modelCandidates.length; i += 1) {
+    const candidate = modelCandidates[i];
+    const hasMoreCandidates = i < modelCandidates.length - 1;
+    try {
+      const interaction = await ai.interactions.create({
+        model: candidate.model,
+        system_instruction: systemInstruction,
+        input: userPrompt,
+        store: false,
+        generation_config: {
+          thinking_level: candidate.thinkingLevel,
+        },
+        response_format: {
+          type: 'text',
+          mime_type: 'application/json',
+          schema: WORKSHEET_RESPONSE_SCHEMA,
+        },
+      });
 
-    if (status === 429 || /RESOURCE_EXHAUSTED|quota/i.test(message)) {
-      throw new AssistantApiError(
-        429,
-        'Der KI-Generator ist gerade stark ausgelastet. Bitte warte einen kurzen Moment und versuche es erneut.',
-        'QUOTA_EXCEEDED'
+      rawJsonText = extractInteractionText(interaction);
+      if (rawJsonText) {
+        lastError = null;
+        break;
+      }
+      lastError = new AssistantApiError(
+        502,
+        'Der KI-Generator hat eine leere Antwort zurückgegeben. Bitte versuche es noch einmal.',
+        'EMPTY_RESPONSE'
       );
-    }
-    if (status === 401 || status === 403 || /API_KEY_INVALID|PERMISSION_DENIED/i.test(message)) {
-      throw new AssistantApiError(
-        503,
-        'Der KI-Dienst konnte serverseitig nicht authentifiziert werden. Bitte prüfe die API-Konfiguration.',
-        'AUTH_ERROR'
-      );
-    }
+      if (hasMoreCandidates) {
+        continue;
+      }
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      const status =
+        typeof (err as { status?: unknown })?.status === 'number'
+          ? (err as { status: number }).status
+          : 502;
 
-    console.error('[ÖSD B1 KI-Generator] Gemini Interactions error:', status, message);
-    throw new AssistantApiError(
-      502,
-      'Die ÖSD-B1-Übung konnte gerade nicht vom KI-Generator erstellt werden. Bitte versuche es erneut.',
-      'UPSTREAM_ERROR'
-    );
+      if (status === 429 || /RESOURCE_EXHAUSTED|quota/i.test(message)) {
+        throw new AssistantApiError(
+          429,
+          'Der KI-Generator ist gerade stark ausgelastet. Bitte warte einen kurzen Moment und versuche es erneut.',
+          'QUOTA_EXCEEDED'
+        );
+      }
+      if (status === 401 || status === 403 || /API_KEY_INVALID|PERMISSION_DENIED/i.test(message)) {
+        throw new AssistantApiError(
+          503,
+          'Der KI-Dienst konnte serverseitig nicht authentifiziert werden. Bitte prüfe die API-Konfiguration.',
+          'AUTH_ERROR'
+        );
+      }
+      if (status === 404 || /NOT_FOUND|is not found/i.test(message)) {
+        console.warn(
+          `[ÖSD B1 KI-Generator] Modell ${candidate.model} nicht verfügbar (404), wechsle auf Fallback…`
+        );
+        lastError = new AssistantApiError(
+          404,
+          `Das konfigurierte KI-Modell (${candidate.model}) wurde nicht gefunden.`,
+          'MODEL_NOT_FOUND'
+        );
+        if (hasMoreCandidates) {
+          continue;
+        }
+        throw lastError;
+      }
+
+      console.error(`[ÖSD B1 KI-Generator] Gemini Interactions error (${candidate.model}):`, status, message);
+      lastError = new AssistantApiError(
+        status >= 500 ? status : 502,
+        'Die ÖSD-B1-Übung konnte gerade nicht vom KI-Generator erstellt werden. Bitte versuche es erneut.',
+        'UPSTREAM_ERROR'
+      );
+      if (hasMoreCandidates && (status === 503 || status === 500 || status === 502)) {
+        continue;
+      }
+      throw lastError;
+    }
+  }
+
+  if (!rawJsonText && lastError) {
+    throw lastError;
   }
 
   if (!rawJsonText) {
