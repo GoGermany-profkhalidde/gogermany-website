@@ -17,6 +17,7 @@ import type {
   UnifiedWritingRedemittelGroup,
   UnifiedWritingSection,
 } from '../types/unifiedExamTraining';
+import { providerHasSprachbausteineModule } from './examProviderModuleRules';
 
 export const ALL_UNIFIED_THEME_BLUEPRINTS: UnifiedThemeBlueprint[] = [
   ...THEME_BLUEPRINTS_PART_1,
@@ -86,11 +87,9 @@ export function getProviderFullFormatLabel(
 
 export function getTabsForProvider(
   provider: UnifiedExamProvider,
-  activeSet?: UnifiedExamThemeSet | null
+  _activeSet?: UnifiedExamThemeSet | null
 ): UnifiedExamTabId[] {
-  const includeSprachbausteine =
-    provider === 'telc' || Boolean(activeSet?.sprachbausteine);
-  if (includeSprachbausteine) {
+  if (providerHasSprachbausteineModule(provider)) {
     return ['lesen', 'sprachbausteine', 'hoeren', 'schreiben', 'sprechen'];
   }
   return ['lesen', 'hoeren', 'schreiben', 'sprechen'];

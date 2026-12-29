@@ -42,6 +42,11 @@ import {
   type SkillSubpageId,
 } from '../../utils/skillSubpageLogic';
 import {
+  filterSkillItemsForProvider,
+  getOesdB2LesenHint,
+  getOfficialSkillLabelsDe,
+} from '../../utils/examProviderModuleRules';
+import {
   pickMixedTelcB2LesenTeil1Topic,
   TELC_B2_LESEN_TEIL1_TOPICS,
 } from '../../utils/telcB2LesenTeil1Logic';
@@ -256,7 +261,10 @@ export function ExamWorkspaceHub({
       onOpenTelcB2LesenT1Topic(picked, true);
     }
   };
-  const visibleSections = EXAM_SECTIONS;
+  const visibleSections = filterSkillItemsForProvider(provider, EXAM_SECTIONS);
+  const officialSkillSummary = getOfficialSkillLabelsDe(provider)
+    .join(', ')
+    .replace(/, ([^,]+)$/, ' & $1');
 
   return (
     <section
@@ -372,7 +380,7 @@ export function ExamWorkspaceHub({
                   ? 'Alle TELC B2 Prüfungsteile komplett + unbegrenzte Live KI-Generierung für neue Prüfungsaufgaben (Lesen, Sprachbausteine, Hören, Schreiben & Sprechen).'
                   : isOfficialTelcJunior && telcJuniorLevel
                     ? `${getTelcJuniorExamsByLevel(telcJuniorLevel).length} komplette offizielle TELC ${level} Modellprüfungen + Einzelteile (${level === 'B1' ? 'Lesen, Sprachbausteine, Hören, Schreiben & Sprechen · 300 Punkte' : 'Hören, Lesen, Schreiben mit Formular & Sprechen · 60 Punkte'}).`
-                    : `100 % dynamische Live KI-Prüfungsaufgaben für ${providerLabel} ${level} (Lesen, Sprachbausteine, Hören, Schreiben & Sprechen) · Offizielle Prüfungszeit: ${officialMinutes}:00 Min.`}
+                    : `100 % dynamische Live KI-Prüfungsaufgaben für ${providerLabel} ${level} (${officialSkillSummary}) · Offizielle Prüfungszeit: ${officialMinutes}:00 Min.`}
               </p>
             </div>
 
@@ -623,6 +631,14 @@ export function ExamWorkspaceHub({
                       <p dir="rtl" className="text-xs font-semibold text-slate-500">
                         {sec.subtitleAr}
                       </p>
+                      {getOesdB2LesenHint(provider, level, sec.id) && (
+                        <p
+                          data-testid="oesd-b2-lesen-note"
+                          className="mt-2 rounded-xl border border-amber-200/90 bg-amber-50/90 px-3 py-2 text-[11px] font-semibold leading-relaxed text-[#78350F]"
+                        >
+                          {getOesdB2LesenHint(provider, level, sec.id)}
+                        </p>
+                      )}
                     </div>
                   </div>
 

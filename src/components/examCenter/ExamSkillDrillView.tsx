@@ -24,6 +24,10 @@ import { HighlightableReadingPassage } from './HighlightableReadingPassage';
 import { PedagogicalExplanationCard } from './PedagogicalExplanationCard';
 import { ExamWritingPanel } from './ExamWritingPanel';
 import { ExamSpeakingPanel } from './ExamSpeakingPanel';
+import {
+  getOesdB2LesenHint,
+  providerHasSprachbausteineModule,
+} from '../../utils/examProviderModuleRules';
 
 type DrillSkill = 'lesen' | 'sprachbausteine' | 'hoeren' | 'schreiben' | 'sprechen';
 
@@ -57,9 +61,18 @@ export const ExamSkillDrillView: React.FC<ExamSkillDrillViewProps> = ({
     answered: 0,
   });
 
+  const showSprachbausteineSkill =
+    selectedProvider === 'all' || providerHasSprachbausteineModule(selectedProvider);
+  const effectiveActiveSkill: DrillSkill =
+    !showSprachbausteineSkill && activeSkill === 'sprachbausteine'
+      ? 'lesen'
+      : activeSkill;
+
   const objectiveSkill =
-    activeSkill === 'lesen' || activeSkill === 'sprachbausteine' || activeSkill === 'hoeren'
-      ? activeSkill
+    effectiveActiveSkill === 'lesen' ||
+    effectiveActiveSkill === 'sprachbausteine' ||
+    effectiveActiveSkill === 'hoeren'
+      ? effectiveActiveSkill
       : null;
 
   const drillItems = useMemo(
@@ -162,7 +175,11 @@ export const ExamSkillDrillView: React.FC<ExamSkillDrillViewProps> = ({
               Gezieltes Prüfungsteil-Training · Sofort-Feedback &amp; 10-Punkte-Erklärung
             </p>
             <h2 className="text-xl sm:text-2xl font-extrabold text-[#0B1426] mt-0.5">
-              Einzeltraining nach Prüfungsteil (Lesen · Sprachbausteine · Hören · Schreiben · Sprechen)
+              Einzeltraining nach Prüfungsteil (
+              {showSprachbausteineSkill
+                ? 'Lesen · Sprachbausteine · Hören · Schreiben · Sprechen'
+                : 'Lesen · Hören · Schreiben · Sprechen'}
+              )
             </h2>
             <p className="text-sm text-slate-600 mt-1">
               Trainiere echte Originalformat-Aufgaben aus allen {allExams.length} GoGermany-Modelltests ohne Zeitdruck — mit Textmarker, deutscher Sprachausgabe, Checklisten, Redemitteln und mehrsprachigen Erklärungen.
@@ -191,27 +208,41 @@ export const ExamSkillDrillView: React.FC<ExamSkillDrillViewProps> = ({
                 { id: 'schreiben', label: 'Schreiben', icon: PenTool },
                 { id: 'sprechen', label: 'Sprechen', icon: Mic },
               ] as const
-            ).map((s) => {
-              const Icon = s.icon;
-              const active = activeSkill === s.id;
-              return (
-                <button
-                  key={s.id}
-                  type="button"
-                  data-testid={`drill-skill-${s.id}`}
-                  onClick={() => handleSwitchSkill(s.id)}
-                  className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-extrabold border transition cursor-pointer whitespace-nowrap shrink-0 ${
-                    active
-                      ? 'bg-[#0B1426] text-white border-[#0B1426]'
-                      : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
-                  }`}
-                >
-                  <Icon className="h-3.5 w-3.5" />
-                  <span>{s.label}</span>
-                </button>
-              );
-            })}
+            )
+              .filter(
+                (s) => showSprachbausteineSkill || s.id !== 'sprachbausteine'
+              )
+              .map((s) => {
+                const Icon = s.icon;
+                const active = effectiveActiveSkill === s.id;
+                return (
+                  <button
+                    key={s.id}
+                    type="button"
+                    data-testid={`drill-skill-${s.id}`}
+                    onClick={() => handleSwitchSkill(s.id)}
+                    className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-extrabold border transition cursor-pointer whitespace-nowrap shrink-0 ${
+                      active
+                        ? 'bg-[#0B1426] text-white border-[#0B1426]'
+                        : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5" />
+                    <span>{s.label}</span>
+                  </button>
+                );
+              })}
           </div>
+
+          {selectedProvider !== 'all' &&
+            getOesdB2LesenHint(selectedProvider, selectedLevel, effectiveActiveSkill) && (
+              <div
+                data-testid="drill-oesd-b2-lesen-note"
+                className="rounded-xl border border-amber-200 bg-amber-50/90 px-4 py-2.5 text-xs font-semibold text-[#78350F]"
+              >
+                {getOesdB2LesenHint(selectedProvider, selectedLevel, effectiveActiveSkill)}
+              </div>
+            )}
 
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-1.5">

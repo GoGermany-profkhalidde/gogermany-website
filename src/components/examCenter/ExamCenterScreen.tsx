@@ -58,6 +58,10 @@ import { ExamSkillDrillView } from './ExamSkillDrillView';
 import { ExamRedemittelVaultView } from './ExamRedemittelVaultView';
 import { ExamStrategyHubView } from './ExamStrategyHubView';
 import { TelcSimulatorHub } from '../telcSimulator/TelcSimulatorHub';
+import {
+  filterSkillItemsForProvider,
+  getOesdB2LesenHint,
+} from '../../utils/examProviderModuleRules';
 
 export type ExamCenterTabId =
   | 'catalog'
@@ -576,7 +580,7 @@ export const ExamCenterScreen: React.FC<ExamCenterScreenProps> = ({
                         </button>
 
                         <div className="pt-2 border-t border-slate-100 flex flex-wrap gap-1.5">
-                          {skillChips
+                          {filterSkillItemsForProvider(sim.provider, skillChips)
                             .filter((chip) =>
                               sim.sections.some((s) => s.skill === chip.skill)
                             )
@@ -680,22 +684,47 @@ export const ExamCenterScreen: React.FC<ExamCenterScreenProps> = ({
                           </div>
 
                           {/* Sections breakdown */}
-                          <div className="space-y-1.5">
-                            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                              Prüfungsteile ({fmt.sections.length}):
-                            </p>
-                            {fmt.sections.map((s) => (
-                              <div
-                                key={s.skill}
-                                className="flex items-center justify-between text-xs text-slate-700 py-1 border-b border-slate-100 last:border-0"
-                              >
-                                <span className="font-semibold">{s.labelDe}</span>
-                                <span className="text-slate-500">
-                                  {s.durationMinutes} Min. · {s.maxPoints} Pkt.
-                                </span>
+                          {(() => {
+                            const visibleFormatSections = filterSkillItemsForProvider(
+                              fmt.provider,
+                              fmt.sections
+                            );
+                            return (
+                              <div className="space-y-1.5">
+                                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                                  Prüfungsteile ({visibleFormatSections.length}):
+                                </p>
+                                {visibleFormatSections.map((s) => {
+                                  const lesenHint = getOesdB2LesenHint(
+                                    fmt.provider,
+                                    fmt.primaryLevel,
+                                    s.skill
+                                  );
+                                  return (
+                                    <div
+                                      key={s.skill}
+                                      className="py-1.5 border-b border-slate-100 last:border-0 space-y-1"
+                                    >
+                                      <div className="flex items-center justify-between text-xs text-slate-700">
+                                        <span className="font-semibold">{s.labelDe}</span>
+                                        <span className="text-slate-500">
+                                          {s.durationMinutes} Min. · {s.maxPoints} Pkt.
+                                        </span>
+                                      </div>
+                                      {lesenHint && (
+                                        <p
+                                          data-testid="format-oesd-b2-lesen-note"
+                                          className="rounded-lg border border-amber-200 bg-amber-50/90 px-2.5 py-1.5 text-[11px] font-semibold leading-relaxed text-[#78350F]"
+                                        >
+                                          {lesenHint}
+                                        </p>
+                                      )}
+                                    </div>
+                                  );
+                                })}
                               </div>
-                            ))}
-                          </div>
+                            );
+                          })()}
                         </div>
 
                         {/* Launchable Model Exams for this Format */}
@@ -718,7 +747,10 @@ export const ExamCenterScreen: React.FC<ExamCenterScreenProps> = ({
                               { skill: 'schreiben', label: 'Nur Schreiben', icon: <PenTool className="w-3 h-3" /> },
                               { skill: 'sprechen', label: 'Nur Sprechen', icon: <Mic className="w-3 h-3" /> },
                             ];
-                            const availableModules = moduleButtons.filter((m) =>
+                            const availableModules = filterSkillItemsForProvider(
+                              ex.provider,
+                              moduleButtons
+                            ).filter((m) =>
                               ex.sections.some((sec) => sec.skill === m.skill)
                             );
                             return (

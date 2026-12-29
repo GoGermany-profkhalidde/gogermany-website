@@ -215,15 +215,15 @@ const PROVIDER_CARDS: {
   {
     id: 'goethe',
     titlePrefix: 'Goethe',
-    subtitleDe: 'Goethe-Zertifikat: Hören, Lesen, Sprachbausteine, Schreiben, Sprechen & KI-Live-Generator',
+    subtitleDe: 'Goethe-Zertifikat: Lesen, Hören, Schreiben, Sprechen & KI-Live-Generator',
     subtitleAr: 'شهادة معهد غوته بجميع المهارات والنماذج التدريبية الحية',
     Icon: Landmark,
   },
   {
     id: 'oesd',
     titlePrefix: 'ÖSD',
-    subtitleDe: 'Österreichisches Sprachdiplom: Hören, Lesen, Sprachbausteine, Schreiben, Sprechen & KI-Live-Generator',
-    subtitleAr: 'شهادة ÖSD النمساوية بجميع الأقسام والاختبارات الحية المتجددة',
+    subtitleDe: 'Österreichisches Sprachdiplom: Lesen, Hören, Schreiben, Sprechen & KI-Live-Generator',
+    subtitleAr: 'شهادة ÖSD النمساوية بجميع الأقسام الأربعة والاختبارات الحية المتجددة',
     Icon: Award,
   },
 ];

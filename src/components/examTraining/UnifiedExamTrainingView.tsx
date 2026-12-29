@@ -48,6 +48,7 @@ import {
   saveExamVocabItem,
   toggleBookmarkedSetId,
 } from '../../utils/unifiedExamCustomStorage';
+import { getOesdB2LesenHint } from '../../utils/examProviderModuleRules';
 import {
   buildUnifiedExamSetsFor,
   cleanWordToken,
@@ -1197,6 +1198,14 @@ export function UnifiedExamTrainingView({
                 {/* LEFT: LESEN & SPRACHBAUSTEINE NUMBERED TEXT CARDS */}
                 {(activeTab === 'lesen' || activeTab === 'sprachbausteine') && (
                   <div className="space-y-4">
+                    {getOesdB2LesenHint(provider, level, activeTab) && (
+                      <div
+                        data-testid="unified-oesd-b2-lesen-note"
+                        className="rounded-2xl border border-amber-200/90 bg-amber-50/90 dark:bg-amber-950/30 dark:border-amber-700/60 px-4 py-3 text-xs sm:text-sm font-semibold text-[#78350F] dark:text-amber-200"
+                      >
+                        {getOesdB2LesenHint(provider, level, activeTab)}
+                      </div>
+                    )}
                     {activeTexts.map((card) => {
                       const isHighlighted = highlightedTextId === card.id;
                       return (

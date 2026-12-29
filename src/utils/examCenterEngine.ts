@@ -11,6 +11,7 @@ import type {
   StudentExamDashboardStats,
   TextHighlight,
 } from '../types/examCenter';
+import { filterSkillItemsForProvider } from './examProviderModuleRules';
 
 export const SKILL_LABELS: Record<ExamCenterSkill, { de: string; ar: string }> = {
   lesen: { de: 'Lesen', ar: 'القراءة' },
@@ -355,7 +356,9 @@ export function evaluateExamSubmission(params: {
   let unansweredCount = 0;
   const wrongQuestionIds: string[] = [];
 
-  for (const section of exam.sections) {
+  const activeExamSections = filterSkillItemsForProvider(exam.provider, exam.sections);
+
+  for (const section of activeExamSections) {
     if (section.skill === 'schreiben') {
       const pct =
         typeof writingScorePercent === 'number' && Number.isFinite(writingScorePercent)

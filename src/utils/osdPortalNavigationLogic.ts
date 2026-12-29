@@ -987,7 +987,9 @@ export function getOsdDetailSpec(selection: OsdPortalSelection): OsdDetailSpec {
       keyFacts: [
         `Anbieter: ${providerMeta.nameDe}`,
         `Niveau ${selection.level}`,
-        'Hören · Lesen · Schreiben · Sprechen',
+        selection.provider === 'telc'
+          ? 'Lesen · Sprachbausteine · Hören · Schreiben · Sprechen'
+          : 'Lesen · Hören · Schreiben · Sprechen',
         'Interaktive Modelltests & Lösungsblätter',
       ],
       breadcrumbSegments: [

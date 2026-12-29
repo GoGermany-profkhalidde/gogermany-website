@@ -619,7 +619,7 @@ export const EXAM_PROVIDER_SPECS: Record<`${ExamProvider}-${ExamLevel}`, ExamPro
     officialName: 'ÖSD Zertifikat C1 (ZC1)',
     shortName: 'ÖSD C1',
     isModular: true,
-    includesSprachbausteine: true,
+    includesSprachbausteine: false,
     totalDurationMinutes: 240,
     totalPoints: 100,
     passingRule: {
@@ -639,18 +639,7 @@ export const EXAM_PROVIDER_SPECS: Record<`${ExamProvider}-${ExamLevel}`, ExamPro
         durationMinutes: 90,
         maxPoints: 25,
         passingPoints: 15,
-        description: { de: 'Authentische Sachtexte, Global-/Detailverstehen und Textlücken im Kontext.', ar: 'نصوص أصلية وفهم عام وتفصيلي وفراغات نصية.' },
-      },
-      {
-        id: 'sprachbausteine',
-        label: { de: 'Textlücken & Strukturen (ÖSD C1)', ar: 'الفراغات والتراكيب اللغوية (ÖSD C1)' },
-        partsCount: 1,
-        itemsCount: 15,
-        durationMinutes: 20,
-        combinedWith: 'lesen',
-        maxPoints: 10,
-        passingPoints: 6,
-        description: { de: 'Fortgeschrittene Grammatik- und Lexikstrukturen im Kontext des ÖSD C1 Leseteils.', ar: 'تراكيب قواعدية ومعجمية متقدمة ضمن قسم القراءة لـ ÖSD C1.' },
+        description: { de: 'Authentische Sachtexte, Global-/Detailverstehen und kontextbezogene Textlücken innerhalb des Leseteils.', ar: 'نصوص أصلية وفهم عام وتفصيلي وفراغات نصية ضمن قسم القراءة.' },
       },
       {
         id: 'hoeren',
@@ -1222,7 +1211,7 @@ export const EXAM_PROVIDER_SPECS: Record<`${ExamProvider}-${ExamLevel}`, ExamPro
     officialName: 'ÖSD Zertifikat B2 (ZB2)',
     shortName: 'ÖSD B2',
     isModular: true,
-    includesSprachbausteine: true,
+    includesSprachbausteine: false,
     totalDurationMinutes: 230,
     totalPoints: 100,
     passingRule: {
@@ -1232,29 +1221,15 @@ export const EXAM_PROVIDER_SPECS: Record<`${ExamProvider}-${ExamLevel}`, ExamPro
     modules: [
       {
         id: 'lesen',
-        label: { de: 'Lesen (4 Aufgaben inkl. Lückentext)', ar: 'القراءة (4 مهام تشمل ملء الفراغات)' },
+        label: { de: 'Lesen (4 Aufgaben)', ar: 'القراءة (4 مهام)' },
         partsCount: 4,
         itemsCount: 25,
         durationMinutes: 90,
         maxPoints: 25,
         passingPoints: 15,
         description: {
-          de: 'Authentische Sachtexte, Überschriften-/Detailverstehen sowie Sprachstrukturen im Kontext (Lückentext-Aufgaben).',
-          ar: 'نصوص أصلية، فهم عام وتفصيلي، إضافةً إلى تراكيب لغوية في السياق (نصوص بفراغات).',
-        },
-      },
-      {
-        id: 'sprachbausteine',
-        label: { de: 'Textlücken & Strukturen (ÖSD B2)', ar: 'الفراغات والتراكيب اللغوية (ÖSD B2)' },
-        partsCount: 2,
-        itemsCount: 20,
-        durationMinutes: 20,
-        combinedWith: 'lesen',
-        maxPoints: 10,
-        passingPoints: 6,
-        description: {
-          de: 'Gezieltes Training für Aufgabe 3 & 4 des ÖSD B2 Leseverstehens (Grammatik- und Wortschatzlücken im Text).',
-          ar: 'تدريب مخصص لمهام ملء الفراغات القواعدية والمعجمية في قسم القراءة لـ ÖSD B2.',
+          de: 'Enthält im offiziellen ÖSD-Format auch eine kontextbezogene Lückentext-Aufgabe – aber keinen getrennten Block Sprachbausteine wie bei telc.',
+          ar: 'يتضمن قسم القراءة في صيغة ÖSD B2 الرسمية أيضاً مهمة نص بفراغات مرتبط بالسياق – ولكن دون قسم مستقل باسم Sprachbausteine كما في telc.',
         },
       },
       {

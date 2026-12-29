@@ -48,6 +48,11 @@ import {
   ExerciseBottomActions,
   ExerciseHeaderBanner,
 } from '../shared/UnifiedExerciseFrame';
+import {
+  filterSkillItemsForProvider,
+  getOesdB2LesenHint,
+  resolveInitialExamSkillForProvider,
+} from '../../utils/examProviderModuleRules';
 
 interface ExamRunnerViewProps {
   exam: ExamCenterModelExam;
@@ -93,12 +98,18 @@ export const ExamRunnerView: React.FC<ExamRunnerViewProps> = ({
   onAttemptSaved,
   onBack,
 }) => {
-  const [activeSkill, setActiveSkill] = useState<ExamCenterSkill>(() => {
-    if (initialSkill && exam.sections.some((s) => s.skill === initialSkill)) {
-      return initialSkill;
-    }
-    return exam.sections[0]?.skill || 'lesen';
-  });
+  const visibleSections = useMemo(
+    () => filterSkillItemsForProvider(exam.provider, exam.sections),
+    [exam.provider, exam.sections]
+  );
+
+  const [activeSkill, setActiveSkill] = useState<ExamCenterSkill>(() =>
+    resolveInitialExamSkillForProvider(
+      exam.provider,
+      initialSkill,
+      visibleSections.map((s) => s.skill)
+    )
+  );
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [writingDrafts, setWritingDrafts] = useState<Record<string, string>>({});
   const [writingAiScorePct, setWritingAiScorePct] = useState<number | null>(null);
@@ -131,7 +142,7 @@ export const ExamRunnerView: React.FC<ExamRunnerViewProps> = ({
   const providerMeta = PROVIDER_META[exam.provider];
   const fontClasses = getFontScaleClasses(fontSizeScale);
   const activeSection =
-    exam.sections.find((s) => s.skill === activeSkill) || exam.sections[0];
+    visibleSections.find((s) => s.skill === activeSkill) || visibleSections[0];
 
   // Persist student text highlights across task switches & post-submission
   const handleHighlightsChange = (next: TextHighlight[]) => {
@@ -157,8 +168,8 @@ export const ExamRunnerView: React.FC<ExamRunnerViewProps> = ({
   };
 
   const allQuestions = useMemo(
-    () => exam.sections.flatMap((s) => s.questions || []),
-    [exam.sections]
+    () => visibleSections.flatMap((s) => s.questions || []),
+    [visibleSections]
   );
 
   const answeredCount = useMemo(
@@ -254,7 +265,7 @@ export const ExamRunnerView: React.FC<ExamRunnerViewProps> = ({
     setAutoSubmittedOnTimeout(false);
     timeoutSubmittedRef.current = false;
 
-    const firstSectionWithWrong = exam.sections.find((sec) =>
+    const firstSectionWithWrong = visibleSections.find((sec) =>
       (sec.questions || []).some((q) => wrongIds.includes(q.id))
     );
     if (firstSectionWithWrong) {
@@ -328,10 +339,10 @@ export const ExamRunnerView: React.FC<ExamRunnerViewProps> = ({
   const retrySections = useMemo(() => {
     if (!retryQuestionIds) return [];
     const retrySet = new Set(retryQuestionIds);
-    return exam.sections.filter((sec) =>
+    return visibleSections.filter((sec) =>
       (sec.questions || []).some((q) => retrySet.has(q.id))
     );
-  }, [exam.sections, retryQuestionIds]);
+  }, [visibleSections, retryQuestionIds]);
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] pb-16">
@@ -603,7 +614,7 @@ export const ExamRunnerView: React.FC<ExamRunnerViewProps> = ({
         {/* Section Tabs */}
         <div className="bg-white border border-slate-200 rounded-2xl p-2.5 shadow-xs flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap gap-1.5">
-            {exam.sections.map((sec) => {
+            {visibleSections.map((sec) => {
               const isActive = sec.skill === activeSection.skill;
               const secQCount = sec.questions?.length || 0;
               const secDone =
@@ -650,6 +661,15 @@ export const ExamRunnerView: React.FC<ExamRunnerViewProps> = ({
           subtitleDe={activeSection.subtitle}
           tone="navy"
         />
+
+        {getOesdB2LesenHint(exam.provider, exam.level, activeSection.skill) && (
+          <div
+            data-testid="runner-oesd-b2-lesen-note"
+            className="rounded-2xl border border-amber-200 bg-amber-50/90 px-4 py-3 text-xs sm:text-sm font-semibold text-[#78350F]"
+          >
+            {getOesdB2LesenHint(exam.provider, exam.level, activeSection.skill)}
+          </div>
+        )}
 
         {/* Active Section Body: LESEN / SPRACHBAUSTEINE / HÖREN */}
         {(activeSection.skill === 'lesen' ||
