@@ -47,10 +47,15 @@ async function postJson<T>(path: string, body: unknown, timeoutMs = 26_000): Pro
   const controller = new AbortController();
   const timer = globalThis.setTimeout(() => controller.abort(), timeoutMs);
 
+  const isCrossOrigin =
+    /^https?:\/\//i.test(url) &&
+    (typeof window === 'undefined' || !url.startsWith(window.location.origin));
+
   try {
     const res = await fetch(url, {
       method: 'POST',
-      credentials: 'same-origin',
+      mode: 'cors',
+      credentials: isCrossOrigin ? 'include' : 'same-origin',
       headers,
       body: JSON.stringify(body),
       signal: controller.signal,

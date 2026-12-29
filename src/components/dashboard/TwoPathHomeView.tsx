@@ -53,6 +53,7 @@ import {
 } from '../../utils/welcomeVideoService';
 import { LOGO_SRC } from '../BrandLogo';
 import { DirectShareLinkButton } from '../common/DirectShareLinkButton';
+import { DomainMoveNoticeBanner } from '../DomainMoveNoticeBanner';
 import { FooterVisitorBar } from '../FooterVisitorBar';
 import { GoGermanyGlobalNav } from '../navigation/GoGermanyGlobalNav';
 import { WelcomeVideoPlayerModal } from '../WelcomeVideoPlayerModal';
@@ -332,6 +333,10 @@ export function TwoPathHomeView({
           onOpenAdminFolder={onOpenAdminFolder}
           onOpenDozentenStudio={onOpenDozentenStudio}
         />
+
+        <div className="mx-auto w-full max-w-[1160px] px-4 sm:px-6 pt-3 empty:hidden">
+          <DomainMoveNoticeBanner />
+        </div>
 
         {/* UNTERANSICHT 2: EINSTUFUNGSTEST GRATIS */}
         {activeSubview === 'placement-test' && (

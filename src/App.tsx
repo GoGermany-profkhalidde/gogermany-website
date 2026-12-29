@@ -134,6 +134,7 @@ import {
   type PrepWorkspaceTab,
 } from './components/prep/PrepDashboardScreen';
 import { PrepShellHeader } from './components/prep/PrepShellHeader';
+import { DomainMoveNoticeBanner } from './components/DomainMoveNoticeBanner';
 import { ProviderSimulationView } from './components/prep/ProviderSimulationView';
 import { SpeakingExaminerView } from './components/prep/SpeakingExaminerView';
 import { VocabTrainerView } from './components/prep/VocabTrainerView';
@@ -2728,7 +2729,11 @@ export default function App() {
 
               <main className="pb-16">
               {route.tab === 'dashboard' && (
-                <PrepDashboardScreen
+                <>
+                  <div className="mx-auto max-w-6xl px-4 sm:px-6 pt-4 empty:hidden">
+                    <DomainMoveNoticeBanner />
+                  </div>
+                  <PrepDashboardScreen
                   level={route.level}
                   provider={preferredProvider}
                   lang={uiLang}
@@ -2747,7 +2752,8 @@ export default function App() {
                   onOpenClassicCatalog={(cat) => openClassicCategory(route.level, cat)}
                   onUpdateAssignmentStatus={handleUpdateAssignmentStatus}
                   onSaveCustomLessonProgress={handleSaveProgress}
-                />
+                  />
+                </>
               )}
 
               {route.tab === 'wortschatz' && (

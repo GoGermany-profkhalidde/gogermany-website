@@ -59,6 +59,7 @@ import {
 } from '../../utils/publicRouteLogic';
 import { OnboardingVideoModal } from '../OnboardingVideoModal';
 import { FreemiumUnlockModal } from '../FreemiumUnlockModal';
+import { DomainMoveNoticeBanner } from '../DomainMoveNoticeBanner';
 import { QuickStartTestView } from '../levelHub/QuickStartTestView';
 import { StudyPlanHangmanModal } from '../levelHub/StudyPlanHangmanModal';
 import { emitLiveActivity } from '../../utils/liveMonitoringClient';
@@ -1693,6 +1694,9 @@ export function StudentDashboardShell({
 
         {/* MAIN STEP CONTAINER */}
         <main className="mx-auto w-full max-w-[1160px] px-4 sm:px-6 py-6 sm:py-8 space-y-5">
+          {/* DOMAIN MOVE NOTICE BANNER (DISMISSIBLE, STORED IN LOCALSTORAGE) */}
+          <DomainMoveNoticeBanner />
+
           {/* LOCKED ACCESS NOTICE (IF ANY) */}
           {lockedLevelNotice && (
             <div
