@@ -208,7 +208,7 @@ export function buildTelcB2MuendlichT23PrintHtml(
       <article class="sheet${index > 0 ? ' page-break' : ''}">
         <header class="sheet-header">
           <div>
-            <div class="brand">GoGermany · gogermany.eu · Dozenten-Studio</div>
+            <div class="brand">GoGermany · gogermany.club · Dozenten-Studio</div>
             <div class="subline">telc Deutsch B2 · Mündliche Prüfung · ${escapeHtml(modeLabel)}</div>
           </div>
           <div class="topic-badge">Thema ${escapeHtml(topic.numberLabel)} · ${escapeHtml(topic.categoryDe)}</div>
@@ -237,7 +237,7 @@ export function buildTelcB2MuendlichT23PrintHtml(
         ${helpHtml}
 
         <footer class="sheet-footer">
-          <span>GoGermany Sprachakademie (gogermany.eu) · Prof. Khalid</span>
+          <span>GoGermany Sprachakademie (gogermany.club) · Prof. Khalid</span>
           <span>telc B2 Mündlich · Set ${escapeHtml(topic.numberLabel)} von ${topics.length}</span>
         </footer>
       </article>`;

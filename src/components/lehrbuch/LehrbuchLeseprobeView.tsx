@@ -1386,7 +1386,7 @@ export function LehrbuchLeseprobeView({
               type="button"
               data-testid="lehrbuch-print-btn"
               onClick={handlePrintCurrentView}
-              title="Tonersparende Druck- & PDF-Ansicht (weißer Hintergrund, Wasserzeichen www.gogermany.eu)"
+              title="Tonersparende Druck- & PDF-Ansicht (weißer Hintergrund, Wasserzeichen www.gogermany.club)"
               className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-stone-300 bg-white hover:bg-stone-50 hover:border-stone-400 px-2.5 sm:px-3 text-xs font-bold text-stone-700 hover:text-stone-950 transition-colors cursor-pointer whitespace-nowrap"
             >
               <Printer className="h-3.5 w-3.5 text-[#B91C1C]" aria-hidden="true" />

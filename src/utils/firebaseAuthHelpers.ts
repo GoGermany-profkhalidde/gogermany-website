@@ -235,7 +235,7 @@ export function mapFirebaseAuthError(
         code,
         message: resolvedHostname
           ? `Die Domain „${resolvedHostname}“ ist in Firebase Authentication noch nicht als autorisierte Domain freigegeben.`
-          : 'Diese Domain ist in Firebase Authentication noch nicht als autorisierte Domain freigegeben.',
+          : 'Diese Domain (z. B. gogermany.club) ist in Firebase Authentication noch nicht als autorisierte Domain freigegeben.',
         shouldFallbackToRedirect: false,
         canOfferManualRedirect: false,
         unauthorizedDomain: resolvedHostname || undefined,

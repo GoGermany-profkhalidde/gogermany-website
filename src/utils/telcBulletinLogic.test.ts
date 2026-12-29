@@ -110,9 +110,9 @@ test('mergeTelcBulletins and buildTelcBulletinShareLinks produce deep links clea
 
   const links = buildTelcBulletinShareLinks(
     customReleased,
-    'https://www.gogermany.eu/newsroom'
+    'https://www.gogermany.club/newsroom'
   );
-  assert.equal(links.directUrl, 'https://www.gogermany.eu/newsroom#telc-telc-custom-1');
+  assert.equal(links.directUrl, 'https://www.gogermany.club/newsroom#telc-telc-custom-1');
   assert.ok(links.whatsapp.startsWith('https://wa.me/?text='));
   assert.ok(links.telegram.startsWith('https://t.me/share/url?'));
 });

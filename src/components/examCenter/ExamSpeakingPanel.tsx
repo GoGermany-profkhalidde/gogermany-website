@@ -211,7 +211,7 @@ export const ExamSpeakingPanel: React.FC<ExamSpeakingPanelProps> = ({
         speakGermanText(res.examinerReply, { rate: 0.95 });
       }
     } catch {
-      // 100% local browser fallback so Sprechen always works on static hosting (gogermany.eu)
+      // 100% local browser fallback so Sprechen always works on static hosting (gogermany.club)
       const studentUtterance =
         opts.studentText?.trim() || 'Mündliche Aufnahme gespeichert (lokaler Übungsmodus).';
       const nextPrompt =

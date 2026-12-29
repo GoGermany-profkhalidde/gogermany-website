@@ -1,12 +1,12 @@
 {
-  "appId": "eu.gogermany.app",
+  "appId": "club.gogermany.app",
   "appName": "GoGermany",
   "webDir": "dist",
   "bundledWebRuntime": false,
   "server": {
     "androidScheme": "https",
     "iosScheme": "https",
-    "hostname": "app.gogermany.eu"
+    "hostname": "app.gogermany.club"
   },
   "ios": {
     "contentInset": "automatic",

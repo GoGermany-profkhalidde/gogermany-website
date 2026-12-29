@@ -159,7 +159,7 @@ function buildLessonPartPrompt(req: NormalizedPromptInput): string {
     ? `\nZUSÄTZLICHE DOZENTEN-HINWEISE VON PROF. KHALID:\n${req.customNotes}\n`
     : '';
 
-  return `Du bist ein DaF-Grammatikautor und erstellst für das Dozent-Studio von GoGermany (gogermany.eu) eine EXTREM DETAILLIERTE GRAMMATIK-LEKTION (Teil 1 – Grammatik-Handbuch) im Stil von mein-deutschbuch.de.
+  return `Du bist ein DaF-Grammatikautor und erstellst für das Dozent-Studio von GoGermany (gogermany.club) eine EXTREM DETAILLIERTE GRAMMATIK-LEKTION (Teil 1 – Grammatik-Handbuch) im Stil von mein-deutschbuch.de.
 
 THEMA: ${req.topic}
 KATEGORIE: ${req.categoryLabel}
@@ -265,7 +265,7 @@ function buildSingleSheetPrompt(
   const startStr = formatExerciseNumber(sheet.startNum);
   const endStr = formatExerciseNumber(sheet.endNum);
 
-  return `Du bist ein erfahrener DaF-Lehrmittelautor für das offizielle GoGermany A4-Arbeitsblatt-System (gogermany.eu).
+  return `Du bist ein erfahrener DaF-Lehrmittelautor für das offizielle GoGermany A4-Arbeitsblatt-System (gogermany.club).
 Erstelle Blatt ${sheet.sheetNumber} von ${sheet.totalSheets} als reines, druckfertiges Lückentext-Arbeitsblatt.
 
 THEMA: ${req.topic}
@@ -452,7 +452,7 @@ function buildCompactLessonFallbackPrompt(req: NormalizedPromptInput): string {
     req.focusTense && req.focusTense !== 'Alle Formen (Standard)'
       ? ` | Schwerpunkt: ${req.focusTense}`
       : '';
-  return `Du bist ein DaF-Grammatikautor für GoGermany (gogermany.eu). Erstelle Teil 1 (Grammatik im Stil von mein-deutschbuch.de) kompakt aber vollständig als reines JSON ohne Markdown.
+  return `Du bist ein DaF-Grammatikautor für GoGermany (gogermany.club). Erstelle Teil 1 (Grammatik im Stil von mein-deutschbuch.de) kompakt aber vollständig als reines JSON ohne Markdown.
 Thema: ${req.topic} | Kategorie: ${req.categoryLabel} | Niveau: ${req.level}${focusHint}
 ${getSupportInstruction(req.supportLang)}
 JSON-Struktur:

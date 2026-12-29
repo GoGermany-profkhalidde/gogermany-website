@@ -36,12 +36,12 @@ test('recognizes #/einstufungstest hash route variants', () => {
 
 test('builds canonical direct shareable URL from origin or default domain', () => {
   assert.equal(
-    buildPlacementTestDirectUrl('https://gogermany.eu'),
-    `https://gogermany.eu${PLACEMENT_TEST_ROUTE_PATH}`
+    buildPlacementTestDirectUrl('https://gogermany.club'),
+    `https://gogermany.club${PLACEMENT_TEST_ROUTE_PATH}`
   );
   assert.equal(
-    buildPlacementTestDirectUrl('https://www.gogermany.eu/'),
-    'https://www.gogermany.eu/einstufungstest'
+    buildPlacementTestDirectUrl('https://www.gogermany.club/'),
+    'https://www.gogermany.club/einstufungstest'
   );
   assert.equal(
     buildPlacementTestDirectUrl('http://localhost:3000'),

@@ -60,7 +60,7 @@ test('shouldBypassContentProtection exempts Prof. Khalid Admin and keeps guests 
     shouldBypassContentProtection({
       role: 'student',
       firebaseRole: 'schueler',
-      email: 'khadija@student.gogermany.eu',
+      email: 'khadija@student.gogermany.club',
     }),
     false
   );

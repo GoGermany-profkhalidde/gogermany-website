@@ -160,7 +160,7 @@ export const DEFAULT_CLOUD_RUN_API_BASE =
 /**
  * Resolves the API URL for Markieren & Verstehen:
  * - On integrated backend hosts (localhost, 127.0.0.1, *.run.app), hits the same origin directly.
- * - On static hosts (e.g. gogermany.eu / GitHub Pages), uses VITE_API_BASE_URL if set,
+ * - On static hosts (e.g. gogermany.club / GitHub Pages), uses VITE_API_BASE_URL if set,
  *   or falls back to GoGermany's live Cloud Run backend URL.
  */
 export function resolveSelectionTranslateApiUrl(

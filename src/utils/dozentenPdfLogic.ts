@@ -659,7 +659,7 @@ function wrapStandaloneA4Document(title: string, pagesHtml: string): string {
 
 function renderWatermarkHtml(logoSrc: string): string {
   const logoImg = logoSrc ? `<img src="${escapePdfHtml(logoSrc)}" alt="" />` : '';
-  return `<div class="gg-pdf-watermark" aria-hidden="true">${logoImg}<span class="gg-pdf-watermark-text">GoGermany · gogermany.eu</span></div>`;
+  return `<div class="gg-pdf-watermark" aria-hidden="true">${logoImg}<span class="gg-pdf-watermark-text">GoGermany · gogermany.club</span></div>`;
 }
 
 function renderStudentFieldsBarHtml(): string {
@@ -724,8 +724,8 @@ export function buildGrammarPdfPagesHtml(
   const totalPages = page2Sections.length > 0 ? 2 : 1;
 
   const eyebrow = isSolutions
-    ? 'GOGERMANY · DOZENTEN-LÖSUNGSBLATT · DEUTSCH LERNEN MIT PROF. KHALID (GOGERMANY.EU)'
-    : 'GOGERMANY · SCHÜLER-ÜBUNGSBLATT (OHNE LÖSUNGEN) · DEUTSCH LERNEN MIT PROF. KHALID (GOGERMANY.EU)';
+    ? 'GOGERMANY · DOZENTEN-LÖSUNGSBLATT · DEUTSCH LERNEN MIT PROF. KHALID (GOGERMANY.CLUB)'
+    : 'GOGERMANY · SCHÜLER-ÜBUNGSBLATT (OHNE LÖSUNGEN) · DEUTSCH LERNEN MIT PROF. KHALID (GOGERMANY.CLUB)';
 
   const page1Html = `
     <div class="gg-pdf-page" data-pdf-page="1" data-pdf-mode="${escapePdfHtml(mode)}">
@@ -847,7 +847,7 @@ function buildDailyVocabStudyPageHtml(
           <div class="gg-pdf-brand-row">
             ${logoSrc ? `<img src="${escapePdfHtml(logoSrc)}" alt="GoGermany Logo" class="gg-pdf-logo" />` : ''}
             <div class="gg-pdf-brand-text">
-              <div class="gg-pdf-eyebrow">GOGERMANY · DOZENTEN-STUDIO · DEUTSCH LERNEN MIT PROF. KHALID (GOGERMANY.EU)</div>
+              <div class="gg-pdf-eyebrow">GOGERMANY · DOZENTEN-STUDIO · DEUTSCH LERNEN MIT PROF. KHALID (GOGERMANY.CLUB)</div>
               <h1 class="gg-pdf-title">${escapePdfHtml(
                 isA1
                   ? 'A1 · Wortschatz für Anfänger (15 Wörter)'
@@ -890,7 +890,7 @@ function buildDailyVocabStudyPageHtml(
         </div>
 
         <footer class="gg-pdf-footer">
-          <span>GoGermany – Deutsch lernen mit Prof. Khalid · gogermany.eu</span>
+          <span>GoGermany – Deutsch lernen mit Prof. Khalid · gogermany.club</span>
           <span>DIN-A4 · ${isA1 ? 'A1-Anfänger-Lernblatt' : `Schüler-Lernblatt (${escapePdfHtml(vocabSet.level)})`} · ${escapePdfHtml(daySetLabel)}</span>
         </footer>
       </div>
@@ -963,7 +963,7 @@ function buildDailyVocabExercisesPageHtml(
             <div class="gg-pdf-brand-row">
               ${logoSrc ? `<img src="${escapePdfHtml(logoSrc)}" alt="GoGermany Logo" class="gg-pdf-logo" />` : ''}
               <div class="gg-pdf-brand-text">
-                <div class="gg-pdf-eyebrow">GOGERMANY · A1-ANFÄNGER-ÜBUNGSBLATT (OHNE LÖSUNGEN) · GOGERMANY.EU</div>
+                <div class="gg-pdf-eyebrow">GOGERMANY · A1-ANFÄNGER-ÜBUNGSBLATT (OHNE LÖSUNGEN) · GOGERMANY.CLUB</div>
                 <h1 class="gg-pdf-title">A1 · Wortschatz für Anfänger (15 Wörter) – Übungen</h1>
                 <div class="gg-pdf-submeta">
                   <span>${escapePdfHtml(daySetLabel)}</span>
@@ -978,7 +978,7 @@ function buildDailyVocabExercisesPageHtml(
             ${matchingHtml}
           </div>
           <footer class="gg-pdf-footer">
-            <span>GoGermany – Deutsch lernen mit Prof. Khalid · gogermany.eu</span>
+            <span>GoGermany – Deutsch lernen mit Prof. Khalid · gogermany.club</span>
             <span>DIN-A4 · A1-Schüler-Übungsblatt (ohne Lösungen) · Seite ${pageNum} / ${totalPages}</span>
           </footer>
         </div>
@@ -995,7 +995,7 @@ function buildDailyVocabExercisesPageHtml(
           <div class="gg-pdf-brand-row">
             ${logoSrc ? `<img src="${escapePdfHtml(logoSrc)}" alt="GoGermany Logo" class="gg-pdf-logo" />` : ''}
             <div class="gg-pdf-brand-text">
-              <div class="gg-pdf-eyebrow">GOGERMANY · SCHÜLER-ÜBUNGSBLATT (OHNE LÖSUNGEN) · GOGERMANY.EU</div>
+              <div class="gg-pdf-eyebrow">GOGERMANY · SCHÜLER-ÜBUNGSBLATT (OHNE LÖSUNGEN) · GOGERMANY.CLUB</div>
               <h1 class="gg-pdf-title">Wortschatz-Übungen – Niveau ${escapePdfHtml(vocabSet.level)} · ${escapePdfHtml(vocabSet.topicLabel)}</h1>
               <div class="gg-pdf-submeta">
                 <span>${escapePdfHtml(daySetLabel)}</span>
@@ -1027,7 +1027,7 @@ function buildDailyVocabExercisesPageHtml(
         </div>
 
         <footer class="gg-pdf-footer">
-          <span>GoGermany – Deutsch lernen mit Prof. Khalid · gogermany.eu</span>
+          <span>GoGermany – Deutsch lernen mit Prof. Khalid · gogermany.club</span>
           <span>DIN-A4 · Schüler-Übungsblatt (ohne Lösungen) · Niveau ${escapePdfHtml(vocabSet.level)} · Seite ${pageNum} / ${totalPages}</span>
         </footer>
       </div>
@@ -1090,7 +1090,7 @@ function buildDailyVocabSolutionsPageHtml(
             <div class="gg-pdf-brand-row">
               ${logoSrc ? `<img src="${escapePdfHtml(logoSrc)}" alt="GoGermany Logo" class="gg-pdf-logo" />` : ''}
               <div class="gg-pdf-brand-text">
-                <div class="gg-pdf-eyebrow gg-pdf-eyebrow-sol">GOGERMANY · DOZENTEN-LÖSUNGSBLATT (A1-ANFÄNGER) · GOGERMANY.EU</div>
+                <div class="gg-pdf-eyebrow gg-pdf-eyebrow-sol">GOGERMANY · DOZENTEN-LÖSUNGSBLATT (A1-ANFÄNGER) · GOGERMANY.CLUB</div>
                 <h1 class="gg-pdf-title">Lösungen: A1 · Wortschatz für Anfänger (15 Wörter)</h1>
                 <div class="gg-pdf-submeta">
                   <span>${escapePdfHtml(daySetLabel)}</span>
@@ -1106,7 +1106,7 @@ function buildDailyVocabSolutionsPageHtml(
           </div>
 
           <footer class="gg-pdf-footer">
-            <span>GoGermany – Deutsch lernen mit Prof. Khalid · gogermany.eu</span>
+            <span>GoGermany – Deutsch lernen mit Prof. Khalid · gogermany.club</span>
             <span>DIN-A4 · Separates Lösungsblatt (A1-Anfänger) · Seite ${pageNum} / ${totalPages}</span>
           </footer>
         </div>
@@ -1122,7 +1122,7 @@ function buildDailyVocabSolutionsPageHtml(
           <div class="gg-pdf-brand-row">
             ${logoSrc ? `<img src="${escapePdfHtml(logoSrc)}" alt="GoGermany Logo" class="gg-pdf-logo" />` : ''}
             <div class="gg-pdf-brand-text">
-              <div class="gg-pdf-eyebrow gg-pdf-eyebrow-sol">GOGERMANY · DOZENTEN-LÖSUNGSBLATT · GOGERMANY.EU</div>
+              <div class="gg-pdf-eyebrow gg-pdf-eyebrow-sol">GOGERMANY · DOZENTEN-LÖSUNGSBLATT · GOGERMANY.CLUB</div>
               <h1 class="gg-pdf-title">Lösungen: Täglicher Wortschatz – Niveau ${escapePdfHtml(vocabSet.level)} · ${escapePdfHtml(vocabSet.topicLabel)}</h1>
               <div class="gg-pdf-submeta">
                 <span>${escapePdfHtml(daySetLabel)}</span>
@@ -1149,7 +1149,7 @@ function buildDailyVocabSolutionsPageHtml(
         </div>
 
         <footer class="gg-pdf-footer">
-          <span>GoGermany – Deutsch lernen mit Prof. Khalid · gogermany.eu</span>
+          <span>GoGermany – Deutsch lernen mit Prof. Khalid · gogermany.club</span>
           <span>DIN-A4 · Separates Lösungsblatt · Niveau ${escapePdfHtml(vocabSet.level)} · Seite ${pageNum} / ${totalPages}</span>
         </footer>
       </div>

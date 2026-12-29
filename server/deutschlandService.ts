@@ -181,7 +181,7 @@ async function fetchSingleOfficialFeed(feed: OfficialFeedSpec): Promise<Deutschl
     const resp = await fetch(feed.url, {
       signal: controller.signal,
       headers: {
-        'User-Agent': 'GoGermany-DeutschlandZentrum/1.0 (+https://gogermany.eu)',
+        'User-Agent': 'GoGermany-DeutschlandZentrum/1.0 (+https://gogermany.club)',
         Accept: 'application/rss+xml, application/xml, text/xml;q=0.9',
       },
     });

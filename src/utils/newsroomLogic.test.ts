@@ -87,7 +87,7 @@ test('resolveNewsroomSourceBrand respects explicit brand and infers all 8 offici
     resolveNewsroomSourceBrand(undefined, 'make-it-in-germany.com', 'https://www.make-it-in-germany.com/de/'),
     'make-it-in-germany'
   );
-  assert.equal(resolveNewsroomSourceBrand(undefined, 'gogermany.eu', 'https://www.gogermany.eu/newsroom'), 'gogermany');
+  assert.equal(resolveNewsroomSourceBrand(undefined, 'gogermany.club', 'https://www.gogermany.club/newsroom'), 'gogermany');
 });
 
 test('isValidNewsroomImageUrl validates optional custom HTTPS URLs and bundled assets safely', () => {
@@ -233,10 +233,10 @@ test('formatGermanNewsDate and buildNewsroomShareLinks format cleanly', () => {
   assert.equal(formatGermanNewsDate('2026-04-08'), '08.04.2026');
   assert.equal(formatGermanNewsDate('invalid'), 'invalid');
 
-  const links = buildNewsroomShareLinks('https://www.gogermany.eu/newsroom');
+  const links = buildNewsroomShareLinks('https://www.gogermany.club/newsroom');
   assert.ok(links.whatsapp.startsWith('https://wa.me/?text='));
   assert.ok(links.telegram.startsWith('https://t.me/share/url?'));
-  assert.ok(links.whatsapp.includes('gogermany.eu'));
+  assert.ok(links.whatsapp.includes('gogermany.club'));
 });
 
 test('/newsroom is 100% public and bypasses guest login walls across path, query, and hash', () => {

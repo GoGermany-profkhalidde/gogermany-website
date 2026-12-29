@@ -32,7 +32,7 @@ export function GlobalLogoWatermarkLayer({
         />
         <div className="gg-global-print-top-meta">
           <div className="gg-global-print-top-brand">
-            GOGERMANY.EU · DEUTSCH LERNEN MIT PROF. KHALID
+            GOGERMANY.CLUB · DEUTSCH LERNEN MIT PROF. KHALID
           </div>
           <div className="gg-global-print-top-sub">
             Offizielles Übungs- &amp; Prüfungsblatt · telc A1–C1 · Grammatik &amp; Training

@@ -1069,7 +1069,7 @@ function renderPageHeader(exam: DozentenExamPaper, sectionBadge: string, isTeach
         ${GERMANY_FLAG_SVG}
         <div>
           <div class="gg-brand-title">GOGERMANY · ${escapeHtml(exam.spec.examFullName)}</div>
-          <div class="gg-brand-sub">gogermany.eu · Prof. Khalid · ${isTeacher ? 'DOZENTEN- &amp; PRÜFERHEFT (MIT LÖSUNGEN &amp; TRANSKRIPTEN)' : 'OFFIZIELLES PRÜFUNGSHEFT FÜR TEILNEHMENDE'}</div>
+          <div class="gg-brand-sub">gogermany.club · Prof. Khalid · ${isTeacher ? 'DOZENTEN- &amp; PRÜFERHEFT (MIT LÖSUNGEN &amp; TRANSKRIPTEN)' : 'OFFIZIELLES PRÜFUNGSHEFT FÜR TEILNEHMENDE'}</div>
         </div>
       </div>
       <div class="gg-meta-right">
@@ -1253,7 +1253,7 @@ export function buildDozentenExamA4PrintHtml(
           </div>`
           )
           .join('')}
-        <div class="gg-footer"><span>GoGermany Prüfungs-Generator (gogermany.eu)</span><span>Leseverstehen Teil 1</span></div>
+        <div class="gg-footer"><span>GoGermany Prüfungs-Generator (gogermany.club)</span><span>Leseverstehen Teil 1</span></div>
       </section>
     `;
 
@@ -1282,7 +1282,7 @@ export function buildDozentenExamA4PrintHtml(
           </div>`
           )
           .join('')}
-        <div class="gg-footer"><span>GoGermany Prüfungs-Generator (gogermany.eu)</span><span>Leseverstehen Teil 2</span></div>
+        <div class="gg-footer"><span>GoGermany Prüfungs-Generator (gogermany.club)</span><span>Leseverstehen Teil 2</span></div>
       </section>
     `;
 
@@ -1316,7 +1316,7 @@ export function buildDozentenExamA4PrintHtml(
             )
             .join('')}
         </div>
-        <div class="gg-footer"><span>GoGermany Prüfungs-Generator (gogermany.eu)</span><span>Leseverstehen Teil 3</span></div>
+        <div class="gg-footer"><span>GoGermany Prüfungs-Generator (gogermany.club)</span><span>Leseverstehen Teil 3</span></div>
       </section>
     `;
 
@@ -1355,7 +1355,7 @@ export function buildDozentenExamA4PrintHtml(
             .map((w) => `<div><strong>${escapeHtml(w.key)})</strong> ${escapeHtml(w.word)}</div>`)
             .join('')}
         </div>
-        <div class="gg-footer"><span>GoGermany Prüfungs-Generator (gogermany.eu)</span><span>${escapeHtml(exam.sprachbausteine.sectionTitle)}</span></div>
+        <div class="gg-footer"><span>GoGermany Prüfungs-Generator (gogermany.club)</span><span>${escapeHtml(exam.sprachbausteine.sectionTitle)}</span></div>
       </section>
     `;
 
@@ -1412,7 +1412,7 @@ export function buildDozentenExamA4PrintHtml(
               .join('')}
           </tbody>
         </table>
-        <div class="gg-footer"><span>GoGermany Prüfungs-Generator (gogermany.eu)</span><span>Hörverstehen (Teilnehmer-Aufgaben)</span></div>
+        <div class="gg-footer"><span>GoGermany Prüfungs-Generator (gogermany.club)</span><span>Hörverstehen (Teilnehmer-Aufgaben)</span></div>
       </section>
     `;
 
@@ -1447,7 +1447,7 @@ export function buildDozentenExamA4PrintHtml(
           <div style="margin-top:5px;"><strong>${escapeHtml(exam.sprechen.teil3.title)}:</strong> ${escapeHtml(exam.sprechen.teil3.scenario)}</div>
           <div style="margin-top:3px;"><strong>Planungspunkte:</strong> ${exam.sprechen.teil3.planningPoints.map(escapeHtml).join(' · ')}</div>
         </div>
-        <div class="gg-footer"><span>GoGermany Prüfungs-Generator (gogermany.eu)</span><span>Schriftlicher Ausdruck &amp; Mündliche Prüfung</span></div>
+        <div class="gg-footer"><span>GoGermany Prüfungs-Generator (gogermany.club)</span><span>Schriftlicher Ausdruck &amp; Mündliche Prüfung</span></div>
       </section>
     `;
 
@@ -1501,7 +1501,7 @@ export function buildDozentenExamA4PrintHtml(
           <div class="gg-student-field">Unterschrift Prüfer/in 1:</div>
           <div class="gg-student-field">Prädikat / Bestanden:</div>
         </div>
-        <div class="gg-footer"><span>GoGermany Prüfungs-Generator (gogermany.eu)</span><span>Offizieller Antwortbogen</span></div>
+        <div class="gg-footer"><span>GoGermany Prüfungs-Generator (gogermany.club)</span><span>Offizieller Antwortbogen</span></div>
       </section>
     `;
 
@@ -1560,7 +1560,7 @@ export function buildDozentenExamA4PrintHtml(
           </table>
         </div>
       </div>
-      <div class="gg-footer"><span>GoGermany Dozenten- &amp; Prüferheft (gogermany.eu)</span><span>Lösungsschlüssel</span></div>
+      <div class="gg-footer"><span>GoGermany Dozenten- &amp; Prüferheft (gogermany.club)</span><span>Lösungsschlüssel</span></div>
     </section>
   `;
 
@@ -1601,7 +1601,7 @@ export function buildDozentenExamA4PrintHtml(
             `<div class="box"><span class="speaker-tag">${it.number}. ${escapeHtml(it.label)} (${it.isTrue ? 'Richtig' : 'Falsch'}):</span> ${escapeHtml(it.transcript)}</div>`
         )
         .join('')}
-      <div class="gg-footer"><span>GoGermany Dozenten- &amp; Prüferheft (gogermany.eu)</span><span>Hör-Transkripte</span></div>
+      <div class="gg-footer"><span>GoGermany Dozenten- &amp; Prüferheft (gogermany.club)</span><span>Hör-Transkripte</span></div>
     </section>
   `;
 
@@ -1657,7 +1657,7 @@ export function buildDozentenExamA4PrintHtml(
           )
           .join('')}
       </div>
-      <div class="gg-footer"><span>GoGermany Dozenten- &amp; Prüferheft (gogermany.eu)</span><span>Musterlösungen Schreiben &amp; Sprechen</span></div>
+      <div class="gg-footer"><span>GoGermany Dozenten- &amp; Prüferheft (gogermany.club)</span><span>Musterlösungen Schreiben &amp; Sprechen</span></div>
     </section>
   `;
 
@@ -2130,7 +2130,7 @@ VERBINDLICHE REGELN FÜR DIE EIGENE VORLAGE IN TEIL 1 (LESEVERSTEHEN):
 `
     : '';
 
-  return `Du bist ein erfahrener DaF-Prüfungsautor (${institute}) für das Dozent-Studio von GoGermany (gogermany.eu).
+  return `Du bist ein erfahrener DaF-Prüfungsautor (${institute}) für das Dozent-Studio von GoGermany (gogermany.club).
 Erstelle OHNE EINLEITUNG ausschließlich Teil 1 (LESEVERSTEHEN) eines prüfungsechten, vollständig ausformulierten Modelltests im Originalformat von ${spec.examFullName}.
 
 PRÜFUNGSINSTITUT: ${institute}
@@ -2207,7 +2207,7 @@ VERBINDLICHE REGELN FÜR DIE EIGENE VORLAGE IN TEIL 2 (SPRACHBAUSTEINE) & TEIL 3
 `
     : '';
 
-  return `Du bist ein erfahrener DaF-Prüfungsautor (${institute}) für das Dozent-Studio von GoGermany (gogermany.eu).
+  return `Du bist ein erfahrener DaF-Prüfungsautor (${institute}) für das Dozent-Studio von GoGermany (gogermany.club).
 Erstelle OHNE EINLEITUNG Teil 2 (${spec.sprachbausteineTitle.toUpperCase()}) und Teil 3 (HÖRVERSTEHEN mit vollständigen, natürlich gesprochenen deutschen Transkripten) für ${spec.examFullName}.
 
 PRÜFUNGSINSTITUT: ${institute}
@@ -2302,7 +2302,7 @@ VERBINDLICHE REGELN FÜR DIE EIGENE VORLAGE IN SCHREIBEN & SPRECHEN:
 `
     : '';
 
-  return `Du bist ein erfahrener DaF-Prüfungsautor (${institute}) für das Dozent-Studio von GoGermany (gogermany.eu).
+  return `Du bist ein erfahrener DaF-Prüfungsautor (${institute}) für das Dozent-Studio von GoGermany (gogermany.club).
 Erstelle OHNE EINLEITUNG Teil 4 (SCHRIFTLICHER AUSDRUCK mit vollständiger Musterlösung & Bewertungskriterien) und Teil 5 (MÜNDLICHE PRÜFUNG – Kandidat A & B mit Diskussions-Zeitungsartikel, Planungsauftrag und vollständig ausformulierten Musterdialogen) für ${spec.examFullName}.
 
 PRÜFUNGSINSTITUT: ${institute}

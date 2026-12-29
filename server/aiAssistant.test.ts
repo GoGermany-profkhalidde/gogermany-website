@@ -151,12 +151,12 @@ test('resolveApiUrl and parseJson handle VITE_API_BASE_URL and non-JSON 404 stat
   assert.equal(resolveApiUrl('/api/auth/login', ''), '/api/auth/login');
   assert.equal(resolveApiUrl('/api/auth/login', 'AQ.invalidNonUrlToken'), '/api/auth/login');
   assert.equal(
-    resolveApiUrl('/api/auth/login', 'https://api.gogermany.eu/'),
-    'https://api.gogermany.eu/api/auth/login'
+    resolveApiUrl('/api/auth/login', 'https://api.gogermany.club/'),
+    'https://api.gogermany.club/api/auth/login'
   );
   assert.equal(
-    resolveApiUrl('api/ai-assistant', 'https://api.gogermany.eu///'),
-    'https://api.gogermany.eu/api/ai-assistant'
+    resolveApiUrl('api/ai-assistant', 'https://api.gogermany.club///'),
+    'https://api.gogermany.club/api/ai-assistant'
   );
 
   const html404 = new Response('<html><title>This Page Does Not Exist</title></html>', {

@@ -241,7 +241,7 @@ test('Dozenten-Studio A4 print HTML renders clean student and bilingual teacher 
     mode: 'student',
     includeArabic: false,
   });
-  assert.ok(studentHtml.includes('gogermany.eu'));
+  assert.ok(studentHtml.includes('gogermany.club'));
   assert.ok(studentHtml.includes('Wie entwickelt sich das Rauchen in Deutschland?'));
   assert.ok(studentHtml.includes('Zweisprachigkeit bei Kindern'));
   assert.ok(studentHtml.includes('Wo sollen wir einkaufen?'));

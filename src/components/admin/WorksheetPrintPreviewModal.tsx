@@ -419,7 +419,7 @@ export function WorksheetPrintPreviewModal({
                     Prof. Khalid · Lehrerausgabe
                   </p>
                   <p className="mt-0.5 text-[8pt] font-semibold text-slate-500 whitespace-nowrap">
-                    Mit konkreter Begründung (DE + AR) · www.gogermany.eu
+                    Mit konkreter Begründung (DE + AR) · www.gogermany.club
                   </p>
                 </div>
               </header>

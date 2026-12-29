@@ -236,7 +236,7 @@ test('All 40 placement questions map via questionToCluster to the 7 JSON cluster
   assert.equal(pdfModel.diagnosis.topClusters.length, 3);
   assert.equal(pdfModel.dateLabel, '25.12.2026');
   assert.ok(pdfModel.footerContactLine.includes('WhatsApp'));
-  assert.ok(pdfModel.footerContactLine.includes('www.gogermany.eu'));
+  assert.ok(pdfModel.footerContactLine.includes('www.gogermany.club'));
 });
 
 test('String(question.id) lookup, skipped questions, and incomplete mappings fall back cleanly to Allgemein without returning empty/null', () => {

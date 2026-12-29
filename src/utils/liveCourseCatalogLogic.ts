@@ -66,12 +66,12 @@ export const LIVE_COURSE_PROGRAMS: readonly LiveCourseProgramInfo[] = [
     includedDe: [
       'Live-Stunden per Zoom / Google Meet direkt mit Prof. Khalid in kleinen Gruppen',
       'PDF-Arbeitsblätter, klare Grammatik-Übersichten und Wortschatzlisten zu jeder Einheit',
-      'Interaktive Übungen, Hausaufgaben & Wiederholungen direkt auf gogermany.eu',
+      'Interaktive Übungen, Hausaufgaben & Wiederholungen direkt auf gogermany.club',
     ],
     includedAr: [
       'حصص مباشرة عبر Zoom أو Google Meet مع الأستاذ خالد في مجموعات صغيرة',
       'أوراق عمل PDF، ملخصات واضحة للقواعد وقوائم المفردات لكل درس',
-      'تمارين تفاعلية وواجبات ومراجعات مباشرة على منصة gogermany.eu',
+      'تمارين تفاعلية وواجبات ومراجعات مباشرة على منصة gogermany.club',
     ],
     suitableForDe:
       'Geeignet für Lernende von Anfänger (A1) bis Oberstufe (C1), die regelmäßig im Team sprechen, Schritt für Schritt vorankommen und eine feste Lernstruktur möchten.',
@@ -97,12 +97,12 @@ export const LIVE_COURSE_PROGRAMS: readonly LiveCourseProgramInfo[] = [
     includedDe: [
       'Live-Stunden per Zoom / Google Meet mit echten Prüfungs-Simulationen (Lesen, Hören, Schreiben, Sprechen)',
       'PDF-Arbeitsblätter, Redemittel-Listen, Modelltests & persönliche Korrektur deiner Texte',
-      'Prüfungsnahe Übungen und Trainingsmodule direkt auf gogermany.eu',
+      'Prüfungsnahe Übungen und Trainingsmodule direkt auf gogermany.club',
     ],
     includedAr: [
       'حصص مباشرة عبر Zoom أو Google Meet مع محاكاة حقيقية للامتحان (القراءة، الاستماع، الكتابة، التحدث)',
       'أوراق عمل PDF، عبارات جاهزة للامتحان، نماذج اختبارات وتصحيح شخصي لكتاباتك',
-      'تمارين مطابقة للامتحان ووحدات تدريبية مباشرة على منصة gogermany.eu',
+      'تمارين مطابقة للامتحان ووحدات تدريبية مباشرة على منصة gogermany.club',
     ],
     suitableForDe:
       'Geeignet für Prüfungskandidatinnen und -kandidaten (B1, B2, C1), die gezielt für telc, Goethe oder ÖSD trainieren und sicher bestehen möchten.',
@@ -128,12 +128,12 @@ export const LIVE_COURSE_PROGRAMS: readonly LiveCourseProgramInfo[] = [
     includedDe: [
       'Persönliche 1:1 Live-Stunden per Zoom / Google Meet – voller Fokus auf deine Ziele',
       'Individuell ausgewählte PDF-Arbeitsblätter, Feedback & dein eigener Lernplan',
-      'Passende Begleitübungen und gezielte Aufgaben direkt auf gogermany.eu',
+      'Passende Begleitübungen und gezielte Aufgaben direkt auf gogermany.club',
     ],
     includedAr: [
       'حصص فردية مباشرة 1:1 عبر Zoom أو Google Meet بتركيز كامل على أهدافك',
       'أوراق عمل PDF مخصصة، تصحيح مباشر وخطة تعلم فردية تناسب مستواك',
-      'تمارين مرافقة وأنشطة مركزة مباشرة على منصة gogermany.eu',
+      'تمارين مرافقة وأنشطة مركزة مباشرة على منصة gogermany.club',
     ],
     suitableForDe:
       'Geeignet für Berufstätige, Pflegekräfte, Auszubildende und Lernende mit wenig Zeit, die maximale Flexibilität, schnelles Tempo oder Bewerbungs-Vorbereitung brauchen.',
@@ -159,12 +159,12 @@ export const LIVE_COURSE_PROGRAMS: readonly LiveCourseProgramInfo[] = [
     includedDe: [
       'Interaktive Live-Stunden per Zoom / Google Meet mit viel Sprechzeit & sofortiger Korrektur',
       'Kompakte PDF-Arbeitsblätter zu Satzbau, Fällen, Konnektoren & wichtigen Alltags-Dialogen',
-      'Praxisnahe Grammatik- und Sprechübungen direkt auf gogermany.eu',
+      'Praxisnahe Grammatik- und Sprechübungen direkt auf gogermany.club',
     ],
     includedAr: [
       'حصص تفاعلية مباشرة عبر Zoom أو Google Meet بمساحة كبيرة للتحدث وتصحيح فوري',
       'أوراق عمل PDF مبسطة حول بناء الجملة، الحالات الإعرابية، الروابط وحوارات يومية',
-      'تمارين تطبيقية للقواعد والمحادثة مباشرة على منصة gogermany.eu',
+      'تمارين تطبيقية للقواعد والمحادثة مباشرة على منصة gogermany.club',
     ],
     suitableForDe:
       'Geeignet für Lernende ab A2/B1, die Deutsch bereits verstehen, aber flüssiger, sicherer und grammatikalisch sauberer im Alltag, Beruf oder in der Prüfung sprechen wollen.',
@@ -239,7 +239,7 @@ export function buildLiveCoursePdfDocumentModel(
     documentTitle: `GoGermany-Kursinfo-${safeSlug}`,
     letterheadTitle: 'GoGermany – Deutsch lernen mit Prof. Khalid',
     letterheadSubtitle:
-      'www.gogermany.eu · Live-Online-Kurse & Prüfungsvorbereitung',
+      'www.gogermany.club · Live-Online-Kurse & Prüfungsvorbereitung',
     watermarkText: 'GoGermany',
     badgeDe: `${program.number}. ${program.badgeDe}`,
     courseTitleDe: program.titleDe,
@@ -253,7 +253,7 @@ export function buildLiveCoursePdfDocumentModel(
       'Schreib mir kurz auf WhatsApp mit dem Kurstitel, dann klären wir Gruppe, Uhrzeit und Preis.',
     nextStepAr:
       'راسلني باختصار عبر واتساب مع اسم الدورة، وسنتفق مباشرة على المجموعة والوقت والسعر.',
-    footerContactLine: `WhatsApp: ${DEFAULT_CONTACT_SETTINGS.whatsapp} · Telegram: t.me/ProfKhalidde · @prof.khalid.de · www.gogermany.eu`,
+    footerContactLine: `WhatsApp: ${DEFAULT_CONTACT_SETTINGS.whatsapp} · Telegram: t.me/ProfKhalidde · @prof.khalid.de · www.gogermany.club`,
     footerArrangementNote: 'Zeit & Preis nach Absprache',
   };
 }
@@ -604,7 +604,7 @@ export function buildLiveCoursesAdviceWhatsAppHref(
   const baseHref =
     buildWhatsAppHref(whatsappNumber) ?? 'https://wa.me/212607949632';
   const text = selectedCourseText?.trim()
-    ? `Hallo Prof. Khalid, ich interessiere mich für "${selectedCourseText.trim()}" (Zeiten & Preis nach Absprache) auf gogermany.eu.`
+    ? `Hallo Prof. Khalid, ich interessiere mich für "${selectedCourseText.trim()}" (Zeiten & Preis nach Absprache) auf gogermany.club.`
     : 'Hallo Prof. Khalid, ich habe Fragen zu den GoGermany Live-Online-Kursen (Zeiten & Preise nach Absprache).';
   return `${baseHref}?text=${encodeURIComponent(text)}`;
 }
@@ -616,7 +616,7 @@ export function buildRegistrationWhatsAppHref(
   const baseHref =
     buildWhatsAppHref(whatsappNumber) ?? 'https://wa.me/212607949632';
   const message = [
-    'Hallo Prof. Khalid, ich habe mich gerade über gogermany.eu angemeldet:',
+    'Hallo Prof. Khalid, ich habe mich gerade über gogermany.club angemeldet:',
     `Ref.: ${registration.referenceCode}`,
     `Kurs / Wunschzeit: ${registration.courseSelection}`,
     `Name: ${registration.fullName}`,

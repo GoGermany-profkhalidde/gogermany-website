@@ -63,7 +63,7 @@ export function buildWelcomeWhatsAppRequestUrl(
   const name = (student.fullName || '').trim() || 'Neuer Teilnehmer';
   const email = (student.email || '').trim();
   const details = email ? `Name: ${name}\nE-Mail: ${email}` : `Name: ${name}`;
-  const message = `Hallo Prof. Khalid, ich habe mich gerade auf GoGermany (gogermany.eu) registriert und bitte um die vollständige Freischaltung meines Kontos.\n${details}`;
+  const message = `Hallo Prof. Khalid, ich habe mich gerade auf GoGermany (gogermany.club) registriert und bitte um die vollständige Freischaltung meines Kontos.\n${details}`;
   return `https://wa.me/${safeDigits}?text=${encodeURIComponent(message)}`;
 }
 

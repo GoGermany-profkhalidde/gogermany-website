@@ -222,8 +222,8 @@ test('protected admin / studio routes are NEVER matched as public deep links', (
 
 test('buildPublicDirectUrl builds canonical URLs with custom or default GoGermany origin', () => {
   assert.equal(
-    buildPublicDirectUrl(PUBLIC_ROUTE_PATHS.onlineCourses, 'https://gogermany.eu/'),
-    'https://gogermany.eu/online-lernen'
+    buildPublicDirectUrl(PUBLIC_ROUTE_PATHS.onlineCourses, 'https://gogermany.club/'),
+    'https://gogermany.club/online-lernen'
   );
   assert.equal(
     buildPublicDirectUrl('/pruefungen/telc/b2', 'http://localhost:3000'),
@@ -231,6 +231,6 @@ test('buildPublicDirectUrl builds canonical URLs with custom or default GoGerman
   );
   assert.equal(
     buildPublicDirectUrl('/', null),
-    'https://www.gogermany.eu/'
+    'https://www.gogermany.club/'
   );
 });

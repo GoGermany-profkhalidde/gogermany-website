@@ -122,13 +122,13 @@ export function GoGermanyGlobalNav({
         className="w-full border-b border-slate-200 bg-white text-[#0F2B5B]"
       >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 py-1.5 flex flex-wrap md:flex-nowrap items-center justify-between gap-x-3 gap-y-1.5 lg:gap-4">
-          {/* Links: GoGermany.eu · Deutsch lernen & Prüfungen */}
+          {/* Links: GoGermany.club · Deutsch lernen & Prüfungen */}
           <button
             type="button"
             onClick={() => handlePrimaryNavClick('start')}
             className="hidden md:inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-[#0F2B5B] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
-            <span className="font-extrabold text-[#0F2B5B]">GoGermany.eu</span>
+            <span className="font-extrabold text-[#0F2B5B]">GoGermany.club</span>
             <span aria-hidden="true" className="text-slate-300">
               ·
             </span>
@@ -196,7 +196,7 @@ export function GoGermanyGlobalNav({
           <div className="flex w-full md:w-auto items-center justify-between md:justify-end gap-2 shrink-0">
             <div ref={searchContainerRef} className="relative flex-1 md:flex-initial">
               <label htmlFor="gg-microbar-search" className="sr-only">
-                Suche auf GoGermany.eu
+                Suche auf GoGermany.club
               </label>
               <div className="relative flex items-center">
                 <Search
@@ -318,22 +318,22 @@ export function GoGermanyGlobalNav({
         className="sticky top-0 z-30 border-b border-[#0A1F44] bg-[#0F2B5B] text-white shadow-sm"
       >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-4">
-          {/* Links: Unverändertes rundes GoGermany-Logo-Bild + „GoGermany.eu“ in Weiß */}
+          {/* Links: Unverändertes rundes GoGermany-Logo-Bild + „GoGermany.club“ in Weiß */}
           <button
             type="button"
             data-testid="global-nav-logo-btn"
             onClick={() => handlePrimaryNavClick('start')}
-            aria-label="GoGermany.eu – Zur Startseite"
+            aria-label="GoGermany.club – Zur Startseite"
             className="inline-flex items-center gap-2.5 rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EAB308] cursor-pointer shrink-0 whitespace-nowrap"
           >
             <img
               src={LOGO_SRC}
-              alt="GoGermany.eu Logo — Prof. Khalid"
+              alt="GoGermany.club Logo — Prof. Khalid"
               referrerPolicy="no-referrer"
               className="h-9 w-9 sm:h-10 sm:w-10 shrink-0 rounded-full object-cover ring-2 ring-[#D4AF37] shadow-xs"
             />
             <span className="font-display text-base sm:text-lg font-extrabold tracking-tight text-white whitespace-nowrap">
-              GoGermany<span className="text-[#EAB308]">.eu</span>
+              GoGermany<span className="text-[#EAB308]">.club</span>
             </span>
           </button>
 

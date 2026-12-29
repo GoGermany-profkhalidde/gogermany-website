@@ -89,7 +89,7 @@ function parseArticleDoc(id: string, data: DocumentData): NewsroomArticle | null
     publishedDate: publishedDate || new Date().toISOString().slice(0, 10),
     vocabulary,
     sourceBrand,
-    sourceName: sourceName || 'gogermany.eu',
+    sourceName: sourceName || 'gogermany.club',
     sourceUrl,
     imageUrl,
     published: data.published !== false,

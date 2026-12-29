@@ -145,9 +145,9 @@ test('Print HTML strictly separates Student Sheet (zero answers) from Solution S
   // Branding present in both
   for (const html of [studentHtml, solutionsHtml]) {
     assert.match(html, /PK/);
-    assert.match(html, /www\.gogermany\.eu/);
+    assert.match(html, /www\.gogermany\.club/);
     assert.match(html, /tricolor/);
-    assert.match(html, /GoGermany · PK · www\.gogermany\.eu/);
+    assert.match(html, /GoGermany · PK · www\.gogermany\.club/);
   }
 
   // Student HTML strictly omits Mini-Test answers

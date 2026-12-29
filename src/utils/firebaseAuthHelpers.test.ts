@@ -64,24 +64,25 @@ test('mapFirebaseAuthError returns German messages, concrete error codes, and tr
 
   const unauthorizedWithHost = mapFirebaseAuthError(
     { code: 'auth/unauthorized-domain' },
-    'gogermany.eu'
+    'gogermany.club'
   );
-  assert.match(unauthorizedWithHost.message, /gogermany\.eu/i);
+  assert.match(unauthorizedWithHost.message, /gogermany\.club/i);
   assert.equal(unauthorizedWithHost.code, 'auth/unauthorized-domain');
-  assert.equal(unauthorizedWithHost.unauthorizedDomain, 'gogermany.eu');
+  assert.equal(unauthorizedWithHost.unauthorizedDomain, 'gogermany.club');
   assert.equal(unauthorizedWithHost.shouldFallbackToRedirect, false);
   assert.equal(unauthorizedWithHost.canOfferManualRedirect, false);
 
   const unauthorizedNoHost = mapFirebaseAuthError({ code: 'auth/unauthorized-domain' }, '');
   assert.match(unauthorizedNoHost.message, /autorisierte Domain/i);
+  assert.match(unauthorizedNoHost.message, /gogermany\.club/i);
   assert.equal(unauthorizedNoHost.unauthorizedDomain, undefined);
 
   const extractedFromMessage = mapFirebaseAuthError(
     new Error('Firebase: Error (auth/unauthorized-domain).'),
-    'gogermany.eu'
+    'gogermany.club'
   );
   assert.equal(extractedFromMessage.code, 'auth/unauthorized-domain');
-  assert.equal(extractedFromMessage.unauthorizedDomain, 'gogermany.eu');
+  assert.equal(extractedFromMessage.unauthorizedDomain, 'gogermany.club');
 
   const unknown = mapFirebaseAuthError(new Error('unexpected'));
   assert.match(unknown.message, /Google/i);

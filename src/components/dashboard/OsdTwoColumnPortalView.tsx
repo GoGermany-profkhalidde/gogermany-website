@@ -252,7 +252,7 @@ export function OsdTwoColumnPortalView({
 
             <DirectShareLinkButton
               path={detailSpec.directPath}
-              shareTitle={`GoGermany.eu · ${detailSpec.heroTitleDe}`}
+              shareTitle={`GoGermany.club · ${detailSpec.heroTitleDe}`}
               variant="light"
               size="sm"
               showShareButton
@@ -550,7 +550,7 @@ export function OsdTwoColumnPortalView({
                   />
                   <div className="space-y-1 pt-1">
                     <span className="block text-[9px] font-extrabold uppercase tracking-wider text-[#EAB308]">
-                      GoGermany.eu
+                      GoGermany.club
                     </span>
                     <span className="block font-display text-sm font-black leading-tight text-white">
                       {detailSpec.coverLabelDe}

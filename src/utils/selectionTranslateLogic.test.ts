@@ -94,7 +94,7 @@ test('TRANSLATION_LANG_TABS provides Arabic (default) and French, and getGermanA
   assert.equal(getGermanArticleTone(''), 'neutral');
 });
 
-test('resolveSelectionTranslateApiUrl routes localhost/run.app locally and gogermany.eu to Cloud Run backend', () => {
+test('resolveSelectionTranslateApiUrl routes localhost/run.app locally and gogermany.club to Cloud Run backend', () => {
   assert.equal(
     resolveSelectionTranslateApiUrl('/api/ai/translate-selection', undefined, 'localhost'),
     '/api/ai/translate-selection'
@@ -108,7 +108,7 @@ test('resolveSelectionTranslateApiUrl routes localhost/run.app locally and goger
     '/api/ai/translate-selection'
   );
   assert.equal(
-    resolveSelectionTranslateApiUrl('/api/ai/translate-selection', undefined, 'gogermany.eu'),
+    resolveSelectionTranslateApiUrl('/api/ai/translate-selection', undefined, 'gogermany.club'),
     `${DEFAULT_CLOUD_RUN_API_BASE}/api/ai/translate-selection`
   );
   assert.equal(

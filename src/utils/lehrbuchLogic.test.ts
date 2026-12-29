@@ -98,7 +98,7 @@ test('every Band appendix contains grammar tables, verb list, DE-AR glossary, an
   }
 });
 
-test('Student PDF HTML strictly contains ZERO solutions and ZERO explanations, while both PDFs include GoGermany logo, watermark, and www.gogermany.eu', () => {
+test('Student PDF HTML strictly contains ZERO solutions and ZERO explanations, while both PDFs include GoGermany logo, watermark, and www.gogermany.club', () => {
   const b2Futur = getLehrbuchVolume('B2').chapters.find((c) => c.id === 'b2-k03');
   assert.ok(b2Futur, 'B2 Kapitel 3 (Futur I & II) must exist');
 
@@ -106,16 +106,16 @@ test('Student PDF HTML strictly contains ZERO solutions and ZERO explanations, w
   const solutionHtml = buildLehrbuchSolutionPrintHtml(b2Futur);
 
   assert.match(studentHtml, /SCHÜLER-AUSGABE \(OHNE LÖSUNGEN\)/);
-  assert.match(studentHtml, /class="gg-watermark"[^>]*>GOGERMANY · www\.gogermany\.eu<\/div>/);
+  assert.match(studentHtml, /class="gg-watermark"[^>]*>GOGERMANY · www\.gogermany\.club<\/div>/);
   assert.match(studentHtml, /class="gg-logo"/);
-  assert.match(studentHtml, /www\.gogermany\.eu/);
+  assert.match(studentHtml, /www\.gogermany\.club/);
   assert.doesNotMatch(studentHtml, /LÖSUNGSBLATT/);
   assert.doesNotMatch(studentHtml, /wird … ausgewertet haben/);
   assert.doesNotMatch(studentHtml, /Viele Betriebe werden ihre Fachkräfte künftig noch digitaler ausbilden\./);
   assert.doesNotMatch(studentHtml, /<strong>Begründung:<\/strong>/);
 
   assert.match(solutionHtml, /LÖSUNGSBLATT \(SEPARAT AUF LETZTER SEITE\)/);
-  assert.match(solutionHtml, /class="gg-watermark"[^>]*>GOGERMANY · www\.gogermany\.eu<\/div>/);
+  assert.match(solutionHtml, /class="gg-watermark"[^>]*>GOGERMANY · www\.gogermany\.club<\/div>/);
   assert.match(solutionHtml, /class="gg-logo"/);
   assert.match(solutionHtml, /Geprüft: 24\/24 Aufgaben &amp; Begründungen fehlerfrei/);
   assert.match(solutionHtml, /wird … ausgewertet haben/);

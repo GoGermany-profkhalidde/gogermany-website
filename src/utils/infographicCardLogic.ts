@@ -19,7 +19,7 @@ export const INFOGRAPHIC_SAVED_STORAGE_KEY = 'gogermany_dozenten_infographic_car
 const MAX_SAVED_CARDS = 24;
 
 export const INFOGRAPHIC_FOOTER_LINE_1 = 'GoGermany – Dein Weg nach Deutschland';
-export const INFOGRAPHIC_FOOTER_LINE_2 = 'www.gogermany.eu · Deutsch lernen mit Prof. Khalid';
+export const INFOGRAPHIC_FOOTER_LINE_2 = 'www.gogermany.club · Deutsch lernen mit Prof. Khalid';
 
 export {
   INFOGRAPHIC_LEVELS,

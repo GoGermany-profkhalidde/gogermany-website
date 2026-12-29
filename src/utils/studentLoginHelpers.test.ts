@@ -12,7 +12,7 @@ import {
   validateSimpleRegistrationInput,
 } from './studentLoginHelpers';
 
-test('resolveLoginIdentifierToAuthEmail transforms username without @ into @student.gogermany.eu', () => {
+test('resolveLoginIdentifierToAuthEmail transforms username without @ into @student.gogermany.club', () => {
   const res = resolveLoginIdentifierToAuthEmail('  Khadija 22  ');
   assert.equal(res.ok, true);
   if (res.ok) {
@@ -78,7 +78,7 @@ test('validateSimpleRegistrationInput enforces name, identifier, min 6-char pass
   });
   assert.equal(validC2.ok, true);
   if (validC2.ok) {
-    assert.equal(validC2.authEmail, '0612345678@student.gogermany.eu');
+    assert.equal(validC2.authEmail, '0612345678@student.gogermany.club');
     assert.equal(validC2.targetLevel, 'C2');
     assert.equal(validC2.isPhone, true);
     assert.equal(validC2.phone, '0612345678');
@@ -89,7 +89,7 @@ test('validateSimpleLoginInput works with username, phone number, or admin email
   const userLogin = validateSimpleLoginInput({ identifier: 'khadija22', password: 'secret1' });
   assert.equal(userLogin.ok, true);
   if (userLogin.ok) {
-    assert.equal(userLogin.authEmail, 'khadija22@student.gogermany.eu');
+    assert.equal(userLogin.authEmail, 'khadija22@student.gogermany.club');
   }
 
   const adminLogin = validateSimpleLoginInput({
@@ -119,7 +119,7 @@ test('buildStudentWhatsAppHref converts Moroccan & German local numbers and reje
 
 test('formatDisplayContactForStudent hides internal student domain and exposes WhatsApp link', () => {
   const phoneStudent = formatDisplayContactForStudent({
-    email: '0612345678@student.gogermany.eu',
+    email: '0612345678@student.gogermany.club',
     loginIdentifier: '0612345678',
     phone: '0612345678',
     fullName: 'Khadija Hassnaoui',

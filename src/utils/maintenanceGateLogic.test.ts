@@ -59,7 +59,7 @@ test('isMaintenanceAdminBypassUser identifies only Admin/Dozent accounts', () =>
 test('MAINTENANCE_COPY and contact links match the requested German, Arabic, WhatsApp, TikTok, and Telegram details', () => {
   assert.equal(
     MAINTENANCE_COPY.bodyDe,
-    'Wir bauen für euch um! gogermany.eu wird gerade modernisiert und ist bald wieder mit neuen Online-Kursen, Einstufungstest und Prüfungsvorbereitung (A1–C2) für euch da.'
+    'Wir bauen für euch um! gogermany.club wird gerade modernisiert und ist bald wieder mit neuen Online-Kursen, Einstufungstest und Prüfungsvorbereitung (A1–C2) für euch da.'
   );
   assert.equal(
     MAINTENANCE_COPY.bodyAr,

@@ -24,7 +24,7 @@ test('buildLiveCoursePdfDocumentModel generates dynamic A4 letterhead content fo
     assert.equal(model.letterheadTitle, 'GoGermany – Deutsch lernen mit Prof. Khalid');
     assert.equal(
       model.letterheadSubtitle,
-      'www.gogermany.eu · Live-Online-Kurse & Prüfungsvorbereitung'
+      'www.gogermany.club · Live-Online-Kurse & Prüfungsvorbereitung'
     );
     assert.equal(model.watermarkText, 'GoGermany');
     assert.equal(model.courseTitleDe, program.titleDe);
@@ -39,7 +39,7 @@ test('buildLiveCoursePdfDocumentModel generates dynamic A4 letterhead content fo
       model.includedItems.some((item) => item.de.includes('PDF-Arbeitsblätter'))
     );
     assert.ok(
-      model.includedItems.some((item) => item.de.includes('gogermany.eu'))
+      model.includedItems.some((item) => item.de.includes('gogermany.club'))
     );
     assert.ok(
       model.includedItems.some((item) => item.de.includes('Zweisprachige Erklärungen'))
@@ -56,7 +56,7 @@ test('buildLiveCoursePdfDocumentModel generates dynamic A4 letterhead content fo
     assert.ok(model.footerContactLine.includes('WhatsApp'));
     assert.ok(model.footerContactLine.includes('Telegram'));
     assert.ok(model.footerContactLine.includes('@prof.khalid.de'));
-    assert.ok(model.footerContactLine.includes('www.gogermany.eu'));
+    assert.ok(model.footerContactLine.includes('www.gogermany.club'));
     assert.equal(model.footerArrangementNote, 'Zeit & Preis nach Absprache');
 
     const serialized = JSON.stringify(model);
@@ -89,7 +89,7 @@ test('LIVE_COURSE_PROGRAMS defines all 4 requested courses with DE+AR included d
     const joinedDe = program.includedDe.join(' ');
     assert.ok(joinedDe.includes('Zoom') || joinedDe.includes('Meet'));
     assert.ok(joinedDe.includes('PDF-Arbeitsblätter'));
-    assert.ok(joinedDe.includes('gogermany.eu'));
+    assert.ok(joinedDe.includes('gogermany.club'));
     assert.ok(program.suitableForDe.length > 20);
     assert.ok(program.suitableForAr.length > 20);
     assert.equal(program.scheduleAndPriceDe, 'nach Absprache');

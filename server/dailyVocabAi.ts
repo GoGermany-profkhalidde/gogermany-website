@@ -299,7 +299,7 @@ export async function generateDailyVocabWithAi(rawBody: unknown): Promise<Server
 
   const prompt =
     level === 'A1'
-      ? `Du bist Prof. Khalids erfahrener DaF-Lehrer für absolute Anfänger (A1) bei GoGermany (gogermany.eu).
+      ? `Du bist Prof. Khalids erfahrener DaF-Lehrer für absolute Anfänger (A1) bei GoGermany (gogermany.club).
 Erstelle für den speziellen „A1-Anfänger-Modus“ ein ganz leichtes, freundliches Tages-Set mit GENAU 15 einzigartigen deutschen Alltagswörtern.
 
 STRENGE A1-ANFÄNGER-REGELN:
@@ -318,7 +318,7 @@ STRENGE A1-ANFÄNGER-REGELN:
 - "clozeAnswer": das exakte leichte Wort für die Lücke "_____".
 - Keine Duplikate innerhalb der 15 Wörter!${excludeSection}
 Gib ausschließlich das JSON-Objekt gemäß Schema mit genau 15 Einträgen in "items" zurück.`
-      : `Du bist Prof. Khalids erfahrener DaF-Prüfungsautor für GoGermany (gogermany.eu).
+      : `Du bist Prof. Khalids erfahrener DaF-Prüfungsautor für GoGermany (gogermany.club).
 Erstelle für das tägliche Wortschatz-Training ein frisches, abwechslungsreiches Set mit GENAU 15 einzigartigen deutschen Wörtern.
 
 VORGABEN:

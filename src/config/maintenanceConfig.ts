@@ -1,7 +1,7 @@
 /**
  * GOGERMANY WARTUNGSMODUS ("Under Construction")
  * ==============================================
- * Ein einziger Schalter zum Ein- und Ausschalten für ganz gogermany.eu:
+ * Ein einziger Schalter zum Ein- und Ausschalten für ganz gogermany.club:
  *
  *   - `true`  : Alle normalen Besucher und Schüler sehen ausschließlich die
  *               GoGermany "Under Construction"-Seite.

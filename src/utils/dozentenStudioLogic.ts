@@ -1504,7 +1504,7 @@ export function buildDozentenA4PrintHtml(
         ${GERMAN_FLAG_SVG}
         <div>
           <div class="gg-brand-title">GoGermany</div>
-          <div class="gg-brand-sub">Dozent-Studio · Deutsch als Fremdsprache (gogermany.eu)</div>
+          <div class="gg-brand-sub">Dozent-Studio · Deutsch als Fremdsprache (gogermany.club)</div>
         </div>
       </div>
       <div class="gg-meta-right">
@@ -1686,7 +1686,7 @@ export function buildDozentenA4PrintHtml(
 
     lessonBody += `
       <footer class="gg-footer">
-        <span>GoGermany · Dozent-Studio (gogermany.eu) – ${escapeHtmlStrict(lesson.topic)} ${escapeHtmlStrict(lesson.level)}</span>
+        <span>GoGermany · Dozent-Studio (gogermany.club) – ${escapeHtmlStrict(lesson.topic)} ${escapeHtmlStrict(lesson.level)}</span>
         <span>Grammatik-Lektion</span>
       </footer>
     `;
@@ -1769,7 +1769,7 @@ export function buildDozentenA4PrintHtml(
       }
       legacyHtml += `
         <footer class="gg-footer">
-          <span>GoGermany · Dozent-Studio (gogermany.eu) – ${escapeHtmlStrict(lesson.topic)} ${escapeHtmlStrict(lesson.level)} Blatt 1</span>
+          <span>GoGermany · Dozent-Studio (gogermany.club) – ${escapeHtmlStrict(lesson.topic)} ${escapeHtmlStrict(lesson.level)} Blatt 1</span>
           <span>Seite 1 von 1</span>
         </footer>
       `;
@@ -1799,7 +1799,7 @@ export function buildDozentenA4PrintHtml(
 
         const footerHtml = `
           <footer class="gg-footer">
-            <span>GoGermany · Dozent-Studio (gogermany.eu) – ${escapeHtmlStrict(lesson.topic)} ${escapeHtmlStrict(lesson.level)} Blatt ${sheet.sheetNumber}</span>
+            <span>GoGermany · Dozent-Studio (gogermany.club) – ${escapeHtmlStrict(lesson.topic)} ${escapeHtmlStrict(lesson.level)} Blatt ${sheet.sheetNumber}</span>
             <span>Seite ${sheet.sheetNumber} von ${sheet.totalSheets}</span>
           </footer>
         `;
@@ -1902,7 +1902,7 @@ export function buildDozentenA4PrintHtml(
 
     solHtml += `
       <footer class="gg-footer">
-        <span>GoGermany · Dozent-Studio (gogermany.eu) – Lösungsblatt ${escapeHtmlStrict(lesson.topic)} ${escapeHtmlStrict(lesson.level)}</span>
+        <span>GoGermany · Dozent-Studio (gogermany.club) – Lösungsblatt ${escapeHtmlStrict(lesson.topic)} ${escapeHtmlStrict(lesson.level)}</span>
         <span>Lösungsblatt (Nur für Dozenten)</span>
       </footer>
     `;

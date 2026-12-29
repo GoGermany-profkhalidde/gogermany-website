@@ -123,7 +123,7 @@ export function hasConfiguredApiBackend(
 }
 
 export const BACKEND_UNAVAILABLE_MESSAGE =
-  'Diese Funktion nutzt den lokalen Browser-Modus auf gogermany.eu.';
+  'Diese Funktion nutzt den lokalen Browser-Modus auf gogermany.club.';
 
 async function apiFetch(path: string, init?: RequestInit): Promise<Response> {
   try {

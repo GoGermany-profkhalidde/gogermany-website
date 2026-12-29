@@ -26,9 +26,9 @@ describe('welcomeVideoService URL parsing & validation', () => {
   });
 
   it('recognizes direct MP4/WebM links and Vimeo links', () => {
-    const mp4 = parseWelcomeVideoUrl('https://cdn.gogermany.eu/videos/welcome.mp4?token=1');
+    const mp4 = parseWelcomeVideoUrl('https://cdn.gogermany.club/videos/welcome.mp4?token=1');
     assert.equal(mp4?.kind, 'mp4');
-    assert.equal(mp4?.embedUrl, 'https://cdn.gogermany.eu/videos/welcome.mp4?token=1');
+    assert.equal(mp4?.embedUrl, 'https://cdn.gogermany.club/videos/welcome.mp4?token=1');
 
     const vimeo = parseWelcomeVideoUrl('https://vimeo.com/123456789');
     assert.equal(vimeo?.kind, 'vimeo');

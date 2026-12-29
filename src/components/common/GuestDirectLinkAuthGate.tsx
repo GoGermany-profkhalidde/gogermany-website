@@ -18,7 +18,7 @@ export interface GuestDirectLinkAuthGateProps {
 
 /**
  * Mandatory, welcoming registration/login gate shown whenever an unauthenticated
- * visitor opens a concrete self-study content/exercise area on gogermany.eu.
+ * visitor opens a concrete self-study content/exercise area on gogermany.club.
  *
  * Content stays locked behind this gate until the visitor registers or signs in,
  * after which App.tsx immediately reveals the originally requested URL.
@@ -202,7 +202,7 @@ export function GuestDirectLinkAuthGate({
 
       {/* Schlichter Marken-Footer */}
       <footer className="border-t border-white/10 py-4 text-center text-xs text-slate-400">
-        <span>GoGermany · www.gogermany.eu</span>
+        <span>GoGermany · www.gogermany.club</span>
       </footer>
     </div>
   );

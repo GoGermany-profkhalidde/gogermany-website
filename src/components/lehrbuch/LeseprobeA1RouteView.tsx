@@ -882,11 +882,11 @@ export function LeseprobeA1RouteView({
               </p>
               <p>
                 <span className="font-semibold text-stone-950">Webseite &amp; Login:</span>{' '}
-                https://www.gogermany.eu
+                https://www.gogermany.club
               </p>
               <p>
                 <span className="font-semibold text-stone-950">Online-Leseprobe:</span>{' '}
-                https://www.gogermany.eu/leseprobe-a1
+                https://www.gogermany.club/leseprobe-a1
               </p>
               <p>
                 <span className="font-semibold text-stone-950">Telegram ({book.author}):</span>{' '}

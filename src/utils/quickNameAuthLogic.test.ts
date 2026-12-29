@@ -55,7 +55,7 @@ test('buildQuickStudentCredentials produces identical credentials for same name 
     assert.equal(a.credentials.authEmail, b.credentials.authEmail);
     assert.equal(a.credentials.authKey, b.credentials.authKey);
     assert.equal(a.credentials.pin, '123456');
-    assert.ok(a.credentials.authEmail.endsWith('@student.gogermany.eu'));
+    assert.ok(a.credentials.authEmail.endsWith('@student.gogermany.club'));
     assert.ok(a.credentials.authKey.length >= 24);
   }
 });
@@ -79,7 +79,7 @@ test('buildQuickStudentCredentials supports distinct Arabic names without collis
   if (sara.ok && youssef.ok) {
     assert.notEqual(sara.credentials.authEmail, youssef.credentials.authEmail);
     assert.notEqual(sara.credentials.authKey, youssef.credentials.authKey);
-    assert.ok(sara.credentials.authEmail.endsWith('@student.gogermany.eu'));
+    assert.ok(sara.credentials.authEmail.endsWith('@student.gogermany.club'));
     assert.equal(sara.credentials.displayName, 'سارة العلمي');
   }
 });

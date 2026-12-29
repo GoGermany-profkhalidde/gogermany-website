@@ -488,7 +488,7 @@ export function AdminVideoStudioPanel(_props: AdminVideoStudioPanelProps) {
           <p className="mt-1 text-xs sm:text-sm text-slate-200">
             Erstelle komplette, animierte 5-Szenen-Video-Lektionen mit deutscher Sprachausgabe (
             <code className="font-mono">de-DE</code>) und getrennter arabischer Erklärung – komplett
-            ohne externen Medien-Server, sofort abspielbar auf gogermany.eu!
+            ohne externen Medien-Server, sofort abspielbar auf gogermany.club!
           </p>
         </div>
 

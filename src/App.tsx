@@ -1114,7 +1114,7 @@ export default function App() {
     }
   };
 
-  // Persist Firebase Auth sessions across reloads (gogermany.eu & Cloud Run) & complete redirect logins
+  // Persist Firebase Auth sessions across reloads (gogermany.club & Cloud Run) & complete redirect logins
   useEffect(() => {
     let active = true;
 

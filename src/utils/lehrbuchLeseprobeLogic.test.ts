@@ -150,10 +150,10 @@ test('filterPublicModelExamsByProvider filters across telc, Goethe-Zertifikat, a
 });
 
 test('buildLehrbuchShareLinks produces WhatsApp and Telegram share URLs pointing to /lehrbuch', () => {
-  const links = buildLehrbuchShareLinks('https://www.gogermany.eu/lehrbuch');
-  assert.equal(links.url, 'https://www.gogermany.eu/lehrbuch');
+  const links = buildLehrbuchShareLinks('https://www.gogermany.club/lehrbuch');
+  assert.equal(links.url, 'https://www.gogermany.club/lehrbuch');
   assert.ok(links.whatsappHref.startsWith('https://wa.me/?text='));
-  assert.ok(links.whatsappHref.includes(encodeURIComponent('https://www.gogermany.eu/lehrbuch')));
+  assert.ok(links.whatsappHref.includes(encodeURIComponent('https://www.gogermany.club/lehrbuch')));
   assert.ok(links.telegramHref.startsWith('https://t.me/share/url?url='));
-  assert.ok(links.telegramHref.includes(encodeURIComponent('https://www.gogermany.eu/lehrbuch')));
+  assert.ok(links.telegramHref.includes(encodeURIComponent('https://www.gogermany.club/lehrbuch')));
 });

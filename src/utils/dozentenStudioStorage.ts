@@ -562,7 +562,7 @@ function buildCompactAssistantLessonPrompt(req: DozentenGenerateRequest): string
       ? `\nSchwerpunkt / Zeitform: ${req.focusTense.trim()}`
       : '';
 
-  return `Du bist ein DaF-Lehrmittelautor für das Dozent-Studio von GoGermany (gogermany.eu). Antworte AUSSCHLIESSLICH mit gültigem JSON ohne Einleitung, ohne Wiederholung der Anfrage und ohne Markdown-Codeblöcke.
+  return `Du bist ein DaF-Lehrmittelautor für das Dozent-Studio von GoGermany (gogermany.club). Antworte AUSSCHLIESSLICH mit gültigem JSON ohne Einleitung, ohne Wiederholung der Anfrage und ohne Markdown-Codeblöcke.
 Thema: ${req.topic} | Kategorie: ${req.categoryLabel} | Niveau: ${req.level} | Anzahl Blätter: ${sheetCount} (je 25 Aufgaben)${focusHint}
 ${supportNote}${listHint}${notesHint}
 

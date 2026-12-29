@@ -99,7 +99,7 @@ export function NewsroomSourceBadge({
           ? 'ÖSD · osd.at'
           : brand === 'dw'
             ? 'DW · Deutsche Welle'
-            : brand === 'gogermany' && sourceName && sourceName.toLowerCase() !== 'gogermany.eu'
+            : brand === 'gogermany' && sourceName && sourceName.toLowerCase() !== 'gogermany.club'
               ? `GoGermany · ${sourceName}`
               : meta.shortLabel;
 

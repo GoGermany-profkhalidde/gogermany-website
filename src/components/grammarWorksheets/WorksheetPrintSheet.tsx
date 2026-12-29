@@ -49,7 +49,7 @@ export const WorksheetPrintSheet: React.FC<WorksheetPrintSheetProps> = ({
           />
           <div className="flex-1 min-w-0">
             <div className="text-[8.5pt] font-extrabold uppercase tracking-wider text-[#b45309]">
-              GOGERMANY.EU · DEUTSCH LERNEN MIT PROF. KHALID
+              GOGERMANY.CLUB · DEUTSCH LERNEN MIT PROF. KHALID
             </div>
             <div className="flex flex-wrap items-baseline justify-between gap-3 text-[10pt] font-bold mt-0.5">
               <span>
@@ -269,7 +269,7 @@ export const WorksheetPrintSheet: React.FC<WorksheetPrintSheetProps> = ({
 
       {/* Clean A4 Footer */}
       <footer className="mt-6 pt-2 border-t border-neutral-400 flex items-center justify-between text-[8.5pt] text-neutral-700">
-        <span>GoGermany.eu – Deutsch lernen mit Prof. Khalid</span>
+        <span>GoGermany.club – Deutsch lernen mit Prof. Khalid</span>
         <span>
           {mode === 'solutions'
             ? 'Lösungsblatt zum Selbstkorrigieren & für den Unterricht'

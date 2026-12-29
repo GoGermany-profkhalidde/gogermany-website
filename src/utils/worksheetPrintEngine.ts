@@ -14,9 +14,9 @@ import { buildSingleWorksheetInstruction } from '../data/worksheetBilingualGramm
 export const WORKSHEET_TASKS_PER_PAGE = 25;
 export const WORKSHEET_SOLUTIONS_PER_PAGE = 50;
 export const WORKSHEET_HEADER_BRAND =
-  'GOGERMANY · DEUTSCH LERNEN MIT PROF. KHALID (GOGERMANY.EU)';
+  'GOGERMANY · DEUTSCH LERNEN MIT PROF. KHALID (GOGERMANY.CLUB)';
 export const WORKSHEET_FOOTER_BRAND =
-  'GoGermany · Deutsch lernen mit Prof. Khalid (gogermany.eu)';
+  'GoGermany · Deutsch lernen mit Prof. Khalid (gogermany.club)';
 
 const STORAGE_KEY = 'gogermany_admin_exercise_studio_worksheets_v1';
 

@@ -306,7 +306,7 @@ export function buildA1B2PlacementVoiceMessageWhatsAppHref(
 ): string {
   const baseHref =
     buildWhatsAppHref(whatsappNumber) ?? 'https://wa.me/212607949632';
-  const msg = `Hallo Prof. Khalid, ich habe gerade den Einstufungstest (A1–B2) auf gogermany.eu gemacht (${evaluation.totalCorrect}/${evaluation.totalQuestions} richtig · ${evaluation.overallScorePercent} %, Orientierung: ${evaluation.recommendedLevel}). Ich schicke Ihnen jetzt eine kurze Sprachnachricht für die endgültige Gruppeneinteilung.`;
+  const msg = `Hallo Prof. Khalid, ich habe gerade den Einstufungstest (A1–B2) auf gogermany.club gemacht (${evaluation.totalCorrect}/${evaluation.totalQuestions} richtig · ${evaluation.overallScorePercent} %, Orientierung: ${evaluation.recommendedLevel}). Ich schicke Ihnen jetzt eine kurze Sprachnachricht für die endgültige Gruppeneinteilung.`;
   return `${baseHref}?text=${encodeURIComponent(msg)}`;
 }
 
@@ -664,14 +664,14 @@ export function buildPlacementDiagnosisPdfModel(
     documentTitle: `GoGermany-Einstufungstest-Diagnose-${evaluation.recommendedLevel}`,
     letterheadTitle: 'GoGermany – Deutsch lernen mit Prof. Khalid',
     letterheadSubtitle:
-      'www.gogermany.eu · Einstufungstest (A1–B2) & Persönlicher Diagnosebericht',
+      'www.gogermany.club · Einstufungstest (A1–B2) & Persönlicher Diagnosebericht',
     watermarkText: 'GoGermany',
     dateLabel,
     evaluation,
     diagnosis,
     orientationNoticeDe: PLACEMENT_ORIENTATION_NOTICE.bodyDe,
     orientationNoticeAr: PLACEMENT_ORIENTATION_NOTICE.bodyAr,
-    footerContactLine: `WhatsApp: ${DEFAULT_CONTACT_SETTINGS.whatsapp} · Telegram: t.me/ProfKhalidde · @prof.khalid.de · www.gogermany.eu`,
+    footerContactLine: `WhatsApp: ${DEFAULT_CONTACT_SETTINGS.whatsapp} · Telegram: t.me/ProfKhalidde · @prof.khalid.de · www.gogermany.club`,
     footerRightNote: `Stand: ${dateLabel} · Zeit & Preis nach Absprache`,
   };
 }

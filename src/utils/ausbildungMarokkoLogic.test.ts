@@ -123,12 +123,12 @@ test('buildWhatsAppShareUrl encodes bilingual message and GoGermany link safely'
   assert.ok(url.startsWith('https://wa.me/?text='));
   const decoded = decodeURIComponent(url.replace('https://wa.me/?text=', ''));
   assert.ok(decoded.includes('Pflegefachmann / Pflegefachfrau'));
-  assert.ok(decoded.includes('gogermany.eu'));
+  assert.ok(decoded.includes('gogermany.club'));
   assert.ok(decoded.includes('التكوين المهني'));
 });
 
 test('isSafeHttpsUrl blocks javascript:, http:, and invalid URLs', () => {
-  assert.equal(isSafeHttpsUrl('https://gogermany.eu'), true);
+  assert.equal(isSafeHttpsUrl('https://gogermany.club'), true);
   assert.equal(isSafeHttpsUrl('http://insecure.example.com'), false);
   assert.equal(isSafeHttpsUrl('javascript:alert(1)'), false);
   assert.equal(isSafeHttpsUrl('data:text/html,<script>alert(1)</script>'), false);

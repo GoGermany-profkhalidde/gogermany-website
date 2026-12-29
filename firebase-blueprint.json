@@ -23,7 +23,7 @@
           "format": "email",
           "minLength": 3,
           "maxLength": 254,
-          "description": "Account email address (verified Google email or internal @student.gogermany.eu identifier for username/phone learners)."
+          "description": "Account email address (verified Google email or internal @student.gogermany.club identifier for username/phone learners)."
         },
         "loginIdentifier": {
           "type": "string",

@@ -1,6 +1,6 @@
 import type { LanguageLevelCode } from '../types/account';
 
-export const STUDENT_INTERNAL_EMAIL_DOMAIN = 'student.gogermany.eu';
+export const STUDENT_INTERNAL_EMAIL_DOMAIN = 'student.gogermany.club';
 
 export const ALL_REGISTRATION_LEVELS: readonly LanguageLevelCode[] = [
   'A1',
@@ -91,7 +91,7 @@ export function buildStudentWhatsAppHref(
  *
  * - Real email (contains `@`): preserved verbatim (lowercased & trimmed), keeping admin login
  *   (`prof.khalid.de@gmail.com`) and existing accounts 100% compatible.
- * - Username or phone number (no `@`): converted invisibly to `<sanitized>@student.gogermany.eu`.
+ * - Username or phone number (no `@`): converted invisibly to `<sanitized>@student.gogermany.club`.
  */
 export function resolveLoginIdentifierToAuthEmail(rawInput: string): ResolvedLoginIdentifier {
   const trimmed = (rawInput || '').trim();
@@ -525,7 +525,7 @@ export function mapSimpleAuthError(
 
 /**
  * Formats how a student's contact / login handle should appear in the Admin Teilnehmer-Ordner
- * and Profile modal, hiding internal `@student.gogermany.eu` suffixes behind the human-readable
+ * and Profile modal, hiding internal `@student.gogermany.club` suffixes behind the human-readable
  * username or WhatsApp/phone number.
  */
 export function formatDisplayContactForStudent(user: {

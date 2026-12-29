@@ -246,7 +246,7 @@ test('sanitizeDozentenLesson and buildDozentenA4PrintHtml separate student sheet
 
   // Student A4 worksheet includes GoGermany header, German flag, Name/Kurs/Datum fields, rules & exercises, and ZERO solutions
   assert.ok(studentHtml.includes('GoGermany'));
-  assert.ok(studentHtml.includes('Dozent-Studio · Deutsch als Fremdsprache (gogermany.eu)'));
+  assert.ok(studentHtml.includes('Dozent-Studio · Deutsch als Fremdsprache (gogermany.club)'));
   assert.ok(studentHtml.includes('Name:'));
   assert.ok(studentHtml.includes('Kurs / Gruppe:'));
   assert.ok(studentHtml.includes('Datum:'));
@@ -893,7 +893,7 @@ test('official GoGermany A4 sheets format (1–4 sheets × 25 tasks = 01–100) 
   // Official GoGermany A4 worksheet markers: flag SVG, branding, red banner, 3-col student row, wordBank on 3 sheets only, blank-line spans, page breaks
   assert.ok(studentHtml.includes('<svg class="gg-flag"'));
   assert.ok(studentHtml.includes('GoGermany'));
-  assert.ok(studentHtml.includes('Dozent-Studio · Deutsch als Fremdsprache (gogermany.eu)'));
+  assert.ok(studentHtml.includes('Dozent-Studio · Deutsch als Fremdsprache (gogermany.club)'));
   assert.ok(studentHtml.includes('Blatt 1 von 4:'));
   assert.ok(studentHtml.includes('Blatt 4 von 4:'));
   assert.ok(studentHtml.includes('Aufgaben 01 – 25'));

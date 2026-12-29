@@ -177,9 +177,9 @@ test('formatOesdB1ErrorDetail and shouldUseFreeSampleFallback handle 404, 429, n
   assert.equal(shouldUseFreeSampleFallback(400, 'BAD_REQUEST'), false);
 });
 
-test('buildOesdB1EndpointCandidates routes static gogermany.eu directly to Cloud Run and localhost to same-origin first', () => {
+test('buildOesdB1EndpointCandidates routes static gogermany.club directly to Cloud Run and localhost to same-origin first', () => {
   const staticHostUrls = buildOesdB1EndpointCandidates('/api/ai/oesd-b1-worksheet', {
-    origin: 'https://www.gogermany.eu',
+    origin: 'https://www.gogermany.club',
     apiBaseOverride: '',
   });
   assert.deepEqual(staticHostUrls, [`${DEFAULT_CLOUD_RUN_API_BASE}/api/ai/oesd-b1-worksheet`]);

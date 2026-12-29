@@ -1,5 +1,5 @@
 export const PLACEMENT_TEST_ROUTE_PATH = '/einstufungstest';
-export const PLACEMENT_TEST_DEFAULT_ORIGIN = 'https://www.gogermany.eu';
+export const PLACEMENT_TEST_DEFAULT_ORIGIN = 'https://www.gogermany.club';
 
 const PLACEMENT_PATH_SLUGS = new Set([
   '/einstufungstest',
@@ -81,8 +81,8 @@ export function isPlacementTestRouteTarget(
 
 /**
  * Builds the canonical, directly shareable URL for the GoGermany Einstufungstest (A1–B2).
- * Uses the active browser origin when available (e.g. https://gogermany.eu/einstufungstest),
- * falling back to https://www.gogermany.eu/einstufungstest.
+ * Uses the active browser origin when available (e.g. https://gogermany.club/einstufungstest),
+ * falling back to https://www.gogermany.club/einstufungstest.
  */
 export function buildPlacementTestDirectUrl(origin?: string | null): string {
   const candidate =

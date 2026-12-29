@@ -15,7 +15,7 @@ export const LESEPROBE_BOOK_TITLE =
 export const LESEPROBE_SUBTITLE = 'Kostenlose Leseprobe · Kapitel 1–3';
 export const LESEPROBE_EXAM_TARGETS = 'telc Deutsch A1 · Goethe-Zertifikat A1 · ÖSD ZA1';
 export const LESEPROBE_AUTHOR = 'Prof. Khalid';
-export const LESEPROBE_DOMAIN = 'www.gogermany.eu';
+export const LESEPROBE_DOMAIN = 'www.gogermany.club';
 export const LESEPROBE_SOLUTION_LOCK_NOTICE =
   'Lösungsblatt & Korrekturen im GoGermany-Kurs / nach Anmeldung';
 export const LESEPROBE_SOLUTION_LOCK_NOTICE_AR =

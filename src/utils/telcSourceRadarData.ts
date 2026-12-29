@@ -76,7 +76,7 @@ export const GOOGLE_ALERT_QUERIES: ReadonlyArray<GoogleAlertQueryPreset> = [
 ];
 
 export const GOOGLE_ALERTS_WORKFLOW_NOTE =
-  'Sobald eine E-Mail eintrifft: Meldung in Ruhe prüfen, kurz auf Deutsch & Arabisch/Darija zusammenfassen und hier im Dozenten-Studio in gogermany.eu/newsroom eintragen.';
+  'Sobald eine E-Mail eintrifft: Meldung in Ruhe prüfen, kurz auf Deutsch & Arabisch/Darija zusammenfassen und hier im Dozenten-Studio in gogermany.club/newsroom eintragen.';
 
 /**
  * Strict visibility guard: Quellen-Radar is ONLY visible for logged-in Dozent / Prof. Khalid.

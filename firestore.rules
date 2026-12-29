@@ -27,7 +27,7 @@ service cloud.firestore {
     }
 
     // Allows either verified-email accounts (Google/verified) OR non-admin password accounts
-    // created via username/phone + PIN/password (@student.gogermany.eu or regular email/password).
+    // created via username/phone + PIN/password (@student.gogermany.club or regular email/password).
     // Allowlisted admin emails MUST still pass isVerifiedEmail() inside isDozent() to block spoofing.
     function isSignedInAccount() {
       return isSignedIn()

@@ -457,7 +457,7 @@ export function serializeGrammarAZJson(entries: readonly GrammarAZEntry[]): stri
   return JSON.stringify(
     {
       brand: 'GoGermany',
-      domain: 'www.gogermany.eu',
+      domain: 'www.gogermany.club',
       author: 'Prof. Khalid',
       initials: 'PK',
       module: '1. Deutsche Grammatik (A–Z) – Komplettausgabe (Bestandsschutz)',
@@ -474,7 +474,7 @@ export function serializeGrammarAZJson(entries: readonly GrammarAZEntry[]): stri
  * - `student`: Full rules, DE/AR+Darija bridges, contextual examples, pitfalls/contrasts,
  *   Merksatz, and blank Mini-Test prompts — strictly ZERO solutions!
  * - `solutions`: Separate answer sheet (Dozentenausgabe) with all Mini-Test answers & explanations.
- * Includes GoGermany PK emblem, Schwarz-Rot-Gold accent, diagonal watermark, and www.gogermany.eu.
+ * Includes GoGermany PK emblem, Schwarz-Rot-Gold accent, diagonal watermark, and www.gogermany.club.
  */
 export function buildGrammarAZPrintHtml(
   entries: readonly GrammarAZEntry[],
@@ -782,7 +782,7 @@ export function buildGrammarAZPrintHtml(
   </style>
 </head>
 <body>
-  <div class="wm">GoGermany · PK · www.gogermany.eu</div>
+  <div class="wm">GoGermany · PK · www.gogermany.club</div>
   <div class="wrap">
     <div class="tricolor"><span></span><span></span><span></span></div>
     <header class="header">
@@ -790,7 +790,7 @@ export function buildGrammarAZPrintHtml(
         <div class="pk-emblem"><img src="${escapeHtml(logoUrl)}" alt="GoGermany PK Emblem" /></div>
         <div>
           <div class="h-title">GoGermany · Deutsche Grammatik (A–Z) <span class="pk-tag">PK</span></div>
-          <div class="h-sub">Prof. Khalid · ${escapeHtml(options?.titleSuffix ?? `${entries.length} Einträge (A1–C2)`)} · www.gogermany.eu</div>
+          <div class="h-sub">Prof. Khalid · ${escapeHtml(options?.titleSuffix ?? `${entries.length} Einträge (A1–C2)`)} · www.gogermany.club</div>
         </div>
       </div>
       <div class="h-badge">${isSolutions ? 'Separates Lösungsblatt' : 'Schüleransicht (ohne Lösungen)'}</div>
@@ -798,7 +798,7 @@ export function buildGrammarAZPrintHtml(
     ${bodyBlocks}
     <footer class="footer">
       <span>GoGermany · PK · Prof. Khalid · Deutsche Grammatik (A–Z)</span>
-      <span>www.gogermany.eu</span>
+      <span>www.gogermany.club</span>
     </footer>
   </div>
 </body>

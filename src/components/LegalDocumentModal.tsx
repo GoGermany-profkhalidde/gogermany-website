@@ -85,7 +85,7 @@ export function LegalDocumentModal({
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0 space-y-1">
               <p className="text-[11px] font-bold uppercase tracking-wider text-[#FBBF24]">
-                GoGermany (gogermany.eu) · Rechtliches &amp; Datenschutz
+                GoGermany (gogermany.club) · Rechtliches &amp; Datenschutz
               </p>
               <h2
                 id="legal-modal-title"
@@ -187,7 +187,7 @@ export function LegalDocumentModal({
                 {showDe && (
                   <p lang="de">
                     Verantwortlich für die Datenverarbeitung auf der Plattform{' '}
-                    <strong>GoGermany (gogermany.eu)</strong> sowie in den zugehörigen mobilen Apps
+                    <strong>GoGermany (gogermany.club)</strong> sowie in den zugehörigen mobilen Apps
                     (iOS &amp; Android) ist <strong>{contact.name}</strong> (GoGermany – Deutsch
                     lernen mit Prof. Khalid). Kontakt:{' '}
                     <span className="font-semibold text-[#0B1426]">{contact.email}</span> ·
@@ -201,7 +201,7 @@ export function LegalDocumentModal({
                 {showAr && (
                   <p dir="rtl" lang="ar" className="text-right text-slate-800">
                     الجهة المسؤولة عن معالجة البيانات في منصة{' '}
-                    <strong>GoGermany (gogermany.eu)</strong> وتطبيقاتها على الهواتف الذكية (iOS
+                    <strong>GoGermany (gogermany.club)</strong> وتطبيقاتها على الهواتف الذكية (iOS
                     وAndroid) هي <strong>{contact.name}</strong> (منصة GoGermany لتعلم اللغة
                     الألمانية). للتواصل:{' '}
                     <span dir="ltr" className="font-semibold text-[#0B1426]">
@@ -344,7 +344,7 @@ export function LegalDocumentModal({
               </section>
 
               <p className="text-[11px] text-slate-500">
-                Stand / آخر تحديث: 2026 · GoGermany (gogermany.eu)
+                Stand / آخر تحديث: 2026 · GoGermany (gogermany.club)
               </p>
             </>
           ) : (
@@ -362,7 +362,7 @@ export function LegalDocumentModal({
                     <p className="font-bold text-[#0B1426]">
                       GoGermany – Deutsch lernen &amp; Prüfungsvorbereitung ({contact.name})
                     </p>
-                    <p>Plattform &amp; Mobile App: gogermany.eu (App-ID: eu.gogermany.app)</p>
+                    <p>Plattform &amp; Mobile App: gogermany.club (App-ID: club.gogermany.app)</p>
                     <p>
                       Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV:{' '}
                       <strong>{contact.name}</strong>
@@ -374,7 +374,7 @@ export function LegalDocumentModal({
                     <p className="font-bold text-[#0B1426]">
                       منصة GoGermany لتعلم اللغة الألمانية والتحضير للامتحانات ({contact.name})
                     </p>
-                    <p>الموقع والتطبيق الرسمي: gogermany.eu (معرّف التطبيق: eu.gogermany.app)</p>
+                    <p>الموقع والتطبيق الرسمي: gogermany.club (معرّف التطبيق: club.gogermany.app)</p>
                     <p>
                       المسؤول عن المحتوى التعليمي والإدارة: <strong>{contact.name}</strong>
                     </p>

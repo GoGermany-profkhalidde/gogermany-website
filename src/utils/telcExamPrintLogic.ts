@@ -418,7 +418,7 @@ export function buildTelcExamPrintDocument(
       : `TELC DEUTSCH ${examSet.level} · MODELLPRÜFUNG`,
     watermarkLine1: 'GOGERMANY',
     watermarkLine2: 'Deutsch lernen mit Prof. Khalid',
-    watermarkDomain: 'gogermany.eu',
+    watermarkDomain: 'gogermany.club',
     includeSpeakingHelpOnStudentSheet: isTeacherSheet
       ? false
       : includeSpeakingHelpOnStudentSheet,
@@ -428,7 +428,7 @@ export function buildTelcExamPrintDocument(
     estimatedPages,
     footerLeft: `GoGermany · Dozent-Studio (Prof. Khalid) · telc Deutsch ${examSet.level}`,
     footerRight: isTeacherSheet
-      ? 'Lösungsblatt (Dozenten-Version) · gogermany.eu'
-      : 'Prüfungsbogen (Schüler-Version) · gogermany.eu',
+      ? 'Lösungsblatt (Dozenten-Version) · gogermany.club'
+      : 'Prüfungsbogen (Schüler-Version) · gogermany.club',
   };
 }

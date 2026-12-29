@@ -1504,7 +1504,7 @@ export function AuthModal({
                 {unauthorizedDomain && (
                   <div className="mt-2.5 space-y-2 border-t border-red-200/80 pt-2.5 font-normal text-slate-700">
                     <p className="leading-relaxed">
-                      Trage diese Domain in der Firebase Console unter{' '}
+                      Trage diese Domain (z. B. <strong className="font-semibold text-[#162647]">gogermany.club</strong>) in der Firebase Console unter{' '}
                       <strong className="font-semibold text-[#162647]">
                         Authentication → Settings → Authorized domains
                       </strong>{' '}

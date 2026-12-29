@@ -13,8 +13,8 @@ import type {
 } from '../data/lehrbuchGesamtausgabeTypes';
 import type { LehrbuchLevel } from '../types/lehrbuch';
 
-export const GESAMTAUSGABE_WATERMARK = 'www.gogermany.eu · Prof. Khalid';
-export const GESAMTAUSGABE_DOMAIN = 'www.gogermany.eu';
+export const GESAMTAUSGABE_WATERMARK = 'www.gogermany.club · Prof. Khalid';
+export const GESAMTAUSGABE_DOMAIN = 'www.gogermany.club';
 export const GESAMTAUSGABE_AUTHOR = 'Prof. Khalid';
 
 export type ExamProviderFilter = 'all' | ExamProviderId;
@@ -462,7 +462,7 @@ export interface TonerSavingExportPayload {
 
 /**
  * Builds a pure-white, minimal-toner printable/PDF-ready HTML document
- * with the GoGermany Schwarz-Rot-Gold hairline and "www.gogermany.eu · Prof. Khalid" watermark.
+ * with the GoGermany Schwarz-Rot-Gold hairline and "www.gogermany.club · Prof. Khalid" watermark.
  * Strictly enforces Freemium zero-solution rules.
  */
 export function buildTonerSavingStudentPrintHtml(options: {

@@ -51,7 +51,7 @@ test('Google Alerts config provides exact URL, two queries, and exact workflow n
   );
   assert.equal(
     GOOGLE_ALERTS_WORKFLOW_NOTE,
-    'Sobald eine E-Mail eintrifft: Meldung in Ruhe prüfen, kurz auf Deutsch & Arabisch/Darija zusammenfassen und hier im Dozenten-Studio in gogermany.eu/newsroom eintragen.'
+    'Sobald eine E-Mail eintrifft: Meldung in Ruhe prüfen, kurz auf Deutsch & Arabisch/Darija zusammenfassen und hier im Dozenten-Studio in gogermany.club/newsroom eintragen.'
   );
 });
 

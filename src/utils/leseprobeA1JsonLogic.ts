@@ -1,7 +1,7 @@
 export const LESEPROBE_A1_ROUTE_PATH = '/leseprobe-a1';
 export const LESEPROBE_A1_PDF_HREF = '/downloads/gogermany_band1_a1_leseprobe.pdf';
 export const LESEPROBE_A1_BRAND = 'GoGermany';
-export const LESEPROBE_A1_DOMAIN = 'www.gogermany.eu';
+export const LESEPROBE_A1_DOMAIN = 'www.gogermany.club';
 export const LESEPROBE_A1_AUTHOR = 'Prof. Khalid';
 export const LESEPROBE_A1_BOOK_TITLE = 'GoGermany Lehrbuch · Band 1 (A1 · Kapitel 1–3)';
 export const LESEPROBE_A1_BOOK_SUBTITLE = 'Einstieg in die deutsche Sprache · Kostenlose Leseprobe';
@@ -227,7 +227,7 @@ export function parseAndStripBand1A1Json(raw: RawBand1A1Json): PublicA1SampleBoo
  */
 const BAND1_A1_STRIPPED_SOURCE: RawBand1A1Json = {
   brand: 'GoGermany',
-  domain: 'www.gogermany.eu',
+  domain: 'www.gogermany.club',
   band: 1,
   level: 'A1',
   title: 'Einstieg in die deutsche Sprache',

@@ -48,7 +48,7 @@ export function MaintenanceModeScreen({
 
           <div className="inline-flex items-center gap-2 rounded-full border border-[#FBBF24]/35 bg-[#FBBF24]/10 px-3.5 py-1 text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#FBBF24]">
             <Wrench className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>UNDER CONSTRUCTION · GOGERMANY.EU</span>
+            <span>UNDER CONSTRUCTION · GOGERMANY.CLUB</span>
           </div>
 
           <h1 className="font-display font-black tracking-tight leading-[1.08] text-balance">
@@ -136,7 +136,7 @@ export function MaintenanceModeScreen({
       {/* 4. DEZENTER ADMIN-LOGIN UNTEN (NUR FÜR PROF. KHALID) */}
       <footer className="mx-auto w-full max-w-[680px] pt-8 text-center space-y-2.5">
         <p className="text-[11px] font-medium text-slate-500">
-          © 2026 GoGermany – Deutsch lernen mit Prof. Khalid · gogermany.eu
+          © 2026 GoGermany – Deutsch lernen mit Prof. Khalid · gogermany.club
         </p>
 
         <div className="flex flex-wrap items-center justify-center gap-3">

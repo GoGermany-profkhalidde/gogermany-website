@@ -281,7 +281,7 @@ export async function generateOesdB1WorksheetWithAi(
   const variantSeed =
     request.variantSeed?.trim() || `${Date.now().toString(36)}-${crypto.randomBytes(3).toString('hex')}`;
 
-  const systemInstruction = `Du bist ein erfahrener Prüfungsautor für das offizielle „ÖSD Zertifikat B1 (ZB1)“ auf der Lernplattform GoGermany.eu.
+  const systemInstruction = `Du bist ein erfahrener Prüfungsautor für das offizielle „ÖSD Zertifikat B1 (ZB1)“ auf der Lernplattform GoGermany.club.
 
 Deine Aufgabe:
 Erstelle eine vollständige, authentische B1-Übung im exakten ÖSD-ZB1-Stil mit einem klar getrennten Lösungsblatt (solutionSheet).

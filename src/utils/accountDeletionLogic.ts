@@ -30,7 +30,7 @@ export function canSelfDeleteAccount(
 
 /**
  * Detects whether a Firebase Auth email belongs to a Name + 6-digit PIN student account
- * (`q.<slug>.<16-hex-hash>@student.gogermany.eu`) and extracts the 16-hex hash if so.
+ * (`q.<slug>.<16-hex-hash>@student.gogermany.club`) and extracts the 16-hex hash if so.
  */
 export function extractQuickPinHashFromEmail(email: string | null | undefined): string | null {
   if (!email) return null;

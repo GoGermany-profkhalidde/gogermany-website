@@ -153,8 +153,8 @@ export const NEWSROOM_SOURCE_BRANDS: readonly NewsroomSourceBrandMeta[] = [
     label: 'GoGermany (Eigene Meldung)',
     shortLabel: 'GoGermany',
     monogram: 'GG',
-    defaultSourceName: 'gogermany.eu',
-    defaultSourceUrl: 'https://www.gogermany.eu/newsroom',
+    defaultSourceName: 'gogermany.club',
+    defaultSourceUrl: 'https://www.gogermany.club/newsroom',
   },
 ] as const;
 

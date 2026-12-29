@@ -267,7 +267,7 @@ export async function generateInfographicCardWithAi(
     C1: 'Hochschule & Profi (telc C1 / Goethe C1): gehobener, präziser, differenzierter Sprachgebrauch mit klaren stilistischen Nuancen.',
   };
 
-  const prompt = `Du bist Prof. Khalids DaF-Didaktik-Redakteur bei GoGermany (www.gogermany.eu).
+  const prompt = `Du bist Prof. Khalids DaF-Didaktik-Redakteur bei GoGermany (www.gogermany.club).
 Erstelle den Inhalt für eine hochwertige, sofort verständliche vertikale Infografik-Lernkarte (Social-Media- & Unterrichtsposter im Stil eines übersichtlichen Zwei-Spalten-Lernposters).
 
 VORGABEN:

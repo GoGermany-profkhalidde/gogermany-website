@@ -152,7 +152,7 @@ export const ExamWritingPanel: React.FC<ExamWritingPanelProps> = ({
       setEvalResult(result);
       onScoreUpdate?.(result.estimatedPercentage);
     } catch {
-      // 100% local browser rubric evaluation fallback for static hosting (gogermany.eu)
+      // 100% local browser rubric evaluation fallback for static hosting (gogermany.club)
       const lower = value.toLowerCase();
       const lengthRatio = Math.min(1.15, wordCount / Math.max(1, task.minWords));
       const hasGreeting = /(sehr geehrte|liebe|lieber|hallo|guten tag)/i.test(value);

@@ -266,7 +266,7 @@ export function buildWhatsAppShareText(set: DailyVocabSet): string {
     (item) =>
       `${item.index}. *${item.word}* — ${item.arabic}\n   ↳ ${item.explanationDe}\n   💬 ${item.exampleDe}`
   );
-  const footer = `\n🎓 Deutsch lernen mit Prof. Khalid · gogermany.eu`;
+  const footer = `\n🎓 Deutsch lernen mit Prof. Khalid · gogermany.club`;
   return `${header}\n${lines.join('\n')}\n${footer}`;
 }
 
@@ -277,7 +277,7 @@ export function buildWhatsAppShareUrl(set: DailyVocabSet): string {
 
 export function buildTelegramShareUrl(set: DailyVocabSet): string {
   const text = buildWhatsAppShareText(set);
-  return `https://t.me/share/url?url=${encodeURIComponent('https://gogermany.eu')}&text=${encodeURIComponent(text)}`;
+  return `https://t.me/share/url?url=${encodeURIComponent('https://gogermany.club')}&text=${encodeURIComponent(text)}`;
 }
 
 export function loadSavedDailyVocabSets(): DailyVocabSet[] {
@@ -966,8 +966,8 @@ function isIntegratedBackendOrigin(origin: string): boolean {
 
 /**
  * Builds an ordered, deduplicated list of full endpoint URLs for Daily Vocabulary generation:
- * - On static hosts (e.g. https://gogermany.eu, https://www.gogermany.eu, *.github.io),
- *   calls the Cloud Run backend directly (never tests non-existent /api/... on gogermany.eu).
+ * - On static hosts (e.g. https://gogermany.club, https://www.gogermany.club, *.github.io),
+ *   calls the Cloud Run backend directly (never tests non-existent /api/... on gogermany.club).
  * - On integrated backend hosts (localhost, 127.0.0.1, *.run.app), tries same-origin first,
  *   then configured VITE_API_BASE_URL / Cloud Run fallback if distinct.
  */

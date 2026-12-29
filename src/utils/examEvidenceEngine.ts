@@ -1,7 +1,7 @@
 /**
  * Pure, deterministic Exam Evidence & Bilingual Explanation Engine
  * ----------------------------------------------------------------
- * Used across ALL split-screen exam runners on gogermany.eu:
+ * Used across ALL split-screen exam runners on gogermany.club:
  *  - B2 telc Spezial (120 sets: Lesen 1–3, Sprachbausteine 1–2, Hören 1–3)
  *  - Unified Split-Screen Prüfungstraining (TELC A1–B2, Goethe, ÖSD)
  *  - TELC B2 Alle Teile (Lesen 1–3, Sprachbausteine 1–2, Hören 1–3)

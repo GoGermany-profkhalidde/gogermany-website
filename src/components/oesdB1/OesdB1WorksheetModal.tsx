@@ -371,7 +371,7 @@ export function OesdB1WorksheetModal({
 
       {/* Subtle Print-Only GoGermany Watermark */}
       <div className="gg-oesd-print-watermark" aria-hidden="true">
-        <span className="gg-oesd-print-watermark-text">GoGermany.eu</span>
+        <span className="gg-oesd-print-watermark-text">GoGermany.club</span>
       </div>
 
       {/* Sticky Screen-Only Control Bar */}
@@ -575,7 +575,7 @@ export function OesdB1WorksheetModal({
                     <div className="space-y-1">
                       <div className="inline-flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-widest text-[#9A6F00]">
                         <Sparkles className="h-3.5 w-3.5 print:hidden" aria-hidden="true" />
-                        <span>GoGermany.eu · Offizielles ÖSD-ZB1-Übungsformat</span>
+                        <span>GoGermany.club · Offizielles ÖSD-ZB1-Übungsformat</span>
                       </div>
                       <h1 className="font-display text-xl sm:text-2xl font-extrabold text-[#0F2B5B] leading-tight">
                         {worksheet.examStandard} — {worksheet.moduleLabelDe} ({worksheet.partLabelDe})
@@ -961,7 +961,7 @@ export function OesdB1WorksheetModal({
                 </section>
 
                 <footer className="border-t border-slate-200 pt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold text-slate-500">
-                  <span>© GoGermany.eu · ÖSD Zertifikat B1 (ZB1) Themen-Bibliothek</span>
+                  <span>© GoGermany.club · ÖSD Zertifikat B1 (ZB1) Themen-Bibliothek</span>
                   <span>Lösungen siehe separates Lösungsblatt →</span>
                 </footer>
               </article>
@@ -990,7 +990,7 @@ export function OesdB1WorksheetModal({
                     </p>
                   </div>
                   <div className="text-right text-xs font-semibold text-slate-500">
-                    <p className="font-extrabold text-[#0F2B5B]">GoGermany.eu</p>
+                    <p className="font-extrabold text-[#0F2B5B]">GoGermany.club</p>
                     <p>Stand: {formattedDate}</p>
                   </div>
                 </header>
@@ -1101,7 +1101,7 @@ export function OesdB1WorksheetModal({
                 </section>
 
                 <footer className="border-t border-slate-200 pt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold text-slate-500">
-                  <span>© GoGermany.eu · Separates Lösungsblatt (Schwarz-Weiß-Druck)</span>
+                  <span>© GoGermany.club · Separates Lösungsblatt (Schwarz-Weiß-Druck)</span>
                   <span>ÖSD Zertifikat B1 (ZB1) · {worksheet.moduleLabelDe}</span>
                 </footer>
               </article>

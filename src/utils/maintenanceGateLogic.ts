@@ -9,7 +9,7 @@ export const MAINTENANCE_COPY = {
   kickerDe: 'GOGERMANY · WARTUNGSMODUS',
   headlineDe: 'Wir bauen für euch um!',
   bodyDe:
-    'Wir bauen für euch um! gogermany.eu wird gerade modernisiert und ist bald wieder mit neuen Online-Kursen, Einstufungstest und Prüfungsvorbereitung (A1–C2) für euch da.',
+    'Wir bauen für euch um! gogermany.club wird gerade modernisiert und ist bald wieder mit neuen Online-Kursen, Einstufungstest und Prüfungsvorbereitung (A1–C2) für euch da.',
   bodyAr:
     'منصة GoGermany قيد التطوير حالياً! سنعود قريباً بحلة جديدة مع دروس مباشرة أونلاين، اختبار تحديد المستوى، والتحضير للامتحانات (A1–C2).',
   whatsappCtaDe: 'Fragen? Schreib Prof. Khalid auf WhatsApp',
@@ -45,7 +45,7 @@ export function getMaintenanceWhatsAppHref(
   const baseHref =
     buildWhatsAppHref(whatsappNumber) ?? 'https://wa.me/212607949632';
   const msg =
-    'Hallo Prof. Khalid, ich habe eine Frage zu gogermany.eu und den neuen Online-Kursen.';
+    'Hallo Prof. Khalid, ich habe eine Frage zu gogermany.club und den neuen Online-Kursen.';
   return `${baseHref}?text=${encodeURIComponent(msg)}`;
 }
 

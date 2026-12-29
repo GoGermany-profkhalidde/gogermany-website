@@ -102,7 +102,7 @@ export function DailyVocabA4PrintPortal({ vocabSet, mode }: DailyVocabA4PrintPor
                 />
                 <div className="gg-dv-a4-brand-text">
                   <div className="gg-dv-a4-eyebrow">
-                    GOGERMANY · DOZENTEN-STUDIO · DEUTSCH LERNEN MIT PROF. KHALID (GOGERMANY.EU)
+                    GOGERMANY · DOZENTEN-STUDIO · DEUTSCH LERNEN MIT PROF. KHALID (GOGERMANY.CLUB)
                   </div>
                   <h1 className="gg-dv-a4-title" data-testid="daily-vocab-study-title">
                     {isA1
@@ -161,7 +161,7 @@ export function DailyVocabA4PrintPortal({ vocabSet, mode }: DailyVocabA4PrintPor
             </table>
 
             <footer className="gg-dv-a4-footer">
-              <span>GoGermany – Deutsch lernen mit Prof. Khalid · gogermany.eu</span>
+              <span>GoGermany – Deutsch lernen mit Prof. Khalid · gogermany.club</span>
               <span>
                 {isA1
                   ? `DIN-A4 · A1-Anfänger-Lernblatt · ${daySetLabel}`
@@ -190,7 +190,7 @@ export function DailyVocabA4PrintPortal({ vocabSet, mode }: DailyVocabA4PrintPor
                     />
                     <div className="gg-dv-a4-brand-text">
                       <div className="gg-dv-a4-eyebrow">
-                        GOGERMANY · A1-ANFÄNGER-ÜBUNGSBLATT (OHNE LÖSUNGEN) · GOGERMANY.EU
+                        GOGERMANY · A1-ANFÄNGER-ÜBUNGSBLATT (OHNE LÖSUNGEN) · GOGERMANY.CLUB
                       </div>
                       <h1 className="gg-dv-a4-title" data-testid="daily-vocab-worksheet-title">
                         A1 · Wortschatz für Anfänger (15 Wörter)
@@ -262,7 +262,7 @@ export function DailyVocabA4PrintPortal({ vocabSet, mode }: DailyVocabA4PrintPor
                 </section>
 
                 <footer className="gg-dv-a4-footer">
-                  <span>GoGermany – Deutsch lernen mit Prof. Khalid · gogermany.eu</span>
+                  <span>GoGermany – Deutsch lernen mit Prof. Khalid · gogermany.club</span>
                   <span>A1-Anfänger-Übungsblatt (ohne Lösungen)</span>
                 </footer>
               </div>
@@ -286,7 +286,7 @@ export function DailyVocabA4PrintPortal({ vocabSet, mode }: DailyVocabA4PrintPor
                     />
                     <div className="gg-dv-a4-brand-text">
                       <div className="gg-dv-a4-eyebrow">
-                        GOGERMANY · DOZENTEN-LÖSUNGSBLATT (A1-ANFÄNGER) · GOGERMANY.EU
+                        GOGERMANY · DOZENTEN-LÖSUNGSBLATT (A1-ANFÄNGER) · GOGERMANY.CLUB
                       </div>
                       <h1 className="gg-dv-a4-title">
                         Lösungen: A1 · Wortschatz für Anfänger (15 Wörter)
@@ -343,7 +343,7 @@ export function DailyVocabA4PrintPortal({ vocabSet, mode }: DailyVocabA4PrintPor
                 </section>
 
                 <footer className="gg-dv-a4-footer">
-                  <span>GoGermany – Deutsch lernen mit Prof. Khalid · gogermany.eu</span>
+                  <span>GoGermany – Deutsch lernen mit Prof. Khalid · gogermany.club</span>
                   <span>Separates Lösungsblatt (A1-Anfänger)</span>
                 </footer>
               </div>
@@ -366,7 +366,7 @@ export function DailyVocabA4PrintPortal({ vocabSet, mode }: DailyVocabA4PrintPor
                     />
                     <div className="gg-dv-a4-brand-text">
                       <div className="gg-dv-a4-eyebrow">
-                        GOGERMANY · SCHÜLER-ÜBUNGSBLATT (OHNE LÖSUNGEN) · GOGERMANY.EU
+                        GOGERMANY · SCHÜLER-ÜBUNGSBLATT (OHNE LÖSUNGEN) · GOGERMANY.CLUB
                       </div>
                       <h1 className="gg-dv-a4-title">
                         Wortschatz-Übung – Niveau {vocabSet.level} · {vocabSet.topicLabel}
@@ -409,7 +409,7 @@ export function DailyVocabA4PrintPortal({ vocabSet, mode }: DailyVocabA4PrintPor
                 </ol>
 
                 <footer className="gg-dv-a4-footer">
-                  <span>GoGermany – Deutsch lernen mit Prof. Khalid · gogermany.eu</span>
+                  <span>GoGermany – Deutsch lernen mit Prof. Khalid · gogermany.club</span>
                   <span>Schüler-Übungsblatt (ohne Lösungen) · Niveau {vocabSet.level}</span>
                 </footer>
               </div>
@@ -433,7 +433,7 @@ export function DailyVocabA4PrintPortal({ vocabSet, mode }: DailyVocabA4PrintPor
                     />
                     <div className="gg-dv-a4-brand-text">
                       <div className="gg-dv-a4-eyebrow">
-                        GOGERMANY · DOZENTEN-LÖSUNGSBLATT · GOGERMANY.EU
+                        GOGERMANY · DOZENTEN-LÖSUNGSBLATT · GOGERMANY.CLUB
                       </div>
                       <h1 className="gg-dv-a4-title">
                         Lösungen: Täglicher Wortschatz – Niveau {vocabSet.level} · {vocabSet.topicLabel}
@@ -462,7 +462,7 @@ export function DailyVocabA4PrintPortal({ vocabSet, mode }: DailyVocabA4PrintPor
                 </ol>
 
                 <footer className="gg-dv-a4-footer">
-                  <span>GoGermany – Deutsch lernen mit Prof. Khalid · gogermany.eu</span>
+                  <span>GoGermany – Deutsch lernen mit Prof. Khalid · gogermany.club</span>
                   <span>Separates Lösungsblatt · Niveau {vocabSet.level}</span>
                 </footer>
               </div>

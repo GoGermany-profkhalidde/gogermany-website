@@ -415,7 +415,7 @@ export function WorksheetInstantGeneratorBox({
             />
             <div className="min-w-0">
               <p className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#FBBF24]">
-                GoGermany · www.gogermany.eu · Zero-Error-Pipeline
+                GoGermany · www.gogermany.club · Zero-Error-Pipeline
               </p>
               <h2 className="font-display text-lg sm:text-xl font-extrabold tracking-tight text-white">
                 ⚡ Qualitätsgeprüfter Arbeitsblatt-Generator (A1–C2)

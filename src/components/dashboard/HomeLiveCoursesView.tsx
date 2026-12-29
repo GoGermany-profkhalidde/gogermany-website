@@ -86,7 +86,7 @@ export function HomeLiveCoursesView({
         <div className="flex flex-wrap items-center gap-2">
           <DirectShareLinkButton
             path={PUBLIC_ROUTE_PATHS.onlineCourses}
-            shareTitle="GoGermany.eu · Deutsch online lernen"
+            shareTitle="GoGermany.club · Deutsch online lernen"
             variant="light"
             size="sm"
             showShareButton

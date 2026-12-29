@@ -190,8 +190,8 @@ const GITHUB_PAGES_ORIGIN_PATTERN =
 
 function buildAllowedCorsOrigins(): Set<string> {
   const origins = new Set<string>([
-    'https://gogermany.eu',
-    'https://www.gogermany.eu',
+    'https://gogermany.club',
+    'https://www.gogermany.club',
     'https://gogermany-deutsch-lernen-mit-prof-khalid-559258379333.europe-west2.run.app',
   ]);
   if (!IS_PRODUCTION_MODE) {

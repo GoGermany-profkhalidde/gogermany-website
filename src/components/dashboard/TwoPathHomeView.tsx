@@ -314,7 +314,7 @@ export function TwoPathHomeView({
       className="min-h-screen flex flex-col justify-between bg-[#F8FAFC] text-[#0F2B5B]"
     >
       <div>
-        {/* 1. OBERE MIKRO-LEISTE + BLAUER HAUPT-HEADER (OSD.AT-STIL FÜR GOGERMANY.EU) */}
+        {/* 1. OBERE MIKRO-LEISTE + BLAUER HAUPT-HEADER (OSD.AT-STIL FÜR GOGERMANY.CLUB) */}
         <GoGermanyGlobalNav
           currentUser={currentUser}
           lang={lang}
@@ -641,7 +641,7 @@ export function TwoPathHomeView({
                           <div className="px-4 sm:px-5 py-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2.5 bg-[#F8FAFC]">
                             <DirectShareLinkButton
                               path={tileDirectPath}
-                              shareTitle={`GoGermany.eu · ${tile.titleDe}`}
+                              shareTitle={`GoGermany.club · ${tile.titleDe}`}
                               variant="light"
                               size="xs"
                               showShareButton

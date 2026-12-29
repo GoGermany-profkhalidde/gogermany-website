@@ -380,9 +380,9 @@ export function PronunciationTrainerWorkspace({
       setMicError({
         titleDe: 'Mikrofon in diesem Browser nicht verfügbar',
         bodyDe:
-          'Dein Browser unterstützt keine direkte Mikrofon-Aufnahme oder die Seite wird nicht über HTTPS geöffnet. Bitte öffne GoGermany über https://gogermany.eu in Chrome, Edge oder Safari.',
+          'Dein Browser unterstützt keine direkte Mikrofon-Aufnahme oder die Seite wird nicht über HTTPS geöffnet. Bitte öffne GoGermany über https://gogermany.club in Chrome, Edge oder Safari.',
         bodyAr:
-          'المتصفح الحالي لا يدعم تسجيل الميكروفون مباشرة أو الصفحة غير مفتوحة عبر HTTPS. يرجى فتح GoGermany عبر https://gogermany.eu في متصفح Chrome أو Safari.',
+          'المتصفح الحالي لا يدعم تسجيل الميكروفون مباشرة أو الصفحة غير مفتوحة عبر HTTPS. يرجى فتح GoGermany عبر https://gogermany.club في متصفح Chrome أو Safari.',
       });
       return;
     }

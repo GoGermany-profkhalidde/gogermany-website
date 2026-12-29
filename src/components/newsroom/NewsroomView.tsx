@@ -243,7 +243,7 @@ export function NewsroomView({
             <div className="flex flex-wrap items-center gap-2 shrink-0">
               <DirectShareLinkButton
                 path={PUBLIC_ROUTE_PATHS.newsroom}
-                shareTitle="GoGermany.eu Newsroom – Aktuelles aus Deutschland"
+                shareTitle="GoGermany.club Newsroom – Aktuelles aus Deutschland"
                 variant="light"
                 size="sm"
                 hideLabelOnMobile

@@ -10,7 +10,7 @@ import type {
   TrackerStatus,
 } from '../types/ausbildungMarokko';
 
-export const GOGERMANY_AUSBILDUNG_URL = 'https://gogermany.eu/?view=ausbildung-marokko';
+export const GOGERMANY_AUSBILDUNG_URL = 'https://gogermany.club/?view=ausbildung-marokko';
 
 export const GERMAN_LEVEL_OPTIONS: {
   id: GermanLevelOption;

@@ -794,7 +794,7 @@ function buildBrandHeaderHtml(
         <img class="gg-logo" src="${escapeHtml(logoSrc)}" alt="GoGermany Logo" />
         <div>
           <div class="gg-brand-title"><span class="gg-brand-go">GO</span>GERMANY · Lehrbuch A1–C2</div>
-          <div class="gg-brand-sub">Deutsch lernen mit Prof. Khalid · www.gogermany.eu</div>
+          <div class="gg-brand-sub">Deutsch lernen mit Prof. Khalid · www.gogermany.club</div>
         </div>
       </div>
       <div class="gg-doc-meta">
@@ -914,7 +914,7 @@ export function buildLehrbuchStudentPrintHtml(
   <style>${buildPrintStyles()}</style>
 </head>
 <body>
-  <div class="gg-watermark" aria-hidden="true">GOGERMANY · www.gogermany.eu</div>
+  <div class="gg-watermark" aria-hidden="true">GOGERMANY · www.gogermany.club</div>
   <div class="gg-page-content">
   ${buildBrandHeaderHtml(
     'SCHÜLER-AUSGABE (OHNE LÖSUNGEN)',
@@ -984,7 +984,7 @@ export function buildLehrbuchStudentPrintHtml(
 
   <div class="footer">
     <span>GoGermany Übungs- &amp; Lehrbuch-Studio · Prof. Khalid</span>
-    <span>www.gogermany.eu · Schülerausgabe (ohne Lösungen)</span>
+    <span>www.gogermany.club · Schülerausgabe (ohne Lösungen)</span>
   </div>
   </div>
 </body>
@@ -1032,7 +1032,7 @@ export function buildLehrbuchSolutionPrintHtml(
   <style>${buildPrintStyles()}</style>
 </head>
 <body>
-  <div class="gg-watermark" aria-hidden="true">GOGERMANY · www.gogermany.eu</div>
+  <div class="gg-watermark" aria-hidden="true">GOGERMANY · www.gogermany.club</div>
   <div class="gg-page-content">
   ${buildBrandHeaderHtml(
     'LÖSUNGSBLATT (SEPARAT AUF LETZTER SEITE)',
@@ -1048,7 +1048,7 @@ export function buildLehrbuchSolutionPrintHtml(
 
   <div class="footer">
     <span>GoGermany Übungs- &amp; Lehrbuch-Studio · Prof. Khalid</span>
-    <span>www.gogermany.eu · Separates Lösungsblatt (letzte Seite)</span>
+    <span>www.gogermany.club · Separates Lösungsblatt (letzte Seite)</span>
   </div>
   </div>
 </body>
@@ -1132,7 +1132,7 @@ export function buildLehrbuchBandAppendixPrintHtml(
   <style>${buildPrintStyles()}</style>
 </head>
 <body>
-  <div class="gg-watermark" aria-hidden="true">GOGERMANY · www.gogermany.eu</div>
+  <div class="gg-watermark" aria-hidden="true">GOGERMANY · www.gogermany.club</div>
   <div class="gg-page-content">
   ${buildBrandHeaderHtml(
     'BAND-ANHANG (SCHÜLER-AUSGABE OHNE LÖSUNGEN)',
@@ -1173,7 +1173,7 @@ export function buildLehrbuchBandAppendixPrintHtml(
 
   <div class="footer">
     <span>GoGermany Lehrbuch A1–C2 · Prof. Khalid</span>
-    <span>www.gogermany.eu · Band-Anhang ohne Lösungen</span>
+    <span>www.gogermany.club · Band-Anhang ohne Lösungen</span>
   </div>
   </div>
 </body>
@@ -1224,7 +1224,7 @@ export function buildLehrbuchBandAppendixPrintHtml(
   <style>${buildPrintStyles()}</style>
 </head>
 <body>
-  <div class="gg-watermark" aria-hidden="true">GOGERMANY · www.gogermany.eu</div>
+  <div class="gg-watermark" aria-hidden="true">GOGERMANY · www.gogermany.club</div>
   <div class="gg-page-content">
   ${buildBrandHeaderHtml(
     'SEPARATES LÖSUNGSBUCH (DOZENTEN-AUSGABE)',
@@ -1244,7 +1244,7 @@ export function buildLehrbuchBandAppendixPrintHtml(
 
   <div class="footer">
     <span>GoGermany Lehrbuch A1–C2 · Prof. Khalid</span>
-    <span>www.gogermany.eu · Separates Lösungsbuch</span>
+    <span>www.gogermany.club · Separates Lösungsbuch</span>
   </div>
   </div>
 </body>

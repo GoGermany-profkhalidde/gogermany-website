@@ -15,7 +15,7 @@ import {
 const BASE_STUDENT: StudentRecord = {
   id: 'student_uid_42',
   fullName: 'Amina Benali',
-  email: 'amina@student.gogermany.eu',
+  email: 'amina@student.gogermany.club',
   loginIdentifier: 'Amina',
   studentPin: '123456',
   phone: '+212600112233',

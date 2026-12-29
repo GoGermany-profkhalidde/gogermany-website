@@ -182,7 +182,7 @@ export function B2TelcSpezial2HoerenRunner({
     setMp3Status(probeMp3Path ? 'checking' : 'unavailable');
   }, [topic.id, topic.durationMinutes, probeMp3Path, stopAllAudio, clearFlash]);
 
-  // Probe whether static Original-MP3 exists on the host (true on gogermany.eu)
+  // Probe whether static Original-MP3 exists on the host (true on gogermany.club)
   useEffect(() => {
     if (!probeMp3Path) {
       setMp3Status('unavailable');
@@ -580,7 +580,7 @@ export function B2TelcSpezial2HoerenRunner({
           </div>
         </div>
 
-        {/* MP3 PLAYER (ACTIVE WHEN ORIGINAL MP3 IS SERVED ON GOGERMANY.EU) */}
+        {/* MP3 PLAYER (ACTIVE WHEN ORIGINAL MP3 IS SERVED ON GOGERMANY.CLUB) */}
         {effectiveMode === 'mp3' && probeMp3Path ? (
           <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-3.5 sm:p-4 space-y-3">
             <audio

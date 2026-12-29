@@ -16,7 +16,7 @@ test('resolveStudentUsername prefers loginIdentifier, then synthetic prefix, the
     resolveStudentUsername({
       loginIdentifier: 'khadija22',
       fullName: 'Khadija Hassnaoui',
-      email: 'khadija22@student.gogermany.eu',
+      email: 'khadija22@student.gogermany.club',
     }),
     'khadija22'
   );
@@ -24,7 +24,7 @@ test('resolveStudentUsername prefers loginIdentifier, then synthetic prefix, the
     resolveStudentUsername({
       loginIdentifier: '',
       fullName: 'Youssef Benali',
-      email: 'youssef99@student.gogermany.eu',
+      email: 'youssef99@student.gogermany.club',
     }),
     'youssef99'
   );
@@ -41,7 +41,7 @@ test('resolveStudentUsername prefers loginIdentifier, then synthetic prefix, the
 test('isUsernameOnlyStudent distinguishes username-only from phone and real-email students', () => {
   assert.equal(
     isUsernameOnlyStudent({
-      email: 'khadija22@student.gogermany.eu',
+      email: 'khadija22@student.gogermany.club',
       loginIdentifier: 'khadija22',
       phone: '',
     }),
@@ -49,7 +49,7 @@ test('isUsernameOnlyStudent distinguishes username-only from phone and real-emai
   );
   assert.equal(
     isUsernameOnlyStudent({
-      email: '0612345678@student.gogermany.eu',
+      email: '0612345678@student.gogermany.club',
       loginIdentifier: '0612345678',
       phone: '0612345678',
     }),
@@ -113,18 +113,18 @@ test('buildApprovalNotificationContent generates exact German and Arabic texts w
   const content = buildApprovalNotificationContent({
     loginIdentifier: 'khadija22',
     fullName: 'Khadija Hassnaoui',
-    email: 'khadija22@student.gogermany.eu',
+    email: 'khadija22@student.gogermany.club',
   });
   assert.equal(content.username, 'khadija22');
   assert.equal(content.badgeLabel, 'Account freigeschaltet ✓');
   assert.equal(content.dismissLabel, 'Verstanden / تم الفهم');
   assert.equal(
     content.message.de,
-    'Hallo khadija22! Dein Account auf gogermany.eu wurde freigeschaltet. Du kannst ab sofort alle Bereiche (Deutsch-Lernzentrum A1–C2, Prüfungszentrum & Deutschland-Zentrum) nutzen. Viel Erfolg beim Lernen! – Prof. Khalid'
+    'Hallo khadija22! Dein Account auf gogermany.club wurde freigeschaltet. Du kannst ab sofort alle Bereiche (Deutsch-Lernzentrum A1–C2, Prüfungszentrum & Deutschland-Zentrum) nutzen. Viel Erfolg beim Lernen! – Prof. Khalid'
   );
   assert.equal(
     content.message.ar,
-    'مرحباً khadija22! تم تفعيل حسابك على منصة gogermany.eu بنجاح. يمكنك الآن الدخول والاستفادة من جميع الأقسام والدروس والامتحانات. بالتوفيق! – الأستاذ خالد'
+    'مرحباً khadija22! تم تفعيل حسابك على منصة gogermany.club بنجاح. يمكنك الآن الدخول والاستفادة من جميع الأقسام والدروس والامتحانات. بالتوفيق! – الأستاذ خالد'
   );
 });
 
@@ -142,7 +142,7 @@ test('buildPendingApprovalWaitingMessage generates exact German and Arabic waiti
 
 test('resolveAdminStudentNotificationState selects WhatsApp when phone exists and In-App when username-only', () => {
   const withPhone = resolveAdminStudentNotificationState({
-    email: '0612345678@student.gogermany.eu',
+    email: '0612345678@student.gogermany.club',
     loginIdentifier: '0612345678',
     phone: '0612345678',
     fullName: 'Karim',
@@ -158,7 +158,7 @@ test('resolveAdminStudentNotificationState selects WhatsApp when phone exists an
   }
   assert.equal(
     hasStudentWhatsAppContact({
-      email: '0612345678@student.gogermany.eu',
+      email: '0612345678@student.gogermany.club',
       loginIdentifier: '0612345678',
       phone: '0612345678',
     }),
@@ -166,7 +166,7 @@ test('resolveAdminStudentNotificationState selects WhatsApp when phone exists an
   );
 
   const usernameOnlyUnread = resolveAdminStudentNotificationState({
-    email: 'khadija22@student.gogermany.eu',
+    email: 'khadija22@student.gogermany.club',
     loginIdentifier: 'khadija22',
     fullName: 'Khadija',
     targetLevel: 'A2',
@@ -184,7 +184,7 @@ test('resolveAdminStudentNotificationState selects WhatsApp when phone exists an
   }
 
   const usernameOnlyConfirmed = resolveAdminStudentNotificationState({
-    email: 'khadija22@student.gogermany.eu',
+    email: 'khadija22@student.gogermany.club',
     loginIdentifier: 'khadija22',
     fullName: 'Khadija',
     targetLevel: 'A2',

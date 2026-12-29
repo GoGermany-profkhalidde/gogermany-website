@@ -72,7 +72,7 @@ export function EditorialSheetFrame({
           className="h-56 w-56 sm:h-72 sm:w-72 rounded-full object-cover grayscale"
         />
         <span className="mt-4 font-['Playfair_Display',Georgia,serif] text-2xl sm:text-3xl font-bold tracking-[0.22em] text-stone-900 uppercase">
-          www.gogermany.eu · Prof. Khalid
+          www.gogermany.club · Prof. Khalid
         </span>
       </div>
 

@@ -162,7 +162,7 @@ export async function generateVideoLessonWithAi(input: {
   const level = sanitizeLevel(input.level);
 
   const ai = createGeminiClient(apiKey);
-  const prompt = `Du bist Prof. Khalid, erfahrener DaF-Dozent der Plattform „GoGermany – Deutsch lernen mit Prof. Khalid“ (gogermany.eu) für arabischsprachige Lernende (Marokko & international).
+  const prompt = `Du bist Prof. Khalid, erfahrener DaF-Dozent der Plattform „GoGermany – Deutsch lernen mit Prof. Khalid“ (gogermany.club) für arabischsprachige Lernende (Marokko & international).
 Erstelle eine vollständige, didaktisch exzellente, animierte 5-Szenen-Video-Lektion auf dem GER-Niveau ${level} zum Thema:
 „${topic}“
 

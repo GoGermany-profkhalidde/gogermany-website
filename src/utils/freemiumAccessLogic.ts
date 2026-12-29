@@ -25,12 +25,12 @@ export type FreemiumModuleId =
 export const FREEMIUM_WHATSAPP_NUMBER = '212607949632';
 
 export const FREEMIUM_WHATSAPP_MESSAGE =
-  'Hallo Prof. Khalid, ich möchte meinen Account auf gogermany.eu freischalten lassen.';
+  'Hallo Prof. Khalid, ich möchte meinen Account auf gogermany.club freischalten lassen.';
 
 const ADMIN_ONLY_MODULES = new Set<string>(['dozenten-studio', 'admin']);
 
 /**
- * Central Freemium / Schnupper-Sperre rule across the entire gogermany.eu platform.
+ * Central Freemium / Schnupper-Sperre rule across the entire gogermany.club platform.
  *
  * - Admin (Prof. Khalid): Everything is always unlocked (including Dozenten-Studio & Druckzentrale).
  * - Approved participants (`status === 'active'` in Firestore): Full access to all student modules,

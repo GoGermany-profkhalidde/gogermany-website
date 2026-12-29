@@ -225,7 +225,7 @@ export function GrammarAZReferenceView({
               </div>
               <p className="text-xs text-slate-600 mt-0.5">
                 telc · Goethe · ÖSD · Bilinguale DE/AR/Darija-Brücken, Kontrastbeispiele &amp; Mini-Tests ·{' '}
-                <span className="font-bold text-slate-800">www.gogermany.eu</span>
+                <span className="font-bold text-slate-800">www.gogermany.club</span>
               </p>
             </div>
           </div>
@@ -425,7 +425,7 @@ export function GrammarAZReferenceView({
                 aria-hidden="true"
                 className="pointer-events-none select-none absolute right-6 bottom-4 text-2xl sm:text-3xl font-black tracking-widest text-slate-900/[0.035] rotate-[-8deg]"
               >
-                GoGermany · PK · www.gogermany.eu
+                GoGermany · PK · www.gogermany.club
               </div>
 
               {/* Card Header */}
@@ -449,7 +449,7 @@ export function GrammarAZReferenceView({
                   </div>
                 </div>
                 <span className="text-[11px] font-bold text-slate-400 shrink-0">
-                  PK · www.gogermany.eu
+                  PK · www.gogermany.club
                 </span>
               </div>
 

@@ -183,14 +183,14 @@ test('history upsert, remove, and computeNextDayNumber maintain ordered sets', (
   assert.equal(afterRemove[0].id, 'set-1');
 });
 
-test('WhatsApp and Telegram share builders include level, date, 15 words, and gogermany.eu', () => {
+test('WhatsApp and Telegram share builders include level, date, 15 words, and gogermany.club', () => {
   const set = buildStarterDailyVocabSet(new Date(2026, 11, 14));
   const text = buildWhatsAppShareText(set);
   assert.ok(text.includes('Täglicher Wortschatz (B1)'));
   assert.ok(text.includes('Tag 01 · 14.12.2026'));
   assert.ok(text.includes('1. *der Termin, die Termine*'));
   assert.ok(text.includes('15. *teilnehmen – nahm teil – hat teilgenommen*'));
-  assert.ok(text.includes('gogermany.eu'));
+  assert.ok(text.includes('gogermany.club'));
 
   const a1Set = buildStarterA1VocabSet(new Date(2026, 11, 14));
   const a1Text = buildWhatsAppShareText(a1Set);
@@ -315,8 +315,8 @@ test('sanitizeDebugEndpointUrl strips query parameters and hashes while preservi
     'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent'
   );
   assert.equal(
-    sanitizeDebugEndpointUrl('https://www.gogermany.eu/api/ai/daily-vocab'),
-    'https://www.gogermany.eu/api/ai/daily-vocab'
+    sanitizeDebugEndpointUrl('https://www.gogermany.club/api/ai/daily-vocab'),
+    'https://www.gogermany.club/api/ai/daily-vocab'
   );
   assert.equal(
     sanitizeDebugEndpointUrl('/api/ai/daily-vocab?foo=bar'),
@@ -331,16 +331,16 @@ test('formatDailyVocabDebugDetail reveals exact failed endpoint URL and HTTP 404
     formatDailyVocabDebugDetail({
       httpStatus: 404,
       isHtml: true,
-      failedUrl: 'https://www.gogermany.eu/api/ai/daily-vocab',
+      failedUrl: 'https://www.gogermany.club/api/ai/daily-vocab',
     }),
-    'Fehlgeschlagener Endpunkt: https://www.gogermany.eu/api/ai/daily-vocab (HTTP 404)'
+    'Fehlgeschlagener Endpunkt: https://www.gogermany.club/api/ai/daily-vocab (HTTP 404)'
   );
 
   assert.equal(
     formatDailyVocabDebugDetail({
       attemptedEndpoints: [
         {
-          url: 'https://www.gogermany.eu/api/ai/daily-vocab',
+          url: 'https://www.gogermany.club/api/ai/daily-vocab',
           httpStatus: 404,
           tag: '404 Endpunkt fehlt',
         },
@@ -350,25 +350,25 @@ test('formatDailyVocabDebugDetail reveals exact failed endpoint URL and HTTP 404
           tag: '404 Endpunkt fehlt',
         },
         {
-          url: 'https://www.gogermany.eu/api/ai/daily-vocab?retry=1',
+          url: 'https://www.gogermany.club/api/ai/daily-vocab?retry=1',
           httpStatus: 404,
           tag: '404 Endpunkt fehlt',
         },
       ],
     }),
-    'Geprüfte Endpunkte: https://www.gogermany.eu/api/ai/daily-vocab (HTTP 404) · https://gogermany-example.europe-west2.run.app/api/ai/daily-vocab (HTTP 404)'
+    'Geprüfte Endpunkte: https://www.gogermany.club/api/ai/daily-vocab (HTTP 404) · https://gogermany-example.europe-west2.run.app/api/ai/daily-vocab (HTTP 404)'
   );
 });
 
-test('buildDailyVocabEndpointCandidates routes gogermany.eu directly to Cloud Run and keeps same-origin first on localhost/*.run.app', async () => {
+test('buildDailyVocabEndpointCandidates routes gogermany.club directly to Cloud Run and keeps same-origin first on localhost/*.run.app', async () => {
   const { buildDailyVocabEndpointCandidates } = await import('./dailyVocabLogic.ts');
   const cloudRunBase =
     'https://gogermany-deutsch-lernen-mit-prof-khalid-559258379333.europe-west2.run.app';
 
-  // Static hosts (gogermany.eu, www.gogermany.eu, GitHub Pages) must NOT call /api/... on gogermany.eu
+  // Static hosts (gogermany.club, www.gogermany.club, GitHub Pages) must NOT call /api/... on gogermany.club
   for (const staticOrigin of [
-    'https://gogermany.eu',
-    'https://www.gogermany.eu',
+    'https://gogermany.club',
+    'https://www.gogermany.club',
     'https://profkhalid.github.io',
   ]) {
     const urls = buildDailyVocabEndpointCandidates('/api/ai/daily-vocab', {

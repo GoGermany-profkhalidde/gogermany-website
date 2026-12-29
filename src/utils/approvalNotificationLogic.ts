@@ -123,8 +123,8 @@ export function buildApprovalNotificationContent(user: {
     badgeLabel: 'Account freigeschaltet ✓',
     dismissLabel: 'Verstanden / تم الفهم',
     message: {
-      de: `Hallo ${username}! Dein Account auf gogermany.eu wurde freigeschaltet. Du kannst ab sofort alle Bereiche (Deutsch-Lernzentrum A1–C2, Prüfungszentrum & Deutschland-Zentrum) nutzen. Viel Erfolg beim Lernen! – Prof. Khalid`,
-      ar: `مرحباً ${username}! تم تفعيل حسابك على منصة gogermany.eu بنجاح. يمكنك الآن الدخول والاستفادة من جميع الأقسام والدروس والامتحانات. بالتوفيق! – الأستاذ خالد`,
+      de: `Hallo ${username}! Dein Account auf gogermany.club wurde freigeschaltet. Du kannst ab sofort alle Bereiche (Deutsch-Lernzentrum A1–C2, Prüfungszentrum & Deutschland-Zentrum) nutzen. Viel Erfolg beim Lernen! – Prof. Khalid`,
+      ar: `مرحباً ${username}! تم تفعيل حسابك على منصة gogermany.club بنجاح. يمكنك الآن الدخول والاستفادة من جميع الأقسام والدروس والامتحانات. بالتوفيق! – الأستاذ خالد`,
     },
   };
 }

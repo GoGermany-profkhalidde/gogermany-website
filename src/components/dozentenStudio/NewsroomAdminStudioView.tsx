@@ -700,7 +700,7 @@ export function NewsroomAdminStudioView({
               </h4>
               <NewsroomSourceBadge
                 brand={form.sourceBrand ?? 'gogermany'}
-                sourceUrl={form.sourceUrl || 'https://www.gogermany.eu/newsroom'}
+                sourceUrl={form.sourceUrl || 'https://www.gogermany.club/newsroom'}
                 sourceName={form.sourceName}
                 compact
               />

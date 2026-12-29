@@ -381,7 +381,7 @@ export function DozentenStudioScreen({
                   </span>
                 </div>
                 <p className="text-[11px] text-slate-500 truncate hidden sm:block">
-                  {DOZENTEN_GRAMMAR_TOPICS.length} Grammatikthemen (je 30 Übungen), 5 Verblisten &amp; DIN-A4-PDF · gogermany.eu
+                  {DOZENTEN_GRAMMAR_TOPICS.length} Grammatikthemen (je 30 Übungen), 5 Verblisten &amp; DIN-A4-PDF · gogermany.club
                 </p>
               </div>
             </div>

@@ -447,15 +447,15 @@ export function buildGrammarPrintSheetModel(
   return {
     mode,
     isSolutions,
-    headerEyebrow: 'GOGERMANY · DOZENTEN-STUDIO · DEUTSCH LERNEN MIT PROF. KHALID (GOGERMANY.EU)',
+    headerEyebrow: 'GOGERMANY · DOZENTEN-STUDIO · DEUTSCH LERNEN MIT PROF. KHALID (GOGERMANY.CLUB)',
     titleLine: `${topic.level} – ${topic.title} (${totalTasks} Aufgaben)${
       isSolutions ? ' – Lösungen' : ''
     }`,
     watermarkBrandPrefix: 'GO',
     watermarkBrandSuffix: 'GERMANY',
     watermarkSubtitle: 'Deutsch lernen mit Prof. Khalid',
-    watermarkDomain: 'gogermany.eu',
-    footerLeft: 'GoGermany – Deutsch lernen mit Prof. Khalid · gogermany.eu',
+    watermarkDomain: 'gogermany.club',
+    footerLeft: 'GoGermany – Deutsch lernen mit Prof. Khalid · gogermany.club',
     footerRight: `DIN-A4 · ${isSolutions ? 'Lösungsblatt' : 'Schülerblatt'}`,
     totalTasks,
     sections,
