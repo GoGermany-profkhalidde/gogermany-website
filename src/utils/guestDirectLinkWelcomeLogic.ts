@@ -94,6 +94,20 @@ const PROVIDER_LABELS: Record<'telc' | 'goethe' | 'oesd', string> = {
  * - Deutsch selber lernen overview (`/selber-lernen`) — overview open without login
  * - Protected admin/dozent routes (handled by admin/auth guards)
  */
+function isOpenGuestTarget(parsed: PublicRouteTarget): boolean {
+  if (OPEN_WITHOUT_LOGIN_ROUTE_KINDS.has(parsed.kind)) {
+    return true;
+  }
+  if (
+    parsed.kind === 'exam-workspace' &&
+    parsed.provider === 'oesd' &&
+    (parsed.level === 'B1' || parsed.level === 'B2')
+  ) {
+    return true;
+  }
+  return false;
+}
+
 export function shouldGateDirectLinkForGuest(
   ctx: GuestDirectLinkGateContext
 ): boolean {
@@ -108,14 +122,14 @@ export function shouldGateDirectLinkForGuest(
   if (!parsed) {
     return false;
   }
-  return !OPEN_WITHOUT_LOGIN_ROUTE_KINDS.has(parsed.kind);
+  return !isOpenGuestTarget(parsed);
 }
 
 /**
  * Resolves a gated self-study content direct link (clean path, `?view=...`, `#/...`)
  * into its canonical pathname to redirect to right after login/registration.
- * Returns `null` for open pages (`/`, `/einstufungstest`, `/online-lernen`, `/selber-lernen`)
- * or protected/unknown routes.
+ * Returns `null` for open pages (`/`, `/einstufungstest`, `/online-lernen`, `/selber-lernen`,
+ * `/pruefungen/oesd/b1`, `/pruefungen/oesd/b2`) or protected/unknown routes.
  */
 export function resolveCanonicalDirectLinkRedirect(
   pathname: string = '/',
@@ -123,7 +137,7 @@ export function resolveCanonicalDirectLinkRedirect(
   hash: string = ''
 ): string | null {
   const parsed = parsePublicRouteFromLocation(pathname, search, hash);
-  if (!parsed || OPEN_WITHOUT_LOGIN_ROUTE_KINDS.has(parsed.kind)) {
+  if (!parsed || isOpenGuestTarget(parsed)) {
     return null;
   }
   return serializePublicRoutePath(parsed);

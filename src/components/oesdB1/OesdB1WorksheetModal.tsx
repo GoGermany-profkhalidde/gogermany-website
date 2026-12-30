@@ -1,5 +1,4 @@
 import {
-  AlertCircle,
   BookOpen,
   CheckCircle2,
   ClipboardCheck,
@@ -7,7 +6,6 @@ import {
   FileCheck2,
   FileText,
   Headphones,
-  Loader2,
   Mic,
   PenLine,
   Printer,
@@ -17,7 +15,7 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type {
   OesdB1CompletionRecord,
@@ -26,12 +24,7 @@ import type {
   OesdB1TopicCard,
 } from '../../types/oesdB1Library';
 import { checkOesdB1AnswerMatch } from '../../utils/oesdB1LibraryLogic';
-import {
-  getCachedOesdB1WorksheetSync,
-  OesdB1WorksheetApiError,
-  type OesdB1WorksheetSource,
-  requestOesdB1Worksheet,
-} from '../../utils/oesdB1WorksheetClient';
+import { getLocalOesdB1WorksheetSync } from '../../utils/oesdB1WorksheetClient';
 
 interface OesdB1WorksheetModalProps {
   card: OesdB1TopicCard;
@@ -63,103 +56,39 @@ export function OesdB1WorksheetModal({
   onClose,
   onMarkCompleted,
 }: OesdB1WorksheetModalProps) {
-  const initialCachedWorksheet = useMemo(
-    () =>
-      getCachedOesdB1WorksheetSync({
-        module: card.module,
-        part: card.part,
-        topicId: card.id,
-      }),
-    [card.id, card.module, card.part]
+  const buildRequest = useCallback(
+    (seedSuffix: number) => ({
+      module: card.module,
+      part: card.part,
+      topicId: card.id,
+      topicTitleDe: card.titleDe,
+      topicTitleAr: card.titleAr,
+      categoryDe: card.categoryDe,
+      focusDe: card.focusDe,
+      taskFormatDe: card.taskFormatDe,
+      variantSeed: seedSuffix === 1 ? 'initial' : `v${seedSuffix}`,
+    }),
+    [card]
   );
 
-  const [worksheet, setWorksheet] = useState<OesdB1GeneratedWorksheet | null>(
-    initialCachedWorksheet
+  const initialWorksheet = useMemo(
+    () => getLocalOesdB1WorksheetSync(buildRequest(1), { forceRefresh: false }),
+    [buildRequest]
   );
-  const [worksheetSource, setWorksheetSource] = useState<OesdB1WorksheetSource | null>(
-    initialCachedWorksheet ? 'local-cache' : null
-  );
-  const [fallbackDetail, setFallbackDetail] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState<boolean>(!initialCachedWorksheet);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [errorDetail, setErrorDetail] = useState<string | null>(null);
+
+  const [worksheet, setWorksheet] = useState<OesdB1GeneratedWorksheet>(initialWorksheet);
   const [viewTab, setViewTab] = useState<SheetViewTab>('interactive');
   const [selectedAnswers, setSelectedAnswers] = useState<Record<number, string>>({});
   const [showEvaluation, setShowEvaluation] = useState(false);
   const [variantCounter, setVariantCounter] = useState(1);
-  const mountedRef = useRef(true);
-  const requestSeqRef = useRef(0);
-
-  const loadWorksheet = useCallback(
-    async (seedSuffix: number, forceRefresh = false) => {
-      const seq = ++requestSeqRef.current;
-
-      setIsLoading(true);
-      setErrorMessage(null);
-      setErrorDetail(null);
-      setFallbackDetail(null);
-      setSelectedAnswers({});
-      setShowEvaluation(false);
-      setViewTab('interactive');
-
-      try {
-        const result = await requestOesdB1Worksheet(
-          {
-            module: card.module,
-            part: card.part,
-            topicId: card.id,
-            topicTitleDe: card.titleDe,
-            topicTitleAr: card.titleAr,
-            categoryDe: card.categoryDe,
-            focusDe: card.focusDe,
-            taskFormatDe: card.taskFormatDe,
-            variantSeed:
-              seedSuffix === 1 ? 'initial' : `v${seedSuffix}-${Date.now().toString(36)}`,
-          },
-          { forceRefresh }
-        );
-        if (mountedRef.current && seq === requestSeqRef.current) {
-          setWorksheet(result.worksheet);
-          setWorksheetSource(result.source);
-          setFallbackDetail(result.fallbackDetail ?? null);
-          setIsLoading(false);
-        }
-      } catch (err) {
-        const message =
-          err instanceof OesdB1WorksheetApiError
-            ? err.message
-            : 'Die ÖSD-B1-Übung konnte gerade nicht generiert werden. Bitte versuche es erneut.';
-        const detail =
-          err instanceof OesdB1WorksheetApiError ? err.detail : 'Netzwerkfehler · Unbekannter Grund';
-        if (mountedRef.current && seq === requestSeqRef.current) {
-          setErrorMessage(message);
-          setErrorDetail(detail);
-          setIsLoading(false);
-        }
-      }
-    },
-    [card]
-  );
 
   useEffect(() => {
-    mountedRef.current = true;
-    if (initialCachedWorksheet) {
-      setWorksheet(initialCachedWorksheet);
-      setWorksheetSource('local-cache');
-      setFallbackDetail(null);
-      setErrorMessage(null);
-      setErrorDetail(null);
-      setSelectedAnswers({});
-      setShowEvaluation(false);
-      setViewTab('interactive');
-      setIsLoading(false);
-    } else {
-      void loadWorksheet(1, false);
-    }
-    return () => {
-      mountedRef.current = false;
-    };
-  }, [initialCachedWorksheet, loadWorksheet]);
+    setWorksheet(initialWorksheet);
+    setSelectedAnswers({});
+    setShowEvaluation(false);
+    setViewTab('interactive');
+    setVariantCounter(1);
+  }, [initialWorksheet]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -266,13 +195,13 @@ export function OesdB1WorksheetModal({
   };
 
   const handleRegenerate = () => {
-    const next = variantCounter + 1;
+    const next = (variantCounter % 3) + 1;
     setVariantCounter(next);
-    void loadWorksheet(next, true);
-  };
-
-  const handleRetry = () => {
-    void loadWorksheet(variantCounter, false);
+    const nextWorksheet = getLocalOesdB1WorksheetSync(buildRequest(next), { forceRefresh: true });
+    setWorksheet(nextWorksheet);
+    setSelectedAnswers({});
+    setShowEvaluation(false);
+    setViewTab('interactive');
   };
 
   const formattedDate = new Intl.DateTimeFormat('de-DE', {
@@ -398,7 +327,7 @@ export function OesdB1WorksheetModal({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {worksheet && !isLoading && (
+            {worksheet && (
               <>
                 <div
                   role="tablist"
@@ -467,101 +396,8 @@ export function OesdB1WorksheetModal({
 
       {/* Main Content Area */}
       <div className="max-w-4xl mx-auto px-3 sm:px-6 py-6 sm:py-8 print:p-0 print:max-w-none">
-        {isLoading && (
-          <div
-            data-testid="oesd-ws-loading"
-            className="rounded-2xl border border-slate-200 bg-white p-10 sm:p-14 text-center shadow-lg space-y-4"
-          >
-            <div className="inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-[#EFF6FF] text-[#0F2B5B] border border-[#0F2B5B]/15">
-              <Loader2 className="h-7 w-7 animate-spin" aria-hidden="true" />
-            </div>
-            <div className="space-y-1.5 max-w-md mx-auto">
-              <p className="text-xs font-extrabold uppercase tracking-wider text-[#9A6F00]">
-                GoGermany KI-Aufgabengenerator · ÖSD ZB1
-              </p>
-              <h3 className="font-display text-lg sm:text-xl font-extrabold text-[#0F2B5B]">
-                ÖSD-B1-Übung &amp; Lösungsblatt werden erstellt …
-              </h3>
-              <p className="text-sm text-slate-600 leading-relaxed">
-                <strong className="text-[#0F2B5B]">{card.titleDe}</strong> ({card.partLabelDe} ·{' '}
-                {card.taskFormatDe})
-              </p>
-              <p dir="rtl" lang="ar" className="text-xs font-semibold text-slate-500 pt-1">
-                جاري إنشاء تمرين ÖSD B1 تفاعلي مع التقييم وورقة الحلول القابلة للطباعة بالأبيض والأسود…
-              </p>
-            </div>
-          </div>
-        )}
-
-        {!isLoading && errorMessage && (
-          <div
-            data-testid="oesd-ws-error"
-            className="rounded-2xl border border-rose-200 bg-white p-8 sm:p-10 text-center shadow-lg space-y-4"
-          >
-            <div className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-50 text-rose-700 border border-rose-200">
-              <AlertCircle className="h-6 w-6" aria-hidden="true" />
-            </div>
-            <div className="space-y-2 max-w-lg mx-auto">
-              <h3 className="font-display text-lg font-extrabold text-[#0F2B5B]">
-                Übung konnte nicht geladen werden
-              </h3>
-              <p className="text-sm text-slate-600 leading-relaxed">{errorMessage}</p>
-              {errorDetail && (
-                <p
-                  data-testid="oesd-ws-error-detail"
-                  className="inline-block rounded-lg border border-slate-200 bg-slate-50 px-3 py-1 text-[11px] font-mono font-semibold text-slate-500"
-                >
-                  Grund: {errorDetail}
-                </p>
-              )}
-            </div>
-            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-              <button
-                type="button"
-                data-testid="oesd-ws-retry-btn"
-                onClick={handleRetry}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#0F2B5B] hover:bg-[#163B77] text-white px-4 py-2.5 text-sm font-extrabold transition-colors cursor-pointer"
-              >
-                <RefreshCw className="h-4 w-4" aria-hidden="true" />
-                <span>Erneut versuchen</span>
-              </button>
-              <button
-                type="button"
-                onClick={onClose}
-                className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 px-4 py-2.5 text-sm font-bold transition-colors cursor-pointer"
-              >
-                <span>Zurück zur Bibliothek</span>
-              </button>
-            </div>
-          </div>
-        )}
-
-        {!isLoading && !errorMessage && worksheet && (
+        {worksheet && (
           <div className="space-y-6 print:space-y-0">
-            {worksheetSource === 'local-fallback' && fallbackDetail && (
-              <div
-                data-testid="oesd-ws-fallback-notice"
-                className="print:hidden rounded-xl border border-amber-200 bg-amber-50 shadow-md px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs text-amber-950"
-              >
-                <div className="space-y-0.5">
-                  <p className="font-bold">
-                    Lokale Beispielaufgabe geladen — alle Aufgaben, Auswertung &amp; Lösungsblatt
-                    stehen sofort bereit.
-                  </p>
-                  <p className="text-[11px] text-amber-900/80 font-mono">
-                    Hinweis: {fallbackDetail}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={handleRegenerate}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-white hover:bg-amber-100/70 px-3 py-1.5 text-[11px] font-extrabold text-[#0F2B5B] transition-colors cursor-pointer shrink-0"
-                >
-                  <RefreshCw className="h-3 w-3" aria-hidden="true" />
-                  <span>Per KI neu laden</span>
-                </button>
-              </div>
-            )}
 
             {/* ==================== PAGE 1+: AUFGABENBLATT (INTERAKTIV + DRUCKBAR) ==================== */}
             {showWorksheetSection && (

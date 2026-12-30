@@ -5,7 +5,6 @@ import {
   CheckCircle2,
   Clock,
   Headphones,
-  Lock,
   Mic,
   PenLine,
   Printer,
@@ -70,7 +69,6 @@ function renderModuleIcon(moduleId: OesdB1ModuleId) {
 export function OesdB1ThemenLibrarySection({
   hasFullAccess,
   initialModule = 'lesen',
-  onRequestUnlock,
 }: OesdB1ThemenLibrarySectionProps) {
   const [activeModule, setActiveModule] = useState<OesdB1ModuleId>(initialModule);
   const [activePartFilter, setActivePartFilter] = useState<OesdB1PartFilter>('all');
@@ -80,7 +78,10 @@ export function OesdB1ThemenLibrarySection({
     readCompletionMap()
   );
   const [selectedCard, setSelectedCard] = useState<OesdB1TopicCard | null>(null);
-  const [lockedPromptCard, setLockedPromptCard] = useState<OesdB1TopicCard | null>(null);
+
+  useEffect(() => {
+    setActiveModule(initialModule);
+  }, [initialModule]);
 
   useEffect(() => {
     try {
@@ -121,16 +122,7 @@ export function OesdB1ThemenLibrarySection({
   );
 
   const handleCardClick = (card: OesdB1TopicCard) => {
-    if (card.isUnlocked) {
-      setLockedPromptCard(null);
-      setSelectedCard(card);
-      return;
-    }
-    if (onRequestUnlock) {
-      onRequestUnlock(`ÖSD ZB1 · ${activeModuleMeta.labelDe} · ${card.titleDe}`);
-      return;
-    }
-    setLockedPromptCard(card);
+    setSelectedCard(card);
   };
 
   return (
@@ -150,12 +142,12 @@ export function OesdB1ThemenLibrarySection({
               ÖSD Zertifikat B1 (ZB1) — Themen-Bibliothek (82 Übungen)
             </h3>
             <p className="text-xs sm:text-sm text-slate-600 leading-relaxed max-w-3xl">
-              Wähle eine der 82 offiziellen B1-Übungen: Per Klick öffnet sich eine komplette,
-              interaktive Übung im ÖSD-ZB1-Stil mit sofortiger{' '}
+              Wähle eine der 82 offiziellen B1-Übungen: Per Klick öffnet sich sofort eine komplette,
+              interaktive Übung im ÖSD-ZB1-Stil mit direkter{' '}
               <strong className="text-[#0F2B5B]">Auswertung</strong> und{' '}
-              <strong className="text-[#0F2B5B]">Schwarz-Weiß-Lösungsblatt (PDF)</strong>. Das erste
-              Set jedes Teils (Teil 1 bis Teil 4) ist{' '}
-              <strong className="text-emerald-700">dauerhaft kostenlos testbar</strong>.
+              <strong className="text-[#0F2B5B]">Schwarz-Weiß-Lösungsblatt (PDF)</strong>. Alle 82
+              Übungen in allen 4 Modulen sind{' '}
+              <strong className="text-emerald-700">sofort freigeschaltet</strong>.
             </p>
           </div>
 
@@ -183,7 +175,6 @@ export function OesdB1ThemenLibrarySection({
                 data-testid={`oesd-b1-module-tab-${mod.id}`}
                 onClick={() => {
                   setActiveModule(mod.id);
-                  setLockedPromptCard(null);
                 }}
                 className={`rounded-xl border px-2.5 sm:px-3.5 py-2.5 sm:py-3 text-left transition-all cursor-pointer flex items-center justify-between gap-2 ${
                   isActive
@@ -337,34 +328,10 @@ export function OesdB1ThemenLibrarySection({
             im Modul <strong className="text-[#0F2B5B]">{activeModuleMeta.labelDe}</strong>
           </span>
           <span className="text-[11px] font-semibold text-slate-500">
-            {hasFullAccess
-              ? `Alle 82 Übungen freigeschaltet · ${completedInActiveModule} erledigt`
-              : `1. Set je Teil dauerhaft gratis (4 Starter-Sets) · ${completedInActiveModule} erledigt`}
+            Alle 82 Übungen sofort freigeschaltet · {completedInActiveModule} erledigt
           </span>
         </div>
       </div>
-
-      {/* Inline Unlock Banner (only if no external unlock handler was passed) */}
-      {lockedPromptCard && (
-        <div className="mx-5 sm:mx-6 mt-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
-          <div className="space-y-0.5">
-            <p className="font-extrabold text-[#0F2B5B]">
-              „{lockedPromptCard.titleDe}“ gehört zum GoGermany-Vollzugang.
-            </p>
-            <p className="text-slate-700">
-              Teste das kostenlose erste Set jedes Teils oder melde dich an, um alle 82 Übungen
-              freizuschalten.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => setLockedPromptCard(null)}
-            className="text-slate-500 hover:text-slate-800 font-bold cursor-pointer"
-          >
-            Schließen
-          </button>
-        </div>
-      )}
 
       {/* Topic Cards Grid */}
       <div className="p-5 sm:p-6 bg-[#F8FAFC]/60">
@@ -466,12 +433,6 @@ export function OesdB1ThemenLibrarySection({
                           >
                             <Award className="h-3 w-3 text-[#D4AF37]" aria-hidden="true" />
                             <span>GoGermany</span>
-                            {!card.isUnlocked && (
-                              <Lock
-                                className="h-2.5 w-2.5 text-white/80 ml-0.5"
-                                aria-hidden="true"
-                              />
-                            )}
                           </span>
                         )}
                       </div>
@@ -507,36 +468,25 @@ export function OesdB1ThemenLibrarySection({
                     </div>
 
                     <div className="flex items-center justify-between text-xs font-extrabold">
-                      {card.isUnlocked ? (
-                        <>
-                          <span
-                            className={
-                              card.isFreeSample
-                                ? 'text-emerald-700 group-hover:text-emerald-800'
-                                : 'text-[#0F2B5B] group-hover:text-[#9A6F00]'
-                            }
-                          >
-                            {isDone
-                              ? 'Übung erneut öffnen'
-                              : card.isFreeSample
-                                ? 'Kostenlos testen'
-                                : 'Übung & Lösungsblatt öffnen'}
-                          </span>
-                          <ArrowRight
-                            className={`h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 ${
-                              card.isFreeSample ? 'text-emerald-700' : 'text-[#0F2B5B]'
-                            }`}
-                            aria-hidden="true"
-                          />
-                        </>
-                      ) : (
-                        <>
-                          <span className="text-slate-600 group-hover:text-[#0F2B5B]">
-                            Mit GoGermany freischalten
-                          </span>
-                          <Lock className="h-3.5 w-3.5 text-[#9A6F00]" aria-hidden="true" />
-                        </>
-                      )}
+                      <span
+                        className={
+                          card.isFreeSample
+                            ? 'text-emerald-700 group-hover:text-emerald-800'
+                            : 'text-[#0F2B5B] group-hover:text-[#9A6F00]'
+                        }
+                      >
+                        {isDone
+                          ? 'Übung erneut öffnen'
+                          : card.isFreeSample
+                            ? 'Kostenlos starten'
+                            : 'Übung & Lösungsblatt öffnen'}
+                      </span>
+                      <ArrowRight
+                        className={`h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 ${
+                          card.isFreeSample ? 'text-emerald-700' : 'text-[#0F2B5B]'
+                        }`}
+                        aria-hidden="true"
+                      />
                     </div>
                   </div>
                 </button>

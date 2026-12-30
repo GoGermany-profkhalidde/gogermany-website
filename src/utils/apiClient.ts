@@ -212,11 +212,16 @@ export async function recordWebsiteVisit(
 }
 
 export async function fetchPublishedLessons(): Promise<{ lessons: CustomLessonRecord[] }> {
-  if (!hasConfiguredApiBackend()) {
+  const host = typeof window !== 'undefined' ? window.location.hostname : '';
+  if (!isIntegratedBackendHost(host)) {
     return { lessons: [] };
   }
-  const res = await apiFetch('/api/content/lessons');
-  return parseJson(res);
+  try {
+    const res = await apiFetch('/api/content/lessons');
+    return await parseJson(res);
+  } catch {
+    return { lessons: [] };
+  }
 }
 
 export async function synthesizeTtsAudio(input: {

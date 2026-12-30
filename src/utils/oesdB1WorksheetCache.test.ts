@@ -281,3 +281,89 @@ test('parseOesdB1AssistantFallbackJson extracts valid ÖSD B1 worksheet from fen
   assert.equal(parsed.topicTitleDe, 'Eine Führung durch das Deutsche Museum');
   assert.equal(parsed.tasks.length, 1);
 });
+
+test('all 82 ÖSD B1 topics × 4 modules generate valid 100% local worksheets without network requests or error banners', async () => {
+  const { OESD_B1_THEMEN_CATALOG } = await import('../data/oesdB1ThemenCatalog.ts');
+  const { buildLocalOesdB1Worksheet } = await import('./oesdB1LocalGenerator.ts');
+  const { requestOesdB1Worksheet } = await import('./oesdB1WorksheetClient.ts');
+
+  const originalFetch = globalThis.fetch;
+  let fetchCalled = false;
+  globalThis.fetch = (async () => {
+    fetchCalled = true;
+    throw new Error('Network fetch must never be called for ÖSD B1 worksheets');
+  }) as typeof fetch;
+
+  try {
+    for (const mod of ['lesen', 'hoeren', 'schreiben', 'sprechen'] as const) {
+      for (const seed of OESD_B1_THEMEN_CATALOG) {
+        const ws = buildLocalOesdB1Worksheet({
+          module: mod,
+          part: seed.part,
+          topicId: seed.id,
+          topicTitleDe: seed.titleDe,
+          topicTitleAr: seed.titleAr,
+          categoryDe: seed.categoryDe,
+          focusDe: seed.focusDe,
+          taskFormatDe: seed.part,
+          variantSeed: 'initial',
+        });
+        assert.equal(validateOesdB1WorksheetShape(ws), true, `Invalid worksheet for ${mod}:${seed.id}`);
+        assert.equal(ws.module, mod);
+        assert.equal(ws.topicId, seed.id);
+        assert.equal(JSON.stringify(ws).toLowerCase().includes('gogermany.eu'), false);
+        if (mod === 'hoeren') {
+          assert.ok(
+            ws.solutionSheet.audioTranscript && ws.solutionSheet.audioTranscript.length > 40,
+            `Expected audioTranscript for hoeren:${seed.id}`
+          );
+        }
+        if (mod === 'schreiben' || mod === 'sprechen') {
+          assert.ok(
+            ws.solutionSheet.modelAnswerDe && ws.solutionSheet.modelAnswerDe.length > 40,
+            `Expected modelAnswerDe for ${mod}:${seed.id}`
+          );
+        }
+      }
+    }
+
+    // Verify requestOesdB1Worksheet resolves locally with zero fetch and no fallbackDetail
+    clearMemoryWorksheetCache();
+    const res1 = await requestOesdB1Worksheet({
+      module: 'lesen',
+      part: 'teil2',
+      topicId: 'zb1-t2-02',
+      topicTitleDe: 'Eine Küstenwanderung an der Nordsee',
+      topicTitleAr: 'نزهة ساحلية على بحر الشمال',
+      categoryDe: 'Natur & Freizeit',
+      focusDe: 'Wanderung an der Küste, Wetter und Tipps',
+      taskFormatDe: 'Multiple Choice a/b/c (5 Aufg.)',
+      variantSeed: 'initial',
+    });
+    assert.equal(fetchCalled, false);
+    assert.equal(res1.source, 'local-cache');
+    assert.equal(res1.fallbackDetail, undefined);
+    assert.equal(res1.worksheet.tasks.length, 5);
+
+    // Verify local variant switching produces a fresh worksheet without fetch
+    const res2 = await requestOesdB1Worksheet(
+      {
+        module: 'lesen',
+        part: 'teil2',
+        topicId: 'zb1-t2-02',
+        topicTitleDe: 'Eine Küstenwanderung an der Nordsee',
+        topicTitleAr: 'نزهة ساحلية على بحر الشمال',
+        categoryDe: 'Natur & Freizeit',
+        focusDe: 'Wanderung an der Küste, Wetter und Tipps',
+        taskFormatDe: 'Multiple Choice a/b/c (5 Aufg.)',
+        variantSeed: 'v2',
+      },
+      { forceRefresh: true }
+    );
+    assert.equal(fetchCalled, false);
+    assert.notEqual(res1.worksheet.worksheetId, res2.worksheet.worksheetId);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+

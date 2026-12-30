@@ -995,6 +995,7 @@ export function OsdTwoColumnPortalView({
                         data-testid={`osd-exam-skill-${selection.provider}-${selection.level}-${part.skill}`}
                         onClick={() => {
                           if (
+                            selection.provider !== 'oesd' &&
                             part.skill === 'sprechen' &&
                             (selection.level === 'B1' || selection.level === 'B2') &&
                             currentUser &&
@@ -1053,10 +1054,7 @@ export function OsdTwoColumnPortalView({
                 {selection.provider === 'oesd' && selection.level === 'B1' && (
                   <div className="pt-2">
                     <OesdB1ThemenLibrarySection
-                      hasFullAccess={hasApprovedAccess}
-                      onRequestUnlock={() =>
-                        onLaunchExamProvider('oesd', 'B1', null)
-                      }
+                      hasFullAccess={true}
                     />
                   </div>
                 )}

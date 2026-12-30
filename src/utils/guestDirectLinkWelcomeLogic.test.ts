@@ -64,6 +64,10 @@ describe('guestDirectLinkWelcomeLogic (GoGermany 3-tile freemium access model)',
       { pathname: '/', hash: '#/lehrbuch' },
       { pathname: '/leseprobe' },
       { pathname: '/leseprobe-a1' },
+      { pathname: '/pruefungen/oesd/b1' },
+      { pathname: '/pruefungen/oesd/b1/lesen' },
+      { pathname: '/pruefungen/oesd/b2' },
+      { pathname: '/pruefungen/oesd/b2/hoeren' },
     ];
 
     for (const testCase of openGuestCases) {

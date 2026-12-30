@@ -59,14 +59,13 @@ export function getOesdB1PartFilterCounts(
 
 /**
  * Returns all 82 topic cards for the selected official ÖSD B1 module in exact catalog order:
- * - The first set of EACH part (partIndex === 1: Teil 1 #1, Teil 2 #1, Teil 3 #1, Teil 4 #1)
- *   is permanently free to test (`isFreeSample: true`).
- * - All remaining 78 sets carry the clean GoGermany badge and follow GoGermany Freemium/Pro gating.
- * - Logged-in / approved members (`hasFullAccess = true`) unlock all 82 sets immediately.
+ * - All 82 sets are completely unlocked and open immediately locally without login or server dependency.
+ * - The first set of EACH part (partIndex === 1) keeps the `isFreeSample` starter highlight;
+ *   remaining 78 sets carry the clean GoGermany badge.
  */
 export function getOesdB1ModuleCards(
   moduleId: OesdB1ModuleId,
-  hasFullAccess: boolean,
+  _hasFullAccess: boolean,
   completionMap: OesdB1CompletionMap = {},
   topics: readonly OesdB1TopicSeed[] = OESD_B1_THEMEN_CATALOG
 ): OesdB1TopicCard[] {
@@ -84,7 +83,7 @@ export function getOesdB1ModuleCards(
       durationHintMin: partFormat.durationHintMin,
       isFreeSample,
       showGoGermanyBadge: !isFreeSample,
-      isUnlocked: isFreeSample || hasFullAccess,
+      isUnlocked: true,
       completion,
     };
   });

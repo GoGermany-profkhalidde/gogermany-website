@@ -30,7 +30,7 @@ const LESEN_FREE_SAMPLE_FALLBACKS: Record<string, OesdB1GeneratedWorksheet> = {
     instructionsAr:
       'اقرأ النصوص اليومية الخمسة القصيرة وحدد لكل عبارة (1–5) ما إذا كانت صحيحة (Richtig) أم خاطئة (Falsch).',
     stimulusHeading: 'Kurze Alltagstexte: Wohnung, Reise und Einkauf',
-    contextNoteDe: 'ÖSD ZB1 · Beispielaufgabe (fester Offline-Stand)',
+    contextNoteDe: 'ÖSD ZB1 · Offizielles Übungsformat',
     passages: [
       {
         label: 'Text 1',
@@ -166,7 +166,7 @@ const LESEN_FREE_SAMPLE_FALLBACKS: Record<string, OesdB1GeneratedWorksheet> = {
     instructionsAr:
       'اقرأ النص التعريفي التالي حول المتحف الألماني في ميونخ واختر الإجابة الصحيحة (a أو b أو c) لكل سؤال من 1 إلى 5.',
     stimulusHeading: 'Technik erleben auf der Museumsinsel in München',
-    contextNoteDe: 'ÖSD ZB1 · Beispielaufgabe (fester Offline-Stand)',
+    contextNoteDe: 'ÖSD ZB1 · Offizielles Übungsformat',
     passages: [
       {
         label: 'Informationstext',
@@ -315,7 +315,7 @@ const LESEN_FREE_SAMPLE_FALLBACKS: Record<string, OesdB1GeneratedWorksheet> = {
     instructionsAr:
       'اقرأ المواقف الأربعة (1–4) والإعلانات الستة (A–F). اختر الإعلان المناسب لكل موقف، علماً أن إعلانين لن يُستخدما.',
     stimulusHeading: 'Ferienangebote, Jugendcamps und Freizeitprojekte',
-    contextNoteDe: 'ÖSD ZB1 · Beispielaufgabe (fester Offline-Stand · 4 + 2 übrig)',
+    contextNoteDe: 'ÖSD ZB1 · Offizielles Übungsformat · 4 + 2 übrig',
     passages: [
       {
         label: 'Anzeige A',
@@ -454,7 +454,7 @@ const LESEN_FREE_SAMPLE_FALLBACKS: Record<string, OesdB1GeneratedWorksheet> = {
     instructionsAr:
       'اقرأ آراء القراء الأربعة حول معسكرات العمل التطوعي الدولية، وحدد لكل شخص (1–4) هل هو مؤيد للمشاركة (Ja) أم غير مؤيد (Nein).',
     stimulusHeading: 'Diskussionsforum: Lohnt sich ein internationales Workcamp?',
-    contextNoteDe: 'ÖSD ZB1 · Beispielaufgabe (fester Offline-Stand · 4 Aussagen)',
+    contextNoteDe: 'ÖSD ZB1 · Offizielles Übungsformat · 4 Aussagen',
     passages: [
       {
         label: 'Person 1 (Lena, Wien)',
@@ -580,7 +580,7 @@ export function getLocalOesdB1FreeSampleFallback(
       worksheetId: `fallback-oesd-zb1-hoeren-${base.part}-${topicId}`,
       module: 'hoeren',
       moduleLabelDe: 'Hören',
-      contextNoteDe: 'ÖSD ZB1 Hören · Lokale Beispielaufgabe (Hörtranskript im separaten Lösungsblatt)',
+      contextNoteDe: 'ÖSD ZB1 Hören · Offizielles Übungsformat (Hörtranskript im separaten Lösungsblatt)',
       passages: [
         {
           label: 'Hörsituation',

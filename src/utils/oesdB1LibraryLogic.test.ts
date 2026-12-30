@@ -49,7 +49,7 @@ test('ÖSD B1 Themen-Bibliothek has exact counts & verbatim titles: Alle Teile (
   assert.equal(idSet.size, 82);
 });
 
-test('First set of each part (4 total) is permanently free for guests; remaining 78 carry GoGermany badge and follow Freemium gating', () => {
+test('All 82 ÖSD B1 sets are immediately unlocked locally; first set of each part retains starter highlight', () => {
   const guestCards = getOesdB1ModuleCards('lesen', false);
   assert.equal(guestCards.length, 82);
 
@@ -59,7 +59,7 @@ test('First set of each part (4 total) is permanently free for guests; remaining
     ['zb1-t1-01', 'zb1-t2-01', 'zb1-t3-01', 'zb1-t4-01']
   );
   assert.equal(guestCards.filter((c) => c.showGoGermanyBadge).length, 78);
-  assert.equal(guestCards.filter((c) => c.isUnlocked).length, 4);
+  assert.equal(guestCards.filter((c) => c.isUnlocked).length, 82);
 
   const memberCards = getOesdB1ModuleCards('lesen', true);
   assert.equal(memberCards.filter((c) => c.isUnlocked).length, 82);

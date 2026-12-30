@@ -1,4 +1,3 @@
-import { getLocalOesdB1FreeSampleFallback } from '../data/oesdB1FreeSampleFallbacks.ts';
 import type {
   OesdB1GeneratedWorksheet,
   OesdB1WorksheetRequest,
@@ -13,13 +12,11 @@ import {
   OESD_B1_PART_LABELS,
   validateOesdB1WorksheetShape,
 } from './oesdB1LibraryLogic.ts';
+import { buildLocalOesdB1Worksheet } from './oesdB1LocalGenerator.ts';
 import {
-  buildOesdB1CacheKey,
   type OesdB1WorksheetCacheKey,
   readWorksheetFromMemoryOrLocal,
-  readWorksheetFromOptionalSupabase,
   writeWorksheetToLocalCache,
-  writeWorksheetToOptionalSupabase,
 } from './oesdB1WorksheetCache.ts';
 import { DEFAULT_CLOUD_RUN_API_BASE } from './selectionTranslateLogic.ts';
 
@@ -50,12 +47,6 @@ export function buildOesdB1EndpointCandidates(
         ? options.fallbackCloudRunBase
         : DEFAULT_CLOUD_RUN_API_BASE,
   });
-}
-
-function isHtmlPayload(raw: string, contentType: string): boolean {
-  if (/text\/html/i.test(contentType)) return true;
-  const trimmed = raw.trim().slice(0, 64).toLowerCase();
-  return trimmed.startsWith('<!doctype') || trimmed.startsWith('<html');
 }
 
 export function formatOesdB1ErrorDetail(
@@ -139,10 +130,6 @@ export class OesdB1WorksheetApiError extends Error {
   }
 }
 
-const REQUEST_TIMEOUT_MS = 55_000;
-const ASSISTANT_FALLBACK_TIMEOUT_MS = 45_000;
-const inFlightRequests = new Map<string, Promise<OesdB1WorksheetLoadResult>>();
-
 export function getOesdB1CacheKeyFromRequest(
   payload: Pick<OesdB1WorksheetRequest, 'module' | 'part' | 'topicId'>
 ): OesdB1WorksheetCacheKey {
@@ -161,43 +148,21 @@ export function getCachedOesdB1WorksheetSync(
   return readWorksheetFromMemoryOrLocal(getOesdB1CacheKeyFromRequest(payload));
 }
 
-function buildAssistantFallbackWorksheetPrompt(payload: OesdB1WorksheetRequest): string {
-  const moduleMeta = getOesdB1ModuleMeta(payload.module);
-  const partMeta = moduleMeta.partFormats[payload.part];
-  const partLabelDe = OESD_B1_PART_LABELS[payload.part];
-
-  let taskSpec = '5 Aufgaben (Richtig/Falsch)';
-  if (payload.module === 'lesen') {
-    if (payload.part === 'teil1') {
-      taskSpec =
-        '5 kurze Alltagstexte in passages ("Text 1".."Text 5") und exakt 5 Aufgaben (taskType "richtig_falsch", options ["Richtig","Falsch"], je 1 Punkt)';
-    } else if (payload.part === 'teil2') {
-      taskSpec =
-        '1 Informationstext in passages[0] (ca. 280 Wörter) und exakt 5 Aufgaben (taskType "multiple_choice", options ["a) ...","b) ...","c) ..."], je 2 Punkte)';
-    } else if (payload.part === 'teil3') {
-      taskSpec =
-        '6 Anzeigen in passages ("Anzeige A".."Anzeige F") und exakt 4 Aufgaben (taskType "zuordnung", options ["A","B","C","D","E","F"], je 2 Punkte, 2 Anzeigen bleiben übrig)';
-    } else {
-      taskSpec =
-        '4 Lesermeinungen in passages ("Person 1".."Person 4") und exakt 4 Aufgaben (taskType "ja_nein", options ["Ja","Nein"], je 2 Punkte)';
+export function getLocalOesdB1WorksheetSync(
+  payload: OesdB1WorksheetRequest,
+  options?: RequestOesdB1WorksheetOptions
+): OesdB1GeneratedWorksheet {
+  const forceRefresh = Boolean(options?.forceRefresh);
+  const cacheKey = getOesdB1CacheKeyFromRequest(payload);
+  if (!forceRefresh) {
+    const cached = readWorksheetFromMemoryOrLocal(cacheKey);
+    if (cached) {
+      return cached;
     }
-  } else if (payload.module === 'hoeren') {
-    taskSpec =
-      '1 Situationshinweis in passages[0], vollständiges Hörtranskript in solutionSheet.audioTranscript und 4–5 Aufgaben passend zum Prüfungsteil';
-  } else if (payload.module === 'schreiben') {
-    taskSpec =
-      '1 Ausgangssituation in passages[0], 3–4 guidelinePoints, 5 usefulPhrases, 4 Schreibschritte (taskType "schreibauftrag", options []) und eine B1-Musterlösung in solutionSheet.modelAnswerDe';
-  } else {
-    taskSpec =
-      '1 Gesprächsauftrag in passages[0], 4 guidelinePoints, 5 usefulPhrases, 4 Sprechschritte (taskType "sprechauftrag", options []) und ein B1-Musterdialog in solutionSheet.modelAnswerDe';
   }
-
-  return [
-    `Erstelle eine vollständige ÖSD Zertifikat B1 (ZB1) Übung für ${moduleMeta.labelDe} (${partLabelDe}) zum Thema "${payload.topicTitleDe}" (${payload.topicTitleAr}).`,
-    `Format (${partMeta.labelDe}): ${taskSpec}.`,
-    'Antworte AUSSCHLIESSLICH mit gültigem JSON ohne Markdown oder Zusatztext im folgenden Schema:',
-    '{"durationMinutes":15,"maxPoints":10,"instructionsDe":"...","instructionsAr":"...","stimulusHeading":"...","contextNoteDe":"ÖSD ZB1","passages":[{"label":"...","title":"...","body":"..."}],"guidelinePoints":[],"usefulPhrases":[],"tasks":[{"number":1,"prompt":"...","taskType":"richtig_falsch|multiple_choice|zuordnung|ja_nein|schreibauftrag|sprechauftrag","options":["..."],"points":2}],"solutionSheet":{"sheetTitleDe":"Separates Lösungsblatt","answers":[{"number":1,"correctAnswer":"...","explanationDe":"...","explanationAr":"...","evidenceQuote":"..."}],"audioTranscript":"","modelAnswerDe":"","assessmentCriteriaDe":["..."],"examTipDe":"...","examTipAr":"..."}}',
-  ].join('\n');
+  const worksheet = buildLocalOesdB1Worksheet(payload);
+  writeWorksheetToLocalCache(cacheKey, worksheet);
+  return worksheet;
 }
 
 export function parseOesdB1AssistantFallbackJson(
@@ -366,116 +331,14 @@ export function parseOesdB1AssistantFallbackJson(
   return validateOesdB1WorksheetShape(worksheet) ? worksheet : null;
 }
 
-async function fetchJsonWithTimeout(
-  url: string,
-  body: unknown,
-  timeoutMs: number
-): Promise<{ ok: boolean; status: number; isHtml: boolean; data: unknown; rawText: string }> {
-  const controller = new AbortController();
-  const timeoutId = globalThis.setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    let response: Response;
-    const isCrossOrigin =
-      /^https?:\/\//i.test(url) &&
-      (typeof window === 'undefined' || !url.startsWith(window.location.origin));
-    try {
-      response = await fetch(url, {
-        method: 'POST',
-        mode: 'cors',
-        credentials: isCrossOrigin ? 'omit' : 'same-origin',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-        },
-        body: JSON.stringify(body),
-        signal: controller.signal,
-      });
-    } catch (fetchErr) {
-      const isAbort =
-        fetchErr instanceof Error &&
-        (fetchErr.name === 'AbortError' || fetchErr.message.toLowerCase().includes('abort'));
-      throw isAbort
-        ? new OesdB1WorksheetApiError(
-            408,
-            'Die Anfrage hat zu lange gedauert. Bitte versuche es in einem Moment erneut.',
-            'TIMEOUT'
-          )
-        : new OesdB1WorksheetApiError(
-            0,
-            'Keine Verbindung zum GoGermany-Server. Bitte prüfe deine Internetverbindung und versuche es erneut.',
-            'NETWORK_ERROR'
-          );
-    }
-
-    const contentType = response.headers.get('content-type') || '';
-    const rawText = await response.text().catch(() => '');
-    const isHtml = isHtmlPayload(rawText, contentType);
-    let data: unknown = null;
-    if (!isHtml && rawText.trim()) {
-      try {
-        data = JSON.parse(rawText);
-      } catch {
-        data = null;
-      }
-    }
-
-    return {
-      ok: response.ok && !isHtml,
-      status: response.status,
-      isHtml,
-      data,
-      rawText,
-    };
-  } finally {
-    globalThis.clearTimeout(timeoutId);
-  }
-}
-
-async function tryDeutschlandAssistantWorksheetFallback(
-  payload: OesdB1WorksheetRequest
-): Promise<OesdB1GeneratedWorksheet | null> {
-  const assistantUrls = buildOesdB1EndpointCandidates('/api/deutschland/assistant');
-  const prompt = buildAssistantFallbackWorksheetPrompt(payload);
-
-  for (const url of assistantUrls) {
-    try {
-      const res = await fetchJsonWithTimeout(
-        url,
-        {
-          question: prompt,
-          history: [],
-          userContext: { germanLevel: 'B1' },
-          lang: 'de',
-        },
-        ASSISTANT_FALLBACK_TIMEOUT_MS
-      );
-      if (!res.ok || !res.data || typeof res.data !== 'object') {
-        continue;
-      }
-      const answer = (res.data as { answer?: unknown }).answer;
-      if (typeof answer !== 'string' || !answer.trim()) {
-        continue;
-      }
-      const parsed = parseOesdB1AssistantFallbackJson(answer, payload);
-      if (parsed) {
-        return parsed;
-      }
-    } catch {
-      // Try next candidate
-    }
-  }
-  return null;
-}
-
 export async function requestOesdB1Worksheet(
   payload: OesdB1WorksheetRequest,
   options?: RequestOesdB1WorksheetOptions
 ): Promise<OesdB1WorksheetLoadResult> {
   const forceRefresh = Boolean(options?.forceRefresh);
   const cacheKey = getOesdB1CacheKeyFromRequest(payload);
-  const canonicalKey = buildOesdB1CacheKey(cacheKey);
 
-  // Layer 1 + 2: Instant memory / localStorage hit (0 network calls)
+  // Instant 100% local delivery — zero Cloud Run / network requests, zero error banners
   if (!forceRefresh) {
     const localCached = readWorksheetFromMemoryOrLocal(cacheKey);
     if (localCached) {
@@ -483,143 +346,10 @@ export async function requestOesdB1Worksheet(
     }
   }
 
-  const inFlightKey = `${canonicalKey}:${forceRefresh ? (payload.variantSeed ?? 'refresh') : 'default'}`;
-  const existingPromise = inFlightRequests.get(inFlightKey);
-  if (existingPromise) {
-    return existingPromise;
-  }
-
-  const promise = (async (): Promise<OesdB1WorksheetLoadResult> => {
-    // Layer 3: Optional Supabase remote cache (only active when VITE_SUPABASE_URL & VITE_SUPABASE_ANON_KEY are set)
-    if (!forceRefresh) {
-      const supabaseCached = await readWorksheetFromOptionalSupabase(cacheKey);
-      if (supabaseCached) {
-        return { worksheet: supabaseCached, source: 'supabase-cache' };
-      }
-    }
-
-    const endpointUrls = buildOesdB1EndpointCandidates('/api/ai/oesd-b1-worksheet');
-    let lastError: OesdB1WorksheetApiError | null = null;
-    let sawNotFound = false;
-
-    try {
-      // Tier 1: Dedicated /api/ai/oesd-b1-worksheet on integrated or Cloud Run backend
-      for (const url of endpointUrls) {
-        try {
-          const res = await fetchJsonWithTimeout(url, payload, REQUEST_TIMEOUT_MS);
-
-          if (res.ok && validateOesdB1WorksheetShape(res.data)) {
-            writeWorksheetToLocalCache(cacheKey, res.data);
-            void writeWorksheetToOptionalSupabase(cacheKey, res.data);
-            return { worksheet: res.data, source: 'api' };
-          }
-
-          if (res.isHtml || res.status === 404) {
-            sawNotFound = true;
-            const errObj = (res.data && typeof res.data === 'object' ? res.data : {}) as {
-              error?: string;
-              errorCode?: string;
-            };
-            lastError = new OesdB1WorksheetApiError(
-              res.status === 200 ? 404 : res.status,
-              errObj.error || 'Der KI-Übungsendpunkt ist auf diesem Server noch nicht erreichbar.',
-              errObj.errorCode || (res.isHtml ? 'HTML_RESPONSE' : 'NOT_FOUND')
-            );
-            continue;
-          }
-
-          if (!res.ok) {
-            const errObj = (res.data && typeof res.data === 'object' ? res.data : {}) as {
-              error?: string;
-              errorCode?: string;
-            };
-            const fallbackMsg =
-              res.status === 429
-                ? 'Das KI-Anfragelimit wurde kurzzeitig erreicht. Bitte warte einen Moment und versuche es erneut.'
-                : 'Die ÖSD-B1-Übung konnte nicht erzeugt werden. Bitte versuche es erneut.';
-            lastError = new OesdB1WorksheetApiError(
-              res.status,
-              errObj.error || fallbackMsg,
-              errObj.errorCode || (res.status === 429 ? 'QUOTA_EXCEEDED' : undefined)
-            );
-            // Stop immediately on deterministic 4xx (except 404) or 429 rate limit
-            if (res.status === 429 || (res.status >= 400 && res.status < 500)) {
-              break;
-            }
-            continue;
-          }
-
-          lastError = new OesdB1WorksheetApiError(
-            502,
-            'Die erhaltene Übung war unvollständig. Bitte klicke auf „Erneut versuchen“.',
-            'INVALID_PAYLOAD'
-          );
-        } catch (err) {
-          lastError =
-            err instanceof OesdB1WorksheetApiError
-              ? err
-              : new OesdB1WorksheetApiError(
-                  0,
-                  'Keine Verbindung zum GoGermany-Server. Bitte prüfe deine Internetverbindung und versuche es erneut.',
-                  'NETWORK_ERROR'
-                );
-        }
-      }
-
-      // Tier 2: If /api/ai/oesd-b1-worksheet returned 404 (e.g. Cloud Run container still running prior build),
-      // use the live /api/deutschland/assistant Gemini route to generate the structured ÖSD B1 worksheet.
-      if (sawNotFound) {
-        const assistantWorksheet = await tryDeutschlandAssistantWorksheetFallback(payload);
-        if (assistantWorksheet) {
-          writeWorksheetToLocalCache(cacheKey, assistantWorksheet);
-          void writeWorksheetToOptionalSupabase(cacheKey, assistantWorksheet);
-          return { worksheet: assistantWorksheet, source: 'api' };
-        }
-      }
-
-      throw (
-        lastError ??
-        new OesdB1WorksheetApiError(
-          0,
-          'Die ÖSD-B1-Übung konnte gerade nicht geladen werden.',
-          'NETWORK_ERROR'
-        )
-      );
-    } catch (err) {
-      const apiErr =
-        err instanceof OesdB1WorksheetApiError
-          ? err
-          : new OesdB1WorksheetApiError(
-              0,
-              'Die ÖSD-B1-Übung konnte gerade nicht geladen werden.',
-              'NETWORK_ERROR'
-            );
-
-      // Tier 3: Guaranteed local fallback for ALL 4 free sample exercises
-      // (including ZB1 Teil 2 Nr. 1 „Eine Führung durch das Deutsche Museum“) on 404 / 429 / network / timeout / 5xx
-      if (shouldUseFreeSampleFallback(apiErr.status, apiErr.errorCode)) {
-        const localFallback = getLocalOesdB1FreeSampleFallback(
-          payload.module,
-          payload.part,
-          payload.topicId
-        );
-        if (localFallback) {
-          return {
-            worksheet: localFallback,
-            source: 'local-fallback',
-            fallbackDetail: apiErr.detail,
-          };
-        }
-      }
-
-      throw apiErr;
-    }
-  })();
-
-  inFlightRequests.set(inFlightKey, promise);
-  try {
-    return await promise;
-  } finally {
-    inFlightRequests.delete(inFlightKey);
-  }
+  const worksheet = buildLocalOesdB1Worksheet(payload);
+  writeWorksheetToLocalCache(cacheKey, worksheet);
+  return {
+    worksheet,
+    source: 'local-cache',
+  };
 }

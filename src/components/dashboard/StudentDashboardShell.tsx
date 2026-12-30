@@ -1413,7 +1413,7 @@ export function StudentDashboardShell({
           provider={activeLiveAiExam.provider}
           level={activeLiveAiExam.level}
           initialSkill={activeLiveAiExam.skill}
-          hasFullAccess={hasFullSkillAccess}
+          hasFullAccess={activeLiveAiExam.provider === 'oesd' || hasFullSkillAccess}
           onRequestUnlock={requestProtectedAccess}
           onChangeProvider={(nextProv) =>
             setActiveLiveAiExam((prev) =>
@@ -1443,7 +1443,7 @@ export function StudentDashboardShell({
           provider={activeUnifiedExam.provider}
           level={activeUnifiedExam.level}
           initialTab={activeUnifiedExam.initialTab}
-          hasFullAccess={hasFullSkillAccess}
+          hasFullAccess={activeUnifiedExam.provider === 'oesd' || hasFullSkillAccess}
           isAdmin={isAdmin}
           onBack={() => {
             setActiveUnifiedExam(null);

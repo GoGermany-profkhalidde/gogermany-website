@@ -382,7 +382,9 @@ export function ExamWorkspaceHub({
                   ? 'Alle TELC B2 Prüfungsteile komplett + unbegrenzte Live KI-Generierung für neue Prüfungsaufgaben (Lesen, Sprachbausteine, Hören, Schreiben & Sprechen).'
                   : isOfficialTelcJunior && telcJuniorLevel
                     ? `${getTelcJuniorExamsByLevel(telcJuniorLevel).length} komplette offizielle TELC ${level} Modellprüfungen + Einzelteile (${level === 'B1' ? 'Lesen, Sprachbausteine, Hören, Schreiben & Sprechen · 300 Punkte' : 'Hören, Lesen, Schreiben mit Formular & Sprechen · 60 Punkte'}).`
-                    : `100 % dynamische Live KI-Prüfungsaufgaben für ${providerLabel} ${level} (${officialSkillSummary}) · Offizielle Prüfungszeit: ${officialMinutes}:00 Min.`}
+                    : provider === 'oesd'
+                      ? `Komplettes ${providerLabel} ${level} Prüfungstraining (${officialSkillSummary}) – sofort lokal startbar · Offizielle Prüfungszeit: ${officialMinutes}:00 Min.`
+                      : `100 % dynamische Live KI-Prüfungsaufgaben für ${providerLabel} ${level} (${officialSkillSummary}) · Offizielle Prüfungszeit: ${officialMinutes}:00 Min.`}
               </p>
             </div>
 
@@ -395,7 +397,11 @@ export function ExamWorkspaceHub({
                   className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#C81E1E] hover:bg-[#AE1919] px-4 text-xs font-extrabold text-white shadow-xs transition-colors cursor-pointer whitespace-nowrap"
                 >
                   <Sparkles className="h-4 w-4" aria-hidden="true" />
-                  <span>Live KI-Prüfung generieren</span>
+                  <span>
+                    {provider === 'oesd'
+                      ? `${providerLabel} ${level} Training starten`
+                      : 'Live KI-Prüfung generieren'}
+                  </span>
                 </button>
               )}
 
@@ -414,7 +420,7 @@ export function ExamWorkspaceHub({
                         return;
                       }
                     }
-                    if (!hasFullAccess && !isOfficialTelcB2) {
+                    if (!hasFullAccess && !isOfficialTelcB2 && provider !== 'oesd') {
                       onUnlockArea?.(`${providerLabel} ${level} Split-Screen`);
                       return;
                     }
@@ -429,7 +435,7 @@ export function ExamWorkspaceHub({
                   }}
                   className="inline-flex h-10 items-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-4 text-xs font-extrabold text-white shadow-xs transition-colors cursor-pointer whitespace-nowrap"
                 >
-                  {!hasFullAccess && !isOfficialTelcB2 && !isOfficialTelcJunior ? (
+                  {!hasFullAccess && !isOfficialTelcB2 && !isOfficialTelcJunior && provider !== 'oesd' ? (
                     <Lock className="h-4 w-4" aria-hidden="true" />
                   ) : (
                     <BookOpen className="h-4 w-4" aria-hidden="true" />
@@ -448,7 +454,7 @@ export function ExamWorkspaceHub({
                 type="button"
                 data-testid="exam-open-full-simulator-btn"
                 onClick={() => {
-                  if (!hasFullAccess) {
+                  if (!hasFullAccess && provider !== 'oesd') {
                     onUnlockArea?.(`${providerLabel} ${level} Komplett-Archiv`);
                     return;
                   }
@@ -456,7 +462,7 @@ export function ExamWorkspaceHub({
                 }}
                 className="inline-flex h-10 items-center gap-2 rounded-xl border border-slate-200 bg-[#F8FAFC] hover:border-[#162647]/40 hover:bg-slate-100 px-4 text-xs font-extrabold text-[#162647] transition-colors cursor-pointer whitespace-nowrap"
               >
-                {hasFullAccess ? (
+                {hasFullAccess || provider === 'oesd' ? (
                   <GraduationCap className="h-4 w-4 text-[#C81E1E]" aria-hidden="true" />
                 ) : (
                   <Lock className="h-4 w-4 text-[#D97706]" aria-hidden="true" />
@@ -550,13 +556,13 @@ export function ExamWorkspaceHub({
             />
           )}
         </div>
-      ) : activeSkill !== null ? (
+      ) : activeSkill !== null && !(provider === 'oesd' && (level === 'B1' || level === 'B2')) ? (
         <SkillLibraryView
           level={legacyLevel}
           provider={provider}
           skill={activeSkill}
           exercises={exercises}
-          hasFullAccess={hasFullAccess}
+          hasFullAccess={provider === 'oesd' || hasFullAccess}
           backLabelDe={`Zurück zu ${providerLabel} ${level}`}
           onBackToDashboard={() => onSelectSkill(null)}
           onStartCard={onStartCard}
@@ -565,7 +571,33 @@ export function ExamWorkspaceHub({
         />
       ) : (
         <div className="space-y-6">
-          {provider === 'oesd' && level === 'B2' && <OesdB2ModelTestsSection />}
+          {provider === 'oesd' && level === 'B2' && (
+            <OesdB2ModelTestsSection
+              initialSkill={
+                activeSkill === 'lesen' ||
+                activeSkill === 'hoeren' ||
+                activeSkill === 'schreiben' ||
+                activeSkill === 'sprechen'
+                  ? activeSkill
+                  : undefined
+              }
+            />
+          )}
+
+          {provider === 'oesd' && level === 'B1' && (
+            <OesdB1ThemenLibrarySection
+              hasFullAccess={true}
+              initialModule={
+                activeSkill === 'lesen' ||
+                activeSkill === 'hoeren' ||
+                activeSkill === 'schreiben' ||
+                activeSkill === 'sprechen'
+                  ? activeSkill
+                  : 'lesen'
+              }
+              onRequestUnlock={onUnlockArea}
+            />
+          )}
 
           <div
             data-testid="exam-6-tiles-grid"
@@ -573,8 +605,9 @@ export function ExamWorkspaceHub({
           >
             {visibleSections.map((sec, idx) => {
               const Icon = sec.Icon;
+              const isOesd = provider === 'oesd';
               const isPreviewTile = idx === 0 && sec.id === 'lesen';
-              const isLocked = !hasFullAccess && !isPreviewTile;
+              const isLocked = isOesd ? false : !hasFullAccess && !isPreviewTile;
               return (
                 <button
                   key={sec.id}
@@ -614,6 +647,11 @@ export function ExamWorkspaceHub({
                           <Lock className="h-3.5 w-3.5" aria-hidden="true" />
                           <span>Gesperrt</span>
                         </span>
+                      ) : isOesd ? (
+                        <span className="inline-flex items-center gap-1 text-xs font-extrabold text-emerald-700">
+                          <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Sofort bereit</span>
+                        </span>
                       ) : !hasFullAccess && isPreviewTile ? (
                         <span className="inline-flex items-center gap-1 text-xs font-extrabold text-emerald-700">
                           <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
@@ -650,9 +688,11 @@ export function ExamWorkspaceHub({
                     <span>
                       {isLocked
                         ? 'Anmelden & freischalten'
-                        : !hasFullAccess && isPreviewTile
-                          ? 'Übung Nr. 1 gratis testen'
-                          : `${providerLabel} ${level} live starten`}
+                        : isOesd
+                          ? `${providerLabel} ${level} sofort starten`
+                          : !hasFullAccess && isPreviewTile
+                            ? 'Übung Nr. 1 gratis testen'
+                            : `${providerLabel} ${level} live starten`}
                     </span>
                     {isLocked ? (
                       <Lock className="h-4 w-4 text-[#D97706]" aria-hidden="true" />
@@ -672,13 +712,6 @@ export function ExamWorkspaceHub({
             <TelcThemenTrainerPanel
               defaultLevel={level === 'C1' ? 'C1_Hochschule' : 'B1'}
               compactHeader
-              hasFullAccess={hasFullAccess}
-              onRequestUnlock={onUnlockArea}
-            />
-          )}
-
-          {provider === 'oesd' && level === 'B1' && (
-            <OesdB1ThemenLibrarySection
               hasFullAccess={hasFullAccess}
               onRequestUnlock={onUnlockArea}
             />
