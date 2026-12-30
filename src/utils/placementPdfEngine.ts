@@ -32,14 +32,12 @@ export const PLACEMENT_PDF_MODE_META: Record<
 > = {
   'compact-a1-b2': {
     id: 'compact-a1-b2',
-    titleDe: 'Kompakt A1–B2 (40 Fragen)',
-    titleAr: 'الاختبار المختصر A1–B2 (40 سؤالاً)',
-    shortLabelDe: 'Kompakt A1–B2',
-    subtitleDe:
-      'Kuratiert aus Schneider (A1–B1) & Sicher! Hueber (B1+/B2) — ideal für schnelle Online-Einstufung (+ optionaler C1-Block).',
-    subtitleAr:
-      'مختار بدقة من Schneider (A1–B1) و Sicher! Hueber (B1+/B2) — مثالي لتحديد المستوى بسرعة (+ قسم C1 اختياري).',
-    sourceLabelDe: 'einst_d_v_d.pdf (A1–B1) + sih-einstufungstest.pdf (B1+/B2/C1)',
+    titleDe: 'Deutsch Einstufungstest (A1–B2)',
+    titleAr: 'اختبار تحديد المستوى في اللغة الألمانية (A1–B2)',
+    shortLabelDe: 'A1–B2',
+    subtitleDe: '40 Fragen · A1 bis B2 · ca. 15 Minuten · Sofortiges Ergebnis',
+    subtitleAr: '40 سؤالاً · من A1 إلى B2 · حوالي 15 دقيقة · نتيجة فورية',
+    sourceLabelDe: 'GoGermany Einstufungstest (A1–B2)',
   },
   'full-schneider': {
     id: 'full-schneider',
@@ -453,11 +451,11 @@ function buildRecommendationCopy(
           : 'المستوى الموصى به: C1 (مستوى متقدم للدراسة والعمل)',
       summaryDe:
         mode === 'compact-a1-b2' && !includeC1Block
-          ? 'Ausgezeichnet! Du hast A1, A2, B1 und B2 mit mindestens 70 % gemeistert. Aktiviere optional den C1-Block oder starte direkt mit C1 / der B2-Prüfung.'
+          ? 'Ausgezeichnet! Du hast alle vier Stufen (A1, A2, B1 und B2) mit mindestens 70 % gemeistert. Du bist bereit für die B2-Prüfung oder den direkten Einstieg in C1.'
           : 'Hervorragend! Du beherrschst A1–B2 sicher (≥ 70 %). Im Kurs C1 verfeinerst du akademischen Stil, indirekte Rede (Konjunktiv I), Partizipialattribute und Nuancen.',
       summaryAr:
         mode === 'compact-a1-b2' && !includeC1Block
-          ? 'ممتاز جداً! اجتزت جميع المستويات من A1 إلى B2 بنسبة لا تقل عن 70%. يمكنك تفعيل قسم C1 الاختياري أو البدء مباشرة في C1 / امتحان B2.'
+          ? 'ممتاز جداً! اجتزت جميع المستويات الأربعة (A1 و A2 و B1 و B2) بنسبة لا تقل عن 70%. أنت جاهز لامتحان B2 أو الانتقال مباشرة إلى مستوى C1.'
           : 'أداء ممتاز! تتقن مستويات A1–B2 بثقة (≥ 70%). في مستوى C1 ستُتقن الأسلوب الأكاديمي والخطاب غير المباشر والتراكيب الدقيقة.',
       courseTipDe:
         'gogermany.club Kurs-Tipp: C1-Einzel-/Kleingruppenkurs oder B2-Prüfungssprint mit Prof. Khalid auf gogermany.club.',
@@ -676,8 +674,7 @@ export function buildPlacementPdfWhatsAppHref(
     .join(' | ');
 
   const message =
-    `Hallo Prof. Khalid! Ich habe den Einstufungstest auf gogermany.club abgeschlossen.\n` +
-    `Modus: ${evaluation.modeTitleDe}\n` +
+    `Hallo Prof. Khalid! Ich habe den Deutsch Einstufungstest auf gogermany.club abgeschlossen.\n` +
     `Ergebnis: ${evaluation.totalCorrect}/${evaluation.totalQuestions} (${evaluation.overallScorePercent}%)\n` +
     `Stufen: ${breakdown}\n` +
     `Empfohlenes Niveau: ${evaluation.recommendedBandLabelDe}\n` +

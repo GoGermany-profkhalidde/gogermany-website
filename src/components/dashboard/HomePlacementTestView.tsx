@@ -9,8 +9,6 @@ import {
   ClipboardCheck,
   Copy,
   HelpCircle,
-  Layers,
-  List,
   MessageCircle,
   Mic,
   Printer,
@@ -26,7 +24,6 @@ import type { UserProfile } from '../../types/account';
 import type {
   PlacementPdfAnswerMap,
   PlacementPdfQuestion,
-  PlacementTestModeId,
 } from '../../types/placementPdf';
 import {
   GUEST_DIRECT_LINK_REGISTER_BTN_DE,
@@ -39,7 +36,6 @@ import {
   computePlacementPdfProgress,
   evaluatePlacementPdfTest,
   getQuestionsForPlacementMode,
-  PLACEMENT_PDF_MODE_META,
   PLACEMENT_PDF_OPTION_LETTERS,
 } from '../../utils/placementPdfEngine';
 import {
@@ -61,7 +57,6 @@ interface HomePlacementTestViewProps {
   onOpenSelfStudyModule?: (target: PlacementSelfStudyTarget) => void;
 }
 
-type QuestionDisplayMode = 'step' | 'list';
 type ReviewFilterMode = 'mistakes' | 'all';
 
 function renderPromptWithBlanks(
@@ -119,24 +114,9 @@ export function HomePlacementTestView({
   onOpenLiveCourses,
   onOpenSelfStudy,
 }: HomePlacementTestViewProps) {
-  const [mode, setMode] = useState<PlacementTestModeId>('compact-a1-b2');
-  const [includeC1Block, setIncludeC1Block] = useState(false);
-  const [displayMode, setDisplayMode] = useState<QuestionDisplayMode>('step');
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [answersByMode, setAnswersByMode] = useState<
-    Record<PlacementTestModeId, PlacementPdfAnswerMap>
-  >({
-    'compact-a1-b2': {},
-    'full-schneider': {},
-    'full-sicher': {},
-  });
-  const [evaluatedModes, setEvaluatedModes] = useState<
-    Record<PlacementTestModeId, boolean>
-  >({
-    'compact-a1-b2': false,
-    'full-schneider': false,
-    'full-sicher': false,
-  });
+  const [answers, setAnswers] = useState<PlacementPdfAnswerMap>({});
+  const [isEvaluated, setIsEvaluated] = useState(false);
   const [reviewFilter, setReviewFilter] = useState<ReviewFilterMode>('mistakes');
   const [linkCopied, setLinkCopied] = useState(false);
 
@@ -144,55 +124,43 @@ export function HomePlacementTestView({
   const copyFeedbackTimerRef = useRef<number | null>(null);
   const previousTitleRef = useRef<string | null>(null);
 
-  const activeQuestions = useMemo(
-    () => getQuestionsForPlacementMode(mode, includeC1Block),
-    [mode, includeC1Block]
+  // Ein einziger klarer Deutsch-Einstufungstest (40 Fragen, A1 bis B2)
+  const questions = useMemo(
+    () => getQuestionsForPlacementMode('compact-a1-b2', false),
+    []
   );
 
-  const activeAnswers = answersByMode[mode];
-  const isEvaluated = evaluatedModes[mode];
-
-  // Ensure currentIndex stays in bounds when toggling C1 block or switching modes
   const safeIndex =
-    activeQuestions.length > 0
-      ? Math.min(currentIndex, activeQuestions.length - 1)
-      : 0;
-  const activeQuestion: PlacementPdfQuestion | undefined =
-    activeQuestions[safeIndex];
+    questions.length > 0 ? Math.min(currentIndex, questions.length - 1) : 0;
+  const activeQuestion: PlacementPdfQuestion | undefined = questions[safeIndex];
 
   const progress = useMemo(
-    () => computePlacementPdfProgress(activeQuestions, activeAnswers),
-    [activeQuestions, activeAnswers]
+    () => computePlacementPdfProgress(questions, answers),
+    [questions, answers]
   );
 
   const evaluation = useMemo(
     () =>
       isEvaluated
-        ? evaluatePlacementPdfTest(
-            mode,
-            activeQuestions,
-            activeAnswers,
-            includeC1Block
-          )
+        ? evaluatePlacementPdfTest('compact-a1-b2', questions, answers, false)
         : null,
-    [isEvaluated, mode, activeQuestions, activeAnswers, includeC1Block]
+    [isEvaluated, questions, answers]
   );
 
-  // Band jump sections (first question index per subBand/cefr)
-  const bandJumpEntries = useMemo(() => {
+  // Schlichte Stufen-Indikatoren: A1, A2, B1, B2
+  const levelIndicators = useMemo(() => {
     const seen = new Map<
       string,
-      { key: string; label: string; firstIndex: number; count: number; done: number }
+      { level: string; firstIndex: number; count: number; done: number }
     >();
-    activeQuestions.forEach((q, idx) => {
-      const key = mode === 'full-sicher' ? q.subBand : q.cefr;
-      const existing = seen.get(key);
-      const val = activeAnswers[q.id];
+    questions.forEach((q, idx) => {
+      const level = q.cefr;
+      const existing = seen.get(level);
+      const val = answers[q.id];
       const isDone = val === 'skipped' || typeof val === 'number';
       if (!existing) {
-        seen.set(key, {
-          key,
-          label: key,
+        seen.set(level, {
+          level,
           firstIndex: idx,
           count: 1,
           done: isDone ? 1 : 0,
@@ -203,7 +171,7 @@ export function HomePlacementTestView({
       }
     });
     return Array.from(seen.values());
-  }, [activeQuestions, activeAnswers, mode]);
+  }, [questions, answers]);
 
   useEffect(() => {
     return () => {
@@ -246,42 +214,25 @@ export function HomePlacementTestView({
     }, 2400);
   }, []);
 
-  const handleSwitchMode = (nextMode: PlacementTestModeId) => {
-    setMode(nextMode);
-    setCurrentIndex(0);
-    if (nextMode !== 'compact-a1-b2') {
-      setDisplayMode('step');
-    }
-  };
-
   const handleSelectOption = (questionId: string, optionIndex: 0 | 1 | 2 | 3) => {
-    setAnswersByMode((prev) => ({
+    setAnswers((prev) => ({
       ...prev,
-      [mode]: {
-        ...prev[mode],
-        [questionId]: optionIndex,
-      },
+      [questionId]: optionIndex,
     }));
   };
 
-  const handleSkipQuestion = (questionId: string, advanceIfStep: boolean) => {
-    setAnswersByMode((prev) => ({
+  const handleSkipQuestion = (questionId: string) => {
+    setAnswers((prev) => ({
       ...prev,
-      [mode]: {
-        ...prev[mode],
-        [questionId]: 'skipped',
-      },
+      [questionId]: 'skipped',
     }));
-    if (advanceIfStep && safeIndex < activeQuestions.length - 1) {
+    if (safeIndex < questions.length - 1) {
       setCurrentIndex(safeIndex + 1);
     }
   };
 
   const handleEvaluate = () => {
-    setEvaluatedModes((prev) => ({
-      ...prev,
-      [mode]: true,
-    }));
+    setIsEvaluated(true);
     setReviewFilter('mistakes');
     window.setTimeout(() => {
       resultSectionRef.current?.scrollIntoView({
@@ -291,15 +242,9 @@ export function HomePlacementTestView({
     }, 45);
   };
 
-  const handleRestartCurrentMode = () => {
-    setAnswersByMode((prev) => ({
-      ...prev,
-      [mode]: {},
-    }));
-    setEvaluatedModes((prev) => ({
-      ...prev,
-      [mode]: false,
-    }));
+  const handleRestart = () => {
+    setAnswers({});
+    setIsEvaluated(false);
     setCurrentIndex(0);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -319,22 +264,13 @@ export function HomePlacementTestView({
     });
   }, [evaluation]);
 
-  const activeModeMeta = PLACEMENT_PDF_MODE_META[mode];
-  const isFullPdfMode = mode === 'full-schneider' || mode === 'full-sicher';
-
-  const currentBandKey = activeQuestion
-    ? mode === 'full-sicher'
-      ? activeQuestion.subBand
-      : activeQuestion.cefr
-    : '';
-
   const reviewItems = useMemo(() => {
     if (!evaluation) return [];
     if (reviewFilter === 'mistakes') {
       return evaluation.mistakes;
     }
-    return activeQuestions.map((question, idx) => {
-      const val = activeAnswers[question.id];
+    return questions.map((question, idx) => {
+      const val = answers[question.id];
       const status: 'correct' | 'wrong' | 'skipped' | 'unanswered' =
         val === 'skipped'
           ? 'skipped'
@@ -350,11 +286,11 @@ export function HomePlacementTestView({
         status,
       };
     });
-  }, [evaluation, reviewFilter, activeQuestions, activeAnswers]);
+  }, [evaluation, reviewFilter, questions, answers]);
 
   return (
     <div data-testid="home-placement-test-view" className="w-full">
-      {/* 1. STICKY HEADER */}
+      {/* 1. FESTE OBERZEILE */}
       <div
         data-testid="placement-sticky-header"
         className="sticky top-0 z-20 border-b border-white/12 bg-[#0F172A]/95 backdrop-blur-md shadow-[0_8px_24px_rgba(0,0,0,0.35)]"
@@ -374,12 +310,12 @@ export function HomePlacementTestView({
 
               <div className="hidden md:block min-w-0">
                 <p className="font-display text-sm lg:text-base font-extrabold tracking-tight text-white truncate">
-                  Einstufungstest Deutsch (A1–C2)
+                  Deutsch Einstufungstest
                 </p>
               </div>
             </div>
 
-            {/* Live-Fortschritt */}
+            {/* Live-Fortschrittsbalken */}
             <div className="flex-1 min-w-0 max-w-sm space-y-1">
               <div className="flex items-center justify-between gap-2 text-[11px] sm:text-xs font-bold">
                 <span
@@ -396,9 +332,6 @@ export function HomePlacementTestView({
                   <span className="hidden sm:inline">
                     Bearbeitet: {progress.completedCount} von{' '}
                     {progress.totalQuestions}
-                    {progress.skippedCount > 0
-                      ? ` (${progress.skippedCount} überspr.)`
-                      : ''}
                   </span>
                 </span>
               </div>
@@ -432,275 +365,106 @@ export function HomePlacementTestView({
       </div>
 
       {/* HAUPTINHALT */}
-      <div className="mx-auto max-w-5xl px-4 sm:px-6 pt-6 sm:pt-8 pb-16 space-y-6 sm:space-y-8">
-        {/* 2. KOPFBEREICH + MODUS-AUSWAHL (MODUS A / MODUS B) */}
+      <div className="mx-auto max-w-5xl px-4 sm:px-6 pt-6 sm:pt-8 pb-16 space-y-6">
+        {/* 2. SCHLICHTER KOPFBEREICH (OHNE AUSWAHLBOXEN & VERLAGSNAMEN) */}
         <section
-          aria-label="Übersicht Einstufungstest Deutsch A1–C2"
-          className="rounded-2xl border border-white/12 bg-[#1E293B]/90 p-5 sm:p-7 shadow-[0_12px_32px_rgba(0,0,0,0.3)] space-y-5"
+          aria-label="Übersicht Deutsch Einstufungstest"
+          className="rounded-2xl border border-white/12 bg-[#1E293B]/90 p-5 sm:p-6 shadow-[0_12px_32px_rgba(0,0,0,0.3)] space-y-4"
         >
-          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-start gap-3.5 min-w-0">
               <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#0F172A] text-[#F87171] border border-[#F87171]/35">
                 <ClipboardCheck className="h-6 w-6" aria-hidden="true" />
               </span>
-              <div className="space-y-1.5 min-w-0">
-                <h1 className="font-display text-2xl sm:text-3xl font-black tracking-tight text-white">
-                  Einstufungstest Deutsch{' '}
-                  <span className="whitespace-nowrap">(A1–B2/C1)</span>{' '}
-                  <span className="text-[#FBBF24] whitespace-nowrap">· gogermany.club</span>
+              <div className="space-y-1 min-w-0">
+                <h1
+                  data-testid="placement-main-title"
+                  className="font-display text-2xl sm:text-3xl font-black tracking-tight text-white"
+                >
+                  Deutsch Einstufungstest
                 </h1>
                 <p
                   dir="rtl"
                   lang="ar"
                   className="text-sm sm:text-base font-bold text-[#FBBF24] text-left"
                 >
-                  اختبار تحديد المستوى الشامل في اللغة الألمانية (A1–C2) مجاناً وبشكل محلي 100%
+                  اختبار تحديد المستوى في اللغة الألمانية مجاناً
                 </p>
               </div>
             </div>
 
-            <div className="flex flex-col sm:items-end gap-2.5 shrink-0">
-              <div className="text-xs font-semibold text-slate-300 sm:text-right space-y-0.5 tabular-nums">
-                <p className="text-white font-extrabold">
-                  100 % lokal · Keine KI-Pflicht
-                </p>
-                <p>Schneider (1–150) &amp; Sicher! (1–75)</p>
-              </div>
-              <button
-                type="button"
-                data-testid="placement-copy-link-btn"
-                onClick={() => void handleCopyDirectLink()}
-                aria-label="Direktlink zum Einstufungstest kopieren"
-                className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border px-3.5 text-xs font-extrabold transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24] ${
-                  linkCopied
-                    ? 'border-emerald-400/60 bg-emerald-500/15 text-emerald-300'
-                    : 'border-[#FBBF24]/50 bg-[#0F172A] hover:bg-[#162137] hover:border-[#FBBF24] text-[#FBBF24]'
-                }`}
-              >
-                {linkCopied ? (
-                  <>
-                    <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    <span>Link kopiert</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    <span>Link kopieren</span>
-                  </>
-                )}
-              </button>
-            </div>
+            <button
+              type="button"
+              data-testid="placement-copy-link-btn"
+              onClick={() => void handleCopyDirectLink()}
+              aria-label="Direktlink zum Einstufungstest kopieren"
+              className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border px-3.5 text-xs font-extrabold transition-colors cursor-pointer whitespace-nowrap self-start sm:self-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24] ${
+                linkCopied
+                  ? 'border-emerald-400/60 bg-emerald-500/15 text-emerald-300'
+                  : 'border-[#FBBF24]/50 bg-[#0F172A] hover:bg-[#162137] hover:border-[#FBBF24] text-[#FBBF24]'
+              }`}
+            >
+              {linkCopied ? (
+                <>
+                  <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>Link kopiert</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>Link kopieren</span>
+                </>
+              )}
+            </button>
           </div>
 
           {/* Feine GoGermany Schwarz-Rot-Gold Trennlinie */}
           <div
             aria-hidden="true"
-            className="flex h-1 w-32 overflow-hidden rounded-full"
+            className="flex h-1 w-28 overflow-hidden rounded-full"
           >
             <span className="flex-1 bg-[#334155]" />
             <span className="flex-1 bg-[#EF4444]" />
             <span className="flex-1 bg-[#FBBF24]" />
           </div>
 
-          {/* MODUS A & MODUS B KARTEN */}
-          <div
-            data-testid="placement-mode-switcher"
-            className="grid grid-cols-1 md:grid-cols-2 gap-3.5"
-          >
-            {/* Modus A */}
-            <button
-              type="button"
-              data-testid="placement-mode-compact-btn"
-              onClick={() => handleSwitchMode('compact-a1-b2')}
-              className={`rounded-xl border p-4 text-left transition-all cursor-pointer space-y-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24] ${
-                mode === 'compact-a1-b2'
-                  ? 'border-[#FBBF24] bg-[#0F172A] shadow-[0_6px_22px_rgba(251,191,36,0.16)]'
-                  : 'border-white/12 bg-[#0F172A]/65 hover:border-[#FBBF24]/45'
-              }`}
+          {/* Schlichte Infozeile + Stufen-Indikatoren A1 bis B2 */}
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pt-1">
+            <p
+              data-testid="placement-info-line"
+              className="text-xs sm:text-sm font-semibold text-slate-200"
             >
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-extrabold tracking-wide text-[#FBBF24]">
-                  MODUS A · SCHNELLTEST
-                </span>
-                <span className="text-xs font-extrabold text-emerald-300 tabular-nums">
-                  {includeC1Block ? '50 Fragen (A1–C1)' : '40 Fragen (A1–B2)'}
-                </span>
-              </div>
-              <p className="font-display text-base sm:text-lg font-black text-white">
-                Kompakt A1–B2 (40 Fragen)
-              </p>
-              <p className="text-xs text-slate-300 leading-relaxed">
-                Kuratiert aus <strong className="text-slate-100">Schneider</strong> (A1/A2/B1) &amp;{' '}
-                <strong className="text-slate-100">Sicher! Hueber</strong> (B1+/B2.1/B2.2) — ideal für schnelle Online-Einstufung.
-              </p>
-              <p
-                dir="rtl"
-                lang="ar"
-                className="text-xs font-semibold text-[#FBBF24]/90 text-right"
-              >
-                اختبار سريع منسّق (A1–B2) + خيار إضافة قسم C1
-              </p>
-            </button>
+              40 Fragen · A1 bis B2 · ca. 15 Minuten · Sofortiges Ergebnis
+            </p>
 
-            {/* Modus B */}
-            <button
-              type="button"
-              data-testid="placement-mode-full-btn"
-              onClick={() =>
-                handleSwitchMode(
-                  isFullPdfMode ? mode : 'full-schneider'
-                )
-              }
-              className={`rounded-xl border p-4 text-left transition-all cursor-pointer space-y-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24] ${
-                isFullPdfMode
-                  ? 'border-[#FBBF24] bg-[#0F172A] shadow-[0_6px_22px_rgba(251,191,36,0.16)]'
-                  : 'border-white/12 bg-[#0F172A]/65 hover:border-[#FBBF24]/45'
-              }`}
+            <nav
+              data-testid="placement-level-indicators"
+              aria-label="Stufen A1 bis B2"
+              className="flex items-center gap-2"
             >
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-extrabold tracking-wide text-[#F87171]">
-                  MODUS B · ORIGINAL-VOLLTEST
-                </span>
-                <span className="text-xs font-extrabold text-slate-200 tabular-nums">
-                  150 oder 75 Fragen
-                </span>
-              </div>
-              <p className="font-display text-base sm:text-lg font-black text-white">
-                Volltest aus den PDFs
-              </p>
-              <p className="text-xs text-slate-300 leading-relaxed">
-                Umschaltbar zwischen <strong className="text-slate-100">Schneider (1–150 · A1–C2)</strong> und{' '}
-                <strong className="text-slate-100">Sicher! Hueber (1–75 · B1+–C1.1)</strong> mit Überspringen &amp; Zurück/Weiter.
-              </p>
-              <p
-                dir="rtl"
-                lang="ar"
-                className="text-xs font-semibold text-[#FBBF24]/90 text-right"
-              >
-                الاختبار الكامل الأصلي من الملفين مع زر التخطي والتنقل
-              </p>
-            </button>
+              {levelIndicators.map((entry) => {
+                const isActive = activeQuestion?.cefr === entry.level;
+                return (
+                  <button
+                    key={entry.level}
+                    type="button"
+                    data-testid={`placement-jump-band-${entry.level}`}
+                    onClick={() => setCurrentIndex(entry.firstIndex)}
+                    className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-extrabold transition-colors cursor-pointer tabular-nums ${
+                      isActive
+                        ? 'border-[#FBBF24] bg-[#FBBF24]/15 text-[#FBBF24]'
+                        : 'border-white/12 bg-[#0F172A]/80 text-slate-200 hover:border-[#FBBF24]/45'
+                    }`}
+                  >
+                    <span>{entry.level}</span>
+                    <span className="text-[11px] text-slate-400">
+                      {entry.done}/{entry.count}
+                    </span>
+                  </button>
+                );
+              })}
+            </nav>
           </div>
-
-          {/* MODUS-SPEZIFISCHE OPTIONEN (C1-Block Toggle für Modus A | Schneider/Sicher Umschalter für Modus B) */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-white/10">
-            {mode === 'compact-a1-b2' ? (
-              <label
-                data-testid="placement-c1-toggle-label"
-                className="inline-flex items-center gap-2.5 rounded-xl border border-white/12 bg-[#0F172A]/90 px-3.5 py-2.5 cursor-pointer hover:border-[#FBBF24]/50 transition-colors"
-              >
-                <input
-                  type="checkbox"
-                  data-testid="placement-c1-toggle"
-                  checked={includeC1Block}
-                  onChange={(e) => {
-                    setIncludeC1Block(e.target.checked);
-                    setCurrentIndex(0);
-                  }}
-                  className="h-4 w-4 accent-[#FBBF24] cursor-pointer"
-                />
-                <span className="text-xs sm:text-sm font-bold text-slate-100">
-                  Optionalen C1-Block einschließen (+10 Fragen · gesamt 50)
-                </span>
-              </label>
-            ) : (
-              <div
-                data-testid="placement-full-source-switcher"
-                className="inline-flex flex-wrap items-center gap-2"
-              >
-                <button
-                  type="button"
-                  data-testid="placement-source-schneider-btn"
-                  onClick={() => handleSwitchMode('full-schneider')}
-                  className={`inline-flex h-10 items-center gap-2 rounded-xl border px-3.5 text-xs sm:text-sm font-extrabold transition-colors cursor-pointer ${
-                    mode === 'full-schneider'
-                      ? 'border-[#FBBF24] bg-[#FBBF24]/15 text-[#FBBF24]'
-                      : 'border-white/12 bg-[#0F172A] text-slate-300 hover:text-white'
-                  }`}
-                >
-                  <span>Schneider (1–150 · A1–C2)</span>
-                </button>
-                <button
-                  type="button"
-                  data-testid="placement-source-sicher-btn"
-                  onClick={() => handleSwitchMode('full-sicher')}
-                  className={`inline-flex h-10 items-center gap-2 rounded-xl border px-3.5 text-xs sm:text-sm font-extrabold transition-colors cursor-pointer ${
-                    mode === 'full-sicher'
-                      ? 'border-[#FBBF24] bg-[#FBBF24]/15 text-[#FBBF24]'
-                      : 'border-white/12 bg-[#0F172A] text-slate-300 hover:text-white'
-                  }`}
-                >
-                  <span>Sicher! Hueber (1–75 · B1+–C1.1)</span>
-                </button>
-              </div>
-            )}
-
-            {/* Ansicht umschalten: Schritt-für-Schritt vs Alle Fragen */}
-            <div className="inline-flex items-center gap-1.5 rounded-xl border border-white/12 bg-[#0F172A] p-1 self-start sm:self-auto">
-              <button
-                type="button"
-                data-testid="placement-view-step-btn"
-                onClick={() => setDisplayMode('step')}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-extrabold transition-colors cursor-pointer ${
-                  displayMode === 'step'
-                    ? 'bg-[#FBBF24] text-[#0B1120]'
-                    : 'text-slate-300 hover:text-white'
-                }`}
-              >
-                <Layers className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Einzelansicht</span>
-              </button>
-              <button
-                type="button"
-                data-testid="placement-view-list-btn"
-                onClick={() => setDisplayMode('list')}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-extrabold transition-colors cursor-pointer ${
-                  displayMode === 'list'
-                    ? 'bg-[#FBBF24] text-[#0B1120]'
-                    : 'text-slate-300 hover:text-white'
-                }`}
-              >
-                <List className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Alle Fragen</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Stufen-Sprungleiste */}
-          <nav
-            data-testid="placement-band-jump-bar"
-            aria-label="Zu Stufe springen"
-            className="flex flex-wrap items-center gap-2 pt-1"
-          >
-            {bandJumpEntries.map((entry) => {
-              const isActive = currentBandKey === entry.key && displayMode === 'step';
-              return (
-                <button
-                  key={entry.key}
-                  type="button"
-                  data-testid={`placement-jump-band-${entry.key}`}
-                  onClick={() => {
-                    setCurrentIndex(entry.firstIndex);
-                    if (displayMode === 'list') {
-                      document
-                        .getElementById(`placement-q-card-${entry.firstIndex}`)
-                        ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                    }
-                  }}
-                  className={`inline-flex items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-extrabold transition-colors cursor-pointer tabular-nums ${
-                    isActive
-                      ? 'border-[#FBBF24] bg-[#FBBF24]/15 text-[#FBBF24]'
-                      : 'border-white/12 bg-[#0F172A]/80 text-slate-200 hover:border-[#FBBF24]/45'
-                  }`}
-                >
-                  <span>{entry.label}</span>
-                  <span className="text-[11px] text-slate-400">
-                    {entry.done}/{entry.count}
-                  </span>
-                </button>
-              );
-            })}
-          </nav>
         </section>
 
         {/* 3. AUSWERTUNG & EINSTUFUNG (NACH KLICK AUF "TEST AUSWERTEN") */}
@@ -708,7 +472,7 @@ export function HomePlacementTestView({
           <div ref={resultSectionRef} className="scroll-mt-20 space-y-5">
             <section
               data-testid="placement-overall-result"
-              aria-label="Auswertung Einstufungstest"
+              aria-label="Auswertung Deutsch Einstufungstest"
               className="rounded-2xl border border-[#FBBF24]/50 bg-[#1E293B]/95 p-5 sm:p-7 shadow-[0_16px_42px_rgba(0,0,0,0.42)] space-y-6"
             >
               {/* Kopf: Niveau-Empfehlung & Gesamtpunkte */}
@@ -718,7 +482,7 @@ export function HomePlacementTestView({
                     data-testid="placement-entry-level-label"
                     className="text-xs font-extrabold tracking-wider text-[#FBBF24]"
                   >
-                    Empfohlenes Niveau: {evaluation.recommendedBandLabelDe} · {evaluation.modeTitleDe} · gogermany.club
+                    Empfohlenes Niveau: {evaluation.recommendedBandLabelDe} · Deutsch Einstufungstest (A1–B2)
                   </p>
                   <h2 className="font-display text-2xl sm:text-3xl font-black tracking-tight text-white text-balance">
                     {evaluation.recommendedTitleDe}
@@ -748,10 +512,10 @@ export function HomePlacementTestView({
                 </div>
               </div>
 
-              {/* Balken pro Stufe */}
+              {/* Balken pro Stufe (A1–B2) */}
               <div
                 data-testid="placement-level-bars"
-                className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"
+                className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"
               >
                 {evaluation.bandStats.map((stat) => {
                   const isRecommended =
@@ -801,7 +565,6 @@ export function HomePlacementTestView({
                       <div className="flex items-center justify-between gap-2 text-xs">
                         <span className="font-semibold text-slate-300 tabular-nums">
                           {stat.correctCount} / {stat.total} richtig
-                          {mode === 'full-sicher' ? ' (Ziel ≥ 20)' : ''}
                         </span>
                         <span
                           className={`inline-flex items-center gap-1 font-extrabold ${
@@ -906,7 +669,7 @@ export function HomePlacementTestView({
                 </div>
               )}
 
-              {/* Aktionsbuttons: PDF (Schwarz-Weiß), Neu starten, Live-Kurs, Selbstlernen, WhatsApp */}
+              {/* Aktionsbuttons */}
               <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3 pt-1">
                 <button
                   type="button"
@@ -921,7 +684,7 @@ export function HomePlacementTestView({
                 <button
                   type="button"
                   data-testid="placement-restart-all-btn"
-                  onClick={handleRestartCurrentMode}
+                  onClick={handleRestart}
                   className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl border border-white/20 bg-[#0F172A] hover:bg-white/10 px-4 py-2.5 text-xs sm:text-sm font-extrabold text-white transition-colors cursor-pointer"
                 >
                   <RotateCcw className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -1098,7 +861,7 @@ export function HomePlacementTestView({
                           )}
                           {isSkipped && (
                             <span className="text-amber-300 font-semibold">
-                              Als „Weiß ich nicht / Überspringen“ markiert
+                              Als „Weiß ich nicht“ markiert
                             </span>
                           )}
                         </div>
@@ -1184,23 +947,19 @@ export function HomePlacementTestView({
           </div>
         )}
 
-        {/* 4. FRAGENBEREICH: EINZELANSICHT (SCHRITT-FÜR-SCHRITT) ODER LISTENANSICHT */}
-        {displayMode === 'step' && activeQuestion ? (
+        {/* 4. DIREKTE EINZELANSICHT (1 FRAGE PRO ANSICHT) */}
+        {activeQuestion && (
           <section
             data-testid="placement-step-runner"
             aria-label="Aktuelle Einstufungsfrage"
             className="space-y-4"
           >
             {(() => {
-              const val = activeAnswers[activeQuestion.id];
+              const val = answers[activeQuestion.id];
               const isSkipped = val === 'skipped';
               const selectedIdx = typeof val === 'number' ? val : undefined;
               const isCorrect =
                 isEvaluated && selectedIdx === activeQuestion.correctIndex;
-              const isWrong =
-                isEvaluated &&
-                typeof selectedIdx === 'number' &&
-                selectedIdx !== activeQuestion.correctIndex;
 
               const blankState = isSkipped
                 ? 'skipped'
@@ -1217,34 +976,26 @@ export function HomePlacementTestView({
                   data-testid="placement-active-question-card"
                   className="rounded-2xl border border-white/14 bg-[#1E293B]/92 p-5 sm:p-7 shadow-[0_14px_34px_rgba(0,0,0,0.34)] space-y-5"
                 >
-                  {/* Meta-Zeile */}
+                  {/* Meta-Zeile (schlicht, ohne Verlagsnamen) */}
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs border-b border-white/10 pb-3.5">
                     <div className="flex flex-wrap items-center gap-2 text-slate-300">
                       <span
                         data-testid="placement-question-counter"
                         className="font-display text-sm sm:text-base font-black text-[#FBBF24] tabular-nums"
                       >
-                        Frage {safeIndex + 1} / {activeQuestions.length}
+                        Frage {safeIndex + 1} / {questions.length}
                       </span>
                       <span aria-hidden="true" className="text-slate-500">
                         ·
                       </span>
                       <span className="font-extrabold text-white">
-                        Stufe {activeQuestion.subBand}
+                        Stufe {activeQuestion.cefr}
                       </span>
                       <span aria-hidden="true" className="text-slate-500">
                         ·
                       </span>
                       <span className="font-semibold text-slate-300">
                         {activeQuestion.category}
-                      </span>
-                      <span aria-hidden="true" className="text-slate-500">
-                        ·
-                      </span>
-                      <span className="text-slate-400">
-                        {activeQuestion.source === 'schneider'
-                          ? `Schneider #${activeQuestion.sourceNumber}`
-                          : `Sicher! #${activeQuestion.sourceNumber}`}
                       </span>
                     </div>
 
@@ -1333,7 +1084,7 @@ export function HomePlacementTestView({
                     </div>
                   )}
 
-                  {/* Navigation: Zurück | Weiß ich nicht / Überspringen | Weiter / Auswerten */}
+                  {/* Navigation: Zurück | Weiß ich nicht | Weiter / Auswerten */}
                   <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 pt-3 border-t border-white/10">
                     <button
                       type="button"
@@ -1351,22 +1102,20 @@ export function HomePlacementTestView({
                     <button
                       type="button"
                       data-testid="placement-skip-btn"
-                      onClick={() =>
-                        handleSkipQuestion(activeQuestion.id, true)
-                      }
+                      onClick={() => handleSkipQuestion(activeQuestion.id)}
                       className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-amber-400/45 bg-amber-500/10 hover:bg-amber-500/20 px-4 text-xs sm:text-sm font-extrabold text-amber-200 transition-colors cursor-pointer"
                     >
                       <HelpCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-                      <span>Weiß ich nicht / Überspringen</span>
+                      <span>Weiß ich nicht</span>
                     </button>
 
-                    {safeIndex < activeQuestions.length - 1 ? (
+                    {safeIndex < questions.length - 1 ? (
                       <button
                         type="button"
                         data-testid="placement-next-btn"
                         onClick={() =>
                           setCurrentIndex((prev) =>
-                            Math.min(activeQuestions.length - 1, prev + 1)
+                            Math.min(questions.length - 1, prev + 1)
                           )
                         }
                         className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl bg-[#FBBF24] hover:bg-[#F59E0B] px-5 text-xs sm:text-sm font-extrabold text-[#0B1120] transition-colors cursor-pointer"
@@ -1390,19 +1139,18 @@ export function HomePlacementTestView({
               );
             })()}
 
-            {/* Kompakte Aufgaben-Nummern-Leiste zum schnellen Springen */}
+            {/* Kompakte Aufgaben-Nummern-Übersicht (1–40) */}
             <div className="rounded-2xl border border-white/10 bg-[#1E293B]/75 p-4 space-y-2.5">
               <div className="flex items-center justify-between text-xs font-bold text-slate-300">
-                <span>
-                  Direktauswahl ({activeModeMeta.shortLabelDe} · {activeQuestions.length} Aufgaben)
-                </span>
+                <span>Fragenübersicht (40 Fragen)</span>
                 <span className="tabular-nums text-slate-400">
-                  Beantwortet: {progress.answeredCount} · Übersprungen: {progress.skippedCount}
+                  Beantwortet: {progress.answeredCount} · Übersprungen:{' '}
+                  {progress.skippedCount}
                 </span>
               </div>
-              <div className="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto pr-1">
-                {activeQuestions.map((q, idx) => {
-                  const val = activeAnswers[q.id];
+              <div className="flex flex-wrap gap-1.5">
+                {questions.map((q, idx) => {
+                  const val = answers[q.id];
                   const isCurrent = idx === safeIndex;
                   const isSkipped = val === 'skipped';
                   const isAnswered = typeof val === 'number';
@@ -1443,175 +1191,6 @@ export function HomePlacementTestView({
                   );
                 })}
               </div>
-            </div>
-          </section>
-        ) : (
-          /* LISTENANSICHT: ALLE FRAGEN UNTEREINANDER */
-          <section
-            data-testid="placement-list-runner"
-            aria-label="Alle Fragen des Einstufungstests"
-            className="space-y-3.5"
-          >
-            {activeQuestions.map((question, idx) => {
-              const val = activeAnswers[question.id];
-              const isSkipped = val === 'skipped';
-              const selectedIdx = typeof val === 'number' ? val : undefined;
-              const isCorrect =
-                isEvaluated && selectedIdx === question.correctIndex;
-              const isWrong =
-                isEvaluated &&
-                typeof selectedIdx === 'number' &&
-                selectedIdx !== question.correctIndex;
-
-              const blankState = isSkipped
-                ? 'skipped'
-                : typeof selectedIdx !== 'number'
-                  ? 'neutral'
-                  : !isEvaluated
-                    ? 'selected'
-                    : isCorrect
-                      ? 'correct'
-                      : 'wrong';
-
-              return (
-                <article
-                  key={question.id}
-                  id={`placement-q-card-${idx}`}
-                  data-testid={`placement-list-question-${idx + 1}`}
-                  className={`rounded-xl border p-4 sm:p-5 space-y-3.5 bg-[#1E293B]/88 transition-colors ${
-                    !isEvaluated
-                      ? isSkipped
-                        ? 'border-amber-400/40'
-                        : typeof selectedIdx === 'number'
-                          ? 'border-[#FBBF24]/40'
-                          : 'border-white/10'
-                      : isCorrect
-                        ? 'border-emerald-400/55'
-                        : isWrong
-                          ? 'border-[#F87171]/60'
-                          : 'border-amber-400/40'
-                  }`}
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <div className="flex items-center gap-2 text-slate-300">
-                      <span className="font-display text-sm font-black text-[#FBBF24] tabular-nums">
-                        #{idx + 1} / {activeQuestions.length}
-                      </span>
-                      <span aria-hidden="true" className="text-slate-500">
-                        ·
-                      </span>
-                      <span className="font-extrabold text-white">
-                        {question.subBand}
-                      </span>
-                      <span aria-hidden="true" className="text-slate-500">
-                        ·
-                      </span>
-                      <span className="text-slate-400">{question.category}</span>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => handleSkipQuestion(question.id, false)}
-                      className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-bold transition-colors cursor-pointer ${
-                        isSkipped
-                          ? 'border-amber-400 bg-amber-500/20 text-amber-200'
-                          : 'border-white/12 bg-[#0F172A] text-slate-300 hover:border-amber-400/50 hover:text-amber-200'
-                      }`}
-                    >
-                      <SkipForward className="h-3 w-3" aria-hidden="true" />
-                      <span>Weiß ich nicht / Überspringen</span>
-                    </button>
-                  </div>
-
-                  <p className="text-sm sm:text-base font-bold leading-relaxed text-white">
-                    {renderPromptWithBlanks(
-                      question.promptDe,
-                      typeof selectedIdx === 'number'
-                        ? question.options[selectedIdx]
-                        : undefined,
-                      blankState
-                    )}
-                  </p>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    {question.options.map((opt, optIdx) => {
-                      const typedIdx = optIdx as 0 | 1 | 2 | 3;
-                      const isChosen = selectedIdx === typedIdx;
-                      const isSolution = question.correctIndex === typedIdx;
-
-                      let btnStyle =
-                        'border-white/12 bg-[#0F172A]/85 text-slate-100 hover:border-[#FBBF24]/50';
-                      if (!isEvaluated && isChosen) {
-                        btnStyle =
-                          'border-[#FBBF24] bg-[#FBBF24]/15 text-white';
-                      } else if (isEvaluated && isSolution) {
-                        btnStyle =
-                          'border-emerald-400 bg-emerald-500/20 text-emerald-100';
-                      } else if (isEvaluated && isChosen && !isSolution) {
-                        btnStyle =
-                          'border-[#F87171] bg-[#EF4444]/20 text-red-100';
-                      }
-
-                      return (
-                        <button
-                          key={optIdx}
-                          type="button"
-                          onClick={() =>
-                            handleSelectOption(question.id, typedIdx)
-                          }
-                          className={`flex min-h-[46px] items-center gap-2.5 rounded-xl border px-3.5 py-2.5 text-left text-xs sm:text-sm font-bold transition-colors cursor-pointer ${btnStyle}`}
-                        >
-                          <span
-                            className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[11px] font-black ${
-                              isChosen
-                                ? 'bg-[#FBBF24] text-[#0B1120]'
-                                : 'bg-white/10 text-slate-200'
-                            }`}
-                          >
-                            {PLACEMENT_PDF_OPTION_LETTERS[typedIdx]}
-                          </span>
-                          <span>{opt}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  {isEvaluated && (
-                    <div className="rounded-lg border border-white/10 bg-[#0B1120]/85 p-3 space-y-1 text-xs">
-                      <p className="text-slate-100">
-                        <strong className="text-[#FBBF24]">DE:</strong>{' '}
-                        {question.explanationDe}
-                      </p>
-                      <p
-                        dir="rtl"
-                        lang="ar"
-                        className="text-[#FBBF24]/95 font-medium text-right"
-                      >
-                        {question.explanationAr}
-                      </p>
-                    </div>
-                  )}
-                </article>
-              );
-            })}
-
-            {/* Unterer Auswerten-Button */}
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 rounded-2xl border border-white/12 bg-[#1E293B]/95 p-5">
-              <div className="text-xs sm:text-sm text-slate-200">
-                <strong className="text-white">
-                  {progress.completedCount} von {progress.totalQuestions}
-                </strong>{' '}
-                Fragen bearbeitet — du kannst den Test jederzeit auswerten.
-              </div>
-              <button
-                type="button"
-                data-testid="placement-evaluate-bottom-btn"
-                onClick={handleEvaluate}
-                className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#16A34A] hover:bg-[#15803D] px-6 text-sm font-extrabold text-white shadow-[0_6px_18px_rgba(22,163,74,0.3)] transition-colors cursor-pointer"
-              >
-                <Award className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>Test jetzt auswerten</span>
-              </button>
             </div>
           </section>
         )}

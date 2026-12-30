@@ -46,7 +46,7 @@ export function PlacementPdfBwPrintPortal({
                 GoGermany · Deutsch lernen mit Prof. Khalid
               </p>
               <p className="gg-bw-brand-sub">
-                Einstufungstest-Auswertung · {evaluation.modeTitleDe} · https://gogermany.club
+                Deutsch Einstufungstest (A1–B2) · https://gogermany.club
               </p>
             </div>
           </div>
@@ -212,7 +212,7 @@ export function PlacementPdfBwPrintPortal({
             gogermany.club · Prof. Khalid · WhatsApp: {DEFAULT_CONTACT_SETTINGS.whatsapp}
           </span>
           <span>
-            100 % lokaler Einstufungstest · Tonerfreundlicher Schwarz-Weiß-Ausdruck
+            Deutsch Einstufungstest · Tonerfreundlicher Schwarz-Weiß-Ausdruck
           </span>
         </footer>
       </div>
