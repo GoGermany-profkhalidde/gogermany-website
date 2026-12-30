@@ -98,11 +98,7 @@ function isOpenGuestTarget(parsed: PublicRouteTarget): boolean {
   if (OPEN_WITHOUT_LOGIN_ROUTE_KINDS.has(parsed.kind)) {
     return true;
   }
-  if (
-    parsed.kind === 'exam-workspace' &&
-    parsed.provider === 'oesd' &&
-    (parsed.level === 'B1' || parsed.level === 'B2')
-  ) {
+  if (parsed.kind === 'exam-workspace' && parsed.provider === 'oesd') {
     return true;
   }
   return false;

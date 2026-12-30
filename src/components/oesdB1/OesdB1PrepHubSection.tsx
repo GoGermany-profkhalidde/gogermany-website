@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { getOesdB1PrepModelTestById } from '../../data/oesdB1PrepModelTests';
 import type { OesdB1PrepSkillId, OesdB1PrepTestId } from '../../types/oesdB1Prep';
 import type { UnifiedLearningTabId } from '../../utils/unifiedLearningStructureLogic';
@@ -24,6 +24,10 @@ export function OesdB1PrepHubSection({
     testId?: OesdB1PrepTestId;
     skill?: OesdB1PrepSkillId;
   } | null>(null);
+
+  useEffect(() => {
+    setActiveTab(initialTab);
+  }, [initialTab]);
 
   return (
     <section

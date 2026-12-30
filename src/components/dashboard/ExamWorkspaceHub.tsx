@@ -3,7 +3,6 @@ import {
   ArrowRight,
   BookOpen,
   FileCheck2,
-  GraduationCap,
   Headphones,
   Lock,
   MessageCircle,
@@ -11,7 +10,6 @@ import {
   Puzzle,
   Sparkles,
 } from 'lucide-react';
-import { GOGERMANY_TELC_B2_KOMPLETTPAKET_EXAMS } from '../../data/telcB2OfficialCatalog';
 import type { Exercise } from '../../types/exam';
 import type { ExamCenterProvider } from '../../types/examCenter';
 import type {
@@ -33,26 +31,19 @@ import type {
 import type { UnifiedExamTabId } from '../../types/unifiedExamTraining';
 import { isEntryHubLevel, type EntryHubLevel } from '../../utils/levelHubCatalog';
 import {
-  ALL_LIVE_CEFR_LEVELS,
-  getLiveExamDurationMinutes,
-} from '../../utils/liveAiPromptLogic';
-import {
   getProviderShortName,
   type SkillExerciseCard,
   type SkillSubpageId,
 } from '../../utils/skillSubpageLogic';
-import { OesdB1PrepHubSection } from '../oesdB1/OesdB1PrepHubSection';
-import { OesdB2ModelTestsSection } from '../oesdB2/OesdB2ModelTestsSection';
+import { ExamCourseInteriorView } from '../examCourse/ExamCourseInteriorView';
 import {
   filterSkillItemsForProvider,
   getOesdB2LesenHint,
-  getOfficialSkillLabelsDe,
 } from '../../utils/examProviderModuleRules';
 import {
   pickMixedTelcB2LesenTeil1Topic,
   TELC_B2_LESEN_TEIL1_TOPICS,
 } from '../../utils/telcB2LesenTeil1Logic';
-import { getTelcJuniorExamsByLevel } from '../../data/telcLevels/telcLevelsCatalog';
 import type {
   TelcJuniorExam,
   TelcJuniorLevel,
@@ -62,14 +53,14 @@ import type {
 import { TelcB2UnifiedWorkspace } from '../telcB2Official/TelcB2UnifiedWorkspace';
 import { TelcThemenTrainerPanel } from '../telcB2Official/TelcThemenTrainerPanel';
 import { TelcLevelUnifiedWorkspace } from '../telcLevels/TelcLevelUnifiedWorkspace';
-import { B1TelcSpezialCard } from '../telcSpezial/B1TelcSpezialCard';
-import { B2TelcSpezialCard } from '../telcSpezial/B2TelcSpezialCard';
 import { B2TelcSpezial2Card } from '../telcSpezial/B2TelcSpezial2Card';
 import { serializePublicRoutePath } from '../../utils/publicRouteLogic';
 import { DirectShareLinkButton } from '../common/DirectShareLinkButton';
+import type { UserProfile } from '../../types/account';
 import { SkillLibraryView } from './SkillLibraryView';
 
 interface ExamWorkspaceHubProps {
+  currentUser?: UserProfile | null;
   level: LiveCefrLevel;
   provider: ExamCenterProvider;
   activeSkill: SkillSubpageId | null;
@@ -119,13 +110,6 @@ interface ExamWorkspaceHubProps {
   onOpenB2SchreibenSpezial?: () => void;
   onOpenB2TelcSpezial2?: () => void;
 }
-
-const LEVELS: readonly LiveCefrLevel[] = ALL_LIVE_CEFR_LEVELS;
-const PROVIDERS: { id: ExamCenterProvider; label: string }[] = [
-  { id: 'telc', label: 'TELC' },
-  { id: 'goethe', label: 'Goethe' },
-  { id: 'oesd', label: 'ÖSD' },
-];
 
 const EXAM_SECTIONS: {
   id: SkillSubpageId;
@@ -202,6 +186,7 @@ const EXAM_SECTIONS: {
 ];
 
 export function ExamWorkspaceHub({
+  currentUser = null,
   level,
   provider,
   activeSkill,
@@ -239,7 +224,6 @@ export function ExamWorkspaceHub({
   onOpenB2TelcSpezial2,
 }: ExamWorkspaceHubProps) {
   const providerLabel = getProviderShortName(provider);
-  const officialMinutes = getLiveExamDurationMinutes(provider, level);
   const legacyLevel: EntryHubLevel = isEntryHubLevel(level) ? level : 'B2';
   const isOfficialTelcB2 =
     provider === 'telc' && level === 'B2' && Boolean(onOpenTelcB2Official);
@@ -264,18 +248,17 @@ export function ExamWorkspaceHub({
     }
   };
   const visibleSections = filterSkillItemsForProvider(provider, EXAM_SECTIONS);
-  const officialSkillSummary = getOfficialSkillLabelsDe(provider)
-    .join(', ')
-    .replace(/, ([^,]+)$/, ' & $1');
+  const showingLegacySkillLibrary =
+    activeSkill !== null && !(provider === 'oesd' && (level === 'B1' || level === 'B2'));
 
   return (
     <section
       data-testid={`exam-workspace-${provider}-${level}`}
-      className="mx-auto max-w-5xl space-y-5"
+      className="mx-auto max-w-6xl space-y-5"
     >
-      {/* PERSISTENT COMPACT CONTEXT BAR: BREADCRUMB + LEVEL & PROVIDER SWITCHERS */}
-      <div className="rounded-2xl border border-slate-200/90 bg-white px-4 py-4 sm:px-6 shadow-[0_2px_12px_rgba(15,27,51,0.04)] space-y-3.5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      {/* Compact context bar ONLY when inside legacy SkillLibraryView (ExamCourseInteriorView owns its own header & breadcrumb) */}
+      {showingLegacySkillLibrary && (
+        <div className="rounded-2xl border border-slate-200/90 bg-white px-4 py-3.5 sm:px-6 shadow-xs flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2.5 text-xs sm:text-sm font-extrabold text-slate-500">
             <button
               type="button"
@@ -297,266 +280,23 @@ export function ExamWorkspaceHub({
               Startseite
             </button>
           </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <DirectShareLinkButton
-              path={serializePublicRoutePath({
-                kind: 'exam-workspace',
-                level,
-                provider,
-                skill: activeSkill,
-              })}
-              shareTitle={`GoGermany · ${providerLabel} ${level}`}
-              variant="light"
-              size="sm"
-              showShareButton
-              testId={`exam-workspace-copy-link-${provider}-${level}`}
-            />
-
-            {/* Level switcher */}
-            <div
-              role="tablist"
-              aria-label="Niveau wechseln"
-              className="inline-flex items-center gap-1 rounded-xl bg-[#F4F6FA] p-1 border border-slate-200/70"
-            >
-              {LEVELS.map((lvl) => (
-                <button
-                  key={lvl}
-                  type="button"
-                  role="tab"
-                  aria-selected={level === lvl}
-                  data-testid={`exam-switch-level-${lvl}`}
-                  onClick={() => onChangeLevel(lvl)}
-                  className={`h-8 min-w-[40px] px-2 rounded-lg text-xs font-extrabold transition-colors cursor-pointer ${
-                    level === lvl
-                      ? 'bg-[#C81E1E] text-white shadow-xs'
-                      : 'text-[#162647] hover:bg-white'
-                  }`}
-                >
-                  {lvl}
-                </button>
-              ))}
-            </div>
-
-            {/* Provider switcher */}
-            <div
-              role="tablist"
-              aria-label="Anbieter wechseln"
-              className="inline-flex items-center gap-1 rounded-xl bg-[#F4F6FA] p-1 border border-slate-200/70"
-            >
-              {PROVIDERS.map((prov) => (
-                <button
-                  key={prov.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={provider === prov.id}
-                  data-testid={`exam-switch-provider-${prov.id}`}
-                  onClick={() => onChangeProvider(prov.id)}
-                  className={`h-8 px-2.5 rounded-lg text-xs font-extrabold transition-colors cursor-pointer ${
-                    provider === prov.id
-                      ? 'bg-[#162647] text-white shadow-xs'
-                      : 'text-[#162647] hover:bg-white'
-                  }`}
-                >
-                  {prov.label}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {activeSkill === null && (
-          <div className="flex flex-wrap items-end justify-between gap-3 pt-1">
-            <div className="space-y-1">
-              <h1
-                data-testid="exam-workspace-heading"
-                className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-[#162647]"
-              >
-                <span className={provider === 'telc' ? 'text-[#C81E1E] font-black' : ''}>
-                  {providerLabel}
-                </span>{' '}
-                {level} – Prüfungstraining
-              </h1>
-              <p className="text-xs sm:text-sm font-medium text-slate-500">
-                {isOfficialTelcB2
-                  ? 'Alle TELC B2 Prüfungsteile komplett + unbegrenzte Live KI-Generierung für neue Prüfungsaufgaben (Lesen, Sprachbausteine, Hören, Schreiben & Sprechen).'
-                  : isOfficialTelcJunior && telcJuniorLevel
-                    ? `${getTelcJuniorExamsByLevel(telcJuniorLevel).length} komplette offizielle TELC ${level} Modellprüfungen + Einzelteile (${level === 'B1' ? 'Lesen, Sprachbausteine, Hören, Schreiben & Sprechen · 300 Punkte' : 'Hören, Lesen, Schreiben mit Formular & Sprechen · 60 Punkte'}).`
-                    : provider === 'oesd'
-                      ? `Komplettes ${providerLabel} ${level} Prüfungstraining (${officialSkillSummary}) – sofort lokal startbar · Offizielle Prüfungszeit: ${officialMinutes}:00 Min.`
-                      : `100 % dynamische Live KI-Prüfungsaufgaben für ${providerLabel} ${level} (${officialSkillSummary}) · Offizielle Prüfungszeit: ${officialMinutes}:00 Min.`}
-              </p>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              {onOpenLiveAiExam && (
-                <button
-                  type="button"
-                  data-testid="exam-start-live-ai-btn"
-                  onClick={() => onOpenLiveAiExam('lesen')}
-                  className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#C81E1E] hover:bg-[#AE1919] px-4 text-xs font-extrabold text-white shadow-xs transition-colors cursor-pointer whitespace-nowrap"
-                >
-                  <Sparkles className="h-4 w-4" aria-hidden="true" />
-                  <span>
-                    {provider === 'oesd'
-                      ? `${providerLabel} ${level} Training starten`
-                      : 'Live KI-Prüfung generieren'}
-                  </span>
-                </button>
-              )}
-
-              {isEntryHubLevel(level) && (
-                <button
-                  type="button"
-                  data-testid="exam-start-unified-btn"
-                  onClick={() => {
-                    if (isOfficialTelcJunior && telcJuniorLevel && onOpenTelcJuniorExam) {
-                      const firstExam = getTelcJuniorExamsByLevel(telcJuniorLevel)[0];
-                      if (firstExam) {
-                        onOpenTelcJuniorExam(
-                          firstExam,
-                          telcJuniorLevel === 'B1' ? 'lesen' : 'hoeren'
-                        );
-                        return;
-                      }
-                    }
-                    if (!hasFullAccess && !isOfficialTelcB2 && provider !== 'oesd') {
-                      onUnlockArea?.(`${providerLabel} ${level} Split-Screen`);
-                      return;
-                    }
-                    if (isOfficialTelcB2 && onOpenTelcB2Official) {
-                      onOpenTelcB2Official(
-                        GOGERMANY_TELC_B2_KOMPLETTPAKET_EXAMS[0]?.id ?? 1,
-                        'leseverstehen'
-                      );
-                    } else {
-                      onOpenUnifiedTrainer('lesen');
-                    }
-                  }}
-                  className="inline-flex h-10 items-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-4 text-xs font-extrabold text-white shadow-xs transition-colors cursor-pointer whitespace-nowrap"
-                >
-                  {!hasFullAccess && !isOfficialTelcB2 && !isOfficialTelcJunior && provider !== 'oesd' ? (
-                    <Lock className="h-4 w-4" aria-hidden="true" />
-                  ) : (
-                    <BookOpen className="h-4 w-4" aria-hidden="true" />
-                  )}
-                  <span>
-                    {isOfficialTelcB2 || isOfficialTelcJunior
-                      ? hasFullAccess
-                        ? `Offizielle ${level} Prüfung 1`
-                        : 'Prüfung 1 · Gratis testen'
-                      : 'Archiv Split-Screen'}
-                  </span>
-                </button>
-              )}
-
-              <button
-                type="button"
-                data-testid="exam-open-full-simulator-btn"
-                onClick={() => {
-                  if (!hasFullAccess && provider !== 'oesd') {
-                    onUnlockArea?.(`${providerLabel} ${level} Komplett-Archiv`);
-                    return;
-                  }
-                  onOpenFullExamCenter();
-                }}
-                className="inline-flex h-10 items-center gap-2 rounded-xl border border-slate-200 bg-[#F8FAFC] hover:border-[#162647]/40 hover:bg-slate-100 px-4 text-xs font-extrabold text-[#162647] transition-colors cursor-pointer whitespace-nowrap"
-              >
-                {hasFullAccess || provider === 'oesd' ? (
-                  <GraduationCap className="h-4 w-4 text-[#C81E1E]" aria-hidden="true" />
-                ) : (
-                  <Lock className="h-4 w-4 text-[#D97706]" aria-hidden="true" />
-                )}
-                <span>Klassisches {providerLabel} {level} Archiv</span>
-              </button>
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* TELC B2 UNIFIED 9-TAB WORKSPACE OR STANDARD LEVEL/PROVIDER VIEW */}
-      {isOfficialTelcB2 &&
-      onOpenTelcB2Official &&
-      onOpenTelcB2LesenT1Topic &&
-      onUnlockTelcB2LesenT1Topic &&
-      onOpenTelcB2AlleTeileTopic &&
-      onStartMixedTelcB2AlleTeile &&
-      onUnlockTelcB2AlleTeileTopic &&
-      onOpenTelcB2SchreibenTask &&
-      onStartMixedTelcB2Schreiben &&
-      onUnlockTelcB2SchreibenTask ? (
-        <div className="space-y-5">
-          {(onOpenB2TelcSpezial2 || onOpenB2TelcSpezial) && (
-            <div className="space-y-3">
-              {onOpenB2TelcSpezial2 && (
-                <B2TelcSpezial2Card
-                  variant="compact"
-                  testId="telc-b2-workspace-spezial2-card"
-                  onOpen={onOpenB2TelcSpezial2}
-                />
-              )}
-              {onOpenB2TelcSpezial && (
-                <B2TelcSpezialCard
-                  variant="compact"
-                  testId="telc-b2-workspace-spezial-card"
-                  onOpen={onOpenB2TelcSpezial}
-                />
-              )}
-            </div>
-          )}
-          <TelcB2UnifiedWorkspace
-            activeTab={telcB2ActiveTab}
-            onChangeTab={(tab) => {
-              onSelectSkill(null);
-              onChangeTelcB2Tab?.(tab);
-            }}
-            hasFullAccess={hasFullAccess}
-            isAdmin={isAdmin}
-            lesenT1Progress={telcB2LesenT1Progress}
-            alleTeileProgress={telcB2AlleTeileProgress}
-            onSelectLesenT1Topic={(topic) => onOpenTelcB2LesenT1Topic(topic, false)}
-            onStartMixedLesenT1={handleStartMixedLesenT1}
-            onUnlockLesenT1Topic={onUnlockTelcB2LesenT1Topic}
-            onSelectAlleTeileTopic={onOpenTelcB2AlleTeileTopic}
-            onStartMixedAlleTeile={onStartMixedTelcB2AlleTeile}
-            onUnlockAlleTeileTopic={onUnlockTelcB2AlleTeileTopic}
-            onSelectSchreibenTask={onOpenTelcB2SchreibenTask}
-            onStartMixedSchreiben={onStartMixedTelcB2Schreiben}
-            onUnlockSchreibenTask={onUnlockTelcB2SchreibenTask}
-            onOpenTelcB2Official={onOpenTelcB2Official}
-            onOpenFullExamCenter={onOpenFullExamCenter}
-            onOpenUnifiedExtraSets={() => onOpenUnifiedTrainer('lesen')}
-            onUnlockArea={onUnlockArea}
+          <DirectShareLinkButton
+            path={serializePublicRoutePath({
+              kind: 'exam-workspace',
+              level,
+              provider,
+              skill: activeSkill,
+            })}
+            shareTitle={`GoGermany · ${providerLabel} ${level}`}
+            variant="light"
+            size="sm"
+            testId={`exam-workspace-copy-link-${provider}-${level}`}
           />
         </div>
-      ) : isOfficialTelcJunior && telcJuniorLevel && onOpenTelcJuniorExam ? (
-        <div className="space-y-6">
-          {telcJuniorLevel === 'B1' && onOpenB1TelcSpezial && (
-            <B1TelcSpezialCard
-              variant="compact"
-              testId="telc-b1-workspace-spezial-card"
-              onOpen={onOpenB1TelcSpezial}
-            />
-          )}
-          <TelcLevelUnifiedWorkspace
-            level={telcJuniorLevel}
-            hasFullAccess={hasFullAccess}
-            isAdmin={isAdmin}
-            progressMap={telcJuniorProgress}
-            onOpenExam={onOpenTelcJuniorExam}
-            onRequestUnlock={(label) => onUnlockArea?.(label)}
-            onOpenFullExamCenter={onOpenFullExamCenter}
-          />
-          {telcJuniorLevel === 'B1' && (
-            <TelcThemenTrainerPanel
-              defaultLevel="B1"
-              compactHeader
-              hasFullAccess={hasFullAccess}
-              onRequestUnlock={onUnlockArea}
-            />
-          )}
-        </div>
-      ) : activeSkill !== null && !(provider === 'oesd' && (level === 'B1' || level === 'B2')) ? (
+      )}
+
+      {/* EINHEITLICHE WIEDERVERWENDBARE KURS-INNENANSICHT FÜR ALLE PRÜFUNGEN */}
+      {activeSkill !== null && !(provider === 'oesd' && (level === 'B1' || level === 'B2')) ? (
         <SkillLibraryView
           level={legacyLevel}
           provider={provider}
@@ -570,151 +310,212 @@ export function ExamWorkspaceHub({
           onOpenFullExamCenter={onOpenFullExamCenter}
         />
       ) : (
-        <div className="space-y-6">
-          {provider === 'oesd' && level === 'B2' && (
-            <OesdB2ModelTestsSection
-              initialSkill={
-                activeSkill === 'lesen' ||
-                activeSkill === 'hoeren' ||
-                activeSkill === 'schreiben' ||
-                activeSkill === 'sprechen'
-                  ? activeSkill
-                  : undefined
-              }
-            />
-          )}
-
-          {provider === 'oesd' && level === 'B1' && (
-            <OesdB1PrepHubSection
-              initialSkill={
-                activeSkill === 'lesen' ||
-                activeSkill === 'hoeren' ||
-                activeSkill === 'schreiben' ||
-                activeSkill === 'sprechen'
-                  ? activeSkill
-                  : 'lesen'
-              }
-            />
-          )}
-
-          <div
-            data-testid="exam-6-tiles-grid"
-            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
-          >
-            {visibleSections.map((sec, idx) => {
-              const Icon = sec.Icon;
-              const isOesd = provider === 'oesd';
-              const isPreviewTile = idx === 0 && sec.id === 'lesen';
-              const isLocked = isOesd ? false : !hasFullAccess && !isPreviewTile;
-              return (
-                <button
-                  key={sec.id}
-                  type="button"
-                  data-testid={`exam-tile-${sec.id}`}
-                  onClick={() => {
-                    if (isLocked) {
-                      onUnlockArea?.(`${providerLabel} ${level} · ${sec.titleDe}`);
-                      return;
-                    }
-                    if (onOpenLiveAiExam) {
-                      onOpenLiveAiExam(sec.unifiedTab);
-                    } else {
-                      onOpenUnifiedTrainer(sec.unifiedTab);
-                    }
-                  }}
-                  className={`group relative overflow-hidden flex flex-col justify-between rounded-2xl border p-5 sm:p-6 text-left transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C81E1E] ${
-                    isLocked
-                      ? 'border-slate-200/85 bg-slate-50/75 hover:border-amber-300 shadow-2xs'
-                      : 'border-slate-200/90 bg-white shadow-[0_3px_14px_rgba(15,27,51,0.04)] hover:shadow-[0_10px_28px_rgba(15,27,51,0.09)] hover:-translate-y-0.5 hover:border-[#162647]/40'
-                  }`}
-                >
-                  <span
-                    aria-hidden="true"
-                    className={`absolute inset-x-0 top-0 h-1.5 ${sec.accentTop}`}
+        <ExamCourseInteriorView
+          provider={provider}
+          level={level}
+          currentUser={currentUser}
+          includeC1={isAdmin || level === 'C1'}
+          initialCard={
+            activeSkill === 'lesen' ||
+            activeSkill === 'hoeren' ||
+            activeSkill === 'schreiben' ||
+            activeSkill === 'sprechen'
+              ? activeSkill
+              : 'modelltests'
+          }
+          onNavigateHome={onBackHome}
+          onNavigateExamsOverview={onBackToProviders}
+          onSelectProvider={onChangeProvider}
+          onSelectLevel={onChangeLevel}
+          onOpenB1TelcSpezial={onOpenB1TelcSpezial}
+          onOpenB2TelcSpezial={onOpenB2TelcSpezial}
+          embeddedWorkspaceSlot={
+            isOfficialTelcB2 &&
+            onOpenTelcB2Official &&
+            onOpenTelcB2LesenT1Topic &&
+            onUnlockTelcB2LesenT1Topic &&
+            onOpenTelcB2AlleTeileTopic &&
+            onStartMixedTelcB2AlleTeile &&
+            onUnlockTelcB2AlleTeileTopic &&
+            onOpenTelcB2SchreibenTask &&
+            onStartMixedTelcB2Schreiben &&
+            onUnlockTelcB2SchreibenTask ? (
+              <div className="space-y-5">
+                {onOpenB2TelcSpezial2 && (
+                  <B2TelcSpezial2Card
+                    variant="compact"
+                    testId="telc-b2-workspace-spezial2-card"
+                    onOpen={onOpenB2TelcSpezial2}
                   />
-
-                  <div className="space-y-4 pt-1">
-                    <div className="flex items-start justify-between gap-2">
-                      <span
-                        className={`inline-flex h-11 w-11 items-center justify-center rounded-xl border ${sec.iconBox}`}
+                )}
+                <TelcB2UnifiedWorkspace
+                  activeTab={telcB2ActiveTab}
+                  onChangeTab={(tab) => {
+                    onSelectSkill(null);
+                    onChangeTelcB2Tab?.(tab);
+                  }}
+                  hasFullAccess={hasFullAccess}
+                  isAdmin={isAdmin}
+                  lesenT1Progress={telcB2LesenT1Progress}
+                  alleTeileProgress={telcB2AlleTeileProgress}
+                  onSelectLesenT1Topic={(topic) => onOpenTelcB2LesenT1Topic(topic, false)}
+                  onStartMixedLesenT1={handleStartMixedLesenT1}
+                  onUnlockLesenT1Topic={onUnlockTelcB2LesenT1Topic}
+                  onSelectAlleTeileTopic={onOpenTelcB2AlleTeileTopic}
+                  onStartMixedAlleTeile={onStartMixedTelcB2AlleTeile}
+                  onUnlockAlleTeileTopic={onUnlockTelcB2AlleTeileTopic}
+                  onSelectSchreibenTask={onOpenTelcB2SchreibenTask}
+                  onStartMixedSchreiben={onStartMixedTelcB2Schreiben}
+                  onUnlockSchreibenTask={onUnlockTelcB2SchreibenTask}
+                  onOpenTelcB2Official={onOpenTelcB2Official}
+                  onOpenFullExamCenter={onOpenFullExamCenter}
+                  onOpenUnifiedExtraSets={() => onOpenUnifiedTrainer('lesen')}
+                  onUnlockArea={onUnlockArea}
+                />
+              </div>
+            ) : isOfficialTelcJunior && telcJuniorLevel && onOpenTelcJuniorExam ? (
+              <div className="space-y-6">
+                <TelcLevelUnifiedWorkspace
+                  level={telcJuniorLevel}
+                  hasFullAccess={hasFullAccess}
+                  isAdmin={isAdmin}
+                  progressMap={telcJuniorProgress}
+                  onOpenExam={onOpenTelcJuniorExam}
+                  onRequestUnlock={(label) => onUnlockArea?.(label)}
+                  onOpenFullExamCenter={onOpenFullExamCenter}
+                />
+                {telcJuniorLevel === 'B1' && (
+                  <TelcThemenTrainerPanel
+                    defaultLevel="B1"
+                    compactHeader
+                    hasFullAccess={hasFullAccess}
+                    onRequestUnlock={onUnlockArea}
+                  />
+                )}
+              </div>
+            ) : provider === 'oesd' && (level === 'B1' || level === 'B2') ? null : (
+              <div className="space-y-6">
+                <div
+                  data-testid="exam-6-tiles-grid"
+                  className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
+                >
+                  {visibleSections.map((sec, idx) => {
+                    const Icon = sec.Icon;
+                    const isOesd = provider === 'oesd';
+                    const isPreviewTile = idx === 0 && sec.id === 'lesen';
+                    const isLocked = isOesd ? false : !hasFullAccess && !isPreviewTile;
+                    return (
+                      <button
+                        key={sec.id}
+                        type="button"
+                        data-testid={`exam-tile-${sec.id}`}
+                        onClick={() => {
+                          if (isLocked) {
+                            onUnlockArea?.(`${providerLabel} ${level} · ${sec.titleDe}`);
+                            return;
+                          }
+                          if (onOpenLiveAiExam) {
+                            onOpenLiveAiExam(sec.unifiedTab);
+                          } else {
+                            onOpenUnifiedTrainer(sec.unifiedTab);
+                          }
+                        }}
+                        className={`group relative overflow-hidden flex flex-col justify-between rounded-2xl border p-5 sm:p-6 text-left transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C81E1E] ${
+                          isLocked
+                            ? 'border-slate-200/85 bg-slate-50/75 hover:border-amber-300 shadow-2xs'
+                            : 'border-slate-200/90 bg-white shadow-[0_3px_14px_rgba(15,27,51,0.04)] hover:shadow-[0_10px_28px_rgba(15,27,51,0.09)] hover:-translate-y-0.5 hover:border-[#162647]/40'
+                        }`}
                       >
-                        <Icon className="h-5 w-5" aria-hidden="true" />
-                      </span>
-                      {isLocked ? (
-                        <span className="inline-flex items-center gap-1 text-xs font-extrabold text-[#B45309]">
-                          <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>Gesperrt</span>
-                        </span>
-                      ) : isOesd ? (
-                        <span className="inline-flex items-center gap-1 text-xs font-extrabold text-emerald-700">
-                          <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>Sofort bereit</span>
-                        </span>
-                      ) : !hasFullAccess && isPreviewTile ? (
-                        <span className="inline-flex items-center gap-1 text-xs font-extrabold text-emerald-700">
-                          <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>Gratis testen</span>
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 text-xs font-extrabold text-[#C81E1E]">
-                          <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>Live KI</span>
-                        </span>
-                      )}
-                    </div>
+                        <span
+                          aria-hidden="true"
+                          className={`absolute inset-x-0 top-0 h-1.5 ${sec.accentTop}`}
+                        />
 
-                    <div className="space-y-1">
-                      <h2 className="font-display text-base sm:text-lg font-extrabold text-[#162647] leading-snug">
-                        {sec.titleDe}
-                      </h2>
-                      <p className="text-xs text-slate-600 leading-relaxed">{sec.subtitleDe}</p>
-                      <p dir="rtl" className="text-xs font-semibold text-slate-500">
-                        {sec.subtitleAr}
-                      </p>
-                      {getOesdB2LesenHint(provider, level, sec.id) && (
-                        <p
-                          data-testid="oesd-b2-lesen-note"
-                          className="mt-2 rounded-xl border border-amber-200/90 bg-amber-50/90 px-3 py-2 text-[11px] font-semibold leading-relaxed text-[#78350F]"
-                        >
-                          {getOesdB2LesenHint(provider, level, sec.id)}
-                        </p>
-                      )}
-                    </div>
-                  </div>
+                        <div className="space-y-4 pt-1">
+                          <div className="flex items-start justify-between gap-2">
+                            <span
+                              className={`inline-flex h-11 w-11 items-center justify-center rounded-xl border ${sec.iconBox}`}
+                            >
+                              <Icon className="h-5 w-5" aria-hidden="true" />
+                            </span>
+                            {isLocked ? (
+                              <span className="inline-flex items-center gap-1 text-xs font-extrabold text-[#B45309]">
+                                <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                                <span>Gesperrt</span>
+                              </span>
+                            ) : isOesd ? (
+                              <span className="inline-flex items-center gap-1 text-xs font-extrabold text-emerald-700">
+                                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                                <span>Sofort bereit</span>
+                              </span>
+                            ) : !hasFullAccess && isPreviewTile ? (
+                              <span className="inline-flex items-center gap-1 text-xs font-extrabold text-emerald-700">
+                                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                                <span>Gratis testen</span>
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 text-xs font-extrabold text-[#C81E1E]">
+                                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                                <span>Live KI</span>
+                              </span>
+                            )}
+                          </div>
 
-                  <div className="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-extrabold text-[#162647] group-hover:text-[#C81E1E]">
-                    <span>
-                      {isLocked
-                        ? 'Anmelden & freischalten'
-                        : isOesd
-                          ? `${providerLabel} ${level} sofort starten`
-                          : !hasFullAccess && isPreviewTile
-                            ? 'Übung Nr. 1 gratis testen'
-                            : `${providerLabel} ${level} live starten`}
-                    </span>
-                    {isLocked ? (
-                      <Lock className="h-4 w-4 text-[#D97706]" aria-hidden="true" />
-                    ) : (
-                      <ArrowRight
-                        className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
-                        aria-hidden="true"
-                      />
-                    )}
-                  </div>
-                </button>
-              );
-            })}
-          </div>
+                          <div className="space-y-1">
+                            <h2 className="font-display text-base sm:text-lg font-extrabold text-[#162647] leading-snug">
+                              {sec.titleDe}
+                            </h2>
+                            <p className="text-xs text-slate-600 leading-relaxed">{sec.subtitleDe}</p>
+                            <p dir="rtl" className="text-xs font-semibold text-slate-500">
+                              {sec.subtitleAr}
+                            </p>
+                            {getOesdB2LesenHint(provider, level, sec.id) && (
+                              <p
+                                data-testid="oesd-b2-lesen-note"
+                                className="mt-2 rounded-xl border border-amber-200/90 bg-amber-50/90 px-3 py-2 text-[11px] font-semibold leading-relaxed text-[#78350F]"
+                              >
+                                {getOesdB2LesenHint(provider, level, sec.id)}
+                              </p>
+                            )}
+                          </div>
+                        </div>
 
-          {provider === 'telc' && (level === 'B1' || level === 'C1') && (
-            <TelcThemenTrainerPanel
-              defaultLevel={level === 'C1' ? 'C1_Hochschule' : 'B1'}
-              compactHeader
-              hasFullAccess={hasFullAccess}
-              onRequestUnlock={onUnlockArea}
-            />
-          )}
-        </div>
+                        <div className="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-extrabold text-[#162647] group-hover:text-[#C81E1E]">
+                          <span>
+                            {isLocked
+                              ? 'Anmelden & freischalten'
+                              : isOesd
+                                ? `${providerLabel} ${level} sofort starten`
+                                : !hasFullAccess && isPreviewTile
+                                  ? 'Übung Nr. 1 gratis testen'
+                                  : `${providerLabel} ${level} live starten`}
+                          </span>
+                          {isLocked ? (
+                            <Lock className="h-4 w-4 text-[#D97706]" aria-hidden="true" />
+                          ) : (
+                            <ArrowRight
+                              className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
+                              aria-hidden="true"
+                            />
+                          )}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {provider === 'telc' && (level === 'B1' || level === 'C1') && (
+                  <TelcThemenTrainerPanel
+                    defaultLevel={level === 'C1' ? 'C1_Hochschule' : 'B1'}
+                    compactHeader
+                    hasFullAccess={hasFullAccess}
+                    onRequestUnlock={onUnlockArea}
+                  />
+                )}
+              </div>
+            )
+          }
+        />
       )}
     </section>
   );

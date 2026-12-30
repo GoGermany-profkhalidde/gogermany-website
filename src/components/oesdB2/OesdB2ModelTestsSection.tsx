@@ -77,6 +77,10 @@ export function OesdB2ModelTestsSection({
     }
   }, [initialSkill]);
 
+  useEffect(() => {
+    setActiveUnifiedTab(initialTab);
+  }, [initialTab]);
+
   const [answersByTest, setAnswersByTest] = useState<Record<OesdB2TestId, OesdB2TestUserAnswers>>(
     () => ({
       'test-1': loadStoredOesdB2Answers(getOesdB2ModelTestById('test-1')),

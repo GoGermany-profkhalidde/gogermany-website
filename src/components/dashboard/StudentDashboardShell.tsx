@@ -1865,6 +1865,7 @@ export function StudentDashboardShell({
             />
           ) : navState.step === 'exam-workspace' ? (
             <ExamWorkspaceHub
+              currentUser={currentUser}
               level={navState.level}
               provider={navState.provider}
               activeSkill={navState.skill}
