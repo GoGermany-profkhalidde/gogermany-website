@@ -56,6 +56,7 @@ import { DirectShareLinkButton } from '../common/DirectShareLinkButton';
 import { DomainMoveNoticeBanner } from '../DomainMoveNoticeBanner';
 import { FooterVisitorBar } from '../FooterVisitorBar';
 import { GoGermanyGlobalNav } from '../navigation/GoGermanyGlobalNav';
+import { UnifiedEntryNavigator } from '../navigation/UnifiedEntryNavigator';
 import { WelcomeVideoPlayerModal } from '../WelcomeVideoPlayerModal';
 import { HomeLiveCoursesView } from './HomeLiveCoursesView';
 import { HomePlacementTestView } from './HomePlacementTestView';
@@ -369,6 +370,7 @@ export function TwoPathHomeView({
               selection={osdSelection}
               onChangeSelection={navigateToOsdSelection}
               onBackHome={() => navigateSubview('overview')}
+              onOpenPlacementTest={() => navigateSubview('placement-test')}
               onLaunchLevelArea={(level, area) => {
                 if (onSelectSelfStudyLevelArea) {
                   onSelectSelfStudyLevelArea(level, area);
@@ -533,8 +535,23 @@ export function TwoPathHomeView({
                   </div>
                 </section>
 
-                {/* HAUPTINHALT DER STARTSEITE: 3 BEKANNTE HAUPTKACHELN + BLOCK „OFFIZIELLE PRÜFUNGEN VORBEREITEN“ */}
+                {/* HAUPTINHALT DER STARTSEITE: EINHEITLICHER EINSTIEG + 3 HAUPTKACHELN + OFFIZIELLE PRÜFUNGEN */}
                 <div className="mx-auto max-w-5xl px-4 sm:px-6 py-8 sm:py-10 space-y-10">
+                  {/* 0. EINHEITLICHER EINSTIEG: DEUTSCH EINSTUFUNGSTEST + STUFEN A1–B2 + B1/B2 ÖSD/TELC/GOETHE */}
+                  <UnifiedEntryNavigator
+                    onStartPlacementTest={() => navigateSubview('placement-test')}
+                    onSelectLevel={(lvl) =>
+                      navigateToOsdSelection({ kind: 'level-overview', level: lvl })
+                    }
+                    onSelectExamProvider={(provider, lvl) =>
+                      navigateToOsdSelection({
+                        kind: 'exam-provider',
+                        provider,
+                        level: lvl,
+                      })
+                    }
+                  />
+
                   {/* 1. DIE DREI BEKANNTEN HAUPTKACHELN (DEUTSCH ONLINE LERNEN · EINSTUFUNGSTEST GRATIS · DEUTSCH SELBER LERNEN) */}
                   <section
                     data-testid="home-main-three-tiles"

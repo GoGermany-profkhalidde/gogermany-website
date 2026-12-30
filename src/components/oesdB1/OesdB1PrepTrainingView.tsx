@@ -65,16 +65,49 @@ function renderSubTabIcon(id: OesdB1TrainingSubTab) {
 
 interface OesdB1PrepTrainingViewProps {
   onOpenPrintModal: () => void;
+  mode?: 'lernstoff' | 'uebungen' | 'all';
 }
 
-export function OesdB1PrepTrainingView({ onOpenPrintModal }: OesdB1PrepTrainingViewProps) {
-  const [subTab, setSubTab] = useState<OesdB1TrainingSubTab>('strategien');
+const LERNSTOFF_SUBTABS: readonly OesdB1TrainingSubTab[] = [
+  'grammatik',
+  'wortschatz',
+  'redemittel',
+  'dach',
+];
+
+const UEBUNGEN_SUBTABS: readonly OesdB1TrainingSubTab[] = [
+  'strategien',
+  'loesungen',
+];
+
+export function OesdB1PrepTrainingView({
+  onOpenPrintModal,
+  mode = 'all',
+}: OesdB1PrepTrainingViewProps) {
+  const visibleTabs =
+    mode === 'lernstoff'
+      ? TRAINING_TABS.filter((t) => LERNSTOFF_SUBTABS.includes(t.id))
+      : mode === 'uebungen'
+        ? TRAINING_TABS.filter((t) => UEBUNGEN_SUBTABS.includes(t.id))
+        : TRAINING_TABS;
+
+  const defaultSubTab: OesdB1TrainingSubTab =
+    mode === 'lernstoff' ? 'grammatik' : 'strategien';
+
+  const [subTab, setSubTab] = useState<OesdB1TrainingSubTab>(defaultSubTab);
   const [answers, setAnswers] = useState<Record<string, string>>(() =>
     loadStoredTrainingAnswers()
   );
   const [checkedSections, setCheckedSections] = useState<
     Partial<Record<'wortschatz' | 'grammatik' | 'dach', OesdB1PrepGradeResult>>
   >({});
+
+  useEffect(() => {
+    const allowed = visibleTabs.map((t) => t.id);
+    if (!allowed.includes(subTab)) {
+      setSubTab(defaultSubTab);
+    }
+  }, [mode, defaultSubTab, subTab, visibleTabs]);
 
   useEffect(() => {
     saveStoredTrainingAnswers(answers);
@@ -208,17 +241,27 @@ export function OesdB1PrepTrainingView({ onOpenPrintModal }: OesdB1PrepTrainingV
           className="inline-flex items-center gap-2 rounded-xl bg-[#D4AF37] hover:bg-[#EAB308] text-[#0F2B5B] px-3.5 py-2 text-xs font-extrabold shadow-xs transition-colors cursor-pointer shrink-0"
         >
           <Printer className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>Trainings- &amp; Lösungsblatt (SW)</span>
+          <span>
+            {mode === 'lernstoff'
+              ? 'Lernstoff & Regeln drucken (SW)'
+              : 'Trainings- & Lösungsblatt (SW)'}
+          </span>
         </button>
       </div>
 
-      {/* 6 Sub-Tabs */}
+      {/* Sub-Tabs */}
       <div
         role="tablist"
-        aria-label="Training & Grammatik Bereiche"
+        aria-label={
+          mode === 'lernstoff'
+            ? 'B1 Lernstoff Bereiche'
+            : mode === 'uebungen'
+              ? 'B1 Teil-Training & Transkriptionen'
+              : 'Training & Grammatik Bereiche'
+        }
         className="flex flex-wrap gap-2"
       >
-        {TRAINING_TABS.map((tab) => {
+        {visibleTabs.map((tab) => {
           const active = tab.id === subTab;
           return (
             <button

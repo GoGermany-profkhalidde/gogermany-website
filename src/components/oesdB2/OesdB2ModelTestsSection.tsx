@@ -22,6 +22,11 @@ import {
   loadStoredOesdB2Answers,
   saveStoredOesdB2Answers,
 } from '../../utils/oesdB2ModelTestsLogic';
+import type { UnifiedLearningTabId } from '../../utils/unifiedLearningStructureLogic';
+import { OesdOfficialInfoTabView } from '../oesdCommon/OesdOfficialInfoTabView';
+import { UnifiedLearningTabsBar } from '../oesdCommon/UnifiedLearningTabsBar';
+import { OesdB2LernstoffPrintModal } from './OesdB2LernstoffPrintModal';
+import { OesdB2LernstoffView } from './OesdB2LernstoffView';
 import { OesdB2ListeningView } from './OesdB2ListeningView';
 import { OesdB2PrintModal } from './OesdB2PrintModal';
 import { OesdB2ReadingView } from './OesdB2ReadingView';
@@ -53,12 +58,18 @@ function renderSkillIcon(skillId: OesdB2SkillId) {
 
 interface OesdB2ModelTestsSectionProps {
   initialSkill?: OesdB2SkillId;
+  initialTab?: UnifiedLearningTabId;
 }
 
-export function OesdB2ModelTestsSection({ initialSkill }: OesdB2ModelTestsSectionProps = {}) {
+export function OesdB2ModelTestsSection({
+  initialSkill,
+  initialTab = 'modelltests',
+}: OesdB2ModelTestsSectionProps = {}) {
+  const [activeUnifiedTab, setActiveUnifiedTab] = useState<UnifiedLearningTabId>(initialTab);
   const [selectedTestId, setSelectedTestId] = useState<OesdB2TestId>('test-1');
   const [activeSkill, setActiveSkill] = useState<OesdB2SkillId>(initialSkill ?? 'lesen');
   const [showPrintModal, setShowPrintModal] = useState(false);
+  const [showLernstoffPrint, setShowLernstoffPrint] = useState(false);
 
   useEffect(() => {
     if (initialSkill) {
@@ -144,33 +155,78 @@ export function OesdB2ModelTestsSection({ initialSkill }: OesdB2ModelTestsSectio
       data-testid="oesd-b2-model-tests-section"
       className="rounded-2xl border border-slate-200 bg-white shadow-xs overflow-hidden"
     >
-      {/* Header Banner */}
-      <div className="bg-[#0F2B5B] text-white px-5 sm:px-6 py-5 flex flex-wrap items-center justify-between gap-4">
-        <div className="space-y-1">
-          <p className="text-[11px] font-extrabold uppercase tracking-widest text-[#FDE68A]">
-            GoGermany.club · Offizielle ÖSD-B2-Modelltests (Tests 1–3)
-          </p>
-          <h2 className="text-lg sm:text-xl font-extrabold text-white">
-            ÖSD Zertifikat B2 · Test 1, Test 2 &amp; Test 3
-          </h2>
-          <p className="text-xs text-blue-100">
-            Alle 4 offiziellen Fertigkeiten (Lesen, Hören inkl. Transkription, Schreiben, Sprechen) mit direkter Auswertung und Schwarz-Weiß-Druckblatt.
-          </p>
+      {/* Header Banner + Unified 4-Tab Bar */}
+      <div className="bg-[#0F2B5B] text-white">
+        <div className="px-5 sm:px-6 py-5 flex flex-wrap items-center justify-between gap-4">
+          <div className="space-y-1">
+            <p className="text-[11px] font-extrabold uppercase tracking-widest text-[#FDE68A]">
+              GoGermany.club · ÖSD Zertifikat B2 · Komplett lokal
+            </p>
+            <h2 className="text-lg sm:text-xl font-extrabold text-white">
+              B2 ÖSD-Vorbereitung · Test 1, Test 2 &amp; Test 3
+            </h2>
+            <p className="text-xs text-blue-100">
+              Einheitliche Lernstruktur: Lernstoff, Teil-Übungen &amp; Transkriptionen, 3 komplette
+              Modelltests mit Auswertung sowie offizielle Prüfungs-Infos.
+            </p>
+          </div>
+
+          {activeUnifiedTab === 'modelltests' && (
+            <button
+              type="button"
+              data-testid="oesd-b2-open-print-modal-btn"
+              onClick={() => setShowPrintModal(true)}
+              className="inline-flex items-center gap-2 rounded-xl bg-[#D4AF37] hover:bg-[#EAB308] text-[#0F2B5B] px-4 py-2.5 text-xs sm:text-sm font-extrabold shadow-xs transition-colors cursor-pointer"
+            >
+              <Printer className="h-4 w-4" aria-hidden="true" />
+              <span>Druck- &amp; Lösungsblatt (SW)</span>
+            </button>
+          )}
         </div>
 
-        <button
-          type="button"
-          data-testid="oesd-b2-open-print-modal-btn"
-          onClick={() => setShowPrintModal(true)}
-          className="inline-flex items-center gap-2 rounded-xl bg-[#D4AF37] hover:bg-[#EAB308] text-[#0F2B5B] px-4 py-2.5 text-xs sm:text-sm font-extrabold shadow-xs transition-colors cursor-pointer"
-        >
-          <Printer className="h-4 w-4" aria-hidden="true" />
-          <span>Druck- &amp; Lösungsblatt (SW)</span>
-        </button>
+        <UnifiedLearningTabsBar
+          activeTab={activeUnifiedTab}
+          onSelectTab={setActiveUnifiedTab}
+          testIdPrefix="oesd-b2"
+          ariaLabel="B2 ÖSD Lernbereiche"
+        />
       </div>
 
-      {/* Test 1 / Test 2 / Test 3 Selector */}
-      <div className="p-5 sm:p-6 border-b border-slate-200 bg-[#F8FAFC] space-y-4">
+      {/* Tab 1: Lernstoff */}
+      {activeUnifiedTab === 'lernstoff' && (
+        <div className="p-5 sm:p-6 bg-[#F8FAFC]/60">
+          <OesdB2LernstoffView
+            mode="lernstoff"
+            onOpenPrintModal={() => setShowLernstoffPrint(true)}
+          />
+        </div>
+      )}
+
+      {/* Tab 2: Übungen */}
+      {activeUnifiedTab === 'uebungen' && (
+        <div className="p-5 sm:p-6 bg-[#F8FAFC]/60">
+          <OesdB2LernstoffView
+            mode="uebungen"
+            onOpenPrintModal={() => setShowLernstoffPrint(true)}
+          />
+        </div>
+      )}
+
+      {/* Tab 4: Offizielle Infos */}
+      {activeUnifiedTab === 'offizielle-infos' && (
+        <div className="p-5 sm:p-6 bg-[#F8FAFC]/60">
+          <OesdOfficialInfoTabView
+            level="B2"
+            onGoToLernstoff={() => setActiveUnifiedTab('lernstoff')}
+            onGoToModelltests={() => setActiveUnifiedTab('modelltests')}
+          />
+        </div>
+      )}
+
+      {/* Tab 3: Modelltests (Test 1 / Test 2 / Test 3 Selector + 4 Skill Tabs) */}
+      {activeUnifiedTab === 'modelltests' && (
+        <>
+          <div className="p-5 sm:p-6 border-b border-slate-200 bg-[#F8FAFC] space-y-4">
         <div
           role="tablist"
           aria-label="ÖSD B2 Modelltest auswählen"
@@ -319,7 +375,9 @@ export function OesdB2ModelTestsSection({ initialSkill }: OesdB2ModelTestsSectio
             onUpdateAnswers={handleUpdateAnswers}
           />
         )}
-      </div>
+          </div>
+        </>
+      )}
 
       {showPrintModal && (
         <OesdB2PrintModal
@@ -327,6 +385,10 @@ export function OesdB2ModelTestsSection({ initialSkill }: OesdB2ModelTestsSectio
           initialSkill={activeSkill}
           onClose={() => setShowPrintModal(false)}
         />
+      )}
+
+      {showLernstoffPrint && (
+        <OesdB2LernstoffPrintModal onClose={() => setShowLernstoffPrint(false)} />
       )}
     </section>
   );

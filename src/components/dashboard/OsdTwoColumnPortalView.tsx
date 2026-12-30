@@ -36,8 +36,8 @@ import { getOesdB2LesenHint } from '../../utils/examProviderModuleRules';
 import { DirectShareLinkButton } from '../common/DirectShareLinkButton';
 import { B1OesdSpezialCard } from '../oesdB1/B1OesdSpezialCard';
 import { OesdB1PrepHubSection } from '../oesdB1/OesdB1PrepHubSection';
-import { OesdB1ThemenLibrarySection } from '../oesdB1/OesdB1ThemenLibrarySection';
 import { OesdB2ModelTestsSection } from '../oesdB2/OesdB2ModelTestsSection';
+import { UnifiedEntryNavigator } from '../navigation/UnifiedEntryNavigator';
 
 interface OsdTwoColumnPortalViewProps {
   currentUser: UserProfile | null;
@@ -45,6 +45,7 @@ interface OsdTwoColumnPortalViewProps {
   selection: OsdPortalSelection;
   onChangeSelection: (next: OsdPortalSelection) => void;
   onBackHome: () => void;
+  onOpenPlacementTest?: () => void;
   onLaunchLevelArea: (level: LiveCefrLevel, area: SelfStudyLevelAreaId) => void;
   onLaunchExamProvider: (
     provider: ExamCenterProvider,
@@ -112,6 +113,7 @@ export function OsdTwoColumnPortalView({
   selection,
   onChangeSelection,
   onBackHome,
+  onOpenPlacementTest,
   onLaunchLevelArea,
   onLaunchExamProvider,
   onLaunchAusbildungStudio,
@@ -535,6 +537,38 @@ export function OsdTwoColumnPortalView({
             data-testid="osd-portal-main"
             className="flex-1 min-w-0 w-full space-y-5"
           >
+            {/* Einheitlicher Schnell-Einstieg (Einstufungstest · Stufen A1–B2 · B1/B2 ÖSD/telc/Goethe) */}
+            <UnifiedEntryNavigator
+              compact
+              activeLevel={
+                selection.kind === 'exam-provider' ||
+                selection.kind === 'level-overview' ||
+                selection.kind === 'level-area'
+                  ? selection.level
+                  : null
+              }
+              activeProvider={
+                selection.kind === 'exam-provider' ? selection.provider : null
+              }
+              onStartPlacementTest={() => {
+                if (onOpenPlacementTest) {
+                  onOpenPlacementTest();
+                } else {
+                  onBackHome();
+                }
+              }}
+              onSelectLevel={(lvl) =>
+                handleSelectAndCloseMobile({ kind: 'level-overview', level: lvl })
+              }
+              onSelectExamProvider={(provider, lvl) =>
+                handleSelectAndCloseMobile({
+                  kind: 'exam-provider',
+                  provider,
+                  level: lvl,
+                })
+              }
+            />
+
             {/* HAUPT-DETAIL-KARTE (BUCH-/MODUL-COVER + NIVEAU-BADGE + PRÜFUNGSZIEL DE/AR + 3 AKTIONS-BUTTONS) */}
             <article
               data-testid="osd-detail-goal-card"
@@ -1062,11 +1096,8 @@ export function OsdTwoColumnPortalView({
                 </div>
 
                 {selection.provider === 'oesd' && selection.level === 'B1' && (
-                  <div className="pt-2 space-y-6">
+                  <div className="pt-2">
                     <OesdB1PrepHubSection />
-                    <OesdB1ThemenLibrarySection
-                      hasFullAccess={true}
-                    />
                   </div>
                 )}
               </div>

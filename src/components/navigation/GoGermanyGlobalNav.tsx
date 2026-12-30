@@ -186,7 +186,14 @@ export function GoGermanyGlobalNav({
                   {badge.id === 'ausbildung-studio' && (
                     <Briefcase className="h-3 w-3 shrink-0" aria-hidden="true" />
                   )}
-                  <span className="tabular-nums">{badge.code}</span>
+                  {badge.id === 'est' ? (
+                    <>
+                      <span className="hidden sm:inline">Deutsch Einstufungstest</span>
+                      <span className="sm:hidden">Einstufungstest</span>
+                    </>
+                  ) : (
+                    <span className="tabular-nums">{badge.code}</span>
+                  )}
                 </button>
               );
             })}

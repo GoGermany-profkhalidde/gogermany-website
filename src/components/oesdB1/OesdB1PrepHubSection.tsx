@@ -1,21 +1,24 @@
-import { BookOpenCheck, GraduationCap } from 'lucide-react';
 import { useState } from 'react';
 import { getOesdB1PrepModelTestById } from '../../data/oesdB1PrepModelTests';
-import type {
-  OesdB1PrepMainTab,
-  OesdB1PrepSkillId,
-  OesdB1PrepTestId,
-} from '../../types/oesdB1Prep';
+import type { OesdB1PrepSkillId, OesdB1PrepTestId } from '../../types/oesdB1Prep';
+import type { UnifiedLearningTabId } from '../../utils/unifiedLearningStructureLogic';
+import { OesdOfficialInfoTabView } from '../oesdCommon/OesdOfficialInfoTabView';
+import { UnifiedLearningTabsBar } from '../oesdCommon/UnifiedLearningTabsBar';
 import { OesdB1PrepModelTestsView } from './OesdB1PrepModelTestsView';
 import { OesdB1PrepPrintModal } from './OesdB1PrepPrintModal';
 import { OesdB1PrepTrainingView } from './OesdB1PrepTrainingView';
+import { OesdB1ThemenLibrarySection } from './OesdB1ThemenLibrarySection';
 
 interface OesdB1PrepHubSectionProps {
   initialSkill?: OesdB1PrepSkillId;
+  initialTab?: UnifiedLearningTabId;
 }
 
-export function OesdB1PrepHubSection({ initialSkill }: OesdB1PrepHubSectionProps = {}) {
-  const [mainTab, setMainTab] = useState<OesdB1PrepMainTab>('modelltests');
+export function OesdB1PrepHubSection({
+  initialSkill,
+  initialTab = 'modelltests',
+}: OesdB1PrepHubSectionProps = {}) {
+  const [activeTab, setActiveTab] = useState<UnifiedLearningTabId>(initialTab);
   const [printState, setPrintState] = useState<{
     mode: 'modelltest' | 'training';
     testId?: OesdB1PrepTestId;
@@ -28,73 +31,65 @@ export function OesdB1PrepHubSection({ initialSkill }: OesdB1PrepHubSectionProps
       data-testid="oesd-b1-prep-hub-section"
       className="rounded-2xl border border-slate-200 bg-white shadow-xs overflow-hidden"
     >
-      {/* Navy GoGermany Header Banner */}
-      <div className="bg-[#0F2B5B] text-white px-5 sm:px-6 py-5 flex flex-wrap items-center justify-between gap-4">
-        <div className="space-y-1">
+      {/* Navy GoGermany Header Banner + Unified 4-Tab Bar */}
+      <div className="bg-[#0F2B5B] text-white">
+        <div className="px-5 sm:px-6 py-5 space-y-1">
           <p className="text-[11px] font-extrabold uppercase tracking-widest text-[#FDE68A]">
-            GoGermany.club · Goethe-/ÖSD-Zertifikat B1 · Komplett lokal
+            GoGermany.club · ÖSD Zertifikat B1 · Komplett lokal
           </p>
           <h2 className="text-lg sm:text-xl font-extrabold text-white">
             B1 ÖSD-Vorbereitung
           </h2>
           <p className="text-xs text-blue-100">
-            Modelltests (1–4) sowie Training &amp; Grammatik mit interaktiver Selbstkontrolle,
-            Transkriptionen und Schwarz-Weiß-Lösungsblatt.
+            Einheitliche Lernstruktur: Lernstoff, Teil-Übungen &amp; Transkriptionen, 4 komplette
+            Modelltests mit Auswertung sowie offizielle Prüfungs-Infos.
           </p>
         </div>
 
-        {/* Two Main Tabs: Modelltests (1–4) | Training & Grammatik */}
-        <div
-          role="tablist"
-          aria-label="B1 ÖSD-Vorbereitung Bereiche"
-          className="inline-flex flex-wrap items-center gap-1.5 rounded-xl bg-white/10 p-1 border border-white/15"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mainTab === 'modelltests'}
-            data-testid="oesd-b1-prep-tab-modelltests"
-            onClick={() => setMainTab('modelltests')}
-            className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs sm:text-sm font-extrabold transition-colors cursor-pointer ${
-              mainTab === 'modelltests'
-                ? 'bg-[#D4AF37] text-[#0F2B5B] shadow-xs'
-                : 'text-white hover:bg-white/10'
-            }`}
-          >
-            <GraduationCap className="h-4 w-4" aria-hidden="true" />
-            <span>Modelltests (1–4)</span>
-          </button>
-
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mainTab === 'training'}
-            data-testid="oesd-b1-prep-tab-training"
-            onClick={() => setMainTab('training')}
-            className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs sm:text-sm font-extrabold transition-colors cursor-pointer ${
-              mainTab === 'training'
-                ? 'bg-[#D4AF37] text-[#0F2B5B] shadow-xs'
-                : 'text-white hover:bg-white/10'
-            }`}
-          >
-            <BookOpenCheck className="h-4 w-4" aria-hidden="true" />
-            <span>Training &amp; Grammatik</span>
-          </button>
-        </div>
+        <UnifiedLearningTabsBar
+          activeTab={activeTab}
+          onSelectTab={setActiveTab}
+          testIdPrefix="oesd-b1"
+          ariaLabel="B1 ÖSD Lernbereiche"
+        />
       </div>
 
       {/* Active Tab Content */}
       <div className="p-5 sm:p-6 bg-[#F8FAFC]/60">
-        {mainTab === 'modelltests' ? (
+        {activeTab === 'lernstoff' && (
+          <OesdB1PrepTrainingView
+            mode="lernstoff"
+            onOpenPrintModal={() => setPrintState({ mode: 'training' })}
+          />
+        )}
+
+        {activeTab === 'uebungen' && (
+          <div data-testid="oesd-b1-uebungen-panel" className="space-y-6">
+            <OesdB1PrepTrainingView
+              mode="uebungen"
+              onOpenPrintModal={() => setPrintState({ mode: 'training' })}
+            />
+            <OesdB1ThemenLibrarySection
+              hasFullAccess={true}
+              initialModule={initialSkill ?? 'lesen'}
+            />
+          </div>
+        )}
+
+        {activeTab === 'modelltests' && (
           <OesdB1PrepModelTestsView
             initialSkill={initialSkill}
             onOpenPrintModal={(testId, skill) =>
               setPrintState({ mode: 'modelltest', testId, skill })
             }
           />
-        ) : (
-          <OesdB1PrepTrainingView
-            onOpenPrintModal={() => setPrintState({ mode: 'training' })}
+        )}
+
+        {activeTab === 'offizielle-infos' && (
+          <OesdOfficialInfoTabView
+            level="B1"
+            onGoToLernstoff={() => setActiveTab('lernstoff')}
+            onGoToModelltests={() => setActiveTab('modelltests')}
           />
         )}
       </div>

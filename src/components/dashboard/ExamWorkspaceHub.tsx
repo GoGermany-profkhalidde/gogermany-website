@@ -42,7 +42,6 @@ import {
   type SkillSubpageId,
 } from '../../utils/skillSubpageLogic';
 import { OesdB1PrepHubSection } from '../oesdB1/OesdB1PrepHubSection';
-import { OesdB1ThemenLibrarySection } from '../oesdB1/OesdB1ThemenLibrarySection';
 import { OesdB2ModelTestsSection } from '../oesdB2/OesdB2ModelTestsSection';
 import {
   filterSkillItemsForProvider,
@@ -586,30 +585,16 @@ export function ExamWorkspaceHub({
           )}
 
           {provider === 'oesd' && level === 'B1' && (
-            <>
-              <OesdB1PrepHubSection
-                initialSkill={
-                  activeSkill === 'lesen' ||
-                  activeSkill === 'hoeren' ||
-                  activeSkill === 'schreiben' ||
-                  activeSkill === 'sprechen'
-                    ? activeSkill
-                    : 'lesen'
-                }
-              />
-              <OesdB1ThemenLibrarySection
-                hasFullAccess={true}
-                initialModule={
-                  activeSkill === 'lesen' ||
-                  activeSkill === 'hoeren' ||
-                  activeSkill === 'schreiben' ||
-                  activeSkill === 'sprechen'
-                    ? activeSkill
-                    : 'lesen'
-                }
-                onRequestUnlock={onUnlockArea}
-              />
-            </>
+            <OesdB1PrepHubSection
+              initialSkill={
+                activeSkill === 'lesen' ||
+                activeSkill === 'hoeren' ||
+                activeSkill === 'schreiben' ||
+                activeSkill === 'sprechen'
+                  ? activeSkill
+                  : 'lesen'
+              }
+            />
           )}
 
           <div
