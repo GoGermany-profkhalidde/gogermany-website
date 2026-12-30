@@ -17,6 +17,7 @@ export const PUBLIC_ROUTE_PATHS = {
   learnLevel: '/deutsch-lernen',
   examLevel: '/pruefungen',
   telcB1Spezial: '/pruefungen/telc-b1-spezial',
+  oesdB1Spezial: '/pruefungen/oesd/b1',
   telcB2Spezial: '/pruefungen/telc-b2-spezial',
   telcB2Schreiben: '/pruefungen/telc-b2-schreiben',
   telcB2Spezial2: '/pruefungen/telc-b2-spezial-2',
@@ -239,13 +240,21 @@ function parsePublicPathOnly(normalizedPath: string): PublicRouteTarget | null {
     return { kind: 'newsroom' };
   }
 
-  // Special public TELC workspaces (Set 01 free preview)
+  // Special public TELC & ÖSD workspaces (Set 01 free preview)
   if (
     normalizedPath === '/pruefungen/telc-b1-spezial' ||
     normalizedPath === '/telc-b1-spezial' ||
     normalizedPath === '/b1-telc-spezial'
   ) {
     return { kind: 'telc-b1-spezial' };
+  }
+
+  if (
+    normalizedPath === '/pruefungen/oesd-b1-spezial' ||
+    normalizedPath === '/oesd-b1-spezial' ||
+    normalizedPath === '/b1-oesd-spezial'
+  ) {
+    return { kind: 'exam-workspace', level: 'B1', provider: 'oesd', skill: null };
   }
 
   if (
@@ -442,6 +451,9 @@ function parsePublicQueryParams(params: URLSearchParams): PublicRouteTarget | nu
 
   if (view === 'telc-b1-spezial' || view === 'b1-telc-spezial') {
     return { kind: 'telc-b1-spezial' };
+  }
+  if (view === 'oesd-b1-spezial' || view === 'b1-oesd-spezial') {
+    return { kind: 'exam-workspace', level: 'B1', provider: 'oesd', skill: null };
   }
   if (view === 'telc-b2-spezial' || view === 'b2-telc-spezial') {
     return { kind: 'telc-b2-spezial' };

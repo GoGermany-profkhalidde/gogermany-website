@@ -678,6 +678,19 @@ export function StudentDashboardShell({
     scrollTop();
   };
 
+  const openB1OesdSpezialView = () => {
+    setActiveB1TelcSpezial(false);
+    setActiveB2TelcSpezial(false);
+    setActiveB2TelcSpezial2(false);
+    persistLevelSelection('B1', 'oesd');
+    navigateShellPublicState({
+      step: 'exam-workspace',
+      level: 'B1',
+      provider: 'oesd',
+      skill: null,
+    });
+  };
+
   const openB2TelcSpezialView = (mode: 'default' | 'schreiben' = 'default') => {
     setActiveB1TelcSpezial(false);
     setActiveB2TelcSpezial2(false);
@@ -1825,6 +1838,7 @@ export function StudentDashboardShell({
                 navigateShellPublicState({ step: 'exam-provider', level });
               }}
               onOpenB1TelcSpezial={openB1TelcSpezialView}
+              onOpenB1OesdSpezial={openB1OesdSpezialView}
               onOpenB2TelcSpezial={() => openB2TelcSpezialView('default')}
               onOpenB2SchreibenSpezial={() => openB2TelcSpezialView('schreiben')}
               onOpenB2TelcSpezial2={openB2TelcSpezial2View}
@@ -1844,6 +1858,7 @@ export function StudentDashboardShell({
                 });
               }}
               onOpenB1TelcSpezial={openB1TelcSpezialView}
+              onOpenB1OesdSpezial={openB1OesdSpezialView}
               onOpenB2TelcSpezial={() => openB2TelcSpezialView('default')}
               onOpenB2SchreibenSpezial={() => openB2TelcSpezialView('schreiben')}
               onOpenB2TelcSpezial2={openB2TelcSpezial2View}

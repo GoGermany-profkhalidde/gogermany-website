@@ -116,3 +116,39 @@ test('Keine Verlagsnamen, kein „Mit Erfolg“ und keine alte Domain gogermany.
     );
   }
 });
+
+test('B1 ÖSD Spezial Direkt-Routen und Aliase landen direkt im B1-ÖSD-Workspace auf gogermany.club', async () => {
+  const {
+    PUBLIC_ROUTE_PATHS,
+    buildPublicDirectUrl,
+    parsePublicRouteFromLocation,
+  } = await import('./publicRouteLogic');
+
+  assert.equal(PUBLIC_ROUTE_PATHS.oesdB1Spezial, '/pruefungen/oesd/b1');
+  assert.equal(
+    buildPublicDirectUrl(PUBLIC_ROUTE_PATHS.oesdB1Spezial),
+    'https://www.gogermany.club/pruefungen/oesd/b1'
+  );
+
+  for (const path of [
+    '/pruefungen/oesd/b1',
+    '/pruefungen/oesd-b1-spezial',
+    '/oesd-b1-spezial',
+    '/b1-oesd-spezial',
+  ]) {
+    assert.deepEqual(parsePublicRouteFromLocation(path), {
+      kind: 'exam-workspace',
+      level: 'B1',
+      provider: 'oesd',
+      skill: null,
+    });
+  }
+
+  assert.deepEqual(parsePublicRouteFromLocation('/', '?view=b1-oesd-spezial'), {
+    kind: 'exam-workspace',
+    level: 'B1',
+    provider: 'oesd',
+    skill: null,
+  });
+});
+

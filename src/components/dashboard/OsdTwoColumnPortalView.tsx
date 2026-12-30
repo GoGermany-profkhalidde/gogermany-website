@@ -34,6 +34,7 @@ import {
 } from '../../utils/selfStudyDrilldownLogic';
 import { getOesdB2LesenHint } from '../../utils/examProviderModuleRules';
 import { DirectShareLinkButton } from '../common/DirectShareLinkButton';
+import { B1OesdSpezialCard } from '../oesdB1/B1OesdSpezialCard';
 import { OesdB1PrepHubSection } from '../oesdB1/OesdB1PrepHubSection';
 import { OesdB1ThemenLibrarySection } from '../oesdB1/OesdB1ThemenLibrarySection';
 import { OesdB2ModelTestsSection } from '../oesdB2/OesdB2ModelTestsSection';
@@ -948,6 +949,14 @@ export function OsdTwoColumnPortalView({
                 data-testid={`osd-exam-provider-actions-${selection.provider}-${selection.level}`}
                 className="space-y-4"
               >
+                {selection.provider === 'oesd' && selection.level === 'B1' && (
+                  <B1OesdSpezialCard
+                    variant="prominent"
+                    testId="osd-portal-b1-oesd-spezial-card"
+                    onOpen={() => onLaunchExamProvider('oesd', 'B1', null)}
+                  />
+                )}
+
                 {selection.provider === 'oesd' && selection.level === 'B2' && (
                   <OesdB2ModelTestsSection />
                 )}
