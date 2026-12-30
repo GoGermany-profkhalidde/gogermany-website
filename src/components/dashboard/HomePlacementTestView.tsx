@@ -6,11 +6,14 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
-  ClipboardCheck,
+  Clock,
   Copy,
+  FileText,
+  GraduationCap,
   HelpCircle,
   MessageCircle,
   Mic,
+  Play,
   Printer,
   RotateCcw,
   SkipForward,
@@ -46,6 +49,7 @@ import {
   copyDirectLinkToClipboard,
   getCurrentPlacementTestDirectUrl,
 } from '../../utils/placementTestRouteLogic';
+import { LOGO_SRC } from '../BrandLogo';
 import { PlacementPdfBwPrintPortal } from './PlacementPdfBwPrintPortal';
 
 interface HomePlacementTestViewProps {
@@ -58,6 +62,13 @@ interface HomePlacementTestViewProps {
 }
 
 type ReviewFilterMode = 'mistakes' | 'all';
+
+const LEVEL_BADGE_STYLES: Record<string, string> = {
+  A1: 'border-[#FBBF24]/45 bg-[#FBBF24]/12 text-[#FBBF24]',
+  A2: 'border-amber-400/45 bg-amber-500/12 text-amber-300',
+  B1: 'border-emerald-400/45 bg-emerald-500/12 text-emerald-300',
+  B2: 'border-sky-400/45 bg-sky-500/12 text-sky-300',
+};
 
 function renderPromptWithBlanks(
   text: string,
@@ -97,7 +108,7 @@ function renderPromptWithBlanks(
         <span className="whitespace-pre-line">{segment}</span>
         {idx < parts.length - 1 && (
           <span
-            className={`mx-1 inline-block min-w-[68px] rounded-md border-b-2 px-2 py-0.5 text-center font-extrabold align-baseline transition-colors ${blankClass}`}
+            className={`mx-1 inline-block min-w-[72px] rounded-md border-b-2 px-2.5 py-0.5 text-center font-extrabold align-baseline transition-colors ${blankClass}`}
           >
             {filled}
           </span>
@@ -119,12 +130,14 @@ export function HomePlacementTestView({
   const [isEvaluated, setIsEvaluated] = useState(false);
   const [reviewFilter, setReviewFilter] = useState<ReviewFilterMode>('mistakes');
   const [linkCopied, setLinkCopied] = useState(false);
+  const [stageHighlighted, setStageHighlighted] = useState(false);
 
+  const stageSectionRef = useRef<HTMLElement | null>(null);
   const resultSectionRef = useRef<HTMLDivElement | null>(null);
   const copyFeedbackTimerRef = useRef<number | null>(null);
+  const highlightTimerRef = useRef<number | null>(null);
   const previousTitleRef = useRef<string | null>(null);
 
-  // Ein einziger klarer Deutsch-Einstufungstest (40 Fragen, A1 bis B2)
   const questions = useMemo(
     () => getQuestionsForPlacementMode('compact-a1-b2', false),
     []
@@ -147,36 +160,13 @@ export function HomePlacementTestView({
     [isEvaluated, questions, answers]
   );
 
-  // Schlichte Stufen-Indikatoren: A1, A2, B1, B2
-  const levelIndicators = useMemo(() => {
-    const seen = new Map<
-      string,
-      { level: string; firstIndex: number; count: number; done: number }
-    >();
-    questions.forEach((q, idx) => {
-      const level = q.cefr;
-      const existing = seen.get(level);
-      const val = answers[q.id];
-      const isDone = val === 'skipped' || typeof val === 'number';
-      if (!existing) {
-        seen.set(level, {
-          level,
-          firstIndex: idx,
-          count: 1,
-          done: isDone ? 1 : 0,
-        });
-      } else {
-        existing.count += 1;
-        if (isDone) existing.done += 1;
-      }
-    });
-    return Array.from(seen.values());
-  }, [questions, answers]);
-
   useEffect(() => {
     return () => {
       if (copyFeedbackTimerRef.current !== null) {
         window.clearTimeout(copyFeedbackTimerRef.current);
+      }
+      if (highlightTimerRef.current !== null) {
+        window.clearTimeout(highlightTimerRef.current);
       }
     };
   }, []);
@@ -213,6 +203,27 @@ export function HomePlacementTestView({
       copyFeedbackTimerRef.current = null;
     }, 2400);
   }, []);
+
+  const handleStartTest = useCallback(() => {
+    // Springe zur ersten noch unbeantworteten Frage (oder Frage 1) und fokussiere die Bühne
+    const firstOpenIndex = questions.findIndex((q) => answers[q.id] === undefined);
+    if (firstOpenIndex >= 0) {
+      setCurrentIndex(firstOpenIndex);
+    }
+    setStageHighlighted(true);
+    if (highlightTimerRef.current !== null) {
+      window.clearTimeout(highlightTimerRef.current);
+    }
+    highlightTimerRef.current = window.setTimeout(() => {
+      setStageHighlighted(false);
+      highlightTimerRef.current = null;
+    }, 1100);
+
+    stageSectionRef.current?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'center',
+    });
+  }, [questions, answers]);
 
   const handleSelectOption = (questionId: string, optionIndex: 0 | 1 | 2 | 3) => {
     setAnswers((prev) => ({
@@ -287,6 +298,10 @@ export function HomePlacementTestView({
       };
     });
   }, [evaluation, reviewFilter, questions, answers]);
+
+  const activeLevelBadgeStyle = activeQuestion
+    ? LEVEL_BADGE_STYLES[activeQuestion.cefr] ?? LEVEL_BADGE_STYLES.A1
+    : LEVEL_BADGE_STYLES.A1;
 
   return (
     <div data-testid="home-placement-test-view" className="w-full">
@@ -366,104 +381,146 @@ export function HomePlacementTestView({
 
       {/* HAUPTINHALT */}
       <div className="mx-auto max-w-5xl px-4 sm:px-6 pt-6 sm:pt-8 pb-16 space-y-6">
-        {/* 2. SCHLICHTER KOPFBEREICH (OHNE AUSWAHLBOXEN & VERLAGSNAMEN) */}
+        {/* 2. EDLE KOPFKARTE MIT GOLD-AKZENTRAHMEN, PK/GOGERMANY-BRANDING & 3 KENNZAHLEN-KACHELN */}
         <section
-          aria-label="Übersicht Deutsch Einstufungstest"
-          className="rounded-2xl border border-white/12 bg-[#1E293B]/90 p-5 sm:p-6 shadow-[0_12px_32px_rgba(0,0,0,0.3)] space-y-4"
+          aria-label="Deutsch Einstufungstest Übersicht"
+          className="relative overflow-hidden rounded-2xl border border-[#FBBF24]/35 bg-gradient-to-br from-[#162238] via-[#1B2942] to-[#0F172A] p-5 sm:p-7 shadow-[0_18px_44px_rgba(0,0,0,0.36)] space-y-6"
         >
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex items-start gap-3.5 min-w-0">
-              <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#0F172A] text-[#F87171] border border-[#F87171]/35">
-                <ClipboardCheck className="h-6 w-6" aria-hidden="true" />
-              </span>
-              <div className="space-y-1 min-w-0">
+          {/* Dezente Gold-Akzentlinie am oberen Rand */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#334155] via-[#EF4444] to-[#FBBF24]"
+          />
+
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+            {/* Links: PK / GoGermany Branding + Titel + Zweisprachiger Untertitel */}
+            <div className="flex items-start gap-4 min-w-0">
+              <div className="relative shrink-0">
+                <img
+                  src={LOGO_SRC}
+                  alt="GoGermany · Prof. Khalid"
+                  className="h-14 w-14 sm:h-16 sm:w-16 rounded-2xl object-cover border-2 border-[#FBBF24]/70 shadow-[0_6px_20px_rgba(251,191,36,0.22)]"
+                />
+                <span
+                  aria-hidden="true"
+                  className="absolute -bottom-1.5 -right-1.5 inline-flex h-6 min-w-[26px] items-center justify-center rounded-md border border-[#FBBF24]/80 bg-[#0B1120] px-1 text-[10px] font-black tracking-wider text-[#FBBF24] shadow-sm"
+                >
+                  PK
+                </span>
+              </div>
+
+              <div className="space-y-1.5 min-w-0">
+                <p className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#FBBF24]/90">
+                  PK · GoGermany · gogermany.club
+                </p>
                 <h1
                   data-testid="placement-main-title"
-                  className="font-display text-2xl sm:text-3xl font-black tracking-tight text-white"
+                  className="font-display text-2xl sm:text-3xl font-black tracking-tight text-white leading-tight"
                 >
                   Deutsch Einstufungstest
                 </h1>
                 <p
-                  dir="rtl"
-                  lang="ar"
-                  className="text-sm sm:text-base font-bold text-[#FBBF24] text-left"
+                  data-testid="placement-bilingual-subtitle"
+                  className="text-xs sm:text-sm font-semibold text-slate-200 leading-relaxed"
                 >
-                  اختبار تحديد المستوى في اللغة الألمانية مجاناً
+                  <span>A1–B2 · Kostenlos &amp; sofort · </span>
+                  <span
+                    dir="rtl"
+                    lang="ar"
+                    className="font-bold text-[#FBBF24] inline-block"
+                  >
+                    اختبار تحديد المستوى في اللغة الألمانية
+                  </span>
                 </p>
               </div>
             </div>
 
-            <button
-              type="button"
-              data-testid="placement-copy-link-btn"
-              onClick={() => void handleCopyDirectLink()}
-              aria-label="Direktlink zum Einstufungstest kopieren"
-              className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border px-3.5 text-xs font-extrabold transition-colors cursor-pointer whitespace-nowrap self-start sm:self-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24] ${
-                linkCopied
-                  ? 'border-emerald-400/60 bg-emerald-500/15 text-emerald-300'
-                  : 'border-[#FBBF24]/50 bg-[#0F172A] hover:bg-[#162137] hover:border-[#FBBF24] text-[#FBBF24]'
-              }`}
-            >
-              {linkCopied ? (
-                <>
-                  <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span>Link kopiert</span>
-                </>
-              ) : (
-                <>
-                  <Copy className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span>Link kopieren</span>
-                </>
-              )}
-            </button>
+            {/* Rechts: Prominenter Primär-Button „Test starten“ + optional „Link kopieren“ */}
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              <button
+                type="button"
+                data-testid="placement-start-btn"
+                onClick={handleStartTest}
+                className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#FBBF24] hover:bg-[#F59E0B] px-5 text-sm font-extrabold text-[#0B1120] shadow-[0_8px_24px_rgba(251,191,36,0.3)] transition-all cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24]"
+              >
+                <Play className="h-4 w-4 fill-current shrink-0" aria-hidden="true" />
+                <span>
+                  {progress.completedCount > 0 ? 'Test fortsetzen' : 'Test starten'}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                data-testid="placement-copy-link-btn"
+                onClick={() => void handleCopyDirectLink()}
+                aria-label="Direktlink zum Einstufungstest kopieren"
+                className={`inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border px-3.5 text-xs sm:text-sm font-extrabold transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24] ${
+                  linkCopied
+                    ? 'border-emerald-400/60 bg-emerald-500/15 text-emerald-300'
+                    : 'border-white/15 bg-[#0F172A]/85 hover:bg-[#162137] hover:border-[#FBBF24]/55 text-slate-100'
+                }`}
+              >
+                {linkCopied ? (
+                  <>
+                    <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>Link kopiert</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-4 w-4 shrink-0 text-[#FBBF24]" aria-hidden="true" />
+                    <span>Link kopieren</span>
+                  </>
+                )}
+              </button>
+            </div>
           </div>
 
-          {/* Feine GoGermany Schwarz-Rot-Gold Trennlinie */}
+          {/* 3 KLARE KENNZAHLEN-KACHELN STATT AUSWAHLBOXEN */}
           <div
-            aria-hidden="true"
-            className="flex h-1 w-28 overflow-hidden rounded-full"
+            data-testid="placement-metrics-strip"
+            className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1"
           >
-            <span className="flex-1 bg-[#334155]" />
-            <span className="flex-1 bg-[#EF4444]" />
-            <span className="flex-1 bg-[#FBBF24]" />
-          </div>
+            <div className="flex items-center gap-3.5 rounded-xl border border-white/10 bg-[#0F172A]/80 px-4 py-3.5">
+              <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#FBBF24]/30 bg-[#FBBF24]/10 text-[#FBBF24]">
+                <FileText className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <p className="font-display text-base font-black text-white leading-tight">
+                  40 Fragen
+                </p>
+                <p className="text-xs font-medium text-slate-300 mt-0.5">
+                  Grammatik &amp; Wortschatz
+                </p>
+              </div>
+            </div>
 
-          {/* Schlichte Infozeile + Stufen-Indikatoren A1 bis B2 */}
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pt-1">
-            <p
-              data-testid="placement-info-line"
-              className="text-xs sm:text-sm font-semibold text-slate-200"
-            >
-              40 Fragen · A1 bis B2 · ca. 15 Minuten · Sofortiges Ergebnis
-            </p>
+            <div className="flex items-center gap-3.5 rounded-xl border border-white/10 bg-[#0F172A]/80 px-4 py-3.5">
+              <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-400/30 bg-emerald-500/10 text-emerald-300">
+                <Clock className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <p className="font-display text-base font-black text-white leading-tight">
+                  ca. 15 Min.
+                </p>
+                <p className="text-xs font-medium text-slate-300 mt-0.5">
+                  Einzelansicht, Schritt für Schritt
+                </p>
+              </div>
+            </div>
 
-            <nav
-              data-testid="placement-level-indicators"
-              aria-label="Stufen A1 bis B2"
-              className="flex items-center gap-2"
-            >
-              {levelIndicators.map((entry) => {
-                const isActive = activeQuestion?.cefr === entry.level;
-                return (
-                  <button
-                    key={entry.level}
-                    type="button"
-                    data-testid={`placement-jump-band-${entry.level}`}
-                    onClick={() => setCurrentIndex(entry.firstIndex)}
-                    className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-extrabold transition-colors cursor-pointer tabular-nums ${
-                      isActive
-                        ? 'border-[#FBBF24] bg-[#FBBF24]/15 text-[#FBBF24]'
-                        : 'border-white/12 bg-[#0F172A]/80 text-slate-200 hover:border-[#FBBF24]/45'
-                    }`}
-                  >
-                    <span>{entry.level}</span>
-                    <span className="text-[11px] text-slate-400">
-                      {entry.done}/{entry.count}
-                    </span>
-                  </button>
-                );
-              })}
-            </nav>
+            <div className="flex items-center gap-3.5 rounded-xl border border-white/10 bg-[#0F172A]/80 px-4 py-3.5">
+              <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#F87171]/35 bg-[#EF4444]/10 text-[#F87171]">
+                <GraduationCap className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <p className="font-display text-base font-black text-white leading-tight">
+                  A1 – B2
+                </p>
+                <p className="text-xs font-medium text-slate-300 mt-0.5">
+                  Sofortige Auswertung &amp; Empfehlung
+                </p>
+              </div>
+            </div>
           </div>
         </section>
 
@@ -475,7 +532,6 @@ export function HomePlacementTestView({
               aria-label="Auswertung Deutsch Einstufungstest"
               className="rounded-2xl border border-[#FBBF24]/50 bg-[#1E293B]/95 p-5 sm:p-7 shadow-[0_16px_42px_rgba(0,0,0,0.42)] space-y-6"
             >
-              {/* Kopf: Niveau-Empfehlung & Gesamtpunkte */}
               <div className="flex flex-col md:flex-row md:items-start justify-between gap-4 border-b border-white/10 pb-5">
                 <div className="space-y-1.5 min-w-0">
                   <p
@@ -512,7 +568,6 @@ export function HomePlacementTestView({
                 </div>
               </div>
 
-              {/* Balken pro Stufe (A1–B2) */}
               <div
                 data-testid="placement-level-bars"
                 className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"
@@ -598,7 +653,6 @@ export function HomePlacementTestView({
                 })}
               </div>
 
-              {/* Zweisprachige Zusammenfassung + gogermany.club Kurs- & Prüfungs-Tipp */}
               <div className="rounded-xl border border-white/10 bg-[#0F172A]/80 p-4 sm:p-5 space-y-3">
                 <p className="text-sm sm:text-[15px] leading-relaxed text-slate-100 font-medium">
                   {evaluation.summaryDe}
@@ -638,7 +692,6 @@ export function HomePlacementTestView({
                 </div>
               </div>
 
-              {/* Gast-Registrierung CTA */}
               {!currentUser && onOpenRegister && (
                 <div
                   data-testid="placement-result-register-cta"
@@ -669,7 +722,6 @@ export function HomePlacementTestView({
                 </div>
               )}
 
-              {/* Aktionsbuttons */}
               <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3 pt-1">
                 <button
                   type="button"
@@ -767,7 +819,7 @@ export function HomePlacementTestView({
                         : 'text-slate-300 hover:text-white'
                     }`}
                   >
-                    Alle Fragen ({evaluation.totalQuestions})
+                    Alle Lösungen ({evaluation.totalQuestions})
                   </button>
                 </div>
               </div>
@@ -947,12 +999,13 @@ export function HomePlacementTestView({
           </div>
         )}
 
-        {/* 4. DIREKTE EINZELANSICHT (1 FRAGE PRO ANSICHT) */}
+        {/* 4. FRAGE-BÜHNE (1 FRAGE PRO KARTE, SCHLANKER FORTSCHRITTSBALKEN + STUFEN-BADGE) */}
         {activeQuestion && (
           <section
+            ref={stageSectionRef}
             data-testid="placement-step-runner"
             aria-label="Aktuelle Einstufungsfrage"
-            className="space-y-4"
+            className="scroll-mt-20 space-y-4"
           >
             {(() => {
               const val = answers[activeQuestion.id];
@@ -974,52 +1027,83 @@ export function HomePlacementTestView({
               return (
                 <article
                   data-testid="placement-active-question-card"
-                  className="rounded-2xl border border-white/14 bg-[#1E293B]/92 p-5 sm:p-7 shadow-[0_14px_34px_rgba(0,0,0,0.34)] space-y-5"
+                  className={`rounded-2xl border bg-[#1E293B]/95 p-6 sm:p-8 shadow-[0_16px_40px_rgba(0,0,0,0.36)] space-y-6 transition-all duration-300 ${
+                    stageHighlighted
+                      ? 'border-[#FBBF24] ring-2 ring-[#FBBF24]/30'
+                      : 'border-white/14'
+                  }`}
                 >
-                  {/* Meta-Zeile (schlicht, ohne Verlagsnamen) */}
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs border-b border-white/10 pb-3.5">
-                    <div className="flex flex-wrap items-center gap-2 text-slate-300">
-                      <span
-                        data-testid="placement-question-counter"
-                        className="font-display text-sm sm:text-base font-black text-[#FBBF24] tabular-nums"
-                      >
-                        Frage {safeIndex + 1} / {questions.length}
-                      </span>
-                      <span aria-hidden="true" className="text-slate-500">
-                        ·
-                      </span>
-                      <span className="font-extrabold text-white">
-                        Stufe {activeQuestion.cefr}
-                      </span>
-                      <span aria-hidden="true" className="text-slate-500">
-                        ·
-                      </span>
-                      <span className="font-semibold text-slate-300">
-                        {activeQuestion.category}
-                      </span>
+                  {/* Kopf in der Karte: Frage X/40 + dezentes Stufen-Badge + schlanker Fortschrittsbalken */}
+                  <div className="space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2.5">
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <span
+                          data-testid="placement-question-counter"
+                          className="font-display text-sm sm:text-base font-black text-white tabular-nums"
+                        >
+                          Frage {safeIndex + 1}{' '}
+                          <span className="text-slate-400 font-bold">
+                            / {questions.length}
+                          </span>
+                        </span>
+
+                        <span
+                          data-testid="placement-current-level-badge"
+                          className={`inline-flex items-center rounded-lg border px-2.5 py-0.5 text-xs font-extrabold tracking-wide ${activeLevelBadgeStyle}`}
+                        >
+                          Stufe {activeQuestion.cefr}
+                        </span>
+
+                        <span className="text-xs font-semibold text-slate-400">
+                          {activeQuestion.category}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-2 text-xs font-bold tabular-nums">
+                        {isSkipped && (
+                          <span className="inline-flex items-center gap-1 text-amber-300">
+                            <SkipForward className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>Übersprungen</span>
+                          </span>
+                        )}
+                        <span className="text-slate-400">
+                          {progress.completedCount}/{progress.totalQuestions} bearbeitet
+                        </span>
+                      </div>
                     </div>
 
-                    {isSkipped && (
-                      <span className="inline-flex items-center gap-1 font-extrabold text-amber-300">
-                        <SkipForward className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Übersprungen</span>
-                      </span>
-                    )}
+                    {/* Schlanker Fortschrittsbalken oben in der Fragekarte */}
+                    <div
+                      data-testid="placement-card-progress-bar"
+                      className="h-1.5 w-full overflow-hidden rounded-full bg-[#0B1120] border border-white/8"
+                    >
+                      <div
+                        className="h-full rounded-full bg-gradient-to-r from-[#EF4444] via-[#FBBF24] to-[#22C55E] transition-all duration-300"
+                        style={{
+                          width: `${Math.max(
+                            progress.progressPercent,
+                            Math.round(((safeIndex + 1) / questions.length) * 100)
+                          )}%`,
+                        }}
+                      />
+                    </div>
                   </div>
 
-                  {/* Fragetext */}
-                  <p className="text-base sm:text-lg font-bold leading-relaxed text-white">
-                    {renderPromptWithBlanks(
-                      activeQuestion.promptDe,
-                      typeof selectedIdx === 'number'
-                        ? activeQuestion.options[selectedIdx]
-                        : undefined,
-                      blankState
-                    )}
-                  </p>
+                  {/* Großzügige Aufgabenstellung */}
+                  <div className="rounded-xl border border-white/8 bg-[#0F172A]/55 px-5 py-5 sm:px-6 sm:py-6">
+                    <p className="text-base sm:text-xl font-bold leading-relaxed text-white">
+                      {renderPromptWithBlanks(
+                        activeQuestion.promptDe,
+                        typeof selectedIdx === 'number'
+                          ? activeQuestion.options[selectedIdx]
+                          : undefined,
+                        blankState
+                      )}
+                    </p>
+                  </div>
 
-                  {/* 4 Antwortoptionen A–D */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {/* 4 klare A/B/C/D-Buttons */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                     {activeQuestion.options.map((opt, optIdx) => {
                       const typedIdx = optIdx as 0 | 1 | 2 | 3;
                       const isChosen = selectedIdx === typedIdx;
@@ -1027,12 +1111,12 @@ export function HomePlacementTestView({
                         activeQuestion.correctIndex === typedIdx;
 
                       let btnStyle =
-                        'border-white/12 bg-[#0F172A]/90 text-slate-100 hover:border-[#FBBF24]/55 hover:bg-[#162137]';
+                        'border-white/12 bg-[#0F172A]/90 text-slate-100 hover:border-[#FBBF24]/60 hover:bg-[#162238]';
 
                       if (!isEvaluated) {
                         if (isChosen) {
                           btnStyle =
-                            'border-[#FBBF24] bg-[#FBBF24]/15 text-white shadow-[0_4px_16px_rgba(251,191,36,0.16)]';
+                            'border-[#FBBF24] bg-[#FBBF24]/15 text-white shadow-[0_6px_18px_rgba(251,191,36,0.18)]';
                         }
                       } else if (isSolution) {
                         btnStyle =
@@ -1050,10 +1134,10 @@ export function HomePlacementTestView({
                           onClick={() =>
                             handleSelectOption(activeQuestion.id, typedIdx)
                           }
-                          className={`flex min-h-[52px] items-center gap-3 rounded-xl border px-4 py-3 text-left text-sm font-bold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24] ${btnStyle}`}
+                          className={`flex min-h-[58px] items-center gap-3.5 rounded-xl border px-4 py-3.5 text-left text-sm sm:text-base font-bold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24] ${btnStyle}`}
                         >
                           <span
-                            className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-xs font-black ${
+                            className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-xs font-black ${
                               isChosen
                                 ? 'bg-[#FBBF24] text-[#0B1120]'
                                 : 'bg-white/10 text-slate-200'
@@ -1085,7 +1169,7 @@ export function HomePlacementTestView({
                   )}
 
                   {/* Navigation: Zurück | Weiß ich nicht | Weiter / Auswerten */}
-                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 pt-3 border-t border-white/10">
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-4 border-t border-white/10">
                     <button
                       type="button"
                       data-testid="placement-prev-btn"
@@ -1118,7 +1202,7 @@ export function HomePlacementTestView({
                             Math.min(questions.length - 1, prev + 1)
                           )
                         }
-                        className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl bg-[#FBBF24] hover:bg-[#F59E0B] px-5 text-xs sm:text-sm font-extrabold text-[#0B1120] transition-colors cursor-pointer"
+                        className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl bg-[#FBBF24] hover:bg-[#F59E0B] px-5 text-xs sm:text-sm font-extrabold text-[#0B1120] shadow-[0_6px_18px_rgba(251,191,36,0.25)] transition-colors cursor-pointer"
                       >
                         <span>Weiter</span>
                         <ChevronRight className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -1128,7 +1212,7 @@ export function HomePlacementTestView({
                         type="button"
                         data-testid="placement-finish-step-btn"
                         onClick={handleEvaluate}
-                        className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#16A34A] hover:bg-[#15803D] px-5 text-xs sm:text-sm font-extrabold text-white transition-colors cursor-pointer"
+                        className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#16A34A] hover:bg-[#15803D] px-5 text-xs sm:text-sm font-extrabold text-white shadow-[0_6px_18px_rgba(22,163,74,0.3)] transition-colors cursor-pointer"
                       >
                         <Award className="h-4 w-4 shrink-0" aria-hidden="true" />
                         <span>Test auswerten</span>
@@ -1139,10 +1223,10 @@ export function HomePlacementTestView({
               );
             })()}
 
-            {/* Kompakte Aufgaben-Nummern-Übersicht (1–40) */}
-            <div className="rounded-2xl border border-white/10 bg-[#1E293B]/75 p-4 space-y-2.5">
+            {/* Dezente 1–40 Fortschritts-Navigation */}
+            <div className="rounded-2xl border border-white/10 bg-[#1E293B]/65 p-4 space-y-2.5">
               <div className="flex items-center justify-between text-xs font-bold text-slate-300">
-                <span>Fragenübersicht (40 Fragen)</span>
+                <span>Fragen 1 – 40 (A1 · A2 · B1 · B2)</span>
                 <span className="tabular-nums text-slate-400">
                   Beantwortet: {progress.answeredCount} · Übersprungen:{' '}
                   {progress.skippedCount}
