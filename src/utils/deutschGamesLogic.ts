@@ -1,10 +1,13 @@
 import {
   formatGameCountPill,
+  formatGameNumber,
   GAME_CATEGORIES_META,
   getInitialGameCounts,
 } from '../data/games/registry';
 import type { DeutschGameId, DynamicGameMode } from '../data/games/types';
 import type { ExerciseProgress } from '../types/exam';
+
+export { formatGameNumber };
 
 export type PastelCardThemeId = 'purple' | 'mint' | 'sky' | 'amber' | 'peach';
 
@@ -78,7 +81,9 @@ export interface DeutschGameCardSpec {
   titleAr: string;
   levelBadge: string;
   unitLabelDe: string;
+  modeHintDe?: string;
   totalItems: number;
+  formattedTotalDe: string;
   countPillDe: string;
   themeId: PastelCardThemeId;
   defaultMode: DynamicGameMode;
@@ -90,15 +95,19 @@ export function buildDeutschGamesCatalog(
 ): DeutschGameCardSpec[] {
   const defaults = getInitialGameCounts();
   return GAME_CATEGORIES_META.map((meta) => {
-    const count =
-      typeof liveCounts?.[meta.id] === 'number' ? (liveCounts[meta.id] as number) : defaults[meta.id];
+    const count = Math.max(
+      0,
+      typeof liveCounts?.[meta.id] === 'number' ? (liveCounts[meta.id] as number) : defaults[meta.id]
+    );
     return {
       id: meta.id,
       titleDe: meta.titleDe,
       titleAr: meta.titleAr,
       levelBadge: meta.levelBadge,
       unitLabelDe: meta.unitLabelDe,
+      modeHintDe: meta.modeHintDe,
       totalItems: count,
+      formattedTotalDe: formatGameNumber(count),
       countPillDe: formatGameCountPill(count, meta.unitLabelDe),
       themeId: meta.themeId,
       defaultMode: meta.defaultMode,

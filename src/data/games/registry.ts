@@ -1,5 +1,11 @@
 import type { PastelCardThemeId } from '../../utils/deutschGamesLogic';
-import { GAMES_DATA, getRealGameCounts } from '../gamesData';
+import {
+  loadLocalCustomGamePools,
+  mergeUniqueGameEntries,
+  parseGamePoolInput,
+  saveLocalCustomGamePools,
+} from '../../utils/deutschGamesImportLogic';
+import { GAMES_DATA } from '../gamesData';
 import type {
   AnyGameEntry,
   DeutschGameId,
@@ -14,6 +20,7 @@ export interface GameCategoryMeta {
   titleAr: string;
   levelBadge: string;
   unitLabelDe: string;
+  modeHintDe?: string;
   themeId: PastelCardThemeId;
   defaultMode: DynamicGameMode;
   supportedModes: readonly DynamicGameMode[];
@@ -27,6 +34,7 @@ export const GAME_CATEGORIES_META: readonly GameCategoryMeta[] = [
     titleAr: 'المفردات',
     levelBadge: 'A1–B2',
     unitLabelDe: 'Wörter',
+    modeHintDe: 'inkl. Quiz-, Memory- & Artikel-Runden',
     themeId: 'peach',
     defaultMode: 'quiz',
     supportedModes: ['quiz', 'memory', 'artikel'],
@@ -38,6 +46,7 @@ export const GAME_CATEGORIES_META: readonly GameCategoryMeta[] = [
     titleAr: 'أدوات التعريف',
     levelBadge: 'A1–B2',
     unitLabelDe: 'Nomen',
+    modeHintDe: 'inkl. Schnell-, Quiz- & Memory-Runden',
     themeId: 'sky',
     defaultMode: 'artikel',
     supportedModes: ['artikel', 'quiz', 'memory'],
@@ -49,6 +58,7 @@ export const GAME_CATEGORIES_META: readonly GameCategoryMeta[] = [
     titleAr: 'الأفعال مع حروف الجر',
     levelBadge: 'A2–B2',
     unitLabelDe: 'Übungen',
+    modeHintDe: 'inkl. Quiz- & Memory-Runden',
     themeId: 'purple',
     defaultMode: 'quiz',
     supportedModes: ['quiz', 'memory'],
@@ -60,6 +70,7 @@ export const GAME_CATEGORIES_META: readonly GameCategoryMeta[] = [
     titleAr: 'المرادفات',
     levelBadge: 'A2–B2',
     unitLabelDe: 'Paare',
+    modeHintDe: 'inkl. Quiz- & Memory-Runden',
     themeId: 'mint',
     defaultMode: 'quiz',
     supportedModes: ['quiz', 'memory'],
@@ -71,6 +82,7 @@ export const GAME_CATEGORIES_META: readonly GameCategoryMeta[] = [
     titleAr: 'الأضداد',
     levelBadge: 'A2–B2',
     unitLabelDe: 'Paare',
+    modeHintDe: 'inkl. Quiz- & Memory-Runden',
     themeId: 'amber',
     defaultMode: 'quiz',
     supportedModes: ['quiz', 'memory'],
@@ -93,6 +105,7 @@ export const GAME_CATEGORIES_META: readonly GameCategoryMeta[] = [
     titleAr: 'ذاكرة إعادة الصياغة',
     levelBadge: 'B1–B2',
     unitLabelDe: 'Paare',
+    modeHintDe: 'inkl. Memory- & Quiz-Runden',
     themeId: 'mint',
     defaultMode: 'memory',
     supportedModes: ['memory', 'quiz'],
@@ -115,6 +128,7 @@ export const GAME_CATEGORIES_META: readonly GameCategoryMeta[] = [
     titleAr: 'كلمات بالصور',
     levelBadge: 'A1–A2',
     unitLabelDe: 'Bilder',
+    modeHintDe: 'inkl. Bild-, Artikel- & Memory-Runden',
     themeId: 'amber',
     defaultMode: 'bilder',
     supportedModes: ['bilder', 'artikel', 'memory'],
@@ -126,6 +140,7 @@ export const GAME_CATEGORIES_META: readonly GameCategoryMeta[] = [
     titleAr: 'تعابير مجازية',
     levelBadge: 'B1–B2',
     unitLabelDe: 'Ausdrücke',
+    modeHintDe: 'inkl. Quiz- & Memory-Runden',
     themeId: 'peach',
     defaultMode: 'quiz',
     supportedModes: ['quiz', 'memory'],
@@ -137,6 +152,7 @@ export const GAME_CATEGORIES_META: readonly GameCategoryMeta[] = [
     titleAr: 'مفردات التمريض والتكوين المهني',
     levelBadge: 'A2–B2',
     unitLabelDe: 'Begriffe',
+    modeHintDe: 'inkl. Quiz-, Memory- & Artikel-Runden',
     themeId: 'mint',
     defaultMode: 'quiz',
     supportedModes: ['quiz', 'memory', 'artikel'],
@@ -144,21 +160,51 @@ export const GAME_CATEGORIES_META: readonly GameCategoryMeta[] = [
   },
 ];
 
-const levelIndexCache = new Map<DeutschGameId, Map<GameCefrLevel, AnyGameEntry[]>>();
+const mergedDatasetCache = new Map<DeutschGameId, AnyGameEntry[]>();
+const levelIndexCache = new Map<
+  DeutschGameId,
+  { ref: readonly AnyGameEntry[]; index: Map<GameCefrLevel, AnyGameEntry[]> }
+>();
 
-export function getInitialGameCounts(): Record<DeutschGameId, number> {
-  return getRealGameCounts();
+export function formatGameNumber(count: number): string {
+  return new Intl.NumberFormat('de-DE').format(Math.max(0, Math.floor(count)));
 }
 
 export function formatGameCountPill(count: number, unitLabelDe: string): string {
-  const formattedNumber = new Intl.NumberFormat('de-DE').format(Math.max(0, count));
-  return `${formattedNumber} ${unitLabelDe}`;
+  return `${formatGameNumber(count)} ${unitLabelDe}`;
+}
+
+export function getMergedGameDataset<K extends DeutschGameId>(gameId: K): GameEntryTypeMap[K][] {
+  const cached = mergedDatasetCache.get(gameId);
+  if (cached) {
+    return cached as GameEntryTypeMap[K][];
+  }
+  const customPools = loadLocalCustomGamePools();
+  const merged = mergeUniqueGameEntries(gameId, GAMES_DATA[gameId], customPools[gameId]);
+  mergedDatasetCache.set(gameId, merged);
+  return merged;
+}
+
+export function getInitialGameCounts(): Record<DeutschGameId, number> {
+  const counts = {} as Record<DeutschGameId, number>;
+  for (const meta of GAME_CATEGORIES_META) {
+    counts[meta.id] = getMergedGameDataset(meta.id).length;
+  }
+  return counts;
+}
+
+export function getCustomGameCounts(): Record<DeutschGameId, number> {
+  const counts = {} as Record<DeutschGameId, number>;
+  for (const meta of GAME_CATEGORIES_META) {
+    counts[meta.id] = Math.max(0, getMergedGameDataset(meta.id).length - GAMES_DATA[meta.id].length);
+  }
+  return counts;
 }
 
 export async function loadGameDataset<K extends DeutschGameId>(
   gameId: K
 ): Promise<GameEntryTypeMap[K][]> {
-  return GAMES_DATA[gameId];
+  return getMergedGameDataset(gameId);
 }
 
 export function getCachedLevelIndex<K extends DeutschGameId>(
@@ -166,8 +212,8 @@ export function getCachedLevelIndex<K extends DeutschGameId>(
   entries: readonly GameEntryTypeMap[K][]
 ): Map<GameCefrLevel, GameEntryTypeMap[K][]> {
   const cached = levelIndexCache.get(gameId);
-  if (cached && (GAMES_DATA[gameId] as unknown) === (entries as unknown)) {
-    return cached as Map<GameCefrLevel, GameEntryTypeMap[K][]>;
+  if (cached && cached.ref === (entries as readonly AnyGameEntry[])) {
+    return cached.index as Map<GameCefrLevel, GameEntryTypeMap[K][]>;
   }
   const idx = new Map<GameCefrLevel, GameEntryTypeMap[K][]>();
   for (const entry of entries) {
@@ -178,18 +224,82 @@ export function getCachedLevelIndex<K extends DeutschGameId>(
       idx.set(entry.level, [entry]);
     }
   }
-  if ((GAMES_DATA[gameId] as unknown) === (entries as unknown)) {
-    levelIndexCache.set(gameId, idx as Map<GameCefrLevel, AnyGameEntry[]>);
-  }
+  levelIndexCache.set(gameId, {
+    ref: entries as readonly AnyGameEntry[],
+    index: idx as Map<GameCefrLevel, AnyGameEntry[]>,
+  });
   return idx;
 }
 
 export async function loadAllGameCounts(): Promise<Record<DeutschGameId, number>> {
-  return getRealGameCounts();
+  return getInitialGameCounts();
 }
 
-export function clearGameDatasetCache(): void {
-  levelIndexCache.clear();
+export function clearGameDatasetCache(gameId?: DeutschGameId): void {
+  if (gameId) {
+    mergedDatasetCache.delete(gameId);
+    levelIndexCache.delete(gameId);
+  } else {
+    mergedDatasetCache.clear();
+    levelIndexCache.clear();
+  }
+}
+
+export interface CustomPoolImportSummary {
+  addedCount: number;
+  skippedRows: number;
+  totalItems: number;
+  format: 'json' | 'csv';
+  allCounts: Record<DeutschGameId, number>;
+  customCounts: Record<DeutschGameId, number>;
+}
+
+export function importCustomEntriesForGame<K extends DeutschGameId>(
+  gameId: K,
+  rawText: string
+): CustomPoolImportSummary {
+  const currentMerged = getMergedGameDataset(gameId);
+  const parsed = parseGamePoolInput(gameId, rawText, currentMerged);
+
+  if (parsed.entries.length > 0) {
+    const customPools = loadLocalCustomGamePools();
+    const existingCustom = (customPools[gameId] ?? []) as GameEntryTypeMap[K][];
+    customPools[gameId] = [...existingCustom, ...parsed.entries] as never;
+    saveLocalCustomGamePools(customPools);
+    clearGameDatasetCache(gameId);
+  }
+
+  const allCounts = getInitialGameCounts();
+  const customCounts = getCustomGameCounts();
+
+  return {
+    addedCount: parsed.entries.length,
+    skippedRows: parsed.skippedRows,
+    totalItems: allCounts[gameId],
+    format: parsed.format,
+    allCounts,
+    customCounts,
+  };
+}
+
+export function resetCustomEntriesForGame(gameId: DeutschGameId): {
+  totalItems: number;
+  allCounts: Record<DeutschGameId, number>;
+  customCounts: Record<DeutschGameId, number>;
+} {
+  const customPools = loadLocalCustomGamePools();
+  if (customPools[gameId]) {
+    delete customPools[gameId];
+    saveLocalCustomGamePools(customPools);
+  }
+  clearGameDatasetCache(gameId);
+  const allCounts = getInitialGameCounts();
+  const customCounts = getCustomGameCounts();
+  return {
+    totalItems: allCounts[gameId],
+    allCounts,
+    customCounts,
+  };
 }
 
 export function parseDelimitedCsvToObjects(

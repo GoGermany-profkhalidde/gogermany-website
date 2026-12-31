@@ -209,3 +209,90 @@ test('computeDeutschGamesMetricsMap hydrates from Firestore progressMap when loc
   assert.equal(metrics.artikel.solvedCount, 150);
   assert.equal(metrics.artikel.progressPercent, 75);
 });
+
+test('every tile derives badge pill and progress denominator from the exact same totalItems source', () => {
+  const catalog = buildDeutschGamesCatalog();
+  const metrics = computeDeutschGamesMetricsMap({});
+
+  for (const spec of catalog) {
+    assert.equal(metrics[spec.id].totalItems, spec.totalItems);
+    assert.equal(spec.countPillDe, `${spec.formattedTotalDe} ${spec.unitLabelDe}`);
+    assert.ok(
+      spec.countPillDe.startsWith(spec.formattedTotalDe),
+      `${spec.id} pill "${spec.countPillDe}" must share denominator "${spec.formattedTotalDe}"`
+    );
+
+    if (spec.supportedModes.length > 1) {
+      assert.ok(
+        spec.modeHintDe && spec.modeHintDe.startsWith('inkl. '),
+        `${spec.id} multi-mode tile must expose concise modeHintDe subtitle`
+      );
+    } else {
+      assert.equal(spec.modeHintDe, undefined);
+    }
+  }
+
+  const syn = catalog.find((g) => g.id === 'synonyme');
+  const ant = catalog.find((g) => g.id === 'antonyme');
+  assert.equal(syn?.modeHintDe, 'inkl. Quiz- & Memory-Runden');
+  assert.equal(ant?.modeHintDe, 'inkl. Quiz- & Memory-Runden');
+  assert.equal(syn?.totalItems, GAMES_DATA.synonyme.length);
+  assert.equal(ant?.totalItems, GAMES_DATA.antonyme.length);
+  assert.equal(metrics.synonyme.totalItems, syn?.totalItems);
+  assert.equal(metrics.antonyme.totalItems, ant?.totalItems);
+});
+
+test('compact CSV and JSON import deduplicates existing items and scales cleanly past 1,200 entries', async () => {
+  const { mergeUniqueGameEntries, parseGamePoolInput } = await import('./deutschGamesImportLogic');
+  const baseSyn = GAMES_DATA.synonyme;
+
+  // CSV with UTF-8 BOM, 1 duplicate of existing entry + 2 brand-new pairs
+  const firstExisting = baseSyn[0];
+  const csvSample = [
+    '\uFEFFlevel;word;match;ar;example',
+    `B1;${firstExisting.word};${firstExisting.match};مكرر;Duplikat wird gefiltert.`,
+    'B1;erläutern;erklären;يشرح;Die Lehrerin erläutert die Regel.',
+    'B2;beachtlich;bemerkenswert;ملحوظ;Das ist ein beachtlicher Fortschritt.',
+  ].join('\n');
+
+  const csvParsed = parseGamePoolInput('synonyme', csvSample, baseSyn);
+  assert.equal(csvParsed.format, 'csv');
+  assert.equal(csvParsed.entries.length, 2);
+  assert.equal(csvParsed.skippedRows, 1);
+
+  const mergedSmall = mergeUniqueGameEntries('synonyme', baseSyn, csvParsed.entries);
+  assert.equal(mergedSmall.length, baseSyn.length + 2);
+
+  // Compact JSON object keyed by category
+  const jsonPayload = JSON.stringify({
+    synonyme: [
+      { level: 'B1', word: 'beachtlich', match: 'bemerkenswert', ar: 'مكرر' },
+      { level: 'B2', word: 'verlässlich', match: 'zuverlässig', ar: 'موثوق' },
+    ],
+  });
+  const jsonParsed = parseGamePoolInput('synonyme', jsonPayload, mergedSmall);
+  assert.equal(jsonParsed.format, 'json');
+  assert.equal(jsonParsed.entries.length, 1);
+  assert.equal(jsonParsed.skippedRows, 1);
+
+  // Bulk scaling benchmark: 1,200 unique CSV rows imported into synonyme
+  const bulkRows = ['level,word,match,ar'];
+  for (let i = 1; i <= 1200; i += 1) {
+    bulkRows.push(`B1,Begriff_${i},Synonym_${i},مرادف_${i}`);
+  }
+  const started = performance.now();
+  const bulkParsed = parseGamePoolInput('synonyme', bulkRows.join('\n'), baseSyn);
+  const mergedBulk = mergeUniqueGameEntries('synonyme', baseSyn, bulkParsed.entries);
+  const elapsedMs = performance.now() - started;
+
+  assert.equal(bulkParsed.entries.length, 1200);
+  assert.equal(mergedBulk.length, baseSyn.length + 1200);
+  assert.ok(elapsedMs < 500, `Expected fast 1,200-row parse/merge, took ${elapsedMs.toFixed(1)}ms`);
+
+  const scaledCatalog = buildDeutschGamesCatalog({ synonyme: mergedBulk.length });
+  const scaledMetrics = computeDeutschGamesMetricsMap({}, null, { synonyme: mergedBulk.length });
+  const scaledSyn = scaledCatalog.find((g) => g.id === 'synonyme');
+  assert.equal(scaledSyn?.totalItems, baseSyn.length + 1200);
+  assert.equal(scaledMetrics.synonyme.totalItems, baseSyn.length + 1200);
+  assert.equal(scaledSyn?.countPillDe, `${scaledSyn?.formattedTotalDe} Paare`);
+});

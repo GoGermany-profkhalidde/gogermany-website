@@ -2,6 +2,7 @@ import {
   ArrowLeftRight,
   BookA,
   CheckCircle2,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   FileText,
@@ -16,16 +17,20 @@ import {
   Shuffle,
   Sparkles,
   Tag,
+  Upload,
   Volume2,
   X,
   XCircle,
 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type ChangeEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   getCachedLevelIndex,
+  getCustomGameCounts,
   getInitialGameCounts,
+  importCustomEntriesForGame,
   loadAllGameCounts,
   loadGameDataset,
+  resetCustomEntriesForGame,
 } from '../../data/games/registry';
 import type {
   AnyGameEntry,
@@ -49,9 +54,11 @@ import {
   generateDynamicSatzbauRound,
   getAvailableLevels,
 } from '../../utils/deutschGameEngine';
+import { getCsvTemplateHint } from '../../utils/deutschGamesImportLogic';
 import {
   buildDeutschGamesCatalog,
   computeDeutschGamesMetricsMap,
+  formatGameNumber,
   loadLocalDeutschGamesProgress,
   PASTEL_CARD_THEMES,
   recordDeutschGameAnswer,
@@ -106,6 +113,19 @@ export function DeutschLearningGamesSection({
   const [liveCounts, setLiveCounts] = useState<Record<DeutschGameId, number>>(() =>
     getInitialGameCounts()
   );
+  const [customCounts, setCustomCounts] = useState<Record<DeutschGameId, number>>(() =>
+    getCustomGameCounts()
+  );
+
+  // Local JSON/CSV list importer state (100% offline, instant tile counter refresh)
+  const [showImportPanel, setShowImportPanel] = useState(false);
+  const [importTarget, setImportTarget] = useState<DeutschGameId>('synonyme');
+  const [importText, setImportText] = useState('');
+  const [importFeedback, setImportFeedback] = useState<{
+    tone: 'success' | 'info';
+    text: string;
+  } | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   // Active game & lazy-loaded dataset state (always paired with its gameId to prevent cross-game race conditions)
   const [activeGameId, setActiveGameId] = useState<DeutschGameId | null>(null);
@@ -148,12 +168,13 @@ export function DeutschLearningGamesSection({
 
   const stageRef = useRef<HTMLDivElement | null>(null);
 
-  // Hydrate exact live counts from gamesData.ts after initial paint
+  // Hydrate exact live counts from local base + imported pools after initial paint
   useEffect(() => {
     let cancelled = false;
     void loadAllGameCounts().then((counts) => {
       if (!cancelled) {
         setLiveCounts(counts);
+        setCustomCounts(getCustomGameCounts());
       }
     });
     return () => {
@@ -322,6 +343,78 @@ export function DeutschLearningGamesSection({
     if (total <= 0) return;
     resetItemUi();
     setItemIndex((prev) => (prev - 1 + total) % total);
+  };
+
+  const refreshActiveDatasetIfMatching = async (targetId: DeutschGameId) => {
+    if (activeGameId !== targetId) return;
+    const reloaded = await loadGameDataset(targetId);
+    setActiveDataset({ gameId: targetId, entries: reloaded });
+    setRoundNonce((n) => n + 1);
+  };
+
+  const handleImportSubmit = async () => {
+    const trimmed = importText.trim();
+    if (!trimmed) {
+      setImportFeedback({
+        tone: 'info',
+        text: 'Bitte füge zuerst eine JSON- oder CSV-Liste ein oder wähle eine Datei aus.',
+      });
+      return;
+    }
+
+    const summary = importCustomEntriesForGame(importTarget, trimmed);
+    setLiveCounts(summary.allCounts);
+    setCustomCounts(summary.customCounts);
+
+    const targetMeta = catalog.find((item) => item.id === importTarget);
+    const unit = targetMeta?.unitLabelDe ?? 'Einträge';
+    const totalFormatted = formatGameNumber(summary.totalItems);
+
+    if (summary.addedCount > 0) {
+      const skippedHint =
+        summary.skippedRows > 0
+          ? ` (${formatGameNumber(summary.skippedRows)} Duplikate/ungültige Zeilen übersprungen)`
+          : '';
+      setImportFeedback({
+        tone: 'success',
+        text: `+${formatGameNumber(summary.addedCount)} Einträge (${summary.format.toUpperCase()}) lokal hinzugefügt · Gesamt: ${totalFormatted} ${unit}${skippedHint}`,
+      });
+      setImportText('');
+      await refreshActiveDatasetIfMatching(importTarget);
+    } else {
+      setImportFeedback({
+        tone: 'info',
+        text: `Keine neuen Einträge übernommen (${formatGameNumber(summary.skippedRows)} bereits vorhanden oder unvollständig). Gesamt bleibt ${totalFormatted} ${unit}.`,
+      });
+    }
+  };
+
+  const handleImportFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      setImportText(text);
+      setImportFeedback({
+        tone: 'info',
+        text: `Datei „${file.name}“ geladen. Klicke jetzt auf „Lokal importieren & Zähler aktualisieren“.`,
+      });
+    } finally {
+      event.target.value = '';
+    }
+  };
+
+  const handleResetCustomForTarget = async () => {
+    const result = resetCustomEntriesForGame(importTarget);
+    setLiveCounts(result.allCounts);
+    setCustomCounts(result.customCounts);
+    const targetMeta = catalog.find((item) => item.id === importTarget);
+    const unit = targetMeta?.unitLabelDe ?? 'Einträge';
+    setImportFeedback({
+      tone: 'info',
+      text: `Lokale Ergänzungen für „${targetMeta?.titleDe ?? importTarget}“ zurückgesetzt · Gesamt: ${formatGameNumber(result.totalItems)} ${unit}.`,
+    });
+    await refreshActiveDatasetIfMatching(importTarget);
   };
 
   const renderInteractiveStage = () => {
@@ -826,7 +919,7 @@ export function DeutschLearningGamesSection({
               </span>
             </div>
             <span className="tabular-nums text-[#0F2B5B]">
-              Richtig gelöst: {metrics.solvedCount} / {metrics.totalItems}
+              Richtig gelöst: {formatGameNumber(metrics.solvedCount)} / {activeSpec.formattedTotalDe}
             </span>
           </div>
 
@@ -981,15 +1074,15 @@ export function DeutschLearningGamesSection({
               }`}
             >
               {/* Top row: Icon + level badge (left) · Automatic live count pill (right) */}
-              <div className="flex items-start justify-between gap-2">
-                <div className="flex items-center gap-2">
+              <div className="flex items-start justify-between gap-1.5">
+                <div className="flex items-center gap-1.5 min-w-0">
                   <span
-                    className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${theme.iconBgClass} ${theme.iconTextClass}`}
+                    className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${theme.iconBgClass} ${theme.iconTextClass}`}
                   >
                     {renderGameIcon(game.id)}
                   </span>
                   <span
-                    className={`inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-extrabold tabular-nums ${theme.levelBadgeClass}`}
+                    className={`inline-flex items-center rounded-md px-1.5 py-0.5 text-[10.5px] font-extrabold tabular-nums whitespace-nowrap ${theme.levelBadgeClass}`}
                   >
                     {game.levelBadge}
                   </span>
@@ -997,17 +1090,25 @@ export function DeutschLearningGamesSection({
 
                 <span
                   data-testid={`deutsch-game-count-${game.id}`}
-                  className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold whitespace-nowrap tabular-nums ${theme.countPillClass}`}
+                  className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-bold whitespace-nowrap tabular-nums shrink-0 ${theme.countPillClass}`}
                 >
                   {game.countPillDe}
                 </span>
               </div>
 
-              {/* Middle: Clear bold title */}
-              <div className="min-h-[44px] flex flex-col justify-center">
+              {/* Middle: Clear bold title + optional concise mode subtitle */}
+              <div className="min-h-[48px] flex flex-col justify-center gap-1">
                 <h3 className="font-display text-[15px] font-extrabold text-[#0F2B5B] leading-snug">
                   {game.titleDe}
                 </h3>
+                {game.modeHintDe && (
+                  <p
+                    data-testid={`deutsch-game-mode-hint-${game.id}`}
+                    className="text-[11px] font-medium text-slate-500 leading-tight"
+                  >
+                    {game.modeHintDe}
+                  </p>
+                )}
               </div>
 
               {/* Bottom: Ø Ergebnis + Richtig gelöst + slim progress bar */}
@@ -1027,7 +1128,7 @@ export function DeutschLearningGamesSection({
                     data-testid={`deutsch-game-solved-${game.id}`}
                     className="font-extrabold text-[#0F2B5B] tabular-nums"
                   >
-                    {metrics.solvedCount} / {metrics.totalItems}
+                    {formatGameNumber(metrics.solvedCount)} / {game.formattedTotalDe}
                   </span>
                 </div>
                 <div
@@ -1170,6 +1271,155 @@ export function DeutschLearningGamesSection({
           {renderInteractiveStage()}
         </div>
       )}
+
+      {/* Compact collapsible local JSON/CSV list importer for scaling pools to 1.000+ entries */}
+      <div className="pt-2">
+        <div className="flex justify-end">
+          <button
+            type="button"
+            data-testid="deutsch-games-import-toggle"
+            aria-expanded={showImportPanel}
+            onClick={() => {
+              setShowImportPanel((prev) => !prev);
+              setImportFeedback(null);
+            }}
+            className="inline-flex min-h-[38px] items-center gap-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 px-3.5 py-2 text-xs font-bold text-[#0F2B5B] transition-colors cursor-pointer"
+          >
+            <Upload className="h-3.5 w-3.5 text-[#0F2B5B]" aria-hidden="true" />
+            <span>JSON-/CSV-Liste lokal importieren</span>
+            <ChevronDown
+              className={`h-3.5 w-3.5 text-slate-400 transition-transform ${
+                showImportPanel ? 'rotate-180' : ''
+              }`}
+              aria-hidden="true"
+            />
+          </button>
+        </div>
+
+        {showImportPanel && (
+          <div
+            data-testid="deutsch-games-import-panel"
+            className="mt-3 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-xs space-y-4"
+          >
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h3 className="font-display text-sm sm:text-base font-extrabold text-[#0F2B5B]">
+                  Eigene JSON- oder CSV-Listen lokal hinzufügen (1.000+ Einträge pro Kategorie)
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Wird direkt im Browser gespeichert · Duplikate werden automatisch gefiltert ·
+                  Kachel-Zähler und Fortschrittsnenner aktualisieren sich sofort.
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label="Importbereich schließen"
+                onClick={() => setShowImportPanel(false)}
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-400 hover:text-[#0F2B5B] cursor-pointer"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5">
+              <label htmlFor="deutsch-game-import-category" className="text-xs font-bold text-slate-600">
+                Kategorie:
+              </label>
+              <select
+                id="deutsch-game-import-category"
+                data-testid="deutsch-games-import-select"
+                value={importTarget}
+                onChange={(e) => {
+                  setImportTarget(e.target.value as DeutschGameId);
+                  setImportFeedback(null);
+                }}
+                className="min-h-[38px] rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-[#0F2B5B] focus:outline-none focus:ring-2 focus:ring-[#0F2B5B]/20"
+              >
+                {catalog.map((spec) => (
+                  <option key={spec.id} value={spec.id}>
+                    {spec.titleDe} ({spec.countPillDe})
+                  </option>
+                ))}
+              </select>
+
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".json,.csv,.txt"
+                onChange={(e) => void handleImportFileChange(e)}
+                className="hidden"
+              />
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 px-3 py-1.5 text-xs font-bold text-[#0F2B5B] cursor-pointer"
+              >
+                <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Datei (.json / .csv) wählen</span>
+              </button>
+
+              <button
+                type="button"
+                data-testid="deutsch-games-import-template-btn"
+                onClick={() => {
+                  setImportText(getCsvTemplateHint(importTarget));
+                  setImportFeedback(null);
+                }}
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-slate-200 bg-[#F8FAFC] hover:bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-700 cursor-pointer"
+              >
+                <span>CSV-Vorlage einfügen</span>
+              </button>
+            </div>
+
+            <textarea
+              data-testid="deutsch-games-import-textarea"
+              value={importText}
+              onChange={(e) => setImportText(e.target.value)}
+              rows={4}
+              placeholder={getCsvTemplateHint(importTarget)}
+              className="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] p-3 font-mono text-xs text-slate-800 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F2B5B]/20"
+            />
+
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  data-testid="deutsch-games-import-submit"
+                  onClick={() => void handleImportSubmit()}
+                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#0F2B5B] hover:bg-[#163870] px-4 py-2 text-xs font-extrabold text-white cursor-pointer"
+                >
+                  <span>Lokal importieren &amp; Zähler aktualisieren</span>
+                </button>
+
+                {customCounts[importTarget] > 0 && (
+                  <button
+                    type="button"
+                    data-testid="deutsch-games-import-reset"
+                    onClick={() => void handleResetCustomForTarget()}
+                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 px-3 py-2 text-xs font-bold text-slate-600 cursor-pointer"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>
+                      Eigene Einträge zurücksetzen ({formatGameNumber(customCounts[importTarget])})
+                    </span>
+                  </button>
+                )}
+              </div>
+
+              {importFeedback && (
+                <p
+                  data-testid="deutsch-games-import-feedback"
+                  className={`text-xs font-bold ${
+                    importFeedback.tone === 'success' ? 'text-emerald-700' : 'text-slate-600'
+                  }`}
+                >
+                  {importFeedback.text}
+                </p>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
     </section>
   );
 }
