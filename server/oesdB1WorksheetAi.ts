@@ -276,7 +276,7 @@ export async function generateOesdB1WorksheetWithAi(
   }
 
   const moduleMeta = getOesdB1ModuleMeta(request.module);
-  const partMeta = moduleMeta.partFormats[request.part];
+  const partMeta = moduleMeta.partFormats[request.part] ?? moduleMeta.partFormats.teil1;
   const partLabelDe = OESD_B1_PART_LABELS[request.part];
   const variantSeed =
     request.variantSeed?.trim() || `${Date.now().toString(36)}-${crypto.randomBytes(3).toString('hex')}`;

@@ -69,13 +69,13 @@ export function OesdB1PrepHubSection({
 
         {activeTab === 'uebungen' && (
           <div data-testid="oesd-b1-uebungen-panel" className="space-y-6">
-            <OesdB1PrepTrainingView
-              mode="uebungen"
-              onOpenPrintModal={() => setPrintState({ mode: 'training' })}
-            />
             <OesdB1ThemenLibrarySection
               hasFullAccess={true}
               initialModule={initialSkill ?? 'lesen'}
+            />
+            <OesdB1PrepTrainingView
+              mode="uebungen"
+              onOpenPrintModal={() => setPrintState({ mode: 'training' })}
             />
           </div>
         )}

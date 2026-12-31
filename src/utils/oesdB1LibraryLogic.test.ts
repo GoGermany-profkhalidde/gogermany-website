@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { OESD_B1_LESEN_154_CATALOG } from '../data/oesdB1Lesen154Catalog.ts';
 import {
   OESD_B1_MODULES,
   OESD_B1_THEMEN_CATALOG,
@@ -7,89 +8,201 @@ import {
 import {
   checkOesdB1AnswerMatch,
   filterOesdB1Cards,
+  getOesdB1CatalogForModule,
   getOesdB1CompletionKey,
   getOesdB1FilterBarItems,
   getOesdB1ModuleCards,
   getOesdB1PartFilterCounts,
   isValidOesdB1Module,
+  isValidOesdB1Part,
   validateOesdB1WorksheetShape,
 } from './oesdB1LibraryLogic.ts';
+import { buildLocalOesdB1Worksheet } from './oesdB1LocalGenerator.ts';
 
-test('ÖSD B1 library exposes strictly the 4 official modules and never Sprachbausteine', () => {
+const EXPECTED_TEIL_5_TITLES = [
+  'Parken am Universitätsklinikum',
+  'Badeordnung Hallenbad',
+  'Gartenordnung eines Gemeinschaftsgartens',
+  'Teilnahmebedingungen der Volkshochschule',
+  'Benutzungsordnung des Lesesaals im Stadtarchiv',
+  'Bedingungen für die Vermietung von E-Mopeds',
+  'Hausordnung Gästehaus Kloster Lindenau',
+  'Hausordnung Bildungszentrum Seehof',
+  'Allgemeine Nutzungsregeln für den Musikübungsraum',
+  'Nutzungsordnung der Gemeinschaftsküche',
+  'Benutzerordnung der Hauswerkstatt',
+  'Informationen für Gäste einer Therme',
+  'Regeln in der Kletterhalle',
+  'Gepäckservice am Hauptbahnhof',
+  'Fahrradverleih am Hauptbahnhof',
+  'Infoblatt für die Gäste des Campingplatzes',
+  'Infoblatt für die Mieter des Studentenwohnheims (Salzburg)',
+  'Spielanleitung „Fuchs, Eule, Igel“',
+  'Spielanleitung „Rätselfarben“',
+  'Rundschreiben des Sportvereins an die Mitglieder',
+  'Benutzungsordnung der Bibliothek',
+  'Hausordnung des Dortmunder Berufsbildungszentrums',
+  'Benutzungsordnung Stadtbibliothek',
+] as const;
+
+test('ÖSD B1 library exposes strictly the 4 official modules and supports Teil 1–5', () => {
   const ids = OESD_B1_MODULES.map((m) => m.id);
   assert.deepEqual(ids, ['lesen', 'hoeren', 'schreiben', 'sprechen']);
   assert.equal(isValidOesdB1Module('sprachbausteine'), false);
+  assert.equal(isValidOesdB1Part('teil5'), true);
 });
 
-test('ÖSD B1 Themen-Bibliothek has exact counts & verbatim titles: Alle Teile (82), Teil 1 (23), Teil 2 (17), Teil 3 (22), Teil 4 (20)', () => {
-  const counts = getOesdB1PartFilterCounts(OESD_B1_THEMEN_CATALOG);
-  assert.equal(counts.teil1, 23);
-  assert.equal(counts.teil2, 17);
-  assert.equal(counts.teil3, 22);
-  assert.equal(counts.teil4, 20);
-  assert.equal(counts.all, 82);
+test('ÖSD B1 Lesen catalog has exact 154 exercises across 5 parts (41 + 47 + 20 + 23 + 23) and exact boundary/Teil-5 titles', () => {
+  const lesenCatalog = getOesdB1CatalogForModule('lesen');
+  assert.equal(lesenCatalog.length, 154);
+
+  const counts = getOesdB1PartFilterCounts(lesenCatalog);
+  assert.equal(counts.all, 154);
+  assert.equal(counts.teil1, 41);
+  assert.equal(counts.teil2, 47);
+  assert.equal(counts.teil3, 20);
+  assert.equal(counts.teil4, 23);
+  assert.equal(counts.teil5, 23);
 
   const filterBar = getOesdB1FilterBarItems(counts);
   assert.deepEqual(
     filterBar.map((f) => f.labelDe),
-    ['Alle Teile (82)', 'Teil 1 (23)', 'Teil 2 (17)', 'Teil 3 (22)', 'Teil 4 (20)']
+    [
+      'Alle Teile (154)',
+      'Teil 1 (41)',
+      'Teil 2 (47)',
+      'Teil 3 (20)',
+      'Teil 4 (23)',
+      'Teil 5 (23)',
+    ]
   );
 
-  // Spot-check first & last exact titles of every part
-  assert.equal(OESD_B1_THEMEN_CATALOG[0].titleDe, 'Wohnungssuche, Reisepläne und Einkaufstipps');
-  assert.equal(OESD_B1_THEMEN_CATALOG[22].titleDe, 'Kaufhaus, Hausaufgaben und Verkehrsdurchsagen');
-  assert.equal(OESD_B1_THEMEN_CATALOG[23].titleDe, 'Eine Führung durch das Deutsche Museum');
-  assert.equal(OESD_B1_THEMEN_CATALOG[39].titleDe, 'Zusatz-Set: Stadtführung & Kultur erleben');
-  assert.equal(OESD_B1_THEMEN_CATALOG[40].titleDe, 'Ferienfreundschaften und die erste Verliebtheit');
-  assert.equal(OESD_B1_THEMEN_CATALOG[61].titleDe, 'Haustiere für Timmy: Hund, Katze oder Fische?');
-  assert.equal(OESD_B1_THEMEN_CATALOG[62].titleDe, 'Workcamps: Helfen, lernen und die Welt entdecken');
-  assert.equal(OESD_B1_THEMEN_CATALOG[81].titleDe, 'Lebensmittelverschwendung: Kunst, Tafel und Umwelt');
+  // Boundary checks for Teil 1–4
+  const t1 = lesenCatalog.filter((c) => c.part === 'teil1');
+  const t2 = lesenCatalog.filter((c) => c.part === 'teil2');
+  const t3 = lesenCatalog.filter((c) => c.part === 'teil3');
+  const t4 = lesenCatalog.filter((c) => c.part === 'teil4');
+  const t5 = lesenCatalog.filter((c) => c.part === 'teil5');
 
-  const idSet = new Set(OESD_B1_THEMEN_CATALOG.map((t) => t.id));
-  assert.equal(idSet.size, 82);
+  assert.equal(t1[0].titleDe, 'Unpünktlichkeit');
+  assert.equal(t1[0].displayCode, '1.1');
+  assert.equal(t1[40].titleDe, 'Neue Wege mit alten Zielen');
+  assert.equal(t1[40].displayCode, '1.41');
+
+  assert.equal(t2[0].titleDe, 'Aus der Nordtaler Stadtzeitung');
+  assert.equal(t2[0].displayCode, '2.1');
+  assert.equal(t2[46].titleDe, 'Bühne frei für spontane Ideen');
+  assert.equal(t2[46].displayCode, '2.47');
+
+  assert.equal(t3[0].titleDe, 'Wohnung oder WG gesucht');
+  assert.equal(t3[0].displayCode, '3.1');
+  assert.equal(t3[19].titleDe, 'Sport und Bewegung in der Freizeit');
+  assert.equal(t3[19].displayCode, '3.20');
+
+  assert.equal(t4[0].titleDe, 'Soziales Pflichtjahr');
+  assert.equal(t4[0].displayCode, '4.1');
+  assert.equal(t4[22].titleDe, 'Naturmedizin und Schulmedizin');
+  assert.equal(t4[22].displayCode, '4.23');
+
+  // Exact verbatim check for ALL 23 Teil 5 titles
+  assert.deepEqual(
+    t5.map((item) => item.titleDe),
+    [...EXPECTED_TEIL_5_TITLES]
+  );
+  assert.equal(t5[0].displayCode, '5.1');
+  assert.equal(t5[22].displayCode, '5.23');
+
+  // Every ID is unique and carries explicit canonical 1:1 image path
+  const idSet = new Set(OESD_B1_LESEN_154_CATALOG.map((t) => t.id));
+  assert.equal(idSet.size, 154);
+  for (const item of OESD_B1_LESEN_154_CATALOG) {
+    assert.ok(item.image && item.image.startsWith('/images/exercises/osd-b1-lesen-'));
+  }
 });
 
-test('All 82 ÖSD B1 sets are immediately unlocked locally; first set of each part retains starter highlight', () => {
-  const guestCards = getOesdB1ModuleCards('lesen', false);
-  assert.equal(guestCards.length, 82);
+test('Hören/Schreiben/Sprechen retain their 82-exercise 4-part catalog cleanly', () => {
+  const counts = getOesdB1PartFilterCounts(OESD_B1_THEMEN_CATALOG);
+  assert.equal(counts.all, 82);
+  assert.equal(counts.teil1, 23);
+  assert.equal(counts.teil2, 17);
+  assert.equal(counts.teil3, 22);
+  assert.equal(counts.teil4, 20);
+  assert.equal(counts.teil5, 0);
 
-  const freeCards = guestCards.filter((c) => c.isFreeSample);
+  const hoerenCards = getOesdB1ModuleCards('hoeren', true);
+  assert.equal(hoerenCards.length, 82);
+});
+
+test('All 154 ÖSD B1 Lesen sets are immediately unlocked locally; first set of each part carries starter highlight', () => {
+  const cards = getOesdB1ModuleCards('lesen', false);
+  assert.equal(cards.length, 154);
+
+  const freeCards = cards.filter((c) => c.isFreeSample);
   assert.deepEqual(
     freeCards.map((c) => c.id),
-    ['zb1-t1-01', 'zb1-t2-01', 'zb1-t3-01', 'zb1-t4-01']
+    [
+      'osd-b1-lesen-1-1',
+      'osd-b1-lesen-2-1',
+      'osd-b1-lesen-3-1',
+      'osd-b1-lesen-4-1',
+      'osd-b1-lesen-5-1',
+    ]
   );
-  assert.equal(guestCards.filter((c) => c.showGoGermanyBadge).length, 78);
-  assert.equal(guestCards.filter((c) => c.isUnlocked).length, 82);
-
-  const memberCards = getOesdB1ModuleCards('lesen', true);
-  assert.equal(memberCards.filter((c) => c.isUnlocked).length, 82);
+  assert.equal(cards.filter((c) => c.isUnlocked).length, 154);
 });
 
-test('Part filter, status filter (Alle / Noch nicht begonnen / Erledigt), and search work together accurately', () => {
+test('Part filter, status filter, displayCode search, and Teil 5 search work accurately', () => {
   const completionMap = {
-    [getOesdB1CompletionKey('lesen', 'zb1-t1-01')]: {
-      completedAtIso: '2026-12-29T12:00:00Z',
+    [getOesdB1CompletionKey('lesen', 'osd-b1-lesen-1-1')]: {
+      completedAtIso: '2026-12-31T12:00:00Z',
       correctCount: 5,
       totalCount: 5,
       percent: 100,
     },
-    [getOesdB1CompletionKey('lesen', 'zb1-t2-01')]: {
-      completedAtIso: '2026-12-29T12:05:00Z',
+    [getOesdB1CompletionKey('lesen', 'osd-b1-lesen-5-1')]: {
+      completedAtIso: '2026-12-31T12:05:00Z',
       correctCount: 4,
-      totalCount: 5,
-      percent: 80,
+      totalCount: 4,
+      percent: 100,
     },
   };
 
   const cards = getOesdB1ModuleCards('lesen', false, completionMap);
-  assert.equal(filterOesdB1Cards(cards, 'all', '', 'all').length, 82);
+  assert.equal(filterOesdB1Cards(cards, 'all', '', 'all').length, 154);
   assert.equal(filterOesdB1Cards(cards, 'all', '', 'completed').length, 2);
-  assert.equal(filterOesdB1Cards(cards, 'all', '', 'not_started').length, 80);
+  assert.equal(filterOesdB1Cards(cards, 'all', '', 'not_started').length, 152);
 
-  assert.equal(filterOesdB1Cards(cards, 'teil2', '', 'completed').length, 1);
-  assert.equal(filterOesdB1Cards(cards, 'teil2', 'Deutsches Museum', 'completed').length, 1);
-  assert.equal(filterOesdB1Cards(cards, 'teil2', 'Sanssouci', 'all').length, 1);
-  assert.equal(filterOesdB1Cards(cards, 'teil4', 'Spitalradio', 'all').length, 1);
+  assert.equal(filterOesdB1Cards(cards, 'teil5', '', 'all').length, 23);
+  assert.equal(filterOesdB1Cards(cards, 'teil5', '5.13', 'all').length, 1);
+  assert.equal(filterOesdB1Cards(cards, 'teil5', 'Kletterhalle', 'all')[0].id, 'osd-b1-lesen-5-13');
+  assert.equal(filterOesdB1Cards(cards, 'teil5', 'Salzburg', 'all')[0].id, 'osd-b1-lesen-5-17');
+});
+
+test('Local generator produces complete interactive Multiple-Choice worksheets for all 23 Teil 5 exercises', () => {
+  const teil5Cards = getOesdB1ModuleCards('lesen', true).filter((c) => c.part === 'teil5');
+  assert.equal(teil5Cards.length, 23);
+
+  for (const card of teil5Cards) {
+    const ws = buildLocalOesdB1Worksheet({
+      module: 'lesen',
+      part: 'teil5',
+      topicId: card.id,
+      topicTitleDe: card.titleDe,
+      topicTitleAr: card.titleAr,
+      categoryDe: card.categoryDe,
+      focusDe: card.focusDe,
+      taskFormatDe: card.taskFormatDe,
+    });
+    assert.equal(validateOesdB1WorksheetShape(ws), true, `Invalid worksheet shape for ${card.id}`);
+    assert.equal(ws.part, 'teil5');
+    assert.equal(ws.passages.length, 4);
+    assert.equal(ws.tasks.length, 4);
+    assert.equal(ws.solutionSheet.answers.length, 4);
+    for (const task of ws.tasks) {
+      assert.equal(task.taskType, 'multiple_choice');
+      assert.equal(task.options.length, 3);
+    }
+  }
 });
 
 test('Interactive answer checker grades Richtig/Falsch, Multiple Choice, Zuordnung, and Ja/Nein reliably', () => {

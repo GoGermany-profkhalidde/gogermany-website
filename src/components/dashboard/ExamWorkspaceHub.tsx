@@ -321,7 +321,9 @@ export function ExamWorkspaceHub({
             activeSkill === 'schreiben' ||
             activeSkill === 'sprechen'
               ? activeSkill
-              : 'modelltests'
+              : provider === 'oesd' && level === 'B1'
+                ? 'lesen'
+                : 'modelltests'
           }
           onNavigateHome={onBackHome}
           onNavigateExamsOverview={onBackToProviders}

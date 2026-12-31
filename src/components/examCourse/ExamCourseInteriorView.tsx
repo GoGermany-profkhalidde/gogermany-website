@@ -136,9 +136,18 @@ function getShortCardCountPill(card: ExamCourseCardSpec): string {
   }
 }
 
-function mapCardToOesdTab(cardId: ExamCourseCardId): UnifiedLearningTabId {
+function mapCardToOesdTab(
+  cardId: ExamCourseCardId,
+  preferUebungenForSkills = false
+): UnifiedLearningTabId {
   if (cardId === 'tipps-schemata' || cardId === 'wortschatz-dach' || cardId === 'grammatik-strukturen') {
     return 'lernstoff';
+  }
+  if (
+    preferUebungenForSkills &&
+    (cardId === 'lesen' || cardId === 'hoeren' || cardId === 'schreiben' || cardId === 'sprechen')
+  ) {
+    return 'uebungen';
   }
   return 'modelltests';
 }
@@ -171,8 +180,11 @@ export function ExamCourseInteriorView({
     [provider, level, includeC1]
   );
 
+  const defaultCardForCourse: ExamCourseCardId =
+    provider === 'oesd' && level === 'B1' ? 'lesen' : 'modelltests';
+
   const [activeCard, setActiveCard] = useState<ExamCourseCardId>(
-    initialCard ?? 'modelltests'
+    initialCard ?? defaultCardForCourse
   );
   const [localStore, setLocalStore] = useState<ExamCourseProgressStore>(() =>
     loadLocalExamCourseProgress()
@@ -186,7 +198,7 @@ export function ExamCourseInteriorView({
     if (initialCard) {
       setActiveCard(initialCard);
     } else {
-      setActiveCard('modelltests');
+      setActiveCard(provider === 'oesd' && level === 'B1' ? 'lesen' : 'modelltests');
     }
   }, [provider, level, initialCard]);
 
@@ -569,7 +581,7 @@ export function ExamCourseInteriorView({
               />
             )}
             <OesdB1PrepHubSection
-              initialTab={mapCardToOesdTab(activeCard)}
+              initialTab={mapCardToOesdTab(activeCard, true)}
               initialSkill={mapCardToSkill(activeCard)}
             />
           </div>

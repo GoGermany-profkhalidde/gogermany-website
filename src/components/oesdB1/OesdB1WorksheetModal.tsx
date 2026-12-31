@@ -312,16 +312,18 @@ export function OesdB1WorksheetModal({
             </span>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-[#FDE68A]">
-                <span>ÖSD Zertifikat B1 (ZB1)</span>
+                <span>Trainings-Set · Stil ÖSD B1</span>
                 <span>·</span>
                 <span>
-                  {card.partLabelDe} · Nr. {card.partIndex}
+                  {card.displayCode
+                    ? `${card.partLabelDe} · ${card.displayCode}`
+                    : `${card.partLabelDe} · Nr. ${card.partIndex}`}
                 </span>
                 <span>·</span>
                 <span>{card.taskFormatDe}</span>
               </div>
               <h2 className="font-display text-sm sm:text-base font-extrabold text-white truncate">
-                {card.titleDe}
+                {card.displayCode ? `${card.displayCode} ${card.titleDe}` : card.titleDe}
               </h2>
             </div>
           </div>
@@ -411,13 +413,15 @@ export function OesdB1WorksheetModal({
                     <div className="space-y-1">
                       <div className="inline-flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-widest text-[#9A6F00]">
                         <Sparkles className="h-3.5 w-3.5 print:hidden" aria-hidden="true" />
-                        <span>GoGermany.club · Offizielles ÖSD-ZB1-Übungsformat</span>
+                        <span>GoGermany.club · Prüfungsnahes Trainings-Set im Stil des ÖSD-Zertifikats B1</span>
                       </div>
                       <h1 className="font-display text-xl sm:text-2xl font-extrabold text-[#0F2B5B] leading-tight">
                         {worksheet.examStandard} — {worksheet.moduleLabelDe} ({worksheet.partLabelDe})
                       </h1>
                       <p className="text-sm font-bold text-slate-700">
-                        {card.partLabelDe} · Nr. {card.partIndex}: {worksheet.topicTitleDe}
+                        {card.displayCode
+                          ? `${card.displayCode} · ${worksheet.topicTitleDe}`
+                          : `${card.partLabelDe} · Nr. ${card.partIndex}: ${worksheet.topicTitleDe}`}
                       </p>
                       <p dir="rtl" lang="ar" className="text-xs font-semibold text-[#9A6F00] text-left">
                         {worksheet.topicTitleAr}

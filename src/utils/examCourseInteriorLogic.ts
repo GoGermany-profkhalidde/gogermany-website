@@ -195,9 +195,9 @@ function buildRow1Cards(
         row: 'pruefungsteile',
         titleDe: 'Lesen',
         titleAr: 'القراءة',
-        subtitleDe: 'Teil 1–5 · Blog, Artikel, Anzeigen, Meinungen & Regeln',
-        countLabelDe: '5 Teile · 4 Sets',
-        totalUnits: 4,
+        subtitleDe: 'Teil 1–5 · Blog, Presse, Anzeigen, Meinungen & Regeln (154 Trainings-Sets)',
+        countLabelDe: '5 Teile · 154 Sets',
+        totalUnits: 154,
         examMetaDe: `${lesen.duration} Min. · ${lesen.points} Pkt.`,
       },
       {

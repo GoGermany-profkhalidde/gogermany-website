@@ -1,12 +1,18 @@
 import airportTravelImg from '../assets/images/exercise_airport_travel_1798727132604.jpg';
+import archiveReadingRoomImg from '../assets/images/exercise_archive_reading_room_1798730669499.jpg';
 import bankServiceImg from '../assets/images/exercise_bank_service_1798728536677.jpg';
+import campingLakesideImg from '../assets/images/exercise_camping_lakeside_1798730663982.jpg';
 import cinemaCultureImg from '../assets/images/exercise_cinema_culture_1798728534670.jpg';
+import climbingHallImg from '../assets/images/exercise_climbing_hall_1798730666090.jpg';
+import communityGardenImg from '../assets/images/exercise_community_garden_1798730664513.jpg';
 import familyKitchenImg from '../assets/images/exercise_family_kitchen_1798727134289.jpg';
 import hotelRestaurantImg from '../assets/images/exercise_hotel_restaurant_1798728534767.jpg';
 import housingNewspaperImg from '../assets/images/exercise_housing_newspaper_1798727131481.jpg';
 import marketBikeImg from '../assets/images/exercise_market_bike_1798727134381.jpg';
 import medicalCareImg from '../assets/images/exercise_medical_care_1798727129974.jpg';
+import musicRehearsalImg from '../assets/images/exercise_music_rehearsal_1798730668038.jpg';
 import natureMapImg from '../assets/images/exercise_nature_map_1798727132795.jpg';
+import poolThermeImg from '../assets/images/exercise_pool_therme_1798730664835.jpg';
 import sportLeisureImg from '../assets/images/exercise_sport_leisure_1798728537701.jpg';
 import supermarketShoppingImg from '../assets/images/exercise_supermarket_shopping_1798728534384.jpg';
 import weatherCoastImg from '../assets/images/exercise_weather_coast_1798728535669.jpg';
@@ -33,6 +39,12 @@ const BUNDLED_EXERCISE_IMAGES: Record<string, string> = {
   '/src/assets/images/exercise_sport_leisure_1798728537701.jpg': sportLeisureImg,
   '/src/assets/images/exercise_weather_coast_1798728535669.jpg': weatherCoastImg,
   '/src/assets/images/exercise_bank_service_1798728536677.jpg': bankServiceImg,
+  '/src/assets/images/exercise_pool_therme_1798730664835.jpg': poolThermeImg,
+  '/src/assets/images/exercise_climbing_hall_1798730666090.jpg': climbingHallImg,
+  '/src/assets/images/exercise_camping_lakeside_1798730663982.jpg': campingLakesideImg,
+  '/src/assets/images/exercise_community_garden_1798730664513.jpg': communityGardenImg,
+  '/src/assets/images/exercise_music_rehearsal_1798730668038.jpg': musicRehearsalImg,
+  '/src/assets/images/exercise_archive_reading_room_1798730669499.jpg': archiveReadingRoomImg,
   '/src/assets/images/newsroom_audio_learning_1798392851547.jpg': audioLearningImg,
   '/src/assets/images/newsroom_ausbildung_craft_1798392851590.jpg': ausbildungCraftImg,
   '/src/assets/images/newsroom_cityhall_digital_1798392851613.jpg': cityhallDigitalImg,

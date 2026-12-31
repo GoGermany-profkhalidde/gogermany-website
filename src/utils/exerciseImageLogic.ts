@@ -22,6 +22,12 @@ export type ExerciseImageKey =
   | 'bank'
   | 'media'
   | 'city'
+  | 'pool'
+  | 'climbing'
+  | 'camping'
+  | 'garden'
+  | 'music'
+  | 'archive'
   | 'skill-lesen'
   | 'skill-hoeren'
   | 'skill-schreiben'
@@ -44,7 +50,7 @@ export type ExerciseSkillHint =
 
 export interface ExerciseImageSpec {
   key: ExerciseImageKey;
-  /** Semantic topic variant code (e.g. reise_1, reise_2, arbeit_1, kultur_1) */
+  /** Semantic topic variant code (e.g. reise_1, reise_2, arbeit_1, kultur_1, bad_1) */
   variantId: string;
   /** Bundled local workspace asset path (resolved via Vite ES import map in UI) */
   imagePath: string;
@@ -67,7 +73,7 @@ export interface ResolvedUniqueExerciseImage {
   key: string;
   variantId: string;
   imagePath: string;
-  /** True when backed by one of the 21 bundled photorealistic images (or custom /images/exercises/ photo). */
+  /** True when backed by one of the 27 bundled photorealistic images (or custom /images/exercises/ photo). */
   hasDedicatedPhoto: boolean;
   /** Recommended drop-in target path if the user adds a dedicated custom photo later. */
   targetFilePath: string;
@@ -100,8 +106,8 @@ export interface ExerciseLibraryStats {
 }
 
 /**
- * 21 distinct high-resolution local editorial photos bundled in `/src/assets/images/`
- * (15 existing + 6 newly generated) plus clean skill aliases.
+ * 27 distinct high-resolution local editorial photos bundled in `/src/assets/images/`
+ * plus clean skill aliases.
  */
 export const EXERCISE_IMAGE_CATALOG: Record<ExerciseImageKey, ExerciseImageSpec> = {
   housing: {
@@ -117,8 +123,8 @@ export const EXERCISE_IMAGE_CATALOG: Record<ExerciseImageKey, ExerciseImageSpec>
     key: 'medical',
     variantId: 'arztpraxis_1',
     imagePath: '/src/assets/images/exercise_medical_care_1798727129974.jpg',
-    topicLabelDe: 'Arztpraxis & Pflege',
-    altDe: 'Moderne Arztpraxis und Pflegestation im hellen Tageslicht',
+    topicLabelDe: 'Arztpraxis, Klinik & Pflege',
+    altDe: 'Moderne Arztpraxis und Universitätsklinikum im hellen Tageslicht',
     fallbackGradientClass: 'from-[#0F4C5C] via-[#1B6B7A] to-[#2A9D8F]',
     fallbackBadgeClass: 'bg-teal-50 text-teal-900',
   },
@@ -144,7 +150,7 @@ export const EXERCISE_IMAGE_CATALOG: Record<ExerciseImageKey, ExerciseImageSpec>
     key: 'hotel',
     variantId: 'reise_3',
     imagePath: '/src/assets/images/exercise_hotel_restaurant_1798728534767.jpg',
-    topicLabelDe: 'Hotel, Café & Restaurant',
+    topicLabelDe: 'Hotel, Gästehaus & Gastronomie',
     altDe: 'Sonnige Café- und Restaurantterrasse an einem Gasthof im D-A-CH-Raum',
     fallbackGradientClass: 'from-[#7C2D12] via-[#B45309] to-[#D97706]',
     fallbackBadgeClass: 'bg-amber-50 text-amber-900',
@@ -153,8 +159,8 @@ export const EXERCISE_IMAGE_CATALOG: Record<ExerciseImageKey, ExerciseImageSpec>
     key: 'transport',
     variantId: 'verkehr_1',
     imagePath: '/src/assets/images/newsroom_train_commute_1798392851630.jpg',
-    topicLabelDe: 'Verkehr, Zug & Bahn',
-    altDe: 'Moderner Nahverkehrszug und Pendeln im deutschsprachigen Raum',
+    topicLabelDe: 'Verkehr, Hauptbahnhof & Bahn',
+    altDe: 'Moderner Nahverkehrszug und Hauptbahnhof im deutschsprachigen Raum',
     fallbackGradientClass: 'from-[#162647] via-[#243B6B] to-[#3B5998]',
     fallbackBadgeClass: 'bg-indigo-50 text-indigo-900',
   },
@@ -166,6 +172,60 @@ export const EXERCISE_IMAGE_CATALOG: Record<ExerciseImageKey, ExerciseImageSpec>
     altDe: 'Lernen in der Universitätsbibliothek und Vorbereitung auf Deutschprüfungen',
     fallbackGradientClass: 'from-[#312E81] via-[#3730A3] to-[#4F46E5]',
     fallbackBadgeClass: 'bg-violet-50 text-violet-900',
+  },
+  archive: {
+    key: 'archive',
+    variantId: 'archiv_1',
+    imagePath: '/src/assets/images/exercise_archive_reading_room_1798730669499.jpg',
+    topicLabelDe: 'Stadtarchiv & Lesesaal',
+    altDe: 'Historischer Lesesaal im Stadtarchiv mit Eichenregalen und Leselampen',
+    fallbackGradientClass: 'from-[#3E2723] via-[#6D4C41] to-[#A1887F]',
+    fallbackBadgeClass: 'bg-amber-50 text-amber-900',
+  },
+  pool: {
+    key: 'pool',
+    variantId: 'bad_1',
+    imagePath: '/src/assets/images/exercise_pool_therme_1798730664835.jpg',
+    topicLabelDe: 'Hallenbad & Therme',
+    altDe: 'Helles modernes Hallenbad und Thermalbad mit türkisblauem Wasser',
+    fallbackGradientClass: 'from-[#0C4A6E] via-[#0284C7] to-[#38BDF8]',
+    fallbackBadgeClass: 'bg-cyan-50 text-cyan-900',
+  },
+  climbing: {
+    key: 'climbing',
+    variantId: 'kletter_1',
+    imagePath: '/src/assets/images/exercise_climbing_hall_1798730666090.jpg',
+    topicLabelDe: 'Kletterhalle & Bouldern',
+    altDe: 'Moderne Kletterhalle mit bunten Klettergriffen, Seilen und Sicherheitsmatten',
+    fallbackGradientClass: 'from-[#7C2D12] via-[#EA580C] to-[#F59E0B]',
+    fallbackBadgeClass: 'bg-orange-50 text-orange-900',
+  },
+  camping: {
+    key: 'camping',
+    variantId: 'camping_1',
+    imagePath: '/src/assets/images/exercise_camping_lakeside_1798730663982.jpg',
+    topicLabelDe: 'Campingplatz & Seeurlaub',
+    altDe: 'Sonniger Campingplatz mit Zelten am Bergsee im deutschsprachigen Raum',
+    fallbackGradientClass: 'from-[#14532D] via-[#2D6A4F] to-[#52B788]',
+    fallbackBadgeClass: 'bg-emerald-50 text-emerald-900',
+  },
+  garden: {
+    key: 'garden',
+    variantId: 'garten_1',
+    imagePath: '/src/assets/images/exercise_community_garden_1798730664513.jpg',
+    topicLabelDe: 'Gemeinschaftsgarten & Gartenordnung',
+    altDe: 'Sonniger Gemeinschaftsgarten mit Hochbeeten, Sonnenblumen und Gießkannen',
+    fallbackGradientClass: 'from-[#365314] via-[#4D7C0F] to-[#84CC16]',
+    fallbackBadgeClass: 'bg-lime-50 text-lime-900',
+  },
+  music: {
+    key: 'music',
+    variantId: 'musik_1',
+    imagePath: '/src/assets/images/exercise_music_rehearsal_1798730668038.jpg',
+    topicLabelDe: 'Musikübungsraum & Instrumente',
+    altDe: 'Akustischer Musikübungsraum mit Klavier, Gitarre und Notenständern',
+    fallbackGradientClass: 'from-[#4A1D1F] via-[#8C3B3B] to-[#C97A63]',
+    fallbackBadgeClass: 'bg-rose-50 text-rose-900',
   },
   nature: {
     key: 'nature',
@@ -180,7 +240,7 @@ export const EXERCISE_IMAGE_CATALOG: Record<ExerciseImageKey, ExerciseImageSpec>
     key: 'market',
     variantId: 'markt_1',
     imagePath: '/src/assets/images/exercise_market_bike_1798727134381.jpg',
-    topicLabelDe: 'Fahrrad & Wochenmarkt',
+    topicLabelDe: 'Fahrradverleih & Wochenmarkt',
     altDe: 'Deutscher Wochenmarkt mit frischem Obst und Stadtfahrrad',
     fallbackGradientClass: 'from-[#7C2D12] via-[#9A3412] to-[#C2410C]',
     fallbackBadgeClass: 'bg-orange-50 text-orange-900',
@@ -207,8 +267,8 @@ export const EXERCISE_IMAGE_CATALOG: Record<ExerciseImageKey, ExerciseImageSpec>
     key: 'craft',
     variantId: 'arbeit_2',
     imagePath: '/src/assets/images/newsroom_ausbildung_craft_1798392851590.jpg',
-    topicLabelDe: 'Ausbildung & Handwerk',
-    altDe: 'Praxisnahe Berufsausbildung und Handwerk in Deutschland',
+    topicLabelDe: 'Werkstatt, Ausbildung & Handwerk',
+    altDe: 'Praxisnahe Berufsausbildung und Hauswerkstatt in Deutschland',
     fallbackGradientClass: 'from-[#78350F] via-[#92400E] to-[#B45309]',
     fallbackBadgeClass: 'bg-amber-50 text-amber-900',
   },
@@ -325,261 +385,336 @@ interface TopicClassificationRule {
 
 /**
  * Granular topic rules matching the exact content of each exercise title before falling back to topic/skill.
- * Multiple variants per theme prevent visible photo repeats across multi-exercise categories.
+ * Multiple variants per theme prevent visible photo repeats across multi-exercise categories,
+ * including explicit disambiguation for Bibliothek (5.5 / 5.21 / 5.23) and Hausordnung (5.7 / 5.8 / 5.22).
  */
 const GRANULAR_TOPIC_RULES: readonly TopicClassificationRule[] = [
+  // ---- Specific Teil 5 & high-precision disambiguation rules first ----
+  {
+    theme: 'schwimmbad_therme',
+    photoVariants: ['pool'],
+    topicLabelDe: 'Hallenbad & Therme',
+    motifDe: 'Hallenbad mit Schwimmbahnen oder entspannte Thermalbad-Landschaft',
+    motifEn: 'Modern German indoor swimming pool lanes or warm thermal spa hall',
+    keywords: ['badeordnung', 'hallenbad', 'therme', 'schwimmbad', 'schwimmen lernen', 'sauna'],
+  },
+  {
+    theme: 'kletterhalle',
+    photoVariants: ['climbing'],
+    topicLabelDe: 'Kletterhalle & Bouldern',
+    motifDe: 'Helle Kletterhalle mit bunten Klettergriffen, Sicherungsseilen und Matten',
+    motifEn: 'Bright German indoor climbing gym with colorful holds, ropes, and safety mats',
+    keywords: ['kletterhalle', 'klettern', 'boulder'],
+  },
+  {
+    theme: 'camping',
+    photoVariants: ['camping'],
+    topicLabelDe: 'Campingplatz & Zelturlaub',
+    motifDe: 'Sonniger Campingplatz mit Zelten am See und Bergen im Hintergrund',
+    motifEn: 'Sunny alpine lakeside campground with dome tents and pine trees',
+    keywords: ['campingplatz', 'camping', 'zeltplatz', 'zelten'],
+  },
+  {
+    theme: 'gemeinschaftsgarten',
+    photoVariants: ['garden'],
+    topicLabelDe: 'Gemeinschaftsgarten & Gartenordnung',
+    motifDe: 'Urbaner Gemeinschaftsgarten mit Hochbeeten, Kräutern, Sonnenblumen und Gießkannen',
+    motifEn: 'German urban community garden with wooden raised beds, herbs, and watering cans',
+    keywords: ['gartenordnung', 'gemeinschaftsgarten', 'schrebergarten', 'gärtnern', 'gartenmesse'],
+  },
+  {
+    theme: 'musikraum',
+    photoVariants: ['music'],
+    topicLabelDe: 'Musikübungsraum & Instrumente',
+    motifDe: 'Akustischer Musikübungsraum mit Klavier, Gitarre, Notenständern und Holzwänden',
+    motifEn: 'Acoustic music rehearsal room with upright piano, guitar, and music stands',
+    keywords: ['musikübungsraum', 'proberaum', 'proberäume', 'musikunterricht', 'instrument lernen'],
+  },
+  {
+    theme: 'spielanleitung',
+    photoVariants: [],
+    topicLabelDe: 'Spielanleitung & Brettspiele',
+    motifDe: 'Gesellschaftsspiel mit bunten Spielkarten, Würfeln und Tier-/Farbfiguren am Holztisch',
+    motifEn: 'Tabletop German board game with colorful cards, wooden tokens, and dice on a table',
+    keywords: ['spielanleitung', 'fuchs, eule, igel', 'rätselfarben', 'brettspiel'],
+  },
+  {
+    theme: 'archiv_bibliothek',
+    photoVariants: ['archive'],
+    topicLabelDe: 'Stadtarchiv & Lesesaal',
+    motifDe: 'Historischer Lesesaal im Stadtarchiv mit Aktenboxen, Eichenregalen und grünen Leselampen',
+    motifEn: 'Historic German city archive reading room with archival boxes, oak shelves, and brass lamps',
+    keywords: ['stadtarchiv', 'lesesaal', 'fotoalben'],
+  },
+  {
+    theme: 'hausordnung',
+    photoVariants: ['city', 'skill-goethe'],
+    topicLabelDe: 'Hausordnung & Bildungszentrum',
+    motifDe: 'Seminargebäude oder Bildungszentrum mit übersichtlicher Hausordnung am Empfang',
+    motifEn: 'German adult education center lobby with welcome desk and clear house rules board',
+    keywords: ['bildungszentrum seehof', 'volkshochschule', 'teilnahmebedingungen'],
+  },
+  {
+    theme: 'hotel_restaurant',
+    photoVariants: ['hotel'],
+    topicLabelDe: 'Gästehaus, Hotel & Gastronomie',
+    motifDe: 'Ruhiges Kloster-Gästehaus, Boutique-Hotel, Café oder Restaurantterrasse',
+    motifEn: 'Peaceful monastery guesthouse, boutique hotel, German cafe, or restaurant terrace',
+    keywords: [
+      'gästehaus', 'kloster lindenau', 'hoteltipps', 'hotel', 'unterkunft', 'pension', 'hostel',
+      'restaurant', 'café', 'kaffee', 'frühstück', 'käserei', 'emmentaler', 'schokolade',
+      'gastronomie', 'speise', 'kantine', 'فندق',
+    ],
+  },
+  {
+    theme: 'ausbildung_handwerk',
+    photoVariants: ['craft'],
+    topicLabelDe: 'Hauswerkstatt, Berufsbildung & Handwerk',
+    motifDe: 'Moderne Hauswerkstatt, Berufsbildungszentrum oder duale Ausbildung im Handwerk',
+    motifEn: 'Clean German community craft workshop, vocational training center, or apprenticeship',
+    keywords: [
+      'hauswerkstatt', 'berufsbildungszentrum', 'reparatur-café', 'handwerker', 'ausbildung',
+      'handwerk', 'werkstatt', 'praktikum', 'betrieb', 'technik', 'maschine', 'elektr', 'meister',
+      'lehrstelle', 'berufsschule', 'fabrik', 'industrie', 'kfz', 'bäckerei', 'مهني',
+    ],
+  },
   {
     theme: 'arzt_pflege',
     photoVariants: ['medical'],
-    topicLabelDe: 'Arztpraxis, Pflege & Krankenhaus',
-    motifDe: 'Helle deutsche Arztpraxis, Pflegestation oder Krankenhauszimmer',
-    motifEn: 'Bright German doctor office, nursing care ward, or hospital room',
+    topicLabelDe: 'Universitätsklinikum, Arztpraxis & Pflege',
+    motifDe: 'Universitätsklinikum mit Parkleitsystem, helle Arztpraxis oder Pflegestation',
+    motifEn: 'German university hospital campus entrance, doctor office, or nursing care ward',
     keywords: [
-      'pflege', 'arzt', 'ärzt', 'arztpraxis', 'arztvertretung', 'gesundheit', 'krankenhaus',
-      'spital', 'krank', 'klinik', 'apotheke', 'medizin', 'patient', 'praxis', 'therap',
-      'impf', 'zahn', 'vorsorge', 'notfall', 'sanität', 'schmerz', 'behandlung', 'rollstuhl',
-      'barrierefrei', 'تمريض', 'طبيب', 'صحة',
+      'universitätsklinikum', 'pflege', 'arzt', 'ärzt', 'arztpraxis', 'arztvertretung',
+      'gesundheit', 'krankenhaus', 'spital', 'krank', 'klinik', 'apotheke', 'medizin',
+      'naturmedizin', 'schulmedizin', 'patient', 'praxis', 'therap', 'impf', 'zahn', 'vorsorge',
+      'notfall', 'sanität', 'schmerz', 'behandlung', 'rollstuhl', 'barrierefrei', 'yoga', 'schlaf',
+      'تمريض', 'طبيب', 'صحة',
+    ],
+  },
+  {
+    theme: 'fahrrad_markt',
+    photoVariants: ['market'],
+    topicLabelDe: 'Fahrradverleih, E-Bike & Wochenmarkt',
+    motifDe: 'Fahrradverleih am Hauptbahnhof, Stadtfahrrad am Wochenmarkt oder Flohmarkt',
+    motifEn: 'Bicycle rental station at a German main station, farmers market, or Sunday flea market',
+    keywords: [
+      'fahrradverleih', 'fahrrad', 'e-bike', 'radwege', 'radfahr', 'basar', 'weihnachtsbasar',
+      'weihnachtsmarkt', 'flohmarkt', 'gemüse', 'wochenmarkt', 'bäcker', 'tauschbörsen',
+    ],
+  },
+  {
+    theme: 'verkehr_zug',
+    photoVariants: ['transport'],
+    topicLabelDe: 'Hauptbahnhof, Gepäckservice, E-Moped & Verkehr',
+    motifDe: 'Hauptbahnhof mit Gepäckschließfächern, Regionalzug, E-Moped-Station oder Nahverkehr',
+    motifEn: 'German main railway station luggage lockers, commuter train, e-moped sharing, or transit',
+    keywords: [
+      'gepäckservice', 'hauptbahnhof', 'e-moped', 'e-scooter', 'verkehrswarnung', 'zugverkehr',
+      'zugverspätung', 'zugdurchsagen', 'verkehrsinfos', 'verkehrsdurchsagen', 'fernbus',
+      'nachtzug', 'nachtbusse', 'nahverkehr', 'autofrei', 'tempolimit', 'autobahn', 'panne',
+      'verkehr', 'auto', 'zug', 'bahn', 'bus', 'straßenbahn', 'u-bahn', 's-bahn', 'öpnv',
+      'pendel', 'fahrplan', 'bahnhof', 'führerschein', 'stau', 'mobilität', 'fahrkarte',
+      'carsharing', 'haltestelle', 'verspätung', 'abfahrt', 'gleis', 'قطار', 'مواصلات',
     ],
   },
   {
     theme: 'wohnung',
     photoVariants: ['housing'],
-    topicLabelDe: 'Wohnungssuche & Wohnen',
-    motifDe: 'Helle Wohnung, Wohnungsanzeigen in der Zeitung, Schlüssel & WG-Alltag',
-    motifEn: 'Bright apartment interior, housing classifieds newspaper, keys and shared flat',
+    topicLabelDe: 'Wohnungssuche, Studentenwohnheim & WG',
+    motifDe: 'Helles Studentenwohnheim, WG-Zimmer, Wohnungsanzeigen in der Zeitung oder Umzug',
+    motifEn: 'Bright student dormitory room, shared flat, housing classifieds newspaper, or moving day',
     keywords: [
-      'wohnungssuche', 'wohnung', 'wohnen', 'generationen-wg', 'miete', 'vermiet', 'umzug',
-      'zimmer', 'hausordnung', 'hausmeister', 'miethaus', 'einfamilienhaus', 'nachbar',
-      'anzeige', 'zeitung', 'immobil', 'möbel', 'einricht', 'wg-', 'wg ', 'haushalt',
-      'balkon', 'heizung', 'kaution', 'شقة', 'سكن',
+      'studentenwohnheim', 'wohnungssuche', 'wohnung', 'wohnraum', 'wohnen', 'generationen-wg',
+      'miete', 'vermiet', 'umzug', 'zimmer', 'hausmeister', 'miethaus', 'einfamilienhaus',
+      'nachbar', 'zeitung', 'stadtzeitung', 'immobil', 'möbel', 'einricht', 'wg-', 'wg ',
+      'haushalt', 'balkon', 'heizung', 'kaution', 'شقة', 'سكن',
     ],
   },
   {
     theme: 'umwelt_klima',
-    photoVariants: ['nature', 'supermarket'],
-    topicLabelDe: 'Umwelt, Nachhaltigkeit & Recycling',
-    motifDe: 'Umwelttag, plastikfreier Alltag, Trinkbrunnen oder Lebensmittelrettung',
-    motifEn: 'Eco awareness day, plastic-free shopping, public drinking fountain, or food sharing',
+    photoVariants: ['nature'],
+    topicLabelDe: 'Umwelt, Klima & Nachhaltigkeit',
+    motifDe: 'Nachhaltiges Dorf mit Solarenergie, plastikfreier Alltag, Trinkbrunnen oder Lebensmittelrettung',
+    motifEn: 'Eco awareness day, plastic-free life, public drinking fountain, solar village, or food sharing',
     keywords: [
-      'umwelttag', 'lebensmittelverschwendung', 'trinkbrunnen', 'plastik', 'tafel',
-      'umwelt', 'recycl', 'nachhaltig', 'ökolog',
-    ],
-  },
-  {
-    theme: 'verkehr_zug',
-    photoVariants: ['transport', 'market'],
-    topicLabelDe: 'Verkehr, Zug, Bus & Mobilität',
-    motifDe: 'Regionalzug, Bahnhof, Fernbus, Straßenverkehr oder sicherer Radweg',
-    motifEn: 'German commuter train, railway station, long-distance bus, traffic, or cycle lane',
-    keywords: [
-      'verkehrswarnung', 'zugverkehr', 'zugverspätung', 'zugdurchsagen', 'verkehrsinfos',
-      'verkehrsdurchsagen', 'fernbus', 'radwege', 'verkehr', 'auto', 'zug', 'bahn', 'bus',
-      'straßenbahn', 'u-bahn', 's-bahn', 'öpnv', 'pendel', 'fahrplan', 'bahnhof',
-      'führerschein', 'stau', 'mobilität', 'fahrkarte', 'carsharing', 'haltestelle',
-      'verspätung', 'abfahrt', 'gleis', 'قطار', 'مواصلات',
+      'umwelttag', 'lebensmittelverschwendung', 'trinkbrunnen', 'plastik', 'tafel', 'umwelt',
+      'recycl', 'nachhaltig', 'ökolog', 'grünflächen', 'strom erzeugt', 'klimaschutz', 'fleischsteuer',
     ],
   },
   {
     theme: 'kino_kultur',
-    photoVariants: ['cinema', 'city'],
-    topicLabelDe: 'Kino, Theater, Musik & Museum',
-    motifDe: 'Deutsches Kino, Theaterfoyer, Konzertsaal oder Museumsausstellung',
-    motifEn: 'German cinema marquee, theater foyer, concert hall, or museum gallery',
+    photoVariants: ['cinema'],
+    topicLabelDe: 'Kino, Theater, Bühne & Museum',
+    motifDe: 'Deutsches Stadtteilkino, Theaterbühne, Konzertsaal oder Museumsausstellung',
+    motifEn: 'German neighborhood cinema, theater stage, open-air concert, or museum gallery',
     keywords: [
-      'kino', 'kinoprogramm', 'film', 'jugendfilm', 'theater', 'theaterkarten', 'konzert',
-      'musik', 'volksmusik', 'museum', 'deutsches museum', 'wachsfiguren', 'madame tussauds',
-      'kristallwelten', 'swarovski', 'sanssouci', 'schloss', 'ausstellung', 'kunst', 'roman',
-      'إعلام', 'سينما',
+      'kino', 'kinoprogramm', 'film', 'jugendfilm', 'filmemacher', 'theater', 'theaterkarten',
+      'bühne', 'konzert', 'musik', 'volksmusik', 'chor', 'museum', 'deutsches museum',
+      'wachsfiguren', 'madame tussauds', 'kristallwelten', 'swarovski', 'sanssouci', 'schloss',
+      'ausstellung', 'kunst', 'kulturzentrum', 'roman', 'buchladen', 'إعلام', 'سينما',
     ],
   },
   {
     theme: 'wetter_kueste',
-    photoVariants: ['weather', 'nature'],
-    topicLabelDe: 'Wetter, Küste & Flussfahrt',
-    motifDe: 'Nordseeküste, Rheindampfer, Wetterbericht oder dramatischer Himmel',
-    motifEn: 'North Sea coastline, Rhine riverboat, weather sky, or coastal hike',
+    photoVariants: ['weather'],
+    topicLabelDe: 'Wetter, Küste, Bodensee & Schifffahrt',
+    motifDe: 'Nordseeküste, Bodensee, Rheindampfer oder Wetterbericht am See',
+    motifEn: 'North Sea coastline, Lake Constance, Rhine riverboat, or coastal weather scene',
     keywords: [
-      'nordsee', 'küstenwanderung', 'küste', 'wattenmeer', 'dampfschiff', 'rhein', 'schiff',
-      'fluss', 'wetterbericht', 'wetterwechsel', 'wetter', 'sturm', 'klima', 'strand', 'meer',
+      'nordsee', 'bodensee', 'küstenwanderung', 'küste', 'wattenmeer', 'dampfschiff', 'rhein',
+      'schiff', 'fluss', 'wetterbericht', 'wetterwechsel', 'wetter', 'sturm', 'klima', 'strand',
+      'meer', 'verregnetes wochenende',
     ],
   },
   {
     theme: 'flughafen_reise',
-    photoVariants: ['travel', 'hotel', 'weather'],
+    photoVariants: ['travel'],
     topicLabelDe: 'Flughafen, Urlaub & Reise',
-    motifDe: 'Europäischer Flughafen, Reiseplanung, Koffer oder Urlaubsziel',
-    motifEn: 'European airport departure hall, travel planning, luggage, or holiday destination',
+    motifDe: 'Europäischer Flughafen, Städtereise, Koffer oder Urlaubsplanung',
+    motifEn: 'European airport departure hall, city trip, luggage, or holiday planning',
     keywords: [
       'flughafen', 'flugverspätung', 'flugzeug', 'flugticket', 'abflug', 'fliegen',
-      'reisedokumente', 'urlaubsreise', 'reisepläne', 'reisetipps', 'klassenreise', 'reise',
-      'urlaub', 'ferienreise', 'sommerferien', 'koffer', 'touris', 'ausland', 'england',
+      'reisedokumente', 'urlaubsreise', 'reisepläne', 'reisetipps', 'klassenreise', 'städtereisen',
+      'reise', 'urlaub', 'ferienreise', 'sommerferien', 'koffer', 'touris', 'ausland', 'england',
       'ägypten', 'passagier', 'städtetrip', 'reiseführer', 'سفر', 'مطار',
     ],
   },
   {
-    theme: 'hotel_restaurant',
-    photoVariants: ['hotel', 'family'],
-    topicLabelDe: 'Hotel, Café & Gastronomie',
-    motifDe: 'Boutique-Hotel, gemütliches Café, Restaurantterrasse oder Käserei',
-    motifEn: 'Boutique hotel, cozy German cafe, restaurant terrace, or Swiss cheese dairy',
-    keywords: [
-      'hoteltipps', 'hotel', 'unterkunft', 'pension', 'hostel', 'restaurant', 'café', 'kaffee',
-      'frühstück', 'käserei', 'emmentaler', 'schokolade', 'gastronomie', 'speise', 'فندق',
-    ],
-  },
-  {
     theme: 'ausflug_natur',
-    photoVariants: ['nature', 'weather'],
-    topicLabelDe: 'Ausflug, Natur & Nationalpark',
-    motifDe: 'Alpen-Wanderweg, Nationalpark, Bio-Bauernhof oder Gartenmesse',
-    motifEn: 'Alpine hiking trail, national park forest, organic farm, or garden fair',
+    photoVariants: ['nature'],
+    topicLabelDe: 'Ausflug, Alpen & Natur',
+    motifDe: 'Alpen-Wanderweg, Nationalpark, Bio-Bauernhof oder Leben auf dem Land',
+    motifEn: 'Alpine hiking trail, national park forest, organic farm, or countryside life',
     keywords: [
-      'nationalpark', 'bio-bauernhof', 'bauernhof', 'bio-', 'gartenmesse', 'ausflug', 'natur',
-      'wandern', 'wald', 'berg', 'alpen', 'park', 'karte', 'garten', 'landschaft', 'outdoor',
-      'naturschutz', 'طبيعة', 'رحلة',
+      'nationalpark', 'bio-bauernhof', 'bauernhof', 'bio-', 'auf dem land', 'ausflug', 'natur',
+      'wandern', 'wanderwege', 'wald', 'berg', 'alpen', 'park', 'karte', 'garten', 'landschaft',
+      'outdoor', 'naturschutz', 'طبيعة', 'رحلة',
     ],
   },
   {
     theme: 'einkaufen_supermarkt',
-    photoVariants: ['supermarket', 'market'],
+    photoVariants: ['supermarket'],
     topicLabelDe: 'Einkaufen, Supermarkt & Mode',
-    motifDe: 'Moderner Supermarkt, Kaufhaus, Modegeschäft oder Einkaufsgalerie',
-    motifEn: 'Modern German organic supermarket, department store, or fashion boutique',
+    motifDe: 'Moderner Supermarkt, Einkaufsstraße, Secondhand-Mode oder Kaufhaus',
+    motifEn: 'Modern German supermarket, shopping street, secondhand fashion, or department store',
     keywords: [
-      'einkaufstipps', 'einkaufen', 'supermarkt', 'kaufhaus', 'sonderangebote', 'modekatalog',
-      't-shirt', 'umtauschen', 'kleidung', 'bekleidung', 'modetrend', 'laden', 'geschäft',
-      'shop', 'preis', 'rabatt', 'angebot', 'lebensmittel', 'reklamation', 'bestellung',
-      'konsum', 'mode:', 'تسوق', 'سوق',
-    ],
-  },
-  {
-    theme: 'fahrrad_markt',
-    photoVariants: ['market', 'supermarket'],
-    topicLabelDe: 'Fahrradverleih, Basar & Wochenmarkt',
-    motifDe: 'Stadtfahrrad am Wochenmarkt, frisches Gemüse, Basar oder Weihnachtsmarkt',
-    motifEn: 'City bicycle rental at a German farmers market, fresh produce, or local bazaar',
-    keywords: [
-      'fahrradverleih', 'fahrrad', 'radfahr', 'basar', 'weihnachtsbasar', 'weihnachtsmarkt',
-      'flohmarkt', 'gemüse', 'wochenmarkt', 'bäcker',
-    ],
-  },
-  {
-    theme: 'ausbildung_handwerk',
-    photoVariants: ['craft', 'work'],
-    topicLabelDe: 'Ausbildung, Praktikum & Handwerk',
-    motifDe: 'Duale Berufsausbildung, moderne Werkstatt oder technischer Ausbildungsbetrieb',
-    motifEn: 'Dual vocational training in Germany, craft workshop, or technical apprenticeship',
-    keywords: [
-      'ausbildung', 'handwerk', 'werkstatt', 'praktikum', 'betrieb', 'technik', 'maschine',
-      'elektr', 'meister', 'lehrstelle', 'berufsschule', 'fabrik', 'industrie', 'kfz', 'مهني',
+      'einkaufstipps', 'einkaufen', 'einkaufsstraßen', 'supermarkt', 'kaufhaus', 'sonderangebote',
+      'modekatalog', 'secondhand', 'kleiderschrank', 'sonntagsöffnung', 't-shirt', 'umtauschen',
+      'kleidung', 'bekleidung', 'modetrend', 'laden', 'geschäft', 'shop', 'preis', 'rabatt',
+      'angebot', 'lebensmittel', 'reklamation', 'bestellung', 'konsum', 'mode:', 'تسوق', 'سوق',
     ],
   },
   {
     theme: 'arbeit_buero',
-    photoVariants: ['work', 'bank', 'craft'],
+    photoVariants: ['work'],
     topicLabelDe: 'Arbeit, Bewerbung & Büro',
-    motifDe: 'Modernes Büro, Bewerbungsgespräch, Zeitmanagement oder Berufsberatung',
-    motifEn: 'Modern office workspace, job interview, time management, or career planning',
+    motifDe: 'Modernes Büro, Homeoffice, Bewerbungsgespräch, Vier-Tage-Woche oder Berufsalltag',
+    motifEn: 'Modern office workspace, home office, job interview, or career planning in Germany',
     keywords: [
-      'berufstipps', 'berufswahl', 'nebenjob', 'zeitmanagement', 'workcamps', 'arbeit',
-      'bewerbung', 'büro', 'job', 'beruf', 'stelle', 'chef', 'kolleg', 'gehalt', 'vertrag',
-      'vorstellungsgespräch', 'lebenslauf', 'karriere', 'unternehmen', 'firma', 'homeoffice',
-      'teilzeit', 'überstunden', 'kündigung', 'projekt', 'visum', 'anerkennung', 'عمل', 'وظيفة',
+      'arbeitstag', 'berufstipps', 'berufswahl', 'nebenjob', 'ferienjobs', 'zeitmanagement',
+      'workcamps', 'homeoffice', 'vier-tage-woche', 'rente', 'weiterbildung', 'arbeit', 'bewerbung',
+      'büro', 'job', 'beruf', 'stelle', 'chef', 'kolleg', 'gehalt', 'vertrag',
+      'vorstellungsgespräch', 'lebenslauf', 'karriere', 'unternehmen', 'firma', 'teilzeit',
+      'überstunden', 'kündigung', 'projekt', 'visum', 'anerkennung', 'عمل', 'وظيفة',
     ],
   },
   {
     theme: 'sport_freizeit',
-    photoVariants: ['sport', 'nature'],
-    topicLabelDe: 'Sport, Freizeit & Verein',
-    motifDe: 'Sportverein, Laufbahn, Skifahren, Skaten oder Jugend-Feriencamp',
-    motifEn: 'German sports club, athletic track, skiing in Austria, skateboarding, or youth camp',
+    photoVariants: ['sport'],
+    topicLabelDe: 'Sport, Verein & Bewegung',
+    motifDe: 'Deutscher Sportverein, Laufbahn im Stadtpark, Marathon, Skifahren oder Skaten',
+    motifEn: 'German sports club, park jogging track, marathon, skiing in Austria, or youth camp',
     keywords: [
-      'sport', 'skilehrer', 'ski', 'skaten', 'fitness', 'feriencamp', 'camp', 'verein',
-      'freizeit', 'schwimm', 'fußball', 'joggen', 'training',
+      'sportverein', 'sport', 'bewegung', 'joggen', 'marathon', 'skilehrer', 'ski', 'skaten',
+      'fitness', 'feriencamp', 'camp', 'verein', 'freizeit', 'fußball', 'training',
     ],
   },
   {
     theme: 'bank_behoerde',
-    photoVariants: ['bank', 'city', 'work'],
-    topicLabelDe: 'Bank, Behörde & Kundenservice',
-    motifDe: 'Bankfiliale, Kundenservice, Fundbüro, Polizeimeldung oder Bürgeramt',
-    motifEn: 'Modern bank consultation desk, customer service center, lost-and-found, or city office',
+    photoVariants: ['bank'],
+    topicLabelDe: 'Bank, Behörde, Ehrenamt & Service',
+    motifDe: 'Moderne Bankberatung, Bargeld-Debatte, Ehrenamt, Pflichtjahr oder Bürgerbüro',
+    motifEn: 'Modern bank consultation desk, cashless payment, volunteering, or civic service office',
     keywords: [
-      'kundenservice', 'taschengeld', 'bank', 'konto', 'versicherung', 'steuer', 'geld',
-      'polizei', 'polizeimeldung', 'fundsachen', 'behörde', 'amt', 'rathaus', 'post', 'paket',
-      'sprechzeiten', 'freiwilligendienst', 'ehrenamt',
+      'kundenservice', 'taschengeld', 'bargeld', 'ohne geld', 'bank', 'konto', 'versicherung',
+      'steuer', 'geld', 'polizei', 'polizeimeldung', 'fundsachen', 'behörde', 'amt', 'rathaus',
+      'post', 'paket', 'sprechzeiten', 'freiwilligendienst', 'freiwilligenarbeit', 'pflichtjahr',
+      'ehrenamt', 'unpünktlichkeit', 'tagebuch',
     ],
   },
   {
     theme: 'medien_audio',
-    photoVariants: ['media', 'skill-hoeren'],
-    topicLabelDe: 'Medien, Radio & Smartphone',
-    motifDe: 'Kopfhörer und Radio-Studio, Smartphone-Debatte, Computerspiele oder Podcast',
-    motifEn: 'Headphones and radio studio, smartphone debate, computer gaming club, or podcast',
+    photoVariants: ['media'],
+    topicLabelDe: 'Medien, Smartphone, Radio & Digitales',
+    motifDe: 'Kopfhörer und Radio-Studio, Smartphone-Pause, Computerkurs oder digitale Medien',
+    motifEn: 'Headphones and radio studio, digital detox, computer workshop, or media club',
     keywords: [
-      'computerspiele', 'computerspielen', 'spitalradio', 'radiotipps', 'handys', 'facebook',
-      'soziale netzwerke', 'medien', 'radio', 'podcast', 'fernsehen', 'social media',
-      'smartphone', 'handy', 'nachricht', 'ansage', 'durchsage', 'anrufbeantworter', 'anrufe',
-      'telefon', 'interview', 'hörverstehen', 'hörtext', 'brandmeldung',
+      'computerspiele', 'computerspielen', 'computerkurse', 'spitalradio', 'radiotipps', 'handys',
+      'facebook', 'soziale netzwerke', 'fernseher', 'künstliche intelligenz', 'medien', 'radio',
+      'podcast', 'fernsehen', 'social media', 'smartphone', 'handy', 'nachricht', 'ansage',
+      'durchsage', 'anrufbeantworter', 'anrufe', 'telefon', 'interview', 'hörverstehen', 'hörtext',
+      'brandmeldung',
     ],
   },
   {
     theme: 'schule_uni',
     photoVariants: ['study', 'skill-schreiben', 'skill-goethe', 'skill-lesen'],
-    topicLabelDe: 'Schule, Studium & Bibliothek',
-    motifDe: 'Universitätsbibliothek, Klassenzimmer, Nachhilfe, Fernstudium oder Schulprojekt',
-    motifEn: 'University library, bright school classroom, tutoring desk, or online university study',
+    topicLabelDe: 'Schule, Bibliothek, Studium & Sprachkurs',
+    motifDe: 'Stadtbibliothek, Universitätsbibliothek, Klassenzimmer, Tandem oder Sprachkurs',
+    motifEn: 'Public city library, university library, bright classroom, or German language course',
     keywords: [
-      'klassenarbeit', 'schülerzeitung', 'bibliotheksführung', 'fernstudium', 'studiengebühren',
-      'schuluniformen', 'schulnoten', 'nachhilfe', 'hausaufgaben', 'abitur', 'mathe', 'schule',
-      'studium', 'universität', 'uni ', 'kurs', 'sprachkurs', 'bibliothek', 'klasse', 'lehrer',
-      'student', 'bildung', 'seminar', 'workshop', 'weiterbildung', 'wortschatz', 'artikel',
-      'präposition', 'synonym', 'antonym', 'satzbau', 'grammatik', 'paraphrase', 'memory',
-      'lernen', 'دراسة', 'مدرسة',
+      'stadtbibliothek', 'benutzungsordnung der bibliothek', 'bibliothek', 'bibliotheksführung',
+      'klassenarbeit', 'schülerzeitung', 'fernstudium', 'studiengebühren', 'schuluniformen',
+      'schulnoten', 'noten in der grundschule', 'nachhilfe', 'hausaufgaben', 'abitur', 'mathe',
+      'sprachcafés', 'tandem', 'fremdsprache', 'lernstress', 'schule', 'studium', 'universität',
+      'uni ', 'kurs', 'sprachkurs', 'klasse', 'lehrer', 'student', 'bildung', 'seminar', 'workshop',
+      'wortschatz', 'artikel', 'präposition', 'synonym', 'antonym', 'satzbau', 'grammatik',
+      'paraphrase', 'memory', 'lernen', 'دراسة', 'مدرسة',
     ],
   },
   {
     theme: 'tiere_haustiere',
     photoVariants: ['nature', 'family'],
-    topicLabelDe: 'Haustiere & Zoo',
-    motifDe: 'Familie mit Hund oder Katze im Park oder sonniger Besuch im Zoo',
-    motifEn: 'Family with pet dog or cat in a sunny garden or zoo visit',
-    keywords: ['haustiere', 'hund', 'katze', 'fische', 'zoo', 'tierpark', 'tierheim', 'tier'],
+    topicLabelDe: 'Haustiere, Tierheim & Zoo',
+    motifDe: 'Familie mit Hund oder Katze im Park, Tierheim-Ehrenamt oder Besuch im Zoo',
+    motifEn: 'Family with pet dog or cat in a park, animal shelter volunteering, or city zoo',
+    keywords: ['haustier', 'hund', 'katze', 'fische', 'zoo', 'tierpark', 'tierheim', 'tier'],
   },
   {
     theme: 'familie_kueche',
-    photoVariants: ['family', 'hotel'],
-    topicLabelDe: 'Familie, Küche & Feste',
-    motifDe: 'Gemeinsames Kochen in der Küche, Familienfeier, Hochzeit oder Nachbarschaftsfest',
-    motifEn: 'Family cooking together in a bright kitchen, wedding celebration, or neighborhood grill',
+    photoVariants: ['family'],
+    topicLabelDe: 'Familie, Gemeinschaftsküche & Feste',
+    motifDe: 'Gemeinschaftsküche, gemeinsames Kochen mit Freunden, Familienfeier oder Kinderbetreuung',
+    motifEn: 'Shared community kitchen, cooking with friends, family celebration, or childcare',
     keywords: [
-      'familienrezepte', 'schweizer küche', 'gemeinschaftsküche', 'kochkurs', 'hochzeit',
-      'geburtstagsparty', 'grillen', 'ferienfreundschaften', 'verliebtheit', 'familie', 'küche',
-      'kochen', 'essen', 'freunde', 'freundschaft', 'fest', 'geburtstag', 'kind', 'eltern',
-      'großeltern', 'einladung', 'party', 'feier', 'backen', 'beziehung', 'zusammenleben',
-      'redewendung', 'gespräch', 'عائلة', 'طعام',
+      'gemeinschaftsküche', 'familienrezepte', 'schweizer küche', 'kochkurs', 'vegetarisch',
+      'köche', 'hochzeit', 'geburtstagsparty', 'geburtstag', 'grillen', 'ferienfreundschaften',
+      'verliebtheit', 'kinderbetreuung', 'großeltern', 'familie', 'küche', 'kochen', 'essen',
+      'freunde', 'freundschaft', 'fest', 'kind', 'eltern', 'einladung', 'party', 'feier', 'backen',
+      'beziehung', 'zusammenleben', 'redewendung', 'gespräch', 'عائلة', 'طعام',
     ],
   },
   {
     theme: 'stadt_architektur',
-    photoVariants: ['city', 'cinema', 'hotel'],
+    photoVariants: ['city'],
     topicLabelDe: 'Stadt, Geschichte & D-A-CH',
-    motifDe: 'Historische Altstadt, Reichstag Berlin, Dresden, Wien oder Stadtführung',
-    motifEn: 'Historic European old town, Berlin Reichstag, Dresden skyline, Vienna, or guided city tour',
+    motifDe: 'Historische Altstadt, Dresden, Wien, Reichstag Berlin oder Stadtführung',
+    motifEn: 'Historic European old town, Dresden bridge, Vienna, Berlin Reichstag, or city tour',
     keywords: [
-      'reichstag', 'potsdam', 'dresden', 'wien', 'berlin', 'münchen', 'hamburg', 'stadtführung',
-      'stadtrundfahrt', 'stadt', 'historisch', 'kultur', 'politik', 'gesellschaft', 'digital',
-      'internet', 'online', 'computer', 'software', 'd/a/ch', 'österreich', 'schweiz',
-      'مدينة', 'بلدية',
+      'reichstag', 'potsdam', 'dresden', 'wien', 'berlin', 'münchen', 'hamburg', 'salzburg',
+      'dortmund', 'stadtführung', 'stadtrundfahrt', 'altstadt', 'stadt', 'historisch', 'kultur',
+      'politik', 'gesellschaft', 'digital', 'internet', 'online', 'computer', 'software', 'd/a/ch',
+      'österreich', 'schweiz', 'مدينة', 'بلدية',
     ],
   },
   {
     theme: 'alltag_service',
-    photoVariants: ['skill-lesen', 'bank', 'housing', 'market'],
-    topicLabelDe: 'Alltag & Kurznachrichten',
-    motifDe: 'Alltagsnotizen, schwarzes Brett, Termine und praktische Hinweise in Deutschland',
-    motifEn: 'German everyday bulletin board, short messages, calendar notes, and daily life scenes',
-    keywords: ['alltagstexte', 'alltagstipps', 'alltag', 'termine'],
+    photoVariants: ['skill-lesen'],
+    topicLabelDe: 'Alltag, Ziele & Kurznachrichten',
+    motifDe: 'Alltagsnotizen, persönliche Lebensziele, Termine und praktische Hinweise im Alltag',
+    motifEn: 'German everyday notebook, personal milestones, calendar notes, and daily life scenes',
+    keywords: ['alltagstexte', 'alltagstipps', 'alltag', 'termine', 'neue wege'],
   },
 ];
 
@@ -648,7 +783,7 @@ function classifyExercise(
   const topicRule = titleRule ?? matchGranularRule(topic ?? '');
 
   if (topicRule) {
-    const primaryKey = topicRule.photoVariants[0];
+    const primaryKey = topicRule.photoVariants[0] ?? resolveSkillFallbackKey(skill);
     return {
       rule: topicRule,
       primarySpec: EXERCISE_IMAGE_CATALOG[primaryKey],
@@ -720,7 +855,10 @@ export function assignUniqueExerciseImages(
   for (const item of items) {
     const cleanId = item.id.trim() || item.title.trim();
     const safeSlug = cleanId.replace(/[^a-zA-Z0-9_-]/g, '-').toLowerCase();
-    const targetFilePath = `/images/exercises/${safeSlug}.webp`;
+    const targetFilePath =
+      item.explicitImage && item.explicitImage.startsWith('/images/exercises/')
+        ? item.explicitImage.split('?')[0]
+        : `/images/exercises/${safeSlug}.webp`;
     const classified = classifyExercise(item.title, item.topic, item.skill);
 
     let chosenSpec: ExerciseImageSpec | null = null;

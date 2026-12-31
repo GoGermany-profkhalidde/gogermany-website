@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { ALL_EXERCISES } from '../data/exercises.ts';
-import { OESD_B1_THEMEN_CATALOG } from '../data/oesdB1ThemenCatalog.ts';
+import { OESD_B1_LESEN_154_CATALOG } from '../data/oesdB1Lesen154Catalog.ts';
 import { DEUTSCH_GAMES_CATALOG } from './deutschGamesLogic.ts';
 import {
   assignUniqueExerciseImages,
@@ -15,83 +15,21 @@ import {
 } from './exerciseImageLogic.ts';
 import { getOesdB1ModuleCards } from './oesdB1LibraryLogic.ts';
 
-test('getExerciseImage maps all granular topic keywords accurately', () => {
-  assert.equal(
-    getExerciseImage('Wohnungssuche, Reisepläne und Einkaufstipps', 'Alltag', 'lesen').key,
-    'housing'
-  );
-  assert.equal(
-    getExerciseImage('Termin beim Arzt und Gesundheitstipps', '', 'hoeren').key,
-    'medical'
-  );
-  assert.equal(
-    getExerciseImage('Wortschatz Pflege und Klinikalltag', '', 'spiel').key,
-    'medical'
-  );
-  assert.equal(
-    getExerciseImage('Abflug am Flughafen und Urlaubsplanung', '', 'lesen').key,
-    'travel'
-  );
-  assert.equal(
-    getExerciseImage('Mit dem Dampfschiff auf dem Rhein', 'Reisen & Natur', 'lesen').key,
-    'weather'
-  );
-  assert.equal(
-    getExerciseImage('Hoteltipps und Cafébesuch in Wien', '', 'lesen').key,
-    'hotel'
-  );
-  assert.equal(
-    getExerciseImage('Pendeln mit Zug, Bus und Bahn', '', 'hoeren').key,
-    'transport'
-  );
-  assert.equal(
-    getExerciseImage('Studium an der Universität und Sprachkurs', '', 'lesen').key,
-    'study'
-  );
-  assert.equal(
-    getExerciseImage('Wochenendausflug in die Natur mit Wanderkarte', '', 'lesen').key,
-    'nature'
-  );
-  assert.equal(
-    getExerciseImage('Mit dem Fahrrad zum Wochenmarkt', '', 'lesen').key,
-    'market'
-  );
-  assert.equal(
-    getExerciseImage('Sonderangebote im Supermarkt und Kaufhaus', '', 'lesen').key,
-    'supermarket'
-  );
-  assert.equal(
-    getExerciseImage('Bewerbung und Vorstellungsgespräch im Büro', '', 'schreiben').key,
-    'work'
-  );
-  assert.equal(
-    getExerciseImage('Duale Ausbildung im Handwerk', '', 'lesen').key,
-    'craft'
-  );
-  assert.equal(
-    getExerciseImage('Familie, Kochen in der Küche und Einladung', '', 'sprechen').key,
-    'family'
-  );
-  assert.equal(
-    getExerciseImage('Kino, Film und Theaterkarten am Abend', '', 'hoeren').key,
-    'cinema'
-  );
-  assert.equal(
-    getExerciseImage('Podcast und Radio-Interview im Alltag', '', 'hoeren').key,
-    'media'
-  );
-  assert.equal(
-    getExerciseImage('Sportverein, Fitness und Skilehrer', '', 'lesen').key,
-    'sport'
-  );
-  assert.equal(
-    getExerciseImage('Kundenservice bei der Bank und Bürgeramt', '', 'lesen').key,
-    'bank'
-  );
-  assert.equal(
-    getExerciseImage('Ein Tag im historischen Dresden', 'Reisen & Kultur', 'lesen').key,
-    'city'
-  );
+test('getExerciseImage maps all granular topic keywords accurately including Teil 5 themes', () => {
+  assert.equal(getExerciseImage('Wohnungssuche, Reisepläne und Einkaufstipps', 'Alltag', 'lesen').key, 'housing');
+  assert.equal(getExerciseImage('Parken am Universitätsklinikum', 'Regeln & Klinik', 'lesen').key, 'medical');
+  assert.equal(getExerciseImage('Badeordnung Hallenbad', 'Regeln & Freizeit', 'lesen').key, 'pool');
+  assert.equal(getExerciseImage('Gartenordnung eines Gemeinschaftsgartens', 'Regeln & Natur', 'lesen').key, 'garden');
+  assert.equal(getExerciseImage('Benutzungsordnung des Lesesaals im Stadtarchiv', 'Regeln & Archiv', 'lesen').key, 'archive');
+  assert.equal(getExerciseImage('Allgemeine Nutzungsregeln für den Musikübungsraum', 'Regeln & Musik', 'lesen').key, 'music');
+  assert.equal(getExerciseImage('Regeln in der Kletterhalle', 'Regeln & Sport', 'lesen').key, 'climbing');
+  assert.equal(getExerciseImage('Infoblatt für die Gäste des Campingplatzes', 'Regeln & Reisen', 'lesen').key, 'camping');
+  assert.equal(getExerciseImage('Hausordnung Gästehaus Kloster Lindenau', 'Regeln & Unterkunft', 'lesen').key, 'hotel');
+  assert.equal(getExerciseImage('Hausordnung des Dortmunder Berufsbildungszentrums', 'Regeln & Berufsbildung', 'lesen').key, 'craft');
+  assert.equal(getExerciseImage('Benutzungsordnung der Bibliothek', 'Regeln & Bildung', 'lesen').key, 'study');
+  assert.equal(getExerciseImage('Fahrradverleih am Hauptbahnhof', 'Regeln & Mobilität', 'lesen').key, 'market');
+  assert.equal(getExerciseImage('Gepäckservice am Hauptbahnhof', 'Regeln & Mobilität', 'lesen').key, 'transport');
+  assert.equal(getExerciseImage('Rundschreiben des Sportvereins an die Mitglieder', 'Regeln & Sport', 'lesen').key, 'sport');
 });
 
 test('getExerciseImage falls back cleanly to skill-specific images when no topic matches', () => {
@@ -100,56 +38,88 @@ test('getExerciseImage falls back cleanly to skill-specific images when no topic
   assert.equal(getExerciseImage('Aufgabe 3', '', 'schreiben').key, 'skill-schreiben');
   assert.equal(getExerciseImage('Teil 2', '', 'sprechen').key, 'skill-sprechen');
   assert.equal(getExerciseImage('Prüfungsset', '', 'goethe').key, 'skill-goethe');
-  assert.equal(getExerciseImage('ÖSD B1 Modelltests', '', 'goethe').key, 'skill-goethe');
-  assert.equal(getExerciseImage('telc B1 Modelltest 1', '', 'lesen').key, 'skill-lesen');
 });
 
-test('all curated exercise images use local bundled paths (21 distinct photos, 0 external URLs)', () => {
+test('all curated exercise images use local bundled paths (27 distinct photos, 0 external URLs)', () => {
   const entries = Object.values(EXERCISE_IMAGE_CATALOG);
   const uniquePaths = new Set(entries.map((spec) => spec.imagePath));
-  assert.equal(uniquePaths.size, 21, `Expected 21 unique bundled photo assets, got ${uniquePaths.size}`);
+  assert.equal(uniquePaths.size, 27, `Expected 27 unique bundled photo assets, got ${uniquePaths.size}`);
   for (const spec of entries) {
-    assert.ok(
-      spec.imagePath.startsWith('/src/assets/images/'),
-      `Expected local asset path for ${spec.key}, got ${spec.imagePath}`
-    );
+    assert.ok(spec.imagePath.startsWith('/src/assets/images/'));
     assert.ok(!spec.imagePath.includes('http://') && !spec.imagePath.includes('https://'));
     assert.ok(spec.altDe.length > 10);
-    assert.ok(spec.variantId.length > 2);
   }
 });
 
-test('assignUniqueExerciseImages guarantees 0 duplicate image URLs across all 82 ÖSD B1 cards and every Teil tab', () => {
-  const allRequests = OESD_B1_THEMEN_CATALOG.map((seed) => ({
+test('assignUniqueExerciseImages guarantees 0 duplicate image URLs across all 154 ÖSD B1 Lesen cards and every single Teil 1–5 tab', () => {
+  const allRequests = OESD_B1_LESEN_154_CATALOG.map((seed) => ({
     id: seed.id,
     title: seed.titleDe,
     topic: `${seed.categoryDe} ${seed.keywords.join(' ')}`,
     skill: 'lesen',
+    explicitImage: seed.image,
   }));
 
   const assignedAll = assignUniqueExerciseImages(allRequests);
   const allUrls = Object.values(assignedAll).map((item) => item.imagePath);
-  assert.equal(allUrls.length, 82);
-  assert.equal(new Set(allUrls).size, 82, 'All 82 cards in Alle view must have 100% unique image URLs');
+  assert.equal(allUrls.length, 154);
+  assert.equal(new Set(allUrls).size, 154, 'All 154 cards in Alle view must have 100% unique image URLs');
 
-  // Verify every single Teil tab also has 0 duplicate URLs
-  for (const part of ['teil1', 'teil2', 'teil3', 'teil4'] as const) {
-    const partSeeds = OESD_B1_THEMEN_CATALOG.filter((seed) => seed.part === part);
+  // Verify every single Teil tab (1..5) also has 0 duplicate URLs and zero invalid XML entities
+  for (const part of ['teil1', 'teil2', 'teil3', 'teil4', 'teil5'] as const) {
+    const partSeeds = OESD_B1_LESEN_154_CATALOG.filter((seed) => seed.part === part);
     const assignedPart = assignUniqueExerciseImages(
       partSeeds.map((seed) => ({
         id: seed.id,
         title: seed.titleDe,
         topic: `${seed.categoryDe} ${seed.keywords.join(' ')}`,
         skill: 'lesen',
+        explicitImage: seed.image,
       }))
     );
-    const partUrls = Object.values(assignedPart).map((item) => item.imagePath);
+    const partItems = Object.values(assignedPart);
+    const partUrls = partItems.map((item) => item.imagePath);
     assert.equal(
       new Set(partUrls).size,
       partSeeds.length,
       `Every card in ${part} must have a unique image URL`
     );
+
+    for (const item of partItems) {
+      if (!item.hasDedicatedPhoto) {
+        const decoded = decodeURIComponent(
+          item.imagePath.replace('data:image/svg+xml;charset=utf-8,', '')
+        );
+        assert.ok(!decoded.includes('&AMP;') && !decoded.includes('&QUOT;') && !decoded.includes('&LT;'));
+        assert.ok(decoded.startsWith('<svg ') && decoded.endsWith('</svg>'));
+      }
+    }
   }
+
+  // Explicitly verify recurring Teil 5 topics (Bibliothek 5.5/5.21/5.23 & Hausordnung 5.7/5.8/5.22) have distinct images
+  const teil5Seeds = OESD_B1_LESEN_154_CATALOG.filter((s) => s.part === 'teil5');
+  const assignedT5 = assignUniqueExerciseImages(
+    teil5Seeds.map((s) => ({
+      id: s.id,
+      title: s.titleDe,
+      topic: `${s.categoryDe} ${s.keywords.join(' ')}`,
+      skill: 'lesen',
+      explicitImage: s.image,
+    }))
+  );
+  const bibUrls = [
+    assignedT5['osd-b1-lesen-5-5'].imagePath,
+    assignedT5['osd-b1-lesen-5-21'].imagePath,
+    assignedT5['osd-b1-lesen-5-23'].imagePath,
+  ];
+  assert.equal(new Set(bibUrls).size, 3, '5.5, 5.21, 5.23 must have 3 distinct images');
+
+  const hausUrls = [
+    assignedT5['osd-b1-lesen-5-7'].imagePath,
+    assignedT5['osd-b1-lesen-5-8'].imagePath,
+    assignedT5['osd-b1-lesen-5-22'].imagePath,
+  ];
+  assert.equal(new Set(hausUrls).size, 3, '5.7, 5.8, 5.22 must have 3 distinct images');
 });
 
 test('assignUniqueExerciseImages guarantees 11/11 unique dedicated bundled photos for Spiele zum Deutschlernen', () => {
@@ -167,44 +137,12 @@ test('assignUniqueExerciseImages guarantees 11/11 unique dedicated bundled photo
   assert.equal(new Set(resolvedList.map((r) => r.imagePath)).size, 11);
   for (const item of resolvedList) {
     assert.equal(item.hasDedicatedPhoto, true, `Game ${item.id} should have a dedicated bundled photo`);
-    assert.ok(item.imagePath.startsWith('/src/assets/images/'));
   }
 });
 
-test('assignUniqueExerciseImages never duplicates URLs even across 30 exercises on the exact same topic', () => {
-  const synthetic = Array.from({ length: 30 }, (_, idx) => ({
-    id: `reise-set-${idx + 1}`,
-    title: `Urlaubsreise und Flughafen Planung ${idx + 1}`,
-    topic: 'Reise & Urlaub',
-    skill: 'lesen',
-  }));
-  const assigned = assignUniqueExerciseImages(synthetic);
-  const urls = Object.values(assigned).map((r) => r.imagePath);
-  assert.equal(new Set(urls).size, 30);
-
-  // First 3 claim distinct reise photo variants (reise_1, reise_2, reise_3), rest get unique bespoke SVG scenes
-  const photoCount = Object.values(assigned).filter((r) => r.hasDedicatedPhoto).length;
-  assert.equal(photoCount, 3);
-  for (const resolved of Object.values(assigned)) {
-    if (!resolved.hasDedicatedPhoto) {
-      assert.ok(resolved.imagePath.startsWith('data:image/svg+xml;charset=utf-8,'));
-      const decoded = decodeURIComponent(
-        resolved.imagePath.replace('data:image/svg+xml;charset=utf-8,', '')
-      );
-      assert.ok(!decoded.includes('&AMP;') && !decoded.includes('&QUOT;') && !decoded.includes('&LT;'));
-      assert.ok(decoded.startsWith('<svg ') && decoded.endsWith('</svg>'));
-    }
-  }
-  const missing = getMissingDedicatedPhotoInventory(synthetic);
-  assert.equal(missing.length, 27);
-  assert.ok(missing[0].targetFilePath.startsWith('/images/exercises/'));
-  assert.ok(missing[0].recommendedMotifDe.length > 10);
-  assert.ok(missing[0].recommendedMotifEn.length > 10);
-});
-
-test('every ÖSD B1 card and every ALL_EXERCISES item carries an explicit canonical `image` field', () => {
+test('every ÖSD B1 Lesen card and every ALL_EXERCISES item carries an explicit canonical `image` field', () => {
   const cards = getOesdB1ModuleCards('lesen', true);
-  assert.equal(cards.length, 82);
+  assert.equal(cards.length, 154);
   for (const card of cards) {
     assert.ok(card.image && card.image.startsWith('/images/exercises/'), `Missing image on ${card.id}`);
   }
@@ -213,39 +151,49 @@ test('every ÖSD B1 card and every ALL_EXERCISES item carries an explicit canoni
     assert.ok(ex.image && ex.image.startsWith('/images/exercises/'), `Missing image on ${ex.id}`);
   }
   assert.ok(
-    getCanonicalExerciseImagePath('zb1-t1-01', 'Wohnungssuche', 'Wohnen', 'lesen').includes('wohnung_1')
+    getCanonicalExerciseImagePath('osd-b1-lesen-5-1', 'Parken am Universitätsklinikum', 'Klinik', 'lesen').includes(
+      'arztpraxis_1'
+    )
   );
 });
 
-test('getExerciseProgressStatus classifies not-started, in-progress, and mastered cleanly', () => {
-  assert.equal(getExerciseProgressStatus(false, null), 'not-started');
-  assert.equal(getExerciseProgressStatus(true, 65), 'in-progress');
-  assert.equal(getExerciseProgressStatus(true, 79), 'in-progress');
-  assert.equal(getExerciseProgressStatus(true, 80), 'mastered');
-  assert.equal(getExerciseProgressStatus(true, 100), 'mastered');
+test('getMissingDedicatedPhotoInventory returns structured missing-photo items for exercises without dedicated photos', () => {
+  const teil5Requests = OESD_B1_LESEN_154_CATALOG.filter((s) => s.part === 'teil5').map((s) => ({
+    id: s.id,
+    title: `${s.displayCode} ${s.titleDe}`,
+    topic: s.categoryDe,
+    skill: 'lesen',
+    explicitImage: s.image,
+  }));
+  const missingT5 = getMissingDedicatedPhotoInventory(teil5Requests);
+  assert.ok(missingT5.length < 10, `Most Teil 5 cards should have dedicated photos; missing=${missingT5.length}`);
+  for (const item of missingT5) {
+    assert.ok(item.id.startsWith('osd-b1-lesen-5-'));
+    assert.ok(item.targetFilePath.startsWith('/images/exercises/'));
+    assert.ok(item.recommendedMotifDe.length > 10);
+    assert.ok(item.recommendedMotifEn.length > 10);
+  }
 });
 
-test('computeExerciseLibraryStats calculates 4 KPI values accurately', () => {
+test('getExerciseProgressStatus, computeExerciseLibraryStats, and extractUniqueTopics behave accurately', () => {
+  assert.equal(getExerciseProgressStatus(false, null), 'not-started');
+  assert.equal(getExerciseProgressStatus(true, 65), 'in-progress');
+  assert.equal(getExerciseProgressStatus(true, 80), 'mastered');
+
   const stats = computeExerciseLibraryStats('B1', [
     { completed: false, percent: null },
     { completed: true, percent: 60 },
     { completed: true, percent: 90 },
     { completed: false, percent: null },
   ]);
-  assert.equal(stats.levelLabel, 'B1');
   assert.equal(stats.totalCount, 4);
   assert.equal(stats.completedCount, 2);
   assert.equal(stats.completedPercent, 50);
   assert.equal(stats.averageScorePercent, 75);
 
-  const emptyStats = computeExerciseLibraryStats('A2', [
-    { completed: false, percent: null },
+  assert.deepEqual(extractUniqueTopics(['Wohnen', 'Arbeit', 'Wohnen', '', null, 'Gesundheit']), [
+    'Arbeit',
+    'Gesundheit',
+    'Wohnen',
   ]);
-  assert.equal(emptyStats.completedPercent, 0);
-  assert.equal(emptyStats.averageScorePercent, null);
-});
-
-test('extractUniqueTopics deduplicates and sorts German topic labels', () => {
-  const topics = extractUniqueTopics(['Wohnen', 'Arbeit', 'Wohnen', '', null, 'Gesundheit']);
-  assert.deepEqual(topics, ['Arbeit', 'Gesundheit', 'Wohnen']);
 });

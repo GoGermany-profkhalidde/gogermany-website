@@ -25,6 +25,14 @@ export type EditorialSceneThemeId =
   | 'tiere_haustiere'
   | 'umwelt_klima'
   | 'stadt_architektur'
+  | 'schwimmbad_therme'
+  | 'kletterhalle'
+  | 'camping'
+  | 'gemeinschaftsgarten'
+  | 'musikraum'
+  | 'archiv_bibliothek'
+  | 'spielanleitung'
+  | 'hausordnung'
   | 'alltag_service';
 
 interface ScenePalette {
@@ -41,6 +49,7 @@ const THEME_PALETTES: Record<EditorialSceneThemeId, readonly ScenePalette[]> = {
   wohnung: [
     { bgStart: '#1B365D', bgMid: '#2D527C', bgEnd: '#E7B98A', accent: '#FDE68A', accentSoft: '#FFF7ED', horizonFar: '#244166', horizonNear: '#142742' },
     { bgStart: '#263859', bgMid: '#4A6FA5', bgEnd: '#F2C6A0', accent: '#FCD34D', accentSoft: '#FEF3C7', horizonFar: '#1E3150', horizonNear: '#17223B' },
+    { bgStart: '#233D4D', bgMid: '#3C6E71', bgEnd: '#F4D35E', accent: '#FFF8DC', accentSoft: '#F0FDF4', horizonFar: '#284B63', horizonNear: '#182F3D' },
   ],
   arzt_pflege: [
     { bgStart: '#0E4D64', bgMid: '#1D7889', bgEnd: '#99D5C9', accent: '#CCFBF1', accentSoft: '#F0FDFA', horizonFar: '#135D70', horizonNear: '#0B3A4A' },
@@ -61,6 +70,7 @@ const THEME_PALETTES: Record<EditorialSceneThemeId, readonly ScenePalette[]> = {
   verkehr_zug: [
     { bgStart: '#1E293B', bgMid: '#3B5998', bgEnd: '#CBD5E1', accent: '#FBBF24', accentSoft: '#F8FAFC', horizonFar: '#283954', horizonNear: '#152033' },
     { bgStart: '#0F2B5B', bgMid: '#2563EB', bgEnd: '#BFDBFE', accent: '#FDE047', accentSoft: '#EFF6FF', horizonFar: '#1A3973', horizonNear: '#102145' },
+    { bgStart: '#1E3A5F', bgMid: '#0F766E', bgEnd: '#99F6E4', accent: '#FEF08A', accentSoft: '#F0FDFA', horizonFar: '#155E75', horizonNear: '#0B2E3B' },
   ],
   schule_uni: [
     { bgStart: '#2E2A6A', bgMid: '#4C46A6', bgEnd: '#C7D2FE', accent: '#FDE68A', accentSoft: '#EEF2FF', horizonFar: '#2A2563', horizonNear: '#1B1845' },
@@ -118,6 +128,41 @@ const THEME_PALETTES: Record<EditorialSceneThemeId, readonly ScenePalette[]> = {
     { bgStart: '#1E3A5F', bgMid: '#3B6998', bgEnd: '#F3D2A2', accent: '#FDE68A', accentSoft: '#FFFBEB', horizonFar: '#294970', horizonNear: '#142640' },
     { bgStart: '#312E81', bgMid: '#6366F1', bgEnd: '#FDE68A', accent: '#FFFFFF', accentSoft: '#EEF2FF', horizonFar: '#3730A3', horizonNear: '#1E1B4B' },
   ],
+  schwimmbad_therme: [
+    { bgStart: '#0C4A6E', bgMid: '#0284C7', bgEnd: '#A5F3FC', accent: '#FEF08A', accentSoft: '#ECFEFF', horizonFar: '#0369A1', horizonNear: '#082F49' },
+    { bgStart: '#115E59', bgMid: '#06B6D4', bgEnd: '#CFFAFE', accent: '#FDE68A', accentSoft: '#F0FDFA', horizonFar: '#0E7490', horizonNear: '#164E63' },
+  ],
+  kletterhalle: [
+    { bgStart: '#7C2D12', bgMid: '#EA580C', bgEnd: '#FDE68A', accent: '#FFFFFF', accentSoft: '#FFF7ED', horizonFar: '#9A3412', horizonNear: '#431407' },
+    { bgStart: '#1E3A5F', bgMid: '#D97706', bgEnd: '#FEF08A', accent: '#FFFFFF', accentSoft: '#FFFBEB', horizonFar: '#2B4C7E', horizonNear: '#152238' },
+  ],
+  camping: [
+    { bgStart: '#14532D', bgMid: '#2D6A4F', bgEnd: '#FDE68A', accent: '#FEF08A', accentSoft: '#F0FDF4', horizonFar: '#1B4332', horizonNear: '#0B281B' },
+    { bgStart: '#0F4C5C', bgMid: '#2A9D8F', bgEnd: '#E9C46A', accent: '#FFFBEB', accentSoft: '#ECFEFF', horizonFar: '#1B6B7A', horizonNear: '#0B313B' },
+  ],
+  gemeinschaftsgarten: [
+    { bgStart: '#365314', bgMid: '#4D7C0F', bgEnd: '#FEF08A', accent: '#FDE047', accentSoft: '#F7FEE7', horizonFar: '#3F6212', horizonNear: '#1A2E05' },
+    { bgStart: '#1B4332', bgMid: '#52B788', bgEnd: '#FDE68A', accent: '#FFFFFF', accentSoft: '#ECFDF5', horizonFar: '#2D6A4F', horizonNear: '#102A1E' },
+  ],
+  musikraum: [
+    { bgStart: '#4A1D1F', bgMid: '#8C3B3B', bgEnd: '#F2C57C', accent: '#FDE68A', accentSoft: '#FFFBEB', horizonFar: '#5E2626', horizonNear: '#2E1112' },
+    { bgStart: '#312E81', bgMid: '#6D28D9', bgEnd: '#FDE68A', accent: '#FEF3C7', accentSoft: '#F5F3FF', horizonFar: '#4C1D95', horizonNear: '#1E1B4B' },
+  ],
+  archiv_bibliothek: [
+    { bgStart: '#3E2723', bgMid: '#6D4C41', bgEnd: '#E6CCB2', accent: '#FDE68A', accentSoft: '#FFFBEB', horizonFar: '#4E342E', horizonNear: '#261714' },
+    { bgStart: '#1E293B', bgMid: '#475569', bgEnd: '#E2E8F0', accent: '#FBBF24', accentSoft: '#F8FAFC', horizonFar: '#334155', horizonNear: '#0F172A' },
+    { bgStart: '#14532D', bgMid: '#1E3A5F', bgEnd: '#D8F3DC', accent: '#FDE68A', accentSoft: '#F0FDF4', horizonFar: '#1B4332', horizonNear: '#0C241B' },
+  ],
+  spielanleitung: [
+    { bgStart: '#4C1D95', bgMid: '#7C3AED', bgEnd: '#FDE68A', accent: '#FEF08A', accentSoft: '#F5F3FF', horizonFar: '#5B21B6', horizonNear: '#2E1065' },
+    { bgStart: '#0F766E', bgMid: '#0D9488', bgEnd: '#FDE68A', accent: '#FEF3C7', accentSoft: '#F0FDFA', horizonFar: '#115E59', horizonNear: '#042F2E' },
+    { bgStart: '#9A3412', bgMid: '#E11D48', bgEnd: '#FDE68A', accent: '#FFFFFF', accentSoft: '#FFF1F2', horizonFar: '#881337', horizonNear: '#4C0519' },
+  ],
+  hausordnung: [
+    { bgStart: '#1E3A5F', bgMid: '#3B6998', bgEnd: '#E2E8F0', accent: '#FDE68A', accentSoft: '#F8FAFC', horizonFar: '#274C77', horizonNear: '#12243B' },
+    { bgStart: '#422006', bgMid: '#A16207', bgEnd: '#FEF08A', accent: '#FFFFFF', accentSoft: '#FEFCE8', horizonFar: '#713F12', horizonNear: '#2E1605' },
+    { bgStart: '#1E293B', bgMid: '#0F766E', bgEnd: '#CCFBF1', accent: '#FDE68A', accentSoft: '#F0FDFA', horizonFar: '#134E4A', horizonNear: '#0F172A' },
+  ],
   alltag_service: [
     { bgStart: '#1E3A5F', bgMid: '#475569', bgEnd: '#FDE68A', accent: '#FEF3C7', accentSoft: '#F8FAFC', horizonFar: '#2B425E', horizonNear: '#152236' },
     { bgStart: '#0F2B5B', bgMid: '#3B82F6', bgEnd: '#FDE68A', accent: '#FFFFFF', accentSoft: '#EFF6FF', horizonFar: '#1D4382', horizonNear: '#0C1E3D' },
@@ -151,6 +196,124 @@ function truncateLabel(text: string, maxLen: number): string {
 function renderMotifIllustration(theme: EditorialSceneThemeId, p: ScenePalette, shiftX: number): string {
   const sx = shiftX;
   switch (theme) {
+    case 'schwimmbad_therme':
+      return `
+        <path d="M0 200 Q160 176 320 200 T640 194 L640 360 L0 360 Z" fill="${p.horizonFar}"/>
+        <path d="M0 244 Q160 220 320 244 T640 238 L640 360 L0 360 Z" fill="${p.horizonNear}"/>
+        <path d="M36 226 Q160 212 300 226 T604 222" stroke="${p.accentSoft}" stroke-width="4" fill="none" stroke-dasharray="14 10" opacity="0.78"/>
+        <path d="M36 266 Q160 252 300 266 T604 262" stroke="${p.accent}" stroke-width="4" fill="none" stroke-dasharray="14 10" opacity="0.78"/>
+        <circle cx="${488 + sx}" cy="84" r="32" fill="${p.accent}" opacity="0.86"/>
+        <g transform="translate(${175 + sx}, 96)" stroke="${p.accentSoft}" stroke-width="5" fill="none" stroke-linecap="round" opacity="0.82">
+          <path d="M30 80 Q18 52 34 26"/>
+          <path d="M68 74 Q54 44 72 16"/>
+          <path d="M106 80 Q94 52 110 26"/>
+        </g>`;
+
+    case 'kletterhalle':
+      return `
+        <rect x="0" y="276" width="640" height="84" fill="${p.horizonNear}"/>
+        <polygon points="90,276 220,56 440,56 540,276" fill="${p.horizonFar}" opacity="0.88"/>
+        <line x1="${310 + sx}" y1="48" x2="${310 + sx}" y2="276" stroke="${p.accentSoft}" stroke-width="3.5" stroke-dasharray="6 4"/>
+        <g transform="translate(${sx}, 0)">
+          <circle cx="245" cy="116" r="10" fill="${p.accent}"/>
+          <circle cx="290" cy="148" r="11" fill="${p.accentSoft}"/>
+          <circle cx="352" cy="126" r="9" fill="#38BDF8"/>
+          <circle cx="268" cy="198" r="11" fill="#FDE047"/>
+          <circle cx="334" cy="186" r="10" fill="${p.accent}"/>
+          <circle cx="388" cy="218" r="11" fill="${p.accentSoft}"/>
+          <circle cx="220" cy="236" r="9" fill="#34D399"/>
+        </g>`;
+
+    case 'camping':
+      return `
+        <circle cx="${502 + sx}" cy="82" r="32" fill="${p.accent}" opacity="0.9"/>
+        <path d="M0 240 L125 148 L245 230 L405 128 L560 220 L640 175 L640 360 L0 360 Z" fill="${p.horizonFar}" opacity="0.72"/>
+        <rect x="0" y="268" width="640" height="92" fill="${p.horizonNear}"/>
+        <g transform="translate(${200 + sx}, 168)">
+          <polygon points="110,0 218,104 2,104" fill="${p.accent}"/>
+          <polygon points="110,36 144,104 76,104" fill="${p.horizonNear}"/>
+        </g>
+        <g transform="translate(${96 + sx}, 228)" fill="${p.accentSoft}" opacity="0.85">
+          <polygon points="0,-32 18,12 -18,12"/>
+          <polygon points="34,-44 54,12 14,12"/>
+        </g>`;
+
+    case 'gemeinschaftsgarten':
+      return `
+        <circle cx="${500 + sx}" cy="84" r="34" fill="${p.accent}" opacity="0.9"/>
+        <rect x="0" y="268" width="640" height="92" fill="${p.horizonNear}"/>
+        <g transform="translate(${136 + sx}, 178)">
+          <rect x="0" y="40" width="164" height="52" rx="6" fill="${p.horizonFar}" stroke="${p.accentSoft}" stroke-width="3"/>
+          <rect x="196" y="40" width="164" height="52" rx="6" fill="${p.horizonFar}" stroke="${p.accentSoft}" stroke-width="3"/>
+          <circle cx="44" cy="24" r="18" fill="${p.accent}"/>
+          <circle cx="84" cy="18" r="20" fill="${p.accentSoft}" opacity="0.92"/>
+          <circle cx="122" cy="26" r="16" fill="${p.accent}"/>
+          <circle cx="242" cy="24" r="18" fill="${p.accentSoft}"/>
+          <circle cx="282" cy="16" r="20" fill="${p.accent}"/>
+          <circle cx="322" cy="24" r="16" fill="${p.accentSoft}"/>
+        </g>`;
+
+    case 'musikraum':
+      return `
+        <rect x="0" y="274" width="640" height="86" fill="${p.horizonNear}"/>
+        <g transform="translate(${156 + sx}, 112)">
+          <rect x="0" y="54" width="320" height="108" rx="12" fill="${p.accentSoft}"/>
+          <rect x="44" y="54" width="22" height="62" rx="4" fill="${p.horizonNear}"/>
+          <rect x="92" y="54" width="22" height="62" rx="4" fill="${p.horizonNear}"/>
+          <rect x="164" y="54" width="22" height="62" rx="4" fill="${p.horizonNear}"/>
+          <rect x="212" y="54" width="22" height="62" rx="4" fill="${p.horizonNear}"/>
+          <rect x="260" y="54" width="22" height="62" rx="4" fill="${p.horizonNear}"/>
+          <circle cx="96" cy="22" r="12" fill="${p.accent}"/>
+          <line x1="106" y1="22" x2="106" y2="-16" stroke="${p.accent}" stroke-width="5"/>
+          <circle cx="216" cy="26" r="12" fill="${p.accent}"/>
+          <line x1="226" y1="26" x2="226" y2="-14" stroke="${p.accent}" stroke-width="5"/>
+          <line x1="106" y1="-16" x2="226" y2="-14" stroke="${p.accent}" stroke-width="7"/>
+        </g>`;
+
+    case 'archiv_bibliothek':
+      return `
+        <rect x="0" y="274" width="640" height="86" fill="${p.horizonNear}"/>
+        <g transform="translate(${120 + sx}, 92)">
+          <rect x="0" y="16" width="388" height="168" rx="10" fill="${p.horizonFar}" stroke="${p.accent}" stroke-width="3"/>
+          <rect x="22" y="38" width="24" height="58" rx="3" fill="${p.accentSoft}"/>
+          <rect x="52" y="44" width="20" height="52" rx="3" fill="${p.accent}"/>
+          <rect x="78" y="34" width="26" height="62" rx="3" fill="${p.accentSoft}" opacity="0.82"/>
+          <rect x="114" y="42" width="24" height="54" rx="3" fill="${p.accent}" opacity="0.88"/>
+          <rect x="22" y="114" width="118" height="10" rx="4" fill="${p.horizonNear}"/>
+          <rect x="190" y="44" width="174" height="114" rx="8" fill="${p.horizonNear}" opacity="0.65"/>
+          <path d="M214 78 L340 78 M214 102 L322 102 M214 126 L300 126" stroke="${p.accentSoft}" stroke-width="5" stroke-linecap="round"/>
+        </g>`;
+
+    case 'spielanleitung':
+      return `
+        <rect x="0" y="278" width="640" height="82" fill="${p.horizonNear}"/>
+        <g transform="translate(${154 + sx}, 96)">
+          <rect x="0" y="26" width="136" height="136" rx="22" fill="${p.accentSoft}"/>
+          <circle cx="40" cy="64" r="11" fill="${p.horizonNear}"/>
+          <circle cx="96" cy="64" r="11" fill="${p.horizonNear}"/>
+          <circle cx="68" cy="94" r="11" fill="${p.horizonNear}"/>
+          <circle cx="40" cy="124" r="11" fill="${p.horizonNear}"/>
+          <circle cx="96" cy="124" r="11" fill="${p.horizonNear}"/>
+          <rect x="172" y="12" width="144" height="156" rx="18" fill="${p.horizonFar}" stroke="${p.accent}" stroke-width="4"/>
+          <circle cx="244" cy="70" r="24" fill="${p.accent}"/>
+          <rect x="206" y="114" width="76" height="14" rx="7" fill="${p.accentSoft}"/>
+          <rect x="220" y="138" width="48" height="10" rx="5" fill="${p.accentSoft}" opacity="0.72"/>
+        </g>`;
+
+    case 'hausordnung':
+      return `
+        <rect x="0" y="276" width="640" height="84" fill="${p.horizonNear}"/>
+        <g transform="translate(${158 + sx}, 88)">
+          <rect x="0" y="28" width="176" height="160" rx="8" fill="${p.horizonFar}"/>
+          <polygon points="88,-6 184,32 -8,32" fill="${p.accent}"/>
+          <rect x="26" y="56" width="32" height="32" rx="4" fill="${p.accentSoft}" opacity="0.9"/>
+          <rect x="74" y="56" width="32" height="32" rx="4" fill="${p.accentSoft}" opacity="0.9"/>
+          <rect x="122" y="56" width="32" height="32" rx="4" fill="${p.accentSoft}" opacity="0.9"/>
+          <rect x="68" y="118" width="40" height="70" rx="4" fill="${p.horizonNear}"/>
+          <rect x="202" y="42" width="124" height="142" rx="10" fill="${p.accentSoft}"/>
+          <path d="M222 76 L306 76 M222 102 L296 102 M222 128 L286 128 M222 154 L274 154" stroke="${p.horizonNear}" stroke-width="5" stroke-linecap="round"/>
+        </g>`;
+
     case 'ausflug_natur':
     case 'umwelt_klima':
       return `

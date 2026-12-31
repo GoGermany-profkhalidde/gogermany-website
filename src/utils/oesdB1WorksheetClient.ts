@@ -212,7 +212,7 @@ export function parseOesdB1AssistantFallbackJson(
   }
 
   const moduleMeta = getOesdB1ModuleMeta(payload.module);
-  const partMeta = moduleMeta.partFormats[payload.part];
+  const partMeta = moduleMeta.partFormats[payload.part] ?? moduleMeta.partFormats.teil1;
   const partLabelDe = OESD_B1_PART_LABELS[payload.part];
 
   const tasks = rawTasks.map((item, idx) => {

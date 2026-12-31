@@ -208,7 +208,7 @@ function buildLesenOrHoerenTeil1(
   });
 
   const moduleMeta = getOesdB1ModuleMeta(req.module);
-  const partMeta = moduleMeta.partFormats[req.part];
+  const partMeta = moduleMeta.partFormats[req.part] ?? moduleMeta.partFormats.teil1;
 
   return {
     worksheetId: `local-oesd-zb1-${req.module}-${req.part}-${req.topicId}-v${variantIndex + 1}`,
@@ -378,7 +378,7 @@ function buildLesenOrHoerenTeil2(
   });
 
   const moduleMeta = getOesdB1ModuleMeta(req.module);
-  const partMeta = moduleMeta.partFormats[req.part];
+  const partMeta = moduleMeta.partFormats[req.part] ?? moduleMeta.partFormats.teil2;
 
   return {
     worksheetId: `local-oesd-zb1-${req.module}-${req.part}-${req.topicId}-v${variantIndex + 1}`,
@@ -772,7 +772,7 @@ function buildLesenOrHoerenTeil4(
   });
 
   const moduleMeta = getOesdB1ModuleMeta(req.module);
-  const partMeta = moduleMeta.partFormats[req.part];
+  const partMeta = moduleMeta.partFormats[req.part] ?? moduleMeta.partFormats.teil4;
 
   return {
     worksheetId: `local-oesd-zb1-${req.module}-${req.part}-${req.topicId}-v${variantIndex + 1}`,
@@ -848,7 +848,7 @@ function buildSchreibenWorksheet(
   const friend = pick(SPEAKERS_A, seed, variantIndex);
   const cleanTitle = req.topicTitleDe.replace(/^Zusatz-Set:\s*/i, '').trim();
   const moduleMeta = getOesdB1ModuleMeta('schreiben');
-  const partMeta = moduleMeta.partFormats[req.part];
+  const partMeta = moduleMeta.partFormats[req.part] ?? moduleMeta.partFormats.teil1;
 
   const isFormal = req.part === 'teil3';
   const wordTarget = isFormal ? 45 : 85;
@@ -990,7 +990,7 @@ function buildSprechenWorksheet(
   const cleanTitle = req.topicTitleDe.replace(/^Zusatz-Set:\s*/i, '').trim();
   const city = pick(DACH_CITIES, seed, variantIndex);
   const moduleMeta = getOesdB1ModuleMeta('sprechen');
-  const partMeta = moduleMeta.partFormats[req.part];
+  const partMeta = moduleMeta.partFormats[req.part] ?? moduleMeta.partFormats.teil1;
 
   const modelAnswerDe = [
     `Prüfling A: Hallo! Lass uns heute über das Thema „${cleanTitle}“ sprechen. Ich finde das sehr aktuell, weil wir im Alltag in ${city} ständig damit zu tun haben.`,
@@ -1110,9 +1110,267 @@ function buildSprechenWorksheet(
   };
 }
 
+function buildLesenTeil5(
+  req: OesdB1WorksheetRequest,
+  seed: number,
+  variantIndex: number
+): OesdB1GeneratedWorksheet {
+  const city = pick(DACH_CITIES, seed, 2 + variantIndex);
+  const openHour = 7 + ((seed + variantIndex) % 3);
+  const closeHour = 20 + ((seed + variantIndex) % 3);
+  const cancelDays = 3 + ((seed + variantIndex) % 4);
+  const depositEuro = 10 + ((seed + variantIndex) % 4) * 5;
+  const quietHour = 21 + ((seed + variantIndex) % 2);
+  const maxDays = 14 + ((seed + variantIndex) % 3) * 7;
+
+  const isGameRule = req.topicTitleDe.toLowerCase().includes('spielanleitung');
+  const titleClean = req.topicTitleDe;
+
+  const passages = isGameRule
+    ? [
+        {
+          label: 'Abschnitt 1 · Spielziel & Vorbereitung',
+          title: `${titleClean} — Grundregeln`,
+          body: `Das Gesellschaftsspiel „${titleClean}“ eignet sich für 2 bis 5 Personen ab 10 Jahren. Vor Beginn erhält jede Person fünf Handkarten; die übrigen Karten bilden einen verdeckten Nachziehstapel in der Tischmitte. Wer zuletzt ein Buch zu Ende gelesen hat, beginnt die erste Runde.`,
+        },
+        {
+          label: 'Abschnitt 2 · Spielzug & Sonderkarten',
+          title: 'Ablauf pro Runde',
+          body: `Wer am Zug ist, legt genau eine passende Karte offen ab und zieht anschließend eine neue Karte vom Stapel nach. Sonderkarten dürfen erst ab der zweiten Runde ausgespielt werden und verändern entweder die Spielrichtung oder ermöglichen einen Kartentausch mit dem linken Nachbarn.`,
+        },
+        {
+          label: 'Abschnitt 3 · Zeitlimit & Punktewertung',
+          title: 'Rundenende und Sieg',
+          body: `Jede Runde dauert höchstens ${cancelDays * 3} Minuten. Sobald der Nachziehstapel aufgebraucht ist, zählt jede Person ihre gesammelten Punktepaare. Bei Gleichstand gewinnt die Person, die weniger Strafkarten auf der Hand behalten hat.`,
+        },
+        {
+          label: 'Abschnitt 4 · Wichtige Hinweise',
+          title: 'Fairness & Spielmaterial',
+          body: `Während eines Zuges dürfen keine Karten heimlich getauscht oder vorgezeigt werden. Wenn eine Spielkarte beschädigt ist oder verloren geht, kann beim Verlag kostenlos eine Ersatzkarte nachbestellt werden.`,
+        },
+      ]
+    : [
+        {
+          label: '§ 1 · Öffnungszeiten & Zugang',
+          title: `${titleClean} (${city})`,
+          body: `Die Einrichtung in ${city} ist von Montag bis Samstag jeweils von ${openHour}:00 bis ${closeHour}:00 Uhr zugänglich. Der letzte Einlass bzw. die letzte Annahme erfolgt stets 30 Minuten vor Schließung. An gesetzlichen Feiertagen gelten verkürzte Zeiten, die vorab am Eingang und online veröffentlicht werden.`,
+        },
+        {
+          label: '§ 2 · Anmeldung, Gebühren & Kaution',
+          title: 'Nutzungsbedingungen',
+          body: `Für die Nutzung rund um „${titleClean}“ ist ein gültiger Lichtbildausweis oder Mitgliedsausweis vorzulegen. Bei bestimmten Angeboten fällt ein rückzahlbares Pfand von ${depositEuro} Euro an, das bei ordnungsgemäßer Rückgabe sofort erstattet wird. Eine kostenlose Stornierung ist bis spätestens ${cancelDays} Tage vor dem Termin schriftlich oder online möglich.`,
+        },
+        {
+          label: '§ 3 · Sicherheit, Ordnung & Rücksichtnahme',
+          title: 'Verhaltensregeln vor Ort',
+          body: `Alle Besucherinnen und Nutzer werden gebeten, die bereitgestellten Einrichtungen sorgfältig zu behandeln und nach der Nutzung sauber zu hinterlassen. Ab ${quietHour}:00 Uhr gilt besondere Rücksichtnahme auf die Ruhezeit. Offenes Feuer, laute Musikboxen sowie das Abstellen von Gegenständen auf Fluchtwegen sind aus Sicherheitsgründen streng untersagt.`,
+        },
+        {
+          label: '§ 4 · Fristen, Fundbüro & Haftung',
+          title: 'Schlussbestimmungen',
+          body: `Ausgeliehene Materialien, Schlüssel oder reservierte Plätze dürfen höchstens ${maxDays} Tage bzw. für die gebuchte Dauer genutzt werden und sind nicht auf andere Personen übertragbar. Für vergessene Wertsachen übernimmt die Verwaltung keine Haftung; gefundene Gegenstände werden jedoch vier Wochen lang an der Information aufbewahrt.`,
+        },
+      ];
+
+  const tasks: OesdB1WorksheetTaskItem[] = isGameRule
+    ? [
+        {
+          number: 1,
+          prompt: `Wie viele Karten bekommt jede Person zu Beginn von „${titleClean}“?`,
+          taskType: 'multiple_choice',
+          options: [
+            'a) Genau drei offene Karten',
+            'b) Fünf Handkarten vor dem ersten Zug',
+            'c) Alle Karten werden gleichmäßig verteilt',
+          ],
+          points: 1,
+        },
+        {
+          number: 2,
+          prompt: 'Ab wann dürfen Sonderkarten eingesetzt werden?',
+          taskType: 'multiple_choice',
+          options: [
+            'a) Erst ab der zweiten Spielrunde',
+            'b) Nur am Ende des gesamten Spiels',
+            'c) Ausschließlich von der jüngsten Person',
+          ],
+          points: 1,
+        },
+        {
+          number: 3,
+          prompt: 'Wer gewinnt, wenn zwei Personen am Ende gleich viele Punkte haben?',
+          taskType: 'multiple_choice',
+          options: [
+            'a) Die Person, die das Spiel begonnen hat',
+            'b) Beide müssen eine komplett neue Partie spielen',
+            'c) Die Person mit weniger Strafkarten auf der Hand',
+          ],
+          points: 1,
+        },
+        {
+          number: 4,
+          prompt: 'Was kann man tun, wenn eine Spielkarte verloren geht?',
+          taskType: 'multiple_choice',
+          options: [
+            'a) Man kann kostenlos eine Ersatzkarte beim Verlag bestellen',
+            'b) Man muss immer ein ganz neues Spiel kaufen',
+            'c) Das Spiel darf dann nur noch zu zweit gespielt werden',
+          ],
+          points: 1,
+        },
+      ]
+    : [
+        {
+          number: 1,
+          prompt: `Wann ist bei „${titleClean}“ der letzte Einlass bzw. die letzte Annahme?`,
+          taskType: 'multiple_choice',
+          options: [
+            `a) Genau um ${closeHour}:00 Uhr`,
+            'b) 30 Minuten vor Schließung',
+            'c) Nur am Vormittag nach telefonischer Anmeldung',
+          ],
+          points: 1,
+        },
+        {
+          number: 2,
+          prompt: 'Bis wann ist eine kostenlose Stornierung möglich?',
+          taskType: 'multiple_choice',
+          options: [
+            `a) Bis spätestens ${cancelDays} Tage vor dem Termin`,
+            'b) Noch zehn Minuten vor Beginn vor Ort',
+            'c) Eine Stornierung ist grundsätzlich kostenpflichtig',
+          ],
+          points: 1,
+        },
+        {
+          number: 3,
+          prompt: 'Was ist laut § 3 aus Sicherheitsgründen streng verboten?',
+          taskType: 'multiple_choice',
+          options: [
+            'a) Das Mitbringen eines gültigen Ausweises',
+            'b) Das Abstellen von Gegenständen auf Fluchtwegen',
+            'c) Die Nutzung der Einrichtung am Samstag',
+          ],
+          points: 1,
+        },
+        {
+          number: 4,
+          prompt: 'Was passiert mit Gegenständen, die vor Ort vergessen wurden?',
+          taskType: 'multiple_choice',
+          options: [
+            'a) Die Verwaltung ersetzt den vollen Kaufpreis',
+            'b) Sie werden noch am selben Abend entsorgt',
+            'c) Sie werden vier Wochen lang an der Information aufbewahrt',
+          ],
+          points: 1,
+        },
+      ];
+
+  const answers: OesdB1WorksheetSolutionItem[] = isGameRule
+    ? [
+        {
+          number: 1,
+          correctAnswer: 'b) Fünf Handkarten vor dem ersten Zug',
+          explanationDe: 'In Abschnitt 1 steht ausdrücklich, dass jede Person zu Beginn fünf Handkarten erhält.',
+          explanationAr: 'الإجابة b صحيحة لأن الفقرة الأولى توضح أن كل لاعب يحصل في البداية على خمس بطاقات.',
+          evidenceQuote: 'Vor Beginn erhält jede Person fünf Handkarten',
+        },
+        {
+          number: 2,
+          correctAnswer: 'a) Erst ab der zweiten Spielrunde',
+          explanationDe: 'Laut Abschnitt 2 dürfen Sonderkarten erst ab der zweiten Runde ausgespielt werden.',
+          explanationAr: 'الإجابة a صحيحة لأن البطاقات الخاصة لا تُستخدم إلا ابتداءً من الجولة الثانية.',
+          evidenceQuote: 'Sonderkarten dürfen erst ab der zweiten Runde ausgespielt werden',
+        },
+        {
+          number: 3,
+          correctAnswer: 'c) Die Person mit weniger Strafkarten auf der Hand',
+          explanationDe: 'In Abschnitt 3 wird erklärt, dass bei Gleichstand weniger Strafkarten entscheiden.',
+          explanationAr: 'الإجابة c صحيحة لأنه عند التعادل يفوز من لديه عدد أقل من بطاقات العقوبة.',
+          evidenceQuote: 'Bei Gleichstand gewinnt die Person, die weniger Strafkarten auf der Hand behalten hat.',
+        },
+        {
+          number: 4,
+          correctAnswer: 'a) Man kann kostenlos eine Ersatzkarte beim Verlag bestellen',
+          explanationDe: 'Abschnitt 4 weist darauf hin, dass Ersatzkarten beim Verlag kostenlos nachbestellt werden können.',
+          explanationAr: 'الإجابة a صحيحة لأن دار النشر توفر بطاقة بديلة مجاناً عند الضياع أو التلف.',
+          evidenceQuote: 'kann beim Verlag kostenlos eine Ersatzkarte nachbestellt werden.',
+        },
+      ]
+    : [
+        {
+          number: 1,
+          correctAnswer: 'b) 30 Minuten vor Schließung',
+          explanationDe: 'In § 1 steht, dass der letzte Einlass bzw. die letzte Annahme stets 30 Minuten vor Schließung erfolgt.',
+          explanationAr: 'الإجابة b صحيحة لأن آخر موعد للدخول أو الاستلام هو دائماً قبل الإغلاق بـ 30 دقيقة.',
+          evidenceQuote: 'Der letzte Einlass bzw. die letzte Annahme erfolgt stets 30 Minuten vor Schließung.',
+        },
+        {
+          number: 2,
+          correctAnswer: `a) Bis spätestens ${cancelDays} Tage vor dem Termin`,
+          explanationDe: `Laut § 2 ist eine kostenlose Stornierung schriftlich oder online bis spätestens ${cancelDays} Tage vor dem Termin möglich.`,
+          explanationAr: `الإجابة a صحيحة لأن الإلغاء المجاني متاح حتى ${cancelDays} أيام قبل الموعد.`,
+          evidenceQuote: `Eine kostenlose Stornierung ist bis spätestens ${cancelDays} Tage vor dem Termin schriftlich oder online möglich.`,
+        },
+        {
+          number: 3,
+          correctAnswer: 'b) Das Abstellen von Gegenständen auf Fluchtwegen',
+          explanationDe: 'In § 3 werden offenes Feuer, laute Musikboxen und Gegenstände auf Fluchtwegen ausdrücklich untersagt.',
+          explanationAr: 'الإجابة b صحيحة لأن وضع الأغراض في ممرات الطوارئ ممنوع لأسباب تتعلق بالسلامة.',
+          evidenceQuote: 'das Abstellen von Gegenständen auf Fluchtwegen sind aus Sicherheitsgründen streng untersagt.',
+        },
+        {
+          number: 4,
+          correctAnswer: 'c) Sie werden vier Wochen lang an der Information aufbewahrt',
+          explanationDe: 'In § 4 steht, dass gefundene Gegenstände vier Wochen lang an der Information aufbewahrt werden.',
+          explanationAr: 'الإجابة c صحيحة لأن المفقودات تُحفظ لمدة أربعة أسابيع في مكتب الاستعلامات.',
+          evidenceQuote: 'gefundene Gegenstände werden jedoch vier Wochen lang an der Information aufbewahrt.',
+        },
+      ];
+
+  const moduleMeta = getOesdB1ModuleMeta(req.module);
+  const partMeta = moduleMeta.partFormats.teil5 ?? moduleMeta.partFormats.teil2;
+
+  return {
+    worksheetId: `local-oesd-zb1-${req.module}-${req.part}-${req.topicId}-v${variantIndex + 1}`,
+    generatedAtIso: new Date().toISOString(),
+    examStandard: 'ÖSD Zertifikat B1 (ZB1)',
+    module: req.module,
+    moduleLabelDe: moduleMeta.labelDe,
+    part: req.part,
+    partLabelDe: OESD_B1_PART_LABELS.teil5,
+    topicId: req.topicId,
+    topicTitleDe: req.topicTitleDe,
+    topicTitleAr: req.topicTitleAr,
+    formatLabelDe: partMeta.labelDe,
+    durationMinutes: partMeta.durationHintMin,
+    maxPoints: tasks.length,
+    instructionsDe: `Lesen Sie das Infoblatt / die Ordnung „${req.topicTitleDe}“ sorgfältig und wählen Sie für jede Aufgabe (1–4) die richtige Lösung (a, b oder c).`,
+    instructionsAr: `اقرأ النشرة الإرشادية أو النظام الداخلي «${req.topicTitleAr}» بدقة ثم اختر الإجابة الصحيحة (a أو b أو c) لكل سؤال (1–4).`,
+    stimulusHeading: `Infoblatt & Regeln: ${req.topicTitleDe}`,
+    contextNoteDe: `Prüfungsnahes Trainings-Set im Stil des ÖSD-Zertifikats B1 · ${req.categoryDe} · Variante ${variantIndex + 1}`,
+    passages,
+    guidelinePoints: [],
+    usefulPhrases: [],
+    tasks,
+    solutionSheet: {
+      sheetTitleDe: `Separates Lösungsblatt · Trainings-Set ÖSD B1 Lesen Teil 5`,
+      answers,
+      assessmentCriteriaDe: [
+        '1 Punkt pro richtiger Multiple-Choice-Antwort (maximal 4 Punkte).',
+        'Achten Sie bei Ordnungen und Infoblättern gezielt auf Fristen, Verbote („untersagt“, „nicht übertragbar“) und Ausnahmen.',
+      ],
+      examTipDe:
+        'Suchen Sie in Regeltexten zuerst die passende Überschrift (§ 1–§ 4) zum Schlüsselwort der Frage – so finden Sie die genaue Textstelle in wenigen Sekunden.',
+      examTipAr:
+        'في نصوص القواعد والأنظمة الداخلية، ابحث أولاً عن عنوان الفقرة المطابق للكلمة المفتاحية في السؤال لتجد الإجابة الدقيقة بسرعة.',
+    },
+  };
+}
+
 /**
- * Generates a complete, deterministic, 100% local ÖSD Zertifikat B1 (ZB1) worksheet
- * for EVERY single one of the 82 topics × 4 official modules (Lesen, Hören, Schreiben, Sprechen)
+ * Generates a complete, deterministic, 100% local exam-like ÖSD Zertifikat B1 training worksheet
+ * for EVERY single one of the 154 Lesen sets (Teil 1–5) and 82 Hören/Schreiben/Sprechen sets
  * with zero network dependency.
  */
 export function buildLocalOesdB1Worksheet(
@@ -1120,7 +1378,7 @@ export function buildLocalOesdB1Worksheet(
 ): OesdB1GeneratedWorksheet {
   const variantIndex = parseVariantIndex(request.variantSeed);
 
-  // Use the handcrafted starter sets for variant 0 of the 4 starter topics
+  // Use the handcrafted starter sets for variant 0 of the legacy starter topics
   if (variantIndex === 0) {
     const starter = getLocalOesdB1FreeSampleFallback(
       request.module,
@@ -1154,6 +1412,9 @@ export function buildLocalOesdB1Worksheet(
     return isHoeren
       ? buildHoerenTeil3(request, seed, variantIndex)
       : buildLesenTeil3(request, seed, variantIndex);
+  }
+  if (part === 'teil5') {
+    return buildLesenTeil5(request, seed, variantIndex);
   }
   return buildLesenOrHoerenTeil4(request, seed, variantIndex, isHoeren);
 }

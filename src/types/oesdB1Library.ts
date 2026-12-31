@@ -1,6 +1,6 @@
 export type OesdB1ModuleId = 'lesen' | 'hoeren' | 'schreiben' | 'sprechen';
 
-export type OesdB1PartKey = 'teil1' | 'teil2' | 'teil3' | 'teil4';
+export type OesdB1PartKey = 'teil1' | 'teil2' | 'teil3' | 'teil4' | 'teil5';
 
 export type OesdB1PartFilter = 'all' | OesdB1PartKey;
 
@@ -21,32 +21,38 @@ export interface OesdB1CompletionRecord {
 
 export type OesdB1CompletionMap = Record<string, OesdB1CompletionRecord>;
 
+export interface OesdB1PartFormatSpec {
+  labelDe: string;
+  shortFormatDe: string;
+  durationHintMin: number;
+}
+
 export interface OesdB1ModuleMeta {
   id: OesdB1ModuleId;
   labelDe: string;
   labelAr: string;
   officialDurationDe: string;
   summaryDe: string;
-  partFormats: Record<
-    OesdB1PartKey,
-    { labelDe: string; shortFormatDe: string; durationHintMin: number }
-  >;
+  partFormats: Partial<Record<OesdB1PartKey, OesdB1PartFormatSpec>> &
+    Record<'teil1' | 'teil2' | 'teil3' | 'teil4', OesdB1PartFormatSpec>;
 }
 
 export interface OesdB1TopicSeed {
   id: string;
-  /** Global sequential index 1..82 */
+  /** Global sequential index (1..154 for Lesen, 1..82 for Hören/Schreiben/Sprechen) */
   number: number;
-  /** 1-based index within its Teil (e.g. 1..23 for Teil 1, 1..17 for Teil 2, etc.) */
+  /** 1-based index within its Teil (e.g. 1..41 for Teil 1, 1..23 for Teil 5) */
   partIndex: number;
+  /** Short visible code such as "1.1", "2.47", "5.23" */
+  displayCode?: string;
   part: OesdB1PartKey;
-  partNumber: 1 | 2 | 3 | 4;
+  partNumber: 1 | 2 | 3 | 4 | 5;
   titleDe: string;
   titleAr: string;
   categoryDe: string;
   focusDe: string;
   keywords: string[];
-  /** Explicit 1:1 exercise preview image path (e.g. /images/exercises/{id}.webp or bundled local asset) */
+  /** Explicit 1:1 exercise preview image path (e.g. /images/exercises/osd-b1-lesen-5-1.webp) */
   image?: string;
 }
 
@@ -57,11 +63,11 @@ export interface OesdB1TopicCard extends OesdB1TopicSeed {
   durationHintMin: number;
   /** Explicit resolved 1:1 preview image path for this exercise */
   image: string;
-  /** First set of each part (partIndex === 1) is permanently free to test. */
+  /** First set of each part (partIndex === 1) carries starter highlight. */
   isFreeSample: boolean;
-  /** Clean GoGermany badge shown on non-free cards. */
+  /** Clean GoGermany badge shown on non-starter cards. */
   showGoGermanyBadge: boolean;
-  /** Unlocked for guests on free starter sets, and unlocked for all 82 sets for approved members. */
+  /** All sets are unlocked locally without server dependency. */
   isUnlocked: boolean;
   /** Completion record if the learner has evaluated this exercise. */
   completion?: OesdB1CompletionRecord;
@@ -73,6 +79,7 @@ export interface OesdB1PartFilterCounts {
   teil2: number;
   teil3: number;
   teil4: number;
+  teil5: number;
 }
 
 export type OesdB1WorksheetTaskType =

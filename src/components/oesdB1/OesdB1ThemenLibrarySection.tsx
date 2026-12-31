@@ -1,8 +1,12 @@
 import {
   ArrowRight,
   BookOpen,
+  ChevronDown,
   Clock,
+  Copy,
+  Check,
   Headphones,
+  ImageOff,
   Mic,
   PenLine,
   Printer,
@@ -21,10 +25,12 @@ import {
   assignUniqueExerciseImages,
   computeExerciseLibraryStats,
   extractUniqueTopics,
+  getMissingDedicatedPhotoInventory,
   type ExerciseStatusFilter,
 } from '../../utils/exerciseImageLogic';
 import {
   filterOesdB1Cards,
+  getOesdB1CatalogForModule,
   getOesdB1CompletionKey,
   getOesdB1ModuleCards,
   getOesdB1ModuleMeta,
@@ -80,10 +86,22 @@ export function OesdB1ThemenLibrarySection({
     readCompletionMap()
   );
   const [selectedCard, setSelectedCard] = useState<OesdB1TopicCard | null>(null);
+  const [showMissingPhotoList, setShowMissingPhotoList] = useState(false);
+  const [copiedInventory, setCopiedInventory] = useState(false);
 
   useEffect(() => {
     setActiveModule(initialModule);
   }, [initialModule]);
+
+  const activeCatalog = useMemo(() => getOesdB1CatalogForModule(activeModule), [activeModule]);
+  const partCounts = useMemo(() => getOesdB1PartFilterCounts(activeCatalog), [activeCatalog]);
+
+  useEffect(() => {
+    if (activePartFilter === 'teil5' && partCounts.teil5 === 0) {
+      setActivePartFilter('all');
+    }
+    setSelectedTopic('all');
+  }, [activeModule, partCounts.teil5, activePartFilter]);
 
   useEffect(() => {
     try {
@@ -104,12 +122,11 @@ export function OesdB1ThemenLibrarySection({
     []
   );
 
-  const partCounts = useMemo(() => getOesdB1PartFilterCounts(), []);
   const activeModuleMeta = useMemo(() => getOesdB1ModuleMeta(activeModule), [activeModule]);
 
   const moduleCards = useMemo(
-    () => getOesdB1ModuleCards(activeModule, hasFullAccess, completionMap),
-    [activeModule, hasFullAccess, completionMap]
+    () => getOesdB1ModuleCards(activeModule, hasFullAccess, completionMap, activeCatalog),
+    [activeModule, hasFullAccess, completionMap, activeCatalog]
   );
 
   const topics = useMemo(
@@ -129,16 +146,19 @@ export function OesdB1ThemenLibrarySection({
     [moduleCards]
   );
 
-  const partTabs = useMemo(
-    () => [
+  const partTabs = useMemo(() => {
+    const tabs: { id: string; label: string; count: number }[] = [
       { id: 'all', label: 'Alle', count: partCounts.all },
       { id: 'teil1', label: 'Teil 1', count: partCounts.teil1 },
       { id: 'teil2', label: 'Teil 2', count: partCounts.teil2 },
       { id: 'teil3', label: 'Teil 3', count: partCounts.teil3 },
       { id: 'teil4', label: 'Teil 4', count: partCounts.teil4 },
-    ],
-    [partCounts]
-  );
+    ];
+    if (partCounts.teil5 > 0) {
+      tabs.push({ id: 'teil5', label: 'Teil 5', count: partCounts.teil5 });
+    }
+    return tabs;
+  }, [partCounts]);
 
   const visibleCards = useMemo(
     () =>
@@ -166,9 +186,40 @@ export function OesdB1ThemenLibrarySection({
     [visibleCards]
   );
 
+  const missingPhotoInventory = useMemo(
+    () =>
+      getMissingDedicatedPhotoInventory(
+        visibleCards.map((card) => ({
+          id: card.id,
+          title: card.displayCode ? `${card.displayCode} ${card.titleDe}` : card.titleDe,
+          topic: `${card.categoryDe} ${card.keywords.join(' ')}`,
+          skill: card.module,
+          explicitImage: card.image,
+        }))
+      ),
+    [visibleCards]
+  );
+
+  const handleCopyMissingList = () => {
+    const lines = [
+      'id\ttitle\tmotifDe\tmotifEn',
+      ...missingPhotoInventory.map(
+        (item) => `${item.id}\t${item.titleDe}\t${item.recommendedMotifDe}\t${item.recommendedMotifEn}`
+      ),
+    ];
+    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+      void navigator.clipboard.writeText(lines.join('\n')).then(() => {
+        setCopiedInventory(true);
+        window.setTimeout(() => setCopiedInventory(false), 2000);
+      });
+    }
+  };
+
   const handleCardClick = (card: OesdB1TopicCard) => {
     setSelectedCard(card);
   };
+
+  const partCountLabel = partCounts.teil5 > 0 ? '5 Teile' : '4 Teile';
 
   return (
     <section
@@ -181,34 +232,50 @@ export function OesdB1ThemenLibrarySection({
           <div className="space-y-1">
             <div className="inline-flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-wider text-[#9A6F00]">
               <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>ÖSD Modellprüfungen · B1 (ZB1) · 4 offizielle Teile</span>
+              <span>
+                Prüfungsnahe Trainings-Sets im Stil des ÖSD-Zertifikats B1 · {partCountLabel}
+              </span>
             </div>
             <h3 className="font-display text-lg sm:text-xl font-extrabold text-[#0F2B5B]">
-              ÖSD Zertifikat B1 (ZB1) — Themen-Bibliothek (82 Übungen)
+              ÖSD B1 {activeModuleMeta.labelDe} — Trainings-Bibliothek ({partCounts.all} Übungen)
             </h3>
             <p className="text-xs sm:text-sm text-slate-600 leading-relaxed max-w-3xl">
-              Wähle eine der 82 offiziellen B1-Übungen: Per Klick öffnet sich sofort eine komplette,
-              interaktive Übung im ÖSD-ZB1-Stil mit direkter{' '}
-              <strong className="text-[#0F2B5B]">Auswertung</strong> und{' '}
-              <strong className="text-[#0F2B5B]">Schwarz-Weiß-Lösungsblatt (PDF)</strong>.
+              {activeModule === 'lesen' ? (
+                <>
+                  Alle <strong className="text-[#0F2B5B]">154 prüfungsnahen Trainings-Sets</strong>{' '}
+                  in 5 Teilen (Teil 1 Blog/Alltagstexte · Teil 2 Presse/Berichte · Teil 3 Anzeigen ·
+                  Teil 4 Meinungen · Teil 5 Regeln/Ordnungen/Infoblätter) im Stil des
+                  ÖSD-Zertifikats B1 – sofort lokal spielbar mit{' '}
+                  <strong className="text-[#0F2B5B]">Auswertung</strong> und{' '}
+                  <strong className="text-[#0F2B5B]">Schwarz-Weiß-Lösungsblatt (PDF)</strong>.
+                </>
+              ) : (
+                <>
+                  Wähle eines der {partCounts.all} prüfungsnahen Trainings-Sets im Stil des
+                  ÖSD-Zertifikats B1: Per Klick öffnet sich sofort eine interaktive Übung mit{' '}
+                  <strong className="text-[#0F2B5B]">Auswertung</strong> und{' '}
+                  <strong className="text-[#0F2B5B]">Schwarz-Weiß-Lösungsblatt (PDF)</strong>.
+                </>
+              )}
             </p>
           </div>
 
           <div className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-[#0F2B5B]">
             <Printer className="h-4 w-4 text-[#9A6F00]" aria-hidden="true" />
-            <span>Interaktiv + SW-Lösungsblatt</span>
+            <span>Trainings-Sets · Lokal &amp; SW-Druck</span>
           </div>
         </div>
 
-        {/* Strictly 4 Official ÖSD Module Tabs (NO Sprachbausteine!) */}
+        {/* Strictly 4 ÖSD Module Tabs (Lesen 154, Hören/Schreiben/Sprechen 82) */}
         <div
           role="tablist"
-          aria-label="Offizielle ÖSD B1 Prüfungsteile"
+          aria-label="ÖSD B1 Trainingsmodule"
           data-testid="oesd-b1-module-tabs"
           className="grid grid-cols-2 sm:grid-cols-4 gap-2.5"
         >
           {OESD_B1_MODULES.map((mod) => {
             const isActive = activeModule === mod.id;
+            const modTotal = getOesdB1CatalogForModule(mod.id).length;
             return (
               <button
                 key={mod.id}
@@ -247,11 +314,11 @@ export function OesdB1ThemenLibrarySection({
                   </div>
                 </div>
                 <span
-                  className={`hidden sm:inline text-[10px] font-extrabold uppercase tracking-wider shrink-0 tabular-nums ${
-                    isActive ? 'text-white/80' : 'text-slate-400'
+                  className={`hidden sm:inline text-[11px] font-extrabold uppercase tracking-wider shrink-0 tabular-nums ${
+                    isActive ? 'text-white/90' : 'text-slate-500'
                   }`}
                 >
-                  82
+                  {modTotal}
                 </span>
               </button>
             );
@@ -271,7 +338,7 @@ export function OesdB1ThemenLibrarySection({
         </div>
       </div>
 
-      {/* 4 KPI Cards + Part Tabs + Status Filter + Themen Dropdown + Search */}
+      {/* 4 KPI Cards + 5 Part Tabs + Status Filter + Themen Dropdown + Search */}
       <div className="p-5 sm:p-6 bg-[#F8FAFC]/70 space-y-5">
         <ExerciseFilterStatsBar
           stats={libraryStats}
@@ -285,19 +352,19 @@ export function OesdB1ThemenLibrarySection({
           onChangeTopic={setSelectedTopic}
           searchQuery={searchQuery}
           onChangeSearchQuery={setSearchQuery}
-          searchPlaceholder="Übungen suchen…"
+          searchPlaceholder="Übung oder Nummer (z. B. 5.1, Bibliothek, Therme) suchen…"
           shownCount={visibleCards.length}
           testIdPrefix="oesd-b1"
         />
 
-        {/* 4-Column Desktop Exercise Cards Grid (16:9 Image + Title/Teil Badge + Full-width CTA) */}
+        {/* 4-Column Desktop Exercise Cards Grid (16:9 Unique Image + Title/Teil Badge + Full-width CTA) */}
         {visibleCards.length === 0 ? (
           <div
             data-testid="oesd-b1-empty-state"
             className="rounded-2xl border border-slate-200 bg-white p-8 text-center space-y-2"
           >
             <p className="font-display text-base font-extrabold text-[#0F2B5B]">
-              Keine passenden Übungen gefunden
+              Keine passenden Trainings-Sets gefunden
             </p>
             <p className="text-xs text-slate-600">
               Versuche ein anderes Stichwort oder setze Teil-, Themen- und Status-Filter zurück.
@@ -312,7 +379,7 @@ export function OesdB1ThemenLibrarySection({
               }}
               className="mt-2 inline-flex items-center gap-1.5 rounded-xl bg-[#0F2B5B] text-white px-3.5 py-2 text-xs font-extrabold cursor-pointer hover:bg-[#163B77]"
             >
-              Alle 82 Übungen anzeigen
+              Alle {partCounts.all} Übungen anzeigen
             </button>
           </div>
         ) : (
@@ -322,6 +389,7 @@ export function OesdB1ThemenLibrarySection({
           >
             {visibleCards.map((card) => {
               const isDone = Boolean(card.completion);
+              const codePrefix = card.displayCode ? `${card.displayCode} ` : '';
               return (
                 <article
                   key={`${card.module}-${card.id}`}
@@ -338,7 +406,7 @@ export function OesdB1ThemenLibrarySection({
                         : 'border-slate-200/90 hover:border-[#0F2B5B]/45'
                   }`}
                 >
-                  {/* Top: 16:9 Unique Topic Preview Image with subtle Kostenlos/Pro badge */}
+                  {/* Top: 16:9 Unique Topic Preview Image (0 duplicates in active tab) */}
                   <ExercisePreviewImage
                     title={card.titleDe}
                     topic={`${card.categoryDe} ${card.keywords.join(' ')}`}
@@ -346,7 +414,7 @@ export function OesdB1ThemenLibrarySection({
                     resolvedImage={uniqueImageMap[card.id]}
                     explicitImage={card.image}
                     accessBadge={card.isFreeSample ? 'free' : 'unlocked'}
-                    accessLabelDe={card.isFreeSample ? 'Kostenlos' : 'GoGermany'}
+                    accessLabelDe={card.isFreeSample ? 'Kostenlos' : 'Training'}
                     isCompleted={isDone}
                     completedPercent={card.completion?.percent ?? null}
                   />
@@ -364,7 +432,8 @@ export function OesdB1ThemenLibrarySection({
                       </div>
 
                       <h4 className="font-display text-sm font-extrabold text-[#0F2B5B] leading-snug line-clamp-2 group-hover:text-[#163B77]">
-                        {card.titleDe} · {card.partLabelDe}
+                        {codePrefix}
+                        {card.titleDe}
                       </h4>
 
                       <p
@@ -396,6 +465,87 @@ export function OesdB1ThemenLibrarySection({
                 </article>
               );
             })}
+          </div>
+        )}
+
+        {/* Compact Collapsible Missing-Photo Inventory (id, title, motifDe, motifEn) */}
+        {missingPhotoInventory.length > 0 && (
+          <div
+            data-testid="oesd-b1-missing-photo-box"
+            className="rounded-xl border border-slate-200 bg-white overflow-hidden"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
+              <button
+                type="button"
+                data-testid="oesd-b1-missing-photo-toggle"
+                aria-expanded={showMissingPhotoList}
+                onClick={() => setShowMissingPhotoList((prev) => !prev)}
+                className="inline-flex items-center gap-2 text-left text-xs font-extrabold text-[#0F2B5B] hover:text-[#163B77] cursor-pointer"
+              >
+                <ImageOff className="h-4 w-4 text-[#9A6F00] shrink-0" aria-hidden="true" />
+                <span>
+                  Bild-Fehlliste dieser Ansicht: {missingPhotoInventory.length} Übungen noch ohne
+                  eigenes Foto (aktuell eindeutige 16:9-Themengrafik)
+                </span>
+                <ChevronDown
+                  className={`h-4 w-4 text-slate-500 transition-transform ${
+                    showMissingPhotoList ? 'rotate-180' : ''
+                  }`}
+                  aria-hidden="true"
+                />
+              </button>
+
+              {showMissingPhotoList && (
+                <button
+                  type="button"
+                  data-testid="oesd-b1-copy-missing-photos-btn"
+                  onClick={handleCopyMissingList}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-[#F8FAFC] hover:bg-slate-100 px-2.5 py-1.5 text-[11px] font-bold text-[#0F2B5B] cursor-pointer"
+                >
+                  {copiedInventory ? (
+                    <>
+                      <Check className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
+                      <span>Kopiert</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Liste kopieren (TSV)</span>
+                    </>
+                  )}
+                </button>
+              )}
+            </div>
+
+            {showMissingPhotoList && (
+              <div
+                data-testid="oesd-b1-missing-photo-table"
+                className="border-t border-slate-200 max-h-80 overflow-auto"
+              >
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead className="sticky top-0 bg-[#F8FAFC] border-b border-slate-200 text-[#0F2B5B]">
+                    <tr>
+                      <th className="px-3 py-2 font-extrabold whitespace-nowrap">ID</th>
+                      <th className="px-3 py-2 font-extrabold">Titel</th>
+                      <th className="px-3 py-2 font-extrabold">Motiv (DE)</th>
+                      <th className="px-3 py-2 font-extrabold">Motif (EN)</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {missingPhotoInventory.map((item) => (
+                      <tr key={item.id} className="hover:bg-slate-50/70">
+                        <td className="px-3 py-2 font-mono text-[11px] font-semibold text-slate-600 whitespace-nowrap">
+                          {item.id}
+                        </td>
+                        <td className="px-3 py-2 font-bold text-[#0F2B5B]">{item.titleDe}</td>
+                        <td className="px-3 py-2 text-slate-700">{item.recommendedMotifDe}</td>
+                        <td className="px-3 py-2 text-slate-600">{item.recommendedMotifEn}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
         )}
       </div>
