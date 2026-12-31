@@ -95,7 +95,8 @@ export interface HoerverstehenEntry extends BaseGameEntry {
 }
 
 export interface PictureWordEntry extends BaseGameEntry {
-  svgKey: PictureSvgKey;
+  svgKey?: PictureSvgKey;
+  emoji?: string;
   de: string;
   article?: GermanArticle;
   example?: string;
@@ -141,6 +142,7 @@ export interface GeneratedQuizQuestion {
   correctIndex: number;
   explanationDe: string;
   svgKey?: PictureSvgKey;
+  emoji?: string;
   transcriptDe?: string;
   audioTitleDe?: string;
 }

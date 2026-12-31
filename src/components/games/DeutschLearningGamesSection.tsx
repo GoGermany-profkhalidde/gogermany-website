@@ -107,10 +107,18 @@ export function DeutschLearningGamesSection({
     getInitialGameCounts()
   );
 
-  // Active game & lazy-loaded dataset state
+  // Active game & lazy-loaded dataset state (always paired with its gameId to prevent cross-game race conditions)
   const [activeGameId, setActiveGameId] = useState<DeutschGameId | null>(null);
-  const [activeEntries, setActiveEntries] = useState<AnyGameEntry[]>([]);
+  const [activeDataset, setActiveDataset] = useState<{
+    gameId: DeutschGameId;
+    entries: AnyGameEntry[];
+  } | null>(null);
   const [isLoadingDataset, setIsLoadingDataset] = useState(false);
+
+  const activeEntries = useMemo(
+    () => (activeGameId && activeDataset?.gameId === activeGameId ? activeDataset.entries : []),
+    [activeGameId, activeDataset]
+  );
 
   // Dynamic mode, CEFR level filter & round seed
   const [activeMode, setActiveMode] = useState<DynamicGameMode>('quiz');
@@ -140,7 +148,7 @@ export function DeutschLearningGamesSection({
 
   const stageRef = useRef<HTMLDivElement | null>(null);
 
-  // Hydrate exact live counts from all 11 modular JSON files after initial paint
+  // Hydrate exact live counts from gamesData.ts after initial paint
   useEffect(() => {
     let cancelled = false;
     void loadAllGameCounts().then((counts) => {
@@ -220,23 +228,31 @@ export function DeutschLearningGamesSection({
     [resetItemUi]
   );
 
-  // Regenerate compact round whenever active dataset, mode, level filter, or manual shuffle changes
+  // Regenerate compact round whenever active dataset (matching activeGameId), mode, level filter, or manual shuffle changes
   useEffect(() => {
-    if (!activeGameId || activeEntries.length === 0) return;
+    if (!activeGameId || !activeDataset || activeDataset.gameId !== activeGameId || activeDataset.entries.length === 0) {
+      return;
+    }
     const solvedList = localStore[activeGameId]?.solvedIds ?? [];
-    buildRoundForSelection(activeGameId, activeMode, activeEntries, levelFilter, solvedList);
+    buildRoundForSelection(activeGameId, activeMode, activeDataset.entries, levelFilter, solvedList);
     // Intentionally exclude localStore so answering 1 question doesn't wipe the active round
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeGameId, activeEntries, activeMode, levelFilter, roundNonce]);
+  }, [activeGameId, activeDataset, activeMode, levelFilter, roundNonce]);
 
   const handleOpenGame = async (game: DeutschGameCardSpec) => {
     if (activeGameId === game.id) {
       stopSpeech();
       setActiveGameId(null);
+      setActiveDataset(null);
       return;
     }
 
     resetItemUi();
+    setActiveDataset(null);
+    setQuizRound([]);
+    setArtikelRound([]);
+    setSatzbauRound([]);
+    setMemoryRound({ pairs: [], rightOptions: [] });
     setActiveGameId(game.id);
     setActiveMode(game.defaultMode);
     setLevelFilter('ALL');
@@ -245,7 +261,7 @@ export function DeutschLearningGamesSection({
 
     try {
       const loaded = await loadGameDataset(game.id);
-      setActiveEntries(loaded);
+      setActiveDataset({ gameId: game.id, entries: loaded });
       setLiveCounts((prev) =>
         prev[game.id] === loaded.length ? prev : { ...prev, [game.id]: loaded.length }
       );
@@ -792,10 +808,10 @@ export function DeutschLearningGamesSection({
           </div>
         )}
 
-        {/* Question prompt card (with optional inline SVG illustration for Bild-Quiz) */}
+        {/* Question prompt card (with optional inline SVG or Emoji illustration for Bild-Quiz) */}
         <div
           className={`rounded-xl border p-4 sm:p-5 ${
-            current.svgKey
+            current.svgKey || current.emoji
               ? 'border-amber-200/80 bg-[#FFFBEB]/60 flex flex-col items-center text-center gap-3'
               : 'border-slate-200 bg-[#F8FAFC] space-y-2'
           }`}
@@ -814,7 +830,17 @@ export function DeutschLearningGamesSection({
             </span>
           </div>
 
-          {current.svgKey && <PictureWordIllustration svgKey={current.svgKey} className="h-28 w-28" />}
+          {current.svgKey ? (
+            <PictureWordIllustration svgKey={current.svgKey} className="h-28 w-28" />
+          ) : current.emoji ? (
+            <span
+              role="img"
+              aria-label="Bildhinweis"
+              className="inline-flex h-24 w-24 items-center justify-center rounded-2xl border border-amber-200 bg-white text-5xl shadow-xs"
+            >
+              {current.emoji}
+            </span>
+          ) : null}
 
           <p className="font-display text-base sm:text-lg font-extrabold text-[#0F2B5B] leading-snug">
             {current.promptDe}

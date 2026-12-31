@@ -247,8 +247,8 @@ function buildShuffledOptions(
   return { options, correctIndex };
 }
 
-export function stripLeadingArticle(phrase: string): string {
-  return phrase.trim().replace(/^(der|die|das)\s+/i, '').trim();
+export function stripLeadingArticle(phrase: string | undefined): string {
+  return (phrase ?? '').trim().replace(/^(der|die|das)\s+/i, '').trim();
 }
 
 export function scrambleTokens(tokens: readonly string[], rng: () => number = Math.random): string[] {
@@ -512,6 +512,7 @@ export function generateDynamicQuizRound(
           correctIndex,
           explanationDe: `${entry.de}${entry.example ? ` — Beispiel: „${entry.example}“` : ''}`,
           svgKey: entry.svgKey,
+          emoji: entry.emoji,
         };
       }
 
