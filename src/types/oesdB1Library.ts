@@ -46,6 +46,8 @@ export interface OesdB1TopicSeed {
   categoryDe: string;
   focusDe: string;
   keywords: string[];
+  /** Explicit 1:1 exercise preview image path (e.g. /images/exercises/{id}.webp or bundled local asset) */
+  image?: string;
 }
 
 export interface OesdB1TopicCard extends OesdB1TopicSeed {
@@ -53,6 +55,8 @@ export interface OesdB1TopicCard extends OesdB1TopicSeed {
   partLabelDe: string;
   taskFormatDe: string;
   durationHintMin: number;
+  /** Explicit resolved 1:1 preview image path for this exercise */
+  image: string;
   /** First set of each part (partIndex === 1) is permanently free to test. */
   isFreeSample: boolean;
   /** Clean GoGermany badge shown on non-free cards. */

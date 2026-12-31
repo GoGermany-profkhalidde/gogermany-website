@@ -12,6 +12,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { Exercise } from '../../types/exam';
 import type { ExamCenterProvider } from '../../types/examCenter';
 import {
+  assignUniqueExerciseImages,
   computeExerciseLibraryStats,
   extractUniqueTopics,
   getExerciseImage,
@@ -200,6 +201,20 @@ export function SkillLibraryView({
     });
   }, [enrichedCards, statusFilter, selectedTopic, searchQuery]);
 
+  const uniqueImageMap = useMemo(
+    () =>
+      assignUniqueExerciseImages(
+        visibleEntries.map(({ card }) => ({
+          id: card.id,
+          title: card.title,
+          topic: card.subtitle,
+          skill: skill === 'komplett' ? card.provider : skill,
+          explicitImage: card.exercise?.image,
+        }))
+      ),
+    [visibleEntries, skill]
+  );
+
   return (
     <section
       data-testid={`skill-library-${skill}-${level}`}
@@ -305,11 +320,13 @@ export function SkillLibraryView({
                 data-card-provider={card.provider}
                 className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_2px_12px_rgba(15,27,51,0.04)] hover:-translate-y-0.5 hover:shadow-[0_10px_24px_rgba(15,27,51,0.09)] transition-all"
               >
-                {/* Top: 16:9 Smart Preview Image with subtle Kostenlos / Pro badge */}
+                {/* Top: 16:9 Unique Topic Preview Image with subtle Kostenlos / Pro badge */}
                 <ExercisePreviewImage
                   title={card.title}
                   topic={card.subtitle}
                   skill={skill === 'komplett' ? card.provider : skill}
+                  resolvedImage={uniqueImageMap[card.id]}
+                  explicitImage={card.exercise?.image}
                   accessBadge={
                     card.isFreePreview ? 'free' : isUnlocked ? 'unlocked' : 'pro'
                   }

@@ -67,6 +67,7 @@ import {
   type DeutschGameCardSpec,
   type DeutschGamesProgressStore,
 } from '../../utils/deutschGamesLogic';
+import { assignUniqueExerciseImages } from '../../utils/exerciseImageLogic';
 import { syncFirestoreUserProgress } from '../../utils/firebaseUserService';
 import { ExercisePreviewImage } from '../shared/ExercisePreviewImage';
 import { PictureWordIllustration } from './PictureWordIllustration';
@@ -185,6 +186,20 @@ export function DeutschLearningGamesSection({
   }, []);
 
   const catalog = useMemo(() => buildDeutschGamesCatalog(liveCounts), [liveCounts]);
+
+  const uniqueGameImages = useMemo(
+    () =>
+      assignUniqueExerciseImages(
+        catalog.map((game) => ({
+          id: game.id,
+          title: game.titleDe,
+          topic: game.levelBadge,
+          skill: game.id === 'hoerverstehen' ? 'hoeren' : 'spiel',
+          explicitImage: game.image,
+        }))
+      ),
+    [catalog]
+  );
 
   const userProgressMap =
     currentUser && 'progressMap' in currentUser
@@ -1075,43 +1090,13 @@ export function DeutschLearningGamesSection({
                   : `${theme.borderClass} hover:-translate-y-0.5 hover:shadow-md`
               }`}
             >
-              {/* Top: 16:9 Smart Preview Image with subtle Kostenlos badge */}
+              {/* Top: 16:9 Unique 1:1 Topic Preview Image with subtle Kostenlos badge */}
               <ExercisePreviewImage
-                title={
-                  game.id === 'artikel'
-                    ? 'Stadt Rathaus'
-                    : game.id === 'synonyme'
-                      ? 'Lesetext'
-                      : game.id === 'antonyme'
-                        ? 'Ausflug Natur'
-                        : game.id === 'satzbau'
-                          ? 'Aufgabe'
-                          : game.id === 'verben-praepositionen'
-                            ? 'Arbeit Bewerbung Büro'
-                            : game.id === 'paraphrase-memory'
-                              ? 'Wohnung Zeitung Anzeige'
-                              : game.id === 'woerter-bilder'
-                                ? 'Fahrrad Markt Einkaufen'
-                                : game.titleDe
-                }
-                topic={
-                  game.id === 'pflege-ausbildung'
-                    ? 'Pflege Gesundheit Arzt'
-                    : game.id === 'hoerverstehen'
-                      ? 'Hörverstehen Audio Medien'
-                      : game.id === 'redewendungen'
-                        ? 'Familie Gespräch Küche'
-                        : undefined
-                }
-                skill={
-                  game.id === 'hoerverstehen'
-                    ? 'hoeren'
-                    : game.id === 'synonyme'
-                      ? 'lesen'
-                      : game.id === 'satzbau'
-                        ? 'schreiben'
-                        : 'spiel'
-                }
+                title={game.titleDe}
+                topic={game.levelBadge}
+                skill={game.id === 'hoerverstehen' ? 'hoeren' : 'spiel'}
+                resolvedImage={uniqueGameImages[game.id]}
+                explicitImage={game.image}
                 accessBadge="free"
                 isCompleted={metrics.progressPercent >= 100}
                 completedPercent={metrics.averagePercent > 0 ? metrics.averagePercent : null}

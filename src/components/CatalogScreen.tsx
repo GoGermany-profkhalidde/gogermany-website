@@ -13,6 +13,7 @@ import {
   Search,
   Shuffle,
 } from 'lucide-react';
+import { useMemo } from 'react';
 import { CATEGORY_META } from '../data/categories';
 import type { PublicVisitorSummary, UserProfile } from '../types/account';
 import type {
@@ -26,6 +27,7 @@ import {
   filterExercises,
   type CategoryFilter,
 } from '../utils/examLogic';
+import { assignUniqueExerciseImages } from '../utils/exerciseImageLogic';
 import {
   isDynamicTextCategory,
   type DynamicTextCategory,
@@ -93,6 +95,25 @@ export function CatalogScreen({
     meta,
     items: filtered.filter((ex) => ex.category === meta.id),
   })).filter((group) => group.items.length > 0);
+
+  const uniqueImageMap = useMemo(
+    () =>
+      assignUniqueExerciseImages(
+        filtered.map((exercise) => ({
+          id: exercise.id,
+          title: exercise.title,
+          topic:
+            'subtitle' in exercise
+              ? exercise.subtitle
+              : 'summary' in exercise
+                ? exercise.summary
+                : exercise.category,
+          skill: exercise.category,
+          explicitImage: exercise.image,
+        }))
+      ),
+    [filtered]
+  );
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-slate-900">
@@ -614,6 +635,8 @@ export function CatalogScreen({
                                       title={exercise.title}
                                       topic={sub.label}
                                       skill="hoeren"
+                                      resolvedImage={uniqueImageMap[exercise.id]}
+                                      explicitImage={exercise.image}
                                       accessBadge={exercise.isExtra ? 'unlocked' : 'free'}
                                       accessLabelDe={exercise.isExtra ? 'Extra' : 'Kostenlos'}
                                       isCompleted={Boolean(prog?.completed)}
@@ -678,6 +701,8 @@ export function CatalogScreen({
                               title={exercise.title}
                               topic={detailText}
                               skill={meta.id}
+                              resolvedImage={uniqueImageMap[exercise.id]}
+                              explicitImage={exercise.image}
                               accessBadge={exercise.isExtra ? 'unlocked' : 'free'}
                               accessLabelDe={exercise.isExtra ? 'Extra' : 'Kostenlos'}
                               isCompleted={Boolean(prog?.completed)}
@@ -733,6 +758,8 @@ export function CatalogScreen({
                               title={exercise.title}
                               topic={meta.title}
                               skill={exercise.category}
+                              resolvedImage={uniqueImageMap[exercise.id]}
+                              explicitImage={exercise.image}
                               accessBadge={exercise.isExtra ? 'unlocked' : 'free'}
                               accessLabelDe={exercise.isExtra ? 'Extra' : 'Kostenlos'}
                               isCompleted={Boolean(prog?.completed)}

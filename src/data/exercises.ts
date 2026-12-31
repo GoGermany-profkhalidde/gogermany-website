@@ -28,8 +28,9 @@ import { GRAMMATIK_EXERCISES } from './grammatikData';
 import { MODELLTEST_EXERCISES } from './modelltestsData';
 import { TIPPS_EXERCISES } from './tippsData';
 import type { Exercise } from '../types/exam';
+import { getCanonicalExerciseImagePath } from '../utils/exerciseImageLogic';
 
-export const ALL_EXERCISES: Exercise[] = [
+const RAW_EXERCISES: Exercise[] = [
   ...A1_EXERCISES,
   ...A1_HOEREN_FULL,
   ...A2_EXERCISES,
@@ -58,3 +59,25 @@ export const ALL_EXERCISES: Exercise[] = [
   ...TIPPS_EXERCISES,
   ...MODELLTEST_EXERCISES,
 ];
+
+function extractExerciseTopicHint(exercise: Exercise): string {
+  if ('topic' in exercise && typeof exercise.topic === 'string') {
+    return exercise.topic;
+  }
+  if ('subtitle' in exercise && typeof exercise.subtitle === 'string') {
+    return exercise.subtitle;
+  }
+  return '';
+}
+
+export const ALL_EXERCISES: Exercise[] = RAW_EXERCISES.map((exercise) => ({
+  ...exercise,
+  image:
+    exercise.image ??
+    getCanonicalExerciseImagePath(
+      exercise.id,
+      exercise.title,
+      extractExerciseTopicHint(exercise),
+      exercise.category
+    ),
+}));

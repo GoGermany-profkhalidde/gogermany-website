@@ -18,6 +18,7 @@ import type {
   OesdB1TopicCard,
 } from '../../types/oesdB1Library';
 import {
+  assignUniqueExerciseImages,
   computeExerciseLibraryStats,
   extractUniqueTopics,
   type ExerciseStatusFilter,
@@ -149,6 +150,20 @@ export function OesdB1ThemenLibrarySection({
         selectedTopic
       ),
     [moduleCards, activePartFilter, searchQuery, statusFilter, selectedTopic]
+  );
+
+  const uniqueImageMap = useMemo(
+    () =>
+      assignUniqueExerciseImages(
+        visibleCards.map((card) => ({
+          id: card.id,
+          title: card.titleDe,
+          topic: `${card.categoryDe} ${card.keywords.join(' ')}`,
+          skill: card.module,
+          explicitImage: card.image,
+        }))
+      ),
+    [visibleCards]
   );
 
   const handleCardClick = (card: OesdB1TopicCard) => {
@@ -323,11 +338,13 @@ export function OesdB1ThemenLibrarySection({
                         : 'border-slate-200/90 hover:border-[#0F2B5B]/45'
                   }`}
                 >
-                  {/* Top: 16:9 Smart Preview Image with subtle Kostenlos/Pro badge */}
+                  {/* Top: 16:9 Unique Topic Preview Image with subtle Kostenlos/Pro badge */}
                   <ExercisePreviewImage
                     title={card.titleDe}
                     topic={`${card.categoryDe} ${card.keywords.join(' ')}`}
                     skill={card.module}
+                    resolvedImage={uniqueImageMap[card.id]}
+                    explicitImage={card.image}
                     accessBadge={card.isFreeSample ? 'free' : 'unlocked'}
                     accessLabelDe={card.isFreeSample ? 'Kostenlos' : 'GoGermany'}
                     isCompleted={isDone}

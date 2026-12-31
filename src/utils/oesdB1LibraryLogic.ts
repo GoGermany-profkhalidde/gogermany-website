@@ -15,6 +15,7 @@ import type {
   OesdB1TopicSeed,
   OesdB1WorksheetTaskType,
 } from '../types/oesdB1Library.ts';
+import { getCanonicalExerciseImagePath } from './exerciseImageLogic';
 
 export const OESD_B1_PART_LABELS: Record<OesdB1PartKey, string> = {
   teil1: 'Teil 1',
@@ -75,8 +76,17 @@ export function getOesdB1ModuleCards(
     const isFreeSample = seed.partIndex === 1;
     const partFormat = moduleMeta.partFormats[seed.part];
     const completion = completionMap[getOesdB1CompletionKey(moduleId, seed.id)];
+    const image =
+      seed.image ??
+      getCanonicalExerciseImagePath(
+        seed.id,
+        seed.titleDe,
+        `${seed.categoryDe} ${seed.keywords.join(' ')}`,
+        moduleId
+      );
     return {
       ...seed,
+      image,
       module: moduleId,
       partLabelDe: OESD_B1_PART_LABELS[seed.part],
       taskFormatDe: partFormat.shortFormatDe,

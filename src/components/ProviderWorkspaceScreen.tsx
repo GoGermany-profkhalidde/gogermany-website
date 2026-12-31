@@ -33,6 +33,7 @@ import type {
   ExerciseProgress,
   UiLanguage,
 } from '../types/exam';
+import { assignUniqueExerciseImages } from '../utils/exerciseImageLogic';
 import { pickText, t } from '../utils/i18n';
 import { BrandLogo } from './BrandLogo';
 import { FooterVisitorBar } from './FooterVisitorBar';
@@ -318,6 +319,22 @@ export function ProviderWorkspaceScreen({
 
   const providerTitle =
     provider === 'goethe' ? `Goethe-Zertifikat ${level}` : `ÖSD ${level}`;
+
+  const uniqueModuleImages = useMemo(
+    () =>
+      assignUniqueExerciseImages([
+        { id: 'lesen', title: `${spec.shortName} Lesen`, skill: 'lesen' },
+        { id: 'hoeren', title: `${spec.shortName} Hören`, skill: 'hoeren' },
+        { id: 'schreiben', title: `${spec.shortName} Schreiben`, skill: 'schreiben' },
+        { id: 'sprechen', title: `${spec.shortName} Sprechen`, skill: 'sprechen' },
+        {
+          id: 'simulation',
+          title: `${spec.shortName} Simulation`,
+          skill: provider === 'goethe' ? 'goethe' : 'modelltest',
+        },
+      ]),
+    [spec.shortName, provider]
+  );
 
   return (
     <div className="flex min-h-screen flex-col justify-between bg-[#F8FAFC] text-slate-900">
@@ -608,6 +625,7 @@ export function ProviderWorkspaceScreen({
                       title={card.title}
                       topic={card.count}
                       skill={card.skill}
+                      resolvedImage={uniqueModuleImages[card.tab]}
                       accessBadge="free"
                       topLeftBadge={level}
                       isCompleted={card.total > 0 && card.done >= card.total}

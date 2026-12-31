@@ -6,8 +6,23 @@ import {
 } from '../data/games/registry';
 import type { DeutschGameId, DynamicGameMode } from '../data/games/types';
 import type { ExerciseProgress } from '../types/exam';
+import { EXERCISE_IMAGE_CATALOG, type ExerciseImageKey } from './exerciseImageLogic';
 
 export { formatGameNumber };
+
+const GAME_EXPLICIT_IMAGE_KEY: Record<DeutschGameId, ExerciseImageKey> = {
+  wortschatz: 'study',
+  artikel: 'city',
+  'verben-praepositionen': 'work',
+  synonyme: 'skill-lesen',
+  antonyme: 'nature',
+  satzbau: 'skill-schreiben',
+  'paraphrase-memory': 'housing',
+  hoerverstehen: 'media',
+  'woerter-bilder': 'market',
+  redewendungen: 'family',
+  'pflege-ausbildung': 'medical',
+};
 
 export type PastelCardThemeId = 'purple' | 'mint' | 'sky' | 'amber' | 'peach';
 
@@ -82,6 +97,7 @@ export interface DeutschGameCardSpec {
   levelBadge: string;
   unitLabelDe: string;
   modeHintDe?: string;
+  image: string;
   totalItems: number;
   formattedTotalDe: string;
   countPillDe: string;
@@ -99,6 +115,7 @@ export function buildDeutschGamesCatalog(
       0,
       typeof liveCounts?.[meta.id] === 'number' ? (liveCounts[meta.id] as number) : defaults[meta.id]
     );
+    const imageSpec = EXERCISE_IMAGE_CATALOG[GAME_EXPLICIT_IMAGE_KEY[meta.id]];
     return {
       id: meta.id,
       titleDe: meta.titleDe,
@@ -106,6 +123,7 @@ export function buildDeutschGamesCatalog(
       levelBadge: meta.levelBadge,
       unitLabelDe: meta.unitLabelDe,
       modeHintDe: meta.modeHintDe,
+      image: imageSpec.imagePath,
       totalItems: count,
       formattedTotalDe: formatGameNumber(count),
       countPillDe: formatGameCountPill(count, meta.unitLabelDe),

@@ -6,7 +6,7 @@ import {
   PenLine,
   Printer,
 } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { OESD_B2_MODEL_TESTS, getOesdB2ModelTestById } from '../../data/oesdB2';
 import type {
   OesdB2ListeningGradeResult,
@@ -29,6 +29,7 @@ import { OesdB2LernstoffPrintModal } from './OesdB2LernstoffPrintModal';
 import { OesdB2LernstoffView } from './OesdB2LernstoffView';
 import { OesdB2ListeningView } from './OesdB2ListeningView';
 import { OesdB2PrintModal } from './OesdB2PrintModal';
+import { assignUniqueExerciseImages } from '../../utils/exerciseImageLogic';
 import { ExercisePreviewImage } from '../shared/ExercisePreviewImage';
 import { OesdB2ReadingView } from './OesdB2ReadingView';
 import { OesdB2SpeakingView, OesdB2WritingView } from './OesdB2WritingSpeakingViews';
@@ -154,6 +155,19 @@ export function OesdB2ModelTestsSection({
     });
   };
 
+  const uniqueTestImages = useMemo(
+    () =>
+      assignUniqueExerciseImages(
+        OESD_B2_MODEL_TESTS.map((modelTest) => ({
+          id: modelTest.id,
+          title: `ÖSD B2 Test ${modelTest.testNumber} ${modelTest.subtitle}`,
+          topic: modelTest.subtitle,
+          skill: activeSkill,
+        }))
+      ),
+    [activeSkill]
+  );
+
   return (
     <section
       id="oesd-b2-model-tests"
@@ -259,6 +273,7 @@ export function OesdB2ModelTestsSection({
                   title={`ÖSD B2 Test ${modelTest.testNumber} ${modelTest.subtitle}`}
                   topic={modelTest.subtitle}
                   skill={activeSkill}
+                  resolvedImage={uniqueTestImages[modelTest.id]}
                   accessBadge="free"
                   topLeftBadge={`Test ${modelTest.testNumber}`}
                   roundedClass="rounded-none"

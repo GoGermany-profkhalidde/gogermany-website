@@ -9,7 +9,10 @@ import {
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { resolveExerciseImageSrc } from '../../utils/exerciseImageAssets';
-import { getExerciseImage } from '../../utils/exerciseImageLogic';
+import {
+  getExerciseImage,
+  type ResolvedUniqueExerciseImage,
+} from '../../utils/exerciseImageLogic';
 
 export type ExerciseAccessBadgeVariant = 'free' | 'pro' | 'locked' | 'unlocked' | 'none';
 
@@ -17,6 +20,10 @@ export interface ExercisePreviewImageProps {
   title: string;
   topic?: string;
   skill?: string;
+  /** Pre-resolved 1:1 unique image for the current view/tab (prevents any duplicate image URLs). */
+  resolvedImage?: ResolvedUniqueExerciseImage;
+  /** Optional explicit image path attached to the exercise object. */
+  explicitImage?: string;
   accessBadge?: ExerciseAccessBadgeVariant;
   accessLabelDe?: string;
   topLeftBadge?: string;
@@ -44,6 +51,8 @@ export function ExercisePreviewImage({
   title,
   topic,
   skill,
+  resolvedImage,
+  explicitImage,
   accessBadge = 'free',
   accessLabelDe,
   topLeftBadge,
@@ -52,8 +61,24 @@ export function ExercisePreviewImage({
   roundedClass = 'rounded-t-2xl',
   className = '',
 }: ExercisePreviewImageProps) {
-  const spec = getExerciseImage(title, topic, skill);
-  const resolvedSrc = resolveExerciseImageSrc(spec.imagePath);
+  const fallbackSpec = getExerciseImage(title, topic, skill);
+  const rawImagePath =
+    resolvedImage?.imagePath ??
+    (explicitImage &&
+    (explicitImage.startsWith('/src/assets/images/') ||
+      explicitImage.startsWith('data:image/'))
+      ? explicitImage
+      : fallbackSpec.imagePath);
+
+  const resolvedSrc = resolveExerciseImageSrc(rawImagePath);
+  const altText = resolvedImage?.altDe ?? fallbackSpec.altDe;
+  const imageKey = resolvedImage?.key ?? fallbackSpec.key;
+  const variantId = resolvedImage?.variantId ?? fallbackSpec.variantId;
+  const hasDedicatedPhoto = resolvedImage ? resolvedImage.hasDedicatedPhoto : true;
+  const fallbackGradientClass =
+    resolvedImage?.fallbackGradientClass ?? fallbackSpec.fallbackGradientClass;
+  const topicLabelDe = resolvedImage?.topicLabelDe ?? fallbackSpec.topicLabelDe;
+
   const [imgFailed, setImgFailed] = useState(false);
 
   useEffect(() => {
@@ -73,13 +98,15 @@ export function ExercisePreviewImage({
   return (
     <div
       data-testid="exercise-preview-media"
-      data-image-key={spec.key}
+      data-image-key={imageKey}
+      data-variant-id={variantId}
+      data-has-photo={hasDedicatedPhoto ? 'true' : 'false'}
       className={`relative aspect-video w-full overflow-hidden bg-slate-100 ${roundedClass} ${className}`}
     >
       {!imgFailed ? (
         <img
           src={resolvedSrc}
-          alt={spec.altDe}
+          alt={altText}
           loading="lazy"
           decoding="async"
           referrerPolicy="no-referrer"
@@ -88,13 +115,13 @@ export function ExercisePreviewImage({
         />
       ) : (
         <div
-          className={`flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-br ${spec.fallbackGradientClass} px-4 text-center text-white`}
+          className={`flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-br ${fallbackGradientClass} px-4 text-center text-white`}
         >
           <span className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-white/15 border border-white/20">
             {renderFallbackSkillIcon(skill)}
           </span>
           <span className="text-xs font-extrabold tracking-wide text-white/95">
-            {spec.topicLabelDe}
+            {topicLabelDe}
           </span>
         </div>
       )}

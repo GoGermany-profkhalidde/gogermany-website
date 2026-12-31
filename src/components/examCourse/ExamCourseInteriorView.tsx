@@ -41,6 +41,7 @@ import { OesdB1PrepHubSection } from '../oesdB1/OesdB1PrepHubSection';
 import { OesdB2ModelTestsSection } from '../oesdB2/OesdB2ModelTestsSection';
 import { B1TelcSpezialCard } from '../telcSpezial/B1TelcSpezialCard';
 import { B2TelcSpezialCard } from '../telcSpezial/B2TelcSpezialCard';
+import { assignUniqueExerciseImages } from '../../utils/exerciseImageLogic';
 import { ExercisePreviewImage } from '../shared/ExercisePreviewImage';
 import { ExamCourseLocalTrainerPanel } from './ExamCourseLocalTrainerPanel';
 import { ExamCoursePrintModal } from './ExamCoursePrintModal';
@@ -246,6 +247,45 @@ export function ExamCourseInteriorView({
 
   const sharePath = `/pruefungen/${blueprint.provider}/${blueprint.level.toLowerCase()}`;
 
+  const uniqueCardImages = useMemo(
+    () =>
+      assignUniqueExerciseImages(
+        blueprint.allCards.map((card) => {
+          const cardSkillHint =
+            card.id === 'lesen' ||
+            card.id === 'hoeren' ||
+            card.id === 'schreiben' ||
+            card.id === 'sprechen'
+              ? card.id
+              : card.id === 'modelltests'
+                ? 'goethe'
+                : card.id === 'tipps-schemata'
+                  ? 'tipps'
+                  : card.id === 'grammatik-strukturen'
+                    ? 'grammatik'
+                    : 'wortschatz';
+
+          const cardTitleHint =
+            card.id === 'modelltests'
+              ? `${blueprint.providerDisplayDe} ${blueprint.level} Modelltests`
+              : card.id === 'tipps-schemata'
+                ? 'Studium Bibliothek Tipps'
+                : card.id === 'wortschatz-dach'
+                  ? 'Stadt Rathaus D/A/CH Österreich Schweiz'
+                  : card.id === 'grammatik-strukturen'
+                    ? 'Arbeit Büro Strukturen'
+                    : `${blueprint.providerDisplayDe} ${blueprint.level}`;
+
+          return {
+            id: card.id,
+            title: cardTitleHint,
+            skill: cardSkillHint,
+          };
+        })
+      ),
+    [blueprint]
+  );
+
   const renderCard = (card: ExamCourseCardSpec) => {
     const progress = cardProgressMap[card.id];
     const isActive = activeCard === card.id;
@@ -276,25 +316,11 @@ export function ExamCourseInteriorView({
             : `${theme.borderClass} hover:-translate-y-0.5 hover:shadow-md`
         }`}
       >
-        {/* Top: 16:9 Smart Preview Image with subtle Kostenlos badge */}
+        {/* Top: 16:9 Unique Topic Preview Image with subtle Kostenlos badge */}
         <ExercisePreviewImage
-          title={
-            card.id === 'modelltests'
-              ? `${blueprint.providerDisplayDe} ${blueprint.level} Modelltests`
-              : card.id === 'tipps-schemata'
-                ? 'Studium Bibliothek Tipps'
-                : card.id === 'wortschatz-dach'
-                  ? 'Stadt Rathaus D/A/CH Österreich Schweiz'
-                  : card.id === 'grammatik-strukturen'
-                    ? 'Arbeit Büro Strukturen'
-                    : `${blueprint.providerDisplayDe} ${blueprint.level}`
-          }
-          topic={card.id === 'modelltests' ? undefined : undefined}
-          skill={
-            card.id === 'modelltests'
-              ? 'goethe'
-              : cardSkillHint
-          }
+          title={card.titleDe}
+          skill={card.id === 'modelltests' ? 'goethe' : cardSkillHint}
+          resolvedImage={uniqueCardImages[card.id]}
           accessBadge="free"
           isCompleted={progress.completedUnits > 0 && progress.progressPercent >= 100}
           completedPercent={progress.averageScorePercent > 0 ? progress.averageScorePercent : null}

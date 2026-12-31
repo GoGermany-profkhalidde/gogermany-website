@@ -12,7 +12,7 @@ import {
   RotateCcw,
   XCircle,
 } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   OESD_B1_PREP_MODEL_TESTS,
   getOesdB1PrepModelTestById,
@@ -31,6 +31,7 @@ import {
   loadStoredPrepAnswers,
   saveStoredPrepAnswers,
 } from '../../utils/oesdB1PrepLogic';
+import { assignUniqueExerciseImages } from '../../utils/exerciseImageLogic';
 import { ExercisePreviewImage } from '../shared/ExercisePreviewImage';
 
 const SKILL_TABS: ReadonlyArray<{
@@ -166,6 +167,19 @@ export function OesdB1PrepModelTestsView({
   const readingGrade = readingGrades[selectedTestId] ?? null;
   const listeningGrade = listeningGrades[selectedTestId] ?? null;
 
+  const uniqueTestImages = useMemo(
+    () =>
+      assignUniqueExerciseImages(
+        OESD_B1_PREP_MODEL_TESTS.map((test) => ({
+          id: test.id,
+          title: `${test.title} ${test.subtitle}`,
+          topic: test.subtitle,
+          skill: activeSkill,
+        }))
+      ),
+    [activeSkill]
+  );
+
   return (
     <div data-testid="oesd-b1-prep-modelltests-panel" className="space-y-5">
       {/* Test 1–4 Selector Grid */}
@@ -212,6 +226,7 @@ export function OesdB1PrepModelTestsView({
                   title={`${test.title} ${test.subtitle}`}
                   topic={test.subtitle}
                   skill={activeSkill}
+                  resolvedImage={uniqueTestImages[test.id]}
                   accessBadge="free"
                   topLeftBadge={`Test ${test.testNumber}`}
                   isCompleted={Boolean(rGrade?.passed || lGrade?.passed)}

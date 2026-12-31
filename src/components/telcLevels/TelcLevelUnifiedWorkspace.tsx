@@ -21,6 +21,7 @@ import type {
   TelcLevelTabId,
 } from '../../types/telcLevels';
 import {
+  assignUniqueExerciseImages,
   computeExerciseLibraryStats,
   extractUniqueTopics,
   getExerciseImage,
@@ -150,6 +151,19 @@ export function TelcLevelUnifiedWorkspace({
       );
     });
   }, [enrichedExams, statusFilter, selectedTopic, searchQuery]);
+
+  const uniqueImageMap = useMemo(
+    () =>
+      assignUniqueExerciseImages(
+        filteredExams.map(({ exam }) => ({
+          id: exam.id,
+          title: exam.themeDe,
+          topic: exam.sourceBadge ?? meta.shortLabel,
+          skill: activeTab === 'komplett' ? 'modelltest' : activeTab,
+        }))
+      ),
+    [filteredExams, meta.shortLabel, activeTab]
+  );
 
   const handleCardClick = (exam: TelcJuniorExam, tab: TelcLevelTabId) => {
     const unlocked = isTelcJuniorExamUnlocked(exam.examNumber, hasFullAccess, isAdmin);
@@ -359,11 +373,12 @@ export function TelcLevelUnifiedWorkspace({
                     : 'border-slate-200/80 bg-slate-50/50 hover:border-amber-300'
                 }`}
               >
-                {/* Top: 16:9 Smart Preview Image with Kostenlos / Pro badge */}
+                {/* Top: 16:9 Unique Topic Preview Image with Kostenlos / Pro badge */}
                 <ExercisePreviewImage
                   title={exam.themeDe}
                   topic={exam.sourceBadge ?? meta.shortLabel}
                   skill={activeTab === 'komplett' ? 'modelltest' : activeTab}
+                  resolvedImage={uniqueImageMap[exam.id]}
                   accessBadge={
                     exam.examNumber === 1 ? 'free' : unlocked ? 'unlocked' : 'pro'
                   }

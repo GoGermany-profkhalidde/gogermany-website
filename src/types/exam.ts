@@ -26,6 +26,7 @@ export interface Lesen1Exercise {
   level: ExamLevel;
   category: 'lesen-1';
   title: string;
+  image?: string;
   isExtra?: boolean;
   instructions: string;
   headlines: { key: string; text: string }[]; // A-J
@@ -37,6 +38,7 @@ export interface Lesen2Exercise {
   level: ExamLevel;
   category: 'lesen-2';
   title: string;
+  image?: string;
   isExtra?: boolean;
   subtitle?: string;
   paragraphs: string[];
@@ -54,6 +56,7 @@ export interface Lesen3Exercise {
   level: ExamLevel;
   category: 'lesen-3';
   title: string;
+  image?: string;
   isExtra?: boolean;
   instructions: string;
   situations: {
@@ -75,6 +78,7 @@ export interface Sprachbausteine1Exercise {
   level: ExamLevel;
   category: 'sprachbausteine-1';
   title: string;
+  image?: string;
   isExtra?: boolean;
   salutation: string;
   // Segments can contain gap markers like {{1}}, {{2}}
@@ -93,6 +97,7 @@ export interface Sprachbausteine2Exercise {
   level: ExamLevel;
   category: 'sprachbausteine-2';
   title: string;
+  image?: string;
   isExtra?: boolean;
   // Paragraphs contain gap markers {{1}} .. {{10}}
   paragraphs: string[];
@@ -108,6 +113,7 @@ export interface HoerenExercise {
   part: 1 | 2 | 3;
   groupLabel?: string;
   title: string;
+  image?: string;
   isExtra?: boolean;
   partLabel: string;
   instructions: string;
@@ -126,6 +132,7 @@ export interface SchreibenExercise {
   level: ExamLevel;
   category: 'schreiben';
   title: string;
+  image?: string;
   isExtra?: boolean;
   taskType: string;
   durationMinutes: number;
@@ -146,6 +153,7 @@ export interface SprechenExercise {
   level: ExamLevel;
   category: 'sprechen';
   title: string;
+  image?: string;
   isExtra?: boolean;
   partLabel: string;
   durationMinutes: number;
@@ -166,6 +174,7 @@ export interface GrammatikExercise {
   level: ExamLevel;
   category: 'grammatik';
   title: string;
+  image?: string;
   isExtra?: boolean;
   topic: string;
   ruleSummary: string;
@@ -184,6 +193,7 @@ export interface TippsExercise {
   level: ExamLevel;
   category: 'tipps';
   title: string;
+  image?: string;
   isExtra?: boolean;
   summary: string;
   examStructure: {
@@ -204,6 +214,7 @@ export interface ModelltestExercise {
   level: ExamLevel;
   category: 'modelltest';
   title: string;
+  image?: string;
   isExtra?: boolean;
   subtitle: string;
   durationMinutes: number;
