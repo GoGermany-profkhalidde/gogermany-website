@@ -1,0 +1,98 @@
+[
+  {
+    "id": "rw-001",
+    "level": "B1",
+    "idiom": "die Daumen drücken",
+    "meaning": "jemandem viel Glück und Erfolg wünschen",
+    "ar": "يتمنى لشخص حظاً سعيداً",
+    "example": "Ich drücke dir morgen für die Prüfung ganz fest die Daumen!"
+  },
+  {
+    "id": "rw-002",
+    "level": "B1",
+    "idiom": "Bahnhof verstehen",
+    "meaning": "etwas überhaupt nicht verstehen",
+    "ar": "لا يفهم شيئاً على الإطلاق",
+    "example": "Bei den vielen Fachbegriffen habe ich am Anfang nur Bahnhof verstanden."
+  },
+  {
+    "id": "rw-003",
+    "level": "B1",
+    "idiom": "ins Schwarze treffen",
+    "meaning": "genau das Richtige sagen oder tun",
+    "ar": "يصيب الهدف بدقة",
+    "example": "Mit deinem Vorschlag hast du genau ins Schwarze getroffen."
+  },
+  {
+    "id": "rw-004",
+    "level": "B1",
+    "idiom": "auf dem Laufenden bleiben",
+    "meaning": "immer über die neuesten Informationen informiert sein",
+    "ar": "يبقى على اطلاع دائم بالمستجدات",
+    "example": "Durch den Newsletter bleibe ich beruflich auf dem Laufenden."
+  },
+  {
+    "id": "rw-005",
+    "level": "B1",
+    "idiom": "alles unter einen Hut bringen",
+    "meaning": "mehrere verschiedene Aufgaben gleichzeitig gut organisieren",
+    "ar": "يوفّق بين عدة مهام في وقت واحد",
+    "example": "Arbeit, Deutschkurs und Familie unter einen Hut zu bringen ist nicht leicht."
+  },
+  {
+    "id": "rw-006",
+    "level": "B1",
+    "idiom": "jemandem unter die Arme greifen",
+    "meaning": "jemandem tatkräftig helfen und ihn unterstützen",
+    "ar": "يمد يد العون لشخص ما",
+    "example": "In der ersten Woche haben mir die Kollegen sehr unter die Arme gegriffen."
+  },
+  {
+    "id": "rw-007",
+    "level": "B2",
+    "idiom": "den Nagel auf den Kopf treffen",
+    "meaning": "das Kernproblem exakt erkennen und formulieren",
+    "ar": "يضع إصبعه على صلب الموضوع",
+    "example": "Ihre Analyse hat den Nagel auf den Kopf getroffen."
+  },
+  {
+    "id": "rw-008",
+    "level": "B2",
+    "idiom": "ins kalte Wasser springen",
+    "meaning": "eine neue Aufgabe ohne lange Vorbereitung direkt wagen",
+    "ar": "يخوض تجربة جديدة مباشرة دون تمهيد طويل",
+    "example": "Im ersten Dienst musste er direkt ins kalte Wasser springen."
+  },
+  {
+    "id": "rw-009",
+    "level": "B2",
+    "idiom": "etwas auf die lange Bank schieben",
+    "meaning": "eine unangenehme Aufgabe immer wieder aufschieben",
+    "ar": "يؤجل أمراً باستمرار",
+    "example": "Schieb die Prüfungsvorbereitung nicht auf die lange Bank."
+  },
+  {
+    "id": "rw-010",
+    "level": "B2",
+    "idiom": "über den Tellerrand schauen",
+    "meaning": "offen für neue Perspektiven jenseits des eigenen Fachgebiets sein",
+    "ar": "ينظر خارج الصندوق / ينفتح على آفاق أوسع",
+    "example": "Gute Teamarbeit gelingt, wenn alle über den Tellerrand schauen."
+  },
+  {
+    "id": "rw-011",
+    "level": "B2",
+    "idiom": "auf Nummer sicher gehen",
+    "meaning": "kein unnötiges Risiko eingehen und sorgfältig vorbeugen",
+    "ar": "يتصرف بحذر لضمان الأمان",
+    "example": "Ich prüfe alle Unterlagen doppelt, um auf Nummer sicher zu gehen."
+  },
+  {
+    "id": "rw-012",
+    "level": "B2",
+    "idiom": "die Kirche im Dorf lassen",
+    "meaning": "nicht übertreiben und realistisch bleiben",
+    "ar": "لا يبالغ ويبقى واقعياً",
+    "example": "Ein kleiner Fehler ist kein Drama – lassen wir die Kirche im Dorf."
+  }
+]

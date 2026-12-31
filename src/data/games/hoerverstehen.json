@@ -1,0 +1,122 @@
+[
+  {
+    "id": "hv-001",
+    "level": "A2",
+    "title": "Ansage am Bahnhof",
+    "transcript": "Achtung, eine Durchsage für die Fahrgäste des Regionalexpress nach Hamburg. Wegen einer Signalstörung fährt der Zug heute nicht von Gleis 4, sondern von Gleis 7 ab. Die Abfahrt verzögert sich um zehn Minuten auf 14 Uhr 25.",
+    "question": "Von welchem Gleis fährt der Zug heute ab?",
+    "answer": "Von Gleis 7 um 14:25 Uhr",
+    "distractors": [
+      "Von Gleis 4 wie geplant um 14:15 Uhr",
+      "Von Gleis 10 wegen Bauarbeiten",
+      "Der Zug fällt heute komplett aus"
+    ],
+    "ar": "من أي رصيف ينطلق القطار اليوم؟",
+    "explanation": "In der Durchsage heißt es: nicht von Gleis 4, sondern von Gleis 7 um 14:25 Uhr."
+  },
+  {
+    "id": "hv-002",
+    "level": "A2",
+    "title": "Nachricht auf dem Anrufbeantworter",
+    "transcript": "Guten Tag, hier spricht die Zahnarztpraxis Doktor Weber. Ihr Kontrolltermin am Donnerstag um neun Uhr muss leider verschoben werden. Wir können Ihnen stattdessen Freitag um elf Uhr dreißig anbieten. Bitte rufen Sie uns kurz zurück.",
+    "question": "Welchen neuen Termin schlägt die Praxis vor?",
+    "answer": "Freitag um 11:30 Uhr",
+    "distractors": [
+      "Donnerstag um 9:00 Uhr",
+      "Freitag um 9:00 Uhr",
+      "Montag um 11:30 Uhr"
+    ],
+    "ar": "ما هو الموعد الجديد الذي تقترحه العيادة؟",
+    "explanation": "Der Donnerstagstermin entfällt; neu angeboten wird Freitag um 11:30 Uhr."
+  },
+  {
+    "id": "hv-003",
+    "level": "B1",
+    "title": "Durchsage im Sprachzentrum",
+    "transcript": "Liebe Kursteilnehmerinnen und Kursteilnehmer, der B1-Prüfungsworkshop findet heute wegen der hohen Teilnehmerzahl nicht in Raum 12, sondern in der Aula im zweiten Stock statt. Arbeitsblätter und Wörterbücher werden vor Ort bereitgestellt.",
+    "question": "Wo findet der Prüfungsworkshop heute statt?",
+    "answer": "In der Aula im zweiten Stock",
+    "distractors": [
+      "In Raum 12 im Erdgeschoss",
+      "Online über Video-Konferenz",
+      "In der Bibliothek im ersten Stock"
+    ],
+    "ar": "أين تُعقد ورشة التحضير للامتحان اليوم؟",
+    "explanation": "Wegen der vielen Teilnehmenden wurde der Workshop in die Aula im 2. Stock verlegt."
+  },
+  {
+    "id": "hv-004",
+    "level": "B1",
+    "title": "Telefonat mit der Hausverwaltung",
+    "transcript": "Guten Morgen, Hausverwaltung Bergmann. Am kommenden Dienstag zwischen acht und zwölf Uhr wird im ganzen Haus die Heizung gewartet. Bitte stellen Sie sicher, dass der Handwerker Zugang zu allen Heizkörpern hat.",
+    "question": "Was passiert am kommenden Dienstagvormittag?",
+    "answer": "Die Heizung wird zwischen 8 und 12 Uhr gewartet",
+    "distractors": [
+      "Das Wasser wird den ganzen Tag abgestellt",
+      "Die Fenster im Treppenhaus werden erneuert",
+      "Die Miete wird neu berechnet"
+    ],
+    "ar": "ماذا سيحدث صباح يوم الثلاثاء القادم؟",
+    "explanation": "Zwischen 8:00 und 12:00 Uhr prüft der Handwerker die Heizung im Haus."
+  },
+  {
+    "id": "hv-005",
+    "level": "B1",
+    "title": "Radio-Tipp für das Wochenende",
+    "transcript": "Für alle Kulturfans ein Tipp zum Wochenende: Am Samstag öffnet das Stadtmuseum seine neue Fotoausstellung zur Geschichte des Handwerks. Bis 14 Uhr ist der Eintritt frei, danach kostet die Karte sechs Euro.",
+    "question": "Wann kann man die Ausstellung kostenlos besuchen?",
+    "answer": "Am Samstag bis 14:00 Uhr",
+    "distractors": [
+      "Am Sonntag den ganzen Tag",
+      "Am Samstag erst ab 14:00 Uhr",
+      "Nur mit vorheriger Online-Buchung"
+    ],
+    "ar": "متى يمكن زيارة المعرض مجاناً؟",
+    "explanation": "Bis 14 Uhr ist der Eintritt am Samstag kostenlos."
+  },
+  {
+    "id": "hv-006",
+    "level": "B1",
+    "title": "Ansage im Krankenhaus-Empfang",
+    "transcript": "Willkommen im Klinikum Nord. Die Besuchszeiten auf den Stationen sind täglich von 14 bis 19 Uhr. Bitte nutzen Sie die Desinfektionsspender an den Eingängen und bringen Sie keine Topfpflanzen mit auf die Zimmer.",
+    "question": "Was ist für Besucher nicht erlaubt?",
+    "answer": "Topfpflanzen in die Zimmer mitzubringen",
+    "distractors": [
+      "Nach 15 Uhr Patienten zu besuchen",
+      "Die Hände am Eingang zu desinfizieren",
+      "Am Wochenende die Station zu betreten"
+    ],
+    "ar": "ما الشيء غير المسموح به للزوار؟",
+    "explanation": "Aus Hygienegründen dürfen keine Topfpflanzen mit auf die Patientenzimmer genommen werden."
+  },
+  {
+    "id": "hv-007",
+    "level": "B2",
+    "title": "Wetter- und Verkehrsbericht",
+    "transcript": "Nach einem sonnigen Vormittag ziehen am späten Nachmittag aus dem Westen kräftige Regenschauer auf. Auf der Autobahn A8 Richtung Stuttgart kommt es wegen einer Baustelle aktuell zu rund zwanzig Minuten Zeitverlust.",
+    "question": "Was erwartet Autofahrer auf der A8 Richtung Stuttgart?",
+    "answer": "Etwa 20 Minuten Verzögerung durch eine Baustelle",
+    "distractors": [
+      "Eine vollständige Sperrung wegen Glatteis",
+      "Freie Fahrt ohne jegliche Behinderung",
+      "Eine Umleitung über die Bundesstraße"
+    ],
+    "ar": "ماذا ينتظر السائقين على الطريق السريع A8 باتجاه شتوتغارت؟",
+    "explanation": "Eine Baustelle verursacht derzeit rund 20 Minuten Zeitverlust."
+  },
+  {
+    "id": "hv-008",
+    "level": "B2",
+    "title": "Hinweis zur Berufsberatung",
+    "transcript": "Die kostenlose Beratung zur Anerkennung ausländischer Berufsabschlüsse bietet ab nächsten Monat zusätzliche Abendtermine dienstags bis 19 Uhr an. Eine kurze Online-Reservierung erleichtert die Vorbereitung der Unterlagen.",
+    "question": "Welche Neuerung gibt es ab nächstem Monat?",
+    "answer": "Zusätzliche Abendtermine dienstags bis 19 Uhr",
+    "distractors": [
+      "Die Beratung ist ab sofort kostenpflichtig",
+      "Termine finden nur noch telefonisch statt",
+      "Unterlagen werden nicht mehr im Voraus geprüft"
+    ],
+    "ar": "ما هو التحديث الجديد ابتداءً من الشهر القادم؟",
+    "explanation": "Dienstags werden neu Abendtermine bis 19 Uhr angeboten."
+  }
+]

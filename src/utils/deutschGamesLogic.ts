@@ -1,17 +1,9 @@
 import {
-  ANTONYME_ITEMS,
-  ARTIKEL_ITEMS,
-  HOERVERSTEHEN_GAME_ITEMS,
-  PARAPHRASE_MEMORY_ITEMS,
-  PFLEGE_AUSBILDUNG_ITEMS,
-  REDEWENDUNGEN_ITEMS,
-  SATZBAU_ITEMS,
-  SYNONYME_ITEMS,
-  VERBEN_PRAEPOSITIONEN_ITEMS,
-  WOERTER_BILDER_ITEMS,
-  WORTSCHATZ_ITEMS,
-  type DeutschGameId,
-} from '../data/deutschGamesData';
+  formatGameCountPill,
+  GAME_CATEGORIES_META,
+  getInitialGameCounts,
+} from '../data/games/registry';
+import type { DeutschGameId, DynamicGameMode } from '../data/games/types';
 import type { ExerciseProgress } from '../types/exam';
 
 export type PastelCardThemeId = 'purple' | 'mint' | 'sky' | 'amber' | 'peach';
@@ -85,112 +77,37 @@ export interface DeutschGameCardSpec {
   titleDe: string;
   titleAr: string;
   levelBadge: string;
+  unitLabelDe: string;
   totalItems: number;
   countPillDe: string;
   themeId: PastelCardThemeId;
+  defaultMode: DynamicGameMode;
+  supportedModes: readonly DynamicGameMode[];
 }
 
-export const DEUTSCH_GAMES_CATALOG: readonly DeutschGameCardSpec[] = [
-  {
-    id: 'wortschatz',
-    titleDe: 'Wortschatz',
-    titleAr: 'المفردات',
-    levelBadge: 'A2–B1',
-    totalItems: WORTSCHATZ_ITEMS.length,
-    countPillDe: `${WORTSCHATZ_ITEMS.length} Wörter`,
-    themeId: 'peach',
-  },
-  {
-    id: 'artikel',
-    titleDe: 'Artikel',
-    titleAr: 'أدوات التعريف',
-    levelBadge: 'A2–B1',
-    totalItems: ARTIKEL_ITEMS.length,
-    countPillDe: `${ARTIKEL_ITEMS.length} Nomen`,
-    themeId: 'sky',
-  },
-  {
-    id: 'verben-praepositionen',
-    titleDe: 'Verben mit Präpositionen',
-    titleAr: 'الأفعال مع حروف الجر',
-    levelBadge: 'B1–B2',
-    totalItems: VERBEN_PRAEPOSITIONEN_ITEMS.length,
-    countPillDe: `${VERBEN_PRAEPOSITIONEN_ITEMS.length} Übungen`,
-    themeId: 'purple',
-  },
-  {
-    id: 'synonyme',
-    titleDe: 'Synonyme',
-    titleAr: 'المرادفات',
-    levelBadge: 'A2–B1',
-    totalItems: SYNONYME_ITEMS.length,
-    countPillDe: `${SYNONYME_ITEMS.length} Paare`,
-    themeId: 'mint',
-  },
-  {
-    id: 'antonyme',
-    titleDe: 'Antonyme',
-    titleAr: 'الأضداد',
-    levelBadge: 'A2–B1',
-    totalItems: ANTONYME_ITEMS.length,
-    countPillDe: `${ANTONYME_ITEMS.length} Paare`,
-    themeId: 'amber',
-  },
-  {
-    id: 'satzbau',
-    titleDe: 'Satzbau',
-    titleAr: 'تركيب الجملة',
-    levelBadge: 'B1–B2',
-    totalItems: SATZBAU_ITEMS.length,
-    countPillDe: `${SATZBAU_ITEMS.length} Sätze`,
-    themeId: 'purple',
-  },
-  {
-    id: 'paraphrase-memory',
-    titleDe: 'Paraphrase Memory',
-    titleAr: 'ذاكرة إعادة الصياغة',
-    levelBadge: 'B1',
-    totalItems: PARAPHRASE_MEMORY_ITEMS.length,
-    countPillDe: `${PARAPHRASE_MEMORY_ITEMS.length} Paare`,
-    themeId: 'mint',
-  },
-  {
-    id: 'hoerverstehen',
-    titleDe: 'Hörverstehen',
-    titleAr: 'فهم المسموع',
-    levelBadge: 'B1',
-    totalItems: HOERVERSTEHEN_GAME_ITEMS.length,
-    countPillDe: `${HOERVERSTEHEN_GAME_ITEMS.length} Audios`,
-    themeId: 'sky',
-  },
-  {
-    id: 'woerter-bilder',
-    titleDe: 'Wörter anhand von Bildern',
-    titleAr: 'كلمات بالصور',
-    levelBadge: 'A1–A2',
-    totalItems: WOERTER_BILDER_ITEMS.length,
-    countPillDe: `${WOERTER_BILDER_ITEMS.length} Bilder`,
-    themeId: 'amber',
-  },
-  {
-    id: 'redewendungen',
-    titleDe: 'Redewendungen',
-    titleAr: 'تعابير مجازية',
-    levelBadge: 'B2',
-    totalItems: REDEWENDUNGEN_ITEMS.length,
-    countPillDe: `${REDEWENDUNGEN_ITEMS.length} Ausdrücke`,
-    themeId: 'peach',
-  },
-  {
-    id: 'pflege-ausbildung',
-    titleDe: 'Wortschatz Pflege / Ausbildung',
-    titleAr: 'مفردات التمريض والتكوين المهني',
-    levelBadge: 'B1–B2',
-    totalItems: PFLEGE_AUSBILDUNG_ITEMS.length,
-    countPillDe: `${PFLEGE_AUSBILDUNG_ITEMS.length} Begriffe`,
-    themeId: 'mint',
-  },
-];
+export function buildDeutschGamesCatalog(
+  liveCounts?: Partial<Record<DeutschGameId, number>>
+): DeutschGameCardSpec[] {
+  const defaults = getInitialGameCounts();
+  return GAME_CATEGORIES_META.map((meta) => {
+    const count =
+      typeof liveCounts?.[meta.id] === 'number' ? (liveCounts[meta.id] as number) : defaults[meta.id];
+    return {
+      id: meta.id,
+      titleDe: meta.titleDe,
+      titleAr: meta.titleAr,
+      levelBadge: meta.levelBadge,
+      unitLabelDe: meta.unitLabelDe,
+      totalItems: count,
+      countPillDe: formatGameCountPill(count, meta.unitLabelDe),
+      themeId: meta.themeId,
+      defaultMode: meta.defaultMode,
+      supportedModes: meta.supportedModes,
+    };
+  });
+}
+
+export const DEUTSCH_GAMES_CATALOG: readonly DeutschGameCardSpec[] = buildDeutschGamesCatalog();
 
 export interface StoredGameProgressEntry {
   solvedIds: string[];
@@ -239,7 +156,7 @@ export function saveLocalDeutschGamesProgress(store: DeutschGamesProgressStore):
 
 /**
  * Records a single answered item inside any of the 11 games and returns
- * the updated local store + Firestore progressMap patch entry.
+ * the updated local store + compact Firestore progressMap summary entry.
  */
 export function recordDeutschGameAnswer(
   currentStore: DeutschGamesProgressStore,
@@ -300,15 +217,17 @@ export function recordDeutschGameAnswer(
 
 /**
  * Computes clean "Ø Ergebnis X%", "Richtig gelöst X / Y", and slim progress bar %
- * for every card, merging local browser state with optional Firestore progressMap.
+ * for every card using live dataset counts + local state + optional Firestore progressMap.
  */
 export function computeDeutschGamesMetricsMap(
   localStore: DeutschGamesProgressStore,
-  firestoreProgressMap?: Record<string, ExerciseProgress> | null
+  firestoreProgressMap?: Record<string, ExerciseProgress> | null,
+  liveCounts?: Partial<Record<DeutschGameId, number>>
 ): Record<DeutschGameId, DeutschGameCardMetrics> {
+  const catalog = buildDeutschGamesCatalog(liveCounts);
   const result = {} as Record<DeutschGameId, DeutschGameCardMetrics>;
 
-  for (const spec of DEUTSCH_GAMES_CATALOG) {
+  for (const spec of catalog) {
     const local = localStore[spec.id];
     const fsEntry = firestoreProgressMap?.[buildDeutschGameFirestoreKey(spec.id)];
 

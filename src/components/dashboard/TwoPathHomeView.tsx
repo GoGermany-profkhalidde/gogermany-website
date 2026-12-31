@@ -1,8 +1,10 @@
 import {
   ArrowRight,
   BookOpen,
+  ChevronRight,
   Clock,
   FolderLock,
+  Gamepad2,
   MessageCircle,
   Newspaper,
   Play,
@@ -58,6 +60,7 @@ import { FooterVisitorBar } from '../FooterVisitorBar';
 import { GoGermanyGlobalNav } from '../navigation/GoGermanyGlobalNav';
 import { UnifiedEntryNavigator } from '../navigation/UnifiedEntryNavigator';
 import { WelcomeVideoPlayerModal } from '../WelcomeVideoPlayerModal';
+import { DeutschLearningGamesSection } from '../games/DeutschLearningGamesSection';
 import { HomeLiveCoursesView } from './HomeLiveCoursesView';
 import { HomePlacementTestView } from './HomePlacementTestView';
 import { OsdTwoColumnPortalView } from './OsdTwoColumnPortalView';
@@ -138,6 +141,7 @@ export function TwoPathHomeView({
     if (parsed?.kind === 'online-courses') return 'online-courses';
     if (parsed?.kind === 'placement-test') return 'placement-test';
     if (parsed?.kind === 'self-study') return 'self-study';
+    if (parsed?.kind === 'games') return 'games';
     return 'overview';
   };
 
@@ -145,6 +149,7 @@ export function TwoPathHomeView({
     if (subview === 'online-courses') return PUBLIC_ROUTE_PATHS.onlineCourses;
     if (subview === 'placement-test') return PUBLIC_ROUTE_PATHS.placementTest;
     if (subview === 'self-study') return PUBLIC_ROUTE_PATHS.selfStudy;
+    if (subview === 'games') return PUBLIC_ROUTE_PATHS.games;
     return PUBLIC_ROUTE_PATHS.home;
   };
 
@@ -399,6 +404,39 @@ export function TwoPathHomeView({
           </main>
         )}
 
+        {/* UNTERANSICHT 4: SPIELE ZUM DEUTSCHLERNEN (/spiele) */}
+        {activeSubview === 'games' && (
+          <main className="w-full" data-testid="home-games-page">
+            <div className="mx-auto max-w-7xl px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <nav
+                  aria-label="Brotkrümelnavigation"
+                  className="flex items-center gap-1.5 text-xs font-bold text-slate-500"
+                >
+                  <button
+                    type="button"
+                    data-testid="games-breadcrumb-start"
+                    onClick={() => navigateSubview('overview')}
+                    className="hover:text-[#0F2B5B] transition-colors cursor-pointer"
+                  >
+                    Start
+                  </button>
+                  <ChevronRight className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+                  <span className="text-[#0F2B5B]">Spiele zum Deutschlernen</span>
+                </nav>
+
+                <DirectShareLinkButton
+                  path={PUBLIC_ROUTE_PATHS.games}
+                  shareTitle="GoGermany.club · Spiele zum Deutschlernen"
+                  variant="light"
+                />
+              </div>
+
+              <DeutschLearningGamesSection currentUser={currentUser} hideTopBorder />
+            </div>
+          </main>
+        )}
+
         {/* STARTSEITE ODER ONLINE-KURSE */}
         {(activeSubview === 'overview' || activeSubview === 'online-courses') && (
           <main className="w-full">
@@ -551,6 +589,66 @@ export function TwoPathHomeView({
                       })
                     }
                   />
+
+                  {/* 0.5 KOMPAKTE BANNER-KARTE: SPIELE ZUM DEUTSCHLERNEN -> /spiele */}
+                  <section
+                    data-testid="home-games-banner-section"
+                    aria-label="Spiele zum Deutschlernen"
+                  >
+                    <div
+                      data-testid="home-games-banner-card"
+                      className="group relative w-full overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-[0_2px_10px_rgba(15,43,91,0.05)] hover:border-[#0F2B5B]/40 hover:shadow-[0_10px_24px_rgba(15,43,91,0.09)] hover:-translate-y-0.5 transition-all duration-150"
+                    >
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 sm:gap-5">
+                        <div className="flex items-start gap-3.5 sm:gap-4 min-w-0">
+                          <span
+                            aria-hidden="true"
+                            className="inline-flex h-12 w-12 sm:h-14 sm:w-14 shrink-0 items-center justify-center rounded-xl border border-[#DDD6FE] bg-[#F5F3FF] text-[#7C3AED]"
+                          >
+                            <Gamepad2 className="h-6 w-6 sm:h-7 sm:w-7" />
+                          </span>
+
+                          <div className="space-y-1 min-w-0">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <h2 className="font-display text-lg sm:text-2xl font-extrabold tracking-tight text-[#0F2B5B] leading-snug">
+                                Spiele zum Deutschlernen
+                              </h2>
+                              <span
+                                data-testid="home-games-banner-badge"
+                                className="inline-flex items-center rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-2.5 py-0.5 text-[11px] font-extrabold text-[#065F46] whitespace-nowrap"
+                              >
+                                11 Kategorien · Offline spielbar
+                              </span>
+                            </div>
+
+                            <p
+                              dir="rtl"
+                              lang="ar"
+                              className="text-sm sm:text-base font-bold text-[#9A6F00] leading-snug text-left"
+                            >
+                              ألعاب لتعلم اللغة الألمانية
+                            </p>
+
+                            <p className="pt-0.5 text-xs sm:text-sm font-medium text-slate-600 leading-relaxed">
+                              Wortschatz, Artikel, Verben mit Präpositionen, Synonyme, Satzbau &amp;
+                              Pflege (A1–B2) – sofort spielbar
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex sm:flex-col items-center sm:items-end justify-between gap-2 shrink-0">
+                          <button
+                            type="button"
+                            data-testid="home-games-start-btn"
+                            onClick={() => navigateSubview('games')}
+                            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#0F2B5B] hover:bg-[#113264] px-5 py-2.5 text-xs sm:text-sm font-extrabold text-white shadow-xs transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F2B5B] focus-visible:ring-offset-2"
+                          >
+                            <span>Spiele starten →</span>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </section>
 
                   {/* 1. DIE DREI BEKANNTEN HAUPTKACHELN (DEUTSCH ONLINE LERNEN · EINSTUFUNGSTEST GRATIS · DEUTSCH SELBER LERNEN) */}
                   <section

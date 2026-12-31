@@ -1,0 +1,18 @@
+[
+  { "id": "ant-001", "level": "A2", "word": "pünktlich", "match": "verspätet", "ar": "دقيق في الموعد ≠ متأخر", "example": "Der Zug war heute pünktlich, nicht verspätet." },
+  { "id": "ant-002", "level": "A2", "word": "erlaubt", "match": "verboten", "ar": "مسموح ≠ ممنوع", "example": "Hier ist das Parken verboten, nicht erlaubt." },
+  { "id": "ant-003", "level": "A2", "word": "günstig", "match": "teuer", "ar": "رخيص / مناسب السعر ≠ غالٍ", "example": "Das Ticket ist im Vorverkauf viel günstiger." },
+  { "id": "ant-004", "level": "A2", "word": "leise", "match": "laut", "ar": "هادئ ≠ صاخب", "example": "In der Bibliothek muss man leise sprechen." },
+  { "id": "ant-005", "level": "A2", "word": "voll", "match": "leer", "ar": "ممتلئ ≠ فارغ", "example": "Morgens ist der Bus voll, abends fast leer." },
+  { "id": "ant-006", "level": "B1", "word": "annehmen", "match": "ablehnen", "ar": "يقبل ≠ يرفض", "example": "Sie hat das Stellenangebot gerne angenommen." },
+  { "id": "ant-007", "level": "B1", "word": "steigen", "match": "sinken", "ar": "يرتفع ≠ ينخفض", "example": "Im Sommer steigen die Temperaturen, im Winter sinken sie." },
+  { "id": "ant-008", "level": "B1", "word": "vorteilhaft", "match": "nachteilig", "ar": "مفيد / ذو ميزة ≠ ضار", "example": "Kurze Arbeitswege sind sehr vorteilhaft." },
+  { "id": "ant-009", "level": "B1", "word": "freiwillig", "match": "verpflichtend", "ar": "تطوعي / اختياري ≠ إلزامي", "example": "Die Teilnahme am Sicherheitskurs ist verpflichtend." },
+  { "id": "ant-010", "level": "B1", "word": "zuverlässig", "match": "unzuverlässig", "ar": "موثوق ≠ غير موثوق", "example": "Im Beruf schätzt man zuverlässige Mitarbeiter." },
+  { "id": "ant-011", "level": "B1", "word": "sparen", "match": "ausgeben", "ar": "يدّخر ≠ ينفق", "example": "Er spart jeden Monat Geld statt alles auszugeben." },
+  { "id": "ant-012", "level": "B1", "word": "einverstanden", "match": "dagegen", "ar": "موافق ≠ معارض", "example": "Fast alle waren einverstanden, niemand war dagegen." },
+  { "id": "ant-013", "level": "B2", "word": "dauerhaft", "match": "vorübergehend", "ar": "دائم ≠ مؤقت", "example": "Die Baustelle ist nur vorübergehend gesperrt." },
+  { "id": "ant-014", "level": "B2", "word": "fördern", "match": "hemmen", "ar": "يشجع / يدعم ≠ يعيق", "example": "Lob fördert die Motivation, ständige Kritik hemmt sie." },
+  { "id": "ant-015", "level": "B2", "word": "zunehmend", "match": "abnehmend", "ar": "متزايد ≠ متناقص", "example": "Das Interesse an Online-Kursen ist zunehmend." },
+  { "id": "ant-016", "level": "B2", "word": "wesentlich", "match": "nebensächlich", "ar": "جوهري / أساسي ≠ ثانوي", "example": "Konzentrieren wir uns auf die wesentlichen Punkte." }
+]

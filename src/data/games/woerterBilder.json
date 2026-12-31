@@ -1,0 +1,14 @@
+[
+  { "id": "pic-001", "level": "A1", "svgKey": "apfel", "de": "der Apfel", "article": "der", "ar": "تفاحة", "example": "Ich esse jeden Morgen einen frischen Apfel." },
+  { "id": "pic-002", "level": "A1", "svgKey": "haus", "de": "das Haus", "article": "das", "ar": "منزل / بيت", "example": "Das Haus hat einen großen Garten." },
+  { "id": "pic-003", "level": "A1", "svgKey": "zug", "de": "der Zug", "article": "der", "ar": "قطار", "example": "Der Zug nach Berlin fährt pünktlich ab." },
+  { "id": "pic-004", "level": "A1", "svgKey": "buch", "de": "das Buch", "article": "das", "ar": "كتاب", "example": "Ich lese abends gern ein spannendes Buch." },
+  { "id": "pic-005", "level": "A1", "svgKey": "uhr", "de": "die Uhr", "article": "die", "ar": "ساعة", "example": "Wie spät ist es auf deiner Uhr?" },
+  { "id": "pic-006", "level": "A1", "svgKey": "tasse", "de": "die Tasse", "article": "die", "ar": "كوب / فنجان", "example": "Möchtest du eine Tasse Tee oder Kaffee?" },
+  { "id": "pic-007", "level": "A2", "svgKey": "fahrrad", "de": "das Fahrrad", "article": "das", "ar": "دراجة هوائية", "example": "Bei gutem Wetter fahre ich mit dem Fahrrad zur Arbeit." },
+  { "id": "pic-008", "level": "A2", "svgKey": "schluessel", "de": "der Schlüssel", "article": "der", "ar": "مفتاح", "example": "Wo liegt der Schlüssel für die Haustür?" },
+  { "id": "pic-009", "level": "A2", "svgKey": "koffer", "de": "der Koffer", "article": "der", "ar": "حقيبة سفر", "example": "Mein Koffer ist für die Reise schon gepackt." },
+  { "id": "pic-010", "level": "A2", "svgKey": "brief", "de": "der Brief", "article": "der", "ar": "رسالة بريدية", "example": "Heute kam ein wichtiger Brief vom Amt." },
+  { "id": "pic-011", "level": "A2", "svgKey": "regenschirm", "de": "der Regenschirm", "article": "der", "ar": "مظلة مطر", "example": "Nimm lieber einen Regenschirm mit, es wird regnen." },
+  { "id": "pic-012", "level": "A2", "svgKey": "stethoskop", "de": "das Stethoskop", "article": "das", "ar": "سماعة طبية", "example": "Die Ärztin hört die Lunge mit dem Stethoskop ab." }
+]

@@ -1,0 +1,219 @@
+[
+  {
+    "id": "ws-001",
+    "level": "A1",
+    "de": "der Termin",
+    "article": "der",
+    "plural": "Termine",
+    "meaningDe": "ein fest vereinbarter Zeitpunkt für ein Treffen",
+    "ar": "موعد",
+    "example": "Ich habe morgen um 10 Uhr einen Termin beim Arzt.",
+    "topic": "Alltag"
+  },
+  {
+    "id": "ws-002",
+    "level": "A1",
+    "de": "die Rechnung",
+    "article": "die",
+    "plural": "Rechnungen",
+    "meaningDe": "ein Dokument mit dem Betrag, den man bezahlen muss",
+    "ar": "فاتورة",
+    "example": "Können wir bitte die Rechnung bekommen?",
+    "topic": "Alltag"
+  },
+  {
+    "id": "ws-003",
+    "level": "A1",
+    "de": "das Formular",
+    "article": "das",
+    "plural": "Formulare",
+    "meaningDe": "ein offizielles Blatt oder Online-Dokument zum Ausfüllen",
+    "ar": "استمارة",
+    "example": "Bitte füllen Sie das Formular vollständig aus.",
+    "topic": "Amt"
+  },
+  {
+    "id": "ws-004",
+    "level": "A1",
+    "de": "die Haltestelle",
+    "article": "die",
+    "plural": "Haltestellen",
+    "meaningDe": "der Ort, an dem Bus oder Straßenbahn anhalten",
+    "ar": "محطة حافلة أو ترام",
+    "example": "Die nächste Haltestelle liegt direkt vor dem Rathaus.",
+    "topic": "Verkehr"
+  },
+  {
+    "id": "ws-005",
+    "level": "A2",
+    "de": "die Verspätung",
+    "article": "die",
+    "plural": "Verspätungen",
+    "meaningDe": "wenn ein Zug, Bus oder Mensch später als geplant ankommt",
+    "ar": "تأخير",
+    "example": "Der Zug nach München hat leider zwanzig Minuten Verspätung.",
+    "topic": "Reisen"
+  },
+  {
+    "id": "ws-006",
+    "level": "A2",
+    "de": "der Ausweis",
+    "article": "der",
+    "plural": "Ausweise",
+    "meaningDe": "ein amtliches Dokument, das die Identität beweist",
+    "ar": "بطاقة هوية",
+    "example": "Bitte zeigen Sie Ihren Ausweis am Empfang.",
+    "topic": "Amt"
+  },
+  {
+    "id": "ws-007",
+    "level": "A2",
+    "de": "die Quittung",
+    "article": "die",
+    "plural": "Quittungen",
+    "meaningDe": "ein schriftlicher Beleg dafür, dass etwas bezahlt wurde",
+    "ar": "إيصال دفع",
+    "example": "Bewahren Sie die Quittung für einen möglichen Umtausch auf.",
+    "topic": "Einkaufen"
+  },
+  {
+    "id": "ws-008",
+    "level": "A2",
+    "de": "die Ermäßigung",
+    "article": "die",
+    "plural": "Ermäßigungen",
+    "meaningDe": "ein niedrigerer Preis, zum Beispiel für Studierende oder Senioren",
+    "ar": "تخفيض / خصم",
+    "example": "Mit dem Schülerausweis erhalten Sie eine Ermäßigung im Museum.",
+    "topic": "Freizeit"
+  },
+  {
+    "id": "ws-009",
+    "level": "B1",
+    "de": "die Bewerbung",
+    "article": "die",
+    "plural": "Bewerbungen",
+    "meaningDe": "schriftliche Anfrage für eine Arbeitsstelle oder Ausbildung",
+    "ar": "طلب توظيف / تقديم على عمل",
+    "example": "Er hat seine Bewerbung mit Lebenslauf per E-Mail abgeschickt.",
+    "topic": "Beruf"
+  },
+  {
+    "id": "ws-010",
+    "level": "B1",
+    "de": "die Bescheinigung",
+    "article": "die",
+    "plural": "Bescheinigungen",
+    "meaningDe": "eine offizielle schriftliche Bestätigung von einer Behörde oder Firma",
+    "ar": "شهادة / إثبات رسمي",
+    "example": "Für die Anmeldung brauche ich eine ärztliche Bescheinigung.",
+    "topic": "Amt"
+  },
+  {
+    "id": "ws-011",
+    "level": "B1",
+    "de": "der Vertrag",
+    "article": "der",
+    "plural": "Verträge",
+    "meaningDe": "eine verbindliche schriftliche Vereinbarung zwischen zwei Parteien",
+    "ar": "عقد",
+    "example": "Lies den Mietvertrag vor der Unterschrift genau durch.",
+    "topic": "Wohnen"
+  },
+  {
+    "id": "ws-012",
+    "level": "B1",
+    "de": "die Kündigungsfrist",
+    "article": "die",
+    "plural": "Kündigungsfristen",
+    "meaningDe": "die festgelegte Zeitspanne zwischen Kündigung und Vertragsende",
+    "ar": "مهلة إنهاء العقد",
+    "example": "Die Kündigungsfrist für unsere Wohnung beträgt drei Monate.",
+    "topic": "Wohnen"
+  },
+  {
+    "id": "ws-013",
+    "level": "B1",
+    "de": "die Weiterbildung",
+    "article": "die",
+    "plural": "Weiterbildungen",
+    "meaningDe": "zusätzliches Lernen nach der Ausbildung für neue berufliche Kompetenzen",
+    "ar": "تدريب مستمر / تأهيل إضافي",
+    "example": "Viele Betriebe unterstützen die berufliche Weiterbildung ihrer Teams.",
+    "topic": "Beruf"
+  },
+  {
+    "id": "ws-014",
+    "level": "B1",
+    "de": "die Voraussetzung",
+    "article": "die",
+    "plural": "Voraussetzungen",
+    "meaningDe": "eine notwendige Bedingung, die vorab erfüllt sein muss",
+    "ar": "شرط أساسي / متطلب مسبق",
+    "example": "Gute Deutschkenntnisse sind eine wichtige Voraussetzung für das Studium.",
+    "topic": "Bildung"
+  },
+  {
+    "id": "ws-015",
+    "level": "B1",
+    "de": "der Lebenslauf",
+    "article": "der",
+    "plural": "Lebensläufe",
+    "meaningDe": "eine strukturierte Übersicht über Schule, Ausbildung und Berufserfahrung",
+    "ar": "السيرة الذاتية",
+    "example": "Ein tabellarischer Lebenslauf gehört in jede Bewerbungsmappe.",
+    "topic": "Beruf"
+  },
+  {
+    "id": "ws-016",
+    "level": "B1",
+    "de": "die Rückmeldung",
+    "article": "die",
+    "plural": "Rückmeldungen",
+    "meaningDe": "eine Antwort oder Bewertung auf eine Anfrage oder Leistung",
+    "ar": "رد / تغذية راجعة",
+    "example": "Wir bedanken uns für Ihre schnelle Rückmeldung.",
+    "topic": "Kommunikation"
+  },
+  {
+    "id": "ws-017",
+    "level": "B2",
+    "de": "die Nachhaltigkeit",
+    "article": "die",
+    "meaningDe": "verantwortungsvoller Umgang mit Ressourcen für zukünftige Generationen",
+    "ar": "الاستدامة",
+    "example": "Nachhaltigkeit spielt in modernen Unternehmen eine zentrale Rolle.",
+    "topic": "Umwelt"
+  },
+  {
+    "id": "ws-018",
+    "level": "B2",
+    "de": "der Kompromiss",
+    "article": "der",
+    "plural": "Kompromisse",
+    "meaningDe": "eine Einigung, bei der beide Seiten ein Stück nachgeben",
+    "ar": "حل وسط",
+    "example": "Nach langer Diskussion fanden wir einen fairen Kompromiss.",
+    "topic": "Gesellschaft"
+  },
+  {
+    "id": "ws-019",
+    "level": "B2",
+    "de": "die Verantwortung",
+    "article": "die",
+    "meaningDe": "die Pflicht, für Entscheidungen und Folgen zuverlässig einzustehen",
+    "ar": "المسؤولية",
+    "example": "Als Schichtleitung übernimmt sie viel Verantwortung im Team.",
+    "topic": "Beruf"
+  },
+  {
+    "id": "ws-020",
+    "level": "B2",
+    "de": "die Anerkennung",
+    "article": "die",
+    "meaningDe": "offizielle Bestätigung eines Abschlusses oder Wertschätzung einer Leistung",
+    "ar": "الاعتراف الرسمي / التقدير",
+    "example": "Der Antrag auf Anerkennung des Berufsabschlusses wurde genehmigt.",
+    "topic": "Beruf"
+  }
+]

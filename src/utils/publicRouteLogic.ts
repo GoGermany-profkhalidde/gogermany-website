@@ -27,6 +27,7 @@ export const PUBLIC_ROUTE_PATHS = {
   leseprobe: '/leseprobe',
   leseprobeA1: '/leseprobe-a1',
   newsroom: '/newsroom',
+  games: '/spiele',
 } as const;
 
 export type PublicRouteTarget =
@@ -53,7 +54,8 @@ export type PublicRouteTarget =
   | { kind: 'lehrbuch' }
   | { kind: 'leseprobe' }
   | { kind: 'leseprobe-a1' }
-  | { kind: 'newsroom' };
+  | { kind: 'newsroom' }
+  | { kind: 'games' };
 
 const PROTECTED_VIEW_VALUES = new Set([
   'admin',
@@ -238,6 +240,14 @@ function parsePublicPathOnly(normalizedPath: string): PublicRouteTarget | null {
     normalizedPath === '/deutschland-news'
   ) {
     return { kind: 'newsroom' };
+  }
+
+  if (
+    normalizedPath === '/spiele' ||
+    normalizedPath === '/deutsch-spiele' ||
+    normalizedPath === '/lernspiele'
+  ) {
+    return { kind: 'games' };
   }
 
   // Special public TELC & ÖSD workspaces (Set 01 free preview)
@@ -488,6 +498,10 @@ function parsePublicQueryParams(params: URLSearchParams): PublicRouteTarget | nu
     return { kind: 'newsroom' };
   }
 
+  if (view === 'spiele' || view === 'games' || view === 'lernspiele') {
+    return { kind: 'games' };
+  }
+
   return null;
 }
 
@@ -607,6 +621,8 @@ export function serializePublicRoutePath(target: PublicRouteTarget): string {
       return PUBLIC_ROUTE_PATHS.leseprobeA1;
     case 'newsroom':
       return PUBLIC_ROUTE_PATHS.newsroom;
+    case 'games':
+      return PUBLIC_ROUTE_PATHS.games;
   }
 }
 

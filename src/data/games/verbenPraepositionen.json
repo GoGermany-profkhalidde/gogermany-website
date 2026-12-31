@@ -1,0 +1,18 @@
+[
+  { "id": "vp-001", "level": "A2", "verb": "warten", "prep": "auf", "kas": "Akk.", "sentence": "Ich warte schon seit zehn Minuten ___ den Bus.", "ar": "ينتظر", "tip": "warten + auf + Akkusativ (auf wen/was?)" },
+  { "id": "vp-002", "level": "A2", "verb": "sich freuen", "prep": "auf", "kas": "Akk.", "sentence": "Wir freuen uns sehr ___ den kommenden Urlaub.", "ar": "يتطلع بفرح إلى (مستقبل)", "tip": "sich freuen auf + Akkusativ = Vorfreude auf die Zukunft." },
+  { "id": "vp-003", "level": "A2", "verb": "sprechen", "prep": "über", "kas": "Akk.", "sentence": "Im Kurs sprechen wir heute ___ gesunde Ernährung.", "ar": "يتحدث عن", "tip": "sprechen über + Akkusativ (Thema)." },
+  { "id": "vp-004", "level": "A2", "verb": "fragen", "prep": "nach", "kas": "Dat.", "sentence": "Der Gast fragt ___ dem Weg zum Bahnhof.", "ar": "يسأل عن", "tip": "fragen nach + Dativ." },
+  { "id": "vp-005", "level": "B1", "verb": "sich interessieren", "prep": "für", "kas": "Akk.", "sentence": "Sie interessiert sich sehr ___ eine Ausbildung in der Pflege.", "ar": "يهتم بـ", "tip": "sich interessieren für + Akkusativ." },
+  { "id": "vp-006", "level": "B1", "verb": "teilnehmen", "prep": "an", "kas": "Dat.", "sentence": "Möchtest du ___ dem Vorbereitungskurs teilnehmen?", "ar": "يشارك في", "tip": "teilnehmen an + Dativ (an dem = am)." },
+  { "id": "vp-007", "level": "B1", "verb": "sich bedanken", "prep": "für", "kas": "Akk.", "sentence": "Ich bedanke mich herzlich ___ Ihre schnelle Hilfe.", "ar": "يشكر على", "tip": "sich bedanken bei (Dat.) + für (Akk.)." },
+  { "id": "vp-008", "level": "B1", "verb": "sich entschuldigen", "prep": "für", "kas": "Akk.", "sentence": "Er entschuldigt sich ___ die kleine Verspätung.", "ar": "يعتذر عن", "tip": "sich entschuldigen bei (Person) + für (Grund, Akk.)." },
+  { "id": "vp-009", "level": "B1", "verb": "sich bewerben", "prep": "um", "kas": "Akk.", "sentence": "Lina bewirbt sich ___ eine Stelle als Pflegefachkraft.", "ar": "يتقدم بطلب لـ", "tip": "sich bewerben um + Akkusativ (die Stelle)." },
+  { "id": "vp-010", "level": "B1", "verb": "träumen", "prep": "von", "kas": "Dat.", "sentence": "Viele Menschen träumen ___ einem eigenen Haus.", "ar": "يحلم بـ", "tip": "träumen von + Dativ." },
+  { "id": "vp-011", "level": "B1", "verb": "achten", "prep": "auf", "kas": "Akk.", "sentence": "Im Straßenverkehr muss man genau ___ die Schilder achten.", "ar": "ينتبه إلى", "tip": "achten auf + Akkusativ." },
+  { "id": "vp-012", "level": "B1", "verb": "sich vorbereiten", "prep": "auf", "kas": "Akk.", "sentence": "Wir bereiten uns intensiv ___ die B1-Prüfung vor.", "ar": "يستعد لـ", "tip": "sich vorbereiten auf + Akkusativ." },
+  { "id": "vp-013", "level": "B2", "verb": "abhängen", "prep": "von", "kas": "Dat.", "sentence": "Der Erfolg hängt stark ___ regelmäßigem Üben ab.", "ar": "يعتمد على", "tip": "abhängen von + Dativ." },
+  { "id": "vp-014", "level": "B2", "verb": "sich verlassen", "prep": "auf", "kas": "Akk.", "sentence": "Im Team können wir uns immer ___ einander verlassen.", "ar": "يعتمد / يثق بـ", "tip": "sich verlassen auf + Akkusativ." },
+  { "id": "vp-015", "level": "B2", "verb": "bestehen", "prep": "aus", "kas": "Dat.", "sentence": "Die Prüfung besteht ___ vier einzelnen Modulen.", "ar": "يتكون من", "tip": "bestehen aus + Dativ (Zusammensetzung)." },
+  { "id": "vp-016", "level": "B2", "verb": "beitragen", "prep": "zu", "kas": "Dat.", "sentence": "Gute Kommunikation trägt ___ einem ruhigen Arbeitsklima bei.", "ar": "يساهم في", "tip": "beitragen zu + Dativ." }
+]

@@ -45,6 +45,7 @@ const OPEN_WITHOUT_LOGIN_ROUTE_KINDS = new Set<PublicRouteTarget['kind']>([
   'leseprobe',
   'leseprobe-a1',
   'newsroom',
+  'games',
 ]);
 
 export interface GuestDirectLinkGateContext {
@@ -169,6 +170,11 @@ function formatAreaLabelFromTarget(target: PublicRouteTarget): DirectLinkAreaLab
       return {
         de: 'Deutsch online lernen · Live-Kurse',
         ar: 'تعلم الألمانية أونلاين · دورات مباشرة',
+      };
+    case 'games':
+      return {
+        de: 'Spiele zum Deutschlernen',
+        ar: 'ألعاب لتعلم اللغة الألمانية',
       };
     case 'self-study':
       return {

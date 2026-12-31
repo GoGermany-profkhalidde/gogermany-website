@@ -1,0 +1,86 @@
+[
+  {
+    "id": "pm-001",
+    "level": "B1",
+    "statement": "Die Anmeldung ist ohne Gebühren möglich.",
+    "paraphrase": "Man muss für die Registrierung nichts bezahlen.",
+    "ar": "التسجيل ممكن بدون رسوم."
+  },
+  {
+    "id": "pm-002",
+    "level": "B1",
+    "statement": "Der Kurs findet zweimal pro Woche statt.",
+    "paraphrase": "Die Teilnehmer treffen sich an zwei Tagen in der Woche.",
+    "ar": "تُعقد الدورة مرتين في الأسبوع."
+  },
+  {
+    "id": "pm-003",
+    "level": "B1",
+    "statement": "Vorkenntnisse sind für den Workshop nicht erforderlich.",
+    "paraphrase": "Auch Anfänger können problemlos teilnehmen.",
+    "ar": "المعرفة المسبقة غير مطلوبة لورشة العمل."
+  },
+  {
+    "id": "pm-004",
+    "level": "B1",
+    "statement": "Die Praxis bleibt am Mittwochnachmittag geschlossen.",
+    "paraphrase": "Mittwochs kann man nur am Vormittag zum Arzt gehen.",
+    "ar": "تغلق العيادة بعد ظهر يوم الأربعاء."
+  },
+  {
+    "id": "pm-005",
+    "level": "B1",
+    "statement": "Bitte sagen Sie den Termin mindestens 24 Stunden vorher ab.",
+    "paraphrase": "Wer nicht kommen kann, muss sich einen Tag früher melden.",
+    "ar": "يرجى إلغاء الموعد قبل 24 ساعة على الأقل."
+  },
+  {
+    "id": "pm-006",
+    "level": "B1",
+    "statement": "Der Bahnhof liegt in unmittelbarer Nähe des Hotels.",
+    "paraphrase": "Man erreicht die Züge vom Hotel aus in wenigen Minuten zu Fuß.",
+    "ar": "تقع المحطة على مقربة مباشرة من الفندق."
+  },
+  {
+    "id": "pm-007",
+    "level": "B1",
+    "statement": "Die Zahl der Plätze ist auf zwölf Personen begrenzt.",
+    "paraphrase": "Höchstens zwölf Teilnehmer dürfen den Kurs besuchen.",
+    "ar": "عدد المقاعد محدود باثني عشر شخصاً."
+  },
+  {
+    "id": "pm-008",
+    "level": "B1",
+    "statement": "Studierende erhalten gegen Vorlage des Ausweises 50 % Rabatt.",
+    "paraphrase": "Wer an der Uni eingeschrieben ist, zahlt nur den halben Preis.",
+    "ar": "يحصل الطلاب على خصم 50% عند إبراز البطاقة الجامعية."
+  },
+  {
+    "id": "pm-009",
+    "level": "B2",
+    "statement": "Immer mehr Betriebe setzen auf flexible Arbeitszeitmodelle.",
+    "paraphrase": "Viele Unternehmen erlauben ihren Teams, Arbeitszeiten freier einzuteilen.",
+    "ar": "تعتمد المزيد من الشركات على نماذج عمل مرنة."
+  },
+  {
+    "id": "pm-010",
+    "level": "B2",
+    "statement": "Die Maßnahme stieß bei den Anwohnern auf große Zustimmung.",
+    "paraphrase": "Die Nachbarschaft hat den neuen Plan sehr positiv aufgenommen.",
+    "ar": "لاقى الإجراء قبولاً كبيراً لدى السكان المحليين."
+  },
+  {
+    "id": "pm-011",
+    "level": "B2",
+    "statement": "Aufgrund technischer Wartung fällt die Verbindung vorübergehend aus.",
+    "paraphrase": "Wegen Reparaturen funktioniert das System für kurze Zeit nicht.",
+    "ar": "بسبب الصيانة التقنية يتوقف الاتصال مؤقتاً."
+  },
+  {
+    "id": "pm-012",
+    "level": "B2",
+    "statement": "Der Austausch zwischen den Abteilungen soll künftig intensiviert werden.",
+    "paraphrase": "Die verschiedenen Teams wollen in Zukunft enger zusammenarbeiten.",
+    "ar": "ينبغي تعزيز التواصل بين الأقسام مستقبلاً."
+  }
+]

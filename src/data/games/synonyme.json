@@ -1,0 +1,18 @@
+[
+  { "id": "syn-001", "level": "A2", "word": "beginnen", "match": "anfangen", "ar": "يبدأ", "example": "Der Kurs beginnt / fängt um neun Uhr an." },
+  { "id": "syn-002", "level": "A2", "word": "bekommen", "match": "erhalten", "ar": "يحصل على / يستلم", "example": "Sie erhalten / bekommen bald eine Antwort." },
+  { "id": "syn-003", "level": "A2", "word": "schnell", "match": "rasch", "ar": "سريع", "example": "Wir suchen eine rasche / schnelle Lösung." },
+  { "id": "syn-004", "level": "A2", "word": "kostenlos", "match": "gratis", "ar": "مجاني", "example": "Das WLAN im Café ist gratis / kostenlos." },
+  { "id": "syn-005", "level": "A2", "word": "schauen", "match": "blicken", "ar": "ينظر", "example": "Er schaut / blickt kurz auf die Uhr." },
+  { "id": "syn-006", "level": "B1", "word": "wichtig", "match": "bedeutsam", "ar": "مهم", "example": "Das ist eine bedeutsame / wichtige Entscheidung." },
+  { "id": "syn-007", "level": "B1", "word": "benötigen", "match": "brauchen", "ar": "يحتاج", "example": "Für den Antrag benötigen / brauchen Sie zwei Fotos." },
+  { "id": "syn-008", "level": "B1", "word": "sich erkundigen", "match": "nachfragen", "ar": "يستفسر", "example": "Ich möchte mich nach den Kurszeiten erkundigen." },
+  { "id": "syn-009", "level": "B1", "word": "erlauben", "match": "gestatten", "ar": "يسمح", "example": "Das Fotografieren ist hier leider nicht gestattet." },
+  { "id": "syn-010", "level": "B1", "word": "ändern", "match": "verändern", "ar": "يُغيّر", "example": "Der Fahrplan hat sich im Winter verändert." },
+  { "id": "syn-011", "level": "B1", "word": "genau", "match": "präzise", "ar": "دقيق", "example": "Bitte machen Sie präzise / genaue Angaben." },
+  { "id": "syn-012", "level": "B1", "word": "helfen", "match": "unterstützen", "ar": "يساعد / يدعم", "example": "Die Kollegen unterstützen / helfen sich gegenseitig." },
+  { "id": "syn-013", "level": "B2", "word": "verringern", "match": "reduzieren", "ar": "يقلل / يخفض", "example": "Wir müssen den Energieverbrauch deutlich reduzieren." },
+  { "id": "syn-014", "level": "B2", "word": "beeinflussen", "match": "prägen", "ar": "يؤثر في / يطبع", "example": "Erfahrungen im Ausland prägen oft den Berufsweg." },
+  { "id": "syn-015", "level": "B2", "word": "ausreichend", "match": "genügend", "ar": "كافٍ", "example": "Bitte planen Sie genügend / ausreichend Zeit ein." },
+  { "id": "syn-016", "level": "B2", "word": "zustimmen", "match": "einwilligen", "ar": "يوافق", "example": "Alle Mitglieder haben dem Vorschlag zugestimmt." }
+]

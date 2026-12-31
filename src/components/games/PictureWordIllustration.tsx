@@ -1,4 +1,4 @@
-import type { PictureSvgKey } from '../../data/deutschGamesData';
+import type { PictureSvgKey } from '../../data/games/types';
 
 interface PictureWordIllustrationProps {
   svgKey: PictureSvgKey;

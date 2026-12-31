@@ -13,7 +13,7 @@ import {
 
 export type HomeMainTileId = 'online-courses' | 'placement-test' | 'self-study';
 
-export type HomeSubviewId = 'overview' | HomeMainTileId;
+export type HomeSubviewId = 'overview' | 'games' | HomeMainTileId;
 
 export interface HomeMainTileSpec {
   id: HomeMainTileId;

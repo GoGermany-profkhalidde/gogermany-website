@@ -13,6 +13,7 @@ import {
   MessageSquareQuote,
   Puzzle,
   RotateCcw,
+  Shuffle,
   Sparkles,
   Tag,
   Volume2,
@@ -21,25 +22,36 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ANTONYME_ITEMS,
-  ARTIKEL_ITEMS,
-  HOERVERSTEHEN_GAME_ITEMS,
-  PARAPHRASE_MEMORY_ITEMS,
-  PFLEGE_AUSBILDUNG_ITEMS,
-  REDEWENDUNGEN_ITEMS,
-  SATZBAU_ITEMS,
-  SYNONYME_ITEMS,
-  VERBEN_PRAEPOSITIONEN_ITEMS,
-  WOERTER_BILDER_ITEMS,
-  WORTSCHATZ_ITEMS,
-  type DeutschGameId,
-  type McGameItem,
-} from '../../data/deutschGamesData';
+  getCachedLevelIndex,
+  getInitialGameCounts,
+  loadAllGameCounts,
+  loadGameDataset,
+} from '../../data/games/registry';
+import type {
+  AnyGameEntry,
+  DeutschGameId,
+  DynamicGameMode,
+  GameCefrLevel,
+  GeneratedArtikelQuestion,
+  GeneratedMemoryPair,
+  GeneratedQuizQuestion,
+  GeneratedSatzbauQuestion,
+  SatzbauEntry,
+} from '../../data/games/types';
 import type { UserProfile } from '../../types/account';
 import type { ExerciseProgress } from '../../types/exam';
 import {
+  checkSatzbauAnswer,
+  DYNAMIC_MODE_LABELS,
+  generateDynamicArtikelRound,
+  generateDynamicMemoryRound,
+  generateDynamicQuizRound,
+  generateDynamicSatzbauRound,
+  getAvailableLevels,
+} from '../../utils/deutschGameEngine';
+import {
+  buildDeutschGamesCatalog,
   computeDeutschGamesMetricsMap,
-  DEUTSCH_GAMES_CATALOG,
   loadLocalDeutschGamesProgress,
   PASTEL_CARD_THEMES,
   recordDeutschGameAnswer,
@@ -52,7 +64,10 @@ import { PictureWordIllustration } from './PictureWordIllustration';
 
 interface DeutschLearningGamesSectionProps {
   currentUser?: UserProfile | null;
+  hideTopBorder?: boolean;
 }
+
+const DEFAULT_ROUND_SIZE = 10;
 
 function renderGameIcon(gameId: DeutschGameId) {
   switch (gameId) {
@@ -81,69 +96,64 @@ function renderGameIcon(gameId: DeutschGameId) {
   }
 }
 
-function getMcItemsForGame(gameId: DeutschGameId): McGameItem[] | null {
-  switch (gameId) {
-    case 'wortschatz':
-      return WORTSCHATZ_ITEMS;
-    case 'verben-praepositionen':
-      return VERBEN_PRAEPOSITIONEN_ITEMS;
-    case 'synonyme':
-      return SYNONYME_ITEMS;
-    case 'antonyme':
-      return ANTONYME_ITEMS;
-    case 'redewendungen':
-      return REDEWENDUNGEN_ITEMS;
-    case 'pflege-ausbildung':
-      return PFLEGE_AUSBILDUNG_ITEMS;
-    default:
-      return null;
-  }
-}
-
-function scrambleDeterministic<T>(items: readonly T[], seed: number): T[] {
-  const arr = [...items];
-  if (arr.length <= 1) return arr;
-  for (let i = arr.length - 1; i > 0; i -= 1) {
-    const j = (seed * 7 + i * 3) % (i + 1);
-    const tmp = arr[i];
-    arr[i] = arr[j];
-    arr[j] = tmp;
-  }
-  // Guarantee not identical to original order when length >= 2
-  const identical = arr.every((val, idx) => val === items[idx]);
-  if (identical) {
-    const first = arr.shift();
-    if (first !== undefined) arr.push(first);
-  }
-  return arr;
-}
-
 export function DeutschLearningGamesSection({
   currentUser = null,
+  hideTopBorder = false,
 }: DeutschLearningGamesSectionProps) {
   const [localStore, setLocalStore] = useState<DeutschGamesProgressStore>(() =>
     loadLocalDeutschGamesProgress()
   );
+  const [liveCounts, setLiveCounts] = useState<Record<DeutschGameId, number>>(() =>
+    getInitialGameCounts()
+  );
+
+  // Active game & lazy-loaded dataset state
   const [activeGameId, setActiveGameId] = useState<DeutschGameId | null>(null);
+  const [activeEntries, setActiveEntries] = useState<AnyGameEntry[]>([]);
+  const [isLoadingDataset, setIsLoadingDataset] = useState(false);
+
+  // Dynamic mode, CEFR level filter & round seed
+  const [activeMode, setActiveMode] = useState<DynamicGameMode>('quiz');
+  const [levelFilter, setLevelFilter] = useState<GameCefrLevel | 'ALL'>('ALL');
+  const [roundNonce, setRoundNonce] = useState(0);
   const [itemIndex, setItemIndex] = useState(0);
 
-  // MC & Picture & Hoeren selection state
+  // Generated rounds (only 10 items / 4 pairs in React state even for 5,000+ entries!)
+  const [quizRound, setQuizRound] = useState<GeneratedQuizQuestion[]>([]);
+  const [artikelRound, setArtikelRound] = useState<GeneratedArtikelQuestion[]>([]);
+  const [satzbauRound, setSatzbauRound] = useState<GeneratedSatzbauQuestion[]>([]);
+  const [memoryRound, setMemoryRound] = useState<{
+    pairs: GeneratedMemoryPair[];
+    rightOptions: GeneratedMemoryPair[];
+  }>({ pairs: [], rightOptions: [] });
+
+  // Interactive question state
   const [selectedOption, setSelectedOption] = useState<number | null>(null);
-  // Artikel selection state
   const [selectedArticle, setSelectedArticle] = useState<'der' | 'die' | 'das' | null>(null);
-  // Satzbau state
   const [pickedTokenIndices, setPickedTokenIndices] = useState<number[]>([]);
   const [satzbauChecked, setSatzbauChecked] = useState<'idle' | 'correct' | 'wrong'>('idle');
-  // Paraphrase Memory state (2 rounds of 4 pairs)
-  const [memoryRound, setMemoryRound] = useState<0 | 1>(0);
   const [selectedLeftId, setSelectedLeftId] = useState<string | null>(null);
   const [matchedPairIds, setMatchedPairIds] = useState<string[]>([]);
   const [wrongPairFlash, setWrongPairFlash] = useState<string | null>(null);
-  // Hoerverstehen TTS & transcript state
   const [showTranscript, setShowTranscript] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
 
   const stageRef = useRef<HTMLDivElement | null>(null);
+
+  // Hydrate exact live counts from all 11 modular JSON files after initial paint
+  useEffect(() => {
+    let cancelled = false;
+    void loadAllGameCounts().then((counts) => {
+      if (!cancelled) {
+        setLiveCounts(counts);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const catalog = useMemo(() => buildDeutschGamesCatalog(liveCounts), [liveCounts]);
 
   const userProgressMap =
     currentUser && 'progressMap' in currentUser
@@ -151,14 +161,16 @@ export function DeutschLearningGamesSection({
       : null;
 
   const metricsMap = useMemo(
-    () => computeDeutschGamesMetricsMap(localStore, userProgressMap),
-    [localStore, userProgressMap]
+    () => computeDeutschGamesMetricsMap(localStore, userProgressMap, liveCounts),
+    [localStore, userProgressMap, liveCounts]
   );
 
   const activeSpec: DeutschGameCardSpec | null = useMemo(
-    () => DEUTSCH_GAMES_CATALOG.find((g) => g.id === activeGameId) ?? null,
-    [activeGameId]
+    () => catalog.find((g) => g.id === activeGameId) ?? null,
+    [catalog, activeGameId]
   );
+
+  const availableLevels = useMemo(() => getAvailableLevels(activeEntries), [activeEntries]);
 
   const stopSpeech = useCallback(() => {
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
@@ -178,19 +190,70 @@ export function DeutschLearningGamesSection({
     setShowTranscript(false);
   }, [stopSpeech]);
 
-  const handleOpenGame = (gameId: DeutschGameId) => {
-    if (activeGameId === gameId) {
+  const buildRoundForSelection = useCallback(
+    (
+      gameId: DeutschGameId,
+      mode: DynamicGameMode,
+      entries: AnyGameEntry[],
+      filter: GameCefrLevel | 'ALL',
+      solvedList: readonly string[]
+    ) => {
+      const levelIndex = getCachedLevelIndex(gameId, entries);
+      const solvedIds = new Set(solvedList);
+      const opts = { levelFilter: filter, roundSize: DEFAULT_ROUND_SIZE, solvedIds };
+
+      if (mode === 'memory') {
+        setMemoryRound(generateDynamicMemoryRound(gameId, entries, { ...opts, pairCount: 4 }, levelIndex));
+        setSelectedLeftId(null);
+        setMatchedPairIds([]);
+        setWrongPairFlash(null);
+      } else if (mode === 'artikel') {
+        setArtikelRound(generateDynamicArtikelRound(gameId, entries, opts));
+      } else if (mode === 'satzbau') {
+        setSatzbauRound(generateDynamicSatzbauRound(entries as SatzbauEntry[], opts));
+      } else {
+        setQuizRound(generateDynamicQuizRound(gameId, entries, opts, levelIndex));
+      }
+      setItemIndex(0);
+      resetItemUi();
+    },
+    [resetItemUi]
+  );
+
+  // Regenerate compact round whenever active dataset, mode, level filter, or manual shuffle changes
+  useEffect(() => {
+    if (!activeGameId || activeEntries.length === 0) return;
+    const solvedList = localStore[activeGameId]?.solvedIds ?? [];
+    buildRoundForSelection(activeGameId, activeMode, activeEntries, levelFilter, solvedList);
+    // Intentionally exclude localStore so answering 1 question doesn't wipe the active round
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeGameId, activeEntries, activeMode, levelFilter, roundNonce]);
+
+  const handleOpenGame = async (game: DeutschGameCardSpec) => {
+    if (activeGameId === game.id) {
       stopSpeech();
       setActiveGameId(null);
       return;
     }
+
     resetItemUi();
-    setActiveGameId(gameId);
+    setActiveGameId(game.id);
+    setActiveMode(game.defaultMode);
+    setLevelFilter('ALL');
     setItemIndex(0);
-    setMemoryRound(0);
-    setSelectedLeftId(null);
-    setMatchedPairIds([]);
-    setWrongPairFlash(null);
+    setIsLoadingDataset(true);
+
+    try {
+      const loaded = await loadGameDataset(game.id);
+      setActiveEntries(loaded);
+      setLiveCounts((prev) =>
+        prev[game.id] === loaded.length ? prev : { ...prev, [game.id]: loaded.length }
+      );
+      setRoundNonce((n) => n + 1);
+    } finally {
+      setIsLoadingDataset(false);
+    }
+
     window.setTimeout(() => {
       stageRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }, 40);
@@ -233,164 +296,200 @@ export function DeutschLearningGamesSection({
     window.speechSynthesis.speak(utterance);
   };
 
-  // Scrambled Satzbau tokens for current item
-  const currentSatzbau = SATZBAU_ITEMS[itemIndex % SATZBAU_ITEMS.length];
-  const scrambledSatzbauTokens = useMemo(
-    () => scrambleDeterministic(currentSatzbau.tokens, itemIndex + 2),
-    [currentSatzbau, itemIndex]
-  );
-
-  // Paraphrase memory round slice (4 pairs per round)
-  const memoryRoundPairs = useMemo(
-    () => PARAPHRASE_MEMORY_ITEMS.slice(memoryRound * 4, memoryRound * 4 + 4),
-    [memoryRound]
-  );
-  const memoryRightOptions = useMemo(
-    () => scrambleDeterministic(memoryRoundPairs, memoryRound + 3),
-    [memoryRoundPairs, memoryRound]
-  );
-
   const handleNextItem = (total: number) => {
+    if (total <= 0) return;
     resetItemUi();
     setItemIndex((prev) => (prev + 1) % total);
   };
 
   const handlePrevItem = (total: number) => {
+    if (total <= 0) return;
     resetItemUi();
     setItemIndex((prev) => (prev - 1 + total) % total);
   };
 
   const renderInteractiveStage = () => {
     if (!activeGameId || !activeSpec) return null;
-    const metrics = metricsMap[activeGameId];
-
-    // A) Standard MC Games (6 games)
-    const mcItems = getMcItemsForGame(activeGameId);
-    if (mcItems) {
-      const current = mcItems[itemIndex % mcItems.length];
-      const answered = selectedOption !== null;
-      const isRight = selectedOption === current.correctIndex;
-
+    if (isLoadingDataset) {
       return (
-        <div className="space-y-5">
-          <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 sm:p-5 space-y-2">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-slate-500">
-              <span>
-                Frage {itemIndex + 1} von {mcItems.length}
-              </span>
-              <span className="tabular-nums text-[#0F2B5B]">
-                Richtig gelöst: {metrics.solvedCount} / {metrics.totalItems}
-              </span>
-            </div>
-            <p className="font-display text-base sm:text-lg font-extrabold text-[#0F2B5B] leading-snug">
-              {current.promptDe}
-            </p>
-            {current.contextDe && (
-              <p className="text-sm text-slate-600 italic">{current.contextDe}</p>
-            )}
-            {current.hintAr && (
-              <p dir="rtl" lang="ar" className="text-xs sm:text-sm font-semibold text-[#9A6F00]">
-                {current.hintAr}
-              </p>
-            )}
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {current.options.map((opt, idx) => {
-              const isSelected = selectedOption === idx;
-              const isCorrectOpt = idx === current.correctIndex;
-              let btnClass =
-                'border-slate-200 bg-white text-[#0F2B5B] hover:border-[#0F2B5B]/50 hover:bg-[#F8FAFC]';
-              if (answered) {
-                if (isCorrectOpt) {
-                  btnClass = 'border-emerald-500 bg-emerald-50 text-emerald-900';
-                } else if (isSelected) {
-                  btnClass = 'border-rose-400 bg-rose-50 text-rose-900';
-                } else {
-                  btnClass = 'border-slate-200 bg-white text-slate-400';
-                }
-              }
-
-              return (
-                <button
-                  key={`${current.id}-${idx}`}
-                  type="button"
-                  data-testid={`game-mc-option-${idx}`}
-                  disabled={answered}
-                  onClick={() => {
-                    setSelectedOption(idx);
-                    recordAnswer(activeGameId, current.id, idx === current.correctIndex, mcItems.length);
-                  }}
-                  className={`min-h-[48px] flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left text-sm font-bold transition-colors cursor-pointer disabled:cursor-default ${btnClass}`}
-                >
-                  <span>{opt}</span>
-                  {answered && isCorrectOpt && (
-                    <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" aria-hidden="true" />
-                  )}
-                  {answered && isSelected && !isCorrectOpt && (
-                    <XCircle className="h-4 w-4 text-rose-600 shrink-0" aria-hidden="true" />
-                  )}
-                </button>
-              );
-            })}
-          </div>
-
-          {answered && (
-            <div
-              data-testid="game-answer-feedback"
-              className={`rounded-xl border px-4 py-3 text-xs sm:text-sm font-semibold ${
-                isRight
-                  ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
-                  : 'border-amber-200 bg-amber-50 text-amber-950'
-              }`}
-            >
-              {isRight ? 'Richtig! ' : 'Hinweis: '}
-              {current.explanationDe}
-            </div>
-          )}
-
-          <div className="flex items-center justify-between gap-3 pt-2 border-t border-slate-100">
-            <button
-              type="button"
-              onClick={() => handlePrevItem(mcItems.length)}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 px-3.5 py-2 text-xs font-bold text-[#0F2B5B] cursor-pointer"
-            >
-              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-              <span>Zurück</span>
-            </button>
-            <button
-              type="button"
-              data-testid="game-next-btn"
-              onClick={() => handleNextItem(mcItems.length)}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#0F2B5B] hover:bg-[#163870] px-4 py-2 text-xs font-extrabold text-white cursor-pointer"
-            >
-              <span>Nächste Aufgabe</span>
-              <ChevronRight className="h-4 w-4" aria-hidden="true" />
-            </button>
-          </div>
+        <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-6 text-center text-sm font-bold text-slate-500">
+          Aufgaben werden lokal geladen …
         </div>
       );
     }
 
-    // B) Artikel (der / die / das)
-    if (activeGameId === 'artikel') {
-      const current = ARTIKEL_ITEMS[itemIndex % ARTIKEL_ITEMS.length];
+    const totalPoolCount = activeSpec.totalItems;
+    const metrics = metricsMap[activeGameId];
+
+    // 1) Dynamic Paare-Memory (works on paraphrase-memory, wortschatz, synonyme, antonyme, redewendungen, pflege, verben-praepositionen, artikel, woerter-bilder)
+    if (activeMode === 'memory') {
+      const { pairs, rightOptions } = memoryRound;
+      if (pairs.length === 0) {
+        return (
+          <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-5 text-center text-sm font-semibold text-slate-600">
+            Für diese Stufe sind noch keine Memory-Paare vorhanden. Wähle „Alle“ oder eine andere Stufe.
+          </div>
+        );
+      }
+
+      const roundSolvedCount = pairs.filter((p) => matchedPairIds.includes(p.id)).length;
+      const allMatched = roundSolvedCount === pairs.length;
+
+      return (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-[#F8FAFC] px-4 py-3">
+            <div>
+              <p className="text-sm font-extrabold text-[#0F2B5B]">
+                Paare-Memory · Verbinde links und rechts die passenden Karten
+              </p>
+              <p className="text-xs text-slate-500">
+                In dieser Runde gelöst: {roundSolvedCount} / {pairs.length}
+              </p>
+            </div>
+            <button
+              type="button"
+              data-testid="game-memory-new-round"
+              onClick={() => setRoundNonce((n) => n + 1)}
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl bg-[#0F2B5B] hover:bg-[#163870] px-3.5 py-1.5 text-xs font-extrabold text-white cursor-pointer"
+            >
+              <Shuffle className="h-3.5 w-3.5 text-[#FDE68A]" aria-hidden="true" />
+              <span>{allMatched ? 'Nächste 4 Paare' : 'Neue 4 Paare'}</span>
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-2.5">
+              <p className="text-xs font-extrabold text-slate-500">1. Begriff / Aussage wählen</p>
+              {pairs.map((pair) => {
+                const isMatched = matchedPairIds.includes(pair.id);
+                const isSelected = selectedLeftId === pair.id;
+                return (
+                  <button
+                    key={`left-${pair.id}`}
+                    type="button"
+                    data-testid={`memory-left-${pair.id}`}
+                    disabled={isMatched}
+                    onClick={() => {
+                      setSelectedLeftId(pair.id);
+                      setWrongPairFlash(null);
+                    }}
+                    className={`w-full rounded-xl border p-3.5 text-left text-xs sm:text-sm font-semibold transition-all cursor-pointer disabled:cursor-default ${
+                      isMatched
+                        ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
+                        : isSelected
+                          ? 'border-[#0F2B5B] bg-[#EFF6FF] text-[#0F2B5B] ring-2 ring-[#0F2B5B]/15'
+                          : 'border-slate-200 bg-white text-[#0F2B5B] hover:border-[#0F2B5B]/45'
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <span>{pair.leftDe}</span>
+                      <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-extrabold text-slate-600">
+                        {pair.level}
+                      </span>
+                    </div>
+                    {pair.hintAr && (
+                      <span dir="rtl" lang="ar" className="block mt-1 text-[11px] text-[#9A6F00]">
+                        {pair.hintAr}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="space-y-2.5">
+              <p className="text-xs font-extrabold text-slate-500">2. Passende Zuordnung wählen</p>
+              {rightOptions.map((pair) => {
+                const isMatched = matchedPairIds.includes(pair.id);
+                const isWrong = wrongPairFlash === pair.id;
+                return (
+                  <button
+                    key={`right-${pair.id}`}
+                    type="button"
+                    data-testid={`memory-right-${pair.id}`}
+                    disabled={isMatched || !selectedLeftId}
+                    onClick={() => {
+                      if (!selectedLeftId) return;
+                      const correct = selectedLeftId === pair.id;
+                      recordAnswer(activeGameId, selectedLeftId, correct, totalPoolCount);
+                      if (correct) {
+                        setMatchedPairIds((prev) =>
+                          prev.includes(pair.id) ? prev : [...prev, pair.id]
+                        );
+                        setSelectedLeftId(null);
+                        setWrongPairFlash(null);
+                      } else {
+                        setWrongPairFlash(pair.id);
+                      }
+                    }}
+                    className={`w-full rounded-xl border p-3.5 text-left text-xs sm:text-sm font-semibold transition-all cursor-pointer disabled:cursor-default ${
+                      isMatched
+                        ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
+                        : isWrong
+                          ? 'border-rose-400 bg-rose-50 text-rose-900'
+                          : selectedLeftId
+                            ? 'border-emerald-200 bg-white text-[#0F2B5B] hover:border-emerald-500 hover:bg-emerald-50/40'
+                            : 'border-slate-200 bg-slate-50 text-slate-500'
+                    }`}
+                  >
+                    {pair.rightDe}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {allMatched && (
+            <div
+              data-testid="game-answer-feedback"
+              className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs sm:text-sm font-bold text-emerald-900 flex flex-wrap items-center justify-between gap-2"
+            >
+              <span>Alle {pairs.length} Paare richtig zugeordnet!</span>
+              <button
+                type="button"
+                onClick={() => setRoundNonce((n) => n + 1)}
+                className="rounded-lg bg-emerald-700 hover:bg-emerald-800 px-3 py-1.5 text-xs font-extrabold text-white cursor-pointer"
+              >
+                Nächste Zufallsrunde →
+              </button>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    // 2) Dynamic Artikel-Schnellrunde (`der / die / das`)
+    if (activeMode === 'artikel') {
+      if (artikelRound.length === 0) {
+        return (
+          <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-5 text-center text-sm font-semibold text-slate-600">
+            Für diese Stufe gibt es noch keine Nomen mit Artikel. Wähle „Alle“ oder eine andere Stufe.
+          </div>
+        );
+      }
+
+      const current = artikelRound[itemIndex % artikelRound.length];
       const answered = selectedArticle !== null;
       const isRight = selectedArticle === current.correctArticle;
 
       return (
         <div className="space-y-5">
           <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-5 text-center space-y-2">
-            <p className="text-xs font-bold text-slate-500">
-              Nomen {itemIndex + 1} von {ARTIKEL_ITEMS.length} · Welcher Artikel passt?
-            </p>
+            <div className="flex items-center justify-center gap-2 text-xs font-bold text-slate-500">
+              <span>
+                Nomen {itemIndex + 1} von {artikelRound.length}
+              </span>
+              <span className="rounded bg-white border border-slate-200 px-1.5 py-0.5 text-[10px] font-extrabold text-[#0F2B5B]">
+                {current.level}
+              </span>
+            </div>
             <p className="font-display text-2xl sm:text-3xl font-extrabold text-[#0F2B5B]">
               {answered ? `${current.correctArticle} ${current.word}` : `___ ${current.word}`}
             </p>
             <p dir="rtl" lang="ar" className="text-sm font-bold text-[#9A6F00]">
-              {current.arabic}
+              {current.ar}
             </p>
-            {current.plural && (
+            {current.plural && current.plural !== '-' && (
               <p className="text-xs text-slate-500">
                 Plural:{' '}
                 {current.plural.toLowerCase().startsWith('die ')
@@ -430,7 +529,7 @@ export function DeutschLearningGamesSection({
                   disabled={answered}
                   onClick={() => {
                     setSelectedArticle(art);
-                    recordAnswer('artikel', current.id, art === current.correctArticle, ARTIKEL_ITEMS.length);
+                    recordAnswer(activeGameId, current.id, art === current.correctArticle, totalPoolCount);
                   }}
                   className={`min-h-[52px] rounded-xl border-2 text-base font-extrabold transition-all cursor-pointer disabled:cursor-default ${stateClass}`}
                 >
@@ -451,16 +550,16 @@ export function DeutschLearningGamesSection({
             >
               <p className="font-bold">
                 {isRight ? 'Perfekt! ' : `Richtig ist „${current.correctArticle} ${current.word}“. `}
-                {current.ruleTipDe}
+                {current.tipDe}
               </p>
-              <p className="text-xs opacity-90">Beispiel: „{current.exampleDe}“</p>
+              {current.exampleDe && <p className="text-xs opacity-90">Beispiel: „{current.exampleDe}“</p>}
             </div>
           )}
 
           <div className="flex items-center justify-between gap-3 pt-2 border-t border-slate-100">
             <button
               type="button"
-              onClick={() => handlePrevItem(ARTIKEL_ITEMS.length)}
+              onClick={() => handlePrevItem(artikelRound.length)}
               className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 px-3.5 py-2 text-xs font-bold text-[#0F2B5B] cursor-pointer"
             >
               <ChevronLeft className="h-4 w-4" aria-hidden="true" />
@@ -469,7 +568,7 @@ export function DeutschLearningGamesSection({
             <button
               type="button"
               data-testid="game-next-btn"
-              onClick={() => handleNextItem(ARTIKEL_ITEMS.length)}
+              onClick={() => handleNextItem(artikelRound.length)}
               className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#0F2B5B] hover:bg-[#163870] px-4 py-2 text-xs font-extrabold text-white cursor-pointer"
             >
               <span>Nächstes Nomen</span>
@@ -480,29 +579,39 @@ export function DeutschLearningGamesSection({
       );
     }
 
-    // C) Satzbau (interactive word-tile ordering)
-    if (activeGameId === 'satzbau') {
-      const builtTokens = pickedTokenIndices.map((idx) => scrambledSatzbauTokens[idx]);
-      const builtSentence = builtTokens.join(' ');
-      const allPicked = pickedTokenIndices.length === scrambledSatzbauTokens.length;
+    // 3) Dynamic Satzbau-Puzzle
+    if (activeMode === 'satzbau') {
+      if (satzbauRound.length === 0) {
+        return (
+          <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-5 text-center text-sm font-semibold text-slate-600">
+            Für diese Stufe sind noch keine Sätze hinterlegt. Wähle „Alle“ oder eine andere Stufe.
+          </div>
+        );
+      }
+
+      const current = satzbauRound[itemIndex % satzbauRound.length];
+      const builtTokens = pickedTokenIndices.map((idx) => current.scrambledTokens[idx]);
+      const allPicked = pickedTokenIndices.length === current.scrambledTokens.length;
 
       return (
         <div className="space-y-5">
           <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 sm:p-5 space-y-1.5">
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-slate-500">
               <span>
-                Satz {itemIndex + 1} von {SATZBAU_ITEMS.length} · {currentSatzbau.grammarFocusDe}
+                Satz {itemIndex + 1} von {satzbauRound.length} · {current.focusDe}
+              </span>
+              <span className="rounded bg-white border border-slate-200 px-1.5 py-0.5 text-[10px] font-extrabold text-[#0F2B5B]">
+                {current.level}
               </span>
             </div>
             <p className="text-sm font-bold text-[#0F2B5B]">
               Bringe die Satzteile in die richtige deutsche Reihenfolge:
             </p>
             <p dir="rtl" lang="ar" className="text-sm font-bold text-[#9A6F00]">
-              {currentSatzbau.promptAr}
+              {current.ar}
             </p>
           </div>
 
-          {/* Target sentence area */}
           <div
             data-testid="satzbau-answer-zone"
             className={`min-h-[64px] rounded-xl border-2 border-dashed p-3 flex flex-wrap items-center gap-2 ${
@@ -528,15 +637,14 @@ export function DeutschLearningGamesSection({
                   }}
                   className="inline-flex items-center rounded-lg border border-[#0F2B5B]/30 bg-[#EFF6FF] px-3 py-1.5 text-sm font-bold text-[#0F2B5B] hover:bg-blue-100 cursor-pointer"
                 >
-                  {scrambledSatzbauTokens[tokenIdx]}
+                  {current.scrambledTokens[tokenIdx]}
                 </button>
               ))
             )}
           </div>
 
-          {/* Available token pool */}
           <div className="flex flex-wrap gap-2">
-            {scrambledSatzbauTokens.map((tok, idx) => {
+            {current.scrambledTokens.map((tok, idx) => {
               const used = pickedTokenIndices.includes(idx);
               return (
                 <button
@@ -563,9 +671,9 @@ export function DeutschLearningGamesSection({
               data-testid="satzbau-check-btn"
               disabled={!allPicked || satzbauChecked !== 'idle'}
               onClick={() => {
-                const isCorrect = builtSentence.trim() === currentSatzbau.solution.trim();
+                const isCorrect = checkSatzbauAnswer(builtTokens, current.solution);
                 setSatzbauChecked(isCorrect ? 'correct' : 'wrong');
-                recordAnswer('satzbau', currentSatzbau.id, isCorrect, SATZBAU_ITEMS.length);
+                recordAnswer(activeGameId, current.id, isCorrect, totalPoolCount);
               }}
               className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#0F2B5B] hover:bg-[#163870] disabled:opacity-45 px-4 py-2 text-xs font-extrabold text-white cursor-pointer disabled:cursor-not-allowed"
             >
@@ -595,15 +703,15 @@ export function DeutschLearningGamesSection({
               }`}
             >
               {satzbauChecked === 'correct'
-                ? `Hervorragend! „${currentSatzbau.solution}“`
-                : `Lösung: „${currentSatzbau.solution}“`}
+                ? `Hervorragend! „${current.solution}“`
+                : `Lösung: „${current.solution}“`}
             </div>
           )}
 
           <div className="flex items-center justify-between gap-3 pt-2 border-t border-slate-100">
             <button
               type="button"
-              onClick={() => handlePrevItem(SATZBAU_ITEMS.length)}
+              onClick={() => handlePrevItem(satzbauRound.length)}
               className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 px-3.5 py-2 text-xs font-bold text-[#0F2B5B] cursor-pointer"
             >
               <ChevronLeft className="h-4 w-4" aria-hidden="true" />
@@ -612,7 +720,7 @@ export function DeutschLearningGamesSection({
             <button
               type="button"
               data-testid="game-next-btn"
-              onClick={() => handleNextItem(SATZBAU_ITEMS.length)}
+              onClick={() => handleNextItem(satzbauRound.length)}
               className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#0F2B5B] hover:bg-[#163870] px-4 py-2 text-xs font-extrabold text-white cursor-pointer"
             >
               <span>Nächster Satz</span>
@@ -623,148 +731,37 @@ export function DeutschLearningGamesSection({
       );
     }
 
-    // D) Paraphrase Memory (pair matching)
-    if (activeGameId === 'paraphrase-memory') {
-      const roundSolvedCount = memoryRoundPairs.filter((p) => matchedPairIds.includes(p.id)).length;
-
+    // 4) Dynamic Zufalls-Quiz / Bild-Quiz / Hör-Quiz (with automatic same-level distractors!)
+    if (quizRound.length === 0) {
       return (
-        <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-[#F8FAFC] px-4 py-3">
-            <div>
-              <p className="text-sm font-extrabold text-[#0F2B5B]">
-                Runde {memoryRound + 1} von 2 · Verbinde jede Aussage links mit ihrer passenden Paraphrase rechts
-              </p>
-              <p className="text-xs text-slate-500">
-                Gefunden in dieser Runde: {roundSolvedCount} / {memoryRoundPairs.length}
-              </p>
-            </div>
-            <div className="flex items-center gap-1.5">
-              {([0, 1] as const).map((r) => (
-                <button
-                  key={r}
-                  type="button"
-                  onClick={() => {
-                    setMemoryRound(r);
-                    setSelectedLeftId(null);
-                    setWrongPairFlash(null);
-                  }}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-extrabold cursor-pointer ${
-                    memoryRound === r
-                      ? 'bg-[#0F2B5B] text-white'
-                      : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'
-                  }`}
-                >
-                  Runde {r + 1}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {/* Left column: original exam statements */}
-            <div className="space-y-2.5">
-              <p className="text-xs font-extrabold text-slate-500">1. Aussage aus dem Text</p>
-              {memoryRoundPairs.map((pair) => {
-                const isMatched = matchedPairIds.includes(pair.id);
-                const isSelected = selectedLeftId === pair.id;
-                return (
-                  <button
-                    key={`left-${pair.id}`}
-                    type="button"
-                    disabled={isMatched}
-                    onClick={() => {
-                      setSelectedLeftId(pair.id);
-                      setWrongPairFlash(null);
-                    }}
-                    className={`w-full rounded-xl border p-3.5 text-left text-xs sm:text-sm font-semibold transition-all cursor-pointer disabled:cursor-default ${
-                      isMatched
-                        ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
-                        : isSelected
-                          ? 'border-[#0F2B5B] bg-[#EFF6FF] text-[#0F2B5B] ring-2 ring-[#0F2B5B]/15'
-                          : 'border-slate-200 bg-white text-[#0F2B5B] hover:border-[#0F2B5B]/45'
-                    }`}
-                  >
-                    <span className="block">{pair.statementDe}</span>
-                    <span dir="rtl" lang="ar" className="block mt-1 text-[11px] text-[#9A6F00]">
-                      {pair.hintAr}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Right column: paraphrases */}
-            <div className="space-y-2.5">
-              <p className="text-xs font-extrabold text-slate-500">2. Passende Paraphrase wählen</p>
-              {memoryRightOptions.map((pair) => {
-                const isMatched = matchedPairIds.includes(pair.id);
-                const isWrong = wrongPairFlash === pair.id;
-                return (
-                  <button
-                    key={`right-${pair.id}`}
-                    type="button"
-                    disabled={isMatched || !selectedLeftId}
-                    onClick={() => {
-                      if (!selectedLeftId) return;
-                      const correct = selectedLeftId === pair.id;
-                      recordAnswer(
-                        'paraphrase-memory',
-                        selectedLeftId,
-                        correct,
-                        PARAPHRASE_MEMORY_ITEMS.length
-                      );
-                      if (correct) {
-                        setMatchedPairIds((prev) =>
-                          prev.includes(pair.id) ? prev : [...prev, pair.id]
-                        );
-                        setSelectedLeftId(null);
-                        setWrongPairFlash(null);
-                      } else {
-                        setWrongPairFlash(pair.id);
-                      }
-                    }}
-                    className={`w-full rounded-xl border p-3.5 text-left text-xs sm:text-sm font-semibold transition-all cursor-pointer disabled:cursor-default ${
-                      isMatched
-                        ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
-                        : isWrong
-                          ? 'border-rose-400 bg-rose-50 text-rose-900'
-                          : selectedLeftId
-                            ? 'border-emerald-200 bg-white text-[#0F2B5B] hover:border-emerald-500 hover:bg-emerald-50/40'
-                            : 'border-slate-200 bg-slate-50 text-slate-500'
-                    }`}
-                  >
-                    {pair.paraphraseDe}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+        <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-5 text-center text-sm font-semibold text-slate-600">
+          Für diese Stufe gibt es noch keine Fragen. Wähle „Alle“ oder eine andere Stufe.
         </div>
       );
     }
 
-    // E) Hörverstehen (Local TTS + Transcript + MC)
-    if (activeGameId === 'hoerverstehen') {
-      const current = HOERVERSTEHEN_GAME_ITEMS[itemIndex % HOERVERSTEHEN_GAME_ITEMS.length];
-      const answered = selectedOption !== null;
-      const isRight = selectedOption === current.correctIndex;
+    const current = quizRound[itemIndex % quizRound.length];
+    const answered = selectedOption !== null;
+    const isRight = selectedOption === current.correctIndex;
 
-      return (
-        <div className="space-y-5">
+    return (
+      <div className="space-y-5">
+        {/* Optional Audio TTS card for Hörverstehen */}
+        {current.transcriptDe && (
           <div className="rounded-xl border border-sky-200 bg-[#F0F9FF] p-4 sm:p-5 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <p className="text-xs font-bold text-sky-800">
-                  Audio {itemIndex + 1} von {HOERVERSTEHEN_GAME_ITEMS.length}
+                  Audio {itemIndex + 1} von {quizRound.length} · Stufe {current.level}
                 </p>
                 <h4 className="font-display text-base sm:text-lg font-extrabold text-[#0F2B5B]">
-                  {current.titleDe}
+                  {current.audioTitleDe ?? 'Hörtext'}
                 </h4>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => speakGerman(current.speakerTextDe, 1.0)}
+                  onClick={() => speakGerman(current.transcriptDe as string, 1.0)}
                   className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#0F2B5B] hover:bg-[#163870] px-3.5 py-1.5 text-xs font-extrabold text-white cursor-pointer"
                 >
                   <Volume2 className="h-4 w-4 text-[#FDE68A]" aria-hidden="true" />
@@ -772,7 +769,7 @@ export function DeutschLearningGamesSection({
                 </button>
                 <button
                   type="button"
-                  onClick={() => speakGerman(current.speakerTextDe, 0.8)}
+                  onClick={() => speakGerman(current.transcriptDe as string, 0.8)}
                   className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-sky-300 bg-white hover:bg-sky-50 px-3 py-1.5 text-xs font-bold text-[#0F2B5B] cursor-pointer"
                 >
                   <span>Langsam (0.8×)</span>
@@ -787,161 +784,114 @@ export function DeutschLearningGamesSection({
                 </button>
               </div>
             </div>
-
             {showTranscript && (
               <p className="rounded-lg border border-sky-200 bg-white p-3 text-xs sm:text-sm text-slate-700 leading-relaxed">
-                „{current.speakerTextDe}“
+                „{current.transcriptDe}“
               </p>
             )}
           </div>
+        )}
 
-          <p className="font-display text-base font-extrabold text-[#0F2B5B]">{current.questionDe}</p>
-
-          <div className="space-y-2.5">
-            {current.options.map((opt, idx) => {
-              const isSelected = selectedOption === idx;
-              const isCorrectOpt = idx === current.correctIndex;
-              let btnClass =
-                'border-slate-200 bg-white text-[#0F2B5B] hover:border-[#0F2B5B]/50 hover:bg-[#F8FAFC]';
-              if (answered) {
-                if (isCorrectOpt) btnClass = 'border-emerald-500 bg-emerald-50 text-emerald-900';
-                else if (isSelected) btnClass = 'border-rose-400 bg-rose-50 text-rose-900';
-                else btnClass = 'border-slate-200 bg-white text-slate-400';
-              }
-
-              return (
-                <button
-                  key={`${current.id}-${idx}`}
-                  type="button"
-                  disabled={answered}
-                  onClick={() => {
-                    setSelectedOption(idx);
-                    recordAnswer(
-                      'hoerverstehen',
-                      current.id,
-                      idx === current.correctIndex,
-                      HOERVERSTEHEN_GAME_ITEMS.length
-                    );
-                  }}
-                  className={`w-full min-h-[46px] flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left text-sm font-bold transition-colors cursor-pointer disabled:cursor-default ${btnClass}`}
-                >
-                  <span>{opt}</span>
-                  {answered && isCorrectOpt && (
-                    <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" aria-hidden="true" />
-                  )}
-                </button>
-              );
-            })}
-          </div>
-
-          {answered && (
-            <div
-              data-testid="game-answer-feedback"
-              className={`rounded-xl border px-4 py-3 text-xs sm:text-sm font-semibold ${
-                isRight
-                  ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
-                  : 'border-amber-200 bg-amber-50 text-amber-950'
-              }`}
-            >
-              {current.explanationDe}
+        {/* Question prompt card (with optional inline SVG illustration for Bild-Quiz) */}
+        <div
+          className={`rounded-xl border p-4 sm:p-5 ${
+            current.svgKey
+              ? 'border-amber-200/80 bg-[#FFFBEB]/60 flex flex-col items-center text-center gap-3'
+              : 'border-slate-200 bg-[#F8FAFC] space-y-2'
+          }`}
+        >
+          <div className="flex w-full flex-wrap items-center justify-between gap-2 text-xs font-bold text-slate-500">
+            <div className="flex items-center gap-2">
+              <span>
+                Frage {itemIndex + 1} von {quizRound.length}
+              </span>
+              <span className="rounded bg-white border border-slate-200 px-1.5 py-0.5 text-[10px] font-extrabold text-[#0F2B5B]">
+                {current.level}
+              </span>
             </div>
-          )}
-
-          <div className="flex items-center justify-between gap-3 pt-2 border-t border-slate-100">
-            <button
-              type="button"
-              onClick={() => handlePrevItem(HOERVERSTEHEN_GAME_ITEMS.length)}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 px-3.5 py-2 text-xs font-bold text-[#0F2B5B] cursor-pointer"
-            >
-              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-              <span>Zurück</span>
-            </button>
-            <button
-              type="button"
-              data-testid="game-next-btn"
-              onClick={() => handleNextItem(HOERVERSTEHEN_GAME_ITEMS.length)}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#0F2B5B] hover:bg-[#163870] px-4 py-2 text-xs font-extrabold text-white cursor-pointer"
-            >
-              <span>Nächstes Audio</span>
-              <ChevronRight className="h-4 w-4" aria-hidden="true" />
-            </button>
+            <span className="tabular-nums text-[#0F2B5B]">
+              Richtig gelöst: {metrics.solvedCount} / {metrics.totalItems}
+            </span>
           </div>
-        </div>
-      );
-    }
 
-    // F) Wörter anhand von Bildern (inline pastel SVG)
-    const currentPic = WOERTER_BILDER_ITEMS[itemIndex % WOERTER_BILDER_ITEMS.length];
-    const picAnswered = selectedOption !== null;
-    const picRight = selectedOption === currentPic.correctIndex;
+          {current.svgKey && <PictureWordIllustration svgKey={current.svgKey} className="h-28 w-28" />}
 
-    return (
-      <div className="space-y-5">
-        <div className="rounded-xl border border-amber-200/80 bg-[#FFFBEB]/60 p-5 flex flex-col items-center text-center gap-3">
-          <p className="text-xs font-bold text-slate-500">
-            Bild {itemIndex + 1} von {WOERTER_BILDER_ITEMS.length} · Welches deutsche Wort passt zum Bild?
+          <p className="font-display text-base sm:text-lg font-extrabold text-[#0F2B5B] leading-snug">
+            {current.promptDe}
           </p>
-          <PictureWordIllustration svgKey={currentPic.svgKey} className="h-28 w-28" />
-          <p dir="rtl" lang="ar" className="text-sm font-bold text-[#9A6F00]">
-            {currentPic.arabic}
-          </p>
+          {current.contextDe && <p className="text-sm text-slate-600 italic">{current.contextDe}</p>}
+          {current.hintAr && (
+            <p dir="rtl" lang="ar" className="text-xs sm:text-sm font-semibold text-[#9A6F00]">
+              {current.hintAr}
+            </p>
+          )}
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {currentPic.options.map((opt, idx) => {
+        {/* Dynamic Multiple-Choice options (with automatic same-level distractors) */}
+        <div
+          className={
+            current.transcriptDe
+              ? 'space-y-2.5'
+              : 'grid grid-cols-1 sm:grid-cols-2 gap-3'
+          }
+        >
+          {current.options.map((opt, idx) => {
             const isSelected = selectedOption === idx;
-            const isCorrectOpt = idx === currentPic.correctIndex;
+            const isCorrectOpt = idx === current.correctIndex;
             let btnClass =
               'border-slate-200 bg-white text-[#0F2B5B] hover:border-[#0F2B5B]/50 hover:bg-[#F8FAFC]';
-            if (picAnswered) {
-              if (isCorrectOpt) btnClass = 'border-emerald-500 bg-emerald-50 text-emerald-900';
-              else if (isSelected) btnClass = 'border-rose-400 bg-rose-50 text-rose-900';
-              else btnClass = 'border-slate-200 bg-white text-slate-400';
+            if (answered) {
+              if (isCorrectOpt) {
+                btnClass = 'border-emerald-500 bg-emerald-50 text-emerald-900';
+              } else if (isSelected) {
+                btnClass = 'border-rose-400 bg-rose-50 text-rose-900';
+              } else {
+                btnClass = 'border-slate-200 bg-white text-slate-400';
+              }
             }
 
             return (
               <button
-                key={`${currentPic.id}-${idx}`}
+                key={`${current.id}-${idx}`}
                 type="button"
-                data-testid={`game-picture-option-${idx}`}
-                disabled={picAnswered}
+                data-testid={`game-mc-option-${idx}`}
+                disabled={answered}
                 onClick={() => {
                   setSelectedOption(idx);
-                  recordAnswer(
-                    'woerter-bilder',
-                    currentPic.id,
-                    idx === currentPic.correctIndex,
-                    WOERTER_BILDER_ITEMS.length
-                  );
+                  recordAnswer(activeGameId, current.id, idx === current.correctIndex, totalPoolCount);
                 }}
-                className={`min-h-[48px] flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left text-sm font-bold transition-colors cursor-pointer disabled:cursor-default ${btnClass}`}
+                className={`w-full min-h-[48px] flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left text-sm font-bold transition-colors cursor-pointer disabled:cursor-default ${btnClass}`}
               >
                 <span>{opt}</span>
-                {picAnswered && isCorrectOpt && (
+                {answered && isCorrectOpt && (
                   <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" aria-hidden="true" />
+                )}
+                {answered && isSelected && !isCorrectOpt && (
+                  <XCircle className="h-4 w-4 text-rose-600 shrink-0" aria-hidden="true" />
                 )}
               </button>
             );
           })}
         </div>
 
-        {picAnswered && (
+        {answered && (
           <div
             data-testid="game-answer-feedback"
             className={`rounded-xl border px-4 py-3 text-xs sm:text-sm font-semibold ${
-              picRight
+              isRight
                 ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
                 : 'border-amber-200 bg-amber-50 text-amber-950'
             }`}
           >
-            {currentPic.options[currentPic.correctIndex]} — Beispiel: „{currentPic.exampleDe}“
+            {isRight ? 'Richtig! ' : 'Hinweis: '}
+            {current.explanationDe}
           </div>
         )}
 
         <div className="flex items-center justify-between gap-3 pt-2 border-t border-slate-100">
           <button
             type="button"
-            onClick={() => handlePrevItem(WOERTER_BILDER_ITEMS.length)}
+            onClick={() => handlePrevItem(quizRound.length)}
             className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 px-3.5 py-2 text-xs font-bold text-[#0F2B5B] cursor-pointer"
           >
             <ChevronLeft className="h-4 w-4" aria-hidden="true" />
@@ -950,10 +900,10 @@ export function DeutschLearningGamesSection({
           <button
             type="button"
             data-testid="game-next-btn"
-            onClick={() => handleNextItem(WOERTER_BILDER_ITEMS.length)}
+            onClick={() => handleNextItem(quizRound.length)}
             className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#0F2B5B] hover:bg-[#163870] px-4 py-2 text-xs font-extrabold text-white cursor-pointer"
           >
-            <span>Nächstes Bild</span>
+            <span>Nächste Aufgabe</span>
             <ChevronRight className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
@@ -965,7 +915,7 @@ export function DeutschLearningGamesSection({
     <section
       data-testid="deutsch-learning-games-section"
       aria-labelledby="deutsch-games-heading"
-      className="space-y-6 pt-6 border-t border-slate-200/80"
+      className={hideTopBorder ? 'space-y-6' : 'space-y-6 pt-6 border-t border-slate-200/80'}
     >
       {/* Centered section title matching the exam cards header */}
       <div className="text-center space-y-1.5">
@@ -981,12 +931,12 @@ export function DeutschLearningGamesSection({
         </p>
       </div>
 
-      {/* 5-column pastel-bordered white card grid */}
+      {/* Exact calm 5-column pastel-bordered white card grid */}
       <div
         data-testid="deutsch-games-grid"
         className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4"
       >
-        {DEUTSCH_GAMES_CATALOG.map((game) => {
+        {catalog.map((game) => {
           const theme = PASTEL_CARD_THEMES[game.themeId];
           const metrics = metricsMap[game.id];
           const isActive = activeGameId === game.id;
@@ -997,14 +947,14 @@ export function DeutschLearningGamesSection({
               type="button"
               aria-pressed={isActive}
               data-testid={`deutsch-game-card-${game.id}`}
-              onClick={() => handleOpenGame(game.id)}
+              onClick={() => void handleOpenGame(game)}
               className={`group flex h-full flex-col justify-between gap-4 rounded-2xl border-2 bg-white p-4 text-left transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F2B5B] ${
                 isActive
                   ? `${theme.activeRingClass} shadow-sm`
                   : `${theme.borderClass} hover:-translate-y-0.5 hover:shadow-sm`
               }`}
             >
-              {/* Top row: Icon + level badge (left) · Rounded count pill (right) */}
+              {/* Top row: Icon + level badge (left) · Automatic live count pill (right) */}
               <div className="flex items-start justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <span
@@ -1020,13 +970,14 @@ export function DeutschLearningGamesSection({
                 </div>
 
                 <span
+                  data-testid={`deutsch-game-count-${game.id}`}
                   className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold whitespace-nowrap tabular-nums ${theme.countPillClass}`}
                 >
                   {game.countPillDe}
                 </span>
               </div>
 
-              {/* Middle: Clear bold title (no overloaded description text) */}
+              {/* Middle: Clear bold title */}
               <div className="min-h-[44px] flex flex-col justify-center">
                 <h3 className="font-display text-[15px] font-extrabold text-[#0F2B5B] leading-snug">
                   {game.titleDe}
@@ -1068,7 +1019,7 @@ export function DeutschLearningGamesSection({
         })}
       </div>
 
-      {/* Interactive local game stage */}
+      {/* Interactive local game stage with dynamic mode switcher & CEFR level filter */}
       {activeGameId && activeSpec && (
         <div
           ref={stageRef}
@@ -1085,7 +1036,7 @@ export function DeutschLearningGamesSection({
                 {renderGameIcon(activeSpec.id)}
               </span>
               <div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <h3 className="font-display text-lg font-extrabold text-[#0F2B5B]">
                     {activeSpec.titleDe}
                   </h3>
@@ -1096,8 +1047,11 @@ export function DeutschLearningGamesSection({
                   >
                     {activeSpec.levelBadge}
                   </span>
+                  <span className="text-xs font-semibold text-slate-400 tabular-nums">
+                    ({activeSpec.countPillDe} lokal)
+                  </span>
                 </div>
-                <p dir="rtl" lang="ar" className="text-xs font-bold text-[#9A6F00]">
+                <p dir="rtl" lang="ar" className="text-left text-xs font-bold text-[#9A6F00]">
                   {activeSpec.titleAr}
                 </p>
               </div>
@@ -1105,16 +1059,86 @@ export function DeutschLearningGamesSection({
 
             <button
               type="button"
-              data-testid="deutsch-game-close-btn"
+              aria-label="Spiel schließen"
               onClick={() => {
                 stopSpeech();
                 setActiveGameId(null);
               }}
-              aria-label="Spiel schließen"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600 cursor-pointer"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-500 hover:text-[#0F2B5B] cursor-pointer"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
+          </div>
+
+          {/* Dynamic Mode Switcher + CEFR Level Filter + Shuffle Round */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            {activeSpec.supportedModes.length > 1 ? (
+              <div
+                role="tablist"
+                aria-label="Spielmodus wählen"
+                className="flex flex-wrap items-center gap-1.5"
+              >
+                {activeSpec.supportedModes.map((mode) => {
+                  const isModeActive = activeMode === mode;
+                  return (
+                    <button
+                      key={mode}
+                      type="button"
+                      role="tab"
+                      aria-selected={isModeActive}
+                      data-testid={`game-mode-tab-${mode}`}
+                      onClick={() => setActiveMode(mode)}
+                      className={`rounded-xl px-3 py-1.5 text-xs font-extrabold transition-colors cursor-pointer ${
+                        isModeActive
+                          ? 'bg-[#0F2B5B] text-white'
+                          : 'border border-slate-200 bg-white text-[#0F2B5B] hover:bg-slate-50'
+                      }`}
+                    >
+                      {DYNAMIC_MODE_LABELS[mode].de}
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <span className="text-xs font-extrabold text-[#0F2B5B]">
+                {DYNAMIC_MODE_LABELS[activeMode].de}
+              </span>
+            )}
+
+            <div className="flex flex-wrap items-center gap-2">
+              {availableLevels.length > 1 && (
+                <div className="flex items-center gap-1" aria-label="Niveau filtern">
+                  {(['ALL', ...availableLevels] as const).map((lvl) => {
+                    const active = levelFilter === lvl;
+                    return (
+                      <button
+                        key={lvl}
+                        type="button"
+                        data-testid={`game-level-filter-${lvl}`}
+                        onClick={() => setLevelFilter(lvl)}
+                        className={`rounded-lg px-2.5 py-1 text-[11px] font-extrabold transition-colors cursor-pointer ${
+                          active
+                            ? 'bg-[#FFFBEB] border border-[#F59E0B] text-[#92400E]'
+                            : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                        }`}
+                      >
+                        {lvl === 'ALL' ? 'Alle' : lvl}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              <button
+                type="button"
+                data-testid="game-shuffle-round-btn"
+                onClick={() => setRoundNonce((n) => n + 1)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 px-2.5 py-1 text-[11px] font-extrabold text-[#0F2B5B] cursor-pointer"
+              >
+                <Shuffle className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Neue Runde</span>
+              </button>
+            </div>
           </div>
 
           {renderInteractiveStage()}

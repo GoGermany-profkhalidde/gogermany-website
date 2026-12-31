@@ -1,0 +1,98 @@
+[
+  {
+    "id": "sb-001",
+    "level": "A2",
+    "tokens": ["Ich", "lerne", "jeden", "Tag", "Deutsch."],
+    "solution": "Ich lerne jeden Tag Deutsch.",
+    "ar": "أتعلم اللغة الألمانية كل يوم.",
+    "focus": "Hauptsatz · Verb auf Position 2"
+  },
+  {
+    "id": "sb-002",
+    "level": "A2",
+    "tokens": ["Morgen", "fahre", "ich", "mit", "dem", "Zug", "nach", "Wien."],
+    "solution": "Morgen fahre ich mit dem Zug nach Wien.",
+    "ar": "غداً أسافر بالقطار إلى فيينا.",
+    "focus": "Inversion · Zeitangabe auf Position 1"
+  },
+  {
+    "id": "sb-003",
+    "level": "A2",
+    "tokens": ["Er", "bleibt", "zu", "Hause,", "weil", "er", "Fieber", "hat."],
+    "solution": "Er bleibt zu Hause, weil er Fieber hat.",
+    "ar": "يبقى في المنزل لأن لديه حمى.",
+    "focus": "Nebensatz mit 'weil' (Verb am Ende)"
+  },
+  {
+    "id": "sb-004",
+    "level": "B1",
+    "tokens": ["Obwohl", "es", "stark", "regnet,", "gehen", "wir", "spazieren."],
+    "solution": "Obwohl es stark regnet, gehen wir spazieren.",
+    "ar": "رغم أن المطر يهطل بغزارة، نذهب للنزهة.",
+    "focus": "Konzessivsatz mit 'obwohl' + Verb-Verb-Grenze"
+  },
+  {
+    "id": "sb-005",
+    "level": "B1",
+    "tokens": ["Ich", "hoffe,", "dass", "du", "die", "Prüfung", "bestehst."],
+    "solution": "Ich hoffe, dass du die Prüfung bestehst.",
+    "ar": "آمل أن تنجح في الامتحان.",
+    "focus": "Nebensatz mit 'dass'"
+  },
+  {
+    "id": "sb-006",
+    "level": "B1",
+    "tokens": ["Sie", "lernt", "fleißig,", "um", "eine", "Ausbildung", "zu", "beginnen."],
+    "solution": "Sie lernt fleißig, um eine Ausbildung zu beginnen.",
+    "ar": "تدرس بجد لكي تبدأ تدريباً مهنياً.",
+    "focus": "Finalsatz mit 'um ... zu'"
+  },
+  {
+    "id": "sb-007",
+    "level": "B1",
+    "tokens": ["Nachdem", "wir", "gefrühstückt", "haben,", "beginnt", "der", "Unterricht."],
+    "solution": "Nachdem wir gefrühstückt haben, beginnt der Unterricht.",
+    "ar": "بعد أن تناولنا الفطور، يبدأ الدرس.",
+    "focus": "Temporalsatz mit 'nachdem'"
+  },
+  {
+    "id": "sb-008",
+    "level": "B1",
+    "tokens": ["Könnten", "Sie", "mir", "bitte", "das", "Formular", "erklären?"],
+    "solution": "Könnten Sie mir bitte das Formular erklären?",
+    "ar": "هل يمكنك من فضلك شرح الاستمارة لي؟",
+    "focus": "Höfliche Bitte · Konjunktiv II + Satzklammer"
+  },
+  {
+    "id": "sb-009",
+    "level": "B2",
+    "tokens": ["Je", "mehr", "man", "spricht,", "desto", "sicherer", "wird", "man."],
+    "solution": "Je mehr man spricht, desto sicherer wird man.",
+    "ar": "كلما تحدثت أكثر، أصبحت أكثر ثقة.",
+    "focus": "Proportionale Verbindung 'je ... desto'"
+  },
+  {
+    "id": "sb-010",
+    "level": "B2",
+    "tokens": ["Der", "Antrag", "muss", "bis", "Freitag", "eingereicht", "werden."],
+    "solution": "Der Antrag muss bis Freitag eingereicht werden.",
+    "ar": "يجب تقديم الطلب قبل يوم الجمعة.",
+    "focus": "Passiv mit Modalverb"
+  },
+  {
+    "id": "sb-011",
+    "level": "B2",
+    "tokens": ["Anstatt", "lange", "zu", "warten,", "rief", "er", "direkt", "an."],
+    "solution": "Anstatt lange zu warten, rief er direkt an.",
+    "ar": "بدلاً من الانتظار طويلاً، اتصل مباشرة.",
+    "focus": "Infinitivsatz mit 'anstatt ... zu'"
+  },
+  {
+    "id": "sb-012",
+    "level": "B2",
+    "tokens": ["Nicht", "nur", "die", "Theorie,", "sondern", "auch", "die", "Praxis", "zählt."],
+    "solution": "Nicht nur die Theorie, sondern auch die Praxis zählt.",
+    "ar": "ليس النظرية فقط، بل التطبيق العملي أيضاً مهم.",
+    "focus": "Zweiteiliger Konnektor 'nicht nur ..., sondern auch'"
+  }
+]
