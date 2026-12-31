@@ -8,6 +8,7 @@ export interface ExamCourseCardProgress {
   completedUnits: number;
   totalUnits: number;
   progressPercent: number;
+  averageScorePercent: number;
   bestScorePercent: number | null;
   bestScoreLabel: string;
 }
@@ -15,6 +16,8 @@ export interface ExamCourseCardProgress {
 export interface StoredCardProgressEntry {
   completedUnits: number;
   bestScorePercent: number | null;
+  attempts?: number;
+  totalScoreSum?: number;
   updatedAt: string;
 }
 
@@ -109,11 +112,19 @@ export function computeExamCourseCardProgressMap(
     const bestScoreLabel =
       bestScorePercent !== null ? `${bestScorePercent} %` : 'Noch kein Ergebnis';
 
+    const averageScorePercent =
+      localEntry?.attempts && localEntry.attempts > 0 && typeof localEntry.totalScoreSum === 'number'
+        ? Math.min(100, Math.max(0, Math.round(localEntry.totalScoreSum / localEntry.attempts)))
+        : bestScorePercent !== null
+          ? bestScorePercent
+          : 0;
+
     result[card.id] = {
       cardId: card.id,
       completedUnits,
       totalUnits: card.totalUnits,
       progressPercent,
+      averageScorePercent,
       bestScorePercent,
       bestScoreLabel,
     };
@@ -150,6 +161,13 @@ export function applyExamCourseCardResult(
       ? Math.max(existing.bestScorePercent, clampedScore)
       : clampedScore;
   const nextCompleted = Math.max(existing?.completedUnits ?? 0, completedUnits);
+  const prevAttempts =
+    existing?.attempts ?? (existing && typeof existing.bestScorePercent === 'number' ? 1 : 0);
+  const prevScoreSum =
+    existing?.totalScoreSum ??
+    (existing && typeof existing.bestScorePercent === 'number' ? existing.bestScorePercent : 0);
+  const nextAttempts = prevAttempts + 1;
+  const nextScoreSum = prevScoreSum + clampedScore;
   const nowIso = new Date().toISOString();
 
   const nextStore: ExamCourseProgressStore = {
@@ -157,6 +175,8 @@ export function applyExamCourseCardResult(
     [key]: {
       completedUnits: nextCompleted,
       bestScorePercent,
+      attempts: nextAttempts,
+      totalScoreSum: nextScoreSum,
       updatedAt: nowIso,
     },
   };

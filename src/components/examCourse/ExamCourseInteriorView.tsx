@@ -10,7 +10,6 @@ import {
   PenLine,
   Printer,
   Puzzle,
-  Trophy,
 } from 'lucide-react';
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { UserProfile } from '../../types/account';
@@ -18,6 +17,7 @@ import type { ExamCenterProvider } from '../../types/examCenter';
 import type { LiveCefrLevel } from '../../types/liveAiGenerator';
 import type { OesdB1PrepSkillId } from '../../types/oesdB1Prep';
 import type { OesdB2SkillId } from '../../types/oesdB2ModelTests';
+import { PASTEL_CARD_THEMES, type PastelCardThemeId } from '../../utils/deutschGamesLogic';
 import {
   buildExamCourseBlueprint,
   type ExamCourseCardId,
@@ -26,7 +26,6 @@ import {
 import {
   applyExamCourseCardResult,
   computeExamCourseCardProgressMap,
-  computeOverallCourseProgressPercent,
   loadLocalExamCourseProgress,
   readLegacyModuleSignalsFromStorage,
   saveLocalExamCourseProgress,
@@ -35,6 +34,7 @@ import {
 import { syncFirestoreUserProgress } from '../../utils/firebaseUserService';
 import type { UnifiedLearningTabId } from '../../utils/unifiedLearningStructureLogic';
 import { DirectShareLinkButton } from '../common/DirectShareLinkButton';
+import { DeutschLearningGamesSection } from '../games/DeutschLearningGamesSection';
 import { B1OesdSpezialCard } from '../oesdB1/B1OesdSpezialCard';
 import { OesdB1PrepHubSection } from '../oesdB1/OesdB1PrepHubSection';
 import { OesdB2ModelTestsSection } from '../oesdB2/OesdB2ModelTestsSection';
@@ -92,24 +92,44 @@ function renderCardIcon(cardId: ExamCourseCardId) {
   }
 }
 
-function getCardIconStyle(cardId: ExamCourseCardId): string {
+function getCardPastelThemeId(cardId: ExamCourseCardId): PastelCardThemeId {
   switch (cardId) {
     case 'lesen':
-      return 'bg-[#EFF6FF] text-[#0F2B5B]';
+      return 'purple';
     case 'hoeren':
-      return 'bg-rose-50 text-[#B91C1C]';
+      return 'mint';
     case 'schreiben':
-      return 'bg-amber-50 text-[#B45309]';
+      return 'sky';
     case 'sprechen':
-      return 'bg-emerald-50 text-emerald-700';
+      return 'amber';
     case 'modelltests':
-      return 'bg-[#0F2B5B] text-[#FDE68A]';
+      return 'peach';
     case 'tipps-schemata':
-      return 'bg-amber-50 text-[#9A6F00]';
+      return 'amber';
     case 'wortschatz-dach':
-      return 'bg-sky-50 text-[#0369A1]';
+      return 'mint';
     case 'grammatik-strukturen':
-      return 'bg-indigo-50 text-indigo-700';
+      return 'purple';
+  }
+}
+
+function getShortCardCountPill(card: ExamCourseCardSpec): string {
+  switch (card.id) {
+    case 'lesen':
+    case 'hoeren':
+      return `${card.totalUnits} Sets`;
+    case 'schreiben':
+      return `${card.totalUnits} Aufgaben`;
+    case 'sprechen':
+      return `${card.totalUnits} Teile`;
+    case 'modelltests':
+      return `${card.totalUnits} Modelltests`;
+    case 'tipps-schemata':
+      return `${card.totalUnits} Module`;
+    case 'wortschatz-dach':
+      return `${card.totalUnits} Themen`;
+    case 'grammatik-strukturen':
+      return `${card.totalUnits} Übungen`;
   }
 }
 
@@ -189,11 +209,6 @@ export function ExamCourseInteriorView({
     [blueprint, localStore, userProgressMap, legacySignals]
   );
 
-  const overallPercent = useMemo(
-    () => computeOverallCourseProgressPercent(cardProgressMap),
-    [cardProgressMap]
-  );
-
   const handleRecordCardResult = useCallback(
     (cardId: ExamCourseCardId, scorePercent: number, completedUnits: number) => {
       const { nextStore, firestorePatchEntry } = applyExamCourseCardResult(
@@ -232,6 +247,7 @@ export function ExamCourseInteriorView({
   const renderCard = (card: ExamCourseCardSpec) => {
     const progress = cardProgressMap[card.id];
     const isActive = activeCard === card.id;
+    const theme = PASTEL_CARD_THEMES[getCardPastelThemeId(card.id)];
 
     return (
       <button
@@ -240,78 +256,69 @@ export function ExamCourseInteriorView({
         aria-pressed={isActive}
         data-testid={`exam-course-card-${card.id}`}
         onClick={() => handleSelectCard(card.id)}
-        className={`group flex h-full flex-col justify-between gap-3.5 rounded-2xl border p-4 text-left transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F2B5B] ${
+        className={`group flex h-full flex-col justify-between gap-4 rounded-2xl border-2 bg-white p-4 text-left transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F2B5B] ${
           isActive
-            ? 'border-[#0F2B5B] bg-white ring-2 ring-[#0F2B5B]/15 shadow-sm'
-            : 'border-slate-200 bg-white hover:border-[#0F2B5B]/45 hover:-translate-y-0.5 hover:shadow-sm'
+            ? `${theme.activeRingClass} shadow-sm`
+            : `${theme.borderClass} hover:-translate-y-0.5 hover:shadow-sm`
         }`}
       >
-        <div className="space-y-2.5">
-          {/* Top icon + quiet unboxed count metadata */}
-          <div className="flex items-start justify-between gap-2">
+        {/* Top row: Colored icon + level badge (left) · Rounded count pill (right) */}
+        <div className="flex items-start justify-between gap-2 min-w-0">
+          <div className="flex items-center gap-1.5 shrink-0">
             <span
-              className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${getCardIconStyle(
-                card.id
-              )}`}
+              className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${theme.iconBgClass} ${theme.iconTextClass}`}
             >
               {renderCardIcon(card.id)}
             </span>
-            <div className="text-right leading-tight">
-              <p className="text-[11px] font-bold text-slate-600">{card.countLabelDe}</p>
-              {card.examMetaDe && (
-                <p className="text-[11px] font-medium text-slate-400 tabular-nums">
-                  {card.examMetaDe}
-                </p>
-              )}
-              {card.subtleBadgeDe && (
-                <p className="text-[10px] font-semibold text-amber-800">{card.subtleBadgeDe}</p>
-              )}
-            </div>
+            <span
+              className={`inline-flex items-center rounded-md px-1.5 py-0.5 text-[11px] font-extrabold tabular-nums ${theme.levelBadgeClass}`}
+            >
+              {blueprint.level}
+            </span>
           </div>
 
-          {/* Titles DE + AR */}
-          <div>
-            <h3 className="font-display text-base font-extrabold text-[#0F2B5B] leading-snug">
-              {card.titleDe}
-            </h3>
-            <p dir="rtl" lang="ar" className="text-xs font-semibold text-[#9A6F00] text-left">
-              {card.titleAr}
-            </p>
-          </div>
-
-          <p className="text-xs text-slate-600 leading-relaxed">{card.subtitleDe}</p>
+          <span
+            className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold whitespace-nowrap tabular-nums max-w-[118px] truncate ${theme.countPillClass}`}
+          >
+            {getShortCardCountPill(card)}
+          </span>
         </div>
 
-        {/* Bottom Progress Bar (%) + Bestes Ergebnis */}
-        <div className="space-y-2 pt-3 border-t border-slate-100">
+        {/* Middle: Clear bold title only (no overloaded paragraphs) */}
+        <div className="min-h-[44px] flex flex-col justify-center">
+          <h3 className="font-display text-[15px] sm:text-base font-extrabold text-[#0F2B5B] leading-snug">
+            {card.titleDe}
+          </h3>
+        </div>
+
+        {/* Bottom: Ø Ergebnis X% · Richtig gelöst X / Y · slim progress bar */}
+        <div className="space-y-1.5 pt-2.5 border-t border-slate-100">
           <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500">
-            <span>Fortschritt</span>
-            <span className="font-extrabold text-[#0F2B5B] tabular-nums">
-              {progress.progressPercent} %
+            <span>Ø Ergebnis</span>
+            <span
+              data-testid={`exam-course-best-${card.id}`}
+              className="font-extrabold text-[#0F2B5B] tabular-nums"
+            >
+              {progress.averageScorePercent}%
+            </span>
+          </div>
+          <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500">
+            <span>Richtig gelöst</span>
+            <span
+              data-testid={`exam-course-solved-${card.id}`}
+              className="font-extrabold text-[#0F2B5B] tabular-nums"
+            >
+              {progress.completedUnits} / {progress.totalUnits}
             </span>
           </div>
           <div
             aria-hidden="true"
-            className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100"
+            className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100 mt-1"
           >
             <div
-              className="h-full rounded-full bg-[#0F2B5B] transition-all duration-200"
+              className={`h-full rounded-full transition-all duration-200 ${theme.barFillClass}`}
               style={{ width: `${progress.progressPercent}%` }}
             />
-          </div>
-          <div className="flex items-center justify-between gap-2 text-[11px]">
-            <span className="inline-flex items-center gap-1 text-slate-500">
-              <Trophy className="h-3 w-3 text-[#D4AF37]" aria-hidden="true" />
-              <span>Bestes Ergebnis</span>
-            </span>
-            <span
-              data-testid={`exam-course-best-${card.id}`}
-              className={`font-bold tabular-nums ${
-                progress.bestScorePercent !== null ? 'text-emerald-700' : 'text-slate-400'
-              }`}
-            >
-              {progress.bestScoreLabel}
-            </span>
           </div>
         </div>
       </button>
@@ -331,198 +338,138 @@ export function ExamCourseInteriorView({
   return (
     <section
       data-testid={`exam-course-interior-${blueprint.provider}-${blueprint.level}`}
-      className="space-y-6"
+      className="space-y-8"
     >
-      {/* 1. BREADCRUMB + EDITORIAL COURSE HEADER */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xs space-y-5">
-        {/* Breadcrumb: Start > Prüfungen > [Anbieter] > [Stufe] */}
-        <nav
-          aria-label="Brotkrümelnavigation"
-          data-testid="exam-course-breadcrumb"
-          className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-slate-500"
-        >
-          <button
-            type="button"
-            onClick={() => onNavigateHome?.()}
-            className="hover:text-[#0F2B5B] hover:underline cursor-pointer"
+      {/* 1. CLEAN BREADCRUMB + CENTERED EXAM TITLE + COMPACT PROVIDER/LEVEL SWITCHER */}
+      <div className="space-y-5">
+        {/* Top utility row: Breadcrumb (left) · SW-Druck & Link kopieren (right) */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <nav
+            aria-label="Brotkrümelnavigation"
+            data-testid="exam-course-breadcrumb"
+            className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-slate-500"
           >
-            Start
-          </button>
-          <ChevronRight className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
-          <button
-            type="button"
-            onClick={() => onNavigateExamsOverview?.()}
-            className="hover:text-[#0F2B5B] hover:underline cursor-pointer"
-          >
-            Prüfungen
-          </button>
-          <ChevronRight className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
-          <span className="font-bold text-[#0F2B5B]">{blueprint.providerDisplayDe}</span>
-          <ChevronRight className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
-          <span className="font-extrabold text-[#0F2B5B]">{blueprint.level}</span>
-        </nav>
-
-        {/* Main Header Row */}
-        <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
-          <div className="space-y-2 max-w-3xl">
-            {/* Quiet unboxed metadata line */}
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-semibold text-slate-500">
-              <span className="font-extrabold text-[#0F2B5B]">PK · gogermany.club</span>
-              <span aria-hidden="true">·</span>
-              <span>{blueprint.officialName}</span>
-              <span aria-hidden="true">·</span>
-              <span className="tabular-nums">ca. {blueprint.totalDurationMinutes} Min.</span>
-              <span aria-hidden="true">·</span>
-              <span className="tabular-nums">{blueprint.totalPoints} Pkt.</span>
-            </div>
-
-            <h1
-              data-testid="exam-course-title"
-              className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0F2B5B] text-balance"
+            <button
+              type="button"
+              onClick={() => onNavigateHome?.()}
+              className="hover:text-[#0F2B5B] hover:underline cursor-pointer"
             >
-              {blueprint.titleDe}
-            </h1>
+              Start
+            </button>
+            <ChevronRight className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+            <button
+              type="button"
+              onClick={() => onNavigateExamsOverview?.()}
+              className="hover:text-[#0F2B5B] hover:underline cursor-pointer"
+            >
+              Prüfungen
+            </button>
+            <ChevronRight className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+            <span className="font-bold text-[#0F2B5B]">{blueprint.providerDisplayDe}</span>
+            <ChevronRight className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+            <span className="font-extrabold text-[#0F2B5B]">{blueprint.level}</span>
+          </nav>
 
-            <p dir="rtl" lang="ar" className="text-sm sm:text-base font-bold text-[#9A6F00] text-left">
-              {blueprint.titleAr}
-            </p>
-
-            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-              {blueprint.subtitleDe}
-            </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              data-testid="exam-course-print-btn"
+              onClick={() => setShowPrintModal(true)}
+              className="inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-xl bg-[#0F2B5B] hover:bg-[#163870] px-3.5 py-1.5 text-xs font-extrabold text-white transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <Printer className="h-3.5 w-3.5 text-[#FDE68A]" aria-hidden="true" />
+              <span>Druck- &amp; Lösungsblatt (SW)</span>
+            </button>
+            <DirectShareLinkButton
+              path={sharePath}
+              label="Link kopieren"
+              variant="light"
+              size="sm"
+            />
           </div>
+        </div>
 
-          {/* Right actions + overall progress */}
-          <div className="flex flex-col sm:flex-row lg:flex-col items-stretch sm:items-center lg:items-end gap-2.5 shrink-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                data-testid="exam-course-print-btn"
-                onClick={() => setShowPrintModal(true)}
-                className="inline-flex min-h-[40px] items-center justify-center gap-2 rounded-xl bg-[#0F2B5B] hover:bg-[#163870] px-4 py-2 text-xs font-extrabold text-white transition-colors cursor-pointer whitespace-nowrap"
+        {/* Centered Title Block */}
+        <div className="text-center space-y-2 max-w-3xl mx-auto">
+          <h1
+            data-testid="exam-course-title"
+            className="font-display text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-[#0F2B5B] text-balance"
+          >
+            {blueprint.titleDe}
+          </h1>
+          <p dir="rtl" lang="ar" className="text-sm sm:text-base font-bold text-[#9A6F00]">
+            {blueprint.titleAr}
+          </p>
+        </div>
+
+        {/* Centered Compact Provider & Level Switcher */}
+        {(onSelectProvider || onSelectLevel) && (
+          <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2.5">
+            {onSelectProvider && (
+              <div
+                role="group"
+                aria-label="Prüfungsanbieter wählen"
+                className="flex flex-wrap items-center justify-center gap-1.5"
               >
-                <Printer className="h-4 w-4 text-[#FDE68A]" aria-hidden="true" />
-                <span>Druck- &amp; Lösungsblatt (SW)</span>
-              </button>
-              <DirectShareLinkButton
-                path={sharePath}
-                label="Link kopieren"
-                variant="light"
-                size="sm"
-              />
-            </div>
+                {ALL_PROVIDERS.map((p) => {
+                  const active = p.id === blueprint.provider;
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      data-testid={`exam-course-provider-${p.id}`}
+                      onClick={() => onSelectProvider(p.id)}
+                      className={`min-h-[34px] rounded-xl px-3.5 py-1.5 text-xs font-extrabold transition-colors cursor-pointer whitespace-nowrap ${
+                        active
+                          ? 'bg-[#0F2B5B] text-white shadow-xs'
+                          : 'bg-white border border-slate-200 text-slate-700 hover:border-[#0F2B5B]/40 hover:text-[#0F2B5B]'
+                      }`}
+                    >
+                      {p.label}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
 
-            <div className="min-w-[210px] rounded-xl border border-slate-200 bg-[#F8FAFC] px-3.5 py-2 space-y-1">
-              <div className="flex items-center justify-between text-[11px] font-semibold text-slate-600">
-                <span>Kurs-Fortschritt</span>
-                <span className="font-extrabold text-[#0F2B5B] tabular-nums">
-                  {overallPercent} %
-                </span>
+            {onSelectLevel && (
+              <div
+                role="tablist"
+                aria-label={`Verfügbare Stufen für ${blueprint.providerDisplayDe}`}
+                className="flex flex-wrap items-center justify-center gap-1.5"
+              >
+                {blueprint.availableLevels.map((lvl) => {
+                  const active = lvl === blueprint.level;
+                  return (
+                    <button
+                      key={lvl}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      data-testid={`osd-exam-level-tab-${lvl}`}
+                      onClick={() => onSelectLevel(lvl)}
+                      className={`min-h-[34px] rounded-xl border px-3 py-1.5 text-xs font-extrabold transition-colors cursor-pointer whitespace-nowrap ${
+                        active
+                          ? 'border-[#0F2B5B] bg-[#EAB308] text-[#0F2B5B]'
+                          : 'border-slate-200 bg-white text-slate-700 hover:border-[#0F2B5B]/50 hover:text-[#0F2B5B]'
+                      }`}
+                    >
+                      {lvl}
+                    </button>
+                  );
+                })}
               </div>
-              <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
-                <div
-                  className="h-full rounded-full bg-[#D4AF37] transition-all duration-200"
-                  style={{ width: `${overallPercent}%` }}
-                />
-              </div>
-            </div>
+            )}
           </div>
-        </div>
-
-        {/* Dynamic Provider & Available Levels Switcher */}
-        <div className="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
-          {onSelectProvider && (
-            <div
-              role="group"
-              aria-label="Prüfungsanbieter wählen"
-              className="flex flex-wrap items-center gap-1.5"
-            >
-              <span className="text-xs font-bold text-slate-500 mr-1">Anbieter:</span>
-              {ALL_PROVIDERS.map((p) => {
-                const active = p.id === blueprint.provider;
-                return (
-                  <button
-                    key={p.id}
-                    type="button"
-                    data-testid={`exam-course-provider-${p.id}`}
-                    onClick={() => onSelectProvider(p.id)}
-                    className={`min-h-[34px] rounded-lg px-3 py-1.5 text-xs font-extrabold transition-colors cursor-pointer whitespace-nowrap ${
-                      active
-                        ? 'bg-[#0F2B5B] text-white'
-                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                    }`}
-                  >
-                    {p.label}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-
-          {onSelectLevel && (
-            <div
-              role="tablist"
-              aria-label={`Verfügbare Stufen für ${blueprint.providerDisplayDe}`}
-              className="flex flex-wrap items-center gap-1.5"
-            >
-              <span className="text-xs font-bold text-slate-500 mr-1">Stufe:</span>
-              {blueprint.availableLevels.map((lvl) => {
-                const active = lvl === blueprint.level;
-                return (
-                  <button
-                    key={lvl}
-                    type="button"
-                    role="tab"
-                    aria-selected={active}
-                    data-testid={`osd-exam-level-tab-${lvl}`}
-                    onClick={() => onSelectLevel(lvl)}
-                    className={`min-h-[34px] rounded-lg border px-3 py-1.5 text-xs font-extrabold transition-colors cursor-pointer whitespace-nowrap ${
-                      active
-                        ? 'border-[#0F2B5B] bg-[#EAB308] text-[#0F2B5B]'
-                        : 'border-slate-200 bg-white text-slate-700 hover:border-[#0F2B5B]/50 hover:text-[#0F2B5B]'
-                    }`}
-                  >
-                    {lvl}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </div>
+        )}
       </div>
 
-      {/* 2. UNIFIED 2-ROW CARD GRID (Row 1: 5 Cards · Row 2: 3 Cards) */}
-      <div className="space-y-4">
-        <div className="space-y-2.5">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="font-display text-base sm:text-lg font-extrabold text-[#0F2B5B]">
-              Prüfungsteile &amp; Modelltests
-            </h2>
-            <p className="text-xs text-slate-500">
-              {blueprint.includesSprachbausteine
-                ? 'inkl. Sprachbausteine im Leseteil (telc-Format)'
-                : `Kein separater Teil „Sprachbausteine“ bei ${blueprint.providerDisplayDe} ${blueprint.level}`}
-            </p>
-          </div>
-          <div
-            data-testid="exam-course-row-1"
-            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5"
-          >
-            {blueprint.row1Cards.map(renderCard)}
-          </div>
-        </div>
-
-        <div className="space-y-2.5">
-          <h2 className="font-display text-base sm:text-lg font-extrabold text-[#0F2B5B]">
-            Strategien, Wortschatz &amp; Grammatik
-          </h2>
-          <div
-            data-testid="exam-course-row-2"
-            className="grid grid-cols-1 sm:grid-cols-3 gap-3.5"
-          >
-            {blueprint.row2Cards.map(renderCard)}
-          </div>
-        </div>
+      {/* 2. UNIFIED 5-COLUMN PASTEL-BORDERED WHITE CARD GRID (Desktop: 5 · Tablet: 2 · Mobile: 1) */}
+      <div
+        data-testid="exam-course-row-1"
+        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4"
+      >
+        {blueprint.allCards.map(renderCard)}
       </div>
 
       {/* 3. ACTIVE MODULE WORKSPACE (100% LOCAL · ZERO SERVER ERROR BANNERS) */}
@@ -619,7 +566,10 @@ export function ExamCourseInteriorView({
         )}
       </div>
 
-      {/* 4. COLLAPSIBLE BILINGUAL EXAM INFO ACCORDIONS (DE + AR-RTL) */}
+      {/* 4. SPIELE ZUM DEUTSCHLERNEN (11 INTERAKTIVE LERNSPIELE IM GLEICHEN PASTELL-KARTENSTIL) */}
+      <DeutschLearningGamesSection currentUser={currentUser} />
+
+      {/* 5. COLLAPSIBLE BILINGUAL EXAM INFO ACCORDIONS (DE + AR-RTL) */}
       <div
         data-testid="exam-course-accordions"
         className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xs space-y-4"

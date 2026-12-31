@@ -254,7 +254,7 @@ export function ExamWorkspaceHub({
   return (
     <section
       data-testid={`exam-workspace-${provider}-${level}`}
-      className="mx-auto max-w-6xl space-y-5"
+      className="mx-auto max-w-7xl space-y-6"
     >
       {/* Compact context bar ONLY when inside legacy SkillLibraryView (ExamCourseInteriorView owns its own header & breadcrumb) */}
       {showingLegacySkillLibrary && (

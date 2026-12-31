@@ -3,7 +3,6 @@ import {
   BookA,
   BookOpen,
   Briefcase,
-  ChevronDown,
   ChevronRight,
   ClipboardList,
   ExternalLink,
@@ -11,20 +10,17 @@ import {
   GraduationCap,
   Headphones,
   Lock,
-  Menu,
   Mic,
   PenLine,
   Puzzle,
   Sparkles,
-  X,
 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import type { UserProfile } from '../../types/account';
 import type { ExamCenterProvider } from '../../types/examCenter';
 import type { LiveCefrLevel } from '../../types/liveAiGenerator';
 import {
   getOsdDetailSpec,
-  getOsdSidebarLevelGroups,
   HOME_OFFICIAL_EXAM_CARDS,
   type OsdPortalSelection,
 } from '../../utils/osdPortalNavigationLogic';
@@ -54,32 +50,6 @@ interface OsdTwoColumnPortalViewProps {
   onOpenOralExaminer?: () => void;
   onOpenNewsroom?: () => void;
 }
-
-const EXAM_PROVIDER_ITEMS: readonly {
-  provider: ExamCenterProvider;
-  labelDe: string;
-  subtitleDe: string;
-  accentHex: string;
-}[] = [
-  {
-    provider: 'telc',
-    labelDe: 'telc',
-    subtitleDe: 'telc Deutsch A1–B2 & Pflege',
-    accentHex: '#DC2626',
-  },
-  {
-    provider: 'goethe',
-    labelDe: 'Goethe',
-    subtitleDe: 'Goethe-Zertifikat A1–B2',
-    accentHex: '#15803D',
-  },
-  {
-    provider: 'oesd',
-    labelDe: 'ÖSD',
-    subtitleDe: 'ZA1 · ZA2 · ZB1 · ZB2 / PMB',
-    accentHex: '#0F2B5B',
-  },
-];
 
 function renderAreaIcon(areaId: SelfStudyLevelAreaId) {
   switch (areaId) {
@@ -116,39 +86,11 @@ export function OsdTwoColumnPortalView({
   onOpenOralExaminer,
   onOpenNewsroom,
 }: OsdTwoColumnPortalViewProps) {
-  const sidebarGroups = useMemo(
-    () => getOsdSidebarLevelGroups(currentUser),
-    [currentUser]
-  );
-
   const detailSpec = useMemo(() => getOsdDetailSpec(selection), [selection]);
-
-  const activeLevelForExpand: LiveCefrLevel | null =
-    selection.kind === 'level-overview' || selection.kind === 'level-area'
-      ? selection.level
-      : null;
-
-  const [expandedLevels, setExpandedLevels] = useState<Record<string, boolean>>(() =>
-    activeLevelForExpand ? { [activeLevelForExpand]: true } : {}
-  );
-  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
-
-  useEffect(() => {
-    if (activeLevelForExpand) {
-      setExpandedLevels({ [activeLevelForExpand]: true });
-    } else {
-      setExpandedLevels({});
-    }
-  }, [activeLevelForExpand]);
 
   const handleSelectAndCloseMobile = (next: OsdPortalSelection) => {
     onChangeSelection(next);
-    setMobileSidebarOpen(false);
     window.scrollTo({ top: 0, behavior: 'auto' });
-  };
-
-  const toggleLevelExpand = (level: LiveCefrLevel) => {
-    setExpandedLevels((prev) => ({ ...prev, [level]: !prev[level] }));
   };
 
   const levelAreas = useMemo(
@@ -203,7 +145,7 @@ export function OsdTwoColumnPortalView({
         data-testid="osd-subpage-hero-banner"
         className="w-full border-b border-slate-200 bg-gradient-to-b from-[#EDF2F7] via-[#F4F7FB] to-[#F8FAFC]"
       >
-        <div className="mx-auto max-w-6xl px-4 sm:px-6 py-6 sm:py-8 space-y-3">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 py-6 sm:py-8 space-y-3">
           {/* Breadcrumb + Direktlink teilen */}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <nav
@@ -279,265 +221,9 @@ export function OsdTwoColumnPortalView({
       </section>
       )}
 
-      {/* 5. EINHEITLICHES ZWEI-SPALTEN-LAYOUT DARUNTER */}
-      <div
-        className={`mx-auto px-4 sm:px-6 py-6 sm:py-8 ${
-          selection.kind === 'exam-provider' ? 'max-w-[1380px]' : 'max-w-6xl'
-        }`}
-      >
-        {/* Mobile Sidebar Drawer Toggle (< lg) */}
-        <div className="lg:hidden mb-4">
-          <button
-            type="button"
-            data-testid="osd-mobile-sidebar-toggle"
-            aria-expanded={mobileSidebarOpen}
-            onClick={() => setMobileSidebarOpen((prev) => !prev)}
-            className="w-full min-h-[44px] flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-extrabold text-[#0F2B5B] shadow-xs cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F2B5B]"
-          >
-            <span className="inline-flex items-center gap-2 min-w-0 truncate">
-              {mobileSidebarOpen ? (
-                <X className="h-4 w-4 text-[#0F2B5B] shrink-0" aria-hidden="true" />
-              ) : (
-                <Menu className="h-4 w-4 text-[#0F2B5B] shrink-0" aria-hidden="true" />
-              )}
-              <span className="truncate">
-                Menü: Niveaus, Bereiche &amp; Prüfungen
-              </span>
-            </span>
-            <ChevronDown
-              className={`h-4 w-4 text-[#0F2B5B] shrink-0 transition-transform ${
-                mobileSidebarOpen ? 'rotate-180' : ''
-              }`}
-              aria-hidden="true"
-            />
-          </button>
-        </div>
-
-        <div className="flex flex-col lg:flex-row items-start gap-6 lg:gap-7">
-          {/* LINKE SEITENLEISTE (REINES WEISS MIT FEINEM RAHMEN #E2E8F0) */}
-          <aside
-            data-testid="osd-portal-sidebar"
-            aria-label="Lern- und Prüfungsnavigation"
-            className={`${
-              mobileSidebarOpen ? 'block' : 'hidden'
-            } lg:block w-full lg:w-[290px] xl:w-[305px] shrink-0 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-[0_2px_10px_rgba(15,43,91,0.05)] space-y-5`}
-          >
-            {/* Gruppe 1: Sprachniveaus A1–B2 (+ C1/C2 wenn freigeschaltet) */}
-            <div className="space-y-1.5">
-              <p className="px-2.5 text-[11px] font-extrabold tracking-wide text-slate-500">
-                Sprachniveaus (A1–B2)
-              </p>
-              <div className="space-y-1">
-                {sidebarGroups.map((group) => {
-                  const isLevelOverviewActive =
-                    selection.kind === 'level-overview' &&
-                    selection.level === group.level;
-                  const isLevelChildActive =
-                    selection.kind === 'level-area' &&
-                    selection.level === group.level;
-                  const isExpanded = Boolean(expandedLevels[group.level]);
-
-                  return (
-                    <div key={group.level} className="space-y-0.5">
-                      <div
-                        className={`flex items-center gap-1 rounded-xl pr-1 transition-colors ${
-                          isLevelOverviewActive
-                            ? 'bg-[#EFF6FF] border-l-[3px] border-l-[#0F2B5B]'
-                            : isLevelChildActive
-                              ? 'bg-slate-50'
-                              : 'hover:bg-slate-50'
-                        }`}
-                      >
-                        <button
-                          type="button"
-                          data-testid={`osd-sidebar-level-${group.level}`}
-                          onClick={() => {
-                            setExpandedLevels({ [group.level]: true });
-                            handleSelectAndCloseMobile({
-                              kind: 'level-overview',
-                              level: group.level,
-                            });
-                          }}
-                          className={`flex-1 min-h-[40px] flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-sm transition-colors cursor-pointer ${
-                            isLevelOverviewActive
-                              ? 'font-extrabold text-[#0F2B5B]'
-                              : isLevelChildActive
-                                ? 'font-extrabold text-[#0F2B5B]'
-                                : 'font-semibold text-slate-700 hover:text-[#0F2B5B]'
-                          }`}
-                        >
-                          <span
-                            style={{
-                              backgroundColor: group.badgeBgHex,
-                              color: group.code === 'A2' ? '#0F2B5B' : '#FFFFFF',
-                            }}
-                            className="inline-flex h-6 min-w-[30px] items-center justify-center rounded-md px-1.5 text-[11px] font-black tabular-nums shrink-0"
-                          >
-                            {group.code}
-                          </span>
-                          <span className="truncate">{group.examCodeLabel}</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          data-testid={`osd-sidebar-expand-${group.level}`}
-                          aria-label={`${group.level} Bereiche ${isExpanded ? 'zuklappen' : 'aufklappen'}`}
-                          aria-expanded={isExpanded}
-                          onClick={() => toggleLevelExpand(group.level)}
-                          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-[#0F2B5B] transition-colors cursor-pointer"
-                        >
-                          <ChevronDown
-                            className={`h-4 w-4 transition-transform ${
-                              isExpanded ? 'rotate-180 text-[#0F2B5B]' : ''
-                            }`}
-                            aria-hidden="true"
-                          />
-                        </button>
-                      </div>
-
-                      {isExpanded && (
-                        <div
-                          data-testid={`osd-sidebar-areas-${group.level}`}
-                          className="pl-2.5 pr-1 pb-1.5 pt-0.5 space-y-0.5"
-                        >
-                          {group.areas.map((area) => {
-                            const isAreaActive =
-                              selection.kind === 'level-area' &&
-                              selection.level === group.level &&
-                              selection.area === area.id;
-
-                            return (
-                              <button
-                                key={area.id}
-                                type="button"
-                                data-testid={`osd-sidebar-area-${group.level}-${area.id}`}
-                                onClick={() =>
-                                  handleSelectAndCloseMobile({
-                                    kind: 'level-area',
-                                    level: group.level,
-                                    area: area.id,
-                                  })
-                                }
-                                className={`w-full min-h-[36px] flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs transition-colors cursor-pointer ${
-                                  isAreaActive
-                                    ? 'bg-[#EFF6FF] border-l-[3px] border-l-[#D4AF37] font-extrabold text-[#0F2B5B]'
-                                    : 'font-semibold text-slate-600 hover:bg-slate-50 hover:text-[#0F2B5B]'
-                                }`}
-                              >
-                                <span className="inline-flex items-center gap-2 min-w-0">
-                                  <span
-                                    className={
-                                      isAreaActive
-                                        ? 'text-[#0F2B5B]'
-                                        : 'text-slate-400'
-                                    }
-                                  >
-                                    {renderAreaIcon(area.id)}
-                                  </span>
-                                  <span className="truncate">{area.labelDe}</span>
-                                </span>
-                                <span
-                                  dir="rtl"
-                                  lang="ar"
-                                  className="text-[11px] font-medium text-slate-400 shrink-0"
-                                >
-                                  {area.labelAr}
-                                </span>
-                              </button>
-                            );
-                          })}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Gruppe 2: Ausbildung-Studio */}
-            <div className="pt-3.5 border-t border-slate-200 space-y-1.5">
-              <p className="px-2.5 text-[11px] font-extrabold tracking-wide text-slate-500">
-                Karriere &amp; Beruf
-              </p>
-              <button
-                type="button"
-                data-testid="osd-sidebar-ausbildung-studio"
-                onClick={() =>
-                  handleSelectAndCloseMobile({ kind: 'ausbildung-studio' })
-                }
-                className={`w-full min-h-[42px] flex items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-sm transition-colors cursor-pointer ${
-                  selection.kind === 'ausbildung-studio'
-                    ? 'bg-[#EFF6FF] border-l-[3px] border-l-[#D4AF37] font-extrabold text-[#0F2B5B]'
-                    : 'font-semibold text-slate-700 hover:bg-slate-50 hover:text-[#0F2B5B]'
-                }`}
-              >
-                <span className="inline-flex items-center gap-2.5 min-w-0">
-                  <span className="inline-flex h-6 w-7 shrink-0 items-center justify-center rounded-md bg-[#B45309] text-white">
-                    <Briefcase className="h-3.5 w-3.5" aria-hidden="true" />
-                  </span>
-                  <span className="truncate">Ausbildung-Studio</span>
-                </span>
-                {!hasApprovedAccess && (
-                  <Lock className="h-3.5 w-3.5 text-amber-600 shrink-0" aria-hidden="true" />
-                )}
-              </button>
-            </div>
-
-            {/* Gruppe 3: Prüfungen (telc, Goethe, ÖSD) */}
-            <div className="pt-3.5 border-t border-slate-200 space-y-1.5">
-              <p className="px-2.5 text-[11px] font-extrabold tracking-wide text-slate-500">
-                Prüfungen (telc · Goethe · ÖSD)
-              </p>
-              <div className="space-y-1">
-                {EXAM_PROVIDER_ITEMS.map((item) => {
-                  const isProviderActive =
-                    selection.kind === 'exam-provider' &&
-                    selection.provider === item.provider;
-                  return (
-                    <button
-                      key={item.provider}
-                      type="button"
-                      data-testid={`osd-sidebar-provider-${item.provider}`}
-                      onClick={() =>
-                        handleSelectAndCloseMobile({
-                          kind: 'exam-provider',
-                          provider: item.provider,
-                          level:
-                            selection.kind === 'exam-provider'
-                              ? selection.level
-                              : selection.kind === 'level-overview' ||
-                                  selection.kind === 'level-area'
-                                ? selection.level
-                                : 'B1',
-                        })
-                      }
-                      className={`w-full min-h-[42px] flex items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left transition-colors cursor-pointer ${
-                        isProviderActive
-                          ? 'bg-[#EFF6FF] border-l-[3px] border-l-[#0F2B5B] font-extrabold text-[#0F2B5B]'
-                          : 'font-semibold text-slate-700 hover:bg-slate-50 hover:text-[#0F2B5B]'
-                      }`}
-                    >
-                      <span className="inline-flex items-center gap-2.5 min-w-0">
-                        <span
-                          style={{ backgroundColor: item.accentHex }}
-                          className="inline-flex h-6 min-w-[48px] items-center justify-center rounded-md px-1.5 text-[11px] font-black text-white shrink-0"
-                        >
-                          {item.labelDe}
-                        </span>
-                        <span className="text-xs truncate">{item.subtitleDe}</span>
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          </aside>
-
-          {/* RECHTER HAUPTBEREICH (DETAIL-KARTE AUF REINEM WEISS) */}
-          <div
-            data-testid="osd-portal-main"
-            className="flex-1 min-w-0 w-full space-y-5"
-          >
+      {/* 5. VOLLBREITER ZENTRIERTER HAUPTBEREICH (OHNE LINKE SEITENLEISTE) */}
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 py-6 sm:py-8">
+        <div data-testid="osd-portal-main" className="w-full space-y-5">
             {/* Einheitlicher Schnell-Einstieg (auf Prüfungsseiten übernimmt ExamCourseInteriorView die Navigation) */}
             {selection.kind !== 'exam-provider' && (
             <UnifiedEntryNavigator
@@ -1079,7 +765,6 @@ export function OsdTwoColumnPortalView({
               </div>
             )}
           </div>
-        </div>
       </div>
     </div>
   );
