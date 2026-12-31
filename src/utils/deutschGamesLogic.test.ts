@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { ARTIKEL_DATA, GAMES_DATA, getRealGameCounts, WORTSCHATZ_DATA } from '../data/gamesData';
+import {
+  ARTIKEL_DATA,
+  GAMES_DATA,
+  getRealGameCounts,
+  VERBEN_PRAEPOSITIONEN_DATA,
+  WORTSCHATZ_DATA,
+} from '../data/gamesData';
 import {
   buildDeutschGameFirestoreKey,
   buildDeutschGamesCatalog,
@@ -45,10 +51,13 @@ test('catalog defines all 11 interactive learning games backed by real counts fr
 
   const wsSpec = DEUTSCH_GAMES_CATALOG.find((g) => g.id === 'wortschatz');
   const artSpec = DEUTSCH_GAMES_CATALOG.find((g) => g.id === 'artikel');
+  const vpSpec = DEUTSCH_GAMES_CATALOG.find((g) => g.id === 'verben-praepositionen');
   assert.equal(wsSpec?.totalItems, 200);
   assert.equal(wsSpec?.countPillDe, '200 Wörter');
   assert.equal(artSpec?.totalItems, 200);
   assert.equal(artSpec?.countPillDe, '200 Nomen');
+  assert.equal(vpSpec?.totalItems, 200);
+  assert.equal(vpSpec?.countPillDe, '200 Übungen');
 });
 
 test('WORTSCHATZ_DATA has 200 unique, real German-Arabic entries with valid CEFR levels', () => {
@@ -97,6 +106,34 @@ test('ARTIKEL_DATA has 200 unique, real German nouns with valid articles, plural
     assert.ok(!nouns.has(normNoun), `Duplicate Artikel noun: ${entry.word} (${entry.id})`);
     ids.add(entry.id);
     nouns.add(normNoun);
+  }
+});
+
+test('VERBEN_PRAEPOSITIONEN_DATA has 200 unique, real verb+preposition entries with cloze gaps and Arabic translations', () => {
+  assert.equal(VERBEN_PRAEPOSITIONEN_DATA.length, 200);
+  const validLevels = new Set(['A1', 'A2', 'B1', 'B2']);
+  const validKasus = new Set(['Akk.', 'Dat.']);
+  const ids = new Set<string>();
+  const combos = new Set<string>();
+  const sentences = new Set<string>();
+
+  for (const entry of VERBEN_PRAEPOSITIONEN_DATA) {
+    assert.ok(validLevels.has(entry.level), `Invalid level on ${entry.id}: ${entry.level}`);
+    assert.ok(validKasus.has(entry.kas), `Invalid kas on ${entry.id}: ${entry.kas}`);
+    assert.ok(entry.verb.trim().length > 1, `Empty verb on ${entry.id}`);
+    assert.ok(entry.prep.trim().length > 1, `Empty prep on ${entry.id}`);
+    assert.ok(entry.sentence.includes('___'), `Missing cloze gap ___ on ${entry.id}`);
+    assert.ok(entry.ar.trim().length > 0, `Empty ar on ${entry.id}`);
+    assert.ok((entry.tip ?? '').trim().length > 4, `Empty tip on ${entry.id}`);
+
+    const comboKey = `${entry.verb.trim().toLowerCase()}|${entry.prep.trim().toLowerCase()}|${entry.kas}`;
+    const normSentence = entry.sentence.trim().toLowerCase();
+    assert.ok(!ids.has(entry.id), `Duplicate Verben+Präp id: ${entry.id}`);
+    assert.ok(!combos.has(comboKey), `Duplicate Verben+Präp combo: ${comboKey} (${entry.id})`);
+    assert.ok(!sentences.has(normSentence), `Duplicate Verben+Präp sentence: ${entry.sentence} (${entry.id})`);
+    ids.add(entry.id);
+    combos.add(comboKey);
+    sentences.add(normSentence);
   }
 });
 
