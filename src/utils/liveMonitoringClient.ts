@@ -416,8 +416,9 @@ export async function fetchPublicVisitorSummaryFromFirestore(): Promise<PublicVi
 }
 
 /**
- * Subscribes to `/site_settings/visitor_stats` in real time via Firestore `onSnapshot`,
- * serving cached values immediately and falling back gracefully if quota is hit.
+ * Loads `/site_settings/visitor_stats` once via Firestore `getDoc` (avoiding persistent
+ * unauthenticated `onSnapshot` WebChannel streams), serving cached values immediately
+ * and falling back gracefully if offline or if quota is hit.
  */
 export function subscribePublicVisitorSummary(
   onUpdate: (summary: PublicVisitorSummary) => void
@@ -431,24 +432,24 @@ export function subscribePublicVisitorSummary(
     return () => {};
   }
 
+  let cancelled = false;
   const statsRef = doc(db, SITE_SETTINGS_COLLECTION, VISITOR_STATS_DOC_ID);
-  const unsub = onSnapshot(
-    statsRef,
-    (snap) => {
-      if (!snap.exists()) return;
+
+  void getDoc(statsRef)
+    .then((snap) => {
+      if (cancelled || !snap.exists()) return;
       const summary = toPublicVisitorSummary(parsePersistentVisitorStatsDoc(snap.data()));
       saveCachedVisitorSummary(summary);
       onUpdate(summary);
-    },
-    (err) => {
+    })
+    .catch((err) => {
       if (isFirestoreQuotaError(err)) {
         markFirestoreQuotaExhausted();
       }
-    }
-  );
+    });
 
   return () => {
-    unsub();
+    cancelled = true;
   };
 }
 

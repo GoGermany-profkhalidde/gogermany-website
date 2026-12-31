@@ -4,7 +4,13 @@ export type OesdB1PartKey = 'teil1' | 'teil2' | 'teil3' | 'teil4';
 
 export type OesdB1PartFilter = 'all' | OesdB1PartKey;
 
-export type OesdB1StatusFilter = 'all' | 'not_started' | 'completed';
+export type OesdB1StatusFilter =
+  | 'all'
+  | 'not_started'
+  | 'completed'
+  | 'not-started'
+  | 'in-progress'
+  | 'mastered';
 
 export interface OesdB1CompletionRecord {
   completedAtIso: string;

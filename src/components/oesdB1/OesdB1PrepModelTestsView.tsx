@@ -31,6 +31,7 @@ import {
   loadStoredPrepAnswers,
   saveStoredPrepAnswers,
 } from '../../utils/oesdB1PrepLogic';
+import { ExercisePreviewImage } from '../shared/ExercisePreviewImage';
 
 const SKILL_TABS: ReadonlyArray<{
   id: OesdB1PrepSkillId;
@@ -187,7 +188,7 @@ export function OesdB1PrepModelTestsView({
         <div
           role="tablist"
           aria-label="B1 Modelltest auswählen"
-          className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3"
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
         >
           {OESD_B1_PREP_MODEL_TESTS.map((test) => {
             const active = test.id === selectedTestId;
@@ -201,46 +202,71 @@ export function OesdB1PrepModelTestsView({
                 aria-selected={active}
                 data-testid={`oesd-b1-prep-select-${test.id}`}
                 onClick={() => setSelectedTestId(test.id)}
-                className={`rounded-xl border p-4 text-left transition-all cursor-pointer flex flex-col justify-between gap-2 ${
+                className={`group overflow-hidden rounded-2xl border text-left transition-all cursor-pointer flex flex-col justify-between bg-white ${
                   active
-                    ? 'border-[#0F2B5B] bg-white ring-2 ring-[#D4AF37]/50 shadow-sm'
-                    : 'border-slate-200 bg-white hover:border-[#0F2B5B]/50'
+                    ? 'border-[#0F2B5B] ring-2 ring-[#D4AF37]/60 shadow-md'
+                    : 'border-slate-200 hover:border-[#0F2B5B]/50 hover:shadow-sm'
                 }`}
               >
-                <div className="space-y-1">
-                  <div className="flex items-center justify-between gap-2">
+                <ExercisePreviewImage
+                  title={`${test.title} ${test.subtitle}`}
+                  topic={test.subtitle}
+                  skill={activeSkill}
+                  accessBadge="free"
+                  topLeftBadge={`Test ${test.testNumber}`}
+                  isCompleted={Boolean(rGrade?.passed || lGrade?.passed)}
+                  completedPercent={rGrade?.percent ?? lGrade?.percent ?? null}
+                  roundedClass="rounded-none"
+                />
+
+                <div className="flex flex-1 flex-col justify-between gap-3 p-4">
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-extrabold text-[#0F2B5B]">
+                        Modelltest {test.testNumber}
+                      </span>
+                      {active && (
+                        <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-[#0F2B5B]">
+                          <CheckCircle2 className="h-3.5 w-3.5 text-[#D4AF37]" aria-hidden="true" />
+                          <span>Aktiv</span>
+                        </span>
+                      )}
+                    </div>
+                    <h3 className="font-display text-sm font-extrabold text-[#0F2B5B] leading-snug">
+                      {test.title}
+                    </h3>
+                    <p className="text-xs text-slate-600 leading-snug line-clamp-2">
+                      {test.subtitle}
+                    </p>
+                  </div>
+
+                  <div className="space-y-2">
+                    {(rGrade || lGrade) && (
+                      <div className="flex flex-wrap gap-1.5 pt-2 border-t border-slate-100 text-[11px] font-bold">
+                        {rGrade && (
+                          <span className="rounded bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-emerald-800">
+                            Lesen: {rGrade.earned}/{rGrade.total}
+                          </span>
+                        )}
+                        {lGrade && (
+                          <span className="rounded bg-blue-50 border border-blue-200 px-2 py-0.5 text-[#0F2B5B]">
+                            Hören: {lGrade.earned}/{lGrade.total}
+                          </span>
+                        )}
+                      </div>
+                    )}
+
                     <span
-                      className={`text-[11px] font-extrabold uppercase tracking-wider ${
-                        active ? 'text-[#9A6F00]' : 'text-slate-500'
+                      className={`w-full min-h-[34px] inline-flex items-center justify-center rounded-xl px-3 py-1.5 text-xs font-extrabold transition-colors ${
+                        active
+                          ? 'bg-[#0F2B5B] text-white'
+                          : 'bg-[#F1F5F9] text-[#0F2B5B] group-hover:bg-[#0F2B5B] group-hover:text-white'
                       }`}
                     >
-                      B1 · Test {test.testNumber}
+                      {active ? 'Ausgewählt' : 'Modelltest öffnen →'}
                     </span>
-                    {active && (
-                      <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-[#0F2B5B]">
-                        <CheckCircle2 className="h-3.5 w-3.5 text-[#D4AF37]" aria-hidden="true" />
-                        <span>Aktiv</span>
-                      </span>
-                    )}
                   </div>
-                  <h3 className="text-sm font-extrabold text-[#0F2B5B]">{test.title}</h3>
-                  <p className="text-xs text-slate-600 leading-snug">{test.subtitle}</p>
                 </div>
-
-                {(rGrade || lGrade) && (
-                  <div className="flex flex-wrap gap-1.5 pt-2 border-t border-slate-100 text-[11px] font-bold">
-                    {rGrade && (
-                      <span className="rounded bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-emerald-800">
-                        Lesen: {rGrade.earned}/{rGrade.total}
-                      </span>
-                    )}
-                    {lGrade && (
-                      <span className="rounded bg-blue-50 border border-blue-200 px-2 py-0.5 text-[#0F2B5B]">
-                        Hören: {lGrade.earned}/{lGrade.total}
-                      </span>
-                    )}
-                  </div>
-                )}
               </button>
             );
           })}

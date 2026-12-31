@@ -29,6 +29,7 @@ import { OesdB2LernstoffPrintModal } from './OesdB2LernstoffPrintModal';
 import { OesdB2LernstoffView } from './OesdB2LernstoffView';
 import { OesdB2ListeningView } from './OesdB2ListeningView';
 import { OesdB2PrintModal } from './OesdB2PrintModal';
+import { ExercisePreviewImage } from '../shared/ExercisePreviewImage';
 import { OesdB2ReadingView } from './OesdB2ReadingView';
 import { OesdB2SpeakingView, OesdB2WritingView } from './OesdB2WritingSpeakingViews';
 
@@ -234,7 +235,7 @@ export function OesdB2ModelTestsSection({
         <div
           role="tablist"
           aria-label="ÖSD B2 Modelltest auswählen"
-          className="grid grid-cols-1 md:grid-cols-3 gap-3"
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
         >
           {OESD_B2_MODEL_TESTS.map((modelTest) => {
             const active = modelTest.id === selectedTestId;
@@ -248,48 +249,69 @@ export function OesdB2ModelTestsSection({
                 aria-selected={active}
                 data-testid={`oesd-b2-select-${modelTest.id}`}
                 onClick={() => setSelectedTestId(modelTest.id)}
-                className={`rounded-xl border p-4 text-left transition-all cursor-pointer flex flex-col justify-between gap-2 ${
+                className={`group overflow-hidden rounded-2xl border text-left transition-all cursor-pointer flex flex-col justify-between bg-white ${
                   active
-                    ? 'border-[#0F2B5B] bg-white ring-2 ring-[#D4AF37]/50 shadow-sm'
-                    : 'border-slate-200 bg-white hover:border-[#0F2B5B]/50'
+                    ? 'border-[#0F2B5B] ring-2 ring-[#D4AF37]/60 shadow-md'
+                    : 'border-slate-200 hover:border-[#0F2B5B]/50 hover:shadow-sm'
                 }`}
               >
-                <div className="space-y-1">
-                  <div className="flex items-center justify-between gap-2">
+                <ExercisePreviewImage
+                  title={`ÖSD B2 Test ${modelTest.testNumber} ${modelTest.subtitle}`}
+                  topic={modelTest.subtitle}
+                  skill={activeSkill}
+                  accessBadge="free"
+                  topLeftBadge={`Test ${modelTest.testNumber}`}
+                  roundedClass="rounded-none"
+                />
+
+                <div className="flex flex-1 flex-col justify-between gap-3 p-4">
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-extrabold text-[#0F2B5B]">
+                        Modelltest {modelTest.testNumber}
+                      </span>
+                      {active && (
+                        <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-[#0F2B5B]">
+                          <CheckCircle2 className="h-3.5 w-3.5 text-[#D4AF37]" aria-hidden="true" />
+                          <span>Aktiv</span>
+                        </span>
+                      )}
+                    </div>
+                    <h3 className="font-display text-sm font-extrabold text-[#0F2B5B]">
+                      ÖSD B2 – Test {modelTest.testNumber}
+                    </h3>
+                    <p className="text-xs text-slate-600 leading-snug line-clamp-2">
+                      {modelTest.subtitle}
+                    </p>
+                  </div>
+
+                  <div className="space-y-2">
+                    {(rGrade || lGrade) && (
+                      <div className="flex flex-wrap gap-2 pt-2 border-t border-slate-100 text-[11px] font-bold">
+                        {rGrade && (
+                          <span className="rounded bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-emerald-800">
+                            Lesen: {rGrade.totalPointsEarned}/{rGrade.totalMaxPoints}
+                          </span>
+                        )}
+                        {lGrade && (
+                          <span className="rounded bg-blue-50 border border-blue-200 px-2 py-0.5 text-[#0F2B5B]">
+                            Hören: {lGrade.totalPointsEarned}/{lGrade.totalMaxPoints}
+                          </span>
+                        )}
+                      </div>
+                    )}
+
                     <span
-                      className={`text-xs font-extrabold uppercase tracking-wider ${
-                        active ? 'text-[#9A6F00]' : 'text-slate-500'
+                      className={`w-full min-h-[34px] inline-flex items-center justify-center rounded-xl px-3 py-1.5 text-xs font-extrabold transition-colors ${
+                        active
+                          ? 'bg-[#0F2B5B] text-white'
+                          : 'bg-[#F1F5F9] text-[#0F2B5B] group-hover:bg-[#0F2B5B] group-hover:text-white'
                       }`}
                     >
-                      Modelltest {modelTest.testNumber}
+                      {active ? 'Ausgewählt' : 'Modelltest öffnen →'}
                     </span>
-                    {active && (
-                      <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-[#0F2B5B]">
-                        <CheckCircle2 className="h-3.5 w-3.5 text-[#D4AF37]" aria-hidden="true" />
-                        <span>Aktiv</span>
-                      </span>
-                    )}
                   </div>
-                  <h3 className="text-sm font-extrabold text-[#0F2B5B]">
-                    ÖSD B2 – Test {modelTest.testNumber}
-                  </h3>
-                  <p className="text-xs text-slate-600 leading-snug">{modelTest.subtitle}</p>
                 </div>
-
-                {(rGrade || lGrade) && (
-                  <div className="flex flex-wrap gap-2 pt-2 border-t border-slate-100 text-[11px] font-bold">
-                    {rGrade && (
-                      <span className="rounded bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-emerald-800">
-                        Lesen: {rGrade.totalPointsEarned}/{rGrade.totalMaxPoints}
-                      </span>
-                    )}
-                    {lGrade && (
-                      <span className="rounded bg-blue-50 border border-blue-200 px-2 py-0.5 text-[#0F2B5B]">
-                        Hören: {lGrade.totalPointsEarned}/{lGrade.totalMaxPoints}
-                      </span>
-                    )}
-                  </div>
-                )}
               </button>
             );
           })}

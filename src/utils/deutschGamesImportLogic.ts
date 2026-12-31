@@ -22,6 +22,7 @@ export type CustomGamePoolsStore = Partial<{ [K in DeutschGameId]: GameEntryType
 
 const VALID_LEVELS = new Set<GameCefrLevel>(['A1', 'A2', 'B1', 'B2']);
 const VALID_ARTICLES = new Set<GermanArticle>(['der', 'die', 'das']);
+let importBatchSeq = 0;
 
 export function normalizeCefrLevel(raw: unknown, fallback: GameCefrLevel = 'B1'): GameCefrLevel {
   const cleaned = String(raw ?? '')
@@ -422,7 +423,8 @@ export function parseGamePoolInput<K extends DeutschGameId>(
 
   const accepted: GameEntryTypeMap[K][] = [];
   let skippedRows = 0;
-  const stamp = Date.now().toString(36);
+  importBatchSeq += 1;
+  const stamp = `${Date.now().toString(36)}-${importBatchSeq.toString(36)}`;
 
   for (let i = 0; i < rawItems.length; i += 1) {
     const mapped = mapRawToEntry(gameId, rawItems[i], `imp-${gameId}-${stamp}-${i + 1}`);

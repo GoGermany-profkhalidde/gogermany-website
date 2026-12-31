@@ -1,4 +1,5 @@
 import {
+  ArrowRight,
   BookA,
   BookOpen,
   ChevronDown,
@@ -40,6 +41,7 @@ import { OesdB1PrepHubSection } from '../oesdB1/OesdB1PrepHubSection';
 import { OesdB2ModelTestsSection } from '../oesdB2/OesdB2ModelTestsSection';
 import { B1TelcSpezialCard } from '../telcSpezial/B1TelcSpezialCard';
 import { B2TelcSpezialCard } from '../telcSpezial/B2TelcSpezialCard';
+import { ExercisePreviewImage } from '../shared/ExercisePreviewImage';
 import { ExamCourseLocalTrainerPanel } from './ExamCourseLocalTrainerPanel';
 import { ExamCoursePrintModal } from './ExamCoursePrintModal';
 
@@ -248,6 +250,18 @@ export function ExamCourseInteriorView({
     const progress = cardProgressMap[card.id];
     const isActive = activeCard === card.id;
     const theme = PASTEL_CARD_THEMES[getCardPastelThemeId(card.id)];
+    const cardSkillHint =
+      card.id === 'lesen' || card.id === 'hoeren' || card.id === 'schreiben' || card.id === 'sprechen'
+        ? card.id
+        : card.id === 'modelltests'
+          ? blueprint.provider === 'goethe'
+            ? 'goethe'
+            : 'modelltest'
+          : card.id === 'tipps-schemata'
+            ? 'tipps'
+            : card.id === 'grammatik-strukturen'
+              ? 'grammatik'
+              : 'wortschatz';
 
     return (
       <button
@@ -256,69 +270,113 @@ export function ExamCourseInteriorView({
         aria-pressed={isActive}
         data-testid={`exam-course-card-${card.id}`}
         onClick={() => handleSelectCard(card.id)}
-        className={`group flex h-full flex-col justify-between gap-4 rounded-2xl border-2 bg-white p-4 text-left transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F2B5B] ${
+        className={`group flex h-full flex-col justify-between overflow-hidden rounded-2xl border-2 bg-white text-left transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F2B5B] ${
           isActive
-            ? `${theme.activeRingClass} shadow-sm`
-            : `${theme.borderClass} hover:-translate-y-0.5 hover:shadow-sm`
+            ? `${theme.activeRingClass} shadow-md`
+            : `${theme.borderClass} hover:-translate-y-0.5 hover:shadow-md`
         }`}
       >
-        {/* Top row: Colored icon + level badge (left) · Rounded count pill (right) */}
-        <div className="flex items-start justify-between gap-2 min-w-0">
-          <div className="flex items-center gap-1.5 shrink-0">
-            <span
-              className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${theme.iconBgClass} ${theme.iconTextClass}`}
-            >
-              {renderCardIcon(card.id)}
-            </span>
-            <span
-              className={`inline-flex items-center rounded-md px-1.5 py-0.5 text-[11px] font-extrabold tabular-nums ${theme.levelBadgeClass}`}
-            >
-              {blueprint.level}
-            </span>
+        {/* Top: 16:9 Smart Preview Image with subtle Kostenlos badge */}
+        <ExercisePreviewImage
+          title={
+            card.id === 'modelltests'
+              ? `${blueprint.providerDisplayDe} ${blueprint.level} Modelltests`
+              : card.id === 'tipps-schemata'
+                ? 'Studium Bibliothek Tipps'
+                : card.id === 'wortschatz-dach'
+                  ? 'Stadt Rathaus D/A/CH Österreich Schweiz'
+                  : card.id === 'grammatik-strukturen'
+                    ? 'Arbeit Büro Strukturen'
+                    : `${blueprint.providerDisplayDe} ${blueprint.level}`
+          }
+          topic={card.id === 'modelltests' ? undefined : undefined}
+          skill={
+            card.id === 'modelltests'
+              ? 'goethe'
+              : cardSkillHint
+          }
+          accessBadge="free"
+          isCompleted={progress.completedUnits > 0 && progress.progressPercent >= 100}
+          completedPercent={progress.averageScorePercent > 0 ? progress.averageScorePercent : null}
+          roundedClass="rounded-none"
+        />
+
+        {/* Body */}
+        <div className="flex flex-1 flex-col justify-between gap-3.5 p-4">
+          {/* Meta row: Icon + level badge · count pill */}
+          <div className="space-y-2.5">
+            <div className="flex items-center justify-between gap-2 min-w-0">
+              <div className="flex items-center gap-1.5 shrink-0">
+                <span
+                  className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${theme.iconBgClass} ${theme.iconTextClass}`}
+                >
+                  {renderCardIcon(card.id)}
+                </span>
+                <span
+                  className={`inline-flex items-center rounded-md px-1.5 py-0.5 text-[11px] font-extrabold tabular-nums ${theme.levelBadgeClass}`}
+                >
+                  {blueprint.level}
+                </span>
+              </div>
+
+              <span
+                className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold whitespace-nowrap tabular-nums max-w-[120px] truncate ${theme.countPillClass}`}
+              >
+                {getShortCardCountPill(card)}
+              </span>
+            </div>
+
+            {/* Bold Title */}
+            <h3 className="font-display text-[15px] sm:text-base font-extrabold text-[#0F2B5B] leading-snug">
+              {card.titleDe}
+            </h3>
           </div>
 
-          <span
-            className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold whitespace-nowrap tabular-nums max-w-[118px] truncate ${theme.countPillClass}`}
-          >
-            {getShortCardCountPill(card)}
-          </span>
-        </div>
+          {/* Progress + Full-width CTA */}
+          <div className="space-y-2.5 pt-2.5 border-t border-slate-100">
+            <div className="space-y-1">
+              <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500">
+                <span>Ø Ergebnis</span>
+                <span
+                  data-testid={`exam-course-best-${card.id}`}
+                  className="font-extrabold text-[#0F2B5B] tabular-nums"
+                >
+                  {progress.averageScorePercent}%
+                </span>
+              </div>
+              <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500">
+                <span>Richtig gelöst</span>
+                <span
+                  data-testid={`exam-course-solved-${card.id}`}
+                  className="font-extrabold text-[#0F2B5B] tabular-nums"
+                >
+                  {progress.completedUnits} / {progress.totalUnits}
+                </span>
+              </div>
+              <div
+                aria-hidden="true"
+                className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100 mt-1"
+              >
+                <div
+                  className={`h-full rounded-full transition-all duration-200 ${theme.barFillClass}`}
+                  style={{ width: `${progress.progressPercent}%` }}
+                />
+              </div>
+            </div>
 
-        {/* Middle: Clear bold title only (no overloaded paragraphs) */}
-        <div className="min-h-[44px] flex flex-col justify-center">
-          <h3 className="font-display text-[15px] sm:text-base font-extrabold text-[#0F2B5B] leading-snug">
-            {card.titleDe}
-          </h3>
-        </div>
-
-        {/* Bottom: Ø Ergebnis X% · Richtig gelöst X / Y · slim progress bar */}
-        <div className="space-y-1.5 pt-2.5 border-t border-slate-100">
-          <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500">
-            <span>Ø Ergebnis</span>
             <span
-              data-testid={`exam-course-best-${card.id}`}
-              className="font-extrabold text-[#0F2B5B] tabular-nums"
+              className={`w-full min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-extrabold transition-colors ${
+                isActive
+                  ? 'bg-[#0F2B5B] text-white'
+                  : 'bg-[#F1F5F9] text-[#0F2B5B] group-hover:bg-[#0F2B5B] group-hover:text-white'
+              }`}
             >
-              {progress.averageScorePercent}%
+              <span>{isActive ? 'Aktiv geöffnet' : 'Übung starten'}</span>
+              <ArrowRight
+                className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5"
+                aria-hidden="true"
+              />
             </span>
-          </div>
-          <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500">
-            <span>Richtig gelöst</span>
-            <span
-              data-testid={`exam-course-solved-${card.id}`}
-              className="font-extrabold text-[#0F2B5B] tabular-nums"
-            >
-              {progress.completedUnits} / {progress.totalUnits}
-            </span>
-          </div>
-          <div
-            aria-hidden="true"
-            className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100 mt-1"
-          >
-            <div
-              className={`h-full rounded-full transition-all duration-200 ${theme.barFillClass}`}
-              style={{ width: `${progress.progressPercent}%` }}
-            />
           </div>
         </div>
       </button>
@@ -464,10 +522,10 @@ export function ExamCourseInteriorView({
         )}
       </div>
 
-      {/* 2. UNIFIED 5-COLUMN PASTEL-BORDERED WHITE CARD GRID (Desktop: 5 · Tablet: 2 · Mobile: 1) */}
+      {/* 2. UNIFIED 4-COLUMN EXERCISE CARD GRID (Desktop: 4 · Tablet: 2 · Mobile: 1) */}
       <div
         data-testid="exam-course-row-1"
-        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4"
+        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
       >
         {blueprint.allCards.map(renderCard)}
       </div>

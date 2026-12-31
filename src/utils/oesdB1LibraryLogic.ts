@@ -93,7 +93,8 @@ export function filterOesdB1Cards(
   cards: readonly OesdB1TopicCard[],
   partFilter: OesdB1PartFilter,
   searchQuery: string,
-  statusFilter: OesdB1StatusFilter = 'all'
+  statusFilter: OesdB1StatusFilter = 'all',
+  topicFilter: string = 'all'
 ): OesdB1TopicCard[] {
   const normalizedQuery = searchQuery.trim().toLowerCase();
 
@@ -102,11 +103,23 @@ export function filterOesdB1Cards(
       return false;
     }
 
+    if (topicFilter !== 'all' && card.categoryDe !== topicFilter) {
+      return false;
+    }
+
     const isCompleted = Boolean(card.completion);
+    const pct = card.completion?.percent ?? 0;
+
     if (statusFilter === 'completed' && !isCompleted) {
       return false;
     }
-    if (statusFilter === 'not_started' && isCompleted) {
+    if ((statusFilter === 'not_started' || statusFilter === 'not-started') && isCompleted) {
+      return false;
+    }
+    if (statusFilter === 'in-progress' && (!isCompleted || pct >= 80)) {
+      return false;
+    }
+    if (statusFilter === 'mastered' && (!isCompleted || pct < 80)) {
       return false;
     }
 

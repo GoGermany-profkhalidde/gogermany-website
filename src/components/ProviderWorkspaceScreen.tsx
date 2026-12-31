@@ -37,6 +37,7 @@ import { pickText, t } from '../utils/i18n';
 import { BrandLogo } from './BrandLogo';
 import { FooterVisitorBar } from './FooterVisitorBar';
 import { OesdB2ModelTestsSection } from './oesdB2/OesdB2ModelTestsSection';
+import { ExercisePreviewImage } from './shared/ExercisePreviewImage';
 
 export type ProviderWorkspaceTab =
   | 'overview'
@@ -551,11 +552,12 @@ export function ProviderWorkspaceScreen({
               </section>
 
               {/* Direct Module Launch Cards */}
-              <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 {[
                   {
                     tab: 'lesen' as ProviderWorkspaceTab,
-                    icon: <BookOpen className="h-5 w-5 text-[#C81E1E]" />,
+                    skill: 'lesen',
+                    icon: <BookOpen className="h-4 w-4 text-[#C81E1E]" />,
                     title: `${spec.shortName} Lesen`,
                     count: `${a1Dataset.readingUnits.length} ${lang === 'ar' ? 'وحدات' : 'Übungsteile'}`,
                     done: a1Dataset.readingUnits.filter((u) => progressMap[u.id]?.completed).length,
@@ -563,7 +565,8 @@ export function ProviderWorkspaceScreen({
                   },
                   {
                     tab: 'hoeren' as ProviderWorkspaceTab,
-                    icon: <Headphones className="h-5 w-5 text-[#C81E1E]" />,
+                    skill: 'hoeren',
+                    icon: <Headphones className="h-4 w-4 text-[#C81E1E]" />,
                     title: `${spec.shortName} Hören`,
                     count: `${a1Dataset.listeningUnits.length} ${lang === 'ar' ? 'وحدات صوتية' : 'Hörteile'}`,
                     done: a1Dataset.listeningUnits.filter((u) => progressMap[u.id]?.completed).length,
@@ -571,7 +574,8 @@ export function ProviderWorkspaceScreen({
                   },
                   {
                     tab: 'schreiben' as ProviderWorkspaceTab,
-                    icon: <PenTool className="h-5 w-5 text-[#C81E1E]" />,
+                    skill: 'schreiben',
+                    icon: <PenTool className="h-4 w-4 text-[#C81E1E]" />,
                     title: `${spec.shortName} Schreiben`,
                     count: `${a1Dataset.writingUnits.length} ${lang === 'ar' ? 'مهام كتابية' : 'Schreibaufgabe'}`,
                     done: a1Dataset.writingUnits.filter((u) => progressMap[u.id]?.completed).length,
@@ -579,7 +583,8 @@ export function ProviderWorkspaceScreen({
                   },
                   {
                     tab: 'sprechen' as ProviderWorkspaceTab,
-                    icon: <Mic className="h-5 w-5 text-[#C81E1E]" />,
+                    skill: 'sprechen',
+                    icon: <Mic className="h-4 w-4 text-[#C81E1E]" />,
                     title: `${spec.shortName} Sprechen`,
                     count: `${a1Dataset.speakingUnits[0]?.parts.length ?? 3} ${lang === 'ar' ? 'أجزاء' : 'Prüfungsteile'}`,
                     done: a1Dataset.speakingUnits.filter((u) => progressMap[u.id]?.completed).length,
@@ -587,41 +592,54 @@ export function ProviderWorkspaceScreen({
                   },
                   {
                     tab: 'simulation' as ProviderWorkspaceTab,
-                    icon: <Timer className="h-5 w-5 text-[#C81E1E]" />,
+                    skill: provider === 'goethe' ? 'goethe' : 'modelltest',
+                    icon: <Timer className="h-4 w-4 text-[#C81E1E]" />,
                     title: `${spec.shortName} Simulation`,
                     count: `${a1Dataset.simulationDurationMinutes} min · ${simulationItems.length} Aufgaben`,
                     done: progressMap[a1Dataset.simulationId]?.completed ? 1 : 0,
                     total: 1,
                   },
                 ].map((card) => (
-                  <button
+                  <article
                     key={card.tab}
-                    type="button"
-                    data-testid={`launch-module-${card.tab}`}
-                    onClick={() => setActiveTab(card.tab)}
-                    className="group flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 text-start shadow-xs transition hover:-translate-y-0.5 hover:border-[#162647] hover:shadow-md"
+                    className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs transition hover:-translate-y-0.5 hover:border-[#162647] hover:shadow-md"
                   >
-                    <div className="space-y-3">
-                      <div className="flex items-center justify-between">
-                        <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100">
-                          {card.icon}
-                        </span>
-                        <span className="font-mono text-xs font-semibold text-slate-500 tabular-nums">
-                          {card.done}/{card.total}
-                        </span>
-                      </div>
-                      <div>
-                        <h3 className="font-display text-base font-bold text-[#162647]">
+                    <ExercisePreviewImage
+                      title={card.title}
+                      topic={card.count}
+                      skill={card.skill}
+                      accessBadge="free"
+                      topLeftBadge={level}
+                      isCompleted={card.total > 0 && card.done >= card.total}
+                    />
+
+                    <div className="flex flex-1 flex-col justify-between gap-3.5 p-4">
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-1.5 rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-extrabold text-[#162647]">
+                            {card.icon}
+                            <span>{card.count}</span>
+                          </span>
+                          <span className="font-mono text-xs font-semibold text-slate-500 tabular-nums">
+                            {card.done}/{card.total}
+                          </span>
+                        </div>
+                        <h3 className="font-display text-sm sm:text-base font-extrabold text-[#162647]">
                           {card.title}
                         </h3>
-                        <p className="mt-1 text-xs text-slate-500">{card.count}</p>
                       </div>
+
+                      <button
+                        type="button"
+                        data-testid={`launch-module-${card.tab}`}
+                        onClick={() => setActiveTab(card.tab)}
+                        className="w-full min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#0F2B5B] hover:bg-[#163B77] px-3 py-2 text-xs font-extrabold text-white transition-colors cursor-pointer"
+                      >
+                        <span>{lang === 'ar' ? 'ابدأ التدريب' : 'Übung starten'}</span>
+                        <ArrowIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
                     </div>
-                    <span className="mt-4 inline-flex items-center gap-1.5 text-xs font-bold text-[#C81E1E] group-hover:underline">
-                      <span>{lang === 'ar' ? 'فتح القسم' : 'Training starten'}</span>
-                      <ArrowIcon className="h-3.5 w-3.5" aria-hidden="true" />
-                    </span>
-                  </button>
+                  </article>
                 ))}
               </section>
 

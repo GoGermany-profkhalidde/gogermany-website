@@ -1,5 +1,6 @@
 import {
   ArrowLeftRight,
+  ArrowRight,
   BookA,
   CheckCircle2,
   ChevronDown,
@@ -67,6 +68,7 @@ import {
   type DeutschGamesProgressStore,
 } from '../../utils/deutschGamesLogic';
 import { syncFirestoreUserProgress } from '../../utils/firebaseUserService';
+import { ExercisePreviewImage } from '../shared/ExercisePreviewImage';
 import { PictureWordIllustration } from './PictureWordIllustration';
 
 interface DeutschLearningGamesSectionProps {
@@ -1050,10 +1052,10 @@ export function DeutschLearningGamesSection({
         </p>
       </div>
 
-      {/* Exact calm 5-column pastel-bordered white card grid */}
+      {/* 4-column responsive game cards grid with 16:9 preview images */}
       <div
         data-testid="deutsch-games-grid"
-        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4"
+        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
       >
         {catalog.map((game) => {
           const theme = PASTEL_CARD_THEMES[game.themeId];
@@ -1067,78 +1069,142 @@ export function DeutschLearningGamesSection({
               aria-pressed={isActive}
               data-testid={`deutsch-game-card-${game.id}`}
               onClick={() => void handleOpenGame(game)}
-              className={`group flex h-full flex-col justify-between gap-4 rounded-2xl border-2 bg-white p-4 text-left transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F2B5B] ${
+              className={`group flex h-full flex-col justify-between overflow-hidden rounded-2xl border-2 bg-white text-left transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F2B5B] ${
                 isActive
-                  ? `${theme.activeRingClass} shadow-sm`
-                  : `${theme.borderClass} hover:-translate-y-0.5 hover:shadow-sm`
+                  ? `${theme.activeRingClass} shadow-md`
+                  : `${theme.borderClass} hover:-translate-y-0.5 hover:shadow-md`
               }`}
             >
-              {/* Top row: Icon + level badge (left) · Automatic live count pill (right) */}
-              <div className="flex items-start justify-between gap-1.5">
-                <div className="flex items-center gap-1.5 min-w-0">
-                  <span
-                    className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${theme.iconBgClass} ${theme.iconTextClass}`}
-                  >
-                    {renderGameIcon(game.id)}
-                  </span>
-                  <span
-                    className={`inline-flex items-center rounded-md px-1.5 py-0.5 text-[10.5px] font-extrabold tabular-nums whitespace-nowrap ${theme.levelBadgeClass}`}
-                  >
-                    {game.levelBadge}
-                  </span>
+              {/* Top: 16:9 Smart Preview Image with subtle Kostenlos badge */}
+              <ExercisePreviewImage
+                title={
+                  game.id === 'artikel'
+                    ? 'Stadt Rathaus'
+                    : game.id === 'synonyme'
+                      ? 'Lesetext'
+                      : game.id === 'antonyme'
+                        ? 'Ausflug Natur'
+                        : game.id === 'satzbau'
+                          ? 'Aufgabe'
+                          : game.id === 'verben-praepositionen'
+                            ? 'Arbeit Bewerbung Büro'
+                            : game.id === 'paraphrase-memory'
+                              ? 'Wohnung Zeitung Anzeige'
+                              : game.id === 'woerter-bilder'
+                                ? 'Fahrrad Markt Einkaufen'
+                                : game.titleDe
+                }
+                topic={
+                  game.id === 'pflege-ausbildung'
+                    ? 'Pflege Gesundheit Arzt'
+                    : game.id === 'hoerverstehen'
+                      ? 'Hörverstehen Audio Medien'
+                      : game.id === 'redewendungen'
+                        ? 'Familie Gespräch Küche'
+                        : undefined
+                }
+                skill={
+                  game.id === 'hoerverstehen'
+                    ? 'hoeren'
+                    : game.id === 'synonyme'
+                      ? 'lesen'
+                      : game.id === 'satzbau'
+                        ? 'schreiben'
+                        : 'spiel'
+                }
+                accessBadge="free"
+                isCompleted={metrics.progressPercent >= 100}
+                completedPercent={metrics.averagePercent > 0 ? metrics.averagePercent : null}
+                roundedClass="rounded-none"
+              />
+
+              {/* Body */}
+              <div className="flex flex-1 flex-col justify-between gap-3.5 p-4">
+                <div className="space-y-2.5">
+                  {/* Top row: Icon + level badge (left) · Automatic live count pill (right) */}
+                  <div className="flex items-center justify-between gap-1.5">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span
+                        className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${theme.iconBgClass} ${theme.iconTextClass}`}
+                      >
+                        {renderGameIcon(game.id)}
+                      </span>
+                      <span
+                        className={`inline-flex items-center rounded-md px-1.5 py-0.5 text-[10.5px] font-extrabold tabular-nums whitespace-nowrap ${theme.levelBadgeClass}`}
+                      >
+                        {game.levelBadge}
+                      </span>
+                    </div>
+
+                    <span
+                      data-testid={`deutsch-game-count-${game.id}`}
+                      className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-bold whitespace-nowrap tabular-nums shrink-0 ${theme.countPillClass}`}
+                    >
+                      {game.countPillDe}
+                    </span>
+                  </div>
+
+                  {/* Middle: Clear bold title + optional concise mode subtitle */}
+                  <div className="flex flex-col justify-center gap-1">
+                    <h3 className="font-display text-[15px] font-extrabold text-[#0F2B5B] leading-snug">
+                      {game.titleDe}
+                    </h3>
+                    {game.modeHintDe && (
+                      <p
+                        data-testid={`deutsch-game-mode-hint-${game.id}`}
+                        className="text-[11px] font-medium text-slate-500 leading-tight"
+                      >
+                        {game.modeHintDe}
+                      </p>
+                    )}
+                  </div>
                 </div>
 
-                <span
-                  data-testid={`deutsch-game-count-${game.id}`}
-                  className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-bold whitespace-nowrap tabular-nums shrink-0 ${theme.countPillClass}`}
-                >
-                  {game.countPillDe}
-                </span>
-              </div>
+                {/* Bottom: Ø Ergebnis + Richtig gelöst + slim progress bar + Full-width CTA */}
+                <div className="space-y-2.5 pt-2.5 border-t border-slate-100">
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500">
+                      <span>Ø Ergebnis</span>
+                      <span
+                        data-testid={`deutsch-game-avg-${game.id}`}
+                        className="font-extrabold text-[#0F2B5B] tabular-nums"
+                      >
+                        {metrics.averagePercent}%
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500">
+                      <span>Richtig gelöst</span>
+                      <span
+                        data-testid={`deutsch-game-solved-${game.id}`}
+                        className="font-extrabold text-[#0F2B5B] tabular-nums"
+                      >
+                        {formatGameNumber(metrics.solvedCount)} / {game.formattedTotalDe}
+                      </span>
+                    </div>
+                    <div
+                      aria-hidden="true"
+                      className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100 mt-1"
+                    >
+                      <div
+                        className={`h-full rounded-full transition-all duration-200 ${theme.barFillClass}`}
+                        style={{ width: `${metrics.progressPercent}%` }}
+                      />
+                    </div>
+                  </div>
 
-              {/* Middle: Clear bold title + optional concise mode subtitle */}
-              <div className="min-h-[48px] flex flex-col justify-center gap-1">
-                <h3 className="font-display text-[15px] font-extrabold text-[#0F2B5B] leading-snug">
-                  {game.titleDe}
-                </h3>
-                {game.modeHintDe && (
-                  <p
-                    data-testid={`deutsch-game-mode-hint-${game.id}`}
-                    className="text-[11px] font-medium text-slate-500 leading-tight"
-                  >
-                    {game.modeHintDe}
-                  </p>
-                )}
-              </div>
-
-              {/* Bottom: Ø Ergebnis + Richtig gelöst + slim progress bar */}
-              <div className="space-y-1.5 pt-2.5 border-t border-slate-100">
-                <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500">
-                  <span>Ø Ergebnis</span>
                   <span
-                    data-testid={`deutsch-game-avg-${game.id}`}
-                    className="font-extrabold text-[#0F2B5B] tabular-nums"
+                    className={`w-full min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-extrabold transition-colors ${
+                      isActive
+                        ? 'bg-[#0F2B5B] text-white'
+                        : 'bg-[#F1F5F9] text-[#0F2B5B] group-hover:bg-[#0F2B5B] group-hover:text-white'
+                    }`}
                   >
-                    {metrics.averagePercent}%
+                    <span>{isActive ? 'Spiel geöffnet' : 'Übung starten'}</span>
+                    <ArrowRight
+                      className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5"
+                      aria-hidden="true"
+                    />
                   </span>
-                </div>
-                <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500">
-                  <span>Richtig gelöst</span>
-                  <span
-                    data-testid={`deutsch-game-solved-${game.id}`}
-                    className="font-extrabold text-[#0F2B5B] tabular-nums"
-                  >
-                    {formatGameNumber(metrics.solvedCount)} / {game.formattedTotalDe}
-                  </span>
-                </div>
-                <div
-                  aria-hidden="true"
-                  className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100 mt-1"
-                >
-                  <div
-                    className={`h-full rounded-full transition-all duration-200 ${theme.barFillClass}`}
-                    style={{ width: `${metrics.progressPercent}%` }}
-                  />
                 </div>
               </div>
             </button>
