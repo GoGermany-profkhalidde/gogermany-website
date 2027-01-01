@@ -1,26 +1,21 @@
 import {
   BookOpen,
   CheckCircle2,
-  ChevronDown,
   ClipboardCheck,
   Clock,
   FileCheck2,
   FileText,
   Headphones,
   Mic,
-  Pause,
   PenLine,
-  Play,
   Printer,
   RefreshCw,
   RotateCcw,
   Sparkles,
-  Square,
-  Volume2,
   X,
   XCircle,
 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type {
   OesdB1CompletionRecord,
@@ -30,6 +25,7 @@ import type {
 } from '../../types/oesdB1Library';
 import { checkOesdB1AnswerMatch } from '../../utils/oesdB1LibraryLogic';
 import { getLocalOesdB1WorksheetSync } from '../../utils/oesdB1WorksheetClient';
+import { OesdB1HoerenAudioPlayer } from './OesdB1HoerenAudioPlayer';
 
 interface OesdB1WorksheetModalProps {
   card: OesdB1TopicCard;
@@ -71,6 +67,9 @@ export function OesdB1WorksheetModal({
       categoryDe: card.categoryDe,
       focusDe: card.focusDe,
       taskFormatDe: card.taskFormatDe,
+      audioSrc: card.audioSrc,
+      audioFilename: card.audioFilename,
+      voiceNoteDe: card.voiceNoteDe,
       variantSeed: seedSuffix === 1 ? 'initial' : `v${seedSuffix}`,
     }),
     [card]
@@ -87,29 +86,6 @@ export function OesdB1WorksheetModal({
   const [showEvaluation, setShowEvaluation] = useState(false);
   const [variantCounter, setVariantCounter] = useState(1);
 
-  // Local Audio-Player (Web Speech API) & Collapsible Transkript-Fallback state for Hören
-  const [audioStatus, setAudioStatus] = useState<'idle' | 'playing' | 'paused'>('idle');
-  const [playbackRate, setPlaybackRate] = useState<0.85 | 1.0>(1.0);
-  const [showTranscriptFallback, setShowTranscriptFallback] = useState(false);
-  const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
-
-  const isSpeechSupported =
-    typeof window !== 'undefined' &&
-    'speechSynthesis' in window &&
-    typeof window.SpeechSynthesisUtterance !== 'undefined';
-
-  const stopLocalAudio = useCallback(() => {
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      try {
-        window.speechSynthesis.cancel();
-      } catch {
-        // Ignore browser speech synthesis cancel errors
-      }
-    }
-    utteranceRef.current = null;
-    setAudioStatus('idle');
-  }, []);
-
   const listeningScriptText = useMemo(() => {
     if (worksheet.solutionSheet.audioTranscript?.trim()) {
       return worksheet.solutionSheet.audioTranscript.trim();
@@ -120,82 +96,17 @@ export function OesdB1WorksheetModal({
       .trim();
   }, [worksheet]);
 
-  const handleTogglePlayAudio = useCallback(() => {
-    if (!isSpeechSupported || !listeningScriptText) return;
-    const synth = window.speechSynthesis;
-
-    if (audioStatus === 'playing') {
-      try {
-        synth.pause();
-        setAudioStatus('paused');
-      } catch {
-        stopLocalAudio();
-      }
-      return;
-    }
-
-    if (audioStatus === 'paused') {
-      try {
-        synth.resume();
-        setAudioStatus('playing');
-      } catch {
-        stopLocalAudio();
-      }
-      return;
-    }
-
-    try {
-      synth.cancel();
-      const utterance = new window.SpeechSynthesisUtterance(listeningScriptText);
-      utterance.lang = 'de-DE';
-      utterance.rate = playbackRate;
-      const voices = synth.getVoices?.() ?? [];
-      const germanVoice =
-        voices.find((v) => v.lang.toLowerCase().startsWith('de-at')) ??
-        voices.find((v) => v.lang.toLowerCase().startsWith('de-de')) ??
-        voices.find((v) => v.lang.toLowerCase().startsWith('de'));
-      if (germanVoice) {
-        utterance.voice = germanVoice;
-      }
-      utterance.onend = () => {
-        utteranceRef.current = null;
-        setAudioStatus('idle');
-      };
-      utterance.onerror = () => {
-        utteranceRef.current = null;
-        setAudioStatus('idle');
-      };
-      utteranceRef.current = utterance;
-      setAudioStatus('playing');
-      synth.speak(utterance);
-    } catch {
-      stopLocalAudio();
-    }
-  }, [audioStatus, isSpeechSupported, listeningScriptText, playbackRate, stopLocalAudio]);
-
-  const handleChangePlaybackRate = useCallback(
-    (nextRate: 0.85 | 1.0) => {
-      if (nextRate === playbackRate) return;
-      stopLocalAudio();
-      setPlaybackRate(nextRate);
-    },
-    [playbackRate, stopLocalAudio]
-  );
-
   useEffect(() => {
-    stopLocalAudio();
     setWorksheet(initialWorksheet);
     setSelectedAnswers({});
     setShowEvaluation(false);
-    setShowTranscriptFallback(false);
     setViewTab('interactive');
     setVariantCounter(1);
-  }, [initialWorksheet, stopLocalAudio]);
+  }, [initialWorksheet]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        stopLocalAudio();
         onClose();
       }
     };
@@ -203,12 +114,11 @@ export function OesdB1WorksheetModal({
     document.body.style.overflow = 'hidden';
     window.addEventListener('keydown', onKeyDown);
     return () => {
-      stopLocalAudio();
       document.body.style.overflow = prevOverflow;
       document.body.classList.remove('gg-printing-oesd-b1-worksheet');
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [onClose, stopLocalAudio]);
+  }, [onClose]);
 
   const solutionByNumber = useMemo(() => {
     const map = new Map<
@@ -299,14 +209,12 @@ export function OesdB1WorksheetModal({
   };
 
   const handleRegenerate = () => {
-    stopLocalAudio();
     const next = (variantCounter % 3) + 1;
     setVariantCounter(next);
     const nextWorksheet = getLocalOesdB1WorksheetSync(buildRequest(next), { forceRefresh: true });
     setWorksheet(nextWorksheet);
     setSelectedAnswers({});
     setShowEvaluation(false);
-    setShowTranscriptFallback(false);
     setViewTab('interactive');
   };
 
@@ -315,6 +223,16 @@ export function OesdB1WorksheetModal({
     month: '2-digit',
     year: 'numeric',
   }).format(new Date());
+
+  const isHoeren = worksheet.module === 'hoeren';
+  const resolvedAudioSrc =
+    worksheet.audioSrc ?? card.audioSrc ?? `/audio/osd-b1-hoeren/${card.id}.mp3`;
+  const resolvedAudioFilename =
+    worksheet.audioFilename ??
+    card.audioFilename ??
+    resolvedAudioSrc.split('/').pop() ??
+    `${card.id}.mp3`;
+  const resolvedVoiceNoteDe = worksheet.voiceNoteDe ?? card.voiceNoteDe;
 
   const showWorksheetSection = viewTab === 'interactive' || viewTab === 'complete';
   const showSolutionSection =
@@ -411,7 +329,7 @@ export function OesdB1WorksheetModal({
 
       {/* Sticky Screen-Only Control Bar */}
       <div className="sticky top-0 z-20 border-b border-slate-200 bg-[#0F2B5B] text-white shadow-md print:hidden">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div className={`${isHoeren ? 'max-w-6xl' : 'max-w-5xl'} mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3`}>
           <div className="flex items-center gap-3 min-w-0">
             <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/12 text-[#FDE68A] border border-[#D4AF37]/40">
               {renderModuleIcon(card.module)}
@@ -481,10 +399,11 @@ export function OesdB1WorksheetModal({
                   type="button"
                   data-testid="oesd-ws-print-bw-btn"
                   onClick={handlePrintBlackAndWhite}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#D4AF37] hover:bg-[#EAB308] text-[#0F2B5B] px-3.5 py-2 text-xs font-extrabold shadow-xs transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#D4AF37] hover:bg-[#EAB308] text-[#0F2B5B] px-3 py-2 text-xs font-extrabold shadow-xs transition-colors cursor-pointer"
                 >
-                  <Printer className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Lösungsblatt (PDF-Druckansicht in Schwarz-Weiß)</span>
+                  <Printer className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span className="sm:hidden">PDF (SW)</span>
+                  <span className="hidden sm:inline">Lösungsblatt (PDF-Druckansicht in Schwarz-Weiß)</span>
                 </button>
               </>
             )}
@@ -503,7 +422,7 @@ export function OesdB1WorksheetModal({
       </div>
 
       {/* Main Content Area */}
-      <div className="max-w-4xl mx-auto px-3 sm:px-6 py-6 sm:py-8 print:p-0 print:max-w-none">
+      <div className={`${isHoeren ? 'max-w-6xl' : 'max-w-4xl'} mx-auto px-3 sm:px-6 py-6 sm:py-8 print:p-0 print:max-w-none`}>
         {worksheet && (
           <div className="space-y-6 print:space-y-0">
 
@@ -511,7 +430,7 @@ export function OesdB1WorksheetModal({
             {showWorksheetSection && (
               <article
                 data-testid="oesd-ws-student-sheet"
-                className="gg-oesd-print-page rounded-2xl border border-slate-200 bg-white shadow-xl p-6 sm:p-10 text-slate-900 space-y-6"
+                className="gg-oesd-print-page rounded-2xl border border-slate-200 bg-white shadow-xl p-5 sm:p-8 lg:p-9 text-slate-900 space-y-6"
               >
                 {/* DIN-A4 Official GoGermany × ÖSD ZB1 Header */}
                 <header className="border-b-2 border-[#0F2B5B] pb-4 space-y-3">
@@ -580,237 +499,130 @@ export function OesdB1WorksheetModal({
                   </div>
                 </header>
 
-                {/* Task Instructions DE + AR */}
-                <section className="rounded-xl border border-[#0F2B5B]/15 bg-[#F8FAFC] p-4 space-y-1.5">
-                  <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#0F2B5B]">
-                    <FileText className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Aufgabenstellung</span>
-                  </div>
-                  <p className="text-sm font-semibold text-slate-800 leading-relaxed">
-                    {worksheet.instructionsDe}
-                  </p>
-                  <p dir="rtl" lang="ar" className="text-xs font-semibold text-slate-600 leading-relaxed">
-                    {worksheet.instructionsAr}
-                  </p>
-                </section>
-
-                {/* Stimulus / Texts / Anzeigen / Lesermeinungen */}
-                <section className="space-y-4">
-                  <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <h2 className="font-display text-base sm:text-lg font-extrabold text-[#0F2B5B]">
-                      {worksheet.stimulusHeading}
-                    </h2>
-                    {worksheet.contextNoteDe && (
-                      <span className="text-xs font-semibold text-slate-500">
-                        {worksheet.contextNoteDe}
-                      </span>
-                    )}
-                  </div>
-
-                  {worksheet.passages.length > 0 && (
-                    <div
-                      className={
-                        worksheet.passages.length >= 4
-                          ? 'grid grid-cols-1 md:grid-cols-2 gap-3.5'
-                          : 'space-y-3.5'
-                      }
+                {/* Body: Calm Split-View for Hören (left player + transcript, right exam tasks) vs Single-Column for Lesen/Schreiben/Sprechen */}
+                <div
+                  data-testid={isHoeren ? 'oesd-hoeren-split-view' : undefined}
+                  className={
+                    isHoeren
+                      ? 'grid grid-cols-1 lg:grid-cols-12 gap-6 items-start print:block'
+                      : 'space-y-6'
+                  }
+                >
+                  {isHoeren && (
+                    <aside
+                      aria-label="Audio-Player und Transkript"
+                      className="lg:col-span-5 lg:sticky lg:top-20 print:hidden"
                     >
-                      {worksheet.passages.map((passage, idx) => (
-                        <div
-                          key={`${passage.label}-${idx}`}
-                          className="gg-oesd-avoid-break rounded-xl border border-slate-200 bg-white p-4 space-y-1.5"
-                        >
-                          <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-1.5">
-                            <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#9A6F00]">
-                              {passage.label}
-                            </span>
-                            {passage.title && (
-                              <span className="text-xs font-extrabold text-[#0F2B5B]">
-                                {passage.title}
-                              </span>
-                            )}
-                          </div>
-                          <p className="text-sm text-slate-800 leading-relaxed whitespace-pre-line">
-                            {passage.body}
-                          </p>
-                        </div>
-                      ))}
-                    </div>
+                      <OesdB1HoerenAudioPlayer
+                        audioSrc={resolvedAudioSrc}
+                        audioFilename={resolvedAudioFilename}
+                        titleDe={worksheet.topicTitleDe}
+                        displayCode={card.displayCode}
+                        voiceNoteDe={resolvedVoiceNoteDe}
+                        transcript={listeningScriptText}
+                      />
+                    </aside>
                   )}
 
-                  {worksheet.module === 'hoeren' && (
-                    <div
-                      data-testid="oesd-hoeren-audio-panel"
-                      className="print:hidden scroll-mt-24 rounded-2xl border border-[#0F2B5B]/20 bg-[#F8FAFC] p-4 space-y-3"
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-3">
-                        <div className="flex items-center gap-2.5">
-                          <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#0F2B5B] text-[#FDE68A]">
-                            <Volume2 className="h-4 w-4" aria-hidden="true" />
-                          </span>
-                          <div>
-                            <p className="font-display text-sm font-extrabold text-[#0F2B5B]">
-                              Lokaler Audio-Player (Deutsch · Offline)
-                            </p>
-                            <p className="text-[11.5px] font-semibold text-slate-600">
-                              {!isSpeechSupported
-                                ? 'Sprachausgabe in diesem Browser nicht aktiv – nutze direkt das Transkript unten.'
-                                : audioStatus === 'playing'
-                                  ? `Wird vorgelesen (${playbackRate === 0.85 ? '0,85× Langsam' : '1,0× Normal'})…`
-                                  : audioStatus === 'paused'
-                                    ? 'Wiedergabe pausiert'
-                                    : 'Sofort abspielbar ohne Server-Abhängigkeit · inkl. Transkript-Fallback'}
-                            </p>
-                          </div>
-                        </div>
-
-                        <div className="flex flex-wrap items-center gap-2">
-                          {isSpeechSupported && (
-                            <>
-                              <button
-                                type="button"
-                                data-testid="oesd-hoeren-audio-play-btn"
-                                onClick={handleTogglePlayAudio}
-                                className="inline-flex items-center gap-1.5 rounded-xl bg-[#0F2B5B] hover:bg-[#163B77] text-white px-3.5 py-2 text-xs font-extrabold transition-colors cursor-pointer"
-                              >
-                                {audioStatus === 'playing' ? (
-                                  <>
-                                    <Pause className="h-3.5 w-3.5 text-[#FDE68A]" aria-hidden="true" />
-                                    <span>Pause</span>
-                                  </>
-                                ) : (
-                                  <>
-                                    <Play className="h-3.5 w-3.5 text-[#FDE68A]" aria-hidden="true" />
-                                    <span>
-                                      {audioStatus === 'paused' ? 'Fortsetzen' : 'Hörtext abspielen'}
-                                    </span>
-                                  </>
-                                )}
-                              </button>
-
-                              <button
-                                type="button"
-                                data-testid="oesd-hoeren-audio-stop-btn"
-                                onClick={stopLocalAudio}
-                                disabled={audioStatus === 'idle'}
-                                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-45 disabled:cursor-not-allowed text-slate-700 px-3 py-2 text-xs font-extrabold transition-colors cursor-pointer"
-                              >
-                                <Square className="h-3 w-3" aria-hidden="true" />
-                                <span>Stopp</span>
-                              </button>
-
-                              <div
-                                role="group"
-                                aria-label="Sprechgeschwindigkeit"
-                                className="inline-flex items-center rounded-xl border border-slate-200 bg-white p-0.5"
-                              >
-                                <button
-                                  type="button"
-                                  data-testid="oesd-hoeren-audio-rate-slow"
-                                  aria-pressed={playbackRate === 0.85}
-                                  onClick={() => handleChangePlaybackRate(0.85)}
-                                  className={`rounded-lg px-2.5 py-1.5 text-[11px] font-extrabold transition-colors cursor-pointer ${
-                                    playbackRate === 0.85
-                                      ? 'bg-[#D4AF37] text-[#0F2B5B]'
-                                      : 'text-slate-600 hover:text-[#0F2B5B]'
-                                  }`}
-                                >
-                                  0,85×
-                                </button>
-                                <button
-                                  type="button"
-                                  data-testid="oesd-hoeren-audio-rate-normal"
-                                  aria-pressed={playbackRate === 1.0}
-                                  onClick={() => handleChangePlaybackRate(1.0)}
-                                  className={`rounded-lg px-2.5 py-1.5 text-[11px] font-extrabold transition-colors cursor-pointer ${
-                                    playbackRate === 1.0
-                                      ? 'bg-[#D4AF37] text-[#0F2B5B]'
-                                      : 'text-slate-600 hover:text-[#0F2B5B]'
-                                  }`}
-                                >
-                                  1,0×
-                                </button>
-                              </div>
-                            </>
-                          )}
-                        </div>
+                  <div className={isHoeren ? 'lg:col-span-7 space-y-5 min-w-0' : 'space-y-6'}>
+                    {/* Task Instructions DE + AR */}
+                    <section className="rounded-xl border border-[#0F2B5B]/15 bg-[#F8FAFC] p-4 space-y-1.5">
+                      <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#0F2B5B]">
+                        <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Aufgabenstellung</span>
                       </div>
+                      <p className="text-sm font-semibold text-slate-800 leading-relaxed">
+                        {worksheet.instructionsDe}
+                      </p>
+                      <p dir="rtl" lang="ar" className="text-xs font-semibold text-slate-600 leading-relaxed">
+                        {worksheet.instructionsAr}
+                      </p>
+                    </section>
 
-                      {/* Collapsible Offline Transkript-Fallback */}
-                      {listeningScriptText && (
-                        <div className="border-t border-slate-200 pt-2.5">
-                          <button
-                            type="button"
-                            data-testid="oesd-hoeren-transcript-toggle"
-                            aria-expanded={showTranscriptFallback}
-                            onClick={() => setShowTranscriptFallback((prev) => !prev)}
-                            className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#0F2B5B] hover:text-[#163B77] cursor-pointer"
-                          >
-                            <FileText className="h-3.5 w-3.5 text-[#9A6F00]" aria-hidden="true" />
-                            <span>
-                              {showTranscriptFallback
-                                ? 'Transkript ausblenden'
-                                : 'Transkript anzeigen (Offline-Fallback zum Mitlesen)'}
+                    {/* Stimulus / Texts / Anzeigen / Lesermeinungen (non-Hören modules) */}
+                    {!isHoeren && (
+                      <section className="space-y-4">
+                        <div className="flex flex-wrap items-baseline justify-between gap-2">
+                          <h2 className="font-display text-base sm:text-lg font-extrabold text-[#0F2B5B]">
+                            {worksheet.stimulusHeading}
+                          </h2>
+                          {worksheet.contextNoteDe && (
+                            <span className="text-xs font-semibold text-slate-500">
+                              {worksheet.contextNoteDe}
                             </span>
-                            <ChevronDown
-                              className={`h-3.5 w-3.5 text-slate-500 transition-transform ${
-                                showTranscriptFallback ? 'rotate-180' : ''
-                              }`}
-                              aria-hidden="true"
-                            />
-                          </button>
-
-                          {showTranscriptFallback && (
-                            <div
-                              data-testid="oesd-hoeren-transcript-body"
-                              className="mt-2.5 rounded-xl border border-slate-200 bg-white p-4 text-xs sm:text-sm text-slate-800 leading-relaxed whitespace-pre-line"
-                            >
-                              {listeningScriptText}
-                            </div>
                           )}
                         </div>
-                      )}
-                    </div>
-                  )}
 
-                  {worksheet.guidelinePoints.length > 0 && (
-                    <div className="gg-oesd-avoid-break rounded-xl border border-[#0F2B5B]/20 bg-[#EFF6FF]/60 p-4 space-y-2">
-                      <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#0F2B5B]">
-                        Wichtige Leitpunkte (ÖSD B1)
-                      </h3>
-                      <ul className="space-y-1.5 text-sm text-slate-800">
-                        {worksheet.guidelinePoints.map((pt, idx) => (
-                          <li key={idx} className="flex items-start gap-2">
-                            <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-[#0F2B5B] text-[11px] font-extrabold text-white mt-0.5">
-                              {idx + 1}
-                            </span>
-                            <span>{pt}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-
-                  {worksheet.usefulPhrases.length > 0 && (
-                    <div className="gg-oesd-avoid-break rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 space-y-2">
-                      <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#9A6F00]">
-                        Hilfreiche Redemittel (B1)
-                      </h3>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-700">
-                        {worksheet.usefulPhrases.map((phrase, idx) => (
+                        {worksheet.passages.length > 0 && (
                           <div
-                            key={idx}
-                            className="rounded-lg border border-slate-200 bg-white px-3 py-2 font-medium"
+                            className={
+                              worksheet.passages.length >= 4
+                                ? 'grid grid-cols-1 md:grid-cols-2 gap-3.5'
+                                : 'space-y-3.5'
+                            }
                           >
-                            „{phrase}“
+                            {worksheet.passages.map((passage, idx) => (
+                              <div
+                                key={`${passage.label}-${idx}`}
+                                className="gg-oesd-avoid-break rounded-xl border border-slate-200 bg-white p-4 space-y-1.5"
+                              >
+                                <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-1.5">
+                                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#9A6F00]">
+                                    {passage.label}
+                                  </span>
+                                  {passage.title && (
+                                    <span className="text-xs font-extrabold text-[#0F2B5B]">
+                                      {passage.title}
+                                    </span>
+                                  )}
+                                </div>
+                                <p className="text-sm text-slate-800 leading-relaxed whitespace-pre-line">
+                                  {passage.body}
+                                </p>
+                              </div>
+                            ))}
                           </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </section>
+                        )}
 
-                {/* Interactive Tasks */}
+                        {worksheet.guidelinePoints.length > 0 && (
+                          <div className="gg-oesd-avoid-break rounded-xl border border-[#0F2B5B]/20 bg-[#EFF6FF]/60 p-4 space-y-2">
+                            <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#0F2B5B]">
+                              Wichtige Leitpunkte (ÖSD B1)
+                            </h3>
+                            <ul className="space-y-1.5 text-sm text-slate-800">
+                              {worksheet.guidelinePoints.map((pt, idx) => (
+                                <li key={idx} className="flex items-start gap-2">
+                                  <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-[#0F2B5B] text-[11px] font-extrabold text-white mt-0.5">
+                                    {idx + 1}
+                                  </span>
+                                  <span>{pt}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+
+                        {worksheet.usefulPhrases.length > 0 && (
+                          <div className="gg-oesd-avoid-break rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 space-y-2">
+                            <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#9A6F00]">
+                              Hilfreiche Redemittel (B1)
+                            </h3>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-700">
+                              {worksheet.usefulPhrases.map((phrase, idx) => (
+                                <div
+                                  key={idx}
+                                  className="rounded-lg border border-slate-200 bg-white px-3 py-2 font-medium"
+                                >
+                                  „{phrase}“
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </section>
+                    )}
+
+                    {/* Interactive Tasks */}
                 <section className="space-y-3.5 pt-1">
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
                     <h3 className="font-display text-base font-extrabold text-[#0F2B5B]">
@@ -1032,6 +844,8 @@ export function OesdB1WorksheetModal({
                     </div>
                   )}
                 </section>
+                  </div>
+                </div>
 
                 <footer className="border-t border-slate-200 pt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold text-slate-500">
                   <span>© GoGermany.club · ÖSD Zertifikat B1 (ZB1) Themen-Bibliothek</span>

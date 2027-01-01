@@ -1,4 +1,11 @@
 import { getLocalOesdB1FreeSampleFallback } from '../data/oesdB1FreeSampleFallbacks.ts';
+import {
+  getOesdB1HoerenScriptById,
+  OESD_B1_HOEREN_AUDIO_BASE,
+  resolveOesdB1HoerenAudioMeta,
+  slugifyGermanAudioName,
+  type OesdB1HoerenScriptEntry,
+} from '../data/oesdB1HoerenScripts.ts';
 import type {
   OesdB1GeneratedWorksheet,
   OesdB1PartKey,
@@ -10,6 +17,264 @@ import {
   getOesdB1ModuleMeta,
   OESD_B1_PART_LABELS,
 } from './oesdB1LibraryLogic.ts';
+
+function resolveWorksheetAudioFields(req: OesdB1WorksheetRequest): {
+  audioSrc?: string;
+  audioFilename?: string;
+  voiceNoteDe?: string;
+} {
+  if (req.module !== 'hoeren') {
+    return {};
+  }
+
+  const curated = getOesdB1HoerenScriptById(req.topicId);
+  if (curated) {
+    return {
+      audioSrc: req.audioSrc ?? curated.audioSrc,
+      audioFilename: req.audioFilename ?? curated.audioFilename,
+      voiceNoteDe: req.voiceNoteDe ?? curated.voiceNoteDe,
+    };
+  }
+
+  const idMatch = req.topicId.match(/^osd-b1-hoeren-([1-4])-(\d+)$/);
+  if (idMatch) {
+    const partNumber = Number.parseInt(idMatch[1], 10) as 1 | 2 | 3 | 4;
+    const partIndex = Number.parseInt(idMatch[2], 10);
+    const resolved = resolveOesdB1HoerenAudioMeta(partNumber, partIndex, req.topicTitleDe);
+    return {
+      audioSrc: req.audioSrc ?? resolved.audioSrc,
+      audioFilename: req.audioFilename ?? resolved.audioFilename,
+      voiceNoteDe: req.voiceNoteDe ?? resolved.voiceNoteDe,
+    };
+  }
+
+  const fallbackSlug = slugifyGermanAudioName(req.topicTitleDe) || req.topicId;
+  const fallbackFilename =
+    req.audioFilename ?? `osd-b1-hoeren-${req.part}-${fallbackSlug}.mp3`;
+  return {
+    audioSrc: req.audioSrc ?? `${OESD_B1_HOEREN_AUDIO_BASE}/${fallbackFilename}`,
+    audioFilename: fallbackFilename,
+    voiceNoteDe: req.voiceNoteDe ?? 'Natürliche Stimme (DE/AT)',
+  };
+}
+
+function shortenClause(sentence: string, maxLen = 110): string {
+  const clean = sentence.replace(/\s+/g, ' ').trim();
+  if (clean.length <= maxLen) return clean;
+  const sliced = clean.slice(0, maxLen).replace(/[,;:\s]+\S*$/, '');
+  return `${sliced} …`;
+}
+
+function buildHoerenTeil1FromCuratedScript(
+  req: OesdB1WorksheetRequest,
+  scriptEntry: OesdB1HoerenScriptEntry,
+  seed: number,
+  variantIndex: number
+): OesdB1GeneratedWorksheet {
+  const moduleMeta = getOesdB1ModuleMeta('hoeren');
+  const partMeta = moduleMeta.partFormats.teil1;
+  const audioFields = resolveWorksheetAudioFields(req);
+
+  let tasks: OesdB1WorksheetTaskItem[] = [];
+  let answers: OesdB1WorksheetSolutionItem[] = [];
+
+  if (scriptEntry.tasks && scriptEntry.tasks.length === 5) {
+    // Rotate task order slightly across variants while preserving RF (1–3) + MC (4–5)
+    const rfBase = scriptEntry.tasks.slice(0, 3);
+    const mcBase = scriptEntry.tasks.slice(3, 5);
+    const rfOrdered = rfBase.map((_, i) => rfBase[(i + variantIndex) % rfBase.length]);
+    const mcOrdered = variantIndex % 2 === 1 ? [mcBase[1], mcBase[0]] : mcBase;
+    const ordered = [...rfOrdered, ...mcOrdered];
+
+    tasks = ordered.map((item, idx) => ({
+      number: idx + 1,
+      prompt: item.prompt,
+      taskType: item.taskType,
+      options: [...item.options],
+      points: 1,
+    }));
+    answers = ordered.map((item, idx) => ({
+      number: idx + 1,
+      correctAnswer: item.correctAnswer,
+      explanationDe: item.explanationDe,
+      explanationAr: item.explanationAr,
+      evidenceQuote: item.evidenceQuote,
+    }));
+  } else {
+    // Exercises 1.21–1.50: build 5 comprehension tasks strictly grounded in this exercise's own script
+    const sentences = scriptEntry.transcript
+      .split(/(?<=[.!?])\s+/)
+      .map((s) => s.trim())
+      .filter((s) => s.length >= 12);
+
+    const s1 = sentences[0] ?? scriptEntry.transcript;
+    const s2 = sentences[1] ?? s1;
+    const sLast = sentences[sentences.length - 1] ?? s2;
+
+    const rfPatterns: readonly (readonly ('Richtig' | 'Falsch')[])[] = [
+      ['Richtig', 'Falsch', 'Richtig'],
+      ['Falsch', 'Richtig', 'Richtig'],
+      ['Richtig', 'Richtig', 'Falsch'],
+    ];
+    const rfPattern = rfPatterns[(seed + variantIndex) % rfPatterns.length];
+
+    const rfConfigs = [
+      {
+        truePrompt: `Die Mitteilung „${req.topicTitleDe}“ gehört zum Themenbereich ${req.categoryDe} (${req.focusDe}).`,
+        falsePrompt: `In dieser Aufnahme geht es ausschließlich um eine internationale Flugbuchung nach Übersee.`,
+        trueExplDe: `Die Aufnahme „${req.topicTitleDe}“ informiert klar über ${req.focusDe}.`,
+        falseExplDe: `Die Aufnahme handelt von „${req.topicTitleDe}“ (${req.focusDe}), nicht von einer Flugbuchung nach Übersee.`,
+        trueExplAr: `العبارة صحيحة لأن التسجيل يتناول بالفعل موضوع «${req.topicTitleAr}».`,
+        falseExplAr: `العبارة خاطئة لأن التسجيل لا يتحدث عن حجز طيران دولي، بل عن «${req.topicTitleAr}».`,
+        evidence: shortenClause(s1, 125),
+      },
+      {
+        truePrompt: `Im Hörtext wird konkret auf folgenden Punkt hingewiesen: „${shortenClause(s2, 95)}“`,
+        falsePrompt: `Die Sprecherin bzw. der Sprecher sagt ausdrücklich, dass alle genannten Termine und Angebote komplett abgesagt wurden.`,
+        trueExplDe: `Diese konkrete Information wird direkt im Mittelteil der Aufnahme genannt.`,
+        falseExplDe: `Im Hörtext wird keine Komplettabsage aller Termine angekündigt; stattdessen werden konkrete Hinweise gegeben.`,
+        trueExplAr: 'العبارة صحيحة لأن هذه المعلومة المحددة وردت بوضوح في متن التسجيل الصوتي.',
+        falseExplAr: 'العبارة خاطئة لأن التسجيل لا يذكر إلغاءً شاملاً لجميع المواعيد.',
+        evidence: shortenClause(s2, 125),
+      },
+      {
+        truePrompt: `Am Ende der Nachricht gibt es noch eine konkrete Bitte, Uhrzeit oder Empfehlung für die Hörerinnen und Hörer.`,
+        falsePrompt: `Der Sprecher bittet darum, auf keinen Fall zurückzurufen oder auf die Nachricht zu reagieren.`,
+        trueExplDe: `Der Schlusssatz enthält eine klare Information bzw. Empfehlung zum weiteren Vorgehen.`,
+        falseExplDe: `Am Ende der Nachricht wird kein Kontaktverbot ausgesprochen, sondern ein hilfreicher Abschluss-Hinweis gegeben.`,
+        trueExplAr: 'العبارة صحيحة لأن نهاية الرسالة تتضمن توصية أو معلومة عملية واضحة للمستمع.',
+        falseExplAr: 'العبارة خاطئة لأن المتحدث لا يطلب الامتناع التام عن التواصل أو الرد.',
+        evidence: shortenClause(sLast, 125),
+      },
+    ];
+
+    rfConfigs.forEach((cfg, idx) => {
+      const isTrue = rfPattern[idx] === 'Richtig';
+      tasks.push({
+        number: idx + 1,
+        prompt: isTrue ? cfg.truePrompt : cfg.falsePrompt,
+        taskType: 'richtig_falsch',
+        options: ['Richtig', 'Falsch'],
+        points: 1,
+      });
+      answers.push({
+        number: idx + 1,
+        correctAnswer: rfPattern[idx],
+        explanationDe: isTrue ? cfg.trueExplDe : cfg.falseExplDe,
+        explanationAr: isTrue ? cfg.trueExplAr : cfg.falseExplAr,
+        evidenceQuote: cfg.evidence,
+      });
+    });
+
+    const distractorThemes = [
+      'Um eine Beschwerde über eine falsche Stromrechnung aus dem Vorjahr',
+      'Um die Anleitung zur Reparatur eines alten Druckers im Büro',
+      'Um einen Kochwettbewerb für Profiköche in einem Fünf-Sterne-Hotel',
+      'Um die Anmeldung zu einem Segelkurs auf der Nordsee im Winter',
+    ];
+    const d1 = distractorThemes[(seed + variantIndex) % distractorThemes.length];
+    const d2 = distractorThemes[(seed + variantIndex + 2) % distractorThemes.length];
+
+    const mcOrders: readonly (readonly [number, number, number])[] = [
+      [0, 1, 2],
+      [1, 0, 2],
+      [2, 1, 0],
+    ];
+    const letters = ['a', 'b', 'c'] as const;
+
+    const mc1Order = mcOrders[(seed + variantIndex) % mcOrders.length];
+    const mc1Pool = [
+      `Um „${req.topicTitleDe}“ (${req.focusDe})`,
+      d1,
+      d2,
+    ];
+    const mc1Options = mc1Order.map((poolIdx, pos) => `${letters[pos]}) ${mc1Pool[poolIdx]}`);
+    const mc1Correct = mc1Options[mc1Order.indexOf(0)];
+
+    tasks.push({
+      number: 4,
+      prompt: `Worum geht es in dieser Hörsituation (${scriptEntry.displayCode}) hauptsächlich?`,
+      taskType: 'multiple_choice',
+      options: mc1Options,
+      points: 1,
+    });
+    answers.push({
+      number: 4,
+      correctAnswer: mc1Correct,
+      explanationDe: `Der Hörtext behandelt das Thema „${req.topicTitleDe}“ mit Schwerpunkt auf ${req.focusDe}.`,
+      explanationAr: `يدور التسجيل الصوتي بشكل أساسي حول موضوع «${req.topicTitleAr}».`,
+      evidenceQuote: shortenClause(s1, 125),
+    });
+
+    const mc2Order = mcOrders[(seed + variantIndex + 1) % mcOrders.length];
+    const mc2Pool = [
+      shortenClause(s2, 105),
+      'Alle Informationen gelten ausschließlich nach schriftlicher Anmeldung per Einschreiben',
+      'Das Angebot wurde ohne Ersatztermin auf unbestimmte Zeit gestrichen',
+    ];
+    const mc2Options = mc2Order.map((poolIdx, pos) => `${letters[pos]}) ${mc2Pool[poolIdx]}`);
+    const mc2Correct = mc2Options[mc2Order.indexOf(0)];
+
+    tasks.push({
+      number: 5,
+      prompt: `Welche konkrete Aussage passt zum Inhalt von „${req.topicTitleDe}“?`,
+      taskType: 'multiple_choice',
+      options: mc2Options,
+      points: 1,
+    });
+    answers.push({
+      number: 5,
+      correctAnswer: mc2Correct,
+      explanationDe: `Diese Information stimmt wörtlich bzw. inhaltlich mit dem Hörtext überein.`,
+      explanationAr: 'هذه العبارة تتطابق تماماً مع المعلومة الواردة في النص المسموع.',
+      evidenceQuote: shortenClause(s2, 125),
+    });
+  }
+
+  return {
+    worksheetId: `local-oesd-zb1-hoeren-teil1-${req.topicId}-v${variantIndex + 1}`,
+    generatedAtIso: new Date().toISOString(),
+    examStandard: 'ÖSD Zertifikat B1 (ZB1)',
+    module: 'hoeren',
+    moduleLabelDe: moduleMeta.labelDe,
+    part: 'teil1',
+    partLabelDe: OESD_B1_PART_LABELS.teil1,
+    topicId: req.topicId,
+    topicTitleDe: req.topicTitleDe,
+    topicTitleAr: req.topicTitleAr,
+    formatLabelDe: partMeta.labelDe,
+    durationMinutes: partMeta.durationHintMin,
+    maxPoints: tasks.length,
+    ...audioFields,
+    instructionsDe: `Hören Sie die Aufnahme „${req.topicTitleDe}“. Entscheiden Sie bei Aufgaben 1–3 (Richtig/Falsch) und wählen Sie bei Aufgaben 4–5 die richtige Lösung (a, b oder c).`,
+    instructionsAr: `استمع إلى التسجيل الصوتي حول «${req.topicTitleAr}». حدد صح/خطأ للأسئلة (1–3) واختر الإجابة الصحيحة (a أو b أو c) للأسئلة (4–5).`,
+    stimulusHeading: `Hörsituation ${scriptEntry.displayCode}: ${req.topicTitleDe}`,
+    contextNoteDe: `ÖSD ZB1 Hören · ${req.categoryDe} · Variante ${variantIndex + 1}`,
+    passages: [
+      {
+        label: 'Hörsituation',
+        title: `${scriptEntry.displayCode} · ${req.topicTitleDe}`,
+        body: `Nutzen Sie den Audio-Player links für diese Übung (${audioFields.audioFilename ?? scriptEntry.audioFilename}). Falls die Audiodatei noch in Vorbereitung ist, wird das eigene Transkript direkt unter dem Player eingeblendet.`,
+      },
+    ],
+    guidelinePoints: [],
+    usefulPhrases: [],
+    tasks,
+    solutionSheet: {
+      sheetTitleDe: `Separates Lösungsblatt · ÖSD ZB1 Hören Teil 1 (${scriptEntry.displayCode})`,
+      answers,
+      audioTranscript: scriptEntry.transcript,
+      assessmentCriteriaDe: [
+        '1 Punkt pro richtiger Entscheidung (maximal 5 Punkte).',
+        'Achten Sie auf konkrete Uhrzeiten, Orte, Preise, Negationen und Bedingungen.',
+      ],
+      examTipDe:
+        'Lesen Sie zuerst alle fünf Aufgaben durch und achten Sie beim Hören gezielt auf Schlüsselwörter, Zahlen und Änderungen.',
+      examTipAr:
+        'اقرأ الأسئلة الخمسة أولاً ثم ركز أثناء الاستماع على الأرقام والمواعيد وأي تغيير في الخطة.',
+    },
+  };
+}
 
 function hashString(input: string): number {
   let hash = 2166136261;
@@ -83,6 +348,14 @@ function buildLesenOrHoerenTeil1(
   variantIndex: number,
   isHoeren: boolean
 ): OesdB1GeneratedWorksheet {
+  if (isHoeren) {
+    const scriptEntry = getOesdB1HoerenScriptById(req.topicId);
+    if (scriptEntry) {
+      return buildHoerenTeil1FromCuratedScript(req, scriptEntry, seed, variantIndex);
+    }
+  }
+
+  const audioFields = resolveWorksheetAudioFields(req);
   const sub = extractSubTopics(req.topicTitleDe, req.focusDe);
   const city1 = pick(DACH_CITIES, seed, 0 + variantIndex);
   const city2 = pick(DACH_CITIES, seed, 3 + variantIndex);
@@ -282,6 +555,7 @@ function buildLesenOrHoerenTeil1(
     formatLabelDe: partMeta.labelDe,
     durationMinutes: partMeta.durationHintMin,
     maxPoints: 5,
+    ...audioFields,
     instructionsDe: isHoeren
       ? `Hören Sie fünf kurze Nachrichten und Durchsagen zum Thema „${req.topicTitleDe}“. Entscheiden Sie bei Aufgaben 1–3 (Richtig/Falsch) und wählen Sie bei Aufgaben 4–5 die richtige Lösung (a, b oder c).`
       : `Lesen Sie die fünf kurzen Alltagstexte zum Thema „${req.topicTitleDe}“ und entscheiden Sie für jede Aufgabe (1–5), ob die Aussage richtig oder falsch ist.`,
@@ -297,7 +571,7 @@ function buildLesenOrHoerenTeil1(
           {
             label: 'Hörsituation',
             title: req.topicTitleDe,
-            body: `Sie hören fünf kurze Nachrichten und Durchsagen rund um „${req.topicTitleDe}“. Starten Sie den lokalen Audio-Player oder blenden Sie bei Bedarf das Transkript direkt darunter ein.`,
+            body: `Sie hören fünf kurze Nachrichten und Durchsagen rund um „${req.topicTitleDe}“. Nutzen Sie den Audio-Player links; falls die Audiodatei noch in Vorbereitung ist, wird das eigene Transkript direkt darunter eingeblendet.`,
           },
         ]
       : passages,
@@ -437,6 +711,7 @@ function buildLesenOrHoerenTeil2(
 
   const moduleMeta = getOesdB1ModuleMeta(req.module);
   const partMeta = moduleMeta.partFormats[req.part] ?? moduleMeta.partFormats.teil2;
+  const audioFields = resolveWorksheetAudioFields(req);
 
   return {
     worksheetId: `local-oesd-zb1-${req.module}-${req.part}-${req.topicId}-v${variantIndex + 1}`,
@@ -452,6 +727,7 @@ function buildLesenOrHoerenTeil2(
     formatLabelDe: partMeta.labelDe,
     durationMinutes: partMeta.durationHintMin,
     maxPoints: 10,
+    ...audioFields,
     instructionsDe: isHoeren
       ? `Hören Sie den Beitrag zum Thema „${cleanTitle}“ und wählen Sie für jede Aufgabe (1–5) die richtige Lösung (a, b oder c).`
       : `Lesen Sie den Informationstext zum Thema „${cleanTitle}“ und wählen Sie für jede Aufgabe (1–5) die richtige Lösung (a, b oder c).`,
@@ -465,7 +741,7 @@ function buildLesenOrHoerenTeil2(
           {
             label: 'Hörsituation',
             title: cleanTitle,
-            body: `Sie hören eine Führung, einen Ausflugshinweis oder Infoabend zum Thema „${cleanTitle}“. Nutzen Sie den lokalen Audio-Player oder blenden Sie das Transkript direkt darunter als Offline-Fallback ein.`,
+            body: `Sie hören eine Führung, einen Ausflugshinweis oder Infoabend zum Thema „${cleanTitle}“. Nutzen Sie den Audio-Player links; falls die Audiodatei noch in Vorbereitung ist, wird das eigene Transkript direkt darunter eingeblendet.`,
           },
         ]
       : [
@@ -699,6 +975,7 @@ function buildHoerenTeil3(
 
   const moduleMeta = getOesdB1ModuleMeta('hoeren');
   const partMeta = moduleMeta.partFormats.teil3;
+  const audioFields = resolveWorksheetAudioFields(req);
 
   return {
     worksheetId: `local-oesd-zb1-hoeren-teil3-${req.topicId}-v${variantIndex + 1}`,
@@ -714,6 +991,7 @@ function buildHoerenTeil3(
     formatLabelDe: partMeta.labelDe,
     durationMinutes: partMeta.durationHintMin,
     maxPoints: 5,
+    ...audioFields,
     instructionsDe: `Hören Sie das Alltagsgespräch zwischen ${p1} und ${p2} zum Thema „${cleanTitle}“ und entscheiden Sie, ob die Aussagen (1–5) richtig oder falsch sind.`,
     instructionsAr: `استمع إلى المحادثة اليومية حول «${req.topicTitleAr}» وحدد ما إذا كانت العبارات (1–5) صحيحة (Richtig) أم خاطئة (Falsch).`,
     stimulusHeading: `Alltagsgespräch: ${cleanTitle}`,
@@ -722,7 +1000,7 @@ function buildHoerenTeil3(
       {
         label: 'Hörsituation',
         title: `Gespräch zwischen ${p1} und ${p2}`,
-        body: `Sie hören ein Alltagsgespräch rund um „${cleanTitle}“. Starten Sie den lokalen Audio-Player oder öffnen Sie das Transkript als Offline-Fallback direkt darunter.`,
+        body: `Sie hören ein Alltagsgespräch rund um „${cleanTitle}“. Nutzen Sie den Audio-Player links; falls die Audiodatei noch in Vorbereitung ist, wird das eigene Transkript direkt darunter eingeblendet.`,
       },
     ],
     guidelinePoints: [],
@@ -831,6 +1109,7 @@ function buildLesenOrHoerenTeil4(
 
   const moduleMeta = getOesdB1ModuleMeta(req.module);
   const partMeta = moduleMeta.partFormats[req.part] ?? moduleMeta.partFormats.teil4;
+  const audioFields = resolveWorksheetAudioFields(req);
 
   return {
     worksheetId: `local-oesd-zb1-${req.module}-${req.part}-${req.topicId}-v${variantIndex + 1}`,
@@ -846,6 +1125,7 @@ function buildLesenOrHoerenTeil4(
     formatLabelDe: partMeta.labelDe,
     durationMinutes: partMeta.durationHintMin,
     maxPoints: 8,
+    ...audioFields,
     instructionsDe: isHoeren
       ? `Hören Sie vier Meinungsbeiträge aus einer Radio-Diskussion zum Thema „${cleanTitle}“. Entscheiden Sie für jede Person (1–4): Ist die Person dafür (Ja) oder dagegen (Nein)?`
       : `Lesen Sie die vier Lesermeinungen zum Thema „${cleanTitle}“. Entscheiden Sie für jede Person (1–4): Ist die Person dafür (Ja) oder dagegen (Nein)?`,
@@ -861,7 +1141,7 @@ function buildLesenOrHoerenTeil4(
           {
             label: 'Hörsituation',
             title: `Radio-Diskussion: ${cleanTitle}`,
-            body: `Vier Hörerinnen und Hörer äußern ihre persönliche Meinung zum Thema „${cleanTitle}“. Starten Sie den lokalen Audio-Player oder öffnen Sie das Transkript direkt darunter als Offline-Fallback.`,
+            body: `Vier Hörerinnen und Hörer äußern ihre persönliche Meinung zum Thema „${cleanTitle}“. Nutzen Sie den Audio-Player links; falls die Audiodatei noch in Vorbereitung ist, wird das eigene Transkript direkt darunter eingeblendet.`,
           },
         ]
       : passages.map((p) => ({ label: p.label, title: p.title, body: p.body })),
@@ -1444,6 +1724,12 @@ export function buildLocalOesdB1Worksheet(
       request.topicId
     );
     if (starter) {
+      if (request.module === 'hoeren') {
+        return {
+          ...starter,
+          ...resolveWorksheetAudioFields(request),
+        };
+      }
       return starter;
     }
   }

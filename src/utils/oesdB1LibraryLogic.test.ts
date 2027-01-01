@@ -181,11 +181,23 @@ test('ÖSD B1 Hören catalog has exact 155 exercises across 4 parts (50 + 42 + 4
   }
 });
 
-test('Local generator produces complete interactive worksheets with audioTranscript for all 155 ÖSD B1 Hören sets', () => {
+test('Local generator produces complete interactive worksheets with strict 1:1 audioSrc and unique transcripts for all 155 ÖSD B1 Hören sets', () => {
   const hoerenCards = getOesdB1ModuleCards('hoeren', true);
   assert.equal(hoerenCards.length, 155);
 
+  const audioSrcSet = new Set<string>();
+  const transcriptSet = new Set<string>();
+  const byId = new Map<string, ReturnType<typeof buildLocalOesdB1Worksheet>>();
+
   for (const card of hoerenCards) {
+    assert.ok(card.audioSrc, `Missing card.audioSrc for ${card.id}`);
+    assert.ok(card.audioFilename, `Missing card.audioFilename for ${card.id}`);
+    assert.match(
+      card.audioSrc,
+      /^\/audio\/osd-b1-hoeren\/osd-b1-hoeren-[1-4]-\d+_[a-z0-9-]+\.mp3$/,
+      `Invalid audioSrc format for ${card.id}: ${card.audioSrc}`
+    );
+
     const ws = buildLocalOesdB1Worksheet({
       module: 'hoeren',
       part: card.part,
@@ -195,12 +207,31 @@ test('Local generator produces complete interactive worksheets with audioTranscr
       categoryDe: card.categoryDe,
       focusDe: card.focusDe,
       taskFormatDe: card.taskFormatDe,
+      audioSrc: card.audioSrc,
+      audioFilename: card.audioFilename,
+      voiceNoteDe: card.voiceNoteDe,
     });
     assert.equal(validateOesdB1WorksheetShape(ws), true, `Invalid Hören worksheet for ${card.id}`);
+    assert.equal(ws.audioSrc, card.audioSrc, `Mismatched audioSrc for ${card.id}`);
+    assert.equal(ws.audioFilename, card.audioFilename, `Mismatched audioFilename for ${card.id}`);
     assert.ok(
       ws.solutionSheet.audioTranscript && ws.solutionSheet.audioTranscript.length > 80,
       `Missing audioTranscript for ${card.id}`
     );
+
+    audioSrcSet.add(ws.audioSrc!);
+    transcriptSet.add(ws.solutionSheet.audioTranscript.trim());
+    byId.set(card.id, ws);
+
+    // Zero cross-contamination: NO other exercise may reuse Nachricht für Jonas
+    if (card.id !== 'osd-b1-hoeren-1-1') {
+      assert.equal(
+        ws.solutionSheet.audioTranscript.includes('Hallo Jonas, hier ist Anna'),
+        false,
+        `Exercise ${card.id} must not reuse Nachricht für Jonas`
+      );
+    }
+
     if (card.part === 'teil1') {
       assert.equal(ws.tasks.length, 5);
       assert.equal(ws.tasks[0].taskType, 'richtig_falsch');
@@ -213,6 +244,57 @@ test('Local generator produces complete interactive worksheets with audioTranscr
       assert.equal(ws.tasks[0].taskType, 'ja_nein');
     }
   }
+
+  // Strict 1:1 uniqueness across all 155 Hören exercises
+  assert.equal(audioSrcSet.size, 155);
+  assert.equal(transcriptSet.size, 155);
+
+  // Verbatim filename & transcript checks from b1-osd-hoeren-155-skripte.md
+  assert.equal(
+    byId.get('osd-b1-hoeren-1-1')?.audioSrc,
+    '/audio/osd-b1-hoeren/osd-b1-hoeren-1-1_nachricht-fuer-jonas.mp3'
+  );
+  assert.ok(
+    byId.get('osd-b1-hoeren-1-1')?.solutionSheet.audioTranscript?.includes('Hallo Jonas, hier ist Anna.')
+  );
+  assert.equal(
+    byId.get('osd-b1-hoeren-1-2')?.audioSrc,
+    '/audio/osd-b1-hoeren/osd-b1-hoeren-1-2_kulturtipp-fuers-wochenende.mp3'
+  );
+  assert.ok(
+    byId.get('osd-b1-hoeren-1-2')?.solutionSheet.audioTranscript?.includes('Stadtmuseum')
+  );
+  assert.equal(
+    byId.get('osd-b1-hoeren-1-20')?.audioSrc,
+    '/audio/osd-b1-hoeren/osd-b1-hoeren-1-20_nachricht-vom-moebelhaus-holzwerk.mp3'
+  );
+  assert.ok(
+    byId.get('osd-b1-hoeren-1-20')?.solutionSheet.audioTranscript?.includes('Möbelhaus Holzwerk')
+  );
+  assert.equal(
+    byId.get('osd-b1-hoeren-1-41')?.audioSrc,
+    '/audio/osd-b1-hoeren/osd-b1-hoeren-1-41_radio-stadthalle-graz.mp3'
+  );
+  assert.equal(
+    byId.get('osd-b1-hoeren-1-50')?.audioSrc,
+    '/audio/osd-b1-hoeren/osd-b1-hoeren-1-50_nachricht-auf-der-mobilbox.mp3'
+  );
+  assert.equal(
+    byId.get('osd-b1-hoeren-2-1')?.audioSrc,
+    '/audio/osd-b1-hoeren/osd-b1-hoeren-2-1_fuehrung-durch-das-museum-der-augsburger-puppenkiste.mp3'
+  );
+  assert.equal(
+    byId.get('osd-b1-hoeren-2-42')?.audioSrc,
+    '/audio/osd-b1-hoeren/osd-b1-hoeren-2-42_schifffahrt-zur-insel-mainau.mp3'
+  );
+  assert.equal(
+    byId.get('osd-b1-hoeren-3-1')?.audioSrc,
+    '/audio/osd-b1-hoeren/osd-b1-hoeren-3-1_besuch-im-seniorenheim.mp3'
+  );
+  assert.equal(
+    byId.get('osd-b1-hoeren-4-23')?.audioSrc,
+    '/audio/osd-b1-hoeren/osd-b1-hoeren-4-23_verbindet-musik-die-menschen.mp3'
+  );
 });
 
 test('Schreiben and Sprechen retain their 82-exercise 4-part catalog cleanly', () => {

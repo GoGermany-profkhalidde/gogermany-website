@@ -54,6 +54,12 @@ export interface OesdB1TopicSeed {
   keywords: string[];
   /** Explicit 1:1 exercise preview image path (e.g. /images/exercises/osd-b1-lesen-5-1.webp) */
   image?: string;
+  /** Explicit 1:1 MP3 audio path for Hören exercises (e.g. /audio/osd-b1-hoeren/osd-b1-hoeren-1-1_nachricht-fuer-jonas.mp3) */
+  audioSrc?: string;
+  /** Canonical MP3 filename matching b1-osd-hoeren-155-skripte.md */
+  audioFilename?: string;
+  /** Voice recommendation / speaker cast note from b1-osd-hoeren-155-skripte.md */
+  voiceNoteDe?: string;
 }
 
 export interface OesdB1TopicCard extends OesdB1TopicSeed {
@@ -134,6 +140,12 @@ export interface OesdB1GeneratedWorksheet {
   guidelinePoints: string[];
   usefulPhrases: string[];
   tasks: OesdB1WorksheetTaskItem[];
+  /** Explicit 1:1 MP3 audio path for Hören exercises */
+  audioSrc?: string;
+  /** Canonical MP3 filename for Hören exercises */
+  audioFilename?: string;
+  /** Speaker / voice profile note for Hören exercises */
+  voiceNoteDe?: string;
   solutionSheet: {
     sheetTitleDe: string;
     answers: OesdB1WorksheetSolutionItem[];
@@ -155,4 +167,7 @@ export interface OesdB1WorksheetRequest {
   focusDe: string;
   taskFormatDe: string;
   variantSeed?: string;
+  audioSrc?: string;
+  audioFilename?: string;
+  voiceNoteDe?: string;
 }

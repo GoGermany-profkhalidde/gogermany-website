@@ -156,7 +156,12 @@ export function getLocalOesdB1WorksheetSync(
   const cacheKey = getOesdB1CacheKeyFromRequest(payload);
   if (!forceRefresh) {
     const cached = readWorksheetFromMemoryOrLocal(cacheKey);
-    if (cached) {
+    const isFreshHoeren =
+      payload.module !== 'hoeren' ||
+      (Boolean(cached?.audioSrc) &&
+        (!payload.audioSrc || cached?.audioSrc === payload.audioSrc) &&
+        cached?.topicTitleDe === payload.topicTitleDe);
+    if (cached && isFreshHoeren) {
       return cached;
     }
   }
@@ -341,7 +346,12 @@ export async function requestOesdB1Worksheet(
   // Instant 100% local delivery — zero Cloud Run / network requests, zero error banners
   if (!forceRefresh) {
     const localCached = readWorksheetFromMemoryOrLocal(cacheKey);
-    if (localCached) {
+    const isFreshHoeren =
+      payload.module !== 'hoeren' ||
+      (Boolean(localCached?.audioSrc) &&
+        (!payload.audioSrc || localCached?.audioSrc === payload.audioSrc) &&
+        localCached?.topicTitleDe === payload.topicTitleDe);
+    if (localCached && isFreshHoeren) {
       return { worksheet: localCached, source: 'local-cache' };
     }
   }
