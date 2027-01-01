@@ -35,6 +35,7 @@ interface OesdB1WorksheetModalProps {
     topicId: string,
     record: OesdB1CompletionRecord
   ) => void;
+  isDozent?: boolean;
 }
 
 type SheetViewTab = 'interactive' | 'solutions' | 'complete';
@@ -56,6 +57,7 @@ export function OesdB1WorksheetModal({
   card,
   onClose,
   onMarkCompleted,
+  isDozent = false,
 }: OesdB1WorksheetModalProps) {
   const buildRequest = useCallback(
     (seedSuffix: number) => ({
@@ -520,6 +522,7 @@ export function OesdB1WorksheetModal({
                         displayCode={card.displayCode}
                         voiceNoteDe={resolvedVoiceNoteDe}
                         transcript={listeningScriptText}
+                        isDozent={isDozent}
                       />
                     </aside>
                   )}

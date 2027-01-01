@@ -12,11 +12,13 @@ import { OesdB1ThemenLibrarySection } from './OesdB1ThemenLibrarySection';
 interface OesdB1PrepHubSectionProps {
   initialSkill?: OesdB1PrepSkillId;
   initialTab?: UnifiedLearningTabId;
+  isDozent?: boolean;
 }
 
 export function OesdB1PrepHubSection({
   initialSkill,
   initialTab = 'modelltests',
+  isDozent = false,
 }: OesdB1PrepHubSectionProps = {}) {
   const [activeTab, setActiveTab] = useState<UnifiedLearningTabId>(initialTab);
   const [printState, setPrintState] = useState<{
@@ -72,6 +74,7 @@ export function OesdB1PrepHubSection({
             <OesdB1ThemenLibrarySection
               hasFullAccess={true}
               initialModule={initialSkill ?? 'lesen'}
+              isDozent={isDozent}
             />
             <OesdB1PrepTrainingView
               mode="uebungen"

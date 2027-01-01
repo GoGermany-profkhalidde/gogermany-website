@@ -6,10 +6,17 @@ import {
   Pause,
   Play,
   RotateCcw,
+  ShieldCheck,
   Volume2,
   VolumeX,
 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  formatMediaErrorCodeDe,
+  normalizeOesdB1AudioPath,
+  probeOesdB1AudioFile,
+  type OesdB1AudioProbeResult,
+} from '../../utils/oesdB1AudioProbe';
 
 export type OesdB1AudioPlaybackRate = 0.85 | 1.0 | 1.15;
 
@@ -20,6 +27,8 @@ export interface OesdB1HoerenAudioPlayerProps {
   displayCode?: string;
   voiceNoteDe?: string;
   transcript?: string;
+  /** Internal flag: true only for Dozenten/Admins — shows internal checked audio path & probe details */
+  isDozent?: boolean;
 }
 
 function formatAudioTime(seconds: number): string {
@@ -43,8 +52,11 @@ export function OesdB1HoerenAudioPlayer({
   displayCode,
   voiceNoteDe,
   transcript,
+  isDozent = false,
 }: OesdB1HoerenAudioPlayerProps) {
+  const normalizedAudioSrc = normalizeOesdB1AudioPath(audioSrc);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const [effectiveAudioSrc, setEffectiveAudioSrc] = useState<string>(normalizedAudioSrc);
   const [availability, setAvailability] = useState<'loading' | 'ready' | 'preparing'>('loading');
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
@@ -53,8 +65,10 @@ export function OesdB1HoerenAudioPlayer({
   const [isMuted, setIsMuted] = useState(false);
   const [playbackRate, setPlaybackRate] = useState<OesdB1AudioPlaybackRate>(1.0);
   const [showTranscript, setShowTranscript] = useState(false);
+  const [probeResult, setProbeResult] = useState<OesdB1AudioProbeResult | null>(null);
+  const [mediaErrorText, setMediaErrorText] = useState<string | null>(null);
 
-  // Reset player cleanly whenever switching to a different exercise's MP3
+  // Reset player cleanly and verify the exact MP3 path via fetch whenever switching exercise
   useEffect(() => {
     const audioEl = audioRef.current;
     if (audioEl) {
@@ -65,14 +79,43 @@ export function OesdB1HoerenAudioPlayer({
         // Ignore seek errors before metadata loads
       }
     }
+    setEffectiveAudioSrc(normalizedAudioSrc);
     setAvailability('loading');
     setIsPlaying(false);
     setCurrentTime(0);
     setDuration(0);
     setShowTranscript(false);
+    setProbeResult(null);
+    setMediaErrorText(null);
+
+    const controller = new AbortController();
+    let cancelled = false;
+
+    const baseUrl =
+      typeof import.meta !== 'undefined' && import.meta.env && typeof import.meta.env.BASE_URL === 'string'
+        ? import.meta.env.BASE_URL
+        : '/';
+
+    void probeOesdB1AudioFile(normalizedAudioSrc, {
+      baseUrl,
+      signal: controller.signal,
+    }).then((result) => {
+      if (cancelled) return;
+      setProbeResult(result);
+
+      if (result.status === 'ok' || result.status === 'wrong_base_path') {
+        if (result.resolvedSrc !== normalizedAudioSrc) {
+          setEffectiveAudioSrc(result.resolvedSrc);
+        }
+      } else {
+        setAvailability('preparing');
+        setShowTranscript(true);
+      }
+    });
 
     // Gentle safeguard so missing files never stall indefinitely on 'loading'
     const fallbackTimer = window.setTimeout(() => {
+      if (cancelled) return;
       const el = audioRef.current;
       const hasValidAudio =
         el !== null &&
@@ -87,12 +130,14 @@ export function OesdB1HoerenAudioPlayer({
     }, 1800);
 
     return () => {
+      cancelled = true;
+      controller.abort();
       window.clearTimeout(fallbackTimer);
       if (audioEl) {
         audioEl.pause();
       }
     };
-  }, [audioSrc]);
+  }, [normalizedAudioSrc]);
 
   // Keep HTML5 <audio> volume and playbackRate in sync
   useEffect(() => {
@@ -107,6 +152,7 @@ export function OesdB1HoerenAudioPlayer({
     if (!el) return;
     if (Number.isFinite(el.duration) && el.duration > 0) {
       setDuration(el.duration);
+      setMediaErrorText(null);
       el.playbackRate = playbackRate;
       el.volume = isMuted ? 0 : volume;
       setAvailability('ready');
@@ -117,6 +163,8 @@ export function OesdB1HoerenAudioPlayer({
   }, [isMuted, playbackRate, volume]);
 
   const handleAudioError = useCallback(() => {
+    const el = audioRef.current;
+    setMediaErrorText(formatMediaErrorCodeDe(el?.error?.code));
     setIsPlaying(false);
     setAvailability('preparing');
     setShowTranscript(true);
@@ -220,12 +268,12 @@ export function OesdB1HoerenAudioPlayer({
     >
       {/* Hidden native HTML5 <audio> element bound 1:1 to this exercise's exact MP3 */}
       <audio
-        key={audioSrc}
+        key={effectiveAudioSrc}
         ref={audioRef}
-        src={audioSrc}
+        src={effectiveAudioSrc}
         preload="metadata"
         data-testid="oesd-hoeren-html5-audio"
-        data-audio-src={audioSrc}
+        data-audio-src={effectiveAudioSrc}
         onLoadedMetadata={handleLoadedMetadata}
         onCanPlay={handleLoadedMetadata}
         onTimeUpdate={handleTimeUpdate}
@@ -399,17 +447,59 @@ export function OesdB1HoerenAudioPlayer({
           </div>
         </div>
 
-        {/* Quiet 1:1 Voice & Audio Metadata */}
-        <div className="flex flex-col gap-1 text-[11px] text-slate-500 px-0.5">
-          {voiceNoteDe && (
+        {/* Quiet 1:1 Voice Metadata (Learner View unchanged) */}
+        {voiceNoteDe && (
+          <div className="flex flex-col gap-1 text-[11px] text-slate-500 px-0.5">
             <p className="font-semibold text-slate-600">
               Stimme: <span className="font-normal text-slate-600">{voiceNoteDe}</span>
             </p>
-          )}
-          <p className="font-mono text-[10.5px] text-slate-400 break-all" data-testid="oesd-hoeren-audio-filename">
-            {audioFilename}
-          </p>
-        </div>
+          </div>
+        )}
+
+        {/* Internal Dozenten-/Debug-Hinweis only (never shown to regular learners) */}
+        {isDozent && (
+          <div
+            data-testid="oesd-hoeren-dozent-debug"
+            className="rounded-xl border border-slate-200 bg-white/90 px-3 py-2.5 text-[11px] text-slate-700 space-y-1.5"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 font-extrabold text-[#0F2B5B]">
+                <ShieldCheck className="h-3.5 w-3.5 text-[#9A6F00] shrink-0" aria-hidden="true" />
+                <span>Dozenten-Hinweis (intern)</span>
+              </span>
+              <span className="font-mono text-[10px] font-bold text-slate-500">
+                {probeResult
+                  ? probeResult.status === 'ok'
+                    ? 'OK · Audio geladen'
+                    : probeResult.status === 'wrong_base_path'
+                      ? 'Basis-Pfad korrigiert'
+                      : 'Datei fehlt'
+                  : 'Prüfung läuft …'}
+              </span>
+            </div>
+            <p className="font-mono text-[10.5px] text-slate-600 break-all" data-testid="oesd-hoeren-dozent-checked-path">
+              <span className="font-sans font-bold text-slate-500">Geprüfter Pfad: </span>
+              {probeResult?.checkedPath ?? normalizedAudioSrc}
+            </p>
+            <p className="font-mono text-[10px] text-slate-500 break-all" data-testid="oesd-hoeren-audio-filename">
+              <span className="font-sans font-bold text-slate-500">Datei: </span>
+              {audioFilename}
+            </p>
+            {probeResult && (
+              <p className="text-[10.5px] text-slate-600 leading-snug">
+                <span className="font-bold text-slate-700">fetch-Prüfung: </span>
+                {probeResult.httpStatus !== null ? `HTTP ${probeResult.httpStatus}` : 'Kein HTTP-Status'}
+                {probeResult.contentType ? ` · ${probeResult.contentType}` : ''} — {probeResult.diagnosisDe}
+              </p>
+            )}
+            {mediaErrorText && (
+              <p className="text-[10.5px] text-slate-500 leading-snug">
+                <span className="font-bold text-slate-600">&lt;audio onError&gt;: </span>
+                {mediaErrorText}
+              </p>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Collapsible / Auto-Shown Own Transcript Card */}

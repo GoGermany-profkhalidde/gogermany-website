@@ -46,6 +46,7 @@ interface OesdB1ThemenLibrarySectionProps {
   hasFullAccess: boolean;
   initialModule?: OesdB1ModuleId;
   onRequestUnlock?: (label: string) => void;
+  isDozent?: boolean;
 }
 
 function readCompletionMap(): OesdB1CompletionMap {
@@ -76,6 +77,7 @@ function renderModuleIcon(moduleId: OesdB1ModuleId) {
 export function OesdB1ThemenLibrarySection({
   hasFullAccess,
   initialModule = 'lesen',
+  isDozent = false,
 }: OesdB1ThemenLibrarySectionProps) {
   const [activeModule, setActiveModule] = useState<OesdB1ModuleId>(initialModule);
   const [activePartFilter, setActivePartFilter] = useState<OesdB1PartFilter>('all');
@@ -575,6 +577,7 @@ export function OesdB1ThemenLibrarySection({
           card={selectedCard}
           onClose={() => setSelectedCard(null)}
           onMarkCompleted={handleMarkCompleted}
+          isDozent={isDozent}
         />
       )}
     </section>

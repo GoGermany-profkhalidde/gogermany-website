@@ -594,6 +594,10 @@ export function ExamCourseInteriorView({
             <OesdB1PrepHubSection
               initialTab={mapCardToOesdTab(activeCard, true)}
               initialSkill={mapCardToSkill(activeCard)}
+              isDozent={Boolean(
+                currentUser &&
+                  (currentUser.firebaseRole === 'dozent' || currentUser.role === 'admin')
+              )}
             />
           </div>
         )}
