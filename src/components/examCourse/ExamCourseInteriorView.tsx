@@ -45,6 +45,7 @@ import { assignUniqueExerciseImages } from '../../utils/exerciseImageLogic';
 import { ExercisePreviewImage } from '../shared/ExercisePreviewImage';
 import { ExamCourseLocalTrainerPanel } from './ExamCourseLocalTrainerPanel';
 import { ExamCoursePrintModal } from './ExamCoursePrintModal';
+import { ReusableModelTestSection } from '../modelTest/ReusableModelTestSection';
 
 export interface ExamCourseInteriorViewProps {
   provider: ExamCenterProvider;
@@ -567,6 +568,16 @@ export function ExamCourseInteriorView({
       >
         {blueprint.allCards.map(renderCard)}
       </div>
+
+      {/* 2B. WIEDERVERWENDBARER MODELLTEST-PROBETEST (ÖSD · telc · Goethe) */}
+      <ReusableModelTestSection
+        provider={blueprint.provider}
+        level={blueprint.level}
+        currentUser={currentUser}
+        onRecordResult={(scorePercent, completedUnits) =>
+          handleRecordCardResult('modelltests', scorePercent, completedUnits)
+        }
+      />
 
       {/* 3. ACTIVE MODULE WORKSPACE (100% LOCAL · ZERO SERVER ERROR BANNERS) */}
       <div ref={workspaceAnchorRef} className="space-y-4">
