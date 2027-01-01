@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { OESD_B1_HOEREN_155_CATALOG } from '../data/oesdB1Hoeren155Catalog.ts';
 import { OESD_B1_LESEN_154_CATALOG } from '../data/oesdB1Lesen154Catalog.ts';
 import {
   OESD_B1_MODULES,
@@ -120,7 +121,101 @@ test('ÖSD B1 Lesen catalog has exact 154 exercises across 5 parts (41 + 47 + 20
   }
 });
 
-test('Hören/Schreiben/Sprechen retain their 82-exercise 4-part catalog cleanly', () => {
+test('ÖSD B1 Hören catalog has exact 155 exercises across 4 parts (50 + 42 + 40 + 23), no Teil 5, and exact boundary titles', () => {
+  const hoerenCatalog = getOesdB1CatalogForModule('hoeren');
+  assert.equal(hoerenCatalog.length, 155);
+
+  const counts = getOesdB1PartFilterCounts(hoerenCatalog);
+  assert.equal(counts.all, 155);
+  assert.equal(counts.teil1, 50);
+  assert.equal(counts.teil2, 42);
+  assert.equal(counts.teil3, 40);
+  assert.equal(counts.teil4, 23);
+  assert.equal(counts.teil5, 0);
+
+  const filterBar = getOesdB1FilterBarItems(counts);
+  assert.deepEqual(
+    filterBar.map((f) => f.labelDe),
+    [
+      'Alle Teile (155)',
+      'Teil 1 (50)',
+      'Teil 2 (42)',
+      'Teil 3 (40)',
+      'Teil 4 (23)',
+    ]
+  );
+
+  const t1 = hoerenCatalog.filter((c) => c.part === 'teil1');
+  const t2 = hoerenCatalog.filter((c) => c.part === 'teil2');
+  const t3 = hoerenCatalog.filter((c) => c.part === 'teil3');
+  const t4 = hoerenCatalog.filter((c) => c.part === 'teil4');
+
+  assert.equal(t1[0].titleDe, 'Nachricht für Jonas');
+  assert.equal(t1[0].displayCode, '1.1');
+  assert.equal(t1[21].titleDe, 'Nachmittag mit Lisa');
+  assert.equal(t1[21].displayCode, '1.22');
+  assert.equal(t1[49].titleDe, 'Nachricht auf der Mobilbox');
+  assert.equal(t1[49].displayCode, '1.50');
+
+  assert.equal(t2[0].titleDe, 'Führung durch das Museum der Augsburger Puppenkiste');
+  assert.equal(t2[0].displayCode, '2.1');
+  assert.equal(t2[13].titleDe, 'Führung durch die Wiener Staatsoper');
+  assert.equal(t2[13].displayCode, '2.14');
+  assert.equal(t2[41].titleDe, 'Schifffahrt zur Insel Mainau');
+  assert.equal(t2[41].displayCode, '2.42');
+
+  assert.equal(t3[0].titleDe, 'Besuch im Seniorenheim');
+  assert.equal(t3[0].displayCode, '3.1');
+  assert.equal(t3[39].titleDe, 'Stadtfest');
+  assert.equal(t3[39].displayCode, '3.40');
+
+  assert.equal(t4[0].titleDe, 'Urlaub im Dorf oder im großen Ferienort?');
+  assert.equal(t4[0].displayCode, '4.1');
+  assert.equal(t4[22].titleDe, 'Verbindet Musik die Menschen?');
+  assert.equal(t4[22].displayCode, '4.23');
+
+  const idSet = new Set(OESD_B1_HOEREN_155_CATALOG.map((t) => t.id));
+  assert.equal(idSet.size, 155);
+  for (const item of OESD_B1_HOEREN_155_CATALOG) {
+    assert.ok(item.image && item.image.startsWith('/images/exercises/osd-b1-hoeren-'));
+  }
+});
+
+test('Local generator produces complete interactive worksheets with audioTranscript for all 155 ÖSD B1 Hören sets', () => {
+  const hoerenCards = getOesdB1ModuleCards('hoeren', true);
+  assert.equal(hoerenCards.length, 155);
+
+  for (const card of hoerenCards) {
+    const ws = buildLocalOesdB1Worksheet({
+      module: 'hoeren',
+      part: card.part,
+      topicId: card.id,
+      topicTitleDe: card.titleDe,
+      topicTitleAr: card.titleAr,
+      categoryDe: card.categoryDe,
+      focusDe: card.focusDe,
+      taskFormatDe: card.taskFormatDe,
+    });
+    assert.equal(validateOesdB1WorksheetShape(ws), true, `Invalid Hören worksheet for ${card.id}`);
+    assert.ok(
+      ws.solutionSheet.audioTranscript && ws.solutionSheet.audioTranscript.length > 80,
+      `Missing audioTranscript for ${card.id}`
+    );
+    if (card.part === 'teil1') {
+      assert.equal(ws.tasks.length, 5);
+      assert.equal(ws.tasks[0].taskType, 'richtig_falsch');
+      assert.equal(ws.tasks[3].taskType, 'multiple_choice');
+    } else if (card.part === 'teil2') {
+      assert.equal(ws.tasks[0].taskType, 'multiple_choice');
+    } else if (card.part === 'teil3') {
+      assert.equal(ws.tasks[0].taskType, 'richtig_falsch');
+    } else if (card.part === 'teil4') {
+      assert.equal(ws.tasks[0].taskType, 'ja_nein');
+    }
+  }
+});
+
+test('Schreiben and Sprechen retain their 82-exercise 4-part catalog cleanly', () => {
   const counts = getOesdB1PartFilterCounts(OESD_B1_THEMEN_CATALOG);
   assert.equal(counts.all, 82);
   assert.equal(counts.teil1, 23);
@@ -129,8 +224,8 @@ test('Hören/Schreiben/Sprechen retain their 82-exercise 4-part catalog cleanly'
   assert.equal(counts.teil4, 20);
   assert.equal(counts.teil5, 0);
 
-  const hoerenCards = getOesdB1ModuleCards('hoeren', true);
-  assert.equal(hoerenCards.length, 82);
+  assert.equal(getOesdB1ModuleCards('schreiben', true).length, 82);
+  assert.equal(getOesdB1ModuleCards('sprechen', true).length, 82);
 });
 
 test('All 154 ÖSD B1 Lesen sets are immediately unlocked locally; first set of each part carries starter highlight', () => {

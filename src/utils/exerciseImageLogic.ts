@@ -28,6 +28,11 @@ export type ExerciseImageKey =
   | 'garden'
   | 'music'
   | 'archive'
+  | 'radio-studio'
+  | 'museum-tour'
+  | 'voicemail-desk'
+  | 'cafe-talk'
+  | 'panel-discussion'
   | 'skill-lesen'
   | 'skill-hoeren'
   | 'skill-schreiben'
@@ -326,6 +331,51 @@ export const EXERCISE_IMAGE_CATALOG: Record<ExerciseImageKey, ExerciseImageSpec>
     fallbackGradientClass: 'from-[#1E3A5F] via-[#2B4C7E] to-[#3E649E]',
     fallbackBadgeClass: 'bg-blue-50 text-blue-900',
   },
+  'radio-studio': {
+    key: 'radio-studio',
+    variantId: 'radio_1',
+    imagePath: '/src/assets/images/hoeren_radio_studio_1798821142231.jpg',
+    topicLabelDe: 'Radio, Durchsage & Studio',
+    altDe: 'Österreichisches Radiostudio mit Mikrofon, Kopfhörern und Blick auf Wien',
+    fallbackGradientClass: 'from-[#0F2B5B] via-[#1D4ED8] to-[#0284C7]',
+    fallbackBadgeClass: 'bg-sky-50 text-sky-900',
+  },
+  'museum-tour': {
+    key: 'museum-tour',
+    variantId: 'fuehrung_1',
+    imagePath: '/src/assets/images/hoeren_museum_tour_1798821141626.jpg',
+    topicLabelDe: 'Museum, Oper & Führung',
+    altDe: 'Geführter Rundgang in einem historischen Wiener Museum und Opernfoyer mit Audioguide',
+    fallbackGradientClass: 'from-[#4A2511] via-[#8B4513] to-[#C68B59]',
+    fallbackBadgeClass: 'bg-amber-50 text-amber-900',
+  },
+  'voicemail-desk': {
+    key: 'voicemail-desk',
+    variantId: 'nachricht_1',
+    imagePath: '/src/assets/images/hoeren_voicemail_desk_1798821141097.jpg',
+    topicLabelDe: 'Nachricht, Mobilbox & Termin',
+    altDe: 'Heller Schreibtisch mit Smartphone, Notizbuch, Kalender und Kaffeetasse',
+    fallbackGradientClass: 'from-[#1E3A5F] via-[#3B6998] to-[#6B9AC4]',
+    fallbackBadgeClass: 'bg-blue-50 text-blue-900',
+  },
+  'cafe-talk': {
+    key: 'cafe-talk',
+    variantId: 'gespraech_1',
+    imagePath: '/src/assets/images/hoeren_cafe_conversation_1798821143056.jpg',
+    topicLabelDe: 'Kaffeehaus & Alltagsgespräch',
+    altDe: 'Wiener Kaffeehaustisch am Sonnenfenster mit zwei Kaffeetassen und Apfelstrudel',
+    fallbackGradientClass: 'from-[#6B2D24] via-[#9A4E3B] to-[#D49A6A]',
+    fallbackBadgeClass: 'bg-amber-50 text-amber-900',
+  },
+  'panel-discussion': {
+    key: 'panel-discussion',
+    variantId: 'diskussion_1',
+    imagePath: '/src/assets/images/hoeren_panel_discussion_1798821142291.jpg',
+    topicLabelDe: 'Radio-Diskussion & Meinungen',
+    altDe: 'Moderne Gesprächsrunde im Radiostudio mit zwei Mikrofonen und Kopfhörern',
+    fallbackGradientClass: 'from-[#1E293B] via-[#334155] to-[#0F766E]',
+    fallbackBadgeClass: 'bg-teal-50 text-teal-900',
+  },
   'skill-lesen': {
     key: 'skill-lesen',
     variantId: 'kurs_1',
@@ -456,14 +506,14 @@ const GRANULAR_TOPIC_RULES: readonly TopicClassificationRule[] = [
   },
   {
     theme: 'hotel_restaurant',
-    photoVariants: ['hotel'],
-    topicLabelDe: 'Gästehaus, Hotel & Gastronomie',
-    motifDe: 'Ruhiges Kloster-Gästehaus, Boutique-Hotel, Café oder Restaurantterrasse',
-    motifEn: 'Peaceful monastery guesthouse, boutique hotel, German cafe, or restaurant terrace',
+    photoVariants: ['hotel', 'cafe-talk'],
+    topicLabelDe: 'Gästehaus, Kaffeehaus & Gastronomie',
+    motifDe: 'Ruhiges Kloster-Gästehaus, Wiener Kaffeehaus, Konditorei oder Restaurantterrasse',
+    motifEn: 'Peaceful monastery guesthouse, Viennese coffeehouse, pastry shop, or restaurant terrace',
     keywords: [
       'gästehaus', 'kloster lindenau', 'hoteltipps', 'hotel', 'unterkunft', 'pension', 'hostel',
-      'restaurant', 'café', 'kaffee', 'frühstück', 'käserei', 'emmentaler', 'schokolade',
-      'gastronomie', 'speise', 'kantine', 'فندق',
+      'restaurant', 'kaffeehaus', 'konditorei', 'café', 'kaffee', 'frühstück', 'käserei', 'emmentaler',
+      'schokolade', 'gastronomie', 'speise', 'kantine', 'فندق',
     ],
   },
   {
@@ -544,15 +594,17 @@ const GRANULAR_TOPIC_RULES: readonly TopicClassificationRule[] = [
   },
   {
     theme: 'kino_kultur',
-    photoVariants: ['cinema'],
-    topicLabelDe: 'Kino, Theater, Bühne & Museum',
-    motifDe: 'Deutsches Stadtteilkino, Theaterbühne, Konzertsaal oder Museumsausstellung',
-    motifEn: 'German neighborhood cinema, theater stage, open-air concert, or museum gallery',
+    photoVariants: ['cinema', 'museum-tour'],
+    topicLabelDe: 'Kino, Oper, Theater & Museum',
+    motifDe: 'Wiener Staatsoper, Museumsführung, Puppenkiste, Stadtteilkino oder Konzertsaal',
+    motifEn: 'Vienna State Opera, guided museum tour, puppet theater, neighborhood cinema, or concert hall',
     keywords: [
       'kino', 'kinoprogramm', 'film', 'jugendfilm', 'filmemacher', 'theater', 'theaterkarten',
-      'bühne', 'konzert', 'musik', 'volksmusik', 'chor', 'museum', 'deutsches museum',
-      'wachsfiguren', 'madame tussauds', 'kristallwelten', 'swarovski', 'sanssouci', 'schloss',
-      'ausstellung', 'kunst', 'kulturzentrum', 'roman', 'buchladen', 'إعلام', 'سينما',
+      'puppenkiste', 'staatsoper', 'mozart', 'bühne', 'konzert', 'musik', 'volksmusik', 'chor',
+      'museum', 'deutsches museum', 'technisches museum', 'freilichtmuseum', 'haus der geschichte',
+      'planetarium', 'wachsfiguren', 'madame tussauds', 'kristallwelten', 'swarovski', 'sanssouci',
+      'schloss', 'schönbrunn', 'festung', 'ausstellung', 'kunst', 'kulturzentrum', 'kulturtipp',
+      'roman', 'buchladen', 'إعلام', 'سينما',
     ],
   },
   {
@@ -645,16 +697,17 @@ const GRANULAR_TOPIC_RULES: readonly TopicClassificationRule[] = [
   },
   {
     theme: 'medien_audio',
-    photoVariants: ['media'],
-    topicLabelDe: 'Medien, Smartphone, Radio & Digitales',
-    motifDe: 'Kopfhörer und Radio-Studio, Smartphone-Pause, Computerkurs oder digitale Medien',
-    motifEn: 'Headphones and radio studio, digital detox, computer workshop, or media club',
+    photoVariants: ['radio-studio', 'voicemail-desk', 'panel-discussion', 'media'],
+    topicLabelDe: 'Radio, Nachrichten, Diskussion & Medien',
+    motifDe: 'Radiostudio, Mobilbox-Nachricht, Gesprächsrunde mit Mikrofonen oder Hörtraining',
+    motifEn: 'Austrian radio broadcast studio, desk smartphone voicemail, panel discussion, or headphones',
     keywords: [
-      'computerspiele', 'computerspielen', 'computerkurse', 'spitalradio', 'radiotipps', 'handys',
+      'computerspiele', 'computerspielen', 'computerkurse', 'spitalradio', 'radiotipps',
+      'radiostudio', 'radio donau', 'radio tirol', 'radio alpenwelle', 'handys',
       'facebook', 'soziale netzwerke', 'fernseher', 'künstliche intelligenz', 'medien', 'radio',
-      'podcast', 'fernsehen', 'social media', 'smartphone', 'handy', 'nachricht', 'ansage',
-      'durchsage', 'anrufbeantworter', 'anrufe', 'telefon', 'interview', 'hörverstehen', 'hörtext',
-      'brandmeldung',
+      'podcast', 'fernsehen', 'social media', 'smartphone', 'handy', 'nachricht', 'mobilbox',
+      'ansage', 'durchsage', 'anrufbeantworter', 'anruf', 'anrufe', 'telefon', 'interview',
+      'diskussion', 'hörverstehen', 'hörtext', 'brandmeldung',
     ],
   },
   {
@@ -683,16 +736,17 @@ const GRANULAR_TOPIC_RULES: readonly TopicClassificationRule[] = [
   },
   {
     theme: 'familie_kueche',
-    photoVariants: ['family'],
+    photoVariants: ['family', 'cafe-talk'],
     topicLabelDe: 'Familie, Gemeinschaftsküche & Feste',
-    motifDe: 'Gemeinschaftsküche, gemeinsames Kochen mit Freunden, Familienfeier oder Kinderbetreuung',
-    motifEn: 'Shared community kitchen, cooking with friends, family celebration, or childcare',
+    motifDe: 'Gemeinschaftsküche, Kaffeehaus-Gespräch mit Freunden, Familienfeier oder Kinderbetreuung',
+    motifEn: 'Shared community kitchen, coffeehouse chat with friends, family celebration, or childcare',
     keywords: [
       'gemeinschaftsküche', 'familienrezepte', 'schweizer küche', 'kochkurs', 'vegetarisch',
-      'köche', 'hochzeit', 'geburtstagsparty', 'geburtstag', 'grillen', 'ferienfreundschaften',
-      'verliebtheit', 'kinderbetreuung', 'großeltern', 'familie', 'küche', 'kochen', 'essen',
-      'freunde', 'freundschaft', 'fest', 'kind', 'eltern', 'einladung', 'party', 'feier', 'backen',
-      'beziehung', 'zusammenleben', 'redewendung', 'gespräch', 'عائلة', 'طعام',
+      'köche', 'hochzeit', 'brautpaare', 'geburtstagsparty', 'geburtstag', 'grillen',
+      'ferienfreundschaften', 'verliebtheit', 'kinderbetreuung', 'kindergarten', 'großeltern',
+      'seniorenheim', 'familie', 'küche', 'kochen', 'essen', 'freunde', 'freundschaft', 'fest',
+      'stadtfest', 'kind', 'eltern', 'einladung', 'party', 'feier', 'backen', 'beziehung',
+      'zusammenleben', 'redewendung', 'gespräch', 'عائلة', 'طعام',
     ],
   },
   {

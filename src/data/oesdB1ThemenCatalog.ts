@@ -44,27 +44,28 @@ export const OESD_B1_MODULES: readonly OesdB1ModuleMeta[] = [
     id: 'hoeren',
     labelDe: 'Hören',
     labelAr: 'الاستماع',
-    officialDurationDe: 'ca. 40 Min. (Gesamtmodul)',
-    summaryDe: 'Alltagsdurchsagen, Führungen, Gespräche und Diskussionen aus dem D-A-CH-Raum.',
+    officialDurationDe: 'ca. 40 Min. (Gesamtmodul · 4 Teile)',
+    summaryDe:
+      '155 prüfungsnahe Trainings-Sets in 4 Teilen (Kurznachrichten/Radio, Führungen/Infoabende, Alltagsgespräche & Diskussionen) inkl. Audio-Player & Transkript-Fallback.',
     partFormats: {
       teil1: {
-        labelDe: 'Teil 1 · Kurze Ansagen & Durchsagen',
-        shortFormatDe: 'Richtig / Falsch (5 Aufgaben)',
+        labelDe: 'Teil 1 · Kurze Nachrichten, Durchsagen & Radio · Richtig/Falsch & Multiple Choice',
+        shortFormatDe: 'Durchsagen/Radio · R/F & MC',
         durationHintMin: 10,
       },
       teil2: {
-        labelDe: 'Teil 2 · Führung oder Radiobeitrag',
-        shortFormatDe: 'Multiple Choice a/b/c (5 Aufg.)',
+        labelDe: 'Teil 2 · Führungen, Ausflüge & Infoabende · Multiple Choice a / b / c (5 Aufgaben)',
+        shortFormatDe: 'Führungen/Info · Multiple Choice',
         durationHintMin: 10,
       },
       teil3: {
-        labelDe: 'Teil 3 · Alltagsgespräch',
-        shortFormatDe: 'Richtig / Falsch (5 Aufgaben)',
+        labelDe: 'Teil 3 · Alltagsgespräche · Richtig / Falsch (5 Aufgaben)',
+        shortFormatDe: 'Alltagsgespräch · Richtig / Falsch',
         durationHintMin: 10,
       },
       teil4: {
-        labelDe: 'Teil 4 · Radio-Diskussion',
-        shortFormatDe: 'Meinung Ja / Nein (4 Aussagen)',
+        labelDe: 'Teil 4 · Diskussionen & Meinungen zuordnen · Ja / Nein (4 Aussagen)',
+        shortFormatDe: 'Diskussion · Meinungen zuordnen',
         durationHintMin: 10,
       },
     },

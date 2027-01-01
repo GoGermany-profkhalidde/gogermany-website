@@ -428,7 +428,7 @@ export function ReusableModelTestSection({
               {currentUser ? (
                 <p>
                   <strong className="text-[#0F2B5B]">
-                    Eingeloggt als {currentUser.name || currentUser.email}:
+                    Eingeloggt als {currentUser.fullName || currentUser.email}:
                   </strong>{' '}
                   Dein Fortschritt wird automatisch lokal gespeichert und mit deinem
                   GoGermany-Konto synchronisiert.

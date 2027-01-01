@@ -16,6 +16,11 @@ import poolThermeImg from '../assets/images/exercise_pool_therme_1798730664835.j
 import sportLeisureImg from '../assets/images/exercise_sport_leisure_1798728537701.jpg';
 import supermarketShoppingImg from '../assets/images/exercise_supermarket_shopping_1798728534384.jpg';
 import weatherCoastImg from '../assets/images/exercise_weather_coast_1798728535669.jpg';
+import hoerenCafeConversationImg from '../assets/images/hoeren_cafe_conversation_1798821143056.jpg';
+import hoerenMuseumTourImg from '../assets/images/hoeren_museum_tour_1798821141626.jpg';
+import hoerenPanelDiscussionImg from '../assets/images/hoeren_panel_discussion_1798821142291.jpg';
+import hoerenRadioStudioImg from '../assets/images/hoeren_radio_studio_1798821142231.jpg';
+import hoerenVoicemailDeskImg from '../assets/images/hoeren_voicemail_desk_1798821141097.jpg';
 import audioLearningImg from '../assets/images/newsroom_audio_learning_1798392851547.jpg';
 import ausbildungCraftImg from '../assets/images/newsroom_ausbildung_craft_1798392851590.jpg';
 import cityhallDigitalImg from '../assets/images/newsroom_cityhall_digital_1798392851613.jpg';
@@ -45,6 +50,11 @@ const BUNDLED_EXERCISE_IMAGES: Record<string, string> = {
   '/src/assets/images/exercise_community_garden_1798730664513.jpg': communityGardenImg,
   '/src/assets/images/exercise_music_rehearsal_1798730668038.jpg': musicRehearsalImg,
   '/src/assets/images/exercise_archive_reading_room_1798730669499.jpg': archiveReadingRoomImg,
+  '/src/assets/images/hoeren_radio_studio_1798821142231.jpg': hoerenRadioStudioImg,
+  '/src/assets/images/hoeren_museum_tour_1798821141626.jpg': hoerenMuseumTourImg,
+  '/src/assets/images/hoeren_voicemail_desk_1798821141097.jpg': hoerenVoicemailDeskImg,
+  '/src/assets/images/hoeren_cafe_conversation_1798821143056.jpg': hoerenCafeConversationImg,
+  '/src/assets/images/hoeren_panel_discussion_1798821142291.jpg': hoerenPanelDiscussionImg,
   '/src/assets/images/newsroom_audio_learning_1798392851547.jpg': audioLearningImg,
   '/src/assets/images/newsroom_ausbildung_craft_1798392851590.jpg': ausbildungCraftImg,
   '/src/assets/images/newsroom_cityhall_digital_1798392851613.jpg': cityhallDigitalImg,

@@ -249,6 +249,17 @@ export function OesdB1ThemenLibrarySection({
                   <strong className="text-[#0F2B5B]">Auswertung</strong> und{' '}
                   <strong className="text-[#0F2B5B]">Schwarz-Weiß-Lösungsblatt (PDF)</strong>.
                 </>
+              ) : activeModule === 'hoeren' ? (
+                <>
+                  Alle <strong className="text-[#0F2B5B]">155 prüfungsnahen Trainings-Sets</strong>{' '}
+                  in 4 Teilen (Teil 1 Nachrichten/Durchsagen/Radio · Teil 2 Führungen/Infoabende ·
+                  Teil 3 Alltagsgespräche · Teil 4 Diskussionen &amp; Meinungen) im Stil des
+                  ÖSD-Zertifikats B1 – mit{' '}
+                  <strong className="text-[#0F2B5B]">lokalem Audio-Player</strong>,{' '}
+                  <strong className="text-[#0F2B5B]">aufklappbarem Transkript-Fallback</strong>,{' '}
+                  <strong className="text-[#0F2B5B]">Sofort-Auswertung</strong> und{' '}
+                  <strong className="text-[#0F2B5B]">Schwarz-Weiß-Lösungsblatt (PDF)</strong>.
+                </>
               ) : (
                 <>
                   Wähle eines der {partCounts.all} prüfungsnahen Trainings-Sets im Stil des
@@ -262,11 +273,15 @@ export function OesdB1ThemenLibrarySection({
 
           <div className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-[#0F2B5B]">
             <Printer className="h-4 w-4 text-[#9A6F00]" aria-hidden="true" />
-            <span>Trainings-Sets · Lokal &amp; SW-Druck</span>
+            <span>
+              {activeModule === 'hoeren'
+                ? 'Audio + Transkript · Lokal & SW-Druck'
+                : 'Trainings-Sets · Lokal & SW-Druck'}
+            </span>
           </div>
         </div>
 
-        {/* Strictly 4 ÖSD Module Tabs (Lesen 154, Hören/Schreiben/Sprechen 82) */}
+        {/* Strictly 4 ÖSD Module Tabs (Lesen 154, Hören 155, Schreiben/Sprechen 82) */}
         <div
           role="tablist"
           aria-label="ÖSD B1 Trainingsmodule"
@@ -352,7 +367,11 @@ export function OesdB1ThemenLibrarySection({
           onChangeTopic={setSelectedTopic}
           searchQuery={searchQuery}
           onChangeSearchQuery={setSearchQuery}
-          searchPlaceholder="Übung oder Nummer (z. B. 5.1, Bibliothek, Therme) suchen…"
+          searchPlaceholder={
+            activeModule === 'hoeren'
+              ? 'Suche (z. B. 1.1, 2.14, Staatsoper, Radio)…'
+              : 'Suche (z. B. 5.1, Bibliothek, Therme)…'
+          }
           shownCount={visibleCards.length}
           testIdPrefix="oesd-b1"
         />

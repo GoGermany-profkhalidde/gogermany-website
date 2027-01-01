@@ -1,21 +1,26 @@
 import {
   BookOpen,
   CheckCircle2,
+  ChevronDown,
   ClipboardCheck,
   Clock,
   FileCheck2,
   FileText,
   Headphones,
   Mic,
+  Pause,
   PenLine,
+  Play,
   Printer,
   RefreshCw,
   RotateCcw,
   Sparkles,
+  Square,
+  Volume2,
   X,
   XCircle,
 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type {
   OesdB1CompletionRecord,
@@ -82,17 +87,115 @@ export function OesdB1WorksheetModal({
   const [showEvaluation, setShowEvaluation] = useState(false);
   const [variantCounter, setVariantCounter] = useState(1);
 
+  // Local Audio-Player (Web Speech API) & Collapsible Transkript-Fallback state for Hören
+  const [audioStatus, setAudioStatus] = useState<'idle' | 'playing' | 'paused'>('idle');
+  const [playbackRate, setPlaybackRate] = useState<0.85 | 1.0>(1.0);
+  const [showTranscriptFallback, setShowTranscriptFallback] = useState(false);
+  const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
+
+  const isSpeechSupported =
+    typeof window !== 'undefined' &&
+    'speechSynthesis' in window &&
+    typeof window.SpeechSynthesisUtterance !== 'undefined';
+
+  const stopLocalAudio = useCallback(() => {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {
+        // Ignore browser speech synthesis cancel errors
+      }
+    }
+    utteranceRef.current = null;
+    setAudioStatus('idle');
+  }, []);
+
+  const listeningScriptText = useMemo(() => {
+    if (worksheet.solutionSheet.audioTranscript?.trim()) {
+      return worksheet.solutionSheet.audioTranscript.trim();
+    }
+    return worksheet.passages
+      .map((p) => `${p.title ? `${p.title}. ` : ''}${p.body}`)
+      .join('\n\n')
+      .trim();
+  }, [worksheet]);
+
+  const handleTogglePlayAudio = useCallback(() => {
+    if (!isSpeechSupported || !listeningScriptText) return;
+    const synth = window.speechSynthesis;
+
+    if (audioStatus === 'playing') {
+      try {
+        synth.pause();
+        setAudioStatus('paused');
+      } catch {
+        stopLocalAudio();
+      }
+      return;
+    }
+
+    if (audioStatus === 'paused') {
+      try {
+        synth.resume();
+        setAudioStatus('playing');
+      } catch {
+        stopLocalAudio();
+      }
+      return;
+    }
+
+    try {
+      synth.cancel();
+      const utterance = new window.SpeechSynthesisUtterance(listeningScriptText);
+      utterance.lang = 'de-DE';
+      utterance.rate = playbackRate;
+      const voices = synth.getVoices?.() ?? [];
+      const germanVoice =
+        voices.find((v) => v.lang.toLowerCase().startsWith('de-at')) ??
+        voices.find((v) => v.lang.toLowerCase().startsWith('de-de')) ??
+        voices.find((v) => v.lang.toLowerCase().startsWith('de'));
+      if (germanVoice) {
+        utterance.voice = germanVoice;
+      }
+      utterance.onend = () => {
+        utteranceRef.current = null;
+        setAudioStatus('idle');
+      };
+      utterance.onerror = () => {
+        utteranceRef.current = null;
+        setAudioStatus('idle');
+      };
+      utteranceRef.current = utterance;
+      setAudioStatus('playing');
+      synth.speak(utterance);
+    } catch {
+      stopLocalAudio();
+    }
+  }, [audioStatus, isSpeechSupported, listeningScriptText, playbackRate, stopLocalAudio]);
+
+  const handleChangePlaybackRate = useCallback(
+    (nextRate: 0.85 | 1.0) => {
+      if (nextRate === playbackRate) return;
+      stopLocalAudio();
+      setPlaybackRate(nextRate);
+    },
+    [playbackRate, stopLocalAudio]
+  );
+
   useEffect(() => {
+    stopLocalAudio();
     setWorksheet(initialWorksheet);
     setSelectedAnswers({});
     setShowEvaluation(false);
+    setShowTranscriptFallback(false);
     setViewTab('interactive');
     setVariantCounter(1);
-  }, [initialWorksheet]);
+  }, [initialWorksheet, stopLocalAudio]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        stopLocalAudio();
         onClose();
       }
     };
@@ -100,11 +203,12 @@ export function OesdB1WorksheetModal({
     document.body.style.overflow = 'hidden';
     window.addEventListener('keydown', onKeyDown);
     return () => {
+      stopLocalAudio();
       document.body.style.overflow = prevOverflow;
       document.body.classList.remove('gg-printing-oesd-b1-worksheet');
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [onClose]);
+  }, [onClose, stopLocalAudio]);
 
   const solutionByNumber = useMemo(() => {
     const map = new Map<
@@ -195,12 +299,14 @@ export function OesdB1WorksheetModal({
   };
 
   const handleRegenerate = () => {
+    stopLocalAudio();
     const next = (variantCounter % 3) + 1;
     setVariantCounter(next);
     const nextWorksheet = getLocalOesdB1WorksheetSync(buildRequest(next), { forceRefresh: true });
     setWorksheet(nextWorksheet);
     setSelectedAnswers({});
     setShowEvaluation(false);
+    setShowTranscriptFallback(false);
     setViewTab('interactive');
   };
 
@@ -533,10 +639,137 @@ export function OesdB1WorksheetModal({
                   )}
 
                   {worksheet.module === 'hoeren' && (
-                    <div className="rounded-xl border border-amber-200 bg-amber-50/75 px-4 py-3 text-xs font-semibold text-[#78350F]">
-                      Hinweis für Selbstlernende &amp; Lehrkräfte: Das vollständige Hörtranskript zum
-                      Vorlesen oder Nachprüfen steht bewusst erst auf dem{' '}
-                      <strong>separaten Lösungsblatt</strong>.
+                    <div
+                      data-testid="oesd-hoeren-audio-panel"
+                      className="print:hidden scroll-mt-24 rounded-2xl border border-[#0F2B5B]/20 bg-[#F8FAFC] p-4 space-y-3"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div className="flex items-center gap-2.5">
+                          <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#0F2B5B] text-[#FDE68A]">
+                            <Volume2 className="h-4 w-4" aria-hidden="true" />
+                          </span>
+                          <div>
+                            <p className="font-display text-sm font-extrabold text-[#0F2B5B]">
+                              Lokaler Audio-Player (Deutsch · Offline)
+                            </p>
+                            <p className="text-[11.5px] font-semibold text-slate-600">
+                              {!isSpeechSupported
+                                ? 'Sprachausgabe in diesem Browser nicht aktiv – nutze direkt das Transkript unten.'
+                                : audioStatus === 'playing'
+                                  ? `Wird vorgelesen (${playbackRate === 0.85 ? '0,85× Langsam' : '1,0× Normal'})…`
+                                  : audioStatus === 'paused'
+                                    ? 'Wiedergabe pausiert'
+                                    : 'Sofort abspielbar ohne Server-Abhängigkeit · inkl. Transkript-Fallback'}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2">
+                          {isSpeechSupported && (
+                            <>
+                              <button
+                                type="button"
+                                data-testid="oesd-hoeren-audio-play-btn"
+                                onClick={handleTogglePlayAudio}
+                                className="inline-flex items-center gap-1.5 rounded-xl bg-[#0F2B5B] hover:bg-[#163B77] text-white px-3.5 py-2 text-xs font-extrabold transition-colors cursor-pointer"
+                              >
+                                {audioStatus === 'playing' ? (
+                                  <>
+                                    <Pause className="h-3.5 w-3.5 text-[#FDE68A]" aria-hidden="true" />
+                                    <span>Pause</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <Play className="h-3.5 w-3.5 text-[#FDE68A]" aria-hidden="true" />
+                                    <span>
+                                      {audioStatus === 'paused' ? 'Fortsetzen' : 'Hörtext abspielen'}
+                                    </span>
+                                  </>
+                                )}
+                              </button>
+
+                              <button
+                                type="button"
+                                data-testid="oesd-hoeren-audio-stop-btn"
+                                onClick={stopLocalAudio}
+                                disabled={audioStatus === 'idle'}
+                                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-45 disabled:cursor-not-allowed text-slate-700 px-3 py-2 text-xs font-extrabold transition-colors cursor-pointer"
+                              >
+                                <Square className="h-3 w-3" aria-hidden="true" />
+                                <span>Stopp</span>
+                              </button>
+
+                              <div
+                                role="group"
+                                aria-label="Sprechgeschwindigkeit"
+                                className="inline-flex items-center rounded-xl border border-slate-200 bg-white p-0.5"
+                              >
+                                <button
+                                  type="button"
+                                  data-testid="oesd-hoeren-audio-rate-slow"
+                                  aria-pressed={playbackRate === 0.85}
+                                  onClick={() => handleChangePlaybackRate(0.85)}
+                                  className={`rounded-lg px-2.5 py-1.5 text-[11px] font-extrabold transition-colors cursor-pointer ${
+                                    playbackRate === 0.85
+                                      ? 'bg-[#D4AF37] text-[#0F2B5B]'
+                                      : 'text-slate-600 hover:text-[#0F2B5B]'
+                                  }`}
+                                >
+                                  0,85×
+                                </button>
+                                <button
+                                  type="button"
+                                  data-testid="oesd-hoeren-audio-rate-normal"
+                                  aria-pressed={playbackRate === 1.0}
+                                  onClick={() => handleChangePlaybackRate(1.0)}
+                                  className={`rounded-lg px-2.5 py-1.5 text-[11px] font-extrabold transition-colors cursor-pointer ${
+                                    playbackRate === 1.0
+                                      ? 'bg-[#D4AF37] text-[#0F2B5B]'
+                                      : 'text-slate-600 hover:text-[#0F2B5B]'
+                                  }`}
+                                >
+                                  1,0×
+                                </button>
+                              </div>
+                            </>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Collapsible Offline Transkript-Fallback */}
+                      {listeningScriptText && (
+                        <div className="border-t border-slate-200 pt-2.5">
+                          <button
+                            type="button"
+                            data-testid="oesd-hoeren-transcript-toggle"
+                            aria-expanded={showTranscriptFallback}
+                            onClick={() => setShowTranscriptFallback((prev) => !prev)}
+                            className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#0F2B5B] hover:text-[#163B77] cursor-pointer"
+                          >
+                            <FileText className="h-3.5 w-3.5 text-[#9A6F00]" aria-hidden="true" />
+                            <span>
+                              {showTranscriptFallback
+                                ? 'Transkript ausblenden'
+                                : 'Transkript anzeigen (Offline-Fallback zum Mitlesen)'}
+                            </span>
+                            <ChevronDown
+                              className={`h-3.5 w-3.5 text-slate-500 transition-transform ${
+                                showTranscriptFallback ? 'rotate-180' : ''
+                              }`}
+                              aria-hidden="true"
+                            />
+                          </button>
+
+                          {showTranscriptFallback && (
+                            <div
+                              data-testid="oesd-hoeren-transcript-body"
+                              className="mt-2.5 rounded-xl border border-slate-200 bg-white p-4 text-xs sm:text-sm text-slate-800 leading-relaxed whitespace-pre-line"
+                            >
+                              {listeningScriptText}
+                            </div>
+                          )}
+                        </div>
+                      )}
                     </div>
                   )}
 

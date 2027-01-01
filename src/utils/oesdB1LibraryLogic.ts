@@ -1,3 +1,4 @@
+import { OESD_B1_HOEREN_155_CATALOG } from '../data/oesdB1Hoeren155Catalog.ts';
 import { OESD_B1_LESEN_154_CATALOG } from '../data/oesdB1Lesen154Catalog.ts';
 import {
   OESD_B1_MODULES,
@@ -47,13 +48,17 @@ export function getOesdB1ModuleMeta(moduleId: OesdB1ModuleId): OesdB1ModuleMeta 
 /**
  * Returns the complete local catalog for the selected ÖSD B1 module:
  * - Lesen: 154 exam-like training sets across 5 parts (41 + 47 + 20 + 23 + 23)
- * - Hören / Schreiben / Sprechen: 82 training sets across 4 parts
+ * - Hören: 155 exam-like training sets across 4 parts (50 + 42 + 40 + 23)
+ * - Schreiben / Sprechen: 82 training sets across 4 parts
  */
 export function getOesdB1CatalogForModule(
   moduleId: OesdB1ModuleId
 ): readonly OesdB1TopicSeed[] {
   if (moduleId === 'lesen') {
     return OESD_B1_LESEN_154_CATALOG;
+  }
+  if (moduleId === 'hoeren') {
+    return OESD_B1_HOEREN_155_CATALOG;
   }
   return OESD_B1_THEMEN_CATALOG;
 }

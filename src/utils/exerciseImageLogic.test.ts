@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { ALL_EXERCISES } from '../data/exercises.ts';
+import { OESD_B1_HOEREN_155_CATALOG } from '../data/oesdB1Hoeren155Catalog.ts';
 import { OESD_B1_LESEN_154_CATALOG } from '../data/oesdB1Lesen154Catalog.ts';
 import { DEUTSCH_GAMES_CATALOG } from './deutschGamesLogic.ts';
 import {
@@ -40,10 +41,10 @@ test('getExerciseImage falls back cleanly to skill-specific images when no topic
   assert.equal(getExerciseImage('Prüfungsset', '', 'goethe').key, 'skill-goethe');
 });
 
-test('all curated exercise images use local bundled paths (27 distinct photos, 0 external URLs)', () => {
+test('all curated exercise images use local bundled paths (32 distinct photos, 0 external URLs)', () => {
   const entries = Object.values(EXERCISE_IMAGE_CATALOG);
   const uniquePaths = new Set(entries.map((spec) => spec.imagePath));
-  assert.equal(uniquePaths.size, 27, `Expected 27 unique bundled photo assets, got ${uniquePaths.size}`);
+  assert.equal(uniquePaths.size, 32, `Expected 32 unique bundled photo assets, got ${uniquePaths.size}`);
   for (const spec of entries) {
     assert.ok(spec.imagePath.startsWith('/src/assets/images/'));
     assert.ok(!spec.imagePath.includes('http://') && !spec.imagePath.includes('https://'));
@@ -120,6 +121,57 @@ test('assignUniqueExerciseImages guarantees 0 duplicate image URLs across all 15
     assignedT5['osd-b1-lesen-5-22'].imagePath,
   ];
   assert.equal(new Set(hausUrls).size, 3, '5.7, 5.8, 5.22 must have 3 distinct images');
+});
+
+test('assignUniqueExerciseImages guarantees 0 duplicate image URLs across all 155 ÖSD B1 Hören cards and every Teil 1–4 tab', () => {
+  const allRequests = OESD_B1_HOEREN_155_CATALOG.map((seed) => ({
+    id: seed.id,
+    title: seed.titleDe,
+    topic: `${seed.categoryDe} ${seed.keywords.join(' ')}`,
+    skill: 'hoeren',
+    explicitImage: seed.image,
+  }));
+
+  const assignedAll = assignUniqueExerciseImages(allRequests);
+  const allUrls = Object.values(assignedAll).map((item) => item.imagePath);
+  assert.equal(allUrls.length, 155);
+  assert.equal(new Set(allUrls).size, 155, 'All 155 Hören cards in Alle view must have 100% unique image URLs');
+
+  for (const part of ['teil1', 'teil2', 'teil3', 'teil4'] as const) {
+    const partSeeds = OESD_B1_HOEREN_155_CATALOG.filter((seed) => seed.part === part);
+    const assignedPart = assignUniqueExerciseImages(
+      partSeeds.map((seed) => ({
+        id: seed.id,
+        title: seed.titleDe,
+        topic: `${seed.categoryDe} ${seed.keywords.join(' ')}`,
+        skill: 'hoeren',
+        explicitImage: seed.image,
+      }))
+    );
+    const partUrls = Object.values(assignedPart).map((item) => item.imagePath);
+    assert.equal(
+      new Set(partUrls).size,
+      partSeeds.length,
+      `Every Hören card in ${part} must have a unique image URL`
+    );
+  }
+
+  // Repeated titles must still receive distinct visuals
+  const abUrls = [
+    assignedAll['osd-b1-hoeren-1-30'].imagePath,
+    assignedAll['osd-b1-hoeren-1-32'].imagePath,
+    assignedAll['osd-b1-hoeren-1-35'].imagePath,
+    assignedAll['osd-b1-hoeren-1-44'].imagePath,
+    assignedAll['osd-b1-hoeren-1-48'].imagePath,
+    assignedAll['osd-b1-hoeren-1-49'].imagePath,
+  ];
+  assert.equal(new Set(abUrls).size, 6, 'All 6 Anrufbeantworter sets must have 6 distinct visuals');
+
+  assert.notEqual(
+    assignedAll['osd-b1-hoeren-2-2'].imagePath,
+    assignedAll['osd-b1-hoeren-2-41'].imagePath,
+    '2.2 and 2.41 Eisriesenwelt must have distinct visuals'
+  );
 });
 
 test('assignUniqueExerciseImages guarantees 11/11 unique dedicated bundled photos for Spiele zum Deutschlernen', () => {

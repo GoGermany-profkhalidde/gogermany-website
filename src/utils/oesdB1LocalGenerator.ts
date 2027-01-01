@@ -102,31 +102,38 @@ function buildLesenOrHoerenTeil1(
   ];
   const pattern = patterns[variantIndex % patterns.length];
 
+  const cleanTopic = req.topicTitleDe.replace(/^Zusatz-Set:\s*/i, '').trim();
+  const hTopic1 = isHoeren ? cleanTopic : sub[0];
+  const hTopic2 = isHoeren ? `${cleanTopic} (${req.categoryDe})` : sub[1];
+  const hTopic3 = isHoeren ? cleanTopic : sub[2];
+  const hTopic4 = isHoeren ? cleanTopic : sub[3];
+  const hTopic5 = isHoeren ? cleanTopic : sub[4];
+
   const passages = [
     {
       label: isHoeren ? 'Durchsage 1' : 'Text 1',
-      title: `Aktueller Hinweis: ${sub[0]} (${city1})`,
-      body: `Liebe Besucherinnen und Besucher in ${city1}, wegen einer organisatorischen Änderung rund um das Thema „${sub[0]}“ öffnen die Informationsschalter am kommenden Samstag bereits um ${startHour}:00 Uhr statt um ${startHour + 1}:00 Uhr. Eine vorherige Anmeldung per E-Mail ist für Einzelpersonen nicht erforderlich, Gruppen ab acht Personen melden sich bitte kurz telefonisch an.`,
+      title: `Aktueller Hinweis: ${hTopic1} (${city1})`,
+      body: `Liebe Besucherinnen und Besucher in ${city1}, wegen einer organisatorischen Änderung rund um „${hTopic1}“ öffnen die Informationsschalter am kommenden Samstag bereits um ${startHour}:00 Uhr statt um ${startHour + 1}:00 Uhr. Eine vorherige Anmeldung per E-Mail ist für Einzelpersonen nicht erforderlich, Gruppen ab acht Personen melden sich bitte kurz telefonisch an.`,
     },
     {
       label: isHoeren ? 'Durchsage 2' : 'Text 2',
-      title: `Nachricht von ${person1}: ${sub[1]}`,
-      body: `Hallo ${person2}, ich habe mich gerade wegen „${sub[1]}“ informiert. Die Teilnahme kostet regulär ${feeEuro} Euro, aber mit dem Schüler- oder Studierendenausweis zahlt man nur die Hälfte. Allerdings ist die Teilnehmerzahl auf ${maxGroup} Plätze begrenzt, weshalb wir uns am besten noch heute Abend anmelden sollten.`,
+      title: `Nachricht von ${person1}: ${hTopic2}`,
+      body: `Hallo ${person2}, ich habe mich gerade wegen „${hTopic2}“ informiert. Die Teilnahme kostet regulär ${feeEuro} Euro, aber mit dem Schüler- oder Studierendenausweis zahlt man nur die Hälfte. Allerdings ist die Teilnehmerzahl auf ${maxGroup} Plätze begrenzt, weshalb wir uns am besten noch heute Abend anmelden sollten.`,
     },
     {
       label: isHoeren ? 'Durchsage 3' : 'Text 3',
-      title: `Service-Info in ${city2}: ${sub[2]}`,
-      body: `Das Bürger- und Servicebüro in ${city2} weist darauf hin, dass alle Unterlagen zu „${sub[2]}“ ab sofort auch digital eingereicht werden können. Die persönliche Beratung vor Ort findet weiterhin dienstags und donnerstags bis 18:00 Uhr statt. Am Mittwochnachmittag bleibt das Büro wegen interner Schulungen geschlossen.`,
+      title: `Service-Info in ${city2}: ${hTopic3}`,
+      body: `Das Bürger- und Servicebüro in ${city2} weist darauf hin, dass alle Unterlagen zu „${hTopic3}“ ab sofort auch digital eingereicht werden können. Die persönliche Beratung vor Ort findet weiterhin dienstags und donnerstags bis 18:00 Uhr statt. Am Mittwochnachmittag bleibt das Büro wegen interner Schulungen geschlossen.`,
     },
     {
       label: isHoeren ? 'Durchsage 4' : 'Text 4',
-      title: `Veranstaltungstipp (${city3}): ${sub[3]}`,
-      body: `Am Sonntag lädt der lokale Verein in ${city3} zum Aktionstag rund um „${sub[3]}“ ein. Bei trockenem Wetter treffen sich alle Teilnehmenden auf dem zentralen Platz vor dem Rathaus; sollte es stark regnen, findet das gesamte Programm ohne Ausfall im großen Saal der Volkshochschule statt.`,
+      title: `Veranstaltungstipp (${city3}): ${hTopic4}`,
+      body: `Am Sonntag lädt der lokale Verein in ${city3} zum Aktionstag rund um „${hTopic4}“ ein. Bei trockenem Wetter treffen sich alle Teilnehmenden auf dem zentralen Platz vor dem Rathaus; sollte es stark regnen, findet das gesamte Programm ohne Ausfall im großen Saal der Volkshochschule statt.`,
     },
     {
       label: isHoeren ? 'Durchsage 5' : 'Text 5',
-      title: `Praxistipp für den Alltag: ${sub[4]}`,
-      body: `Wer sich mit „${sub[4]}“ beschäftigt, sollte vor einer Entscheidung immer mindestens zwei Angebote vergleichen und auf mögliche Zusatzkosten achten. Ein schriftlicher Überblick spart Zeit und verhindert Missverständnisse. Kostenlose Checklisten liegen in der Stadtbibliothek und im Beratungszentrum bereit.`,
+      title: `Praxistipp für den Alltag: ${hTopic5}`,
+      body: `Wer sich mit „${hTopic5}“ beschäftigt, sollte vor einer Entscheidung immer mindestens zwei Angebote vergleichen und auf mögliche Zusatzkosten achten. Ein schriftlicher Überblick spart Zeit und verhindert Missverständnisse. Kostenlose Checklisten liegen in der Stadtbibliothek und im Beratungszentrum bereit.`,
     },
   ];
 
@@ -140,8 +147,8 @@ function buildLesenOrHoerenTeil1(
     evidence: string;
   }[] = [
     {
-      promptTrue: `Einzelpersonen können die Informationsschalter zu „${sub[0]}“ in ${city1} ohne vorherige E-Mail-Anmeldung besuchen.`,
-      promptFalse: `Am Samstag öffnen die Informationsschalter zu „${sub[0]}“ in ${city1} erst später als üblich.`,
+      promptTrue: `Einzelpersonen können die Informationsschalter zu „${hTopic1}“ in ${city1} ohne vorherige E-Mail-Anmeldung besuchen.`,
+      promptFalse: `Am Samstag öffnen die Informationsschalter zu „${hTopic1}“ in ${city1} erst später als üblich.`,
       explTrueDe: 'Im Text steht ausdrücklich, dass für Einzelpersonen keine vorherige Anmeldung per E-Mail erforderlich ist.',
       explFalseDe: `Die Schalter öffnen bereits um ${startHour}:00 Uhr statt um ${startHour + 1}:00 Uhr – also eine Stunde früher, nicht später.`,
       explTrueAr: 'العبارة صحيحة لأن النص يوضح أن الأفراد لا يحتاجون إلى تسجيل مسبق عبر البريد الإلكتروني.',
@@ -149,8 +156,8 @@ function buildLesenOrHoerenTeil1(
       evidence: `öffnen die Informationsschalter am kommenden Samstag bereits um ${startHour}:00 Uhr · Eine vorherige Anmeldung per E-Mail ist für Einzelpersonen nicht erforderlich`,
     },
     {
-      promptTrue: `Mit einem Studierendenausweis bezahlt man für „${sub[1]}“ nur 50 Prozent des regulären Preises.`,
-      promptFalse: `Für das Angebot zu „${sub[1]}“ gibt es unbegrenzt viele freie Plätze.`,
+      promptTrue: `Mit einem Studierendenausweis bezahlt man für „${hTopic2}“ nur 50 Prozent des regulären Preises.`,
+      promptFalse: `Für das Angebot zu „${hTopic2}“ gibt es unbegrenzt viele freie Plätze.`,
       explTrueDe: 'Mit Schüler- oder Studierendenausweis zahlt man nur die Hälfte des regulären Betrags.',
       explFalseDe: `Die Teilnehmerzahl ist ausdrücklich auf ${maxGroup} Plätze begrenzt.`,
       explTrueAr: 'العبارة صحيحة لأن حامل بطاقة الطالب يدفع نصف السعر فقط.',
@@ -159,7 +166,7 @@ function buildLesenOrHoerenTeil1(
     },
     {
       promptTrue: `Am Mittwochnachmittag ist eine persönliche Beratung im Servicebüro in ${city2} nicht möglich.`,
-      promptFalse: `Unterlagen zu „${sub[2]}“ dürfen in ${city2} ausschließlich persönlich auf Papier abgegeben werden.`,
+      promptFalse: `Unterlagen zu „${hTopic3}“ dürfen in ${city2} ausschließlich persönlich auf Papier abgegeben werden.`,
       explTrueDe: 'Am Mittwochnachmittag bleibt das Büro wegen interner Schulungen geschlossen.',
       explFalseDe: 'Laut Text können alle Unterlagen ab sofort auch digital eingereicht werden.',
       explTrueAr: 'العبارة صحيحة لأن المكتب يغلق بعد ظهر الأربعاء بسبب التدريبات الداخلية.',
@@ -176,7 +183,7 @@ function buildLesenOrHoerenTeil1(
       evidence: 'findet das gesamte Programm ohne Ausfall im großen Saal der Volkshochschule statt.',
     },
     {
-      promptTrue: `In der Stadtbibliothek erhält man kostenlose Checklisten zum Thema „${sub[4]}“.`,
+      promptTrue: `In der Stadtbibliothek erhält man kostenlose Checklisten zum Thema „${hTopic5}“.`,
       promptFalse: `Für die Checklisten aus dem Beratungszentrum muss man eine kleine Gebühr bezahlen.`,
       explTrueDe: 'Im letzten Satz steht, dass kostenlose Checklisten in der Stadtbibliothek und im Beratungszentrum ausliegen.',
       explFalseDe: 'Die Checklisten sind ausdrücklich kostenlos.',
@@ -190,6 +197,57 @@ function buildLesenOrHoerenTeil1(
   const answers: OesdB1WorksheetSolutionItem[] = [];
 
   items.forEach((item, idx) => {
+    // In ÖSD B1 Hören Teil 1, combine Richtig/Falsch (1–3) with Multiple Choice a/b/c (4–5)
+    if (isHoeren && idx === 3) {
+      const options = [
+        `a) Im großen Saal der Volkshochschule in ${city3}`,
+        `b) Der Aktionstag wird komplett abgesagt`,
+        `c) Direkt vor dem Rathaus ohne Überdachung`,
+      ];
+      tasks.push({
+        number: idx + 1,
+        prompt: `Wo findet das Programm zu „${hTopic4}“ am Sonntag in ${city3} bei starkem Regen statt?`,
+        taskType: 'multiple_choice',
+        options,
+        points: 1,
+      });
+      answers.push({
+        number: idx + 1,
+        correctAnswer: options[0],
+        explanationDe:
+          'Bei starkem Regen findet das gesamte Programm ohne Ausfall im großen Saal der Volkshochschule statt.',
+        explanationAr:
+          'عند هطول المطر الغزير يُقام البرنامج بالكامل دون إلغاء في القاعة الكبيرة لمركز التعليم الشعبي.',
+        evidenceQuote: item.evidence,
+      });
+      return;
+    }
+
+    if (isHoeren && idx === 4) {
+      const options = [
+        `a) Nur gegen eine kleine Gebühr im Rathaus`,
+        `b) Kostenlos in der Stadtbibliothek und im Beratungszentrum`,
+        `c) Ausschließlich telefonisch nach Anmeldung`,
+      ];
+      tasks.push({
+        number: idx + 1,
+        prompt: `Wo erhält man Checklisten zum Thema „${hTopic5}“?`,
+        taskType: 'multiple_choice',
+        options,
+        points: 1,
+      });
+      answers.push({
+        number: idx + 1,
+        correctAnswer: options[1],
+        explanationDe:
+          'Im letzten Satz der Durchsage heißt es, dass kostenlose Checklisten in der Stadtbibliothek und im Beratungszentrum bereitliegen.',
+        explanationAr:
+          'توضح الجملة الأخيرة أن القوائم الإرشادية المجانية متوفرة في مكتبة المدينة ومركز الاستشارات.',
+        evidenceQuote: item.evidence,
+      });
+      return;
+    }
+
     const isTrue = pattern[idx] === 'Richtig';
     tasks.push({
       number: idx + 1,
@@ -225,10 +283,10 @@ function buildLesenOrHoerenTeil1(
     durationMinutes: partMeta.durationHintMin,
     maxPoints: 5,
     instructionsDe: isHoeren
-      ? `Hören Sie fünf kurze Durchsagen und Nachrichten zum Thema „${req.topicTitleDe}“ und entscheiden Sie für jede Aufgabe (1–5), ob die Aussage richtig oder falsch ist.`
+      ? `Hören Sie fünf kurze Nachrichten und Durchsagen zum Thema „${req.topicTitleDe}“. Entscheiden Sie bei Aufgaben 1–3 (Richtig/Falsch) und wählen Sie bei Aufgaben 4–5 die richtige Lösung (a, b oder c).`
       : `Lesen Sie die fünf kurzen Alltagstexte zum Thema „${req.topicTitleDe}“ und entscheiden Sie für jede Aufgabe (1–5), ob die Aussage richtig oder falsch ist.`,
     instructionsAr: isHoeren
-      ? `استمع إلى خمسة إعلانات ورسائل قصيرة حول «${req.topicTitleAr}» وحدد لكل عبارة (1–5) ما إذا كانت صحيحة (Richtig) أم خاطئة (Falsch).`
+      ? `استمع إلى خمس رسائل وإعلانات قصيرة حول «${req.topicTitleAr}». حدد صح/خطأ للأسئلة (1–3) واختر الإجابة الصحيحة (a أو b أو c) للأسئلة (4–5).`
       : `اقرأ النصوص اليومية الخمسة القصيرة حول «${req.topicTitleAr}» وحدد لكل عبارة (1–5) ما إذا كانت صحيحة (Richtig) أم خاطئة (Falsch).`,
     stimulusHeading: isHoeren
       ? `Hörsituationen: ${req.topicTitleDe}`
@@ -239,7 +297,7 @@ function buildLesenOrHoerenTeil1(
           {
             label: 'Hörsituation',
             title: req.topicTitleDe,
-            body: `Sie hören fünf kurze Ansagen und Nachrichten aus dem Alltag rund um „${req.topicTitleDe}“. Das vollständige Hörtranskript zum Mitlesen oder Vorlesen steht auf dem separaten Lösungsblatt.`,
+            body: `Sie hören fünf kurze Nachrichten und Durchsagen rund um „${req.topicTitleDe}“. Starten Sie den lokalen Audio-Player oder blenden Sie bei Bedarf das Transkript direkt darunter ein.`,
           },
         ]
       : passages,
@@ -407,7 +465,7 @@ function buildLesenOrHoerenTeil2(
           {
             label: 'Hörsituation',
             title: cleanTitle,
-            body: `Sie hören eine Führung bzw. einen Radiobeitrag zum Thema „${cleanTitle}“. Das vollständige Hörtranskript zum Nachlesen steht auf dem separaten Lösungsblatt.`,
+            body: `Sie hören eine Führung, einen Ausflugshinweis oder Infoabend zum Thema „${cleanTitle}“. Nutzen Sie den lokalen Audio-Player oder blenden Sie das Transkript direkt darunter als Offline-Fallback ein.`,
           },
         ]
       : [
@@ -664,7 +722,7 @@ function buildHoerenTeil3(
       {
         label: 'Hörsituation',
         title: `Gespräch zwischen ${p1} und ${p2}`,
-        body: `Sie hören ein Gespräch über die Planung zu „${cleanTitle}“. Das vollständige Hörtranskript zum Mitlesen oder Vorlesen finden Sie auf dem separaten Lösungsblatt.`,
+        body: `Sie hören ein Alltagsgespräch rund um „${cleanTitle}“. Starten Sie den lokalen Audio-Player oder öffnen Sie das Transkript als Offline-Fallback direkt darunter.`,
       },
     ],
     guidelinePoints: [],
@@ -803,7 +861,7 @@ function buildLesenOrHoerenTeil4(
           {
             label: 'Hörsituation',
             title: `Radio-Diskussion: ${cleanTitle}`,
-            body: `Vier Hörerinnen und Hörer äußern ihre persönliche Meinung zum Thema „${cleanTitle}“. Das vollständige Transkript der Diskussion befindet sich auf dem separaten Lösungsblatt.`,
+            body: `Vier Hörerinnen und Hörer äußern ihre persönliche Meinung zum Thema „${cleanTitle}“. Starten Sie den lokalen Audio-Player oder öffnen Sie das Transkript direkt darunter als Offline-Fallback.`,
           },
         ]
       : passages.map((p) => ({ label: p.label, title: p.title, body: p.body })),
